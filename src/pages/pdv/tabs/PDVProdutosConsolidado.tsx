@@ -1,0 +1,616 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle } from '@phosphor-icons/react';
+import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '../../../lib/firebase';
+
+const GRUPOS_MAP: Record<string, string> = {
+  'cervejas': '/cardápio',
+  'refrigerantes': '/cardápio',
+  'coquetéis': '/cardápio',
+  'doses': '/cardápio',
+  'drinques': '/cardápio',
+  'águas energéticos': '/cardápio',
+  'serviços': '/cardápio',
+  'combos': '/combos',
+  'autorais': '/combos',
+  'toys': '/toys',
+  'dress': '/toys',
+  'camisetas': '/loja',
+  'bonés': '/loja',
+  'brindes': '/loja'
+};
+
+const CATEGORIAS_PADRAO = Object.keys(GRUPOS_MAP);
+
+export function PDVProdutosConsolidado({ 
+  readOnlyAddDelete = false, 
+  fixedGroup = null,
+  onBack
+}: { 
+  readOnlyAddDelete?: boolean, 
+  fixedGroup?: string | null,
+  onBack?: () => void
+}) {
+  const [produtos, setProdutos] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busca, setBusca] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [configComboId, setConfigComboId] = useState<string | null>(null);
+  const [openGroupDropdownId, setOpenGroupDropdownId] = useState<string | null>(null);
+  const [buscaCombo, setBuscaCombo] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [tributacaoSettings, setTributacaoSettings] = useState<any>({});
+  const [categoriasMenu, setCategoriasMenu] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetchProdutos();
+  }, []);
+
+  const fetchProdutos = async () => {
+    setLoading(true);
+    try {
+      const dbConfig = await getDoc(doc(db, 'system_settings', 'pdv'));
+      if (dbConfig.exists()) {
+        setTributacaoSettings(dbConfig.data().tributacao || {});
+        setCategoriasMenu(dbConfig.data().categorias || CATEGORIAS_PADRAO);
+      } else {
+        setCategoriasMenu(CATEGORIAS_PADRAO);
+      }
+
+      const snap = await getDocs(collection(db, 'pdv_produtos'));
+      const menuCats = dbConfig.exists() ? (dbConfig.data().categorias || CATEGORIAS_PADRAO) : CATEGORIAS_PADRAO;
+      const data = snap.docs.map(d => {
+         const p = { id: d.id, ...d.data() } as any;
+         let currentCat = p.categoria || '';
+         if (currentCat) {
+            const matched = menuCats.find((c: string) => 
+                c.toLowerCase() === currentCat.toLowerCase() || 
+                c.toLowerCase().replace(/s$/, '') === currentCat.toLowerCase().replace(/s$/, '') ||
+                c.toLowerCase() === currentCat.toLowerCase().replace(/s$/, '') ||
+                c.toLowerCase().replace(/s$/, '') === currentCat.toLowerCase()
+            );
+            if (matched) p.categoria = matched;
+         }
+         
+        // Remove auto-appending PDV to the group string
+        /*
+         if (!p.grupo) {
+             p.grupo = '/cardápio';
+         }
+        */
+         return p;
+      });
+      setProdutos(data);
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  };
+
+  const handleAddField = () => {
+    const nums = produtos.map(p => parseInt(p.codigo || '0', 10)).filter(n => !isNaN(n));
+    const nextNum = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+    const codigoHex = nextNum.toString().padStart(4, '0');
+
+    const newRow = {
+      id: `prod_${Date.now()}`,
+      codigo: codigoHex,
+      nome: '',
+      descricao: '',
+      categoria: categoriasMenu.length > 0 ? categoriasMenu[0] : '',
+      grupo: '/cardápio, PDV',
+      custo: 0,
+      venda: 0,
+      estoqueAtual: 0,
+      estoqueMinimo: 0,
+      estoqueMaximo: 0,
+      tributacao: '',
+      _isNew: true
+    };
+    
+    setProdutos([newRow, ...produtos]);
+  };
+
+  const handleChangeRow = (id: string, field: string, value: any) => {
+    const updated = produtos.map(p => {
+      if (p.id === id) {
+        const up = { ...p, [field]: value };
+        if (field === 'categoria') {
+           const lowCat = (value as string).toLowerCase();
+           let novoGrupo = '';
+           if (GRUPOS_MAP[lowCat]) {
+              novoGrupo = GRUPOS_MAP[lowCat];
+           } else if (lowCat === 'cerveja' || lowCat === 'refrigerante' || lowCat === 'água' || lowCat === 'energético' || lowCat === 'destilados' || lowCat === 'doses' || lowCat === 'drinks' || lowCat === 'água e energéticos' || lowCat === 'coquetéis' || lowCat === 'serviços') {
+              novoGrupo = '/cardápio';
+           } else if (lowCat === 'combos' || lowCat === 'autorais') {
+              novoGrupo = '/combos';
+           }
+           if (novoGrupo) {
+              up.grupo = `${novoGrupo}, PDV`;
+           }
+           // Auto-open modal
+           if (lowCat === 'combos') {
+               setTimeout(() => setConfigComboId(id), 100);
+           }
+        }
+        return up;
+      }
+      return p;
+    });
+    setProdutos(updated);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm("Certeza que deseja remover este produto?")) {
+       try {
+         await deleteDoc(doc(db, 'pdv_produtos', id));
+         setProdutos(produtos.filter(p => p.id !== id));
+       } catch (e) {
+         console.error(e);
+         // If it was just a local memory row
+         setProdutos(produtos.filter(p => p.id !== id));
+       }
+    }
+  };
+
+  const saveAll = async () => {
+    setSaving(true);
+    try {
+      for (const p of produtos) {
+        const dataToSave = { ...p };
+        const idToSave = dataToSave.id;
+        delete dataToSave.id;
+        delete dataToSave._isNew;
+        await setDoc(doc(db, 'pdv_produtos', idToSave), dataToSave, { merge: true });
+      }
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 3000);
+      await fetchProdutos();
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao salvar tabela.');
+    }
+    setSaving(false);
+  };
+
+  const exportCSV = () => {
+    const headers = ["codigo", "nome", "descricao", "categoria", "grupo", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao"];
+    const csvContent = [
+      headers.join(';'),
+      ...produtos.map(p => 
+        headers.map(h => {
+          const val = p[h] !== undefined && p[h] !== null ? String(p[h]) : '';
+          return `"${val.replace(/"/g, '""')}"`;
+        }).join(';')
+      )
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `produtos_pdv_${new Date().getTime()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const importCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      if (!text) return;
+      
+      const lines = text.split('\n').filter(l => l.trim() !== '');
+      if (lines.length <= 1) return; // Only headers or empty
+
+      const separator = lines[0].includes(';') ? ';' : ',';
+      const headers = lines[0].split(separator).map(h => h.replace(/"/g, '').trim());
+      
+      const newItems = lines.slice(1).map((line, idx) => {
+         let values: string[] = [];
+         let inQuotes = false;
+         let current = '';
+         for(let i = 0; i < line.length; i++) {
+           const char = line[i];
+           if (char === '"' && (i === 0 || line[i-1] !== '\\')) {
+             inQuotes = !inQuotes;
+           } else if (char === separator && !inQuotes) {
+             values.push(current);
+             current = '';
+           } else {
+             current += char;
+           }
+         }
+         values.push(current);
+         values = values.map(v => v.replace(/^"|"$/g, '').trim().replace(/""/g, '"'));
+         
+         const obj: any = {};
+         headers.forEach((h, i) => {
+            const val = values[i];
+            if (['custo', 'venda', 'estoqueAtual', 'estoqueMinimo', 'estoqueMaximo'].includes(h)) {
+               obj[h] = val ? parseFloat(val.replace(',', '.')) : 0;
+            } else {
+               obj[h] = val || '';
+            }
+         });
+         return {
+            id: `prod_${Date.now()}_${idx}`,
+            codigo: obj.codigo || '',
+            nome: obj.nome || '',
+            descricao: obj.descricao || '',
+            categoria: obj.categoria || '',
+            grupo: obj.grupo || '',
+            custo: obj.custo || 0,
+            venda: obj.venda || 0,
+            estoqueAtual: obj.estoqueAtual || 0,
+            estoqueMinimo: obj.estoqueMinimo || 0,
+            estoqueMaximo: obj.estoqueMaximo || 0,
+            tributacao: obj.tributacao || '',
+            _isNew: true
+         };
+      });
+
+      setProdutos([...newItems, ...produtos]);
+      alert("CSV importado na tabela. Revise os dados e clique em 'Salvar Alterações'.");
+    };
+    reader.readAsText(file);
+    if (e.target) e.target.value = ''; // Reset input
+  };
+
+  const calculateLucro = (venda: number, custo: number) => {
+    if (!venda || !custo) return 0;
+    return (((venda - custo) / custo) * 100).toFixed(2);
+  };
+
+  const searchWords = busca.toLowerCase().split(' ').filter(v => v);
+  const filteredProd = produtos.filter(p => {
+    if (fixedGroup) {
+      const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim());
+      if (!assignedGroups.includes(fixedGroup)) {
+        return false;
+      }
+    }
+    if (searchWords.length === 0) return true;
+    const txts = [
+       p.codigo, 
+       p.nome, 
+       p.descricao, 
+       p.categoria, 
+       p.grupo,
+       p.tributacao
+    ].join(' ').toLowerCase();
+    return searchWords.every(w => txts.includes(w));
+  });
+
+  return (
+    <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow flex flex-col gap-4 relative w-full overflow-hidden">
+       <div className="flex justify-between items-center flex-wrap gap-4 mb-4">
+          <div>
+            <div className="flex items-center gap-4 mb-2">
+               {fixedGroup && <button onClick={onBack || (() => window.location.reload())} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>}
+               <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">{fixedGroup ? fixedGroup.replace('/', '') : 'Produtos'}</h2>
+            </div>
+            <p className="text-gray-400 text-sm">{fixedGroup ? `Gerencie o catálogo de ${fixedGroup.replace('/', '')}` : 'Banco consolidado e mestre para todo o ecossistema.'}</p>
+          </div>
+          <div className="flex gap-4 items-center">
+               {!readOnlyAddDelete && (
+                 <>
+                   <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 bg-black text-[#ff4d00] border-2 border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
+                      <UploadSimple /> Importar CSV
+                   </button>
+                   <input type="file" accept=".csv" ref={fileInputRef} onChange={importCSV} className="hidden" />
+                 </>
+               )}
+               <button onClick={exportCSV} className="flex items-center gap-2 bg-black text-[#ff4d00] border-2 border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
+                  <DownloadSimple /> Exportar CSV
+               </button>
+               {!readOnlyAddDelete && (
+                 <button onClick={handleAddField} className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border-2 border-[#ff4d00] px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
+                    <Plus /> Nova Linha
+                 </button>
+               )}
+               <button 
+                 onClick={saveAll} 
+                 disabled={saving} 
+                 className={`flex items-center gap-2 px-4 py-2 font-barlow font-bold tracking-widest uppercase text-sm transition-colors border-2 shadow-lg ${isSaved ? 'border-green-500 text-green-500 bg-black hover:bg-green-500 hover:text-black' : 'border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black bg-black'} disabled:opacity-50`}
+               >
+                  {isSaved ? <CheckCircle /> : <FloppyDisk />} 
+                  {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
+               </button>
+          </div>
+       </div>
+
+       <div className="relative mb-4">
+          <input 
+            type="text" 
+            placeholder="Pesquisar por código, nome, categoria, tributação..." 
+            value={busca} 
+            onChange={(e) => setBusca(e.target.value)}
+            className="w-full bg-[#111] border border-white/20 p-3 pl-10 rounded outline-none text-white focus:border-[#ff4d00]"
+          />
+          <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+       </div>
+
+       {loading ? (
+          <div className="p-10 text-center animate-pulse">Carregando dados...</div>
+       ) : (
+          <div className="overflow-x-auto border border-white/10 rounded pb-4">
+             <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="bg-[#111] uppercase font-oswald text-xs tracking-widest text-[#ff4d00] border-b border-white/10">
+                   <tr>
+                      {!readOnlyAddDelete && <th className="p-3 w-20">Ações</th>}
+                      <th className="p-3">Código</th>
+                      <th className="p-3 w-48">Produto</th>
+                      <th className="p-3 w-48">Descrição</th>
+                      <th className="p-3">Categoria</th>
+                      <th className="p-3">Grupo</th>
+                      <th className="p-3">Custo (R$)</th>
+                      <th className="p-3">Venda (R$)</th>
+                      <th className="p-3">% Lucro</th>
+                      <th className="p-3">E. Atual</th>
+                      <th className="p-3">E. Min</th>
+                      <th className="p-3">E. Max</th>
+                      <th className="p-3">Tributação</th>
+                   </tr>
+                </thead>
+                <tbody className="bg-black divide-y divide-white/5">
+                   {filteredProd.map(p => {
+                      const lucro = calculateLucro(p.venda || 0, p.custo || 0);
+                      const isLowStock = p.estoqueAtual <= p.estoqueMinimo;
+
+                      return (
+                      <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                         {!readOnlyAddDelete && (
+                           <td className="p-3">
+                              <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400"><Trash size={18} /></button>
+                           </td>
+                         )}
+                         <td className="p-3">
+                            <input type="text" value={p.codigo || ''} readOnly className="w-16 bg-transparent border-none outline-none text-gray-500 font-mono" />
+                         </td>
+                         <td className="p-3">
+                            <input type="text" value={p.nome || ''} onChange={e => handleChangeRow(p.id, 'nome', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Nome..." />
+                         </td>
+                         <td className="p-3">
+                            <input type="text" value={p.descricao || ''} onChange={e => handleChangeRow(p.id, 'descricao', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Descrição..." />
+                         </td>
+                         <td className="p-3">
+                            <div className="flex items-center gap-2">
+                               <select value={p.categoria || ''} onChange={e => handleChangeRow(p.id, 'categoria', e.target.value)} className="w-32 bg-transparent text-gray-300 border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]">
+                                   <option value="" className="bg-black text-white">Selecione...</option>
+                                   {categoriasMenu.map(c => <option key={c} value={c} className="bg-black text-white">{c}</option>)}
+                                   {p.categoria && !categoriasMenu.includes(p.categoria) && <option value={p.categoria} className="bg-black text-white">{p.categoria}</option>}
+                               </select>
+                               {p.categoria?.toLowerCase() === 'combos' && (
+                                   <button onClick={() => setConfigComboId(p.id)} className="bg-[#ff4d00]/20 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00]/50 px-2 py-1 rounded text-[10px] uppercase font-bold transition-colors">
+                                       Configurar
+                                   </button>
+                               )}
+                            </div>
+                         </td>
+                         <td className="p-3 relative">
+                            <div 
+                                className="w-40 bg-[#111] border border-white/10 p-1 text-sm rounded cursor-pointer truncate hover:border-[#ff4d00] transition-colors"
+                                onClick={() => setOpenGroupDropdownId(openGroupDropdownId === p.id ? null : p.id)}
+                            >
+                                {p.grupo || 'Selecione...'}
+                            </div>
+                            {openGroupDropdownId === p.id && (
+                                <div className="absolute top-10 left-3 z-50 w-48 bg-[#111] border border-white/20 rounded shadow-xl p-2 flex flex-col gap-2">
+                                    {['/cardápio', '/combos', '/toys', '/loja'].map(opt => {
+                                        const currentGroups = (p.grupo || '').split(',').map((g: string) => g.trim()).filter((g: string) => g && g !== 'PDV');
+                                        const isChecked = currentGroups.includes(opt);
+                                        return (
+                                            <label key={opt} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white/5 p-1 rounded">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={isChecked}
+                                                    onChange={(e) => {
+                                                        let newGroups = [...currentGroups];
+                                                        if (e.target.checked) {
+                                                            newGroups.push(opt);
+                                                        } else {
+                                                            newGroups = newGroups.filter(g => g !== opt);
+                                                        }
+                                                        handleChangeRow(p.id, 'grupo', newGroups.join(', '));
+                                                    }}
+                                                    className="accent-[#ff4d00]"
+                                                />
+                                                {opt}
+                                            </label>
+                                        );
+                                    })}
+                                    <hr className="border-white/10 my-1" />
+                                    <label className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white/5 p-1 rounded">
+                                        <input 
+                                            type="checkbox" 
+                                            // Provide backward compatibility: assume checked if missing 'hideFromPDV'
+                                            // Also respect if the user DID write 'PDV' 
+                                            checked={!p.hideFromPDV}
+                                            onChange={(e) => {
+                                                handleChangeRow(p.id, 'hideFromPDV', !e.target.checked);
+                                                // If they uncheck, also remove PDV from string if it existed
+                                                if (!e.target.checked) {
+                                                    const cur = (p.grupo || '').split(',').map((g: string) => g.trim()).filter((g: string) => g !== 'PDV');
+                                                    handleChangeRow(p.id, 'grupo', cur.join(', '));
+                                                }
+                                            }}
+                                            className="accent-[#ff4d00]"
+                                        />
+                                        <span className="text-[#ff4d00] font-barlow font-bold">PDV</span>
+                                    </label>
+                                    <button 
+                                        onClick={() => setOpenGroupDropdownId(null)}
+                                        className="mt-2 text-xs bg-[#ff4d00]/10 text-[#ff4d00] py-1 rounded hover:bg-[#ff4d00]/20"
+                                    >
+                                        Fechar
+                                    </button>
+                                </div>
+                            )}
+                         </td>
+                         <td className="p-3">
+                            <input type="number" step="0.01" value={p.custo || 0} onChange={e => handleChangeRow(p.id, 'custo', Number(e.target.value))} className="w-20 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00]" />
+                         </td>
+                         <td className="p-3">
+                            <input type="number" step="0.01" value={p.venda || 0} onChange={e => handleChangeRow(p.id, 'venda', Number(e.target.value))} className="w-20 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00]" />
+                         </td>
+                         <td className="p-3">
+                            {Number(lucro) > 0 ? (
+                               <span className="text-green-500 font-bold">{lucro}%</span>
+                            ) : Number(lucro) < 0 ? (
+                               <span className="text-red-500">{lucro}%</span>
+                            ) : (
+                               <span className="text-gray-500">0%</span>
+                            )}
+                         </td>
+                         <td className="p-3 relative">
+                            {isLowStock && <Warning size={14} className="text-red-500 absolute left-0 top-3" title="Estoque Mínimo Alcançado" />}
+                            <input type="number" value={p.estoqueAtual || 0} onChange={e => handleChangeRow(p.id, 'estoqueAtual', Number(e.target.value))} className={`w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] ml-2 ${isLowStock ? 'text-red-500 font-bold' : ''}`} />
+                         </td>
+                         <td className="p-3">
+                            <input type="number" value={p.estoqueMinimo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMinimo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                         </td>
+                         <td className="p-3">
+                            <input type="number" value={p.estoqueMaximo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMaximo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                         </td>
+                         <td className="p-3">
+                            {(() => {
+                               if (!p.categoria) return <span className="text-red-500 font-oswald text-xs uppercase flex items-center gap-1"><Warning size={14} /> Pendente</span>;
+                               const cat = p.categoria;
+                               const hasDirect = tributacaoSettings[cat] && tributacaoSettings[cat].ncm;
+                               const hasFuzzy = Object.keys(tributacaoSettings).find(k => k.toLowerCase() === cat.toLowerCase() || k.toLowerCase().replace(/s$/, '') === cat.toLowerCase().replace(/s$/, ''));
+                               const isConfigured = hasDirect || (hasFuzzy && tributacaoSettings[hasFuzzy].ncm);
+                               
+                               if (isConfigured) {
+                                  return <span className="text-green-500 font-oswald text-xs uppercase flex items-center gap-1"><LockKeyOpen size={14} /> Configurado</span>;
+                               }
+                               return <span className="text-red-500 font-oswald text-xs uppercase flex items-center gap-1"><Warning size={14} /> Pendente</span>;
+                            })()}
+                         </td>
+                      </tr>
+                      );
+                   })}
+                </tbody>
+             </table>
+             {filteredProd.length === 0 && (
+                <div className="p-6 text-center text-gray-500">Nenhum produto encontrado.</div>
+             )}
+          </div>
+       )}
+
+       {configComboId && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+           <div className="bg-[#111] border border-white/10 rounded-lg p-6 max-w-2xl w-full flex flex-col gap-4">
+               <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange">Configurar Combo</h3>
+               <p className="text-sm text-gray-400">Adicione os produtos que fazem parte deste combo. O valor do combo pode ser definido aqui.</p>
+               
+               {(() => {
+                   const comboProd = produtos.find(p => p.id === configComboId);
+                   if (!comboProd) return null;
+                   const comboItems = Array.isArray(comboProd.comboItems) ? comboProd.comboItems : [];
+                   const searchComboWords = buscaCombo.toLowerCase().split(' ').filter(v => v);
+                   const searchedProds = produtos.filter(p => p.id !== configComboId && searchComboWords.every(w => p.nome?.toLowerCase().includes(w) || p.codigo?.toLowerCase().includes(w))).slice(0, 5);
+
+                   const handleAddToCombo = (prodToAdd: any) => {
+                      const existing = comboItems.find((c: any) => c.produtoId === prodToAdd.id);
+                      let newItems = [];
+                      if (existing) {
+                          newItems = comboItems.map((c: any) => c.produtoId === prodToAdd.id ? { ...c, quantidade: c.quantidade + 1 } : c);
+                      } else {
+                          newItems = [...comboItems, { produtoId: prodToAdd.id, nome: prodToAdd.nome, quantidade: 1, precoOriginal: prodToAdd.venda || 0 }];
+                      }
+                      handleChangeRow(configComboId, 'comboItems', newItems);
+                   };
+
+                   const handleRemoveFromCombo = (prodId: string) => {
+                      handleChangeRow(configComboId, 'comboItems', comboItems.filter((c: any) => c.produtoId !== prodId));
+                   };
+
+                   const handleUpdateQtd = (prodId: string, qtd: number) => {
+                      if (qtd <= 0) return handleRemoveFromCombo(prodId);
+                      handleChangeRow(configComboId, 'comboItems', comboItems.map((c: any) => c.produtoId === prodId ? { ...c, quantidade: qtd } : c));
+                   };
+
+                   const originalTotal = comboItems.reduce((acc: number, item: any) => acc + (item.precoOriginal * item.quantidade), 0);
+
+                   return (
+                       <div className="flex flex-col gap-4">
+                           <div className="relative">
+                               <input 
+                                  type="text" 
+                                  placeholder="Buscar produto para adicionar..." 
+                                  value={buscaCombo} 
+                                  onChange={(e) => setBuscaCombo(e.target.value)}
+                                  className="w-full bg-black border border-white/20 p-2 pl-10 rounded outline-none text-white focus:border-rg-orange"
+                               />
+                               <MagnifyingGlass size={18} className="absolute left-3 top-3 text-gray-400" />
+                               
+                               {buscaCombo && (
+                                   <div className="absolute top-12 left-0 right-0 bg-black border border-white/10 rounded max-h-48 overflow-y-auto z-10 shadow-xl">
+                                      {searchedProds.map(sp => (
+                                          <div key={sp.id} className="p-2 border-b border-white/5 flex flex-wrap justify-between items-center hover:bg-white/5">
+                                              <span>{sp.nome} <span className="text-gray-500 text-xs">- R$ {sp.venda?.toFixed(2)}</span></span>
+                                              <button onClick={() => { handleAddToCombo(sp); setBuscaCombo(''); }} className="bg-white/10 px-2 py-1 rounded text-xs hover:bg-white/20">Adicionar</button>
+                                          </div>
+                                      ))}
+                                      {searchedProds.length === 0 && <div className="p-2 text-xs text-gray-500">Nenhum produto encontrado.</div>}
+                                   </div>
+                               )}
+                           </div>
+
+                           <div className="bg-black p-4 rounded border border-white/5 flex flex-col gap-2 min-h-[150px]">
+                               {comboItems.length === 0 && <div className="text-gray-500 text-sm text-center my-auto">Nenhum item adicionado a este combo.</div>}
+                               {comboItems.map((ci: any) => (
+                                   <div key={ci.produtoId} className="flex justify-between items-center bg-white/5 p-2 rounded">
+                                       <span className="text-sm">{ci.nome} <span className="text-xs text-gray-400">({ci.quantidade}x R$ {ci.precoOriginal.toFixed(2)})</span></span>
+                                       <div className="flex gap-2 items-center">
+                                           <div className="flex items-center gap-2 bg-black rounded border border-white/10 overflow-hidden">
+                                               <button onClick={() => handleUpdateQtd(ci.produtoId, ci.quantidade - 1)} className="px-2 py-1 hover:bg-white/10">-</button>
+                                               <span className="text-xs w-4 text-center">{ci.quantidade}</span>
+                                               <button onClick={() => handleUpdateQtd(ci.produtoId, ci.quantidade + 1)} className="px-2 py-1 hover:bg-white/10">+</button>
+                                           </div>
+                                           <button onClick={() => handleRemoveFromCombo(ci.produtoId)} className="text-red-500 hover:text-red-400 p-1"><Trash size={16} /></button>
+                                       </div>
+                                   </div>
+                               ))}
+                           </div>
+
+                           <div className="flex flex-col gap-2 p-4 bg-white/5 border border-white/10 rounded">
+                               <div className="flex justify-between items-center text-sm text-gray-400">
+                                   <span>Valor Total Original:</span>
+                                   <span>R$ {originalTotal.toFixed(2)}</span>
+                               </div>
+                               <div className="flex justify-between items-center text-lg">
+                                   <span>Valor Final do Combo:</span>
+                                   <div className="flex items-center gap-2">
+                                       <span className="text-rg-orange">R$</span>
+                                       <input 
+                                           type="number" 
+                                           step="0.01" 
+                                           value={comboProd.venda || 0} 
+                                           onChange={(e) => handleChangeRow(configComboId, 'venda', Number(e.target.value))}
+                                           className="w-24 bg-black border border-white/20 p-1 rounded text-right outline-none focus:border-rg-orange text-rg-orange font-bold"
+                                       />
+                                   </div>
+                               </div>
+                           </div>
+                           
+                           <div className="flex justify-end pt-2">
+                               <button onClick={() => setConfigComboId(null)} className="bg-rg-orange text-black font-bold px-4 py-2 rounded hover:bg-white transition-colors">Concluído</button>
+                           </div>
+                       </div>
+                   );
+               })()}
+           </div>
+        </div>
+       )}
+
+    </div>
+  );
+}

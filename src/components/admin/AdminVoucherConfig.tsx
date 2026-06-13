@@ -1,0 +1,405 @@
+import React, { useState, useEffect } from 'react';
+import { db } from '../../lib/firebase';
+import { doc, getDoc, setDoc, collection, getDocs, updateDoc } from 'firebase/firestore';
+
+const PREDEFINED_TAGS: Record<string, string> = {
+  'MEMBRO': 'Aplicada automaticamente para toda pessoa que se cadastrar pelo site ou manualmente pelo PDV. Habilita a pessoa a participar da pontuação de compras online para futuramente trocar pontos por VIP.',
+  'ZAP': 'Aplicada quando a pessoa entra na base pelo botão/formulário de WhatsApp do site.',
+  'NOVO': 'Aplicada quando a pessoa informa no formulário de WhatsApp que é nova.',
+  'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher.',
+  'SITE': 'Aplicada quando a pessoa compra ingresso pelo site.',
+  'BALCÃO': 'Aplicada quando a pessoa é cadastrada manualmente ou atendida pelo PDV/balcão.',
+  'LOC': 'Aplicada quando a pessoa preenche o formulário da página Locação.',
+  'LOJA': 'Aplicada quando a pessoa compra ou se cadastra pela loja de produtos.',
+  'CLIENTE': 'Aplicada quando a pessoa informa no formulário de WhatsApp que já é cliente ou quando já possui histórico confirmado de compra/visita.',
+  'FRQ': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos HOT MAN, STANK GEAR ou HARD PLAY.',
+  'FIST': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos FULL FISTERS ou FISTING NIGHT.',
+  'LEATHER': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV no evento ALL LEATHER.',
+  'PISS': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos PISS PARTY ou PIG RUSH.',
+  'SCAT': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV no evento SCAT RAW.',
+  'BDSM': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos BLIND CONTROL ou THE HUNTERS.',
+  'BEAR': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV no evento TRUCK BEERS.',
+  'CPF': 'Aplicada quando o cadastro possui CPF como documento principal.',
+  'PASSAPORTE': 'Aplicada quando o cadastro possui passaporte como documento principal.',
+  'ATIVO': 'Aplicada para contatos válidos e aptos a receber comunicações e participar dos fluxos normais do CRM.',
+  'INATIVO': 'Aplicada para contatos sem atividade recente ou marcados manualmente como inativos.',
+  'DESCADASTRADO': 'Aplicada quando a pessoa solicita descadastro ou opta por não receber e-mails de marketing.',
+  'BLOCK': 'Aplicada quando o contato é bloqueado manualmente ou impedido de participar de ações/comunicações.'
+};
+
+export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
+  const [activeTab, setActiveTab] = useState<'voucher' | 'mensagens' | 'tags' | 'configuracoes'>('voucher');
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  // Tab 1: Voucher Config
+  const [voucherConfig, setVoucherConfig] = useState({
+    title: 'Resgate seu Voucher',
+    description: 'Exclusivo para Novos Clientes',
+    valueText: 'R$ 30 DE CONSUMAÇÃO',
+  });
+
+  // Tab 2: WhatsApp Messages
+  const [whatsappConfig, setWhatsappConfig] = useState({
+    centralNumber: '5511925256659',
+    msgVoucher: 'Oi Rick,\nSou *cliente novo* e vou conhecer o clube essa semana\nEmiti meu *voucher de R$30 de consuma*, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Emissão: {geracao}\n- Validade: {validade}\n- CPF: {cpf}\n- Voucher: {codigo}',
+    msgIngresso: 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}',
+    msgLocacao: 'Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}',
+    msgLoja: 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}',
+    msgAcessorios: 'Oi Rick,\nFiz uma solicitação de reserva de acessórios, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}',
+    msgGeral: 'Oi Rick,\nVim pelo site!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Assunto: {assunto}\n- Tipo: {classificacao}',
+    msgResgateVip: 'Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nCódigo do Voucher: {codigo}\nNome da festa: {festa}\nData da festa: {data}'
+  });
+
+  // Tab 3: Tags do CRM
+  const [tagOptions, setTagOptions] = useState<string[]>([]);
+  const [newTagInput, setNewTagInput] = useState('');
+  const [editingTagName, setEditingTagName] = useState<string | null>(null);
+  const [editTagInput, setEditTagInput] = useState('');
+
+  useEffect(() => {
+    fetchConfigs();
+  }, []);
+
+  const fetchConfigs = async () => {
+    setLoading(true);
+    try {
+      // Fetch Voucher Config
+      const vcRef = doc(db, 'system_settings', 'voucher_config');
+      const vcSnap = await getDoc(vcRef);
+      if (vcSnap.exists()) {
+        const data = vcSnap.data();
+        setVoucherConfig({
+          title: data.title || voucherConfig.title,
+          description: data.description || voucherConfig.description,
+          valueText: data.valueText || voucherConfig.valueText
+        });
+        if (data.whatsappMsg) {
+          setWhatsappConfig(prev => ({ ...prev, msgVoucher: data.whatsappMsg }));
+        }
+      }
+
+      // Fetch WhatsApp Config
+      const wppRef = doc(db, 'system_settings', 'whatsapp_config');
+      const wppSnap = await getDoc(wppRef);
+      if (wppSnap.exists()) {
+        setWhatsappConfig(prev => ({ ...prev, ...wppSnap.data() }));
+      }
+
+      // Fetch CRM Tags
+      let finalTags: string[] = [];
+      const tagsRef = doc(db, 'crm_config', 'settings');
+      const tagsSnap = await getDoc(tagsRef);
+      if (tagsSnap.exists() && tagsSnap.data().tags) {
+        finalTags = tagsSnap.data().tags;
+      }
+      
+      // Merge with tags existing in contacts
+      const contactsSnap = await getDocs(collection(db, 'crm_contatos'));
+      const combinedTags = new Set([...Object.keys(PREDEFINED_TAGS), ...finalTags]);
+      contactsSnap.docs.forEach(doc => {
+         const d = doc.data();
+         if (d.tags && Array.isArray(d.tags)) {
+             d.tags.forEach(t => combinedTags.add(t));
+         }
+      });
+      const mergedArray = Array.from(combinedTags);
+      setTagOptions(mergedArray);
+      
+      // Also update settings doc if there were new tags from contacts
+      if (mergedArray.length > finalTags.length) {
+         setDoc(doc(db, 'crm_config', 'settings'), { tags: mergedArray }, { merge: true }).catch(e => console.error(e));
+      }
+    } catch (error) {
+      console.error('Error fetching configs:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const showNotice = (msg: string) => {
+    setMessage(msg);
+    setTimeout(() => setMessage(''), 3000);
+  };
+
+  const handleSaveVoucher = async () => {
+    setSaving(true);
+    try {
+      // Also save backwards compatible whatsappMsg
+      await setDoc(doc(db, 'system_settings', 'voucher_config'), {
+        ...voucherConfig,
+        whatsappMsg: whatsappConfig.msgVoucher
+      }, { merge: true });
+      showNotice('✅ Configuração do voucher salva!');
+    } catch (error) {
+      showNotice('❌ Erro ao salvar.');
+    } finally {
+       setSaving(false);
+    }
+  };
+
+  const handleSaveWhatsapp = async () => {
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'system_settings', 'whatsapp_config'), whatsappConfig, { merge: true });
+      // Keep voucher sync
+      await setDoc(doc(db, 'system_settings', 'voucher_config'), {
+        whatsappMsg: whatsappConfig.msgVoucher
+      }, { merge: true });
+      showNotice('✅ Mensagens do WhatsApp salvas!');
+    } catch (error) {
+      showNotice('❌ Erro ao salvar mensagens.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Tags Management
+  const handleAddTag = async () => {
+    if (!newTagInput.trim()) return;
+    const newTags = Array.from(new Set([...tagOptions, newTagInput.trim().toUpperCase()]));
+    try {
+      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+      setTagOptions(newTags);
+      setNewTagInput('');
+      showNotice('✅ Tag adicionada!');
+    } catch(e) {
+      alert('Erro ao salvar tag.');
+    }
+  };
+
+  const handleDeleteTag = async (tagToDelete: string) => {
+    if (!window.confirm(`Deseja remover a tag "${tagToDelete}" globalmente?`)) return;
+    const newTags = tagOptions.filter(t => t !== tagToDelete);
+    try {
+      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+      setTagOptions(newTags);
+      showNotice('✅ Tag removida.');
+    } catch(e) {
+      alert('Erro ao remover tag.');
+    }
+  };
+
+  const handleSaveEditTag = async (oldTag: string) => {
+    if (!editTagInput.trim() || editTagInput.trim() === oldTag) {
+      setEditingTagName(null);
+      return;
+    }
+    const newTagValue = editTagInput.trim().toUpperCase();
+    const newTags = tagOptions.map(t => t === oldTag ? newTagValue : t);
+    
+    try {
+      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+      setTagOptions(newTags);
+
+      // Update existing contacts
+      const qs = await getDocs(collection(db, 'crm_contatos'));
+      for (const d of qs.docs) {
+         const data = d.data();
+         if (data.tags && data.tags.includes(oldTag)) {
+            const updatedTags = data.tags.map((t: string) => t === oldTag ? newTagValue : t);
+            await updateDoc(doc(db, 'crm_contatos', d.id), { tags: updatedTags });
+         }
+      }
+
+      setEditingTagName(null);
+      showNotice('✅ Tag atualizada globalmente!');
+    } catch(e) {
+      alert('Erro ao atualizar tag.');
+    }
+  };
+
+  if (loading) return <div className="p-4 text-white uppercase font-oswald tracking-widest text-[#ff4d00] animate-pulse">Carregando configurações...</div>;
+
+  return (
+    <div className="animate-in fade-in slide-in-from-right-4 duration-500 bg-[#0A0A0A] border border-white/10 p-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4 border-b border-white/10 gap-4">
+        <div className="flex items-center gap-4">
+           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
+             Configurações Gerais
+           </h2>
+        </div>
+        {message && <div className="text-emerald-400 font-oswald tracking-widest uppercase text-sm">{message}</div>}
+      </div>
+
+      {/* TABS */}
+      <div className="flex overflow-x-auto gap-2 mb-8 border-b border-white/10 pb-2 custom-scrollbar">
+         <button onClick={() => setActiveTab('voucher')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'voucher' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
+            VOUCHER
+         </button>
+         <button onClick={() => setActiveTab('mensagens')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'mensagens' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
+            MENSAGENS
+         </button>
+         <button onClick={() => setActiveTab('tags')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'tags' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
+            TAGS
+         </button>
+         <button onClick={() => setActiveTab('configuracoes')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'configuracoes' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
+            CONFIGURAÇÕES
+         </button>
+      </div>
+
+      <div className="space-y-6">
+         {/* --- ABA VOUCHER --- */}
+         {activeTab === 'voucher' && (
+            <div className="space-y-6 animate-in slide-in-from-bottom-2 fade-in">
+              <p className="text-gray-400 font-barlow text-sm mb-4">Ajuste os textos visíveis na tela de voucher.</p>
+              <div>
+                <label className="block text-sm font-oswald text-gray-400 uppercase mb-2">Título na Página</label>
+                <input type="text" value={voucherConfig.title} onChange={(e) => setVoucherConfig({...voucherConfig, title: e.target.value})} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-oswald text-gray-400 uppercase mb-2">Descrição Curta</label>
+                <input type="text" value={voucherConfig.description} onChange={(e) => setVoucherConfig({...voucherConfig, description: e.target.value})} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-oswald text-gray-400 uppercase mb-2">Valor/Texto Destaque</label>
+                <input type="text" value={voucherConfig.valueText} onChange={(e) => setVoucherConfig({...voucherConfig, valueText: e.target.value})} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" />
+              </div>
+              <div className="pt-4">
+                <button onClick={handleSaveVoucher} disabled={saving} className="bg-[#ff4d00] text-white px-8 py-3 font-oswald uppercase tracking-widest hover:bg-white hover:text-black transition-colors">
+                  {saving ? 'Salvando...' : 'Salvar Voucher'}
+                </button>
+              </div>
+            </div>
+         )}
+
+         {/* --- ABA WHATSAPP --- */}
+         {activeTab === 'mensagens' && (
+            <div className="space-y-8 animate-in slide-in-from-bottom-2 fade-in">
+              <p className="text-sm font-barlow text-gray-400">Edite as mensagens prontas enviadas pelo botão do WhatsApp de cada seção.</p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Gerar Voucher</label>
+                  <p className="text-xs text-gray-500 mb-2">Tags disponíveis: {"{nome}, {whatsapp}, {email}, {cpf}, {codigo}, {geracao}, {validade}"}</p>
+                  <textarea value={whatsappConfig.msgVoucher} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgVoucher: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Resgate VIP Fidelidade</label>
+                  <p className="text-xs text-gray-500 mb-2">Tags disponíveis: {"{nome}, {whatsapp}, {email}, {codigo}, {festa}, {data}"}</p>
+                  <textarea value={whatsappConfig.msgResgateVip} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgResgateVip: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Compra de Ingresso</label>
+                  <textarea value={whatsappConfig.msgIngresso} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgIngresso: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Reserva de Locação</label>
+                  <textarea value={whatsappConfig.msgLocacao} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgLocacao: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Compra na Loja</label>
+                  <textarea value={whatsappConfig.msgLoja} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgLoja: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Consultar Acessórios</label>
+                  <textarea value={whatsappConfig.msgAcessorios} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgAcessorios: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Botão Fixo WhatsApp</label>
+                  <textarea value={whatsappConfig.msgGeral} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgGeral: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-white/10">
+                <button onClick={handleSaveWhatsapp} disabled={saving} className="bg-[#ff4d00] text-black px-8 py-3 font-oswald uppercase tracking-widest hover:bg-white transition-colors">
+                  {saving ? 'Salvando...' : 'Salvar Mensagens WhatsApp'}
+                </button>
+              </div>
+            </div>
+         )}
+
+         {/* --- ABA TAGS --- */}
+         {activeTab === 'tags' && (
+            <div className="space-y-6 animate-in slide-in-from-bottom-2 fade-in max-w-2xl">
+              <p className="text-gray-400 font-barlow text-sm mb-4">Gerencie as Tags globais do CRM. Adicionar ou renomear reflete em todos os cadastros.</p>
+              
+              <div className="flex gap-2">
+                 <input 
+                   type="text" 
+                   value={newTagInput}
+                   onChange={e => setNewTagInput(e.target.value)}
+                   onKeyDown={e => e.key === 'Enter' && handleAddTag()}
+                   placeholder="Nome da nova tag..."
+                   className="flex-1 bg-black border border-white/20 px-4 py-3 text-white text-sm font-barlow focus:border-[#ff4d00] outline-none rounded-none"
+                 />
+                 <button onClick={handleAddTag} className="bg-[#ff4d00] hover:bg-white text-black px-6 py-2 font-oswald uppercase tracking-widest transition-colors font-bold">
+                    Adicionar Tag
+                 </button>
+              </div>
+
+              <div className="bg-[#111] border border-white/10 p-4 space-y-2 mt-4 max-h-[500px] overflow-y-auto custom-scrollbar">
+                 {tagOptions.map(tag => (
+                    <div key={tag} className="flex justify-between items-center group hover:bg-white/5 p-3 px-4 border border-white/5 transition-colors">
+                       {editingTagName === tag ? (
+                          <div className="flex items-center gap-3 flex-1">
+                            <input autoFocus type="text" value={editTagInput} onChange={(e) => setEditTagInput(e.target.value)} onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleSaveEditTag(tag);
+                                if (e.key === 'Escape') setEditingTagName(null);
+                            }} className="bg-black border border-[#ff4d00] px-3 py-2 text-white text-sm font-barlow w-full outline-none" />
+                            <button onClick={() => handleSaveEditTag(tag)} className="text-emerald-500 hover:text-emerald-400 p-2 bg-emerald-500/10 rounded"><i className="ph ph-check text-xl"></i></button>
+                            <button onClick={() => setEditingTagName(null)} className="text-red-500 hover:text-red-400 p-2 bg-red-500/10 rounded"><i className="ph ph-x text-xl"></i></button>
+                          </div>
+                       ) : (
+                          <>
+                            <div className="flex flex-col gap-1">
+                              <span className="font-oswald uppercase tracking-widest text-sm text-gray-200 flex items-center gap-2">
+                                {tag}
+                                {PREDEFINED_TAGS[tag] && <span className="bg-[#ff4d00]/20 text-[#ff4d00] text-[9px] px-1.5 py-0.5 rounded font-bold tracking-widest">PADRÃO DO SISTEMA</span>}
+                              </span>
+                              {PREDEFINED_TAGS[tag] && (
+                                <span className="text-xs text-gray-500 font-barlow max-w-[450px] leading-tight">
+                                  {PREDEFINED_TAGS[tag]}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                               <button title="Atualizar em todos os cadastros" onClick={() => { setEditingTagName(tag); setEditTagInput(tag); }} className="text-gray-400 hover:text-[#ff4d00] p-2 hover:bg-[#ff4d00]/10 rounded transition-colors"><i className="ph ph-pencil-simple text-lg"></i> RENOMEAR / ATUALIZAR</button>
+                               {!PREDEFINED_TAGS[tag] && (
+                                 <>
+                                   <div className="w-px h-6 bg-white/10"></div>
+                                   <button title="Remover e apagar" onClick={() => handleDeleteTag(tag)} className="text-gray-400 hover:text-red-500 p-2 hover:bg-red-500/10 rounded transition-colors"><i className="ph ph-trash text-lg"></i></button>
+                                 </>
+                               )}
+                            </div>
+                          </>
+                       )}
+                    </div>
+                 ))}
+                 {tagOptions.length === 0 && (
+                   <div className="text-center p-8 text-gray-500 font-oswald uppercase tracking-widest">Nenhuma tag cadastrada.</div>
+                 )}
+              </div>
+            </div>
+         )}
+
+         {/* --- ABA CONFIGURAÇÕES --- */}
+         {activeTab === 'configuracoes' && (
+            <div className="space-y-6 animate-in slide-in-from-bottom-2 fade-in max-w-2xl">
+              <p className="text-gray-400 font-barlow text-sm mb-4">Configuração geral de WhatsApp do site.</p>
+              <div>
+                <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-2">Número Central do WhatsApp</label>
+                <p className="text-xs text-gray-500 mb-2">Este número receberá todas as mensagens configuradas na aba MENSAGENS. Formato: DDI + DDD + NÚMERO (Ex: 5511999999999).</p>
+                <input 
+                  type="text" 
+                  value={whatsappConfig.centralNumber} 
+                  onChange={(e) => setWhatsappConfig({...whatsappConfig, centralNumber: e.target.value})} 
+                  placeholder="Ex: 5547999999999"
+                  className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" 
+                />
+              </div>
+              <div className="pt-4 border-t border-white/10">
+                <button onClick={handleSaveWhatsapp} disabled={saving} className="bg-[#ff4d00] text-black px-8 py-3 font-oswald uppercase tracking-widest hover:bg-white transition-colors">
+                  {saving ? 'Salvando...' : 'Salvar Número'}
+                </button>
+              </div>
+            </div>
+         )}
+      </div>
+    </div>
+  );
+}
+

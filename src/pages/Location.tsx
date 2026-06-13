@@ -1,0 +1,378 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '../components/ui/Button';
+import { 
+  VideoCamera, LockKey, UsersThree, Handshake, X, Clock, CalendarBlank, 
+  CheckCircle, Broom, Wallet, ListChecks, Drop, Prohibit, TrendUp, Info, 
+  WarningCircle, Wine, Star 
+} from '@phosphor-icons/react';
+import { motion } from 'motion/react';
+import { db } from '../lib/firebase';
+import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
+import { useWhatsApp } from '../hooks/useWhatsApp';
+
+const ICON_MAP: Record<string, any> = {
+  VideoCamera, LockKey, UsersThree, Handshake, CheckCircle, Broom, Wallet,
+  ListChecks, Drop, Prohibit, TrendUp, Info, WarningCircle, Wine, Clock, Star
+};
+
+const DEFAULT_CATEGORIES = [
+  {
+    id: 'locacoes-privadas',
+    name: 'Locações Privadas',
+    items: [
+      {
+        id: 'gravacao-conteudo',
+        name: 'Gravação de Conteúdo',
+        icon: 'VideoCamera',
+        valor: 'R$ 100,00/Pessoa (Equipe ou Ator)',
+        duracao: '2 horas',
+        capacidade: 'Até 6 pessoas',
+        incluso: [
+          'Acesso completo a todas as dependências do clube e acessórios.',
+          'Serviço de limpeza após o evento.'
+        ],
+        regras: [
+          'Pagamento de 50% no ato da reserva e 50% ao final do evento.',
+          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
+          'Cancelamento com até 3 dias de antecedência: reembolso integral.',
+          'Cancelamento um dia antes do evento: reembolso de 60% do valor pago.'
+        ]
+      },
+      {
+        id: 'locacao-prive',
+        name: 'Locação Privê',
+        icon: 'LockKey',
+        valor: 'R$ 900,00',
+        duracao: '4 horas',
+        capacidade: 'Até 10 pessoas (R$ 80,00 por participante adicional)',
+        incluso: [
+          'Acesso completo a todas as dependências do clube e acessórios.',
+          'Serviço de bar com um barman exclusivo.',
+          'Serviço de limpeza após o evento.'
+        ],
+        regras: [
+          'Pagamento de 50% no ato da reserva e 50% ao final do evento.',
+          'Cancelamento com até 3 dias de antecedência: reembolso integral.',
+          'Cancelamento um dia antes do evento: reembolso de 60% do valor pago.'
+        ]
+      }
+    ]
+  },
+  {
+    id: 'festas-colabs',
+    name: 'Festas e Collabs',
+    items: [
+      {
+        id: 'festa-grupal',
+        name: 'Festa Grupal',
+        icon: 'UsersThree',
+        valor: 'R$10 OFF no ingresso do clube',
+        duracao: '6 horas',
+        capacidade: 'Mínimo de 15 participantes (pagantes)',
+        incluso: [
+          'Acesso completo a todas as dependências do clube e acessórios.',
+          'Serviço de bar com um barman exclusivo.',
+          'Bebidas e drinks não inclusos; consumo livre no bar.',
+          'Possibilidade de desenvolver um drink exclusivo para seu grupo.'
+        ],
+        regras: [
+          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
+          'Desconto válido apenas para compra antecipada pelo site.'
+        ]
+      },
+      {
+        id: 'eventos-parceria',
+        name: 'Eventos Parceria',
+        icon: 'Handshake',
+        valor: 'R$20 OFF no ingresso do clube',
+        duracao: '6 horas',
+        capacidade: 'Mínimo de 20 participantes na lista (pagantes)',
+        incluso: [
+          'Criação de identidade e divulgação do evento em nosso mailing e redes sociais.',
+          'Acesso completo a todas as dependências do clube e acessórios.',
+          'Serviço de bar com um barman exclusivo.',
+          'Bebidas e drinks não inclusos; consumo livre no bar.',
+          'Possibilidade de desenvolver um drink exclusivo para seu grupo.'
+        ],
+        regras: [
+          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
+          'Participação na bilheteria: 40% da bilheteria para o organizador, desde que a lista tenha ao menos 20 participantes pagantes. Caso o mínimo não seja atingido, o percentual será calculado apenas sobre os participantes da lista.'
+        ]
+      }
+    ]
+  }
+];
+
+export function LocationPage() {
+  const { config: wppConfig } = useWhatsApp();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalType, setModalType] = useState('');
+  const [cooldown, setCooldown] = useState(false);
+  const [loadingConfig, setLoadingConfig] = useState(true);
+  
+  const [config, setConfig] = useState<any>({
+    whatsapp: '',
+    categories: []
+  });
+
+  const [formData, setFormData] = useState({
+    nome: '',
+    sobrenome: '',
+    whatsapp: '',
+    email: '',
+    data: '',
+    hora: '15:00'
+  });
+
+  useEffect(() => {
+    async function fetchConfig() {
+      try {
+        const d = await getDoc(doc(db, 'site-content', 'location'));
+        if (d.exists()) {
+           const data = d.data();
+           if (!data.categories || data.categories.length === 0) {
+              data.categories = DEFAULT_CATEGORIES;
+           }
+           setConfig(data);
+        } else {
+           setConfig({ whatsapp: '', categories: DEFAULT_CATEGORIES });
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoadingConfig(false);
+      }
+    }
+    fetchConfig();
+  }, []);
+
+  const fadeUpVariant = {
+    hidden: { opacity: 0, y: 30 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.175, 0.885, 0.32, 1.275] } }
+  };
+
+  const openModal = (type: string) => {
+    const lastSubmission = localStorage.getItem('rg_reserva_lock');
+    const now = Date.now();
+
+    if (lastSubmission && (now - parseInt(lastSubmission)) < 4 * 60 * 60 * 1000) {
+       setCooldown(true);
+       setModalOpen(true);
+       return;
+    }
+
+    setModalType(type);
+    setCooldown(false);
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+
+    if (name === 'whatsapp') {
+      let v = value.replace(/\D/g, "");
+      if (v.length > 11) v = v.substring(0, 11);
+      let formatted = v;
+      if (v.length > 2) formatted = `(${v.slice(0,2)}) ` + v.slice(2);
+      if (v.length > 7) formatted = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+      setFormData({ ...formData, [name]: formatted });
+      return;
+    }
+
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('rg_reserva_lock', Date.now().toString());
+
+    // Save lead to CRM
+    try {
+      await addDoc(collection(db, 'leads'), {
+        name: `${formData.nome} ${formData.sobrenome}`,
+        email: formData.email,
+        phone: formData.whatsapp,
+        origin: `Reserva Form: ${modalType}`,
+        reservationDate: formData.data,
+        reservationTime: formData.hora,
+        createdAt: new Date().toISOString()
+      });
+    } catch (e) {
+      console.error('Error saving lead', e);
+    }
+
+    // WhatsApp Redirect
+    let text = wppConfig?.msgLocacao || "Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}";
+    text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
+    text = text.replace(/{whatsapp}/gi, formData.whatsapp);
+    text = text.replace(/{email}/gi, formData.email);
+    text = text.replace(/{tipo}/gi, modalType);
+    text = text.replace(/{data}/gi, formData.data);
+    text = text.replace(/{horario}/gi, formData.hora);
+    
+    const wppNum = (wppConfig?.centralNumber || '5511925256659').replace(/\D/g, '');
+    const url = `https://wa.me/${wppNum}?text=${encodeURIComponent(text)}`;
+    closeModal();
+    window.location.href = url;
+  };
+
+  const getTodayStr = () => new Date().toISOString().split('T')[0];
+
+  if (loadingConfig) {
+    return <div className="min-h-screen flex items-center justify-center text-[#ff4d00] bg-[#0a0a0a]"><Star className="animate-spin text-4xl" /></div>;
+  }
+
+  return (
+    <div className="w-full flex-grow flex flex-col items-center">
+      
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
+        {config.categories?.map((cat: any) => (
+          <section key={cat.id || cat.name} className="w-full">
+            <h2 className="font-alfa text-rg-white text-2xl md:text-3xl uppercase font-bold border-b border-rg-gray/30 pb-2 mb-8 text-center md:text-left">
+                {cat.name}
+            </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {cat.items?.map((item: any) => {
+                  const ItemIcon = ICON_MAP[item.icon] || Star;
+                  return (
+                    <div key={item.id || item.name} className="bg-rg-card border border-rg-orange/20 p-6 md:p-8 flex flex-col hover:border-rg-orange transition-colors group">
+                      <div className="flex flex-col items-center md:items-start gap-3 mb-4">
+                          <div className="flex items-center gap-3">
+                            <ItemIcon size={32} className="text-rg-orange shrink-0" />
+                            <h3 className="font-oswald text-2xl md:text-3xl font-bold uppercase text-white">{item.name}</h3>
+                          </div>
+                      </div>
+                      
+                      <div className="bg-rg-black p-4 mb-6 border border-white/5 shadow-inner">
+                          <ul className="font-barlow space-y-2 text-sm md:text-base text-gray-300">
+                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.valor}</span></span></li>}
+                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.duracao}</span></span></li>}
+                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Capacidade:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.capacidade}</span></span></li>}
+                          </ul>
+                      </div>
+
+                      <div className="flex flex-col gap-6 mb-8 font-barlow text-sm md:text-base text-gray-300">
+                          {item.incluso && item.incluso.length > 0 && (
+                            <div>
+                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Incluso:</h4>
+                              <ul className="space-y-3">
+                                {item.incluso.map((text: string, i: number) => (
+                                  <li key={i} className="flex items-start gap-3"><CheckCircle size={20} className="text-[#39b54a] shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {item.regras && item.regras.length > 0 && (
+                            <div>
+                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Regras Gerais:</h4>
+                              <ul className="space-y-3">
+                                {item.regras.map((text: string, i: number) => (
+                                  <li key={i} className="flex items-start gap-3"><Info size={20} className="text-gray-400 shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                      </div>
+
+                      <div className="mt-auto">
+                          <Button onClick={() => openModal(item.name)} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">FAZER UMA RESERVA</Button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </section>
+        ))}
+        {(!config.categories || config.categories.length === 0) && (
+          <p className="text-gray-500 font-barlow py-20 text-center w-full">Nenhuma opção de locação configurada no momento.</p>
+        )}
+      </div>
+
+      {/* OVERLAY E MODAL FORMULARIO */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+           {/* Backdrop blured */}
+           <div 
+             className="absolute inset-0 bg-black/80 backdrop-blur-md"
+             onClick={closeModal}
+           ></div>
+           
+           <div className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101]">
+              <div className="flex items-center justify-between bg-[#111] p-4 border-b border-white/10">
+                 <h2 className="font-oswald text-white tracking-widest uppercase">Reserva / Agendamento</h2>
+                 <button onClick={closeModal} className="text-white hover:text-[#ff4d00] transition-colors"><X size={24} weight="bold" /></button>
+              </div>
+
+              <div className="p-6 md:p-8 max-h-[85vh] overflow-y-auto custom-scrollbar">
+                 {cooldown ? (
+                    <div className="flex flex-col items-center text-center gap-6 py-8">
+                       <Clock size={64} className="text-[#ff4d00]" weight="duotone" />
+                       <h3 className="font-oswald text-3xl uppercase tracking-widest text-[#ff4d00]">Aguarde um momento</h3>
+                       <p className="font-barlow text-gray-300 text-lg max-w-md">Para evitar spam e duplicidade, aguarde algumas horas para enviar uma nova solicitação de reserva.</p>
+                       <Button onClick={closeModal} className="mt-4">Entendi</Button>
+                    </div>
+                 ) : (
+                    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                       <p className="font-barlow text-gray-300 text-sm md:text-base mb-2">Preencha os dados abaixo para verificar a disponibilidade. Você será redirecionado para o WhatsApp do Clube.</p>
+                       
+                       <div className="bg-[#111] border border-rg-orange/30 p-4 mb-4">
+                          <p className="font-oswald text-rg-white tracking-wide uppercase"><span>Solicitação: </span><strong className="text-rg-orange">{modalType}</strong></p>
+                       </div>
+
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
+                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
+                          </div>
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome</label>
+                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
+                          </div>
+                       </div>
+
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
+                          </div>
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
+                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
+                          </div>
+                       </div>
+
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
+                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors [color-scheme:dark]" />
+                          </div>
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
+                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors">
+                                <option value="15:00">15:00</option>
+                                <option value="16:00">16:00</option>
+                                <option value="17:00">17:00</option>
+                                <option value="18:00">18:00</option>
+                                <option value="19:00">19:00</option>
+                                <option value="20:00">20:00</option>
+                                <option value="21:00">21:00</option>
+                                <option value="22:00">22:00</option>
+                             </select>
+                          </div>
+                       </div>
+                       
+                       <Button type="submit" className="w-full mt-4 !font-oswald text-lg py-4 border-2">Prosseguir para WhatsApp</Button>
+                    </form>
+                 )}
+              </div>
+           </div>
+        </div>
+      )}
+    </div>
+  );
+}

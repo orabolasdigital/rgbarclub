@@ -1,0 +1,175 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  Monitor, 
+  Wallet, 
+  Door, 
+  Wine, 
+  Receipt, 
+  Package, 
+  ChartLineUp,
+  Gear,
+  ArrowLeft,
+  List,
+  CaretLeft,
+  CaretRight,
+  Calculator,
+  Ticket,
+  ShoppingCart
+} from '@phosphor-icons/react';
+import { Link } from 'react-router-dom';
+
+// Import Tabs
+import { PDVDashboard } from './tabs/PDVDashboard';
+import { PDVCaixa } from './tabs/PDVCaixa';
+import { PDVEntrada } from './tabs/PDVEntrada';
+import { PDVConsumo } from './tabs/PDVConsumo';
+import { PDVFechamento } from './tabs/PDVFechamento';
+import { PDVProdutosConsolidado } from './tabs/PDVProdutosConsolidado';
+import { PDVRelatorios } from './tabs/PDVRelatorios';
+import { PDVConfiguracoes } from './tabs/PDVConfiguracoes';
+
+export function PDV() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [caixaAberto, setCaixaAberto] = useState(false);
+  const [horaAbertura, setHoraAbertura] = useState<Date | null>(null);
+  const [activeComandaId, setActiveComandaId] = useState<string | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(true);
+  
+  // Caixa Details
+  const [funcionarioCaixa, setFuncionarioCaixa] = useState('');
+  const [eventoCaixa, setEventoCaixa] = useState<any>(null);
+  const [valorInicialCaixa, setValorInicialCaixa] = useState(0);
+
+  useEffect(() => {
+    document.title = "PDV | Frente de Caixa | RG Bar Club";
+  }, []);
+
+  const handleAbrirCaixa = (valor: number, func: string, evt: any) => {
+    setCaixaAberto(true);
+    setHoraAbertura(new Date());
+    setFuncionarioCaixa(func);
+    setEventoCaixa(evt);
+    setValorInicialCaixa(valor);
+    setActiveTab('entrada');
+  };
+
+  const handleFecharCaixa = () => {
+    setCaixaAberto(false);
+    setHoraAbertura(null);
+    setFuncionarioCaixa('');
+    setEventoCaixa(null);
+    setValorInicialCaixa(0);
+  };
+
+  const tabs = [
+    { id: 'dashboard', label: 'Dashboard', icon: Monitor },
+    { id: 'caixa', label: 'Caixa', icon: Calculator },
+    { id: 'entrada', label: 'Entrada', icon: Ticket },
+    { id: 'consumo', label: 'Comanda', icon: Receipt },
+    { id: 'fechamento', label: 'Fechamento', icon: ShoppingCart },
+    { id: 'produtos', label: 'Produtos', icon: Package },
+    { id: 'relatorios', label: 'Relatórios', icon: ChartLineUp },
+    { id: 'configuracoes', label: 'Configurações', icon: Gear }
+  ];
+
+  const renderTab = () => {
+    switch (activeTab) {
+      case 'dashboard': return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} />;
+      case 'caixa': return <PDVCaixa caixaAberto={caixaAberto} onFecharCaixa={handleFecharCaixa} onAbrirCaixa={handleAbrirCaixa} horaAbertura={horaAbertura} funcionarioAbertura={funcionarioCaixa} eventoCaixa={eventoCaixa} valorInicialCaixa={valorInicialCaixa} />;
+      case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={setActiveComandaId} eventoCaixa={eventoCaixa} />;
+      case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={setActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} />;
+      case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={setActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
+      case 'produtos': return <PDVProdutosConsolidado />;
+      case 'relatorios': return <PDVRelatorios />;
+      case 'configuracoes': return <PDVConfiguracoes />;
+      default: return <PDVDashboard />;
+    }
+  };
+
+  return (
+    <div className="flex h-screen w-full bg-[#050505] text-white overflow-hidden font-barlow relative z-[99999] fixed top-0 left-0 right-0 bottom-0">
+      {/* SIDEBAR LATERAL MENU */}
+      <aside className={`${isMenuOpen ? 'w-64' : 'w-20'} transition-all duration-300 bg-black border-r border-white/10 flex flex-col pt-4 overflow-y-auto`}>
+        <div className="px-4 mb-6 flex flex-col items-center">
+           <div className={`flex w-full ${isMenuOpen ? 'justify-between' : 'justify-center'} items-center mb-4`}>
+             {isMenuOpen && (
+                <Link to="/painel" className="flex items-center gap-2 text-gray-400 hover:text-[#ff4d00] text-sm font-oswald uppercase group">
+                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 duration-200" /> Sair
+                </Link>
+             )}
+             {!isMenuOpen && (
+                <Link to="/painel" className="text-gray-400 hover:text-[#ff4d00]" title="Sair do PDV">
+                   <ArrowLeft className="w-5 h-5" />
+                </Link>
+             )}
+             <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-gray-400 hover:text-white transition-colors" title="Alternar Menu">
+                {isMenuOpen ? <CaretLeft size={24} weight="bold" /> : <List size={24} weight="bold" />}
+             </button>
+           </div>
+           
+           {isMenuOpen && (
+             <div className="w-full">
+               <h1 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-[#ff4d00] uppercase tracking-widest text-glow leading-none">
+                 PDV
+               </h1>
+               <p className="font-oswald text-xs uppercase text-gray-400 mt-1 tracking-widest">
+                 {caixaAberto ? (
+                   <span className="text-[#ff4d00] font-bold tracking-widest">● CAIXA ABERTO</span>
+                 ) : (
+                   <span className="text-[#ff4d00] font-bold tracking-widest">● CAIXA FECHADO</span>
+                 )}
+               </p>
+             </div>
+           )}
+           {!isMenuOpen && (
+               <div className="mt-4" title={caixaAberto ? "CAIXA ABERTO" : "CAIXA FECHADO"}>
+                  <div className={`w-3 h-3 rounded-full ${caixaAberto ? 'bg-green-500' : 'bg-red-500'}`}></div>
+               </div>
+           )}
+        </div>
+
+        <nav className="flex-1 px-3 space-y-2 flex flex-col items-center">
+          {tabs.map(tab => {
+            const IconComponent = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                title={!isMenuOpen ? tab.label : ''}
+                className={`w-full flex items-center ${isMenuOpen ? 'gap-3 px-3 py-3' : 'justify-center p-3'} rounded text-sm uppercase tracking-wider font-oswald transition-colors ${
+                  isActive 
+                    ? 'bg-[#ff4d00]/10 border border-rg-orange/30 text-[#ff4d00] font-bold' 
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white border border-transparent'
+                }`}
+              >
+                <IconComponent size={24} weight={isActive ? "fill" : "regular"} className={`${isActive ? 'text-[#ff4d00]' : ''} shrink-0`} />
+                {isMenuOpen && <span>{tab.label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* ÁREA PRINCIPAL */}
+      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#0A0A0A]">
+        {/* Dynamic content rendering based on active tab */}
+        <div className="flex-1 overflow-y-auto p-6 md:p-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="h-full"
+            >
+              {renderTab()}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+    </div>
+  );
+}

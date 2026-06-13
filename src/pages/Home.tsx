@@ -1,0 +1,679 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { runHomeLogic } from '../lib/homeLogic2';
+
+export function Home() {
+  const [config, setConfig] = useState<any>(null);
+  const [internalGuides, setInternalGuides] = useState<any[]>([]);
+  const [eventsList, setEventsList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadDynamic() {
+      const w = window as any;
+
+      const defineGetEventFunction = (cfg: any) => {
+          w.getEventForDate = function(day: number, month: number, year: number) {
+             const pad = (n: number) => n.toString().padStart(2,'0');
+             const filterDate = `${year}-${pad(month+1)}-${pad(day)}`;
+             
+             const dateObj = new Date(year, month, day, 12, 0, 0);
+             const dayOfWeek = dateObj.getDay().toString();
+             const weekOfMonth = Math.ceil(dateObj.getDate() / 7).toString();
+             
+             let possibleEvents = w.RAW_EVENTS || [];
+             if (cfg?.mainEventCategory && cfg.mainEventCategory !== 'todos') {
+                  possibleEvents = possibleEvents.filter((e:any) => e.category?.toLowerCase() === cfg.mainEventCategory.toLowerCase() || e.frequencyType);
+             }
+             
+             let selected = possibleEvents.find((e:any) => e.frequencyType === 'especial' && e.specificDate === filterDate);
+             
+             // PRIORITY 2: Events that EXPLICITLY selected this date
+             if (!selected) {
+                 selected = possibleEvents.find((e:any) => {
+                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) {
+                         return e.selectedDates.includes(filterDate);
+                     }
+                     return false;
+                 });
+             }
+
+             // PRIORITY 3: General recurring events
+             if (!selected) {
+                 selected = possibleEvents.find((e:any) => {
+                     if (e.frequencyType !== 'mensal') return false;
+                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false; // Handled above
+                     if (e.dayOfWeek !== dayOfWeek) return false;
+                     return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
+                 });
+             }
+             if (!selected) {
+                 selected = possibleEvents.find((e:any) => {
+                     if (e.frequencyType !== 'semanal') return false;
+                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false; // Handled above
+                     return e.dayOfWeek === dayOfWeek;
+                 });
+             }
+
+             if (!selected) return null;
+             
+             return {
+                 id: selected.id,
+                 title: selected.title,
+                 y: year, m: month, d: day,
+                 freq: selected.category || 'EVENTO',
+                 entry: selected.startTime || selected.time || '18h',
+                 color: selected.color || '#ff4d00',
+                 price: `R$${selected.priceAdvance || 50} | R$${selected.priceDoor || 60}`,
+                 time: `${selected.startTime || '18:00'} às ${selected.endTime || '23:00'}`,
+                 startTime: selected.startTime || '18:00',
+                 endTime: selected.endTime || '23:00',
+                 img: selected.imageUrl || selected.img,
+                 highlight: selected.highlight,
+                 audience: selected.audience || selected.publico,
+                 desc: selected.description || selected.desc,
+                 promo: selected.promo,
+                 dateTags: selected.dateTags,
+                 tags: selected.tags,
+                 rawEvent: selected
+             };
+          };
+      };
+
+      try {
+          const cachedC = localStorage.getItem('HOME_CONFIG');
+          const cachedE = localStorage.getItem('RAW_EVENTS');
+          if (cachedC && cachedE) {
+              const cfg = JSON.parse(cachedC);
+              const dbEvents = JSON.parse(cachedE);
+              const dbGuides = JSON.parse(localStorage.getItem('RAW_GUIDES') || '[]');
+              w.RAW_EVENTS = dbEvents;
+              w.HOME_CONFIG = cfg;
+              w.RAW_GUIDES = dbGuides;
+              setConfig(cfg);
+              setEventsList(dbEvents);
+              setInternalGuides(dbGuides);
+              defineGetEventFunction(cfg);
+              runHomeLogic();
+              setLoading(false);
+          }
+      } catch(e){}
+
+      try {
+          // fetch config
+          const cSnap = await getDoc(doc(db, 'settings', 'home_config'));
+          const cfg = cSnap.exists() ? cSnap.data() : null;
+          setConfig(cfg);
+
+          // fetch events
+          const snap = await getDocs(collection(db, 'events'));
+          let dbEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          if (dbEvents.length === 0) {
+              const { seedAgendaEvents } = await import('../components/admin/seedAgenda');
+              await seedAgendaEvents();
+              const newSnap = await getDocs(collection(db, 'events'));
+              dbEvents = newSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          }
+
+          // fetch guides for internal blog feed
+          const gSnap = await getDocs(collection(db, 'guides'));
+          const dbGuides = gSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          localStorage.setItem('HOME_CONFIG', JSON.stringify(cfg));
+          localStorage.setItem('RAW_EVENTS', JSON.stringify(dbEvents));
+          localStorage.setItem('RAW_GUIDES', JSON.stringify(dbGuides));
+
+          w.RAW_EVENTS = dbEvents;
+          w.HOME_CONFIG = cfg;
+          w.RAW_GUIDES = dbGuides;
+
+          setInternalGuides(dbGuides);
+          setEventsList(dbEvents);
+
+          defineGetEventFunction(cfg);
+          runHomeLogic();
+
+          if (w.appLogicStart) {
+              w.appLogicStart();
+          }
+
+          // Force trigger UI updates from config
+          if (cfg && cfg.radarText) {
+              const rTag = document.getElementById('live-status-tag');
+              if (rTag && rTag.innerText === 'ESTAMOS NOS PREPARANDO') {
+                  // Wait, updateRadarUI might override this, so let's override PREPARING state title via w.radarStates if we want, or just leave it.
+                  w.radarCustomPrepare = cfg.radarText;
+                  w.radarCustomMaint = cfg.maintenanceText;
+              }
+          }
+      } catch (err) {
+          console.error(err);
+      } finally {
+          setLoading(false);
+      }
+    }
+    loadDynamic();
+  }, []);
+
+  const scrollCarousel = (id: string, dir: number) => {
+      const w = window as any;
+      if(w.scrollCarousel) w.scrollCarousel(id, dir);
+  }
+
+  const renderIcon = (item: any, className: string) => {
+      let ic = getAutoIcon(item);
+      if (ic === 'pig') {
+          return (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
+                  <path d="M16 16v3M8 16v3" />
+                  <path d="M12 21a9 9 0 0 1-8.9-8C2.5 12 2 11.5 2 11c0-1.5 2-1 2-1" />
+                  <path d="M12 3a9 9 0 0 1 8.9 8c.6 1 1.1 1.5 1.1 2 0 1.5-2 1-2 1" />
+                  <path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+                  <ellipse cx="10" cy="12" rx="1" ry="1.5" fill="currentColor" />
+                  <ellipse cx="14" cy="12" rx="1" ry="1.5" fill="currentColor" />
+                  <path d="M5 6l2 2" />
+                  <path d="M19 6l-2 2" />
+              </svg>
+          );
+      }
+      if (ic === 'fist') {
+          return (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
+                  <path d="M10 13V5a2 2 0 0 1 4 0v2.5" />
+                  <path d="M14 10V6.5a2 2 0 0 1 4 0V11" />
+                  <path d="M18 11v-1.5a2 2 0 0 1 4 0V14c0 3.5-3 6.5-6.5 6.5H8.5A6.5 6.5 0 0 1 2 14v-1.5a2 2 0 0 1 4 0V16" />
+                  <path d="M6 13V8.5a2 2 0 0 1 4 0V14" />
+              </svg>
+          );
+      }
+      if (ic === 'poop') {
+           return (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
+                  <path d="M10 8a2 2 0 0 1 3.5 0" />
+                  <path d="M7 11a2.5 2.5 0 0 1 8 0" />
+                  <path d="M5 15a3 3 0 0 1 12 0" />
+                  <path d="M3 19a4 4 0 0 1 16 0H3z" />
+                  <circle cx="9" cy="15" r="1" fill="currentColor" />
+                  <circle cx="13" cy="15" r="1" fill="currentColor" />
+              </svg>
+           );
+      }
+      return <i className={`ph ph-${ic} ${className}`}></i>;
+  };
+
+  // Se loading ainda for true, renderiza a casca
+  const gridLinks = config?.linksGrid || [
+     {id: 'primeira', title: 'PRIMEIRA VEZ', link: '/voucher', icon: 'star'},
+     {id: 'guias', title: 'GUIAS', link: '/guias', icon: 'book'},
+     {id: 'agenda', title: 'AGENDA', link: '/agenda', icon: 'calendar'},
+     {id: 'combos', title: 'COMBOS', link: '/combos', icon: 'beer-bottle'},
+     {id: 'acessorios', title: 'TOYS', link: '/toys', icon: 'fire'},
+     {id: 'membros', title: 'MEMBROS', link: '/membros', icon: 'users'},
+     {id: 'regras', title: 'REGRAS', link: '/regras', icon: 'shield'},
+     {id: 'locacao', title: 'LOCAÇÃO', link: '/locacao', icon: 'booking'},
+     {id: 'cardapio', title: 'CARDÁPIO', link: '/cardapio', icon: 'book-open'},
+     {id: 'loja', title: 'LOJA', link: '/loja', icon: 'shopping-cart'}
+  ];
+
+  function getAutoIcon(item: any) {
+      if (item.icon) {
+          const map: Record<string, string> = {
+              'info': 'info',
+              'book': 'book',
+              'book-open': 'book-open',
+              'calendar': 'calendar-blank',
+              'drink': 'martini',
+              'shop': 'bag',
+              'bag': 'bag',
+              'shopping-cart': 'shopping-cart',
+              'ticket': 'ticket',
+              'shield': 'shield',
+              'image': 'image',
+              'key': 'key',
+              'beer-bottle': 'beer-bottle',
+              'fire': 'fire',
+              'mask': 'mask-happy',
+              'booking': 'calendar-plus',
+              'star': 'star',
+              'users': 'users',
+              'chat': 'chats',
+              'pin': 'map-pin',
+              'whatsapp': 'whatsapp-logo',
+              'pig': 'pig',
+              'fist': 'fist',
+              'poop': 'poop'
+          };
+          if (map[item.icon]) return map[item.icon];
+      }
+      
+      const t = (item.title || '').toLowerCase();
+      if(t.includes('primeira')) return 'star';
+      if(t.includes('guias')) return 'compass';
+      if(t.includes('agenda')) return 'calendar-blank';
+      if(t.includes('card')) return 'martini';
+      if(t.includes('combo')) return 'brandy';
+      if(t.includes('loja')) return 'bag';
+      if(t.includes('galeria')) return 'image';
+      if(t.includes('regras')) return 'shield-check';
+      if(t.includes('membros')) return 'users';
+      if(t.includes('loca')) return 'key';
+      if(t.includes('sobre')) return 'info';
+      if(t.includes('acess')) return 'fire';
+      return 'arrow-right';
+  }
+
+  const dayStrToInt = (str: string) => {
+    const d = str.toUpperCase();
+    if(d.includes('DOMINGO')) return 0;
+    if(d.includes('SEGUNDA')) return 1;
+    if(d.includes('TERÇA') || d.includes('TERCA')) return 2;
+    if(d.includes('QUARTA')) return 3;
+    if(d.includes('QUINTA')) return 4;
+    if(d.includes('SEXTA')) return 5;
+    if(d.includes('SÁBADO') || d.includes('SABADO')) return 6;
+    return -1;
+  };
+
+  const getUpcomingEventPromoForDay = (dayStr: string) => {
+     const wNum = dayStrToInt(dayStr);
+     if (wNum === -1) return '';
+     const now = new Date();
+     const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+     const upcoming = eventsList.filter((e:any) => e.date && e.date >= todayStr).sort((a:any, b:any) => a.date.localeCompare(b.date));
+     const nextEvent = upcoming.find((e: any) => {
+        const d = new Date(e.date + 'T12:00:00'); // parse safely at noon
+        return d.getDay() === wNum;
+     });
+     return nextEvent?.promo || '';
+  };
+
+  const opDaysEnriched = (config?.operationDays || [
+      { day: 'QUARTA', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: '' },
+      { day: 'QUINTA', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: '' },
+      { day: 'SEXTA', openText: '18H - 23H', priceAdv: 'R$ 60,00', priceDoor: 'R$ 70,00', promo: '' },
+      { day: 'SÁBADO', openText: '18H - 02H', priceAdv: 'R$ 60,00', priceDoor: 'R$ 70,00', promo: '' },
+      { day: 'DOMINGO', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: '' }
+  ]).map((op: any) => {
+      const dbPromo = getUpcomingEventPromoForDay(op.day);
+      return { ...op, dayInt: dayStrToInt(op.day), resolvedPromo: dbPromo && dbPromo.trim() !== '' ? dbPromo : op.promo };
+  });
+
+  useEffect(() => {
+    if (!loading && opDaysEnriched.length > 0) {
+      setTimeout(() => {
+        const gradeScroll = document.getElementById('gradeScroll');
+        if (gradeScroll && window.innerWidth < 1024) {
+          const currentDay = new Date().getDay();
+          const targetCard = gradeScroll.querySelector(`[data-dia="${currentDay}"]`) as HTMLElement;
+          if (targetCard) {
+            const scrollLeft = targetCard.offsetLeft - gradeScroll.offsetLeft - (gradeScroll.clientWidth / 2) + (targetCard.clientWidth / 2);
+            gradeScroll.scrollTo({ left: scrollLeft, behavior: 'smooth' });
+          }
+        }
+      }, 500);
+    }
+  }, [loading, opDaysEnriched]);
+
+  const defaultBannerVideo = 'https://video.wixstatic.com/video/02c8e0_e033922eeb3a4982a6e0c02b02f3adcb/1080p/mp4/file.mp4';
+  const fallbackCommunities = [
+      { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
+      { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat' },
+      { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'pig' },
+      { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist' },
+      { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop' },
+      { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp' }
+  ];
+  let communities = fallbackCommunities;
+
+  if (config?.communities && config.communities.length > 0) {
+      if (config.communities.length === 3 && config.communities[0].title === '[RG] AGENDA') {
+          communities = fallbackCommunities;
+      } else {
+          // Strictly deduplicate by URL to ensure no repeated identical links
+          const seen = new Set();
+          communities = config.communities.filter((c: any) => {
+              const url = c.link?.trim() || '';
+              if (url && url !== '#' && url !== '/') {
+                  if (seen.has(url)) return false;
+                  seen.add(url);
+              }
+              return true;
+          }).slice(0, 6).map((c: any) => {
+              // Automatically patch the icons if they were saved with the previous default "whatsapp"
+              // but haven't been updated in the admin panel yet.
+              const fallback = fallbackCommunities.find(fc => fc.link === c.link);
+              if (fallback && c.icon === 'whatsapp' && fallback.icon !== 'whatsapp') {
+                  return { ...c, icon: fallback.icon };
+              }
+              return c;
+          });
+      }
+  }
+  const hasBannerUrl = !!config?.bannerUrl && config.bannerUrl.trim() !== '';
+  const isVideo = hasBannerUrl ? config?.bannerVideo : true;
+  const bannerUrl = hasBannerUrl ? config.bannerUrl.trim() : defaultBannerVideo;
+
+  return (
+    <div className="w-full flex flex-col items-center overflow-x-hidden bg-black text-white relative">
+        
+        {/* VIDEO/PHOTO BACKGROUND IF SET IN ADMIN OR DEFAULT */}
+        {isVideo ? (
+            <div className="absolute top-0 left-0 w-full h-[100vh] min-h-[800px] z-[1]">
+                <video src={bannerUrl} autoPlay loop muted playsInline className="w-full h-full object-cover opacity-50"></video>
+                <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/40 via-black/80 to-black"></div>
+            </div>
+        ) : (
+            <div className="absolute top-0 left-0 w-full h-[100vh] min-h-[800px] z-[1]" style={{ backgroundImage: `url(${bannerUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+                <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/40 via-black/80 to-black"></div>
+            </div>
+        )}
+
+        {/* RADAR DE LOTAÇÃO */}
+        <div className="w-full pt-32 pb-16 flex flex-col items-center bg-transparent relative z-10 text-center px-4">
+            <div className="flex flex-col md:flex-row items-center justify-center text-[#ff4d00]" style={{fontFamily: 'var(--font-alfa)'}}>
+                <div className="flex items-center">
+                    <span id="time-display" className="text-5xl md:text-[5.5rem] tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,77,0,0.5)]">00:00</span> 
+                    <span className="text-2xl md:text-5xl mx-3 md:mx-5 text-[#ff4d00]/80 mt-1">•</span> 
+                </div>
+                <div id="live-status-tag" className="border border-[#ff4d00] px-6 py-2 md:px-8 md:py-2.5 text-xs md:text-lg lg:text-xl rounded-full font-oswald uppercase text-white transition-colors duration-300 bg-transparent flex items-center justify-center mt-4 md:mt-0" style={{marginTop: '0.2rem', letterSpacing: '2px'}}>
+                   {config?.radarText || 'ESTAMOS NOS PREPARANDO'}
+                </div>
+            </div>
+            
+            <div id="date-display" className="text-gray-400 opacity-60 font-barlow text-[11px] md:text-sm uppercase tracking-[0.25em] mt-5 md:mt-6">
+                Carregando data...
+            </div>
+            
+            <div id="main-content-radar" className="w-full max-w-2xl mx-auto flex flex-col items-center mt-10 md:mt-16" style={{ minHeight: '260px' }}>
+                {/* INJETADO VIA JS */}
+            </div>
+        </div>
+
+        {/* EVENTO DO DIA BANNER */}
+        <div className="w-full flex justify-center py-10 px-4 md:px-8 relative z-20" style={{ background: 'transparent' }}>
+            <div className="w-full max-w-[1400px] flex flex-col md:flex-row bg-[#080808] border border-transparent rounded-none overflow-hidden relative group evento-pulse-anim min-h-[450px]" id="eventoPrincipal">
+                
+                {/* Imagem */}
+                <div 
+                   className="absolute md:relative inset-0 md:inset-auto md:w-[45%] h-full md:h-auto overflow-hidden bg-black image-reveal-container cursor-crosshair z-0"
+                   onMouseMove={(e) => {
+                       const rect = e.currentTarget.getBoundingClientRect();
+                       const x = ((e.clientX - rect.left) / rect.width) * 100;
+                       const y = ((e.clientY - rect.top) / rect.height) * 100;
+                       e.currentTarget.style.setProperty('--mouse-tx', `${x}%`);
+                       e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
+                   }}
+                >
+                    <img id="imgEvento" src={undefined} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-70 brightness-[0.6] md:opacity-100 md:brightness-[0.7] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    
+                    <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
+                         <img id="imgEventoReveal" src={undefined} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.5] brightness-110" />
+                         <div className="absolute inset-0 opacity-40 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
+                    </div>
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/70 to-[#080808]/10 md:bg-none pointer-events-none opacity-100"></div>
+                    <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent to-[#080808] pointer-events-none z-10"></div>
+                </div>
+                
+                {/* Conteudo */}
+                <div className="w-full md:w-[55%] p-6 md:p-10 flex flex-col justify-center relative z-10 pt-12 md:pt-10">
+                    <div className="absolute top-6 right-6 lg:top-8 lg:right-8 flex items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2.5 py-1.5 shadow-xl hidden md:flex">
+                        <span className="w-2 h-2 rounded-full bg-[#ff4d00] animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
+                        <span id="countdownBanner" className="font-oswald text-[11px] text-[#ff4d00] tracking-widest uppercase">CARREGANDO...</span>
+                    </div>
+                
+                    <div className="font-oswald text-[11px] md:text-[12px] text-gray-500 uppercase tracking-widest mb-8 flex flex-col md:flex-row md:items-center justify-between gap-1.5">
+                        <span id="txtDia">BUSCANDO EVENTO...</span>
+                        <div className="flex md:hidden items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2 py-1 shadow-xl mt-1 w-fit">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
+                            <span id="countdownBannerMobile" className="font-oswald text-[10px] text-[#ff4d00] tracking-widest uppercase">CARREGANDO...</span>
+                        </div>
+                    </div>
+                    
+                    <h2 className="font-alfa text-4xl md:text-5xl text-[#ff4d00] uppercase leading-[0.9] md:leading-[0.9] mb-4 tracking-[-0.05em] title-glow-hover" id="txtTitulo" style={{ color: 'var(--evento-cor-atual)' }}>AGUARDE...</h2>
+                    
+                    <p className="font-barlow text-gray-300 text-[14px] md:text-[16px] mb-6 line-clamp-3 leading-relaxed" id="txtDescricao">
+                        Carregando informações do evento em destaque diretamente da agenda.
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-4 mb-6 pt-5 border-t border-white/5">
+                        <div className="flex flex-col items-start gap-1">
+                             <div className="font-oswald text-[10px] text-[var(--evento-cor-atual)] uppercase tracking-widest flex items-center gap-1.5" style={{ color: 'var(--evento-cor-atual)' }}>
+                                <i className="ph ph-clock text-[14px]"></i> HORÁRIO
+                             </div>
+                             <div className="font-oswald text-white text-[15px] md:text-[17px] tracking-wide" id="txtHorario">--</div>
+                        </div>
+                        <div className="flex flex-col items-start gap-1">
+                             <div className="font-oswald text-[10px] text-[var(--evento-cor-atual)] uppercase tracking-widest flex items-center gap-1.5" style={{ color: 'var(--evento-cor-atual)' }}>
+                                <i className="ph ph-ticket text-[14px]"></i> VALORES
+                             </div>
+                             <div className="font-oswald text-[var(--evento-cor-atual)] text-[15px] md:text-[17px] tracking-wide whitespace-nowrap" id="txtValorSite" style={{ color: 'var(--evento-cor-atual)' }}>--</div>
+                             <span className="text-gray-500 font-oswald text-[10px] md:text-[11px] uppercase whitespace-nowrap" id="txtValorBalcao">--</span>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 mb-8 font-barlow text-[13px] md:text-[14px] text-gray-300 leading-tight border-y border-dashed border-white/10 py-5">
+                        <div><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Destaque:</strong> <span id="txtDestaque">--</span></div>
+                        <div><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Público:</strong> <span id="txtPublico">--</span></div>
+                        <div id="promo-info-wrapper" style={{ display: 'none' }}><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Promoção:</strong> <span id="txtPromo">--</span></div>
+                    </div>
+
+                    <div className="flex flex-col gap-3 mb-6 w-full relative z-30">
+                        <div id="proofTagBannerWrapper" className="flex items-center gap-3 bg-[#0c0c0c] border border-white/5 opacity-90 backdrop-blur-md px-4 py-2.5 font-oswald text-white text-[11px] md:text-[13px] uppercase tracking-widest shadow-xl w-fit" style={{ display: 'none' }}>
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#39b54a] drop-shadow-[0_0_8px_rgba(57,181,74,0.8)] animate-pulse"></span>
+                            <span id="proofTextBanner">CALCULANDO INTERESSADOS...</span>
+                        </div>
+                        
+                        <a href="#" id="btnBannerLink" className="btn-ingresso-destaque w-full text-center py-4 font-oswald text-[14px] md:text-[16px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2">
+                            COMPRAR INGRESSO ANTECIPADO &rarr;
+                        </a>
+                    </div>
+
+                    <div className="flex flex-col gap-2 font-oswald text-[9px] md:text-[10px] text-gray-500 uppercase tracking-widest leading-none">
+                        <div className="flex items-center gap-1.5"><i className="ph ph-users text-[12px] md:text-[13px]"></i> EVENTO EXCLUSIVO PARA HOMENS (CIS E TRANS) QUE SE RELACIONAM COM HOMENS.</div>
+                        <div className="flex items-center gap-1.5"><i className="ph ph-info text-[12px] md:text-[13px]"></i> O CLUBE PODE ABRIR OU FECHAR MAIS CEDO CONFORME A MOVIMENTAÇÃO E FERIADOS.</div>
+                        <div className="flex items-center gap-1.5"><i className="ph ph-lock-key text-[12px] md:text-[13px]"></i> ENTRADA INTRANSFERÍVEL • SEM ESTORNO DE PROMOÇÕES • VÁLIDO POR 7 DIAS.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {/* PRÓXIMOS EVENTOS CAROUSEL FETCHED FROM JS */}
+        <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative z-20" id="proximosEventos">
+            <div className="text-center mb-10 md:mb-12">
+                <h2 className="font-alfa text-4xl md:text-5xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-3">{(config?.carouselTitle === 'Eventos Fetichistas' ? 'PRÓXIMOS EVENTOS' : config?.carouselTitle) || 'PRÓXIMOS EVENTOS'}</h2>
+            </div>
+
+            <div className="relative w-full">
+                <div className="carousel-grid px-4 md:px-0 hide-scrollbar snap-x snap-mandatory pb-4 flex md:grid md:grid-cols-4 gap-4 md:gap-5 overflow-x-auto w-full" id="carousel-container">
+                    {/* Fetched via JS. */}
+                </div>
+            </div>
+        </div>
+
+        {/* GRADE DE LINKS (ICONS) */}
+        <div className="w-full max-w-[1400px] mx-auto text-center bg-black mb-16 md:mb-24 px-4 md:px-8 relative z-20">
+            <div className={`grid gap-4 md:gap-5 w-full ${
+              (config?.linksGridColsMobile === '2' ? 'grid-cols-2' : 
+               config?.linksGridColsMobile === '3' ? 'grid-cols-3' : 
+               config?.linksGridColsMobile === '4' ? 'grid-cols-4' : 'grid-cols-2')
+            } ${
+              (config?.linksGridColsDesktop === '3' ? 'md:grid-cols-3' : 
+               config?.linksGridColsDesktop === '4' ? 'md:grid-cols-4' : 
+               config?.linksGridColsDesktop === '5' ? 'md:grid-cols-5' : 
+               config?.linksGridColsDesktop === '6' ? 'md:grid-cols-6' : 
+               config?.linksGridColsDesktop === '8' ? 'md:grid-cols-8' : 'md:grid-cols-5')
+            }`}>
+               {gridLinks.map((item: any, i: number) => (
+                   <a href={item.link} key={i} className="flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-[#ff4d00] hover:bg-[#ff4d00] hover:border-[#000] transition-colors duration-300 group p-4 w-full">
+                       {renderIcon(item, "text-[42px] md:text-[50px] text-[#ff4d00] group-hover:text-[#000] group-hover:scale-110 transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:drop-shadow-none")}
+                       <span className="font-alfa text-[14px] md:text-[16px] text-[#ff4d00] group-hover:text-[#000] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
+                   </a>
+               ))}
+            </div>
+        </div>
+
+        {/* FUNCIONAMENTO */}
+        <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
+            <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-6 text-center">{config?.operationTitle || 'FUNCIONAMENTO'}</h2>
+            <div className="font-oswald text-[11px] md:text-[13px] text-amber-500 tracking-widest uppercase flex items-center justify-center gap-2 mb-12 px-4 py-2 bg-amber-500/10 border border-amber-500/30">
+               <i className="ph ph-warning text-[20px] md:text-[24px]"></i> {config?.operationClosedDays || 'SEGUNDA E TERÇA FECHADOS PARA MANUTENÇÃO'}
+            </div>
+
+            <div className="relative group w-full max-w-[1400px] flex items-center justify-center">
+                <div className="flex gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start xl:justify-center w-full px-4 md:px-0" id="gradeScroll">
+                    {opDaysEnriched.map((op: any, i: number) => {
+                        const getEntryLimit = (timeStr: string) => {
+                            if (!timeStr) return '';
+                            const parts = timeStr.split('-');
+                            if (parts.length < 2) return timeStr;
+                            let endStr = parts[1].trim().toUpperCase();
+                            // Parse '23H', '02H', '23:30', etc.
+                            let hourMatch = endStr.match(/(\d+)/);
+                            if (hourMatch) {
+                                let hour = parseInt(hourMatch[1], 10);
+                                let limitHour = hour - 1;
+                                if (limitHour < 0) limitHour += 24;
+                                return `${limitHour}H`;
+                            }
+                            return endStr;
+                        };
+                        const entryLimit = getEntryLimit(op.openText);
+
+                        return (
+                            <div key={i} className="min-w-[240px] flex-1 border border-white/10 bg-[#060606] p-7 md:p-8 text-center hover:border-gray-500 transition-colors snap-center flex flex-col justify-between group dia-card relative" data-dia={op.dayInt}>
+                                <div>
+                                    <h3 className="font-alfa text-3xl md:text-4xl mb-6 tracking-wide" style={{color: '#ff4d00'}}>{op.day}</h3>
+                                    <div className="font-alfa text-2xl md:text-[26px] text-white mb-2 tracking-wide leading-none">{op.openText}</div>
+                                    <div className="font-oswald text-[11px] text-gray-500 mb-8 pb-6 border-b border-white/10 uppercase tracking-widest">ENTRADA PERMITIDA ATÉ ÀS {entryLimit}</div>
+                                    <div className="flex justify-between items-center text-[13px] font-oswald uppercase text-[#ff4d00] mb-4">
+                                        <span className="tracking-widest">ANTECIPADO</span><span className="font-alfa text-[18px]">{op.priceAdv}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-[12px] font-oswald uppercase text-gray-400 mb-8">
+                                        <span className="tracking-widest">NA ENTRADA</span><span className="font-alfa text-[15px] text-white">{op.priceDoor}</span>
+                                    </div>
+                                </div>
+                                {op.resolvedPromo && op.resolvedPromo.trim() !== '' && (
+                                    <div className="font-oswald text-[10px] md:text-[11px] text-gray-400 text-left uppercase leading-snug tracking-wider flex items-start gap-2 bg-[#0c0c0c] p-3 mt-auto border border-white/5">
+                                        <i className="ph-fill ph-star text-[14px] mt-0.5 opacity-50"></i>
+                                        <span><strong className="text-gray-300 font-normal opacity-70">ENTRADA PROMOCIONAL:</strong><br/>{op.resolvedPromo}</span>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+
+        {/* COMUNIDADES OFICIAIS */}
+        <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
+            <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-12 md:mb-16 text-center">{config?.communitiesTitle || 'COMUNIDADES OFICIAIS'}</h2>
+
+            <div className="relative group w-full max-w-[1400px] flex justify-center">
+                <div className="flex xl:grid xl:grid-cols-3 gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start w-full px-4 md:px-0" id="comunidadesScroll">
+                    {communities.map((c: any, i: number) => {
+                        return (
+                            <div key={i} className="min-w-[280px] md:min-w-[320px] xl:min-w-0 border border-white/10 bg-[#060606] flex flex-col items-center p-7 text-center hover:border-[#ff4d00]/50 transition-all relative h-full snap-center group">
+                                {renderIcon(c, "text-[44px] md:text-[50px] text-[#ff4d00] mb-5 group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)]")}
+                                <h3 className="font-oswald text-xl md:text-2xl text-[#ff4d00] uppercase tracking-widest leading-tight mb-3 text-center">{c.title}</h3>
+                                <div className="font-oswald text-[10px] md:text-[11px] text-[#ff9b0d] border border-[#ff9b0d]/30 px-3 py-1.5 rounded-full uppercase tracking-widest bg-black mb-5 w-fit flex items-center justify-center">
+                                    <span className="w-2 h-2 inline-block bg-[#ff9b0d] rounded-full mr-2 animate-pulse"></span> OFICIAL RG
+                                </div>
+                                <a href={c.link} target="_blank" rel="noreferrer" className="w-full btn-ingresso-hover text-center py-4 font-oswald text-[14px] md:text-[15px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2 mt-auto" style={{borderWidth: '1px'}}>
+                                    ACESSAR
+                                </a>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+
+        {/* NA MÍDIA / FEED EXTERNO */}
+        <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative mb-10 z-20" id="noticiasSecrect">
+            <div className="text-center mb-10 md:mb-16">
+                <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-3">{config?.mediaTitle || 'NA MÍDIA'}</h2>
+            </div>
+
+            <div className="relative group w-full">
+                <button className="absolute -left-2 md:-left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-[#ff4d00]/50 rounded-full hidden md:flex items-center justify-center text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black z-10 transition-all bg-black" aria-label="Anterior" onClick={() => scrollCarousel('noticiasScroll', -1)}>
+                    <i className="ph ph-caret-left font-bold text-sm md:text-base"></i>
+                </button>
+                <div className="flex px-4 md:px-0 hide-scrollbar snap-x snap-mandatory pb-4 gap-4 md:gap-5 overflow-x-auto w-full" id="noticiasScroll">
+                    {/* Combined internal guides and external links */}
+                    {(() => {
+                        const mediaItems: any[] = [];
+                        
+                        // Default to false based on user preference to ONLY show specified links
+                        const useInternal = false;
+                        const internalMediaTag = config?.internalMediaTag || 'GUIA RG';
+                        
+                        // Internal content logic removed to strictly prioritize User links
+                        if (useInternal && internalGuides?.length > 0) {
+                            internalGuides.forEach((g: any) => {
+                                mediaItems.push({
+                                    title: g.title,
+                                    url: '/guias',
+                                    portal: internalMediaTag,
+                                    img: g.imageUrl,
+                                    type: 'internal',
+                                    excerpt: g.excerpt
+                                });
+                            });
+                        }
+                        
+                        // Then add external items
+                        if (config?.mediaLinks?.length > 0) {
+                            config.mediaLinks.forEach((m: any) => {
+                                mediaItems.push({
+                                    title: m.title,
+                                    url: m.url,
+                                    portal: m.portal,
+                                    img: m.img,
+                                    type: 'external',
+                                    excerpt: m.desc
+                                });
+                            });
+                        }
+
+                        if (mediaItems.length === 0) {
+                            return <p className="text-gray-500 font-barlow text-center w-full my-10">Nenhuma matéria publicada ainda.</p>;
+                        }
+
+                        return mediaItems.map((m: any, i: number) => {
+                            const Component = m.type === 'internal' ? Link : 'a';
+                            const props = m.type === 'internal' ? { to: m.url } : { href: m.url, target: '_blank', rel: 'noreferrer' };
+                            
+                            return (
+                               <Component {...props as any} key={i} className="relative min-w-[80vw] w-[80vw] md:w-auto md:min-w-[340px] xl:min-w-[calc(33.3333%-13.33px)] shrink-0 h-[400px] md:h-[450px] snap-center flex flex-col bg-[#0a0a0a] border border-[#ff4d00]/20 hover:border-[#ff4d00] transition-colors duration-300 rounded-none overflow-hidden group">
+                                  <div className="absolute inset-0 w-full h-full bg-black">
+                                      <img src={m.img || 'https://images.unsplash.com/photo-1542204165-65bf26472b9b?auto=format&fit=crop&q=80'} className="w-full h-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700" alt="Mídia" />
+                                      <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-black/80 to-transparent opacity-90"></div>
+                                  </div>
+                                  <div className="relative z-10 p-6 md:p-8 flex flex-col h-full justify-end">
+                                      <div className="mt-auto text-left flex flex-col items-start">
+                                          <div className={`mb-4 font-oswald text-[10px] md:text-[11px] font-bold tracking-widest px-3 py-1.5 uppercase ${m.type === 'internal' ? 'bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30' : 'bg-white/10 text-white border border-white/20'}`}>
+                                              {m.portal}
+                                          </div>
+                                          <h3 className="font-oswald font-medium text-[1.4rem] md:text-[1.6rem] text-white uppercase tracking-wide mb-3 leading-tight line-clamp-3 group-hover:text-[#ff4d00] transition-colors duration-300">{m.title}</h3>
+                                          {m.excerpt && <p className="font-barlow text-gray-300 text-[14px] md:text-[15px] line-clamp-3 leading-relaxed">{m.excerpt}</p>}
+                                      </div>
+                                  </div>
+                               </Component>
+                            );
+                        });
+                    })()}
+                </div>
+                <button className="absolute -right-2 md:-right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-[#ff4d00]/50 rounded-full hidden md:flex items-center justify-center text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black z-10 transition-all bg-black" aria-label="Próximo" onClick={() => scrollCarousel('noticiasScroll', 1)}>
+                    <i className="ph ph-caret-right font-bold text-sm md:text-base"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+  );
+}

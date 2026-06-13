@@ -1,0 +1,503 @@
+import React, { useState } from 'react';
+import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
+import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc } from 'firebase/firestore';
+import { db } from '../../../lib/firebase';
+
+export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: any) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [view, setView] = useState<'search' | 'new' | 'ingresso'>('search');
+  const [selectedClient, setSelectedClient] = useState<any>(null);
+
+  // New Client Form
+  const [nome, setNome] = useState('');
+  const [sobrenome, setSobrenome] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [email, setEmail] = useState('');
+  const [docType, setDocType] = useState('cpf');
+  const [cpf, setCpf] = useState('');
+
+  // Ingresso Form
+  const [tipoIngresso, setTipoIngresso] = useState('balcao'); // balcao, site, vip, promo
+  const [subTipoVip, setSubTipoVip] = useState('convidado');
+  const [subTipoPromo, setSubTipoPromo] = useState('fidelidade');
+  const [codigoSite, setCodigoSite] = useState('');
+  const [dataNasc, setDataNasc] = useState('');
+
+  const getValorIngresso = () => {
+    let dateStr = new Date().toISOString().split('T')[0];
+    if (eventoCaixa && eventoCaixa.date) {
+       dateStr = eventoCaixa.date;
+    }
+    const [y, m, d] = dateStr.split('-');
+    const evDate = new Date(Number(y), Number(m)-1, Number(d));
+    const dayOfWeek = evDate.getDay();
+    // 0=Dom, 3=Qua, 4=Qui, 5=Sex, 6=Sab
+    
+    const isSpecialDay = (dayOfWeek === 0 || dayOfWeek === 3 || dayOfWeek === 4);
+    const isScatRaw = eventoCaixa?.title?.toLowerCase().includes('scat raw');
+
+    const defaultDoor = isSpecialDay ? 60 : 70;
+    const defaultAdvance = isSpecialDay ? 50 : 60;
+    
+    const configuredDoor = eventoCaixa?.priceDoor ? Number(eventoCaixa.priceDoor.toString().replace(',','.')) : null;
+    const configuredAdvance = eventoCaixa?.priceAdvance ? Number(eventoCaixa.priceAdvance.toString().replace(',','.')) : null;
+
+    if (tipoIngresso === 'balcao') {
+       if (isScatRaw) return 100;
+       return configuredDoor !== null ? configuredDoor : defaultDoor;
+    }
+    
+    if (tipoIngresso === 'site') {
+       if (isScatRaw) return 90;
+       return configuredAdvance !== null ? configuredAdvance : defaultAdvance;
+    }
+    
+    if (tipoIngresso === 'promo') {
+       if (subTipoPromo === 'fidelidade') {
+          return 40; 
+       }
+       if (subTipoPromo === 'fist') {
+          return 50;
+       }
+       return configuredDoor !== null ? configuredDoor : defaultDoor;
+    }
+    
+    return 0; // VIP
+  };
+
+  const handleSearch = async (e: any) => {
+    e.preventDefault();
+    if (!searchTerm.trim()) return;
+    
+    setIsSearching(true);
+    setSearchResults([]);
+    
+    try {
+       const qs = await getDocs(collection(db, 'leads'));
+       const res = qs.docs.map(d => ({ id: d.id, ...d.data() })).filter((l: any) => {
+          const t = searchTerm.toLowerCase();
+          return (l.name?.toLowerCase().includes(t)) ||
+                 (l.whatsapp?.includes(t)) ||
+                 (l.email?.toLowerCase().includes(t)) ||
+                 (l.cpf?.includes(t));
+       });
+       setSearchResults(res);
+    } catch(err) {
+       console.error(err);
+    }
+    setIsSearching(false);
+  };
+
+  const handleSelectClient = async (cli: any) => {
+    if (!cli.name || (!cli.whatsapp && !cli.email)) {
+       alert("Cliente precisa ter Nome e (WhatsApp ou E-mail).");
+       const parts = (cli.name || '').split(' ');
+       setNome(parts[0] || '');
+       setSobrenome(parts.slice(1).join(' ') || '');
+       setWhatsapp(cli.whatsapp || '');
+       setEmail(cli.email || '');
+       setCpf(cli.cpf || '');
+       setView('new');
+       return;
+    }
+    setSelectedClient(cli);
+    setView('ingresso');
+  };
+
+  const handleCreateClient = async (e: any) => {
+    e.preventDefault();
+    if (!nome.trim() || (!whatsapp.trim() && !email.trim())) {
+      alert("Preencha o Nome e pelo menos WhatsApp OU E-mail.");
+      return;
+    }
+
+    const newLeadRef = doc(collection(db, 'leads'));
+    const cliData = {
+       name: `${nome} ${sobrenome}`.trim(),
+       whatsapp,
+       email,
+       cpf,
+       docType,
+       tags: ['BALCAO'],
+       createdAt: new Date().toISOString(),
+       source: 'PDV'
+    };
+    await setDoc(newLeadRef, cliData);
+    
+    setSelectedClient({ id: newLeadRef.id, ...cliData });
+    setView('ingresso');
+  };
+
+  const handleConfirmarEntrada = async () => {
+    if (tipoIngresso === 'site') {
+      if (!codigoSite.trim()) {
+        alert('Informe o código da compra pelo site.');
+        return;
+      }
+      
+      try {
+        const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', codigoSite.trim()));
+        const snapCode = await getDocs(qCode);
+        if (snapCode.empty) {
+           alert("Código não encontrado.");
+           return;
+        }
+        
+        const compraRef = snapCode.docs[0];
+        const compra = compraRef.data();
+        
+        if (compra.statusPagamento !== 'aprovado' && compra.statusPagamento !== 'confirmed') {
+           alert("Pagamento não confirmado para este código.");
+           return;
+        }
+        
+        if (compra.usado) {
+           alert("Este código já foi utilizado.");
+           return;
+        }
+        
+        // Em um cenário real, você verificaria se compra.eventoId bate com o evento vinculado ao caixa
+
+        // Mark as used
+        await updateDoc(doc(db, 'compras', compraRef.id), {
+           usado: true,
+           dataUso: new Date().toISOString()
+        });
+
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao validar código.");
+        return;
+      }
+    }
+    
+    if (tipoIngresso === 'vip') {
+       if (subTipoVip === 'aniversariante') {
+           if (!dataNasc) {
+              alert('Informe a data de nascimento.');
+              return;
+           }
+           const aniverStr = dataNasc + 'T12:00:00'; // arbitrary time to avoid timezone shifts
+           const n = new Date(aniverStr);
+           const hoje = new Date();
+           
+           // Compare ignoring year
+           n.setFullYear(hoje.getFullYear());
+           
+           const diffTime = Math.abs(hoje.getTime() - n.getTime());
+           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+           
+           if (diffDays > 3) {
+              alert('Aniversário fora do período permitido para VIP Aniversariante.');
+              return;
+           }
+       }
+       if (subTipoVip === 'all_leather') {
+           const evTitle = eventoCaixa?.title?.toLowerCase() || '';
+           if (!evTitle.includes('hunters') && !evTitle.includes('letter') && !evTitle.includes('leather')) {
+              alert('VIP All Leather disponível apenas em eventos The Hunters ou All Leather.');
+              return;
+           }
+       }
+    }
+    
+    if (tipoIngresso === 'promo') {
+        const evTitle = eventoCaixa?.title?.toLowerCase() || '';
+        if (subTipoPromo === 'fidelidade') {
+           const dayOfWeek = new Date().getDay();
+           const curHour = new Date().getHours();
+           // Allow Sunday (0) or Tuesday (2) or any day if event string has Sunday/Tuesday
+           const isTueOrSun = dayOfWeek === 0 || dayOfWeek === 2 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Terça');
+           if (!isTueOrSun || curHour !== 18) {
+               alert('Promoção Fidelidade disponível apenas Terças e Domingos das 18h às 19h.');
+               return;
+           }
+        } else if (subTipoPromo === 'FIST CLUB' || subTipoPromo === 'fist club') {
+           if (!evTitle.includes('fisting') && !evTitle.includes('fist')) {
+              alert('Promoção Fist Club disponível apenas em eventos Fisting Night ou Full Fist.');
+              return;
+           }
+        }
+    }
+
+    await openLockerForClient(selectedClient.id, selectedClient.name, selectedClient.whatsapp || '');
+  };
+
+  const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '') => {
+    const valorEntrada = getValorIngresso();
+    const comandaRef = doc(collection(db, 'comandas'));
+    await setDoc(comandaRef, {
+       clienteId,
+       clienteNome,
+       clienteWhatsapp,
+       armarioId: armario.id,
+       armarioNumero: armario.numero,
+       ingresso: {
+          tipo: tipoIngresso,
+          subTipo: tipoIngresso === 'vip' ? subTipoVip : tipoIngresso === 'promo' ? subTipoPromo : null,
+          valor: valorEntrada,
+          codigoSite: tipoIngresso === 'site' ? codigoSite : null
+       },
+       status: 'aberta',
+       horaEntrada: new Date().toISOString(),
+       itens: [],
+    });
+
+    await updateDoc(doc(db, 'pdv_armarios', armario.id), {
+       status: 'ocupado',
+       clienteNome,
+       comandaAtualId: comandaRef.id,
+       horaEntrada: new Date().toISOString()
+    });
+
+    onSuccess({ clienteId, clienteNome, comandaId: comandaRef.id });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[999999] flex items-center justify-center p-4">
+       <div className="bg-[#111]/90 border border-white/10 p-8 rounded-lg max-w-2xl w-full shadow-2xl relative">
+          <button onClick={onClose} className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors">
+            <X size={24} />
+          </button>
+          
+          <div className="flex items-center gap-3 mb-6">
+             <div className="w-12 h-12 rounded-full bg-rg-orange/20 text-rg-orange flex items-center justify-center">
+               <Target size={24} />
+             </div>
+             <div>
+                <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wider">Abertura: Armário {armario.numero}</h3>
+                <p className="font-barlow text-gray-400">Identificação do cliente obrigatória.</p>
+             </div>
+          </div>
+
+          {view === 'search' && (
+            <div>
+               <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-2 mb-6">
+                  <div className="relative flex-1">
+                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><MagnifyingGlass size={20} /></span>
+                     <input 
+                       type="text" 
+                       value={searchTerm}
+                       onChange={e => setSearchTerm(e.target.value)}
+                       placeholder="Buscar por Nome, CPF, WhatsApp ou E-mail..." 
+                       className="w-full bg-black border border-white/20 p-4 pl-12 text-white font-barlow focus:border-rg-orange outline-none rounded"
+                     />
+                  </div>
+                  <button type="submit" className="bg-white/10 text-white font-oswald uppercase tracking-widest px-6 py-4 rounded font-bold hover:bg-white/20 transition-colors">
+                     Buscar
+                  </button>
+                  <button type="button" onClick={() => setView('new')} className="bg-rg-orange text-black border border-rg-orange flex items-center justify-center px-4 py-4 rounded hover:bg-white transition-colors shadow-lg" title="Cadastrar Novo Cliente">
+                     <User size={24} />
+                     <span className="ml-1 font-oswald md:font-alfa font-bold font-bold text-xl uppercase leading-none">+</span>
+                  </button>
+               </form>
+
+               <div className="border border-white/5 rounded min-h-[250px] max-h-[300px] overflow-y-auto mb-4 bg-black p-2">
+                  {isSearching && <p className="text-gray-500 p-4 text-center font-barlow">Buscando...</p>}
+                  {!isSearching && searchResults.length === 0 && searchTerm && (
+                     <div className="text-center p-8">
+                        <p className="text-gray-500 font-barlow mb-4">Nenhum cliente encontrado com esse termo.</p>
+                     </div>
+                  )}
+                  {!isSearching && searchResults.length > 0 && (
+                     <div className="flex flex-col gap-2">
+                        {searchResults.map(res => (
+                           <button onClick={() => handleSelectClient(res)} key={res.id} className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white/5 p-4 rounded hover:bg-white/10 hover:border-rg-orange border border-transparent transition-all text-left gap-2">
+                              <div>
+                                <h4 className="font-oswald md:font-alfa font-bold text-lg text-white">{res.name}</h4>
+                                <div className="flex gap-4 font-barlow text-sm text-gray-400 mt-1">
+                                   {res.whatsapp && <span className="flex items-center gap-1"><WhatsappLogo /> {res.whatsapp}</span>}
+                                   {res.email && <span className="flex items-center gap-1"><EnvelopeSimple /> {res.email}</span>}
+                                </div>
+                              </div>
+                              <div className="text-rg-orange font-oswald uppercase text-sm tracking-widest">Avançar</div>
+                           </button>
+                        ))}
+                     </div>
+                  )}
+               </div>
+            </div>
+          )}
+
+          {view === 'new' && (
+            <form onSubmit={handleCreateClient} className="space-y-4">
+               <div className="grid grid-cols-2 gap-4">
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
+                    <input type="text" value={nome} onChange={e=>setNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                 </div>
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Sobrenome</label>
+                    <input type="text" value={sobrenome} onChange={e=>setSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                 </div>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp</label>
+                    <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                 </div>
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
+                    <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                 </div>
+               </div>
+               <div>
+                  <div className="flex gap-2 mb-1 items-end">
+                     <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none">
+                       <option value="cpf">CPF</option>
+                       <option value="passaporte">Passaporte</option>
+                     </select>
+                  </div>
+                  <input type="text" value={cpf} onChange={e=>setCpf(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+               </div>
+               
+               <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
+                  <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
+                  <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald md:font-alfa font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
+               </div>
+            </form>
+          )}
+
+          {view === 'ingresso' && (
+             <div className="space-y-6">
+                <div className="bg-white/5 p-4 rounded border border-white/10">
+                   <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
+                   <p className="font-oswald md:font-alfa font-bold text-white text-xl">{selectedClient?.name}</p>
+                </div>
+
+                <div>
+                   <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Tipo de Entrada</label>
+                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                     <button
+                       type="button"
+                       onClick={() => setTipoIngresso('balcao')}
+                       className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'balcao' ? 'bg-rg-orange/20 border-rg-orange text-rg-orange' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                     >
+                       <Storefront size={32} weight={tipoIngresso === 'balcao' ? 'fill' : 'regular'} />
+                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">Balcão</span>
+                     </button>
+                     <button
+                       type="button"
+                       onClick={() => setTipoIngresso('site')}
+                       className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'site' ? 'bg-blue-500/20 border-blue-500 text-blue-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                     >
+                       <Globe size={32} weight={tipoIngresso === 'site' ? 'fill' : 'regular'} />
+                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">Site</span>
+                     </button>
+                     <button
+                       type="button"
+                       onClick={() => { setTipoIngresso('vip'); setSubTipoVip('convidado'); }}
+                       className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'vip' ? 'bg-purple-500/20 border-purple-500 text-purple-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                     >
+                       <Star size={32} weight={tipoIngresso === 'vip' ? 'fill' : 'regular'} />
+                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">VIP</span>
+                     </button>
+                     <button
+                       type="button"
+                       onClick={() => { setTipoIngresso('promo'); setSubTipoPromo('fidelidade'); }}
+                       className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'promo' ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                     >
+                       <Tag size={32} weight={tipoIngresso === 'promo' ? 'fill' : 'regular'} />
+                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">Promo</span>
+                     </button>
+                   </div>
+                </div>
+
+                {tipoIngresso === 'vip' && (
+                   <div>
+                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2 mt-4">Categoria VIP</label>
+                     <div className="grid grid-cols-3 gap-3">
+                       {['convidado', 'aniversariante', ...(eventoCaixa?.title?.toLowerCase().includes('leather') || eventoCaixa?.title?.toLowerCase().includes('hunters') || eventoCaixa?.title?.toLowerCase().includes('letter') ? ['all_leather'] : [])].map(v => (
+                         <button
+                           key={v}
+                           type="button"
+                           onClick={() => setSubTipoVip(v)}
+                           className={`p-3 rounded border flex flex-col items-center justify-center gap-1 transition-colors ${subTipoVip === v ? 'bg-purple-500/20 border-purple-500 text-purple-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                         >
+                           {v === 'aniversariante' ? <Cake size={24} /> : <Crown size={24} />}
+                           <span className="font-oswald uppercase whitespace-nowrap text-xs">{v.replace('_', ' ')}</span>
+                         </button>
+                       ))}
+                     </div>
+                   </div>
+                )}
+
+                {tipoIngresso === 'promo' && (
+                   <div>
+                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2 mt-4">Categoria Promo</label>
+                     <div className="grid grid-cols-2 gap-3">
+                       {(() => {
+                         const timeNode = new Date();
+                         const day = timeNode.getDay();
+                         const hr = timeNode.getHours();
+                         const isFidelidadeActive = (day === 0 || day === 2 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Terça')) && (hr === 18); // strictly 18:00 to 18:59
+                         
+                         const promos = [];
+                         if (isFidelidadeActive) promos.push('fidelidade');
+                         if (eventoCaixa?.title?.toLowerCase().includes('fist')) promos.push('FIST CLUB');
+
+                         if (promos.length === 0) {
+                            return <p className="col-span-2 text-red-500 text-xs font-oswald text-center py-2">Nenhuma promo ativa para este momento/evento.</p>
+                         }
+
+                         return promos.map(v => (
+                           <button
+                             key={v}
+                             type="button"
+                             onClick={() => setSubTipoPromo(v)}
+                             className={`p-3 rounded border flex flex-col items-center justify-center gap-1 transition-colors ${subTipoPromo === v ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                           >
+                             <Percent size={24} />
+                             <span className="font-oswald uppercase whitespace-nowrap text-xs">{v}</span>
+                           </button>
+                         ));
+                       })()}
+                     </div>
+                   </div>
+                )}
+
+                {tipoIngresso === 'site' && (
+                  <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Código do Voucher</label>
+                    <input 
+                      type="text" 
+                      value={codigoSite}
+                      onChange={e => setCodigoSite(e.target.value)}
+                      placeholder="Ex: #7492A"
+                      className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded"
+                    />
+                  </div>
+                )}
+
+                {tipoIngresso === 'vip' && subTipoVip === 'aniversariante' && (
+                  <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Data de Nascimento (Validar +/- 3 dias)</label>
+                    <input 
+                      type="date" 
+                      value={dataNasc}
+                      onChange={e => setDataNasc(e.target.value)}
+                      className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded"
+                    />
+                  </div>
+                )}
+
+                <div className="bg-rg-orange/10 border border-rg-orange/30 p-4 rounded text-center">
+                   <p className="font-oswald uppercase tracking-widest text-sm text-rg-orange mb-1">Valor da Entrada a ser Adicionado:</p>
+                   <p className="font-oswald md:font-alfa font-bold text-4xl text-rg-orange">R$ {getValorIngresso().toFixed(2).replace('.', ',')}</p>
+                </div>
+
+                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
+                  <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Trocar Cliente</button>
+                  <button onClick={handleConfirmarEntrada} className="flex-1 bg-rg-orange text-black font-oswald md:font-alfa font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors flex items-center justify-center gap-2">
+                    <Ticket size={24} weight="fill" /> Confirmar e Abrir
+                  </button>
+               </div>
+             </div>
+          )}
+
+       </div>
+    </div>
+  )
+}

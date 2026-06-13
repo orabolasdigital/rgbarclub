@@ -1,0 +1,262 @@
+import React, { useState, useEffect } from 'react';
+import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc } from 'firebase/firestore';
+import { db } from '../../../lib/firebase';
+import { PDVCrmSearchModal } from './PDVCrmSearchModal';
+
+export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: any) {
+  const [armarios, setArmarios] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filtroCat, setFiltroCat] = useState('Todos');
+  const [showConfig, setShowConfig] = useState(false);
+  const [showEntryModal, setShowEntryModal] = useState<any>(null); // holds locker object
+  const [categorias, setCategorias] = useState<string[]>([]);
+  const [catConfig, setCatConfig] = useState<any[]>([]);
+
+  const getIconForCategory = (cat: string) => {
+     const cfg = catConfig.find(c => c.nome === cat);
+     const iconeStr = cfg?.icone?.toLowerCase() || cat.toLowerCase();
+     if (iconeStr.includes('fumante') || iconeStr.includes('wind')) return Wind;
+     if (iconeStr.includes('extra') || iconeStr.includes('bag') || iconeStr.includes('package')) return Package;
+     if (iconeStr.includes('grande') || iconeStr.includes('backpack')) return Backpack;
+     return LockKey;
+  };
+
+  const fetchArmarios = async () => {
+    setLoading(true);
+    
+    // fetch dynamic config
+    const confRef = await getDoc(doc(db, 'system_settings', 'pdv'));
+    let configsArm = confRef.exists() ? confRef.data().armarios || [] : [];
+    if (configsArm.length === 0 || configsArm[0]?.nome === 'Armário Fumante') {
+       configsArm = [
+          { nome: 'Fumante', quantidade: 10, icone: 'Wind', valor: 0, regras: '' },
+          { nome: 'Armário', quantidade: 60, icone: 'LockKey', valor: 0, regras: '' },
+          { nome: 'Grande', quantidade: 10, icone: 'Backpack', valor: 0, regras: '' },
+          { nome: 'Extra', quantidade: 20, icone: 'Package', valor: 0, regras: '' }
+       ];
+    }
+    setCatConfig(configsArm);
+
+    const snap = await getDocs(collection(db, 'pdv_armarios'));
+    let data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const expectedTotal = configsArm.reduce((acc: number, c: any) => acc + (c.quantidade || 0), 0);
+    const requiresRecreate = data.length === 0 || data.length !== expectedTotal || !data.some((a: any) => a.categoria === 'Fumante');
+
+    if (requiresRecreate) {
+       // Seed or reseed lockers based on requirements:
+       const { deleteDoc } = await import('firebase/firestore');
+       for (const d of snap.docs) {
+          await deleteDoc(d.ref);
+       }
+       const newArmarios = [];
+       let count = 1;
+       for (const conf of configsArm) {
+         for (let i = 0; i < (conf.quantidade || 0); i++) {
+           const numStr = count.toString().padStart(3, '0');
+           const arm = {
+             numero: numStr,
+             categoria: conf.nome,
+             status: 'livre',
+             clienteNome: '',
+             comandaAtualId: ''
+           };
+           await setDoc(doc(db, 'pdv_armarios', numStr), arm);
+           newArmarios.push({ id: numStr, ...arm });
+           count++;
+         }
+       }
+       data = newArmarios;
+    }
+    
+    // extrair categorias unicas
+    const cats = configsArm.map((c: any) => c.nome);
+    setCategorias(cats);
+    
+    // Sort by numero
+    data.sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+    setArmarios(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchArmarios();
+  }, []);
+
+  // Para gerenciar armários (adicionar/remover fast)
+  const addArmario = async (cat: string) => {
+    const numMax = Math.max(0, ...armarios.map(a => parseInt(a.numero)));
+    const novoNum = (numMax + 1).toString().padStart(3, '0');
+    const novo = { numero: novoNum, categoria: cat, status: 'livre', clienteNome: '', comandaAtualId: '' };
+    await setDoc(doc(db, 'pdv_armarios', novoNum), novo);
+    fetchArmarios();
+  };
+
+  const removeArmario = async (id: string, status: string) => {
+    if (status !== 'livre') {
+       alert("Não é possível remover armário ocupado.");
+       return;
+    }
+    if (window.confirm("Remover este armário?")) {
+      const { deleteDoc, doc: d } = await import('firebase/firestore');
+      await deleteDoc(d(db, 'pdv_armarios', id));
+      fetchArmarios();
+    }
+  };
+
+  const handleOpenLocker = (arm: any) => {
+    if (arm.status === 'livre') {
+       setShowEntryModal(arm);
+    } else {
+       if (setActiveComandaId && setActiveTab && arm.comandaAtualId) {
+          setActiveComandaId(arm.comandaAtualId);
+          setActiveTab('consumo');
+       } else {
+          alert(`Armário ${arm.numero} em uso por ${arm.clienteNome || 'Cliente não identificado'}, mas sem comanda vinculada no sistema atual.`);
+       }
+    }
+  };
+
+  const isOver24h = (isoString?: string) => {
+    if (!isoString) return false;
+    const then = new Date(isoString).getTime();
+    const now = Date.now();
+    return (now - then) > 24 * 60 * 60 * 1000;
+  };
+
+  const addArmarioExtra = async () => {
+    const todosExtras = armarios.filter(a => a.categoria === 'Extra');
+    const todosNums = armarios.map(a => parseInt(a.numero));
+    const maxNum = Math.max(0, ...todosNums);
+    const novoNum = (maxNum + 1).toString().padStart(3, '0');
+    
+    const novo = {
+      numero: novoNum,
+      categoria: 'Extra',
+      status: 'livre',
+      clienteNome: '',
+      comandaAtualId: ''
+    };
+    
+    setLoading(true);
+    const { setDoc, doc: d } = await import('firebase/firestore');
+    await setDoc(d(db, 'pdv_armarios', novoNum), novo);
+    await fetchArmarios();
+  };
+
+  const filteredArmarios = filtroCat === 'Todos' ? armarios : armarios.filter(a => a.categoria === filtroCat);
+
+  const getIconColorForCat = (cat: string) => {
+     if (cat === 'Fumante') return 'text-cyan-500';
+     if (cat === 'Armário') return 'text-yellow-600';
+     if (cat === 'Grande') return 'text-rose-400';
+     if (cat === 'Extra') return 'text-purple-400';
+     return 'text-white';
+  };
+
+  return (
+    <div className="flex flex-col gap-6 w-full h-full pb-20 relative">
+      <div className="flex justify-between items-center bg-black p-6 rounded border border-white/5 shadow-md flex-wrap gap-4">
+        <div>
+          <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase tracking-wider mb-2">Armários</h2>
+          <p className="font-barlow text-gray-400 text-sm">Gerencie o fluxo de clientes e status das comandas.</p>
+        </div>
+        
+        <div className="flex gap-4 font-oswald text-xs uppercase tracking-widest bg-white/5 p-3 rounded flex-wrap">
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-blue-500"></div> Livre</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-green-500"></div> Ocupado</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div> Reservado</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-red-600"></div> Em aberto</div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 pb-2 font-oswald uppercase tracking-widest text-sm">
+         <button onClick={() => setFiltroCat('Todos')} className={`px-4 py-2 whitespace-nowrap rounded border ${filtroCat === 'Todos' ? 'bg-rg-orange text-black border-rg-orange' : 'bg-black text-gray-400 border-white/10 hover:border-white/30'}`}>
+            Todos ({armarios.length})
+         </button>
+         {categorias.map(c => {
+            const inCat = armarios.filter(a => a.categoria === c);
+            const nums = inCat.map(a => parseInt(a.numero)).sort((a,b)=>a-b);
+            let rangeStr = '';
+            if (nums.length > 0) {
+               rangeStr = ` [${nums[0].toString().padStart(3,'0')}-${nums[nums.length-1].toString().padStart(3,'0')}]`;
+            }
+            const activeClass = filtroCat === c ? `bg-rg-orange text-black border-rg-orange` : `bg-black text-gray-400 border-white/10 hover:border-white/30`;
+
+            return (
+               <button key={c} onClick={() => setFiltroCat(c)} className={`px-4 py-2 whitespace-nowrap rounded border transition-all ${activeClass}`}>
+                  {c} ({inCat.length}){rangeStr}
+               </button>
+            )
+         })}
+         
+         {filtroCat === 'Extra' && (
+           <button onClick={addArmarioExtra} className="px-4 py-2 whitespace-nowrap rounded border bg-[#ff4d00]/20 text-[#ff4d00] border-purple-500 hover:bg-[#ff4d00] hover:text-white transition-colors flex items-center gap-2">
+             <Plus size={16} /> ADICIONAR EXTRA
+           </button>
+         )}
+      </div>
+
+      {loading ? (
+        <div className="flex-1 flex items-center justify-center text-rg-orange font-oswald md:font-alfa font-bold animate-pulse">Carregando Armários...</div>
+      ) : (
+        <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12 gap-3">
+          {filteredArmarios.map(arm => {
+            let colorClass = 'border-[#ff4d00] hover:bg-blue-500/10 text-blue-500';
+            let extraTag = null;
+            
+            if (arm.status === 'ocupado') {
+               colorClass = 'border-[#ff4d00] bg-green-500/10 text-green-400 shadow-[0_0_10px_rgba(34,197,94,0.2)]';
+               if (isOver24h(arm.horaEntrada)) {
+                  colorClass = 'border-[#ff4d00] shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100 animate-pulse';
+                  extraTag = <div className="absolute top-0 right-0 bg-red-600 text-white text-[8px] px-1 font-bold">Em aberto</div>;
+               }
+            }
+            if (arm.status === 'reservado') colorClass = 'border-[#ff4d00] bg-purple-500/10 shadow-[0_0_10px_rgba(168,85,247,0.2)]';
+
+            return (
+              <button onClick={() => handleOpenLocker(arm)} key={arm.id} className={`aspect-square rounded border-2 flex flex-col items-center justify-center transition-all bg-black ${colorClass} relative overflow-hidden group`}>
+                {extraTag}
+                <div className={getIconColorForCat(arm.categoria)}>
+                  {React.createElement(getIconForCategory(arm.categoria), { 
+                     size: 24, 
+                     weight: arm.status === 'ocupado' ? 'fill' : 'duotone', 
+                     className: "mb-1 opacity-90" 
+                  })}
+                </div>
+                <span className={`font-oswald tracking-widest flex flex-col items-center leading-none ${arm.status === 'livre' ? 'text-white' : arm.status === 'ocupado' ? 'text-green-400' : arm.status === 'reservado' ? 'text-purple-400' : 'text-red-400'}`}>
+                   <span className="text-2xl">{arm.numero}</span>
+                </span>
+                
+                {arm.clienteNome && (
+                   <div className="absolute inset-x-0 bottom-0 bg-black/80 backdrop-blur text-[9px] uppercase font-barlow text-white text-center py-1 truncate px-1">
+                     {arm.clienteNome}
+                   </div>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Modal Nova Entrada */}
+      {showEntryModal && (
+        <PDVCrmSearchModal 
+           armario={showEntryModal} 
+           eventoCaixa={eventoCaixa}
+           onClose={() => setShowEntryModal(null)} 
+           onSuccess={(data: any) => {
+              // Aqui a comanda foi aberta e salva
+              setShowEntryModal(null);
+              fetchArmarios();
+              if (setActiveComandaId && setActiveTab) {
+                 setActiveComandaId(data.comandaId);
+                 setActiveTab('consumo');
+              }
+           }} 
+        />
+      )}
+    </div>
+  );
+}

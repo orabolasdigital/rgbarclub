@@ -1,0 +1,440 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { CaretLeft, CaretRight, Info, CalendarBlank } from '@phosphor-icons/react';
+import { Button } from '../components/ui/Button';
+import { motion } from 'motion/react';
+import { collection, query, getDocs } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { useNavigate } from 'react-router-dom';
+
+const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+export function Agenda() {
+  const navigate = useNavigate();
+  const dragRef = useRef(false);
+  const [currentDate, setCurrentDate] = useState(new Date(2026, 3, 1));
+  const [chunks, setChunks] = useState<any[][]>([]);
+  const [currentChunk, setCurrentChunk] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+  const [firebaseEvents, setFirebaseEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    async function fetchEvents() {
+      try {
+        const cached = localStorage.getItem('RAW_EVENTS');
+        if (cached) {
+            setFirebaseEvents(JSON.parse(cached));
+            setLoading(false);
+        }
+
+        const q = query(collection(db, 'events'));
+        const querySnapshot = await getDocs(q);
+        let fetched = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+
+        if (fetched.length === 0) {
+            const { seedAgendaEvents } = await import('../components/admin/seedAgenda');
+            await seedAgendaEvents();
+            const newSnap = await getDocs(q);
+            fetched = newSnap.docs.map(doc => ({
+              id: doc.id,
+              ...doc.data()
+            }));
+        }
+        localStorage.setItem('RAW_EVENTS', JSON.stringify(fetched));
+        setFirebaseEvents(fetched);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchEvents();
+  }, []);
+
+  useEffect(() => {
+    const now = new Date();
+    setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
+
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  const currentMonth = currentDate.getMonth();
+  const currentYear = currentDate.getFullYear();
+
+  const getEventForDate = (date: Date) => {
+    // Treat date as local noon to avoid timezone issues. The Agenda components create dt like:
+    // dt = new Date(actualY, actualM, d, 12, 0, 0)
+    
+    // YYYY-MM-DD
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const dStr = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    
+    const dayOfWeek = date.getDay().toString(); // 0-6
+    const weekOfMonth = Math.ceil(date.getDate() / 7).toString(); // 1-5
+    
+    let filteredEvents = firebaseEvents;
+    if (searchTerm.trim() !== '') {
+        const term = searchTerm.toLowerCase();
+        filteredEvents = firebaseEvents.filter(e => 
+           (e.title && e.title.toLowerCase().includes(term)) ||
+           (e.hashtags && e.hashtags.toLowerCase().includes(term)) ||
+           (e.tags && e.tags.toLowerCase().includes(term)) ||
+           (e.theme && e.theme.toLowerCase().includes(term))
+        );
+    }
+    
+    // Priority 1: Data Específica (especial)
+    const exactMatch = filteredEvents.find(e => e.frequencyType === 'especial' && e.specificDate === dStr);
+    if (exactMatch) return exactMatch;
+
+    // Priority 2: selectedDates explicitly matches
+    const explicitDateMatch = filteredEvents.find(e => {
+       if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) {
+           return e.selectedDates.includes(dStr);
+       }
+       return false;
+    });
+    if (explicitDateMatch) return explicitDateMatch;
+    
+    // Priority 3: Mensal
+    const monthlyMatch = filteredEvents.find(e => {
+      if (e.frequencyType !== 'mensal') return false;
+      if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
+      if (e.dayOfWeek !== dayOfWeek) return false;
+      return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
+    });
+    if (monthlyMatch) return monthlyMatch;
+
+    // Priority 4: Semanal
+    const weeklyMatch = filteredEvents.find(e => {
+      if (e.frequencyType !== 'semanal') return false;
+      if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
+      return e.dayOfWeek === dayOfWeek;
+    });
+    if (weeklyMatch) return weeklyMatch;
+
+    // Fallback: Check if it's the old format (e.date === dStr)
+    const oldMatch = filteredEvents.find(e => e.date === dStr);
+    if (oldMatch) return oldMatch;
+
+    return null;
+  };
+
+  useEffect(() => {
+    if (isMobile) {
+      if(loading) return;
+      const evs: any[] = [];
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      for (let m = currentMonth; m <= currentMonth + 2; m++) {
+        let actualM = m % 12;
+        let actualY = currentYear + Math.floor(m / 12);
+        
+        const daysInM = new Date(actualY, actualM + 1, 0).getDate();
+        for (let d = 1; d <= daysInM; d++) {
+          const dt = new Date(actualY, actualM, d, 12, 0, 0); // adjust time to avoid timezone offset issues
+          
+          if (dt >= today) {
+             const ev = getEventForDate(dt);
+             if (ev) evs.push({...ev, _date: dt});
+          }
+        }
+      }
+
+      // Group by chunks of 5 events instead of by week
+      const evsWithActualEvents = evs.filter((item: any) => {
+         const dt = new Date(item._date.getFullYear(), item._date.getMonth(), item._date.getDate(), 12, 0, 0);
+         return getEventForDate(dt) != null;
+      });
+
+      // Sort chronologically
+      evsWithActualEvents.sort((a: any, b: any) => {
+          const dA = new Date(a._date.getFullYear(), a._date.getMonth(), a._date.getDate(), 0, 0, 0).getTime();
+          const dB = new Date(b._date.getFullYear(), b._date.getMonth(), b._date.getDate(), 0, 0, 0).getTime();
+          return dA - dB;
+      });
+
+      // Show past events at the end or keep them chronological? The previous logic sorted today first, then future, then past. Let's keep that logic for sorting before chunking if desired, or simpler: just chronological.
+      // Retaining original sort logic from renderMobileChunks:
+      evsWithActualEvents.sort((a: any, b: any) => {
+          const dA = new Date(a._date.getFullYear(), a._date.getMonth(), a._date.getDate(), 0, 0, 0).getTime();
+          const dB = new Date(b._date.getFullYear(), b._date.getMonth(), b._date.getDate(), 0, 0, 0).getTime();
+          const t = today.getTime();
+          
+          const isAToday = dA === t;
+          const isBToday = dB === t;
+          if (isAToday) return -1;
+          if (isBToday) return 1;
+
+          const isAPast = dA < t;
+          const isBPast = dB < t;
+          
+          if (isAPast && !isBPast) return 1; // past goes to bottom
+          if (!isAPast && isBPast) return -1;
+
+          return dA - dB; // sort chronologically otherwise
+      });
+
+      const ch = [];
+      for (let i = 0; i < evsWithActualEvents.length; i += 5) {
+          ch.push(evsWithActualEvents.slice(i, i + 5));
+      }
+
+      setChunks(ch);
+      setCurrentChunk(0);
+    }
+  }, [isMobile, currentMonth, currentYear, firebaseEvents, loading]);
+
+  const changeMonth = (dir: number) => {
+    if (isMobile) {
+      const next = currentChunk + dir;
+      if (next >= 0 && next < chunks.length) {
+        setCurrentChunk(next);
+        window.scrollTo({top: 0, behavior: 'smooth'});
+      }
+    } else {
+      const newD = new Date(currentDate);
+      newD.setMonth(newD.getMonth() + dir);
+      setCurrentDate(newD);
+    }
+  };
+
+  const renderCell = (dateObj: Date | null, key: string) => {
+    if (!dateObj) {
+       return <div key={key} className="p-2 md:p-3 aspect-square bg-[#0a0a0a] border border-white/5"></div>;
+    }
+
+    const currentYear = dateObj.getFullYear();
+    const currentMonth = dateObj.getMonth();
+    const day = dateObj.getDate();
+
+    const dt = new Date(currentYear, currentMonth, day, 12, 0, 0);
+    const ev = getEventForDate(dt);
+    
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const dtMidnight = new Date(currentYear, currentMonth, day, 0, 0, 0);
+    const isPast = dtMidnight < today;
+    const isToday = dtMidnight.getTime() === today.getTime();
+
+    let color = ev && ev.color ? ev.color : '#ff4d00';
+    let wrapperClass = "calendar-cell p-0 md:aspect-square flex flex-col justify-between group relative overflow-hidden bg-[#050505] transition-all border-[0.5px]";
+    
+    if (ev && !isPast) {
+       if (isToday) {
+         wrapperClass += " border-[#ff4d00] border-2";
+       } else {
+         wrapperClass += " border-white/10 hover:border-[#ff4d00]";
+       }
+    } else {
+       wrapperClass += " border-white/10";
+    }
+
+    if (isToday) {
+       wrapperClass += ` shadow-[0_0_15px_rgba(255,77,0,0.3)] scale-[1.02] z-10`;
+    }
+
+    if (isMobile) {
+       wrapperClass += " h-[280px] object-cover mb-4";
+    }
+
+    const cellContent = ev ? (
+      <>
+        <div className="absolute inset-0 z-0">
+           <div className="absolute inset-0 bg-cover bg-center event-bg-img filter grayscale brightness-50 group-hover:grayscale-0 group-hover:brightness-75 transition-all duration-500" style={{backgroundImage: `url(${ev.imageUrl || ''})`}}></div>
+           <div className="absolute inset-0 opacity-20 group-hover:opacity-40 mix-blend-color" style={{backgroundColor: color}}></div>
+           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/20"></div>
+        </div>
+        
+        {isPast && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60">
+             <span className="text-white/40 px-3 py-1 text-[10px] md:text-xs font-barlow uppercase tracking-wider">Encerrado</span>
+          </div>
+        )}
+
+        <div className="absolute top-0 left-0 w-full p-2 z-10 flex flex-col gap-1 items-start">
+          {(() => {
+            let activeTag = null;
+            if (ev.dateTags) {
+               const pad = (n: number) => n.toString().padStart(2, '0');
+               const dStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
+               activeTag = ev.dateTags[dStr];
+            }
+            if (!activeTag && ev.tags) activeTag = ev.tags;
+            if (activeTag) {
+               return (
+                 <span className="bg-black/60 text-white border text-[9px] md:text-[10px] px-2 py-0.5 uppercase font-oswald tracking-widest truncate max-w-full whitespace-nowrap" style={{borderColor: color, borderWidth: '0.5px'}}>
+                   {activeTag}
+                 </span>
+               )
+            }
+            return null;
+          })()}
+        </div>
+
+        <div className="absolute top-2 right-2 flex flex-col items-end z-10 drop-shadow-md">
+           {isToday ? (
+             <div className="w-10 h-10 md:w-9 md:h-9 rounded-full flex items-center justify-center shadow-lg bg-[#ff4d00]">
+               <span className="text-[20px] md:text-[18px] font-bold leading-none text-white">{day}</span>
+             </div>
+           ) : (
+             <div className="relative flex items-center justify-center text-white mr-1 mt-1">
+                <span className="relative z-10 text-[32px] md:text-[24px] font-bold opacity-90">{day}</span>
+             </div>
+           )}
+        </div>
+
+        <div className="relative z-10 flex flex-col items-center justify-end h-full p-2 md:p-3 pb-2 text-center w-full mt-auto bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+           <h4 className="font-oswald text-[22px] md:text-[16px] font-semibold uppercase leading-tight mb-2 max-w-[95%] truncate drop-shadow-sm whitespace-nowrap" style={{color: color}}>{ev.title}</h4>
+           {!isPast && (
+              <div className="w-full mt-1 py-1.5 md:py-1 font-oswald uppercase tracking-widest text-[11px] md:text-[10px] font-medium transition-all shadow-sm bg-black/40 backdrop-blur-md border border-[#ff4d00]/50 hover:bg-[#ff4d00] hover:border-[#ff4d00] group/btn">
+                 <span className="text-[#ff4d00] group-hover/btn:text-black transition-colors pointer-events-none drop-shadow-sm">Saiba Mais</span>
+              </div>
+           )}
+        </div>
+      </>
+    ) : (
+      <div className="flex flex-col items-center justify-center w-full h-full p-2 text-[#444] opacity-50 relative pointer-events-none">
+        <div className="absolute top-2 left-2 font-oswald text-xs">{dtMidnight.getDate()}</div>
+        <CalendarBlank size={24} weight="light" className="mb-1" />
+      </div>
+    );
+
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const dStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
+
+    const handleEventClick = (e: React.MouseEvent) => {
+        if (dragRef.current) return;
+        if (ev && !isPast) {
+            const weekDays = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+            const d = new Date(currentYear, currentMonth, day);
+            const dow = weekDays[d.getDay()];
+            const dateSlug = `${pad(day)}-${pad(currentMonth+1)}-${currentYear}`;
+            const evTitleSlug = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const slug = `${evTitleSlug}-${dow}-${dateSlug}`;
+            navigate(`/agenda/evento/${slug}/${ev.id}?date=${dStr}`);
+        }
+    };
+
+    if (ev && !isPast) {
+       return (
+           <div 
+               key={key} 
+               onClick={handleEventClick}
+               className={wrapperClass + ' cursor-pointer'} 
+           >
+               {cellContent}
+           </div>
+       );
+    }
+
+    return <div key={key} className={wrapperClass}>{cellContent}</div>;
+  };
+
+  const handleDragEnd = (event: any, info: any) => {
+    if (info.offset.x < -50) changeMonth(1); 
+    if (info.offset.x > 50) changeMonth(-1); 
+  };
+
+  const renderMobileChunks = () => {
+     if (loading) return <div className="text-center py-20 text-rg-orange font-oswald animate-pulse">CARREGANDO...</div>;
+     const ch = chunks[currentChunk];
+     if (!ch || ch.length === 0) return <div className="text-center py-20 text-rg-muted">Nenhum evento neste período.</div>;
+     
+     return (
+       <motion.div 
+         drag="x" 
+         dragConstraints={{ left: 0, right: 0 }} 
+         dragElastic={0.2}
+         onDragStart={() => dragRef.current = true}
+         onDragEnd={(e, info) => {
+             setTimeout(() => { dragRef.current = false; }, 50);
+             handleDragEnd(e, info);
+         }}
+         className="flex flex-col gap-4 touch-pan-y"
+       >
+         <div className="text-center text-xs text-gray-500 mb-2 mt-2 font-oswald uppercase flex items-center justify-center gap-2">
+           <CaretLeft size={12} /> Deslize para navegar pelos eventos <CaretRight size={12} />
+         </div>
+         {ch.map((ev: any, i: number) => (
+           renderCell(ev._date, `mc-${currentChunk}-${i}`)
+         ))}
+       </motion.div>
+     );
+  };
+
+  const renderGrid = () => {
+    if (loading) {
+       return <div className="text-center py-20 text-[#ff4d00] font-oswald w-full flex items-center justify-center animate-pulse">CARREGANDO AGENDA...</div>;
+    }
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    
+    const cells = [];
+    for (let i = 0; i < firstDay; i++) {
+       cells.push(renderCell(null, `empty-${currentMonth}-${i}`));
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+       cells.push(renderCell(new Date(currentYear, currentMonth, d), `day-${currentMonth}-${d}`));
+    }
+
+    return (
+       <div className="grid grid-cols-7 w-full border border-[#ff4d00]/20 bg-[#0a0a0a] p-1 gap-1">
+         {['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(wk => (
+           <div key={wk} className="text-center font-oswald text-[#ff4d00] py-3 text-sm md:text-base uppercase tracking-widest border-b border-[#ff4d00]/20">
+             {wk}
+           </div>
+         ))}
+         {cells}
+       </div>
+    );
+  };
+
+  const mobileDateLabel = isMobile && chunks[currentChunk]?.length > 0 
+    ? (chunks[currentChunk][0] as any)._date 
+    : currentDate;
+
+  const titleStr = `${MONTH_NAMES[mobileDateLabel.getMonth()]} ${mobileDateLabel.getFullYear()}`;
+
+  const fadeUpVariant = {
+    hidden: { opacity: 0, y: 30 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.175, 0.885, 0.32, 1.275] } }
+  };
+
+  return (
+    <div className="w-full flex-grow flex flex-col items-center">
+      
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-8 min-h-screen">
+         {/* Controls and Title */}
+         <div className="flex justify-between items-center w-full relative z-30">
+            <button onClick={() => changeMonth(-1)} className="flex items-center justify-center p-3 md:px-3 md:py-2 bg-transparent border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00]/10 rounded-sm transition-colors cursor-pointer">
+               <CaretLeft className="w-6 h-6 md:w-5 md:h-5" />
+            </button>
+
+            <div className="flex flex-col items-center flex-grow overflow-hidden">
+               <h2 className="text-[#ff4d00] uppercase font-oswald tracking-widest m-0 text-center leading-none text-[28px] md:text-3xl whitespace-nowrap">
+                 {titleStr}
+               </h2>
+            </div>
+
+            <button onClick={() => changeMonth(1)} className="flex items-center justify-center p-3 md:px-3 md:py-2 bg-transparent border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00]/10 rounded-sm transition-colors cursor-pointer">
+               <CaretRight className="w-6 h-6 md:w-5 md:h-5" />
+            </button>
+         </div>
+
+         {/* Content */}
+         <div className="w-full pointer-events-auto py-2 md:py-6 relative z-10">
+           {isMobile ? renderMobileChunks() : renderGrid()}
+         </div>
+      </div>
+    </div>
+  );
+}

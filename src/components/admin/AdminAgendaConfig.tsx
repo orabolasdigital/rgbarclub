@@ -1,0 +1,533 @@
+import React, { useState, useEffect } from 'react';
+import { collection, query, getDocs, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db, storage } from '../../lib/firebase';
+import { CaretLeft, Plus, Trash, PencilSimple, Image as ImageIcon, X, CalendarBlank, UploadSimple } from '@phosphor-icons/react';
+
+import { seedAgendaEvents } from './seedAgenda';
+
+export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [showCalendarModal, setShowCalendarModal] = useState(false);
+
+  const [formData, setFormData] = useState<any>({
+    title: '',
+    frequencyType: 'semanal', // semanal, mensal, unico
+    dayOfWeek: '3', // 0-6
+    weekOfMonth: ['1'], // 1-5
+    selectedDates: [],
+    specificDate: '',
+    startTime: '18:00',
+    endTime: '23:00',
+    priceAdvance: '',
+    priceDoor: '',
+    promo: '',
+    estimatedAudience: '',
+    color: '#ff4d00',
+    description: '',
+    emoji: '🔥',
+    imageUrl: '',
+    highlight: '',
+    audience: '',
+    hashtags: '',
+    tags: '',
+    dateTags: {}
+  });
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  const fetchEvents = async () => {
+    setLoading(true);
+    try {
+      const q = query(collection(db, 'events'));
+      const snap = await getDocs(q);
+      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      
+      // Auto-seed se estiver vazio
+      if (docs.length === 0) {
+         console.log('Nenhum evento encontrado. Auto-semeando eventos padrões...');
+         try {
+             await seedAgendaEvents();
+             const newSnap = await getDocs(q);
+             setEvents(newSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+         } catch(e) {
+             console.error('Erro no auto-seed', e);
+             setEvents([]);
+         }
+      } else {
+         setEvents(docs);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: any) => {
+    const { name, value } = e.target;
+    setFormData((prev: any) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSave = async (e: any) => {
+    e.preventDefault();
+    try {
+      const id = editingId || Math.random().toString(36).substring(2, 10);
+      await setDoc(doc(db, 'events', id), formData);
+      setEditingId(null);
+      resetForm();
+      localStorage.removeItem('RAW_EVENTS');
+      fetchEvents();
+      alert('Evento salvo!');
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar');
+    }
+  };
+
+  const handleEdit = (ev: any) => {
+    setEditingId(ev.id);
+    setFormData(ev);
+    setTimeout(() => {
+      document.getElementById('event-title-input')?.focus();
+      document.getElementById('event-form-area')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  };
+
+  const handleDelete = async (id: string) => {
+    // window.confirm may be blocked in iframes, so we delete directly or you can add a custom modal.
+    try {
+      await deleteDoc(doc(db, 'events', id));
+      localStorage.removeItem('RAW_EVENTS');
+      fetchEvents();
+    } catch (e) {
+      console.error('Erro ao excluir', e);
+    }
+  };
+
+  const handleImageUpload = async (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingImage(true);
+    try {
+      const fileRef = storageRef(storage, `agenda/${Date.now()}_${file.name}`);
+      await uploadBytes(fileRef, file);
+      const url = await getDownloadURL(fileRef);
+      setFormData((prev: any) => ({ ...prev, imageUrl: url }));
+    } catch (err) {
+      alert('Erro ao enviar imagem.');
+      console.error(err);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const toggleSelectedDate = (dateStr: string) => {
+    setFormData((prev: any) => {
+      const current = Array.isArray(prev.selectedDates) ? prev.selectedDates : [];
+      if (current.includes(dateStr)) {
+        return { ...prev, selectedDates: current.filter((d: string) => d !== dateStr) };
+      }
+      return { ...prev, selectedDates: [...current, dateStr].sort() };
+    });
+  };
+
+  const nextMonth = () => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1));
+  const prevMonth = () => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1));
+
+  const renderCalendarModal = () => {
+    if (!showCalendarModal) return null;
+
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const firstDay = new Date(year, month, 1).getDay();
+    
+    const days = [];
+    for (let i = 0; i < firstDay; i++) {
+       days.push(<div key={`empty-${i}`}></div>);
+    }
+    
+    for (let i = 1; i <= daysInMonth; i++) {
+       const d = new Date(year, month, i, 12, 0, 0);
+       const dayOfWeek = d.getDay();
+       const targetDay = parseInt(formData.dayOfWeek);
+       
+       const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
+       const isSelected = Array.isArray(formData.selectedDates) && formData.selectedDates.includes(dateStr);
+       const isClickable = dayOfWeek === targetDay;
+       
+       days.push(
+         <div 
+           key={dateStr}
+           onClick={() => isClickable && toggleSelectedDate(dateStr)}
+           className={`border flex items-center justify-center p-3 text-lg transition ${
+             !isClickable ? 'opacity-20 cursor-not-allowed bg-black text-gray-500 border-white/5' :
+             isSelected ? 'bg-[#ff4d00] text-black font-oswald border-[#ff4d00] cursor-pointer hover:bg-white scale-105 shadow-[0_0_15px_rgba(255,77,0,0.5)] z-10' : 
+             'bg-[#111] text-white border-white/20 cursor-pointer hover:border-[#ff4d00] hover:text-[#ff4d00]'
+           }`}
+         >
+           {i}
+         </div>
+       );
+    }
+    
+    const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const weekDays = ['D','S','T','Q','Q','S','S'];
+
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm">
+        <div className="bg-[#0a0a0a] border border-[#ff4d00]/30 w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col p-6 shadow-2xl">
+          <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10 shrink-0">
+            <h2 className="font-oswald text-2xl text-white uppercase tracking-widest flex items-center gap-3">
+              <CalendarBlank size={28} className="text-[#ff4d00]" /> Selecionar Datas
+            </h2>
+            <button onClick={() => setShowCalendarModal(false)} className="text-gray-400 hover:text-white transition">
+              <X size={32} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 flex-1 overflow-hidden">
+            {/* Calendar Side */}
+            <div className="flex flex-col">
+              <div className="flex justify-between items-center bg-[#111] border border-white/10 p-3 mb-4 shrink-0">
+                 <button type="button" onClick={prevMonth} className="px-4 py-2 bg-black hover:bg-[#ff4d00] hover:text-black transition text-white font-oswald text-xl">&lt;</button>
+                 <h4 className="font-oswald md:font-alfa font-bold tracking-widest text-[#ff4d00] uppercase text-xl">{monthNames[month]} {year}</h4>
+                 <button type="button" onClick={nextMonth} className="px-4 py-2 bg-black hover:bg-[#ff4d00] hover:text-black transition text-white font-oswald md:font-alfa font-bold text-xl">&gt;</button>
+              </div>
+              <div className="grid grid-cols-7 gap-2 text-center mb-2 shrink-0">
+                 {weekDays.map((w, idx) => <div key={idx} className={`text-sm font-oswald tracking-widest ${idx === parseInt(formData.dayOfWeek) ? 'text-[#ff4d00] font-bold' : 'text-gray-500'}`}>{w}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-2">
+                 {days}
+              </div>
+            </div>
+
+            {/* Selected Dates Side */}
+            <div className="bg-[#111] border border-white/10 p-4 shrink-0 flex flex-col h-full min-h-[300px]">
+              <h3 className="font-oswald md:font-alfa font-bold text-[#ff4d00] uppercase tracking-wider mb-4 pb-2 border-b border-white/5">Dias Selecionados</h3>
+              
+              {(!formData.selectedDates || formData.selectedDates.length === 0) ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-gray-500 opacity-50">
+                   <CalendarBlank size={48} className="mb-2" />
+                   <p className="font-oswald uppercase tracking-widest text-sm text-center">Nenhum dia selecionado no calendário.</p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3 overflow-y-auto pr-2 custom-scrollbar flex-1 relative max-h-[300px] md:max-h-[500px]">
+                   {formData.selectedDates.map((ds: string) => {
+                      const [y, m, d] = ds.split('-');
+                      return (
+                         <div key={ds} className="flex flex-col gap-2 bg-black border border-[#ff4d00]/20 p-3 relative group shrink-0">
+                            <div className="flex items-center justify-between">
+                               <span className="font-oswald md:font-alfa font-bold text-white tracking-widest text-lg">
+                                  <span className="text-[#ff4d00]">{d}</span>/{m}/{y}
+                               </span>
+                               <button type="button" onClick={() => toggleSelectedDate(ds)} className="text-gray-500 hover:text-red-500 transition-colors" title="Remover data"><Trash size={20} /></button>
+                            </div>
+                            <div className="flex flex-col mt-2">
+                               <label className="text-[10px] font-oswald text-gray-500 uppercase tracking-widest mb-1 block">Tag Específica para este dia (Opcional)</label>
+                               <input 
+                                 type="text" 
+                                 placeholder="Ex: Niver RG, Páscoa, Black Friday..." 
+                                 value={formData.dateTags?.[ds] || ''} 
+                                 onChange={(e) => {
+                                   setFormData((prev: any) => ({
+                                     ...prev,
+                                     dateTags: { ...(prev.dateTags || {}), [ds]: e.target.value }
+                                   }));
+                                 }}
+                                 className="w-full bg-[#111] border border-white/20 p-2 text-white font-barlow text-sm focus:border-[#ff4d00] focus:ring-1 focus:ring-[#ff4d00] outline-none" 
+                               />
+                            </div>
+                         </div>
+                      )
+                   })}
+                </div>
+              )}
+            </div>
+          </div>
+          
+          <button type="button" onClick={() => setShowCalendarModal(false)} className="w-full bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold py-4 uppercase tracking-widest text-lg mt-8 hover:bg-white transition-colors shrink-0">
+            Confirmar Datas e Fechar Calendário
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setFormData({
+      title: '',
+      frequencyType: 'semanal',
+      dayOfWeek: '3',
+      weekOfMonth: ['1'],
+      selectedDates: [],
+      specificDate: '',
+      startTime: '18:00',
+      endTime: '23:00',
+      priceAdvance: '',
+      priceDoor: '',
+      promo: '',
+      estimatedAudience: '',
+      color: '#ff4d00',
+      description: '',
+      emoji: '🔥',
+      imageUrl: '',
+      highlight: '',
+      audience: '',
+      hashtags: '',
+      tags: '',
+      dateTags: {}
+    });
+    setTimeout(() => {
+      document.getElementById('event-title-input')?.focus();
+      document.getElementById('event-form-area')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  };
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
+        <div className="flex items-center gap-4">
+           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">Gerenciar Eventos</h2>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-1 border border-white/10 p-4 bg-[#0a0a0a]">
+          <div className="flex justify-between items-center mb-4 border-b border-white/10 pb-4">
+             <h3 className="font-oswald md:font-alfa font-bold text-lg text-white">Eventos Cadastrados</h3>
+             <div className="flex gap-2">
+                 <button onClick={(e) => { e.preventDefault(); resetForm(); }} type="button" className="px-3 py-1.5 bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/50 font-oswald uppercase tracking-wider text-xs hover:bg-[#ff4d00] hover:text-white transition flex items-center gap-2">
+                   <Plus size={14} /> NOVO EVENTO
+                 </button>
+             </div>
+          </div>
+          {loading ? <p className="text-gray-500 font-oswald text-center py-8 opacity-50 block animate-pulse">Carregando...</p> : (
+            <div className="flex flex-col gap-2 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+              {events.map((ev: any) => (
+                <div key={ev.id} className="p-3 border border-white/5 bg-[#111] flex justify-between items-center hover:border-[#ff4d00]/50 hover:bg-[#ff4d00]/5 transition-colors cursor-pointer group" onClick={() => handleEdit(ev)}>
+                   <div className="flex-1 overflow-hidden">
+                      <div className="flex items-center gap-2">
+                         <span className="text-xl">{ev.emoji}</span>
+                         <h4 className="font-oswald truncate text-white uppercase text-sm tracking-wide group-hover:text-[#ff4d00] transition-colors" style={{color: ev.color}}>{ev.title}</h4>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1 uppercase">
+                         {ev.frequencyType === 'especial' ? ev.specificDate : (
+                           ev.frequencyType === 'semanal' ? (Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 ? `${ev.selectedDates.length} Data(s) Selecionada(s)` : `Toda(o) ${getDayName(ev.dayOfWeek)}`) :
+                           Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 ? `${ev.selectedDates.length} Data(s) Selecionada(s)` : `1V/Mês: ${getDayName(ev.dayOfWeek)}`
+                         )}
+                      </p>
+                   </div>
+                   <button onClick={(e) => { e.stopPropagation(); handleDelete(ev.id); }} className="p-2 text-gray-600 hover:text-red-500 hover:bg-red-500/10 transition-colors ml-2">
+                     <Trash size={18} />
+                   </button>
+                </div>
+              ))}
+              {events.length === 0 && <p className="text-gray-500 text-sm italic text-center py-4">Nenhum evento criado</p>}
+            </div>
+          )}
+        </div>
+
+        <form id="event-form-area" onSubmit={handleSave} className="lg:col-span-2 border border-[#ff4d00]/20 p-6 md:p-8 bg-black flex flex-col gap-6 shadow-[0_0_30px_rgba(255,77,0,0.05)] relative overflow-hidden">
+           <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wide border-b border-white/10 pb-4 flex items-center gap-3">
+             {editingId ? <><PencilSimple className="text-[#ff4d00]" /> Editar Evento</> : <><Plus className="text-[#ff4d00]" /> Criar Novo Evento</>}
+           </h3>
+
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+             <div className="md:col-span-2">
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2">Nome do Evento *</label>
+               <input id="event-title-input" name="title" value={formData.title} onChange={handleChange} required className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-oswald md:font-alfa font-bold text-xl" placeholder="EX: BDSM NIGHT" />
+             </div>
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2">Emoji da Festa</label>
+               <input name="emoji" value={formData.emoji} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-xl text-center focus:border-[#ff4d00] outline-none" placeholder="🔥" />
+             </div>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 bg-white/5 p-4 border border-white/10">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Frequência</label>
+               <select name="frequencyType" value={formData.frequencyType} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none cursor-pointer">
+                  <option value="semanal">Semanal</option>
+                  <option value="mensal">Mensal</option>
+                  <option value="especial">Especial</option>
+               </select>
+             </div>
+             
+             {formData.frequencyType !== 'especial' && (
+                <div>
+                   <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Dia da Semana Fixo</label>
+                   <select name="dayOfWeek" value={formData.dayOfWeek} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none cursor-pointer">
+                      <option value="0">Domingo</option>
+                      <option value="1">Segunda</option>
+                      <option value="2">Terça</option>
+                      <option value="3">Quarta</option>
+                      <option value="4">Quinta</option>
+                      <option value="5">Sexta</option>
+                      <option value="6">Sábado</option>
+                   </select>
+                </div>
+             )}
+
+             {(formData.frequencyType === 'mensal' || formData.frequencyType === 'semanal') && (
+                <div className="flex items-end">
+                   <button type="button" onClick={() => setShowCalendarModal(true)} className="w-full bg-[#ff4d00] hover:bg-white text-black font-oswald md:font-alfa font-bold py-3 px-4 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
+                     <CalendarBlank size={20} /> Escolher Datas
+                   </button>
+                </div>
+             )}
+
+             {formData.frequencyType === 'especial' && (
+                <>
+                   <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Data (DD/MM/AAAA)</label>
+                      <input type="date" name="specificDate" value={formData.specificDate} onChange={handleChange} required={formData.frequencyType==='especial'} className="w-full bg-black border border-white/20 p-3 text-white outline-none" />
+                   </div>
+                   <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Tag do Dia Único (Opcional)</label>
+                      <input name="tags" value={formData.tags} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none" placeholder="Ex: CarnaRG" />
+                   </div>
+                </>
+             )}
+           </div>
+
+           {/* Selected dates preview */}
+           {(formData.frequencyType === 'mensal' || formData.frequencyType === 'semanal') && formData.selectedDates?.length > 0 && (
+              <div className="bg-[#050505] border border-white/5 p-4 rounded-sm">
+                <div className="flex justify-between items-center mb-3">
+                   <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">{formData.selectedDates.length} Data(s) Agendada(s)</span>
+                   <button type="button" onClick={() => setShowCalendarModal(true)} className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest hover:underline">Ver / Editar Datas e Tags</button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                   {formData.selectedDates.slice(0, 5).map((d: string) => {
+                      const tg = formData.dateTags?.[d];
+                      return (
+                         <div key={d} className="bg-black border border-[#ff4d00]/30 px-3 py-1 font-oswald text-xs text-white">
+                           {d.split('-').reverse().join('/')} {tg && <span className="text-[#ff4d00] ml-1">({tg})</span>}
+                         </div>
+                      );
+                   })}
+                   {formData.selectedDates.length > 5 && <div className="px-3 py-1 text-gray-500 font-oswald text-xs">... +{formData.selectedDates.length - 5} datas</div>}
+                </div>
+              </div>
+           )}
+
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2">Horário de Início *</label>
+               <input type="time" name="startTime" value={formData.startTime} onChange={handleChange} required className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]" />
+             </div>
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2">Horário de Término *</label>
+               <input type="time" name="endTime" value={formData.endTime} onChange={handleChange} required className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]" />
+             </div>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white/5 p-4 border border-white/10">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-white mb-2">Valor Ingresso Antecipado (Site) <span className="text-gray-500 font-normal ml-1">R$</span></label>
+               <input type="number" name="priceAdvance" value={formData.priceAdvance} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#00e676]" placeholder="0.00" step="0.01" />
+             </div>
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-white mb-2">Valor Ingresso Portaria <span className="text-gray-500 font-normal ml-1">R$</span></label>
+               <input type="number" name="priceDoor" value={formData.priceDoor} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-red-500" placeholder="0.00" step="0.01" />
+             </div>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white/5 p-4 border border-white/10">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-[#00e676] mb-2">Promoção (Opcional)</label>
+               <input name="promo" value={formData.promo} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-[#00e676]/30 p-3 text-white outline-none focus:border-[#00e676]" placeholder="EX: PROMO: R$40 das 18h..." />
+             </div>
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-blue-400 mb-2">Estimativa de Público (Prova Social)</label>
+               <input type="number" name="estimatedAudience" value={formData.estimatedAudience} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-blue-400/30 p-3 text-white outline-none focus:border-blue-400" placeholder="Ex: 60" />
+             </div>
+           </div>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Cor Temática no Gráfico (Hex)</label>
+               <div className="flex gap-2">
+                 <input type="color" name="color" value={formData.color} onChange={handleChange} className="w-16 h-12 bg-[#0a0a0a] border border-white/20 p-1 cursor-pointer" />
+                 <input type="text" name="color" value={formData.color} onChange={handleChange} className="flex-1 bg-[#0a0a0a] border border-white/20 p-3 text-white font-mono uppercase focus:border-[var(--tw-border-opacity)] ring-[var(--tw-border-opacity)]" style={{ borderColor: formData.color }} />
+               </div>
+             </div>
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Público Predominante</label>
+               <input name="audience" value={formData.audience} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-white" placeholder="Ex: Executivos, maduros, discretos..." />
+             </div>
+           </div>
+
+           <div className="bg-white/5 border border-white/10 p-4">
+             <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2 flex items-center gap-2"><ImageIcon size={16}/> BANNER OFICIAL DO EVENTO</label>
+             <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
+               <input name="imageUrl" value={formData.imageUrl} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00] font-barlow text-sm" placeholder="Cole o link da imagem (URL) ou faça upload ao lado..." />
+               
+               <label className="shrink-0 bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold whitespace-nowrap px-6 py-3 flex items-center justify-center cursor-pointer hover:bg-white transition shadow-lg w-full md:w-auto mt-2 md:mt-0">
+                 <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} disabled={uploadingImage} />
+                 {uploadingImage ? (
+                    <span className="flex items-center gap-2 px-4"><span className="animate-spin text-lg">↻</span> ENVIANDO...</span>
+                 ) : (
+                    <span className="flex items-center gap-2 drop-shadow-sm"><UploadSimple size={20} weight="bold" /> FAZER UPLOAD DA IMAGEM</span>
+                 )}
+               </label>
+             </div>
+             {formData.imageUrl && (
+                <div className="mt-4 pt-4 border-t border-white/5 flex gap-4">
+                   <div className="w-24 h-24 border border-white/10 bg-black overflow-hidden flex items-center justify-center shrink-0">
+                      <img src={formData.imageUrl} alt="Preview" className="max-w-full max-h-full object-cover" />
+                   </div>
+                   <div className="flex flex-col justify-center">
+                      <span className="text-[10px] uppercase font-oswald text-[#00e676] mb-1">Upload Realizado com Sucesso</span>
+                      <a href={formData.imageUrl} target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white underline font-barlow text-xs break-all line-clamp-2">{formData.imageUrl}</a>
+                   </div>
+                </div>
+             )}
+           </div>
+
+           <div>
+             <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Descrição da Noite</label>
+             <textarea name="description" value={formData.description} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white h-32 outline-none focus:border-white resize-y font-barlow text-sm leading-relaxed" placeholder="Uma noite pensada para executivos..."></textarea>
+           </div>
+
+           <div>
+             <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Destaque da Noite / Tema Principal</label>
+             <input name="highlight" value={formData.highlight} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-white" placeholder="Ex: Troca-troca de cuecas / Combos para compartilhar" />
+           </div>
+
+           <div className="grid grid-cols-1 gap-4">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Referências Fetichistas (Hashtags)</label>
+               <input name="hashtags" value={formData.hashtags} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-white text-sm font-mono text-gray-300" placeholder="Ex: #Daddy #Sucker #Fuck #GloryHole" />
+             </div>
+           </div>
+
+           <button type="submit" disabled={uploadingImage} className="w-full bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold py-6 mt-4 text-2xl uppercase tracking-widest hover:bg-white transition-all shadow-[0_0_20px_rgba(255,77,0,0.4)] disabled:opacity-50">
+              {editingId ? 'Salvar Edições do Evento' : 'Cadastrar e Publicar Evento'}
+           </button>
+        </form>
+      </div>
+
+      {renderCalendarModal()}
+    </div>
+  );
+}
+
+export default AdminAgendaConfig;
+
+function getDayName(val: string) {
+  const map: any = {'0':'Domingo','1':'Segunda','2':'Terça','3':'Quarta','4':'Quinta','5':'Sexta','6':'Sábado'};
+  return map[val] || '';
+}

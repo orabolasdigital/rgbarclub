@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized administrators",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A club event",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "theme": { "type": "string" },
+        "highlight": { "type": "string" },
+        "publico": { "type": "string" },
+        "priceAdvance": { "type": "number" },
+        "priceDoor": { "type": "number" },
+        "dressCode": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["title", "date", "createdBy", "createdAt"]
+    },
+    "Guide": {
+      "title": "Guide",
+      "description": "Blog post or guide",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "excerpt": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "authorId": { "type": "string" }
+      },
+      "required": ["title", "content", "createdAt", "authorId"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store product",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "stock": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "price", "createdAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Menu and combos",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string", "enum": ["combo", "drink", "food"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "category", "createdAt"]
+    },
+    "Accessory": {
+      "title": "Accessory",
+      "description": "Fetish accessory",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "price", "createdAt"]
+    },
+    "AppRule": {
+      "title": "AppRule",
+      "description": "Club rule",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["title", "createdAt"]
+    },
+    "Rental": {
+      "title": "Rental",
+      "description": "Space rental info",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["title", "createdAt"]
+    },
+    "Community": {
+      "title": "Community",
+      "description": "Official community link",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "platform": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "url", "createdAt"]
+    },
+    "GalleryImage": {
+      "title": "GalleryImage",
+      "description": "Image in gallery",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "caption": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["url", "createdAt"]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "App setting like functioning info",
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["value", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "admins/{adminId}": {
+      "schema": "Admin",
+      "description": "List of administrators"
+    },
+    "events/{eventId}": {
+      "schema": "Event",
+      "description": "Club events"
+    },
+    "guides/{guideId}": {
+      "schema": "Guide",
+      "description": "Blog and guides"
+    },
+    "products/{productId}": {
+      "schema": "Product",
+      "description": "Store products"
+    },
+    "menuItems/{menuItemId}": {
+      "schema": "MenuItem",
+      "description": "Bar menu items and combos"
+    },
+    "accessories/{accessoryId}": {
+      "schema": "Accessory",
+      "description": "Fetish accessories for rent or sale"
+    },
+    "rules/{ruleId}": {
+      "schema": "AppRule",
+      "description": "Club rules"
+    },
+    "rentals/{rentalId}": {
+      "schema": "Rental",
+      "description": "Space rental definitions"
+    },
+    "communities/{communityId}": {
+      "schema": "Community",
+      "description": "Official WhatsApp / Telegram links"
+    },
+    "gallery/{imageId}": {
+      "schema": "GalleryImage",
+      "description": "Gallery images"
+    },
+    "settings/{settingId}": {
+      "schema": "Setting",
+      "description": "General settings (e.g. functioning info text)"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "RG Bar Club",
+  "description": "Plataforma premium completa, mobile-first, para o RG Bar Club.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

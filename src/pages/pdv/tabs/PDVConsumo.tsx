@@ -1,0 +1,874 @@
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  Wine,
+  Plus,
+  Minus,
+  Trash,
+  MagnifyingGlass,
+  Receipt,
+  Clock,
+  Check,
+  CaretDown,
+  CaretUp,
+} from "@phosphor-icons/react";
+import {
+  doc,
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+} from "firebase/firestore";
+import { db } from "../../../lib/firebase";
+
+export function PDVConsumo({
+  activeComandaId,
+  setActiveComandaId,
+  setActiveTab,
+  eventoCaixa,
+}: any) {
+  const [comanda, setComanda] = useState<any>(null);
+  const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showComandasList, setShowComandasList] = useState(!activeComandaId);
+
+  const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<string[]>(["Todos"]);
+  const [selectedCategory, setSelectedCategory] = useState("Todos");
+  const [productSearch, setProductSearch] = useState("");
+  const [categoryColorsMap, setCategoryColorsMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (activeComandaId) {
+      loadComanda(activeComandaId);
+      setShowComandasList(false);
+    } else {
+      setShowComandasList(true);
+    }
+  }, [activeComandaId]);
+
+  useEffect(() => {
+    if (showComandasList) {
+      loadComandasAbertas();
+    }
+  }, [showComandasList]);
+
+  useEffect(() => {
+    const fetchAllProducts = async () => {
+      try {
+        const [sPdv, sMenu, sCombos, sAces, sMenuItems, sBar, sToys, sPdvConfig] =
+          await Promise.all([
+            getDocs(collection(db, "pdv_produtos")),
+            getDoc(doc(db, "system_settings", "menu")),
+            getDoc(doc(db, "system_settings", "combos")),
+            getDocs(collection(db, "accessories")),
+            getDocs(collection(db, "menuItems")),
+            getDocs(collection(db, "bar_items")),
+            getDocs(collection(db, "toys_items")),
+            getDoc(doc(db, "system_settings", "pdv")),
+          ]);
+
+        let list: any[] = [];
+        const predefinedColors: Record<string, string> = {
+          "Cervejas": "#ca8a04",
+          "Refrigerantes": "#16a34a",
+          "Doses": "#ea580c",
+          "Drinques": "#db2777",
+          "Águas Energéticos": "#2563eb",
+          "Serviços": "#9333ea",
+          "Coquetéis": "#d97706",
+          "Autorais": "#dc2626",
+          "Combos": "#4f46e5",
+          "Drink": "#db2777"
+        };
+        let categoryColors: Record<string, string> = {};
+        Object.keys(predefinedColors).forEach(k => {
+           categoryColors[k.toUpperCase()] = predefinedColors[k];
+           // Also add some plural mappings for robustness
+           categoryColors[k.toUpperCase() + "S"] = predefinedColors[k];
+        });
+
+        if (sPdvConfig.exists() && sPdvConfig.data().tributacao) {
+           const trib = sPdvConfig.data().tributacao;
+           Object.keys(trib).forEach(cat => {
+              if (trib[cat].cor) {
+                 categoryColors[cat.toUpperCase()] = trib[cat].cor;
+              }
+           });
+        }
+        setCategoryColorsMap(categoryColors);
+
+        if (!sPdv.empty) {
+          sPdv.docs.forEach((d) => {
+            const data = d.data();
+            // Hide product if specifically marked to hide from PDV
+            // But also respect if it had actually been saved with the previous format (string missing PDV = hide? No, impossible to distinguish).
+            // So we rely entirely on hideFromPDV.
+            if (data.hideFromPDV === true) {
+              return; // Skip this product
+            }
+            list.push({
+              id: d.id,
+              name: data.nome || data.name,
+              price: Number(data.venda || data.preco || data.price) || 0,
+              category: data.categoria || data.category || "Geral",
+              origin: data.sourceCollection || "pdv_produtos",
+              description: data.descricao || data.description || "",
+              comboItems: data.comboItems || undefined,
+            });
+          });
+        }
+
+        // Merge other collections to ensure completeness
+        if (sMenu.exists() && sMenu.data().categories) {
+          sMenu.data().categories.forEach((cat: any, catIndex: number) => {
+            if (cat.items) {
+              cat.items.forEach((item: any, itemIndex: number) => {
+                if (!list.find((x) => x.name === item.name)) {
+                  list.push({
+                    id: `menu_${catIndex}_${itemIndex}`,
+                    name: item.name,
+                    price: Number(item.price) || 0,
+                    category: cat.title || "Cardápio",
+                    origin: "cardapio",
+                    description: item.descricao || item.description || "",
+                  });
+                }
+              });
+            }
+          });
+        }
+
+        if (sCombos.exists()) {
+          const data = sCombos.data();
+          if (data.combos) {
+            data.combos.forEach((item: any, idx: number) => {
+              if (!list.find((x) => x.name === (item.title || item.name))) {
+                list.push({
+                  id: `combo_${idx}`,
+                  name: item.title || item.name,
+                  price: Number(item.price) || 0,
+                  category: "Combos",
+                  origin: "combo",
+                  description: item.descricao || item.description || "",
+                });
+              }
+            });
+          }
+          if (data.drinks) {
+            data.drinks.forEach((item: any, idx: number) => {
+              if (!list.find((x) => x.name === item.name)) {
+                list.push({
+                  id: `drink_${idx}`,
+                  name: item.name,
+                  price: Number(item.price) || 0,
+                  category: "Drinks Autorais",
+                  origin: "drink",
+                  description: item.descricao || item.description || "",
+                });
+              }
+            });
+          }
+        }
+
+        sAces.docs.forEach((d) => {
+          const data = d.data();
+          if (!list.find((x) => x.name === data.name)) {
+            list.push({
+              id: d.id,
+              name: data.name,
+              price: Number(data.price) || 0,
+              category: data.category || "Acessórios",
+              origin: "acessorios",
+              description: data.descricao || data.description || "",
+            });
+          }
+        });
+
+        sMenuItems.docs.forEach((d) => {
+          const data = d.data();
+          if (!list.find((x) => x.name === data.name)) {
+            list.push({
+              id: d.id,
+              name: data.name,
+              price: Number(data.price) || 0,
+              category: data.category || "Geral",
+              origin: "menuItems",
+              description: data.descricao || data.description || "",
+            });
+          }
+        });
+
+        sBar.docs.forEach((d) => {
+          const data = d.data();
+          const n = data.nome || data.name || data.title;
+          if (!list.find((x) => x.name === n)) {
+            list.push({
+              id: d.id,
+              name: n,
+              price: Number(data.preco || data.price) || 0,
+              category: "Bar",
+              origin: "bar_items",
+            });
+          }
+        });
+
+        sToys.docs.forEach((d) => {
+          const data = d.data();
+          const n = data.nome || data.name || data.title;
+          if (!list.find((x) => x.name === n)) {
+            list.push({
+              id: d.id,
+              name: n,
+              price: Number(data.preco || data.price) || 0,
+              category: "Toys",
+              origin: "toys_items",
+              description: data.descricao || data.description || "",
+            });
+          }
+        });
+
+        if (list.length === 0) {
+          list = [
+            {
+              id: "fb_1",
+              name: "Original 350ml",
+              price: 15,
+              category: "Cervejas",
+            },
+            {
+              id: "fb_2",
+              name: "Heineken Long Neck",
+              price: 20,
+              category: "Cervejas",
+            },
+            {
+              id: "fb_3",
+              name: "Agua Min. s/Gás 500ml",
+              price: 6,
+              category: "Água e Refrigerante",
+            },
+            {
+              id: "fb_4",
+              name: "Catuaba 280ml",
+              price: 10,
+              category: "Drinks",
+            },
+          ];
+        }
+
+        setProducts(list);
+        const cats = Array.from(new Set(list.map((x) => x.category))).filter(
+          Boolean,
+        ) as string[];
+        setCategories(["Todos", ...cats]);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchAllProducts();
+  }, []);
+
+  const loadComanda = async (id: string) => {
+    setLoading(true);
+    const docRef = await getDoc(doc(db, "comandas", id));
+    if (docRef.exists()) {
+      setComanda({ id: docRef.id, ...docRef.data() });
+    }
+    setLoading(false);
+  };
+
+  const loadComandasAbertas = async () => {
+    setLoading(true);
+    const q1 = query(
+      collection(db, "comandas"),
+      where("status", "==", "aberta"),
+    );
+    const q2 = query(
+      collection(db, "comandas"),
+      where("status", "==", "reservado"),
+    );
+    // Since naive OR implies two queries:
+    const [snap1, snap2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+    const res = [...snap1.docs, ...snap2.docs].map((d) => ({
+      id: d.id,
+      ...d.data(),
+    }));
+    setComandasAbertas(res);
+    setLoading(false);
+  };
+
+  // Funções mocadas para adicionar item
+  const handleAddItem = async (product: any) => {
+    if (!comanda) return;
+    // Simulando a adição offline para ser rápido (na prática atualizar no Firebase)
+    let newItem: any = {
+      id: Math.random().toString(),
+      produtoId: product.id,
+      nome: product.name,
+      preco: product.price,
+      categoria: product.category?.toLowerCase() || "",
+      qtd: 1,
+    };
+
+    if (product.category?.toLowerCase() === "combos") {
+      newItem.isCombo = true;
+      const rawComboItems = Array.isArray(product.comboItems)
+        ? product.comboItems
+        : [];
+      newItem.comboItems = rawComboItems.map((ci: any) => ({
+        produtoId: ci.produtoId,
+        nome: ci.nome,
+        qtdTotal: ci.quantidade,
+        qtdEntregue: 0,
+      }));
+    }
+
+    const novas = [...(comanda.itens || []), newItem];
+    const updated = { ...comanda, itens: novas };
+    setComanda(updated);
+
+    // Update firebase (fire and forget for demo)
+    updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+  };
+
+  const handleSetComboSubItemQty = (
+    comboItemIndex: number,
+    subItemIndex: number,
+    qty: number,
+  ) => {
+    if (!comanda) return;
+    const novas = [...comanda.itens];
+    const item = novas[comboItemIndex];
+    if (item && item.isCombo && item.comboItems) {
+      const subItem = item.comboItems[subItemIndex];
+      if (subItem.qtdEntregue === qty) {
+        subItem.qtdEntregue = qty - 1;
+      } else {
+        subItem.qtdEntregue = qty;
+      }
+    }
+    const updated = { ...comanda, itens: novas };
+    setComanda(updated);
+    updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+  };
+
+  const handleRemoveItem = (index: number) => {
+    if (!comanda) return;
+    const novas = [...comanda.itens];
+    novas.splice(index, 1);
+    const updated = { ...comanda, itens: novas };
+    setComanda(updated);
+    updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+  };
+
+  // Ticker for time
+  const [elapsed, setElapsed] = useState("");
+  const [timeLeftWarning, setTimeLeftWarning] = useState(false);
+  const [expandedCombos, setExpandedCombos] = useState<Record<string, boolean>>(
+    {},
+  );
+
+  useEffect(() => {
+    if (!comanda?.horaEntrada) return;
+    const interval = setInterval(() => {
+      const ms = new Date().getTime() - new Date(comanda.horaEntrada).getTime();
+      const hrs = Math.floor(ms / 3600000);
+      const mins = Math.floor((ms % 3600000) / 60000);
+      const secs = Math.floor((ms % 60000) / 1000);
+      setElapsed(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+
+      if (eventoCaixa?.date) {
+         // Assuming event typically ends around 6 AM next day or has a specific duration. 
+         // If we don't have exactly the time it ends, we could just say "closing at 6 AM". 
+         // Let's assume standard party close is next day at 6 AM.
+         const evDate = new Date(eventoCaixa.date + 'T12:00:00'); // 12pm of event day
+         
+         // Assuming it ends at 06:00 on the following day
+         const endDateTime = new Date(evDate);
+         endDateTime.setDate(endDateTime.getDate() + 1);
+         endDateTime.setHours(6, 0, 0, 0);
+
+         // Alternatively, if eventoCaixa has 'endTime' we can use it. But let's check for standard 6am.
+         // If time left is less than 60 mins (3600000 ms) and > 0
+         const timeLeftMs = endDateTime.getTime() - new Date().getTime();
+         if (timeLeftMs > 0 && timeLeftMs <= 3600000) {
+            setTimeLeftWarning(true);
+         } else {
+            setTimeLeftWarning(false);
+         }
+      }
+    }, 1000);
+    // run once immediately
+    const ms = new Date().getTime() - new Date(comanda.horaEntrada).getTime();
+    const hrs = Math.floor(ms / 3600000);
+    const mins = Math.floor((ms % 3600000) / 60000);
+    const secs = Math.floor((ms % 60000) / 1000);
+    setElapsed(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+
+    return () => clearInterval(interval);
+  }, [comanda?.horaEntrada, eventoCaixa]);
+
+  const valorEntrada =
+    comanda?.ingresso?.tipo === "site" ? 0 : comanda?.ingresso?.valor || 0;
+
+  const comandaAtualSubtotal =
+    comanda?.itens?.reduce((acc: number, item: any) => {
+      // the combo itself has the standard item.preco and item.qtd
+      return acc + item.preco * item.qtd;
+    }, 0) || 0;
+
+  const processedComandaData = {
+    items: comanda?.itens || [],
+    subtotal: comandaAtualSubtotal,
+  };
+  const totalGeral = comandaAtualSubtotal + valorEntrada;
+
+  return (
+    <div className="flex h-full w-full gap-6 pb-20">
+      {/* Lado Esquerdo: Produtos */}
+      <div className="flex-1 flex flex-col gap-4 min-w-[500px]">
+        {/* Categorias como Botões */}
+        <div className="flex flex-wrap gap-2 pb-2">
+          {categories.map((c) => {
+            const cleanCat = (c || '').trim().toUpperCase();
+            const catColor = "#ff4d00";
+            return (
+              <button
+                key={c}
+                onClick={() => setSelectedCategory(c)}
+                style={selectedCategory === c ? { backgroundColor: catColor || '#ff4d00', borderColor: catColor || '#ff4d00', color: '#fff' } : { borderColor: catColor || 'rgba(255,255,255,0.1)', color: catColor || '#9ca3af' }}
+                className={`px-4 py-2 whitespace-nowrap rounded border font-barlow font-bold uppercase tracking-wider text-sm ${selectedCategory === c ? "" : "bg-black hover:brightness-150"}`}
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="bg-black p-4 rounded border border-white/5 flex gap-4">
+          <input
+            type="text"
+            placeholder="Buscar produto por nome..."
+            className="flex-1 bg-[#111] border border-white/10 p-3 text-white focus:border-rg-orange outline-none font-barlow"
+            value={productSearch}
+            onChange={(e) => setProductSearch(e.target.value)}
+          />
+        </div>
+        <div className="overflow-y-auto pr-2 pb-20 w-full h-full flex flex-col gap-6">
+          {(() => {
+            const filtered = products.filter((p) => {
+              if (
+                selectedCategory !== "Todos" &&
+                p.category !== selectedCategory
+              )
+                return false;
+              if (
+                productSearch &&
+                !p.name?.toLowerCase().includes(productSearch.toLowerCase())
+              )
+                return false;
+              return true;
+            });
+
+            if (selectedCategory === "Todos") {
+              // Group by category
+              const grouped: Record<string, any[]> = {};
+              filtered.forEach((p) => {
+                const cat = p.category || "Geral";
+                if (!grouped[cat]) grouped[cat] = [];
+                grouped[cat].push(p);
+              });
+
+              return Object.entries(grouped).map(([catName, catsProducts]) => {
+                const cleanCatName = (catName || '').trim().toUpperCase();
+                const catNameColor = "#ff4d00";
+                return (
+                <div key={catName} className="flex flex-col gap-3">
+                  <h3 className="font-oswald text-lg uppercase tracking-widest border-b border-white/5 pb-2" style={{ color: catNameColor || '#ff4d00' }}>
+                    {catName}
+                  </h3>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+                    {catsProducts.map((p) => {
+                      const cleanPCat = (p.category || '').trim().toUpperCase();
+                      const pCatColor = "#ff4d00";
+                      return (
+                      <button
+                        onClick={() => handleAddItem(p)}
+                        key={p.id}
+                        className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125"
+                        style={{ borderColor: pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)' }}
+                      >
+                        <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase">
+                          {p.name}
+                        </h3>
+                        {p.description && (
+                          <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1">
+                            {p.description}
+                          </span>
+                        )}
+                        <div className="font-barlow font-normal text-sm mt-1" style={{ color: pCatColor || '#ff4d00' }}>
+                          R$ {(p.price || 0).toFixed(2).replace(".", ",")}
+                        </div>
+                      </button>
+                    )})}
+                  </div>
+                </div>
+              )});
+            }
+
+            return (
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+                {filtered.map((p) => {
+                  const cleanFilterCat = (p.category || '').trim().toUpperCase();
+                  const filterCatColor = "#ff4d00";
+                  return (
+                  <button
+                    onClick={() => handleAddItem(p)}
+                    key={p.id}
+                    className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125"
+                    style={{ borderColor: filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)' }}
+                  >
+                    <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase">
+                      {p.name}
+                    </h3>
+                    {p.description && (
+                      <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1">
+                        {p.description}
+                      </span>
+                    )}
+                    <div className="font-barlow font-normal text-sm mt-1" style={{ color: filterCatColor || '#ff4d00' }}>
+                      R$ {(p.price || 0).toFixed(2).replace(".", ",")}
+                    </div>
+                  </button>
+                )})}
+              </div>
+            );
+          })()}
+        </div>
+      </div>
+
+      {/* Lado Direito: Comanda Aberta e Lista de Comandas (Slider) */}
+      <div className="w-[400px] h-[calc(100vh-6rem)] bg-black border border-white/10 rounded flex-shrink-0 relative overflow-hidden">
+        {/* Painel da Comanda Ativa */}
+        <div
+          className={`absolute inset-0 flex flex-col bg-black transition-transform duration-300 ease-in-out ${showComandasList ? "-translate-x-full" : "translate-x-0"}`}
+        >
+          <div className="p-6 border-b border-white/10 bg-white/5">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h3 className="font-barlow font-bold text-3xl text-white leading-none mb-1">
+                  Armário {comanda?.armarioNumero || "..."}
+                </h3>
+                <p className={`font-oswald uppercase tracking-widest text-sm flex items-center gap-2 ${timeLeftWarning ? 'text-red-500 animate-pulse' : 'text-rg-orange'}`}>
+                  <Clock size={16} /> Tempo: {elapsed || "00:00:00"}
+                  {timeLeftWarning && <span className="ml-2 text-xs bg-red-500/20 px-2 py-0.5 rounded text-red-500">{"<"} 1H P/ FECHAR</span>}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <span className="bg-green-500/20 text-green-500 text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded border border-green-500/20 flex items-center">
+                  Ativo
+                </span>
+                <button
+                  onClick={() => setShowComandasList(true)}
+                  className="bg-rg-orange hover:bg-white text-black text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded transition-colors tracking-widest border border-rg-orange"
+                >
+                  Ver Tudo
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-black/50 border border-white/10 p-3 rounded flex flex-col gap-1">
+              <p className="font-oswald text-gray-400 text-xs uppercase tracking-widest mb-1">
+                Cliente
+              </p>
+              <p className="font-barlow font-bold uppercase text-white text-xl leading-none mb-3">
+                {comanda?.clienteNome || "Carregando..."}
+              </p>
+
+              <div className="flex flex-col gap-1 border-t border-white/5 pt-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-barlow text-gray-400 text-sm">
+                    Entrada:
+                  </span>
+                  <span className="font-oswald uppercase text-white tracking-widest text-sm text-right">
+                    {comanda?.ingresso?.tipo === "vip"
+                      ? `VIP ${comanda.ingresso.subTipo || "Convidado"}`
+                      : comanda?.ingresso?.tipo === "promo"
+                        ? `Promoção ${comanda.ingresso.subTipo || "Fidelidade"}`
+                        : comanda?.ingresso?.tipo === "site"
+                          ? "Site Antecipado"
+                          : "Balcão"}
+                  </span>
+                </div>
+                {comanda?.ingresso?.codigoSite && (
+                  <div className="flex justify-between items-center">
+                    <span className="font-barlow text-gray-400 text-sm">
+                      Voucher:
+                    </span>
+                    <span className="font-oswald uppercase text-rg-orange tracking-widest text-sm">
+                      #{comanda.ingresso.codigoSite}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center mt-1">
+                  {comanda?.ingresso?.tipo === "site" ? (
+                    <>
+                      <span className="font-barlow text-gray-400 text-sm">
+                        Valor pago antecipadamente:
+                      </span>
+                      <span className="font-oswald md:font-alfa font-bold text-gray-400">
+                        R${" "}
+                        {(comanda?.ingresso?.valor || 0)
+                          .toFixed(2)
+                          .replace(".", ",")}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-barlow text-gray-400 text-sm">
+                        Valor Entrada:
+                      </span>
+                      <span className="font-oswald md:font-alfa font-bold text-rg-orange">
+                        R${" "}
+                        {(comanda?.ingresso?.valor || 0)
+                          .toFixed(2)
+                          .replace(".", ",")}
+                      </span>
+                    </>
+                  )}
+                </div>
+                {comanda?.ingresso?.tipo === "site" && (
+                  <div className="flex justify-between items-center mt-1">
+                    <span className="font-barlow text-gray-500 text-xs text-right w-full">
+                      (Ingresso site validado - não somado na comanda)
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+            {processedComandaData.items.length > 0 ? (
+              processedComandaData.items.map((item: any, idx: number) => {
+                const itemId = `${comanda?.id}-${idx}`;
+                const isComboFullyConsumed =
+                  item.isCombo &&
+                  item.comboItems &&
+                  item.comboItems.every(
+                    (ci: any) => ci.qtdEntregue >= ci.qtdTotal,
+                  );
+                const isComboExpanded =
+                  expandedCombos[itemId] ?? !isComboFullyConsumed;
+
+                return (
+                  <div
+                    key={idx}
+                    className="flex flex-col bg-[#111] border border-white/5 p-3 rounded group relative"
+                  >
+                    <div className="flex justify-between items-center w-full">
+                      <div className="flex-1">
+                        <h4 className="font-barlow text-white text-sm">
+                          {item.nome}{" "}
+                          {item.isCombo && (
+                            <span className="text-rg-orange text-xs bg-rg-orange/10 px-1 py-0.5 rounded ml-2 uppercase font-bold">
+                              Combo
+                            </span>
+                          )}
+                        </h4>
+                        <span className="font-oswald md:font-alfa font-bold text-gray-400 text-xs text-rg-orange">
+                          R$ {item.preco.toFixed(2).replace(".", ",")}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-oswald md:font-alfa font-bold text-white">{item.qtd}</span>
+                      </div>
+                      <div className="font-oswald md:font-alfa font-bold text-white w-24 text-right text-sm break-words">
+                        R${" "}
+                        {(item.preco * item.qtd).toFixed(2).replace(".", ",")}
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveItem(idx);
+                        }}
+                        className="absolute -top-2 -right-2 bg-red-500 rounded-full w-6 h-6 flex items-center justify-center text-white scale-0 group-hover:scale-100 transition-transform shadow-lg cursor-pointer z-10"
+                      >
+                        <Trash size={12} weight="bold" />
+                      </button>
+                    </div>
+
+                    {item.isCombo &&
+                      item.comboItems &&
+                      item.comboItems.length > 0 && (
+                        <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-2">
+                          <div
+                            className="flex justify-between items-center mb-1 cursor-pointer"
+                            onClick={() =>
+                              setExpandedCombos((prev) => ({
+                                ...prev,
+                                [itemId]: !isComboExpanded,
+                              }))
+                            }
+                          >
+                            {isComboFullyConsumed ? (
+                              <span className="text-green-500 text-xs font-bold uppercase tracking-widest flex items-center gap-1">
+                                <Check size={14} weight="bold" /> Consumido
+                                Totalmente
+                              </span>
+                            ) : (
+                              <span className="text-gray-400 text-xs font-bold uppercase tracking-widest">
+                                Itens do Combo
+                              </span>
+                            )}
+                            {isComboExpanded ? (
+                              <CaretUp size={14} className="text-gray-400" />
+                            ) : (
+                              <CaretDown size={14} className="text-gray-400" />
+                            )}
+                          </div>
+                          {isComboExpanded &&
+                            item.comboItems.map((ci: any, ciIdx: number) => (
+                              <div
+                                key={ciIdx}
+                                className="flex flex-col gap-1 pl-2 bg-white/5 p-2 rounded"
+                              >
+                                <span className="text-sm text-white font-barlow">
+                                  {ci.nome}{" "}
+                                  <span className="text-gray-400 text-xs">
+                                    ({ci.qtdEntregue}/{ci.qtdTotal})
+                                  </span>
+                                </span>
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {Array.from({ length: ci.qtdTotal }).map(
+                                    (_, i) => (
+                                      <div
+                                        key={i}
+                                        onClick={() =>
+                                          handleSetComboSubItemQty(
+                                            idx,
+                                            ciIdx,
+                                            i + 1,
+                                          )
+                                        }
+                                        className={`w-6 h-6 rounded-sm border cursor-pointer flex items-center justify-center transition-colors ${i < ci.qtdEntregue ? "bg-rg-orange border-rg-orange" : "border-white/20 bg-black hover:border-white/40"}`}
+                                      >
+                                        {i < ci.qtdEntregue && (
+                                          <Check
+                                            size={14}
+                                            weight="bold"
+                                            className="text-black"
+                                          />
+                                        )}
+                                      </div>
+                                    ),
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                  </div>
+                );
+              })
+            ) : (
+              <div className="text-center text-gray-500 font-barlow text-sm mt-10">
+                Nenhum item adicionado à comanda.
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 bg-[#111] border-t border-white/10 flex flex-col gap-4">
+            <div className="flex justify-between font-barlow text-gray-400">
+              <span>Subtotal (Consumo):</span>
+              <span>
+                R$ {comandaAtualSubtotal.toFixed(2).replace(".", ",")}
+              </span>
+            </div>
+            <div className="flex justify-between font-oswald md:font-alfa font-bold text-2xl text-rg-orange border-t border-white/10 pt-2">
+              <span>Total:</span>
+              <span>R$ {totalGeral.toFixed(2).replace(".", ",")}</span>
+            </div>
+            <button
+              onClick={() => setActiveTab("fechamento")}
+              className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-lg uppercase py-4 rounded hover:bg-white transition-colors mt-2"
+            >
+              Fechar Comanda
+            </button>
+          </div>
+        </div>
+
+        {/* Painel da Lista de Comandas (Slider) */}
+        <div
+          className={`absolute inset-0 bg-[#0a0a0a] flex flex-col transition-transform duration-300 ease-in-out ${showComandasList ? "translate-x-0" : "translate-x-full"}`}
+        >
+          <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5 shrink-0">
+            <h2 className="font-oswald text-2xl text-white uppercase tracking-wider">
+              Comandas abertas
+            </h2>
+            {activeComandaId && (
+              <button
+                onClick={() => setShowComandasList(false)}
+                className="bg-rg-orange text-black hover:bg-white px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded shadow-[0_0_15px_rgba(255,77,0,0.3)] transition-colors text-center inline-flex items-center"
+              >
+                Voltar
+              </button>
+            )}
+          </div>
+
+          <div className="p-4 border-b border-white/10 shrink-0">
+            <div className="relative">
+              <MagnifyingGlass
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                size={16}
+              />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Buscar Cliente ou Armário..."
+                className="w-full bg-[#111] border border-white/10 p-3 pl-10 text-white outline-none rounded focus:border-rg-orange text-sm font-barlow"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+            <div className="grid grid-cols-3 gap-3 pb-8">
+              {comandasAbertas
+                .filter(
+                  (c) =>
+                    c.clienteNome
+                      ?.toLowerCase()
+                      .includes(searchTerm.toLowerCase()) ||
+                    String(c.armarioNumero).includes(searchTerm),
+                )
+                .map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setActiveComandaId(c.id)}
+                    className="bg-black border border-white/10 p-4 rounded flex flex-col items-center justify-center gap-2 hover:border-rg-orange hover:bg-rg-orange/5 transition-all text-center aspect-square"
+                  >
+                    <Receipt size={24} className="text-rg-orange opacity-80" />
+                    <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white leading-none">
+                      {c.armarioNumero}
+                    </h3>
+                    <p className="font-barlow text-[11px] text-gray-400 font-bold uppercase truncate w-full">
+                      {c.clienteNome}
+                    </p>
+                  </button>
+                ))}
+              {comandasAbertas.length === 0 && !loading && (
+                <div className="col-span-2 py-10 text-center text-gray-500 font-barlow text-sm">
+                  Nenhuma comanda aberta.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

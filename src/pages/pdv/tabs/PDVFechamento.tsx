@@ -1,0 +1,884 @@
+import React, { useState, useEffect } from "react";
+import {
+  Receipt,
+  CreditCard,
+  Bank,
+  Money,
+  Minus,
+  MagnifyingGlass,
+  Trash,
+  CheckSquare,
+  Square,
+} from "@phosphor-icons/react";
+import {
+  doc,
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+  setDoc,
+} from "firebase/firestore";
+import { db } from "../../../lib/firebase";
+
+export function PDVFechamento({
+  activeComandaId,
+  setActiveComandaId,
+  setActiveTab,
+  caixaAberto,
+  horaAbertura,
+  funcionarioCaixa,
+  eventoCaixa,
+  onFecharCaixa,
+}: any) {
+  const [comanda, setComanda] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
+  const [comandasPagas, setComandasPagas] = useState<any[]>([]);
+  const [tempoDecorrido, setTempoDecorrido] = useState("");
+  const [tempoFaltante, setTempoFaltante] = useState("");
+  const [alertaEvento, setAlertaEvento] = useState("");
+  const [showRelatorio, setShowRelatorio] = useState(false);
+
+  useEffect(() => {
+    if (!caixaAberto || !horaAbertura) return;
+    const t = setInterval(() => {
+      const now = new Date();
+      const diffMs = now.getTime() - horaAbertura.getTime();
+      const h = Math.floor(diffMs / 3600000);
+      const m = Math.floor((diffMs % 3600000) / 60000);
+      setTempoDecorrido(`${h}h ${m}m`);
+
+      if (eventoCaixa?.closingTime) {
+        const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
+        const closeDate = new Date(now);
+        closeDate.setHours(clH, clM, 0, 0);
+        if (clH < 12 && now.getHours() >= 12) {
+          closeDate.setDate(closeDate.getDate() + 1);
+        }
+        const remMs = closeDate.getTime() - now.getTime();
+        if (remMs < 0) {
+          setTempoFaltante("Passou do horário do evento");
+          setAlertaEvento("passou");
+        } else {
+          const rh = Math.floor(remMs / 3600000);
+          if (rh === 0) setAlertaEvento("1hora");
+          else setAlertaEvento("");
+          const rm = Math.floor((remMs % 3600000) / 60000);
+          setTempoFaltante(`Faltam ${rh}h ${rm}m`);
+        }
+      }
+    }, 60000);
+    return () => clearInterval(t);
+  }, [caixaAberto, horaAbertura, eventoCaixa]);
+
+  const loadComandasShift = async () => {
+    setLoading(true);
+    const q1 = query(
+      collection(db, "comandas"),
+      where("status", "==", "aberta"),
+    );
+    const q2 = query(
+      collection(db, "comandas"),
+      where("status", "==", "reservado"),
+    );
+    const q3 = query(collection(db, "comandas"), where("status", "==", "paga"));
+
+    Promise.all([getDocs(q1), getDocs(q2), getDocs(q3)]).then(
+      ([s1, s2, s3]) => {
+        const abertas = [...s1.docs, ...s2.docs].map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
+        setComandasAbertas(abertas);
+
+        const pagas = s3.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((c: any) => {
+            const hSaida = new Date(c.horaSaida);
+            return horaAbertura && hSaida > horaAbertura;
+          });
+        setComandasPagas(pagas);
+        setLoading(false);
+      },
+    );
+  };
+
+  const [desconto, setDesconto] = useState<number>(0);
+  const [formaPgto, setFormaPgto] = useState<string>("");
+  const [finished, setFinished] = useState(false);
+  const [pagamentosAceitos, setPagamentosAceitos] = useState<string[]>([
+    "Dinheiro",
+    "Pix",
+    "Débito",
+    "Crédito",
+  ]);
+
+  const [checkoutStep, setCheckoutStep] = useState<
+    "initial" | "payment_method" | "discount" | "ready"
+  >("initial");
+  const [askDiscount, setAskDiscount] = useState<boolean | null>(null);
+  const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      const docRef = await getDoc(doc(db, "system_settings", "pdv"));
+      if (docRef.exists() && docRef.data().pagamentos) {
+        const pgs = docRef.data().pagamentos;
+        setPagamentosAceitos(pgs.map((p: any) => typeof p === 'string' ? p : (p?.categoria || "")));
+      }
+    };
+    loadConfig();
+
+    if (activeComandaId) {
+      loadComanda(activeComandaId);
+      setCheckoutStep("initial");
+      setFormaPgto("");
+      setAskDiscount(null);
+      setDesconto(0);
+      setCheckedItems({});
+    } else {
+      loadComandasShift();
+    }
+  }, [activeComandaId]);
+
+  const loadComanda = async (id: string) => {
+    setLoading(true);
+    const docRef = await getDoc(doc(db, "comandas", id));
+    if (docRef.exists()) {
+      const data: any = { id: docRef.id, ...docRef.data() };
+      setComanda(data);
+      if (data.clienteWhatsapp) {
+        setWhatsappMsg(data.clienteWhatsapp);
+      }
+
+      const initialChecks: Record<number, boolean> = {};
+      (data.itens || []).forEach(
+        (_: any, i: number) => (initialChecks[i] = false),
+      );
+      setCheckedItems(initialChecks);
+    }
+    setLoading(false);
+  };
+
+  const [whatsappMsg, setWhatsappMsg] = useState("");
+
+  const sendWhatsapp = () => {
+    if (!whatsappMsg) {
+      alert("Por favor, informe ou verifique o número do WhatsApp.");
+      return;
+    }
+    const cleanNumber = whatsappMsg.replace(/\D/g, "");
+    const url = `https://wa.me/${cleanNumber}?text=Olá!%20Obrigado%20por%20sua%20visita.%20Aqui%20está%20o%20comprovante%20da%20sua%20comanda%20finalizada.`;
+    window.open(url, "_blank");
+  };
+
+  const toggleCheck = (idx: number) => {
+    setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleRemoveItem = async (idx: number) => {
+    if (!comanda) return;
+    const novas = [...comanda.itens];
+    novas.splice(idx, 1);
+    const updated = { ...comanda, itens: novas };
+    setComanda(updated);
+
+    const newChecks = { ...checkedItems };
+    delete newChecks[idx];
+    for (let i = idx; i < novas.length; i++) {
+      newChecks[i] = checkedItems[i + 1] || false;
+    }
+    delete newChecks[novas.length];
+    setCheckedItems(newChecks);
+
+    await updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+  };
+
+  const handleFinalizar = async () => {
+    if (!comanda) return;
+    if (!formaPgto) {
+      alert("Selecione a forma de pagamento.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const vEntrada =
+        Number(
+          comanda?.ingresso?.tipo === "site"
+            ? 0
+            : comanda?.ingresso?.valor || 0,
+        ) || 0;
+      const cSubtotal =
+        Number(
+          comanda?.itens?.reduce((acc: number, item: any, idx: number) => {
+            if (!checkedItems[idx]) return acc;
+            return acc + Number(item.preco || 0) * Number(item.qtd || 1);
+          }, 0),
+        ) || 0;
+
+      const descSafe = Number(desconto) || 0;
+      const finalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe);
+
+      await setDoc(
+        doc(db, "comandas", comanda.id),
+        {
+          status: "paga",
+          formaPagamento: formaPgto,
+          desconto: descSafe,
+          totalPago: finalLiquido,
+          horaSaida: new Date().toISOString(),
+        },
+        { merge: true },
+      );
+
+      if (comanda.armarioId || comanda.armarioNumero) {
+        const targetArmarioStr = String(
+          comanda.armarioId || comanda.armarioNumero,
+        ).padStart(3, "0");
+        await setDoc(
+          doc(db, "pdv_armarios", targetArmarioStr),
+          {
+            status: "livre",
+            clienteNome: "",
+            comandaAtualId: "",
+          },
+          { merge: true },
+        );
+      }
+
+      setFinished(true);
+    } catch (err: any) {
+      console.error(err);
+      alert(
+        "Erro ao finalizar comanda: " + (err.message || "Verifique a conexão."),
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!activeComandaId) {
+    return (
+      <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
+        {/* Cabeçalho do Caixa Aberto */}
+        <div className="bg-black border border-white/10 rounded p-6 shadow-md">
+          <div className="flex flex-wrap justify-between items-center mb-4 pb-4 border-b border-white/10 gap-4">
+            <div>
+              <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase tracking-wider mb-2">
+                Fechamento de Caixa
+              </h2>
+              <p className="font-barlow text-gray-400 text-sm">
+                Gerencie o acerto das comandas e o fechamento do turno.
+              </p>
+            </div>
+            {caixaAberto ? (
+              <div className="text-right">
+                <span
+                  className={`text-sm font-oswald uppercase tracking-widest ${alertaEvento === "passou" ? "text-red-500" : alertaEvento === "1hora" ? "text-orange-500" : "text-green-500"}`}
+                >
+                  {tempoFaltante}
+                </span>
+              </div>
+            ) : (
+              <span className="bg-red-500/20 text-red-500 border border-red-500/50 px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest">
+                Caixa Fechado
+              </span>
+            )}
+          </div>
+
+          {caixaAberto && (
+            <div className="flex flex-wrap gap-6 font-barlow text-sm text-gray-300">
+              <div className="flex flex-col">
+                <span className="font-oswald text-xs uppercase tracking-widest text-gray-500">
+                  Data de Abertura
+                </span>
+                <strong className="text-white text-lg">
+                  {horaAbertura?.toLocaleString("pt-BR")}
+                </strong>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-oswald text-xs uppercase tracking-widest text-gray-500">
+                  Responsável
+                </span>
+                <strong className="text-white text-lg uppercase">
+                  {funcionarioCaixa}
+                </strong>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-oswald text-xs uppercase tracking-widest text-gray-500">
+                  Tempo Aberto
+                </span>
+                <strong className="text-white text-lg">{tempoDecorrido}</strong>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex justify-between items-center flex-wrap gap-4 mt-2">
+          <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+            Comandas do Turno
+          </h3>
+          <div className="relative">
+            <MagnifyingGlass
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+              size={20}
+            />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar Cliente ou Armário..."
+              className="bg-black border border-white/10 p-3 pl-12 text-white outline-none w-80 rounded focus:border-rg-orange"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {/* Comandas Abertas (Clicáveis) */}
+          {comandasAbertas
+            .filter(
+              (c) =>
+                c.clienteNome
+                  ?.toLowerCase()
+                  .includes(searchTerm.toLowerCase()) ||
+                String(c.armarioNumero).includes(searchTerm),
+            )
+            .map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setActiveComandaId(c.id)}
+                className="bg-black border border-rg-orange p-6 rounded flex flex-col items-center justify-center gap-2 hover:bg-rg-orange/10 transition-all text-center relative"
+              >
+                <span className="absolute top-2 right-2 flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rg-orange opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-rg-orange"></span>
+                </span>
+                <Receipt size={32} className="text-rg-orange" />
+                <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white">
+                  {c.armarioNumero}
+                </h3>
+                <p className="font-barlow text-xs text-gray-400 font-bold uppercase truncate w-full">
+                  {c.clienteNome}
+                </p>
+              </button>
+            ))}
+
+          {/* Comandas Pagas (Inativas) */}
+          {comandasPagas
+            .filter(
+              (c) =>
+                c.clienteNome
+                  ?.toLowerCase()
+                  .includes(searchTerm.toLowerCase()) ||
+                String(c.armarioNumero).includes(searchTerm),
+            )
+            .map((c) => (
+              <div
+                key={c.id}
+                className="bg-white/5 border border-white/5 p-6 rounded flex flex-col items-center justify-center gap-2 text-center opacity-50 relative"
+              >
+                <span className="absolute top-2 right-2 text-[10px] font-oswald uppercase tracking-widest text-green-500 bg-green-500/10 px-1 rounded">
+                  Pago
+                </span>
+                <Receipt size={32} className="text-gray-500" />
+                <h3 className="font-oswald md:font-alfa font-bold text-2xl text-gray-500 line-through">
+                  {c.armarioNumero}
+                </h3>
+                <p className="font-barlow text-xs text-gray-500 font-bold uppercase truncate w-full">
+                  {c.clienteNome}
+                </p>
+              </div>
+            ))}
+
+          {comandasAbertas.length === 0 &&
+            comandasPagas.length === 0 &&
+            !loading && (
+              <div className="col-span-full py-10 text-center text-gray-500 font-barlow">
+                Nenhuma comanda registrada neste turno.
+              </div>
+            )}
+        </div>
+
+
+      </div>
+    );
+  }
+
+  const ms = comanda?.horaEntrada
+    ? new Date().getTime() - new Date(comanda.horaEntrada).getTime()
+    : 0;
+  const hrs = Math.floor(ms / 3600000);
+  const mins = Math.floor((ms % 3600000) / 60000);
+  const elapsed = `${hrs > 0 ? hrs + "h " : ""}${mins}m`;
+
+  const valorEntrada =
+    comanda?.ingresso?.tipo === "site" ? 0 : comanda?.ingresso?.valor || 0;
+
+  const comandaAtualSubtotal =
+    comanda?.itens?.reduce((acc: number, item: any, idx: number) => {
+      if (!checkedItems[idx]) return acc;
+      return acc + item.preco * item.qtd;
+    }, 0) || 0;
+  const totalBruto = comandaAtualSubtotal + valorEntrada;
+  const totalLiquido = Math.max(0, totalBruto - desconto);
+
+  return (
+    <div className="relative flex h-full w-full gap-6 pb-20 justify-center">
+      <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 h-fit bg-black border border-white/10 rounded overflow-hidden">
+        <div className="bg-[#0a0a0a] p-6 border-r border-white/10 flex flex-col h-[70vh]">
+          <div className="flex justify-between items-start mb-4 pb-4 border-b border-white/10">
+            <h2 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wider">
+              Fechamento
+            </h2>
+            <button
+              onClick={() => setActiveComandaId(null)}
+              className="bg-rg-orange hover:bg-white text-black px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+            >
+              Voltar para o caixa
+            </button>
+          </div>
+
+          <div className="flex flex-wrap justify-between items-center bg-white/5 p-3 rounded border border-white/10 mb-6 gap-2 text-xs font-barlow text-gray-400">
+            <div className="flex flex-col">
+              <span className="uppercase text-gray-500">Cliente</span>
+              <span
+                className="text-white text-sm truncate max-w-[120px]"
+                title={comanda?.clienteNome}
+              >
+                {comanda?.clienteNome}
+              </span>
+            </div>
+            <div className="flex flex-col text-right">
+              <span className="uppercase text-gray-500">Armário</span>
+              <span className="text-rg-orange text-sm relative">
+                {comanda?.armarioNumero}
+              </span>
+            </div>
+            <div className="flex flex-col text-right hidden sm:flex">
+              <span className="uppercase text-gray-500">Entrada</span>
+              <span className="text-white text-sm">
+                {new Date(
+                  comanda?.horaEntrada || Date.now(),
+                ).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
+            <div className="flex flex-col text-right">
+              <span className="uppercase text-gray-500">Permanência</span>
+              <span className="text-white text-sm">{elapsed}</span>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto mb-6 pr-2">
+            <div className="flex justify-between items-center mb-2 pb-2 border-b border-white/10">
+              <span className="font-oswald uppercase tracking-widest text-xs text-gray-500">
+                Itens Consumidos
+              </span>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const all: any = {};
+                    comanda?.itens?.forEach(
+                      (_: any, i: number) => (all[i] = true),
+                    );
+                    setCheckedItems(all);
+                  }}
+                  className="text-xs font-barlow text-green-500 hover:underline"
+                >
+                  Marcar Todos
+                </button>
+              </div>
+            </div>
+            <table className="w-full text-left font-barlow text-sm text-gray-300">
+              <thead className="text-gray-500 font-oswald uppercase tracking-widest border-b border-white/10 hidden">
+                <tr>
+                  <th className="pb-2 w-8"></th>
+                  <th className="pb-2">Qtd</th>
+                  <th className="pb-2">Item</th>
+                  <th className="pb-2 text-right">R$ Un</th>
+                  <th className="pb-2 text-right">R$ Tot</th>
+                  <th className="pb-2 w-8"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-white/5 bg-white/5">
+                  <td className="py-3 px-2 text-center text-green-500">
+                    <CheckSquare
+                      size={16}
+                      weight="fill"
+                      className="opacity-50"
+                    />
+                  </td>
+                  <td className="py-3 px-2 rounded-l">1</td>
+                  <td className="py-3 text-rg-orange uppercase font-bold text-xs sm:text-sm">
+                    Ingresso {comanda?.ingresso?.tipo} {comanda?.ingresso?.subTipo ? `- ${comanda?.ingresso?.subTipo}` : ''}
+                    {comanda?.ingresso?.tipo === "site" && (
+                      <span className="block text-[10px] sm:text-xs font-barlow text-green-500 font-normal mt-1">
+                        (Pago antecipadamente)
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3 text-right hidden sm:table-cell">
+                    {(comanda?.ingresso?.valor || 0)
+                      .toFixed(2)
+                      .replace(".", ",")}
+                  </td>
+                  <td className="py-3 text-right pr-2 rounded-r">
+                    {valorEntrada.toFixed(2).replace(".", ",")}
+                  </td>
+                  <td className="py-3 text-center"></td>
+                </tr>
+                {comanda?.itens?.map((item: any, idx: number) => (
+                  <tr
+                    key={idx}
+                    className={`border-b border-white/5 transition-colors ${checkedItems[idx] ? "bg-white/5" : ""}`}
+                  >
+                    <td
+                      className="py-3 px-2 cursor-pointer w-8"
+                      onClick={() => toggleCheck(idx)}
+                    >
+                      {checkedItems[idx] ? (
+                        <CheckSquare
+                          size={16}
+                          weight="fill"
+                          className="text-rg-orange"
+                        />
+                      ) : (
+                        <Square
+                          size={16}
+                          className="text-gray-500 hover:text-white"
+                        />
+                      )}
+                    </td>
+                    <td
+                      className={`py-3 ${!checkedItems[idx] && "text-gray-600 line-through"}`}
+                    >
+                      {item.qtd}
+                    </td>
+                    <td
+                      className={`py-3 text-xs sm:text-sm ${!checkedItems[idx] && "text-gray-600 line-through"}`}
+                    >
+                      {item.nome}
+                    </td>
+                    <td
+                      className={`py-3 text-right hidden sm:table-cell ${!checkedItems[idx] && "text-gray-600 line-through"}`}
+                    >
+                      {item.preco.toFixed(2).replace(".", ",")}
+                    </td>
+                    <td
+                      className={`py-3 text-right ${!checkedItems[idx] && "text-gray-600 line-through"}`}
+                    >
+                      {(item.preco * item.qtd).toFixed(2).replace(".", ",")}
+                    </td>
+                    <td className="py-3 w-8 text-center">
+                      <button
+                        onClick={() => handleRemoveItem(idx)}
+                        className="text-red-500 hover:text-red-400 p-1 rounded-full hover:bg-white/10 transition-colors"
+                      >
+                        <Trash size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-auto space-y-2 border-t border-white/10 pt-4 font-barlow">
+            <div className="flex justify-between text-gray-400">
+              <span>Subtotal Bruto Conferido:</span>
+              <span>R$ {totalBruto.toFixed(2).replace(".", ",")}</span>
+            </div>
+            {desconto > 0 && (
+              <div className="flex justify-between font-barlow items-center text-rg-orange">
+                <span>Desconto Aplicado (R$):</span>
+                <span>- R$ {desconto.toFixed(2).replace(".", ",")}</span>
+              </div>
+            )}
+            <div className="flex justify-between font-oswald md:font-alfa font-bold text-3xl text-white mt-4 border-t border-white/10 pt-4">
+              <span>Total:</span>
+              <span className="text-green-500">
+                R$ {totalLiquido.toFixed(2).replace(".", ",")}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 flex flex-col h-[70vh] bg-[#111]">
+          {checkoutStep === "initial" && (
+            <div className="flex-1 flex flex-col items-center justify-center">
+              <h3 className="font-oswald md:font-alfa font-bold text-4xl text-white uppercase tracking-wider mb-2">
+                A Pagar: R$ {totalLiquido.toFixed(2).replace(".", ",")}
+              </h3>
+              <p className="font-barlow text-gray-400 mb-8 max-w-sm text-center">
+                Inicie o fluxo de pagamento para conferir os métodos e finalizar
+                a comanda.
+              </p>
+              <button
+                onClick={() => setCheckoutStep("payment_method")}
+                disabled={!(comanda?.itens ? comanda.itens.every((_: any, idx: number) => checkedItems[idx]) : true)}
+                className={`w-full font-oswald md:font-alfa font-bold text-2xl uppercase py-6 rounded tracking-widest transition-colors ${
+                  !(comanda?.itens ? comanda.itens.every((_: any, idx: number) => checkedItems[idx]) : true)
+                    ? "bg-white/10 text-white/30 cursor-not-allowed"
+                    : "bg-rg-orange text-black hover:bg-white shadow-[0_0_20px_rgba(255,77,0,0.3)]"
+                }`}
+              >
+                PAGAR AGORA
+              </button>
+            </div>
+          )}
+
+          {checkoutStep === "payment_method" && (
+            <div className="flex-1 flex flex-col">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 text-center">
+                Selecione a Forma de Pagamento
+              </h3>
+              <div className="grid grid-cols-2 gap-4 mb-auto">
+                {pagamentosAceitos.map((pg) => {
+                  let IconComponent = Bank;
+                  let activeColor = "border-white text-white bg-white/10";
+                  const pgLow = (pg || "").toString().toLowerCase();
+
+                  if (pgLow.includes("dinheiro")) {
+                    IconComponent = Money;
+                    activeColor =
+                      "border-green-500 text-green-500 bg-green-500/10";
+                  } else if (pgLow.includes("pix")) {
+                    activeColor =
+                      "border-[#00bdae] text-[#00bdae] bg-[#00bdae]/10";
+                  } else if (
+                    pgLow.includes("débito") ||
+                    pgLow.includes("debito")
+                  ) {
+                    IconComponent = CreditCard;
+                    activeColor =
+                      "border-blue-500 text-blue-500 bg-blue-500/10";
+                  } else if (
+                    pgLow.includes("crédito") ||
+                    pgLow.includes("credito")
+                  ) {
+                    IconComponent = CreditCard;
+                    activeColor =
+                      "border-purple-500 text-purple-500 bg-purple-500/10";
+                  } else {
+                    IconComponent = CreditCard;
+                    activeColor =
+                      "border-rg-orange text-rg-orange bg-rg-orange/10";
+                  }
+
+                  return (
+                    <button
+                      key={String(pg)}
+                      onClick={() => {
+                        setFormaPgto(String(pg));
+                        setCheckoutStep("discount");
+                      }}
+                      className={`bg-black border p-4 rounded flex flex-col items-center justify-center gap-2 transition-colors ${formaPgto === String(pg) ? activeColor : "border-white/10 text-white hover:border-gray-300"}`}
+                    >
+                      <IconComponent
+                        size={32}
+                        weight={
+                          pgLow.includes("crédito") || pgLow.includes("credito")
+                            ? "fill"
+                            : "regular"
+                        }
+                      />
+                      <span className="font-oswald uppercase tracking-widest">
+                        {String(pg)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                className="w-full border border-white/20 text-white uppercase font-oswald text-sm mt-6 py-4 rounded hover:bg-white/5"
+                onClick={() => {
+                  setCheckoutStep("initial");
+                  setFormaPgto("");
+                }}
+              >
+                Voltar
+              </button>
+            </div>
+          )}
+
+          {checkoutStep === "discount" && (
+            <div className="flex-1 flex flex-col items-center justify-center">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 text-center">
+                Aplicar Desconto?
+              </h3>
+              {askDiscount === null && (
+                <div className="flex gap-4 w-full">
+                  <button
+                    onClick={() => setAskDiscount(true)}
+                    className="flex-1 border border-white/20 hover:border-rg-orange hover:bg-rg-orange/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
+                  >
+                    Sim
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAskDiscount(false);
+                      setDesconto(0);
+                      setCheckoutStep("ready");
+                    }}
+                    className="flex-1 bg-black border border-white/20 hover:border-rg-orange hover:bg-rg-orange/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
+                  >
+                    Não
+                  </button>
+                </div>
+              )}
+
+              {askDiscount === true && (
+                <div className="w-full animate-fade-in">
+                  <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">
+                    Valor do Desconto (R$)
+                  </label>
+                  <input
+                    type="number"
+                    value={desconto === 0 ? "" : desconto}
+                    onChange={(e) => setDesconto(Number(e.target.value) || 0)}
+                    className="w-full bg-black border border-white/20 p-4 font-oswald md:font-alfa font-bold text-2xl text-white outline-none rounded mb-6 focus:border-rg-orange"
+                    placeholder="0.00"
+                  />
+                  <button
+                    onClick={() => setCheckoutStep("ready")}
+                    className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+                  >
+                    Confirmar Desconto
+                  </button>
+                </div>
+              )}
+
+              <button
+                className="w-full border border-white/20 text-white uppercase font-oswald text-sm mt-8 py-4 rounded hover:bg-white/5"
+                onClick={() => {
+                  setAskDiscount(null);
+                  setDesconto(0);
+                  setCheckoutStep("payment_method");
+                }}
+              >
+                Voltar
+              </button>
+            </div>
+          )}
+
+          {checkoutStep === "ready" && (
+            <div className="flex-1 flex flex-col">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 text-center">
+                Resumo do Pagamento
+              </h3>
+              <div className="flex-1 bg-black border border-white/10 rounded p-6">
+                <div className="flex justify-between items-center mb-4 pb-4 border-b border-white/10">
+                  <span className="font-barlow text-gray-400">
+                    Total Bruto Conferido:
+                  </span>
+                  <span className="font-barlow text-white">
+                    R$ {totalBruto.toFixed(2).replace(".", ",")}
+                  </span>
+                </div>
+                {desconto > 0 && (
+                  <div className="flex justify-between items-center mb-4 pb-4 border-b border-white/10">
+                    <span className="font-barlow text-rg-orange">
+                      Desconto Aplicado:
+                    </span>
+                    <span className="font-barlow text-rg-orange">
+                      - R$ {desconto.toFixed(2).replace(".", ",")}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center mb-4 pb-4 border-b border-white/10">
+                  <span className="font-barlow text-gray-400">
+                    Forma de Pgto:
+                  </span>
+                  <span className="font-oswald uppercase text-white tracking-widest">
+                    {formaPgto}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="font-oswald md:font-alfa font-bold text-xl text-white">
+                    Total a Pagar:
+                  </span>
+                  <span className="font-oswald md:font-alfa font-bold text-3xl text-green-500">
+                    R$ {totalLiquido.toFixed(2).replace(".", ",")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex gap-4 mt-6">
+                <button
+                  className="border border-white/20 text-white hover:bg-white/5 px-6 rounded font-oswald uppercase text-sm w-32"
+                  onClick={() => {
+                    setCheckoutStep("discount");
+                    setAskDiscount(null);
+                  }}
+                >
+                  Voltar
+                </button>
+                <button
+                  onClick={handleFinalizar}
+                  className="flex-1 bg-green-500 text-black font-oswald md:font-alfa font-bold text-xl uppercase py-5 rounded hover:bg-white transition-colors shadow-[0_0_20px_rgba(34,197,94,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={loading || !formaPgto}
+                >
+                  {loading ? "Processando..." : "PAGAR E FINALIZAR"}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {finished && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center p-4">
+          <div className="bg-[#111] border border-white/10 rounded-lg p-8 w-full max-w-md flex flex-col items-center shadow-2xl relative">
+            <div className="w-20 h-20 rounded-full bg-green-500/20 text-green-500 flex items-center justify-center mb-6">
+              <Receipt size={40} weight="fill" />
+            </div>
+            <h2 className="font-oswald md:font-alfa font-bold text-3xl text-green-500 uppercase tracking-wider mb-2 text-center text-shadow-glow">
+              Finalizado!
+            </h2>
+            <p className="font-barlow text-gray-400 mb-6 text-center">
+              O armário <strong>{comanda?.armarioNumero}</strong> já está livre
+              novamente.
+            </p>
+
+            <div className="w-full bg-black border border-white/10 p-4 rounded mb-6">
+              <label className="font-oswald text-xs uppercase text-gray-500 tracking-widest block mb-2">
+                WhatsApp do Cliente
+              </label>
+              <input
+                type="text"
+                value={whatsappMsg}
+                onChange={(e) => setWhatsappMsg(e.target.value)}
+                placeholder="Ex: 11999999999"
+                className="w-full bg-[#111] border border-white/20 p-3 text-white rounded outline-none focus:border-green-500 font-barlow"
+              />
+              <button
+                onClick={sendWhatsapp}
+                className="w-full mt-3 flex items-center justify-center gap-2 bg-green-500/10 text-green-500 hover:bg-green-500 hover:text-black font-oswald uppercase tracking-widest py-3 rounded transition-colors border border-green-500/50"
+              >
+                Enviar Comprovante
+              </button>
+            </div>
+
+            <button
+              onClick={() => {
+                setActiveComandaId(null);
+                setFinished(false);
+                setActiveTab("entrada");
+              }}
+              className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

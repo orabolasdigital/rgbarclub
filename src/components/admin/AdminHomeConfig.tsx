@@ -1,0 +1,781 @@
+import React, { useState, useEffect } from 'react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db, storage } from '../../lib/firebase';
+import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { AdminFooterFields } from './AdminFooterFields';
+import { IconSelector } from './IconSelector';
+
+export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState(new Date().getDay());
+
+  const [formData, setFormData] = useState({
+    // BANNER PRINCIPAL
+    bannerUrl: '',
+    bannerVideo: false,
+    
+    // GRAFICO INTERATIVO
+    radarBeforeOpen: { startTime: '17:00', endTime: '18:00', text: 'ESTAMOS NOS PREPARANDO', icon: 'gear' },
+    radarAfterClose: { startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' },
+    radarResting: { text: 'ESTAMOS DESCANSANDO', icon: 'battery' },
+    maintenanceText: 'SEGUNDA E TERÇA FECHADOS PARA MANUTENÇÃO',
+    radarWeeklySchedule: {
+      0: [
+        { start_time: '18:00', end_time: '19:00', pct: 15, vibe: '🔥 Começou a animação' },
+        { start_time: '19:00', end_time: '20:00', pct: 30, vibe: '🌡️ Temperatura aumentou' },
+        { start_time: '20:00', end_time: '21:00', pct: 55, vibe: '🥵 Tá quente o negócio' },
+        { start_time: '21:00', end_time: '22:00', pct: 85, vibe: '💥 Pegando fogo' },
+        { start_time: '22:00', end_time: '23:00', pct: 95, vibe: '🌋 Tá fervendo' },
+        { start_time: '23:00', end_time: '00:00', pct: 40, vibe: '👋 Despedidas' }
+      ],
+      1: [], 
+      2: [], 
+      3: [
+        { start_time: '18:00', end_time: '19:00', pct: 15, vibe: '🔥 Começou a animação' },
+        { start_time: '19:00', end_time: '20:00', pct: 30, vibe: '🌡️ Temperatura aumentou' },
+        { start_time: '20:00', end_time: '21:00', pct: 55, vibe: '🥵 Tá quente o negócio' },
+        { start_time: '21:00', end_time: '22:00', pct: 85, vibe: '💥 Pegando fogo' },
+        { start_time: '22:00', end_time: '23:00', pct: 95, vibe: '🌋 Tá fervendo' },
+        { start_time: '23:00', end_time: '00:00', pct: 40, vibe: '👋 Despedidas' }
+      ], 
+      4: [
+        { start_time: '18:00', end_time: '19:00', pct: 15, vibe: '🔥 Começou a animação' },
+        { start_time: '19:00', end_time: '20:00', pct: 30, vibe: '🌡️ Temperatura aumentou' },
+        { start_time: '20:00', end_time: '21:00', pct: 55, vibe: '🥵 Tá quente o negócio' },
+        { start_time: '21:00', end_time: '22:00', pct: 85, vibe: '💥 Pegando fogo' },
+        { start_time: '22:00', end_time: '23:00', pct: 95, vibe: '🌋 Tá fervendo' },
+        { start_time: '23:00', end_time: '00:00', pct: 40, vibe: '👋 Despedidas' }
+      ], 
+      5: [
+        { start_time: '18:00', end_time: '19:00', pct: 15, vibe: '🔥 Começou a animação' },
+        { start_time: '19:00', end_time: '20:00', pct: 30, vibe: '🌡️ Temperatura aumentou' },
+        { start_time: '20:00', end_time: '21:00', pct: 55, vibe: '🥵 Tá quente o negócio' },
+        { start_time: '21:00', end_time: '22:00', pct: 85, vibe: '💥 Pegando fogo' },
+        { start_time: '22:00', end_time: '23:00', pct: 95, vibe: '🌋 Tá fervendo' },
+        { start_time: '23:00', end_time: '00:00', pct: 40, vibe: '👋 Despedidas' }
+      ], 
+      6: [
+        { start_time: '18:00', end_time: '19:20', pct: 15, vibe: '🔥 Começou' },
+        { start_time: '19:20', end_time: '20:40', pct: 30, vibe: '🌡️ Esquentou' },
+        { start_time: '20:40', end_time: '22:00', pct: 55, vibe: '🥵 Quente' },
+        { start_time: '22:00', end_time: '23:20', pct: 85, vibe: '💥 Pegando fogo' },
+        { start_time: '23:20', end_time: '00:40', pct: 95, vibe: '🌋 Fervendo' },
+        { start_time: '00:40', end_time: '02:00', pct: 40, vibe: '👋 Despedidas' }
+      ]
+    } as Record<number, any[]>,
+    radarClosedDays: {
+      0: false, 1: true, 2: true, 3: false, 4: false, 5: false, 6: false
+    } as Record<number, boolean>,
+
+    // CARROSSEL DE EVENTOS
+    carouselTitle: 'PRÓXIMOS EVENTOS',
+    carouselSubtitle: 'GARANTA SEU INGRESSO ANTECIPADO',
+    carouselCategory: 'todos',
+
+    // GRID DE LINKS
+    linksGridColsDesktop: '5',
+    linksGridColsMobile: '2',
+    linksGrid: [
+       { id: '1', title: 'PRIMEIRA VEZ', link: '/voucher', icon: 'star' },
+       { id: '2', title: 'GUIAS', link: '/guias', icon: 'book' },
+       { id: '3', title: 'AGENDA', link: '/agenda', icon: 'calendar' },
+       { id: '4', title: 'COMBOS', link: '/combos', icon: 'beer-bottle' },
+       { id: '5', title: 'TOYS', link: '/toys', icon: 'fire' },
+       { id: '6', title: 'MEMBROS', link: '/membros', icon: 'users' },
+       { id: '7', title: 'REGRAS', link: '/regras', icon: 'shield' },
+       { id: '8', title: 'LOCAÇÃO', link: '/locacao', icon: 'booking' },
+       { id: '9', title: 'CARDÁPIO', link: '/cardapio', icon: 'book-open' },
+       { id: '10', title: 'LOJA', link: '/loja', icon: 'shopping-cart' }
+    ],
+
+    // FUNCIONAMENTO
+    operationTitle: 'FUNCIONAMENTO',
+    operationClosedDays: 'Segunda e Terça',
+    operationDays: [
+      { day: 'QUARTA', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: 'R$ 40 DÁS 18H ÀS 19H' },
+      { day: 'QUINTA', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: '' },
+      { day: 'SEXTA', openText: '18H - 23H', priceAdv: 'R$ 60,00', priceDoor: 'R$ 70,00', promo: 'VIP DRESS CODE TOTAL LEATHER' },
+      { day: 'SÁBADO', openText: '18H - 02H', priceAdv: 'R$ 60,00', priceDoor: 'R$ 70,00', promo: 'R$ 50 GRUPO FIST RG' },
+      { day: 'DOMINGO', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: '' }
+    ],
+
+    // COMUNIDADES
+    communitiesTitle: 'COMUNIDADES OFICIAIS',
+    communities: [
+        { title: 'RG AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'whatsapp', desc: '' },
+        { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'whatsapp', desc: '' },
+        { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'whatsapp', desc: '' },
+        { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'whatsapp', desc: '' },
+        { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'whatsapp', desc: '' },
+        { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp', desc: '' }
+    ],
+
+    // FEED DE BLOG
+    mediaTitle: 'NA MÍDIA',
+    internalMediaTag: 'GUIA RG',
+    mediaSource: 'internal', // 'internal' or 'external'
+    mediaLinks: [
+      { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/rg-bar-club-quinta', title: 'Stank Room', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Noite dedicada a quem gosta de homens suados, sem banho e/ou de cuecas usadas.' },
+      { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/fist-club', title: 'Fist Club', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: '' },
+      { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/petplay', title: 'PetPlay', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: '' },
+      { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/encontro-bzr-pig-fetish', title: 'Encontro BZR Pig Fetish', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Festa de sexo para adeptos de scat, pissing, CBT e fisting dentre outras práticas.' },
+      { url: 'https://www.guiagaysaopaulo.com.br/noticias/acontece/clube-de-sexo-de-sao-paulo-aluga-consolos.-tem-ate-de-40-cm', title: 'Clube de sexo de São Paulo aluga consolos. Tem até de 40 cm', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'RG Bar, com 25 anos de funcionamento, é um dos principais do Brasil para prática de fetiches' },
+      { url: 'https://www.guiagaysaopaulo.com.br/noticias/acontece/prazer-pig-clube-de-sexo-de-sao-paulo-tem-festa-de-scat', title: 'Prazer pig: clube de sexo de São Paulo tem festa de scat', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Lema do Encontro BZR Pig Fetish, no RG Bar, é prazer sem discriminação' },
+      { url: 'https://www.guiagaysaopaulo.com.br/noticias//mesmo-restrita-cena-leather-de-sao-paulo-e-avaliada-como-positiva', title: 'Mesmo restrita, cena leather de São Paulo é avaliada como positiva', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'O Guia Gay São Paulo tem agenda diária com eventos gays, notícias e roteiro' },
+      { url: 'https://www.guiagaysaopaulo.com.br/noticias//leitores-do-guia-gay-sao-paulo-escolhem-os-melhores-de-2014', title: 'Leitores do Guia Gay São Paulo escolhem os Melhores de 2014', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'O Guia Gay São Paulo tem agenda diária com eventos gays' },
+      { url: 'https://www.guiagaysaopaulo.com.br/noticias//veja-os-melhores-locais-eventos-e-obras-lgbt-de-sao-paulo-em-2015', title: 'Veja os melhores locais, eventos e obras LGBT de São Paulo em 2015', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Escolha teve 16 categorias e foi realizada por meio de voto dos leitores' },
+      { url: 'https://www.guiagaysaopaulo.com.br/noticias/acontece/vote-no-premio-melhores-2025-do-guia-gay-sao-paulo', title: 'Vote no prêmio Melhores 2025 do Guia Gay São Paulo', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Você ajuda a escolher, por exemplo, o bar, balada, sauna e sex club números 1 da capital' }
+    ],
+
+    // FOOTER REFS
+    footerLogo: 'https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png',
+    footerText: '🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.',
+    footerSocials: [
+      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
+      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubx' },
+      { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubx' },
+      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
+    ],
+    footerCol1Title: 'Institucional',
+    footerCol1Links: [
+      { id: '1', name: 'Sobre', url: '/sobre' },
+      { id: '2', name: 'Galeria', url: '/galeria' },
+      { id: '3', name: 'Agenda', url: '/agenda' },
+      { id: '4', name: 'Locação', url: '/locacao' },
+      { id: '5', name: 'Regras', url: '/regras' }
+    ],
+    footerCol2Title: 'Conteúdo',
+    footerCol2Links: [
+      { id: '1', name: 'Guias / FAQ', url: '/guias' },
+      { id: '2', name: 'Cardápio', url: '/cardapio' },
+      { id: '3', name: 'Combos', url: '/cardapio' },
+      { id: '4', name: 'Loja', url: '/loja' },
+      { id: '5', name: 'Toys', url: '/toys' }
+    ],
+    footerCol3Title: 'Políticas',
+    footerCol3Links: [
+      { id: '1', name: 'Primeira Vez', url: '/voucher' },
+      { id: '2', name: 'Membros', url: '/membros' },
+      { id: '3', name: 'Compras e Reservas', url: '/politicas' },
+      { id: '4', name: 'Termos e Privacidade', url: '/privacidade' }
+    ],
+    footerHoursText: 'SEG / TER: FECHADO\nQUA / QUI / SEX / DOM: 18H - 23H\nSÁBADO: 18H - 02H',
+    footerHoursWarning: '*Entrada permitida até 1h antes do fechamento.',
+    footerEmail: 'rgbarclubx@gmail.com',
+    footerAddress: 'RUA RIO GRANDE, 33\nVILA MARIANA | SP\n(PRÓXIMO METRÔ ANA ROSA)'
+  });
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'home_config'));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (!data.radarWeeklySchedule && data.radarScheduleData) {
+              const migratedSchedule: Record<number, any[]> = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+              const oldBars = data.radarScheduleData.map((b: any) => ({
+                 start_time: b.time.replace('h', ':00'),
+                 end_time: (parseFloat(b.val) + 1).toString().padStart(2, '0') + ':00',
+                 vibe: b.vibe,
+                 pct: b.pct
+              }));
+              [0,1,2,3,4,5,6].forEach(d => migratedSchedule[d] = [...oldBars]);
+              data.radarWeeklySchedule = migratedSchedule;
+          }
+          if (!data.radarClosedDays) {
+              data.radarClosedDays = { 0: false, 1: true, 2: true, 3: false, 4: false, 5: false, 6: false };
+          }
+          if (!data.radarBeforeOpen) {
+              data.radarBeforeOpen = { enabled: true, startTime: '17:00', endTime: '18:00', text: data.radarText || 'ESTAMOS NOS PREPARANDO', icon: 'gear' };
+          }
+          if (!data.radarAfterClose) {
+              data.radarAfterClose = { enabled: true, startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' };
+          }
+          if (!data.radarResting) {
+              data.radarResting = { text: 'ESTAMOS DESCANSANDO', icon: 'battery' };
+          }
+          if (!data.carouselTitle) data.carouselTitle = 'PRÓXIMOS EVENTOS';
+          if (!data.carouselSubtitle) data.carouselSubtitle = 'GARANTA SEU INGRESSO ANTECIPADO';
+          
+          // Ensure all days exist if the schedule was loaded but some days are missing
+          if (data.radarWeeklySchedule) {
+            for (let i=0; i<=6; i++) {
+               if (!data.radarWeeklySchedule[i]) data.radarWeeklySchedule[i] = [];
+            }
+          }
+
+          const fallbackCommunities = [
+              { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar', desc: '' },
+              { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat', desc: '' },
+              { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'pig', desc: '' },
+              { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', desc: '' },
+              { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', desc: '' },
+              { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp', desc: '' }
+          ];
+
+          let mergedCommunities = Array.isArray(data.communities) ? [...data.communities] : [];
+          
+          // Remove placeholders that might have been saved previously
+          mergedCommunities = mergedCommunities.filter(mc => mc.link?.trim() !== '#' && mc.link?.trim() !== '/');
+
+          fallbackCommunities.forEach(fc => {
+              if (!mergedCommunities.some(mc => mc?.link?.trim() === fc.link)) {
+                  mergedCommunities.push(fc);
+              }
+          });
+
+          // Ensure unique links
+          const seen = new Set();
+          data.communities = mergedCommunities.filter(c => {
+              const url = c.link?.trim() || '';
+              if (url && url !== '#' && url !== '/') {
+                  if (seen.has(url)) return false;
+                  seen.add(url);
+              }
+              return true;
+          });
+
+          if (!data.mediaLinks || data.mediaLinks.length === 0 || (data.mediaLinks.length !== 10)) {
+              data.mediaLinks = [
+                  { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/rg-bar-club-quinta', title: 'Stank Room', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Noite dedicada a quem gosta de homens suados, sem banho e/ou de cuecas usadas.' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/fist-club', title: 'Fist Club', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: '' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/petplay', title: 'PetPlay', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: '' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/agenda/hot/encontro-bzr-pig-fetish', title: 'Encontro BZR Pig Fetish', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Festa de sexo para adeptos de scat, pissing, CBT e fisting dentre outras práticas.' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/noticias/acontece/clube-de-sexo-de-sao-paulo-aluga-consolos.-tem-ate-de-40-cm', title: 'Clube de sexo de São Paulo aluga consolos. Tem até de 40 cm', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'RG Bar, com 25 anos de funcionamento, é um dos principais do Brasil para prática de fetiches' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/noticias/acontece/prazer-pig-clube-de-sexo-de-sao-paulo-tem-festa-de-scat', title: 'Prazer pig: clube de sexo de São Paulo tem festa de scat', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Lema do Encontro BZR Pig Fetish, no RG Bar, é prazer sem discriminação' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/noticias//mesmo-restrita-cena-leather-de-sao-paulo-e-avaliada-como-positiva', title: 'Mesmo restrita, cena leather de São Paulo é avaliada como positiva', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'O Guia Gay São Paulo tem agenda diária com eventos gays, notícias e roteiro' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/noticias//leitores-do-guia-gay-sao-paulo-escolhem-os-melhores-de-2014', title: 'Leitores do Guia Gay São Paulo escolhem os Melhores de 2014', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'O Guia Gay São Paulo tem agenda diária com eventos gays' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/noticias//veja-os-melhores-locais-eventos-e-obras-lgbt-de-sao-paulo-em-2015', title: 'Veja os melhores locais, eventos e obras LGBT de São Paulo em 2015', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Escolha teve 16 categorias e foi realizada por meio de voto dos leitores' },
+                  { url: 'https://www.guiagaysaopaulo.com.br/noticias/acontece/vote-no-premio-melhores-2025-do-guia-gay-sao-paulo', title: 'Vote no prêmio Melhores 2025 do Guia Gay São Paulo', img: 'https://www.guiagaysaopaulo.com.br/images/share.jpg', portal: 'Guia Gay SP', desc: 'Você ajuda a escolher, por exemplo, o bar, balada, sauna e sex club números 1 da capital' }
+              ];
+          }
+
+          setFormData(prev => ({ ...prev, ...data }));
+        }
+      } catch (e) {
+        console.error("Erro ao carregar configurações da home", e);
+      }
+      setLoading(false);
+    }
+    loadData();
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'settings', 'home_config'), formData);
+      alert('Configurações salvas da Home. Agora elas serão refletidas na página inicial do site.');
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao salvar as configurações.');
+    }
+    setSaving(false);
+  };
+
+  const convertToWebP = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width; let height = img.height;
+          const MAX_SIZE = 1920;
+          if (width > MAX_SIZE || height > MAX_SIZE) {
+              if (width > height) { height = Math.round((height * MAX_SIZE) / width); width = MAX_SIZE; } 
+              else { width = Math.round((width * MAX_SIZE) / height); height = MAX_SIZE; }
+          }
+          canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return reject('Erro no Canvas');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/webp', 0.8));
+        };
+        img.onerror = () => reject('Erro img');
+        img.src = e.target?.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, fieldName: string) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(fieldName);
+    try {
+      const webpBase64 = await convertToWebP(file);
+      const storagePath = `media/${Date.now()}_${fieldName}.webp`;
+      const sRef = storageRef(storage, storagePath);
+      await uploadString(sRef, webpBase64, 'data_url');
+      const downloadUrl = await getDownloadURL(sRef);
+      setFormData(prev => ({ ...prev, [fieldName]: downloadUrl }));
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao fazer upload da imagem.");
+    } finally {
+      setUploadingImage(null);
+      if (event.target) event.target.value = '';
+    }
+  };
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingBanner(true);
+    try {
+      if(file.type.startsWith('video/')) {
+         alert('Para vídeos, cole a URL pública diretamente no campo de texto.');
+      } else {
+         const webp = await convertToWebP(file);
+         const sRef = storageRef(storage, `media/${Date.now()}_banner.webp`);
+         await uploadString(sRef, webp, 'data_url');
+         const dl = await getDownloadURL(sRef);
+         setFormData(prev => ({...prev, bannerUrl: dl, bannerVideo: false}));
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro no upload');
+    }
+    setUploadingBanner(false);
+  };
+
+  if (loading) return <div className="text-[#ff4d00] font-oswald uppercase tracking-widest text-center py-10">Carregando...</div>;
+
+  return (
+    <div className="w-full">
+      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
+        <div className="flex items-center gap-4">
+           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
+             Página Inicial
+           </h2>
+        </div>
+      </div>
+      <p className="font-barlow text-gray-400 mb-8 max-w-2xl">Aqui você edita os módulos da home. Os eventos são puxados direto do seu cadastro de agenda!</p>
+
+      <form onSubmit={handleSave} className="space-y-8">
+
+         <section className="border border-[#ff4d00]/30 p-6 bg-black relative">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Logo do Site</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-2">Configure o logotipo usado no Header e no Footer.</p>
+            <div className="flex gap-4 items-end">
+               <div className="flex-1">
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">URL (Mídia / Upload)</label>
+                 <input type="text" value={formData.footerLogo} onChange={e => setFormData({...formData, footerLogo: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="Ex: /drive/minha-logo.webp" />
+               </div>
+            </div>
+          </section>
+         
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Banner Principal</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-2">Imagem ou vídeo de fundo que ocupa a tela inicial (abaixo do gráfico, com fade para preto).</p>
+            <div className="font-oswald text-xs uppercase tracking-widest text-[#ff9b0d] mb-4 bg-[#ff9b0d]/10 px-3 py-2 inline-block border border-[#ff9b0d]/30">
+               Recomendação: Formato 1920x1080px (Full HD) • Máx: 10MB para Imagens • Máx: 20MB para Vídeos (MP4)
+            </div>
+            <div className="flex gap-4 items-end">
+               <div className="flex-1">
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">URL (Upload ou cole direto)</label>
+                 <input type="text" value={formData.bannerUrl} onChange={e => setFormData({...formData, bannerUrl: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="Ex: https://meusite.com/video.mp4" />
+               </div>
+               <div className="flex items-center gap-2 mb-3">
+                 <input type="checkbox" checked={formData.bannerVideo} onChange={e => setFormData({...formData, bannerVideo: e.target.checked})} className="w-4 h-4 accent-[#ff4d00]" />
+                 <span className="font-oswald text-xs uppercase text-gray-300">É Vídeo?</span>
+               </div>
+               <div className="mb-1">
+                 <input type="file" id="up-banner" accept="image/*,video/mp4" className="hidden" onChange={handleBannerUpload} />
+                 <label htmlFor="up-banner" className="bg-[#292929] px-4 py-2 text-white font-oswald uppercase text-xs cursor-pointer hover:bg-white hover:text-black transition-colors block border border-transparent">
+                    {uploadingBanner ? 'ENVIANDO...' : 'UPLOAD DE IMAGEM'}
+                 </label>
+               </div>
+            </div>
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">GRÁFICO INTERATIVO</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-4">O gráfico será exibido automaticamente durante os horários das barras configuradas. Defina abaixo as mensagens para exibir ANTES de abrir e DEPOIS que fechar.</p>
+            
+            <div className="grid gap-6 mb-6 md:grid-cols-2">
+               {/* ANTES DE ABRIR */}
+               <div className="border border-white/10 p-4 bg-[#080808]">
+                 <h4 className="font-oswald text-[#ff4d00] uppercase text-sm mb-3">Mensagem Antes de Abrir</h4>
+                 <div className="space-y-3">
+                   <div className="flex gap-2">
+                     <div className="flex-1">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Início (HH:MM)</label>
+                       <input type="time" value={(formData as any).radarBeforeOpen?.startTime || ''} onChange={e => setFormData({...formData, radarBeforeOpen: {...((formData as any).radarBeforeOpen || {}), startTime: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                     </div>
+                     <div className="flex-1">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Fim (HH:MM)</label>
+                       <input type="time" value={(formData as any).radarBeforeOpen?.endTime || ''} onChange={e => setFormData({...formData, radarBeforeOpen: {...((formData as any).radarBeforeOpen || {}), endTime: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                     </div>
+                   </div>
+                   <div>
+                     <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Aviso Base (ex: Estamos nos preparando)</label>
+                     <input type="text" value={(formData as any).radarBeforeOpen?.text || ''} onChange={e => setFormData({...formData, radarBeforeOpen: {...((formData as any).radarBeforeOpen || {}), text: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                   </div>
+                   <div>
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
+                       <select value={(formData as any).radarBeforeOpen?.icon || 'gear'} onChange={e => setFormData({...formData, radarBeforeOpen: {...((formData as any).radarBeforeOpen || {}), icon: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none oswald uppercase text-sm">
+                           <option value="gear">Engrenagem (Preparando)</option>
+                           <option value="sleep">Dormindo (Casa Fechada)</option>
+                           <option value="battery">Bateria (Recarregando)</option>
+                           <option value="graph">Gráfico (Operando)</option>
+                       </select>
+                   </div>
+                 </div>
+               </div>
+               
+               {/* DEPOIS DE FECHAR */}
+               <div className="border border-white/10 p-4 bg-[#080808]">
+                 <h4 className="font-oswald text-[#ff4d00] uppercase text-sm mb-3">Mensagem Depois de Fechar</h4>
+                 <div className="space-y-3">
+                   <div className="flex gap-2">
+                     <div className="flex-1">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Início (HH:MM)</label>
+                       <input type="time" value={(formData as any).radarAfterClose?.startTime || ''} onChange={e => setFormData({...formData, radarAfterClose: {...((formData as any).radarAfterClose || {}), startTime: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                     </div>
+                     <div className="flex-1">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Fim (HH:MM)</label>
+                       <input type="time" value={(formData as any).radarAfterClose?.endTime || ''} onChange={e => setFormData({...formData, radarAfterClose: {...((formData as any).radarAfterClose || {}), endTime: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                     </div>
+                   </div>
+                   <div>
+                     <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Aviso Base (ex: Organizando para amanhã)</label>
+                     <input type="text" value={(formData as any).radarAfterClose?.text || ''} onChange={e => setFormData({...formData, radarAfterClose: {...((formData as any).radarAfterClose || {}), text: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                   </div>
+                   <div>
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
+                       <select value={(formData as any).radarAfterClose?.icon || 'sleep'} onChange={e => setFormData({...formData, radarAfterClose: {...((formData as any).radarAfterClose || {}), icon: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none oswald uppercase text-sm">
+                           <option value="gear">Engrenagem (Preparando)</option>
+                           <option value="sleep">Dormindo (Casa Fechada)</option>
+                           <option value="battery">Bateria (Recarregando)</option>
+                           <option value="graph">Gráfico (Operando)</option>
+                       </select>
+                   </div>
+                 </div>
+               </div>
+            </div>
+
+            {/* FORA DE OPERAÇÃO / DESCANSO */}
+            <div className="border border-white/10 p-4 bg-[#080808] mb-6">
+              <h4 className="font-oswald text-[#ff4d00] uppercase text-sm mb-3">Mensagem Enquanto Fechado (Fora dos horários acima)</h4>
+              <div className="space-y-3 grid md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Aviso Base (ex: Estamos descansando)</label>
+                  <input type="text" value={(formData as any).radarResting?.text || ''} onChange={e => setFormData({...formData, radarResting: {...((formData as any).radarResting || {}), text: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+                </div>
+                <div>
+                    <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
+                    <select value={(formData as any).radarResting?.icon || 'battery'} onChange={e => setFormData({...formData, radarResting: {...((formData as any).radarResting || {}), icon: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none oswald uppercase text-sm" style={{marginTop: '0'}}>
+                        <option value="gear">Engrenagem (Preparando)</option>
+                        <option value="sleep">Dormindo (Casa Fechada)</option>
+                        <option value="battery">Bateria (Recarregando)</option>
+                        <option value="graph">Gráfico (Operando)</option>
+                    </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Texto para dias de Manutenção (Fechado 100%)</label>
+              <input type="text" value={formData.maintenanceText} onChange={e => setFormData({...formData, maintenanceText: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+            </div>
+
+            <h4 className="font-oswald text-gray-300 uppercase tracking-widest mb-3 mt-6">Configuração das Barras do Gráfico por Dia</h4>
+            
+            <div className="flex overflow-x-auto gap-2 mb-4 pb-2 border-b border-white/10 scrollbar-hide">
+               {['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'].map((dayName, idx) => (
+                  <button 
+                     key={idx} 
+                     type="button" 
+                     onClick={() => setActiveTab(idx)}
+                     className={`px-4 py-2 font-barlow font-bold uppercase tracking-widest text-sm whitespace-nowrap transition-colors flex-shrink-0 ${activeTab === idx ? 'bg-[#ff4d00] text-black border-2 border-[#ff4d00]' : 'bg-black text-[#ff4d00] border-2 border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black'}`}
+                  >
+                     {dayName}
+                  </button>
+               ))}
+            </div>
+
+            <div className="mb-6 flex items-center gap-3 bg-[#0A0A0A] border border-white/10 p-3">
+               <input 
+                 type="checkbox" 
+                 id={`closedDay-${activeTab}`} 
+                 checked={!!(formData as any).radarClosedDays?.[activeTab]} 
+                 onChange={e => {
+                    const cd = { ...((formData as any).radarClosedDays || {}) };
+                    cd[activeTab] = e.target.checked;
+                    setFormData({ ...formData, radarClosedDays: cd } as any);
+                 }} 
+                 className="w-5 h-5 accent-[#ff4d00]" 
+               />
+               <label htmlFor={`closedDay-${activeTab}`} className="font-oswald text-white uppercase text-sm cursor-pointer">Clube fechado neste dia</label>
+            </div>
+
+            {!((formData as any).radarClosedDays?.[activeTab]) && (
+              <div className="space-y-4">
+                 {((formData as any).radarWeeklySchedule?.[activeTab] || []).map((d: any, i: number) => (
+                    <div key={i} className="grid grid-cols-2 md:grid-cols-4 gap-2 border border-white/5 bg-[#080808] p-3 relative">
+                       <button type="button" onClick={() => {
+                           const hw = { ...((formData as any).radarWeeklySchedule || {}) };
+                           hw[activeTab] = hw[activeTab].filter((_: any, idx: number) => idx !== i);
+                           setFormData({...formData, radarWeeklySchedule: hw} as any);
+                       }} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 flex items-center justify-center rounded-sm text-xs z-10"><i className="ph ph-x"></i></button>
+                       
+                       <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Hora Inicio (HH:MM)</label>
+                       <input type="time" value={d.start_time || ''} onChange={e => { const hw = { ...((formData as any).radarWeeklySchedule || {}) }; hw[activeTab][i].start_time=e.target.value; setFormData({...formData, radarWeeklySchedule: hw} as any)}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" /></div>
+                       
+                       <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Hora Fim (HH:MM)</label>
+                       <input type="time" value={d.end_time || ''} onChange={e => { const hw = { ...((formData as any).radarWeeklySchedule || {}) }; hw[activeTab][i].end_time=e.target.value; setFormData({...formData, radarWeeklySchedule: hw} as any)}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" /></div>
+                       
+                       <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">% de Lotação (1-100)</label>
+                       <input type="number" value={d.pct || 0} onChange={e => { const hw = { ...((formData as any).radarWeeklySchedule || {}) }; hw[activeTab][i].pct=parseInt(e.target.value); setFormData({...formData, radarWeeklySchedule: hw} as any)}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="50" /></div>
+                       
+                       <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Texto (Vibe)</label>
+                       <input type="text" value={d.vibe || ''} onChange={e => { const hw = { ...((formData as any).radarWeeklySchedule || {}) }; hw[activeTab][i].vibe=e.target.value; setFormData({...formData, radarWeeklySchedule: hw} as any)}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="ex: 🔥 Tá Fervendo" /></div>
+                    </div>
+                 ))}
+                 <button type="button" onClick={() => {
+                           const hw = { ...((formData as any).radarWeeklySchedule || {}) };
+                           if (!hw[activeTab]) hw[activeTab] = [];
+                           hw[activeTab].push({ start_time: '18:00', end_time: '19:00', pct: 50, vibe: 'Vibe nova' });
+                           setFormData({...formData, radarWeeklySchedule: hw} as any);
+                 }} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Barra</button>
+              </div>
+            )}
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Carrossel de Eventos</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-4">Escolha o título e as tags dos eventos que devem aparecer.</p>
+            <div className="grid gap-4 mb-4">
+              <div>
+                <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título do Módulo (Exibe na Página Inicial)</label>
+                <input type="text" value={(formData as any).carouselTitle === 'Eventos Fetichistas' ? 'PRÓXIMOS EVENTOS' : (formData as any).carouselTitle || ''} onChange={e => setFormData({...formData, carouselTitle: e.target.value} as any)} placeholder="Ex: PRÓXIMOS EVENTOS" className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+              </div>
+            </div>
+            
+            <label className="block font-oswald text-gray-400 uppercase text-xs mb-2">Selecionar tipos de eventos para exibir:</label>
+            <div className="flex gap-4 flex-wrap bg-[#0A0A0A] border border-white/20 p-4">
+               <label className="flex items-center gap-2 text-white font-oswald text-sm cursor-pointer">
+                  <input type="checkbox" checked={formData.carouselCategories?.includes('semanal') ?? true} onChange={e => {
+                      const cur = formData.carouselCategories || ['semanal', 'mensal', 'especial'];
+                      setFormData({...formData, carouselCategories: e.target.checked ? [...cur, 'semanal'] : cur.filter((x:string) => x !== 'semanal')});
+                  }} className="accent-[#ff4d00] w-4 h-4" />
+                  Semanais
+               </label>
+               <label className="flex items-center gap-2 text-white font-oswald text-sm cursor-pointer">
+                  <input type="checkbox" checked={formData.carouselCategories?.includes('mensal') ?? true} onChange={e => {
+                      const cur = formData.carouselCategories || ['semanal', 'mensal', 'especial'];
+                      setFormData({...formData, carouselCategories: e.target.checked ? [...cur, 'mensal'] : cur.filter((x:string) => x !== 'mensal')});
+                  }} className="accent-[#ff4d00] w-4 h-4" />
+                  Mensais
+               </label>
+               <label className="flex items-center gap-2 text-white font-oswald text-sm cursor-pointer">
+                  <input type="checkbox" checked={formData.carouselCategories?.includes('especial') ?? true} onChange={e => {
+                      const cur = formData.carouselCategories || ['semanal', 'mensal', 'especial'];
+                      setFormData({...formData, carouselCategories: e.target.checked ? [...cur, 'especial'] : cur.filter((x:string) => x !== 'especial')});
+                  }} className="accent-[#ff4d00] w-4 h-4" />
+                  Especiais / Únicos
+               </label>
+               <label className="flex items-center gap-2 text-white font-oswald text-sm cursor-pointer ml-auto border border-white/10 px-2 py-1 hover:bg-white/5 transition-colors">
+                  <input type="checkbox" 
+                     checked={formData.carouselCategories?.length === 0 || !formData.carouselCategories}
+                     onChange={e => setFormData({...formData, carouselCategories: ['semanal','mensal','especial']}) }
+                     className="accent-[#ff4d00] w-4 h-4" />
+                  MARCAR TODOS
+               </label>
+            </div>
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Grid de Links</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-4">Modifique o título, o link e o ícone outline (imagem). Máximo de 20 blocos permitidos.</p>
+            
+            <div className="flex gap-4 mb-6">
+                <div className="flex-1">
+                    <label className="block text-xs uppercase tracking-widest text-gray-400 font-oswald mb-2">Colunas (Celular)</label>
+                    <select value={formData.linksGridColsMobile || '2'} onChange={e => setFormData({...formData, linksGridColsMobile: e.target.value})} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-sm outline-none focus:border-[#ff4d00]">
+                        <option value="2">2 Colunas</option>
+                        <option value="3">3 Colunas</option>
+                        <option value="4">4 Colunas</option>
+                    </select>
+                </div>
+                <div className="flex-1">
+                    <label className="block text-xs uppercase tracking-widest text-gray-400 font-oswald mb-2">Colunas (Computador)</label>
+                    <select value={formData.linksGridColsDesktop || '5'} onChange={e => setFormData({...formData, linksGridColsDesktop: e.target.value})} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-sm outline-none focus:border-[#ff4d00]">
+                        <option value="3">3 Colunas</option>
+                        <option value="4">4 Colunas</option>
+                        <option value="5">5 Colunas</option>
+                        <option value="6">6 Colunas</option>
+                        <option value="8">8 Colunas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div className="space-y-3">
+               {formData.linksGrid.map((l, i) => (
+                  <div key={i} className="flex gap-2 flex-wrap md:flex-nowrap items-start border border-white/5 p-2 bg-[#080808]">
+                     <div className="flex-1 min-w-[200px]">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Título</label>
+                       <input type="text" value={l.title} onChange={e => {
+                           const n = [...formData.linksGrid]; n[i].title = e.target.value; setFormData({...formData, linksGrid: n});
+                       }} className="w-full bg-black border border-white/20 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Título" />
+                     </div>
+                     <div className="flex-1 min-w-[200px]">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Link/URL</label>
+                       <select value={l.link} onChange={e => {
+                           const n = [...formData.linksGrid]; n[i].link = e.target.value; setFormData({...formData, linksGrid: n});
+                       }} className="w-full bg-black border border-white/20 p-2 text-sm text-white outline-none focus:border-[#ff4d00]">
+                          <option value="/">Página Inicial</option>
+                          <option value="/sobre">Sobre o Clube</option>
+                          <option value="/locacao">Locação de Armários e Quartos</option>
+                          <option value="/agenda">Agenda / Eventos</option>
+                          <option value="/galeria">Galeria</option>
+                          <option value="/cardapio">Cardápio Menu</option>
+                          <option value="/combos">Combos</option>
+                          <option value="/guias">Guias e Feitiços (Blog)</option>
+                          <option value="/regras">Regras do Clube</option>
+                          <option value="/loja">Loja / Souvenirs</option>
+                          <option value="/toys">Toys</option>
+                          <option value="/voucher">Compra de Vouchers</option>
+                          <option value="/membros">Acesso Membros</option>
+                          <option value="/cliente">Painel do Cliente</option>
+                          <option value="/privacidade">Políticas de Privacidade</option>
+                          <option value="/politicas">Políticas do Clube</option>
+                       </select>
+                     </div>
+                     <div className="w-40 shrink-0">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
+                       <IconSelector value={(l as any).icon || 'info'} onChange={(val) => {
+                           const n = [...formData.linksGrid]; (n[i] as any).icon = val; setFormData({...formData, linksGrid: n});
+                       }} />
+                     </div>
+                     <div className="pt-5">
+                       <button type="button" onClick={() => {
+                           const n = formData.linksGrid.filter((_, idx) => idx !== i); setFormData({...formData, linksGrid: n});
+                       }} className="bg-red-500/20 text-red-500 p-2 hover:bg-red-500 hover:text-white transition-colors h-[38px]"><i className="ph ph-trash"></i></button>
+                     </div>
+                  </div>
+               ))}
+               {formData.linksGrid.length < 20 && (
+                 <button type="button" onClick={() => setFormData({...formData, linksGrid: [...formData.linksGrid, {id: Date.now().toString(), title: 'NOVO LINK', link: '#', icon: 'info'} as any]})} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Link ({formData.linksGrid.length}/20)</button>
+               )}
+            </div>
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">FUNCIONAMENTO</h3>
+            <div className="mb-4">
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título da Seção</label>
+                 <input type="text" value={formData.operationTitle} onChange={e => setFormData({...formData, operationTitle: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none mb-3" placeholder="ex: FUNCIONAMENTO" />
+                 
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Dias Fechados</label>
+                 <input type="text" value={formData.operationClosedDays} onChange={e => setFormData({...formData, operationClosedDays: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="ex: Segunda e Terça" />
+            </div>
+            <div className="space-y-4">
+               {formData.operationDays.map((op, i) => (
+                  <div key={i} className="grid grid-cols-2 md:grid-cols-5 gap-2 border border-white/5 bg-[#080808] p-3 items-end relative">
+                     <button type="button" onClick={() => setFormData({...formData, operationDays: formData.operationDays.filter((_, idx)=>idx!==i)})} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 flex items-center justify-center rounded-sm text-xs"><i className="ph ph-x"></i></button>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Dia da Semana</label><input type="text" value={op.day} onChange={e => { const n=[...formData.operationDays]; n[i].day=e.target.value; setFormData({...formData, operationDays:n})}} className="w-full bg-black p-2 text-sm text-white outline-none border border-white/10 focus:border-[#ff4d00]" placeholder="ex: QUARTA"/></div>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Horário</label><input type="text" value={op.openText} onChange={e => { const n=[...formData.operationDays]; n[i].openText=e.target.value; setFormData({...formData, operationDays:n})}} className="w-full bg-black p-2 text-sm text-white outline-none border border-white/10 focus:border-[#ff4d00]" placeholder="ex: 18H - 23H"/></div>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Valor Ant.</label><input type="text" value={op.priceAdv} onChange={e => { const n=[...formData.operationDays]; n[i].priceAdv=e.target.value; setFormData({...formData, operationDays:n})}} className="w-full bg-black p-2 text-sm text-white outline-none border border-white/10 focus:border-[#ff4d00]" placeholder="ex: R$ 50,00"/></div>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Valor Porta</label><input type="text" value={op.priceDoor} onChange={e => { const n=[...formData.operationDays]; n[i].priceDoor=e.target.value; setFormData({...formData, operationDays:n})}} className="w-full bg-black p-2 text-sm text-white outline-none border border-white/10 focus:border-[#ff4d00]" placeholder="ex: R$ 60,00"/></div>
+                     <div className="col-span-2 md:col-span-1"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Promoção</label>
+                       <div className="w-full bg-white/5 border border-white/10 p-2 text-sm text-gray-500 flex items-center h-[38px]">
+                         <span className="truncate">Automático via Evento</span>
+                       </div>
+                     </div>
+                  </div>
+               ))}
+               <button type="button" onClick={() => setFormData({...formData, operationDays: [...formData.operationDays, {day: 'NOVO DIA', openText: '00H - 00H', priceAdv: 'R$0', priceDoor: 'R$0', promo: ''}]})} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Dia</button>
+            </div>
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">LINKS ADICIONAIS</h3>
+            <div className="mb-4">
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título da Seção</label>
+                 <input type="text" value={formData.communitiesTitle} onChange={e => setFormData({...formData, communitiesTitle: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none mb-3" placeholder="ex: LINKS ADICIONAIS" />
+            </div>
+            <div className="space-y-4">
+               {formData.communities.map((c, i) => (
+                  <div key={i} className="flex flex-col gap-2 border border-white/5 bg-[#080808] p-3 relative">
+                     <button type="button" onClick={() => {
+                         const n = formData.communities.filter((_, idx) => idx !== i); setFormData({...formData, communities: n});
+                     }} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 flex items-center justify-center rounded-sm text-xs z-10"><i className="ph ph-x"></i></button>
+                     <div className="flex gap-2 flex-wrap md:flex-nowrap items-start w-full">
+                         <div className="flex-1 min-w-[150px]"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Nome/Título</label><input type="text" value={c.title} onChange={e => {
+                             const n = [...formData.communities]; n[i].title = e.target.value; setFormData({...formData, communities: n});
+                         }} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Ex: [RG] AGENDA" /></div>
+                         <div className="flex-1 min-w-[150px]"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Link Clicável</label><input type="text" value={c.link} onChange={e => {
+                             const n = [...formData.communities]; n[i].link = e.target.value; setFormData({...formData, communities: n});
+                         }} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Link Convite" /></div>
+                         <div className="w-40 shrink-0">
+                           <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
+                           <IconSelector value={(c as any).icon || 'users'} onChange={(val) => {
+                               const n = [...formData.communities]; (n[i] as any).icon = val; setFormData({...formData, communities: n});
+                           }} />
+                         </div>
+                     </div>
+                  </div>
+               ))}
+               <button type="button" onClick={() => setFormData({...formData, communities: [...formData.communities, {title: 'NOVO LINK', link: '#', icon: 'info', desc: ''} as any]})} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Link Adicional</button>
+            </div>
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">NA MÍDIA</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+               <div>
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título da Seção</label>
+                 <input type="text" value={(formData as any).mediaTitle || 'NA MÍDIA'} onChange={e => setFormData({...formData, mediaTitle: e.target.value} as any)} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Tag para Mídias Internas (Blog)</label>
+                 <input type="text" value={(formData as any).internalMediaTag || 'GUIA RG'} onChange={e => setFormData({...formData, internalMediaTag: e.target.value} as any)} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="Ex: GUIA RG" />
+               </div>
+            </div>
+            
+            <div className="mb-6 flex items-center gap-3 bg-[#0A0A0A] border border-white/10 p-4">
+               <input 
+                 type="checkbox" 
+                 id="useInternalGuidesInMedia" 
+                 checked={formData.useInternalGuidesInMedia !== false} // default to true if undefined
+                 onChange={e => setFormData({ ...formData, useInternalGuidesInMedia: e.target.checked })} 
+                 className="w-5 h-5 accent-[#ff4d00]" 
+               />
+               <label htmlFor="useInternalGuidesInMedia" className="font-oswald text-white uppercase text-sm cursor-pointer">PUXAR DO FEED DE GUIAS INTERNOS (BLOG)</label>
+            </div>
+
+            <div className="space-y-4">
+               <h4 className="font-oswald text-gray-300 uppercase tracking-widest mb-3">Links Externos (Textos / Vídeos)</h4>
+               {formData.mediaLinks.map((ml, i) => (
+                  <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-2 border border-white/5 p-3 relative bg-[#080808]">
+                     <button type="button" onClick={() => setFormData({...formData, mediaLinks: formData.mediaLinks.filter((_, idx)=>idx!==i)})} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 flex items-center justify-center rounded-sm text-xs z-10"><i className="ph ph-x"></i></button>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Título Matéria / Vídeo</label><input type="text" value={ml.title} onChange={e => { const n=[...formData.mediaLinks]; n[i].title=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Título" /></div>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">URL (Link)</label><input type="text" value={ml.url} onChange={e => { const n=[...formData.mediaLinks]; n[i].url=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="URL da Matéria/Vídeo" /></div>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Nome Portal</label><input type="text" value={ml.portal} onChange={e => { const n=[...formData.mediaLinks]; n[i].portal=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="ex: G1, YouTube" /></div>
+                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">URL Imagem Capa</label><input type="text" value={ml.img} onChange={e => { const n=[...formData.mediaLinks]; n[i].img=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="URL Imagem" /></div>
+                     <div className="md:col-span-2"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Resumo (opcional)</label><textarea rows={2} value={(ml as any).desc || ''} onChange={e => { const n=[...formData.mediaLinks]; (n[i] as any).desc=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00] resize-none" placeholder="3 linhas de texto..."></textarea></div>
+                  </div>
+               ))}
+               <button type="button" onClick={() => setFormData({...formData, mediaLinks: [...formData.mediaLinks, {title: '', url: '#', img: '', portal: '', desc: ''} as any]})} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Link Externo</button>
+            </div>
+         </section>
+
+         <AdminFooterFields formData={formData} setFormData={setFormData} handleImageUpload={handleImageUpload} uploadingImage={uploadingImage} />
+
+         <button type="submit" disabled={saving} className="btn-admin-primary w-full py-4 mt-8 text-lg">
+           {saving ? <><i className="ph ph-spinner animate-spin"></i> SALVANDO...</> : <><i className="ph ph-floppy-disk"></i> SALVAR CONFIGURAÇÕES GERAIS DA HOME</>}
+         </button>
+      </form>
+    </div>
+  );
+}

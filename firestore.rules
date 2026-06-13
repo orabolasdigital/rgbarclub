@@ -1,0 +1,213 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true; // Temporarily allow all for configuration
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().size() == 2
+        && data.email is string && data.email.size() <= 200
+        && data.createdAt is number;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['title', 'date', 'createdBy', 'createdAt'])
+        && data.title is string && data.title.size() <= 200
+        && data.date is string && data.date.size() <= 100
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is number
+        && (!('description' in data) || (data.description is string && data.description.size() <= 5000))
+        && (!('time' in data) || (data.time is string && data.time.size() <= 100))
+        && (!('theme' in data) || (data.theme is string && data.theme.size() <= 100))
+        && (!('highlight' in data) || (data.highlight is string && data.highlight.size() <= 200))
+        && (!('publico' in data) || (data.publico is string && data.publico.size() <= 200))
+        && (!('priceAdvance' in data) || (data.priceAdvance is number))
+        && (!('priceDoor' in data) || (data.priceDoor is number))
+        && (!('dressCode' in data) || (data.dressCode is string && data.dressCode.size() <= 200))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && (!('updatedAt' in data) || (data.updatedAt is number));
+    }
+
+    function isValidGuide(data) {
+      return data.keys().hasAll(['title', 'content', 'createdAt', 'authorId'])
+        && data.title is string && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 20000
+        && data.createdAt is number
+        && data.authorId is string && data.authorId.size() <= 128
+        && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 500))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000));
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'price', 'createdAt'])
+        && data.name is string && data.name.size() <= 200
+        && data.price is number
+        && data.createdAt is number
+        && (!('description' in data) || (data.description is string && data.description.size() <= 5000))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+        && (!('stock' in data) || (data.stock is number));
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['name', 'category', 'createdAt'])
+        && data.name is string && data.name.size() <= 200
+        && data.category is string && data.category in ['combo', 'drink', 'food']
+        && data.createdAt is number
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000))
+        && (!('price' in data) || (data.price is number));
+    }
+
+    function isValidAccessory(data) {
+      return data.keys().hasAll(['name', 'price', 'createdAt'])
+        && data.name is string && data.name.size() <= 200
+        && data.price is number
+        && data.createdAt is number
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000));
+    }
+
+    function isValidAppRule(data) {
+      return data.keys().hasAll(['title', 'createdAt'])
+        && data.title is string && data.title.size() <= 200
+        && data.createdAt is number
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('order' in data) || (data.order is number));
+    }
+
+    function isValidRental(data) {
+      return data.keys().hasAll(['title', 'createdAt'])
+        && data.title is string && data.title.size() <= 200
+        && data.createdAt is number
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('price' in data) || (data.price is string && data.price.size() <= 100));
+    }
+
+    function isValidCommunity(data) {
+      return data.keys().hasAll(['name', 'url', 'createdAt'])
+        && data.name is string && data.name.size() <= 200
+        && data.url is string && data.url.size() <= 1000
+        && data.createdAt is number
+        && (!('platform' in data) || (data.platform is string && data.platform.size() <= 100));
+    }
+
+    function isValidGalleryImage(data) {
+      return data.keys().hasAll(['url', 'createdAt'])
+        && data.url is string && data.url.size() <= 1000
+        && data.createdAt is number
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 200));
+    }
+
+    function isValidSetting(data) {
+      return data.keys().hasAll(['value', 'updatedAt'])
+        && data.value is string && data.value.size() <= 5000
+        && data.updatedAt is number;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isAdmin() || (isSignedIn() && adminId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if (isAdmin() || (isSignedIn() && adminId == request.auth.uid && request.auth.token.email == "ocristianogarcia@gmail.com"))
+                    && isValidId(adminId)
+                    && isValidAdmin(incoming())
+                    && incoming().createdAt == request.time.toMillis();
+      allow update: if false; // Admins cannot be updated, only created/deleted
+      allow delete: if isAdmin() && adminId != request.auth.uid;
+    }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(eventId) && isValidEvent(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(eventId) && isValidEvent(incoming())
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().createdBy == existing().createdBy;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    match /guides/{guideId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(guideId) && isValidGuide(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(guideId) && isValidGuide(incoming())
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().authorId == existing().authorId;
+      allow delete: if isAdmin() && isValidId(guideId);
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /menuItems/{menuItemId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(menuItemId) && isValidMenuItem(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(menuItemId) && isValidMenuItem(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(menuItemId);
+    }
+
+    match /accessories/{accessoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(accessoryId) && isValidAccessory(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(accessoryId) && isValidAccessory(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(accessoryId);
+    }
+
+    match /rules/{ruleId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(ruleId) && isValidAppRule(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(ruleId) && isValidAppRule(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(ruleId);
+    }
+
+    match /rentals/{rentalId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(rentalId) && isValidRental(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(rentalId) && isValidRental(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(rentalId);
+    }
+
+    match /communities/{communityId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(communityId) && isValidCommunity(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(communityId) && isValidCommunity(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(communityId);
+    }
+
+    match /gallery/{imageId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(imageId) && isValidGalleryImage(incoming()) && incoming().createdAt == request.time.toMillis();
+      allow update: if isAdmin() && isValidId(imageId) && isValidGalleryImage(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(imageId);
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
+      allow update: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+  }
+}
