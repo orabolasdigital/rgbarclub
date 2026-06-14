@@ -4,8 +4,8 @@ import { AutomationsSettings } from './automations/AutomationsSettings';
 import { AutomationsFlowEditor } from './automations/AutomationsFlowEditor';
 
 const TABS = [
-  'Dashboard', 'Fluxos', 'Eventos', 'Locação', 'Massagem', 'Barbearia', 'Loja', 'PDV', 
-  'Voucher', 'Membros', 'Notificações', 'Modelos', 'Histórico', 'Configurações'
+  'Dashboard', 'Notificações', 'Eventos', 'Locação', 'Massagem', 'Barbearia', 'Loja', 'PDV', 
+  'Membros', 'Modelos', 'Configurações'
 ];
 
 type FlowItem = { id: string, name: string, desc: string, icon: string, active: boolean };
@@ -41,23 +41,26 @@ const FLOWS_MOCK: Record<string, FlowItem[]> = {
   PDV: [
     { id: 'pdv_cadastro', name: 'Cadastro Cliente', desc: 'Bem-vindo via entrada/balcão.', icon: 'user-plus', active: true },
     { id: 'pdv_fechamento', name: 'Fechamento Cliente', desc: 'Resumo da consumação na saída.', icon: 'receipt', active: true },
-    { id: 'pdv_fatura', name: 'Faturamento Diário', desc: 'Fechamento do caixa para Admin.', icon: 'chart-bar', active: true },
-    { id: 'pdv_estoque', name: 'Estoque Baixo', desc: 'Alerta diário de estoque.', icon: 'warning-octagon', active: true },
-  ],
-  Voucher: [
-    { id: 'vou_cadastro', name: 'Cadastro', desc: 'Emissão de voucher R$30.', icon: 'ticket', active: true },
-    { id: 'vou_existente', name: 'Cliente Existente', desc: 'Tentativa s/ direito ao benefício.', icon: 'prohibit', active: true },
-    { id: 'vou_vence', name: 'Vencimento', desc: 'Aviso no dia do vencimento.', icon: 'clock', active: true },
+    { id: 'pdv_fatura', name: 'Relatório Diário do Caixa', desc: 'Email com PDF enviado no fechamento.', icon: 'chart-bar', active: true },
+    { id: 'pdv_estoque', name: 'Estoque Sazonal / Semanal', desc: 'Alerta semanal de estoque de produtos.', icon: 'warning-octagon', active: true },
   ],
   Membros: [
     { id: 'mem_inscricao', name: 'Inscrição', desc: 'Adesão ao CRM por qualquer via.', icon: 'users', active: true },
     { id: 'mem_bonus', name: 'Bônus', desc: 'Atualização de pontuação/milhas.', icon: 'medal', active: true },
-  ],
-  Notificações: [
-    { id: 'not_resgate_vip', name: 'Resgate VIP', desc: 'Mensagem de Resgate do Voucher VIP (Fidelidade).', icon: 'star', active: true },
-    { id: 'not_wpp', name: 'WhatsApp', desc: 'Entrada via WhatsApp.', icon: 'whatsapp-logo', active: true },
+    { id: 'vou_cadastro', name: 'Cadastro Voucher', desc: 'Emissão de voucher R$30.', icon: 'ticket', active: true },
+    { id: 'vou_existente', name: 'Voucher Existente', desc: 'Tentativa s/ direito ao benefício.', icon: 'prohibit', active: true },
+    { id: 'vou_vence', name: 'Vencimento Voucher', desc: 'Aviso no dia do vencimento.', icon: 'clock', active: true },
+    { id: 'not_resgate_vip', name: 'Resgate VIP', desc: 'Mensagem de Resgate do Voucher VIP.', icon: 'star', active: true },
     { id: 'not_news', name: 'Newsletter', desc: 'Toda Terça p/ 500 mais ativos.', icon: 'newspaper', active: true },
     { id: 'not_blog', name: 'Blog', desc: 'Novo post publicado.', icon: 'article', active: true },
+  ],
+  Notificações: [
+    { id: 'n_ingresso', name: 'Novo Ingresso Comprado', desc: 'Envia alerta ao clube para nova compra de ingresso.', icon: 'ticket', active: true },
+    { id: 'n_locacao', name: 'Novo Agendamento Locação', desc: 'Envia alerta ao clube sobre nova locação.', icon: 'tent', active: true },
+    { id: 'n_massagem', name: 'Novo Agendamento Massagem', desc: 'Envia alerta ao clube sobre nova massagem.', icon: 'hands-clapping', active: true },
+    { id: 'n_barbearia', name: 'Novo Agendamento Barbearia', desc: 'Envia alerta ao clube sobre nova barbearia.', icon: 'scissors', active: true },
+    { id: 'n_whatsapp', name: 'Registros WhatsApp', desc: 'Notificação de novo contato do widget.', icon: 'whatsapp-logo', active: true },
+    { id: 'n_loja', name: 'Nova Compra na Loja', desc: 'Envia alerta ao clube sobre novo pedido na loja.', icon: 'shopping-bag', active: true },
   ]
 };
 
@@ -102,54 +105,8 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
          
          {activeTab === 'Configurações' && <AutomationsSettings />}
          
-         {(activeTab === 'Eventos' || activeTab === 'Locação' || activeTab === 'Massagem' || activeTab === 'Barbearia' || activeTab === 'Loja' || activeTab === 'PDV' || activeTab === 'Voucher' || activeTab === 'Membros' || activeTab === 'Notificações') && (
+         {(activeTab === 'Eventos' || activeTab === 'Locação' || activeTab === 'Massagem' || activeTab === 'Barbearia' || activeTab === 'Loja' || activeTab === 'PDV' || activeTab === 'Membros' || activeTab === 'Notificações') && (
             <FlowCategoryList category={activeTab} flows={FLOWS_MOCK[activeTab]} onEdit={(id, name) => setEditingFlow({id, name})} />
-         )}
-
-         {activeTab === 'Fluxos' && (
-            <div className="space-y-8 animate-in slide-in-from-bottom-4">
-               {Object.keys(FLOWS_MOCK).map(cat => (
-                 <div key={cat} className="space-y-4">
-                    <h3 className="font-oswald text-white uppercase tracking-widest text-xl border-b border-white/10 pb-2">{cat}</h3>
-                    <FlowCategoryList category={cat} flows={FLOWS_MOCK[cat]} onEdit={(id, name) => setEditingFlow({id, name})} hideTitle />
-                 </div>
-               ))}
-            </div>
-         )}
-
-         {activeTab === 'Histórico' && (
-            <div className="bg-[#0A0A0A] border border-white/10 p-6 animate-in slide-in-from-bottom-4">
-               <h3 className="font-oswald uppercase text-white tracking-widest mb-6">Histórico Global de Envios</h3>
-               <table className="w-full text-left border-collapse">
-                 <thead>
-                   <tr className="border-b border-white/10 text-xs font-oswald tracking-widest text-gray-500 uppercase">
-                     <th className="py-3 px-2">Data/Hora</th>
-                     <th className="py-3 px-2">Fluxo Origem</th>
-                     <th className="py-3 px-2">Destinatário</th>
-                     <th className="py-3 px-2">Assunto</th>
-                     <th className="py-3 px-2">Status</th>
-                   </tr>
-                 </thead>
-                 <tbody className="text-sm font-barlow text-gray-300">
-                    {[1,2,3,4,5,6].map(i => (
-                       <tr key={i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                          <td className="py-3 px-2 whitespace-nowrap text-xs text-gray-500">11/06/2026 14:0{i}</td>
-                          <td className="py-3 px-2">PDV &gt; Faturamento</td>
-                          <td className="py-3 px-2">admin@rgbarclub.com</td>
-                          <td className="py-3 px-2">Fechamento Caixa #442</td>
-                          <td className="py-3 px-2"><span className="text-[#ff4d00] text-xs uppercase font-oswald">Enviado</span></td>
-                       </tr>
-                    ))}
-                 </tbody>
-               </table>
-               <div className="mt-4 flex justify-between items-center text-xs text-gray-500 font-oswald uppercase tracking-widest">
-                  <span>Página 1 de 42</span>
-                  <div className="flex gap-2">
-                     <button className="px-3 py-1 border border-white/10 hover:text-white transition-colors">Anterior</button>
-                     <button className="px-3 py-1 border border-white/10 hover:text-white transition-colors">Próxima</button>
-                  </div>
-               </div>
-            </div>
          )}
 
          {activeTab === 'Modelos' && (

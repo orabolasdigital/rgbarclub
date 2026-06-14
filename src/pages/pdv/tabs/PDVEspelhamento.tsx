@@ -144,15 +144,15 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
         <div className="flex w-full h-full bg-black items-center justify-center rounded-xl border border-white/10">
            <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
         </div>
-      ) : checkoutState?.checkoutStep === 'payment_method' && !isPaga ? (
+      ) : checkoutState?.checkoutStep && !isPaga ? (
         <div className="w-full flex h-full max-w-6xl mx-auto gap-1 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
            {/* LEFT SIDE: SUMMARY */}
            <div className="w-[45%] bg-black flex flex-col relative h-full shrink-0 border-r border-[#ff4d00]/50">
               <div className="bg-gradient-to-r from-[#ff4d00] to-[#ff2a00] p-6 text-center shadow-lg relative shrink-0 text-left flex flex-col items-start gap-1">
                  <h1 className="font-alfa text-3xl text-white uppercase tracking-wider mb-2 leading-none w-full text-center">FECHAMENTO</h1>
               </div>
-              <div className="p-6">
-                 <div className="grid grid-cols-3 gap-4 mb-6 border-b border-white/10 pb-6 text-sm">
+              <div className="p-6 flex flex-col h-full">
+                 <div className="grid grid-cols-3 gap-4 mb-6 border-b border-white/10 pb-6 text-sm shrink-0">
                     <div>
                        <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-1">CLIENTE</p>
                        <p className="text-white font-barlow font-bold uppercase truncate">{comanda.clienteNome || 'CLIENTE'}</p>
@@ -167,8 +167,8 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                     </div>
                  </div>
 
-                 <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-2 pl-2">ITENS CONSUMIDOS</p>
-                 <div className="flex-1 overflow-y-auto max-h-[35vh] pr-2 custom-scrollbar space-y-2 mb-6">
+                 <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-2 pl-2 shrink-0">ITENS CONSUMIDOS</p>
+                 <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-2 mb-6">
                     {valEntrada > 0 && (
                        <div className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded text-sm">
                           <div className="flex items-center gap-3">
@@ -199,41 +199,81 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                     })}
                  </div>
               </div>
-              <div className="mt-auto p-6 bg-[#050505] border-t border-white/10 shrink-0 shadow-[0_-15px_30px_rgba(0,0,0,0.5)] z-10 w-full relative">
+              <div className="p-6 bg-[#050505] border-t border-white/10 shrink-0 shadow-[0_-15px_30px_rgba(0,0,0,0.5)] z-10 w-full relative">
                  <div className="flex justify-between items-end">
-                    <p className="font-alfa text-4xl text-white">Total:</p>
+                    <p className="font-alfa text-3xl text-white">Total:</p>
                     <p className="font-alfa text-4xl text-green-500">R$ {totalGeral.toFixed(2).replace('.', ',')}</p>
                  </div>
               </div>
            </div>
-           {/* RIGHT SIDE: PAYMENT METHOD SELECTOR */}
+           {/* RIGHT SIDE: DYNAMIC DEPENDING ON CHECKOUT STEP */}
            <div className="flex-1 bg-[#0A0A0A] p-10 flex flex-col justify-center gap-8 relative h-full shrink-0">
-             <h3 className="font-oswald text-2xl uppercase tracking-widest text-white mb-8 text-center px-4">
-                SELECIONE A FORMA DE PAGAMENTO
-             </h3>
-             <div className="grid grid-cols-2 gap-4">
-               {['Dinheiro', 'Pix', 'Débito', 'Crédito'].map((pg) => {
-                  let IconComponent = Bank;
-                  let activeColor = "border-white/50 text-white bg-white/5";
-                  const pgLow = pg.toLowerCase();
-                  if (pgLow.includes("dinheiro")) { IconComponent = Money; activeColor="border-green-500 text-green-500 bg-green-500/10"; }
-                  if (pgLow.includes("pix")) { IconComponent = CurrencyDollar; activeColor="border-[#00B4D8] text-[#00B4D8] bg-[#00B4D8]/10"; }
-                  if (pgLow.includes("débito") || pgLow.includes("debito")) { IconComponent = CreditCard; activeColor="border-indigo-400 text-indigo-400 bg-indigo-400/10"; }
-                  if (pgLow.includes("crédito") || pgLow.includes("credito")) { IconComponent = CreditCard; activeColor="border-purple-400 text-purple-400 bg-purple-400/10"; }
-                  
-                  const isSelected = paymentMethod === pg;
-                  
-                  return (
-                    <div 
-                       key={pg}
-                       className={`border rounded-xl p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 ${isSelected ? activeColor + ' scale-[1.02] shadow-[0_0_20px_rgba(255,255,255,0.1)]' : 'border-white/10 text-gray-500 bg-black'}`}
-                    >
-                       <IconComponent size={32} />
-                       <span className="font-oswald font-bold uppercase tracking-widest text-xl">{pg}</span>
-                    </div>
-                  );
-               })}
-             </div>
+             {checkoutState?.checkoutStep === 'initial' && (
+                <div className="flex flex-col items-center justify-center text-center animate-fade-in">
+                   <MonitorPlay size={64} className="text-[#ff4d00]/30 mb-6" />
+                   <h3 className="font-oswald md:font-alfa font-bold text-4xl text-white uppercase tracking-wider mb-2">
+                     A Pagar: R$ {totalGeral.toFixed(2).replace(".", ",")}
+                   </h3>
+                   <p className="font-barlow text-gray-400 mb-8 max-w-sm">
+                     Verifique os itens ao lado. Aguardando finalização no caixa...
+                   </p>
+                </div>
+             )}
+
+             {checkoutState?.checkoutStep === 'payment_method' && (
+                <div className="flex flex-col items-center justify-center w-full animate-fade-in">
+                   <h3 className="font-oswald text-2xl uppercase tracking-widest text-white mb-8 text-center px-4">
+                      SELECIONE A FORMA DE PAGAMENTO
+                   </h3>
+                   <div className="grid grid-cols-2 gap-4 w-full max-w-md mx-auto">
+                     {['Dinheiro', 'Pix', 'Débito', 'Crédito'].map((pg) => {
+                        let IconComponent = Bank;
+                        let activeColor = "border-[#ff4d00] text-white bg-[#ff4d00]/20";
+                        const pgLow = pg.toLowerCase();
+                        if (pgLow.includes("dinheiro")) { IconComponent = Money; activeColor="border-green-500 text-green-500 bg-green-500/10"; }
+                        if (pgLow.includes("pix")) { IconComponent = CurrencyDollar; activeColor="border-[#00B4D8] text-[#00B4D8] bg-[#00B4D8]/10"; }
+                        if (pgLow.includes("débito") || pgLow.includes("debito")) { IconComponent = CreditCard; activeColor="border-indigo-400 text-indigo-400 bg-indigo-400/10"; }
+                        if (pgLow.includes("crédito") || pgLow.includes("credito")) { IconComponent = CreditCard; activeColor="border-purple-400 text-purple-400 bg-purple-400/10"; }
+                        
+                        const isSelected = paymentMethod === pg;
+                        
+                        return (
+                          <div 
+                             key={pg}
+                             className={`border rounded-xl p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 ${isSelected ? activeColor + ' scale-[1.05] shadow-[0_0_20px_rgba(255,255,255,0.1)]' : 'border-white/10 text-gray-500 bg-black'}`}
+                          >
+                             <IconComponent size={32} />
+                             <span className="font-oswald font-bold uppercase tracking-widest text-xl">{pg}</span>
+                          </div>
+                        );
+                     })}
+                   </div>
+                </div>
+             )}
+
+             {checkoutState?.checkoutStep === 'discount' && (
+                <div className="flex flex-col items-center justify-center text-center animate-fade-in">
+                   <Receipt size={64} className="text-[#ff4d00]/30 mb-6" />
+                   <h3 className="font-oswald text-2xl uppercase tracking-widest text-white mb-2">
+                     Aplicando Desconto...
+                   </h3>
+                   <p className="font-barlow text-gray-400 mb-8 max-w-sm">
+                     Aguarde o caixa processar a operação.
+                   </p>
+                </div>
+             )}
+
+             {checkoutState?.checkoutStep === 'ready' && (
+                <div className="flex flex-col items-center justify-center text-center animate-fade-in">
+                   <CurrencyDollar size={64} className="text-green-500/50 mb-6 animate-pulse" />
+                   <h3 className="font-oswald md:font-alfa font-bold text-4xl text-white uppercase tracking-wider mb-2">
+                     Processando...
+                   </h3>
+                   <p className="font-barlow text-gray-400 mb-8 max-w-sm">
+                     Quase lá! Finalizando o pagamento.
+                   </p>
+                </div>
+             )}
            </div>
         </div>
       ) : (

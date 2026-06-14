@@ -5,6 +5,15 @@ import { MonitorPlay } from '@phosphor-icons/react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
+function ClockTime() {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <>{time.toLocaleTimeString('pt-BR')}</>;
+}
+
 export function PDVEspelhoPage() {
   const [activeComandaId, setActiveComandaId] = useState<string | null>(() => {
     return localStorage.getItem('activeEspelhoId') || null;
@@ -65,8 +74,20 @@ export function PDVEspelhoPage() {
       <div className="w-full bg-black border-b border-white/10 px-6 py-4 flex justify-between items-center z-10">
         <div className="flex items-center gap-3 text-white">
           <MonitorPlay size={28} className="text-[#ff4d00]" />
-          <h1 className="font-oswald uppercase tracking-widest text-lg font-bold">Visor do Cliente</h1>
+          <h1 className="font-oswald uppercase tracking-widest text-lg font-bold">PAINEL</h1>
         </div>
+        {eventoCaixa && (
+           <div className="flex items-center gap-8 text-sm font-oswald uppercase tracking-widest text-gray-400">
+              <div className="flex flex-col text-right">
+                 <span className="text-[#ff4d00] font-bold">{eventoCaixa.nome}</span>
+                 <span className="text-xs">{eventoCaixa.dataHoraInicio || eventoCaixa.dataHoraString}</span>
+              </div>
+              <div className="h-8 w-px border-l border-white/10"></div>
+              <div className="flex items-center gap-2 text-white font-alfa text-xl">
+                 <ClockTime />
+              </div>
+           </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto">

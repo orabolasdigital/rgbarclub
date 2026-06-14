@@ -79,7 +79,7 @@ export function Layout({ children }: LayoutProps) {
            </div>
          </>
       )}
-      {isPDV && (
+      {isPDV && location.pathname !== '/pdv/espelho' && (
          <a href="https://wa.me/5511980295452?text=Olá, desejo solicitar suporte para o PDV." target="_blank" rel="noopener noreferrer" className="fixed top-1/2 -translate-y-1/2 right-0 bg-black border-2 border-r-0 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all duration-300 z-50 flex items-center justify-end p-3 gap-3 overflow-hidden group max-w-[52px] hover:max-w-[200px] rounded-l-lg shadow-[0_0_15px_rgba(255,77,0,0.3)]">
             <span className="font-barlow tracking-widest uppercase font-bold text-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">SUPORTE</span>
             <Headset size={24} weight="duotone" className="shrink-0" />

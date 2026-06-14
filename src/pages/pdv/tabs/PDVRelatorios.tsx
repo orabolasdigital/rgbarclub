@@ -40,23 +40,23 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   const [rkDataInicio, setRkDataInicio] = useState('');
   const [rkDataFim, setRkDataFim] = useState('');
   const [rkType, setRkType] = useState('produto');
+  const [rkLimit, setRkLimit] = useState(10);
 
   // Contador
   const [cntDataInicio, setCntDataInicio] = useState('');
   const [cntDataFim, setCntDataFim] = useState('');
   const [cntTipo, setCntTipo] = useState('resumido');
 
+  const [gpBy, setGpBy] = useState('produto');
+  const [fatGroupBy, setFatGroupBy] = useState('day');
+
   const reportTypes = [
-    { id: 'dashboard', label: 'Monitoramento Financeiro', icon: ChartBar },
-    { id: 'faturamentos', label: 'Gráfico de Faturamento', icon: ChartLineUp },
-    { id: 'vendas_produtos', label: 'Vendas por Produto', icon: Package },
-    { id: 'ranking', label: 'Ranking', icon: Users },
-    { id: 'fechamento_caixa', label: 'Fechamento de Caixa', icon: Receipt },
-    { id: 'relatorio_diario', label: 'Consolidado Diário', icon: CalendarBlank },
-    { id: 'relatorio_mensal', label: 'Consolidado Mensal', icon: CalendarBlank },
-    { id: 'relatorio_contabilidade', label: 'Contabilidade', icon: BookBookmark },
-    { id: 'historico_divergencias', label: 'Historico de Divergências', icon: Warning },
-    { id: 'exportacoes', label: 'Exportações e SPED', icon: DownloadSimple },
+    { id: 'dashboard', label: 'Financeiro', icon: ChartBar },
+    { id: 'ranking', label: 'Ranking', icon: ChartLineUp },
+    { id: 'vendas', label: 'Vendas', icon: Package },
+    { id: 'fechamento', label: 'Fechamento', icon: Receipt },
+    { id: 'faturamento', label: 'Faturamento', icon: CalendarBlank },
+    { id: 'divergencias', label: 'Divergências', icon: Warning },
   ];
 
   useEffect(() => {
@@ -146,9 +146,22 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
     return (
        <div className="flex flex-col gap-6">
-          <div className="flex gap-4">
+          <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
              <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
              <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <div className="ml-auto flex gap-2">
+                 <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
+                 <button onClick={() => {
+                     let csv="METRICA;VALOR\n";
+                     csv+=`Faturamento Período;R$ ${m.total.toFixed(2)}\n`;
+                     csv+=`Ticket Médio;R$ ${m.ticketTotal.toFixed(2)}\n`;
+                     csv+=`Produto Mais Vendido;${m.topProd[0]} (R$ ${Number(m.topProd[1]).toFixed(2)})\n`;
+                     csv+=`Divergências na Base;${caixas.filter(c => c.hasDivergence).length}\n`;
+                     const blob = new Blob([csv], {type: 'text/csv'});
+                     const url = window.URL.createObjectURL(blob);
+                     const a = document.createElement('a'); a.href = url; a.download = 'financeiro.csv'; a.click();
+                 }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
              <div className="bg-[#111] p-6 rounded border border-white/10">
@@ -197,6 +210,13 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   const renderFechamentoCaixa = () => {
     return (
        <div className="flex flex-col gap-6 w-full font-barlow text-sm text-gray-300">
+          <div className="bg-[#111] p-4 rounded border border-white/10 flex items-center gap-4 flex-wrap">
+             <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <div className="ml-auto flex gap-2">
+                 <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
+             </div>
+          </div>
           <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
              <table className="w-full text-left whitespace-nowrap">
                 <thead>
@@ -205,23 +225,26 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                       <th className="p-3">Data Fechamento</th>
                       <th className="p-3">Responsável</th>
                       <th className="p-3">Total Vendas (PDV)</th>
-                      <th className="p-3">Informado Maquininha/Dinheiro</th>
                       <th className="p-3">Diferença / Status</th>
+                      <th className="p-3">Ações</th>
                    </tr>
                 </thead>
                 <tbody>
-                   {caixas.sort((a,b) => new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime()).map(cx => (
+                   {caixas.sort((a,b) => new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime()).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim)).map(cx => (
                       <tr key={cx.id} className="border-b border-white/5 hover:bg-white/5">
                          <td className="p-3">{new Date(cx.dataAbertura || cx.dataFechamento).toLocaleString('pt-BR')}</td>
                          <td className="p-3">{new Date(cx.dataFechamento).toLocaleString('pt-BR')}</td>
                          <td className="p-3">{cx.funcionario || cx.usuarioNome || 'N/A'}</td>
                          <td className="p-3">R$ {((cx.totalDinheiroSistema || 0) + (cx.totalMaquininhaSistema || 0)).toFixed(2).replace('.',',')}</td>
-                         <td className="p-3">R$ {((cx.valorInformadoDinheiro || 0) + (cx.valorInformadoMaquininha || 0)).toFixed(2).replace('.',',')}</td>
                          <td className="p-3">
                             <div className="flex items-center gap-2">
                                <span>R$ {((cx.diffDinheiro || 0) + (cx.diffMaquininha || 0)).toFixed(2).replace('.',',')}</span>
-                               {cx.hasDivergence ? <span className="text-red-500 bg-red-500/20 px-2 py-0.5 rounded textxs font-bold uppercase">Divergência</span> : <span className="text-green-500 bg-green-500/20 px-2 py-0.5 rounded text-xs font-bold uppercase"><CheckCircle size={14} className="inline mr-1" />Conciliado</span>}
+                               {cx.hasDivergence ? <span className="text-red-500 bg-red-500/20 px-2 py-0.5 rounded text-xs font-bold uppercase">Divergência</span> : <span className="text-green-500 bg-green-500/20 px-2 py-0.5 rounded text-xs font-bold uppercase"><CheckCircle size={14} className="inline mr-1" />Conciliado</span>}
                             </div>
+                         </td>
+                         <td className="p-3 flex items-center gap-2">
+                             <button onClick={() => generateFechamentoPDF(cx)} className="bg-red-600/30 hover:bg-red-600 text-white font-oswald text-xs px-3 py-1 rounded flex items-center gap-1 transition-colors"><FilePdf size={14}/> PDF</button>
+                             <button onClick={() => generateFechamentoExcel(cx)} className="bg-green-600/30 hover:bg-green-600 text-white font-oswald text-xs px-3 py-1 rounded flex items-center gap-1 transition-colors"><FileCsv size={14}/> CSV</button>
                          </td>
                       </tr>
                    ))}
@@ -233,17 +256,15 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
     );
   };
 
-  const renderDiaOuMes = (title: string, groupBy: 'day' | 'month' | 'event') => {
-    const list = getFilteredComandas(dataInicio, dataFim);
+  const renderDiaOuMes = () => {
+    const list = getFilteredComandas(cntDataInicio, cntDataFim);
     const aggr: Record<string, any> = {};
     
     list.forEach(c => {
        const dt = new Date(c.dataPagamento);
-       const key = groupBy === 'day' 
+       const key = fatGroupBy === 'day' 
           ? dt.toLocaleDateString('pt-BR')
-          : groupBy === 'month' 
-             ? dt.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}) 
-             : (c.evento || 'Sem Evento');
+          : dt.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'}) 
        
        if(!aggr[key]) aggr[key] = { fat: 0, count: 0 };
        aggr[key].fat += (c.totalPago || c.total || 0);
@@ -252,16 +273,29 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
     return (
        <div className="flex flex-col gap-6 font-barlow text-gray-300">
-          <div className="flex gap-4">
-             <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
-             <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+          <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
+             <input type="date" value={cntDataInicio} onChange={e=>setCntDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <input type="date" value={cntDataFim} onChange={e=>setCntDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <select value={fatGroupBy} onChange={e=>setFatGroupBy(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white outline-none">
+                <option value="day">Por Dia</option>
+                <option value="month">Por Mês</option>
+             </select>
+             <div className="ml-auto flex gap-2">
+                 <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
+                 <button onClick={() => {
+                     let csv="PERIODO;QTD COMANDAS;FATURAMENTO\n";
+                     Object.entries(aggr).forEach((s: any) => csv+=`${s[0]};${s[1].count};${s[1].fat}\n`);
+                     const blob = new Blob([csv], {type: 'text/csv'});
+                     const url = window.URL.createObjectURL(blob);
+                     const a = document.createElement('a'); a.href = url; a.download = 'faturamento.csv'; a.click();
+                 }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+             </div>
           </div>
           <div className="bg-[#111] p-4 rounded border border-white/10">
-             <h4 className="font-oswald text-rg-orange mb-4 uppercase tracking-widest">{title}</h4>
              <table className="w-full text-left">
-                <thead className="border-b border-white/10 text-xs font-oswald tracking-widest uppercase">
+                <thead className="border-b border-white/10 text-xs font-oswald tracking-widest uppercase text-rg-orange">
                    <tr>
-                      <th className="p-3">Período / Referência</th>
+                      <th className="p-3">Período</th>
                       <th className="p-3">Comandas (Qtd)</th>
                       <th className="p-3">Faturamento Bruto</th>
                    </tr>
@@ -393,6 +427,23 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
   const renderDivergencias = () => (
      <div className="flex flex-col gap-6">
+        <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
+             <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <div className="ml-auto flex gap-2">
+                 <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
+                 <button onClick={() => {
+                     let csv="DATA;OPERADOR;DIFERENCA;JUSTIFICATIVA\n";
+                     caixas.filter(c => c.hasDivergence).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim)).forEach(c => {
+                         const diff = ((c.diffDinheiro || 0) + (c.diffMaquininha || 0)).toFixed(2);
+                         csv+=`${new Date(c.dataFechamento).toLocaleString('pt-BR')};${c.funcionario || c.usuarioNome};R$ ${diff};${c.justificativaDivergencia || 'Sem observações'}\n`;
+                     });
+                     const blob = new Blob([csv], {type: 'text/csv'});
+                     const url = window.URL.createObjectURL(blob);
+                     const a = document.createElement('a'); a.href = url; a.download = 'divergencias.csv'; a.click();
+                 }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+             </div>
+        </div>
         <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
            <table className="w-full text-left whitespace-nowrap font-barlow text-sm text-gray-300">
               <thead className="border-b border-white/10 text-xs font-oswald uppercase text-rg-orange tracking-widest">
@@ -404,7 +455,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                  </tr>
               </thead>
               <tbody>
-                 {caixas.filter(c => c.hasDivergence).sort((a,b)=>new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime()).map(c => (
+                 {caixas.filter(c => c.hasDivergence).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim)).sort((a,b)=>new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime()).map(c => (
                     <tr key={c.id} className="border-b border-white/5 hover:bg-white/5">
                        <td className="p-3">{new Date(c.dataFechamento).toLocaleString('pt-BR')}</td>
                        <td className="p-3">{c.funcionario || c.usuarioNome}</td>
@@ -477,30 +528,52 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
   const renderVendasGerais = () => {
     const list = getFilteredComandas(vdDataInicio, vdDataFim);
-    const prodSells: any = {};
+    const grouped: any = {};
     list.forEach(c => {
-       (c.items||[]).forEach((it: any) => {
-          if (!prodSells[it.name]) prodSells[it.name] = { qty: 0, total: 0 };
-          prodSells[it.name].qty += it.quantity;
-          prodSells[it.name].total += (it.price * it.quantity);
-       });
+       if (gpBy === 'cliente') {
+           const n = c.clienteNome || c.codigoCliente || 'Cliente Balcão';
+           if (!grouped[n]) grouped[n] = { qty: 1, total: 0 };
+           grouped[n].total += (c.totalPago || c.total || 0);
+       } else {
+           (c.items||[]).forEach((it: any) => {
+               const p = produtos.find((pr: any) => pr.nome === it.name);
+               const key = gpBy === 'produto' ? it.name : (p?.categoria || it.category || 'Geral');
+               if (!grouped[key]) grouped[key] = { qty: 0, total: 0 };
+               grouped[key].qty += it.quantity;
+               grouped[key].total += (it.price * it.quantity);
+           });
+       }
     });
-    
-    // sort by total
-    const sorted = Object.entries(prodSells).sort((a:any,b:any)=>b[1].total - a[1].total);
+
+    const sorted = Object.entries(grouped).sort((a:any,b:any)=>b[1].total - a[1].total);
 
     return (
       <div className="flex flex-col gap-6 font-barlow text-gray-300">
-         <div className="flex gap-4">
+         <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
             <input type="date" value={vdDataInicio} onChange={e=>setVdDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
             <input type="date" value={vdDataFim} onChange={e=>setVdDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+            <select value={gpBy} onChange={e=>setGpBy(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white outline-none">
+               <option value="produto">Por Produto</option>
+               <option value="categoria">Por Categoria</option>
+               <option value="cliente">Por Cliente</option>
+            </select>
+            <div className="ml-auto flex gap-2">
+               <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
+               <button onClick={() => {
+                   let csv="REFERENCIA;QTD;VALOR\n";
+                   sorted.forEach((s: any) => csv+=`${s[0]};${s[1].qty};${s[1].total}\n`);
+                   const blob = new Blob([csv], {type: 'text/csv'});
+                   const url = window.URL.createObjectURL(blob);
+                   const a = document.createElement('a'); a.href = url; a.download = 'vendas.csv'; a.click();
+               }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+            </div>
          </div>
          <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
              <table className="w-full text-left whitespace-nowrap">
                 <thead>
                    <tr className="border-b border-white/10 text-rg-orange uppercase font-oswald tracking-widest text-xs">
-                      <th className="p-3">Produto/Serviço</th>
-                      <th className="p-3">Qtd Vendida</th>
+                      <th className="p-3">Referência</th>
+                      <th className="p-3">Qtd / Entradas</th>
                       <th className="p-3">Valor Total</th>
                    </tr>
                 </thead>
@@ -512,7 +585,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                          <td className="p-3 text-[#00bdae] font-bold">R$ {v.total.toFixed(2).replace('.',',')}</td>
                       </tr>
                    ))}
-                   {sorted.length === 0 && <tr><td colSpan={3} className="p-4 text-center">Nenhum produto vendido no período.</td></tr>}
+                   {sorted.length === 0 && <tr><td colSpan={3} className="p-4 text-center">Nenhum dado no período.</td></tr>}
                 </tbody>
              </table>
          </div>
@@ -528,6 +601,15 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
            const cliName = c.clienteNome || c.codigoCliente || 'Cliente Balcão';
            if (!aggr[cliName]) aggr[cliName] = 0;
            aggr[cliName] += (c.totalPago || c.total || 0);
+       } else if (rkType === 'pagamento') {
+           const pg = c.formaPagamento || 'Outros';
+           if (!aggr[pg]) aggr[pg] = 0;
+           aggr[pg] += (c.totalPago || c.total || 0);
+       } else if (rkType === 'horario') {
+           const h = new Date(c.dataPagamento).getHours();
+           const key = `${h}:00 - ${h}:59`;
+           if (!aggr[key]) aggr[key] = 0;
+           aggr[key] += (c.totalPago || c.total || 0);
        } else {
            (c.items||[]).forEach((it: any) => {
                const p = produtos.find((pr: any) => pr.nome === it.name);
@@ -538,30 +620,66 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
        }
     });
 
-    const sorted = Object.entries(aggr).sort((a:any, b:any) => b[1] - a[1]);
+    let sorted = Object.entries(aggr).sort((a:any, b:any) => b[1] - a[1]);
+    sorted = sorted.slice(0, rkLimit);
+
+    const chartData = sorted.map((s:any) => ({ name: s[0], total: s[1] }));
 
     return (
       <div className="flex flex-col gap-6 font-barlow text-gray-300">
-         <div className="flex gap-4">
+         <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
             <input type="date" value={rkDataInicio} onChange={e=>setRkDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
             <input type="date" value={rkDataFim} onChange={e=>setRkDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
             <select value={rkType} onChange={e=>setRkType(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white outline-none">
                <option value="produto">Por Produto</option>
                <option value="categoria">Por Categoria</option>
                <option value="cliente">Por Cliente</option>
+               <option value="pagamento">Por Forma de Pgto</option>
+               <option value="horario">Por Horário</option>
             </select>
+            <select value={rkLimit} onChange={e=>setRkLimit(Number(e.target.value))} className="bg-black border border-white/20 p-2 rounded text-white outline-none">
+               <option value={5}>Top 5</option>
+               <option value={10}>Top 10</option>
+               <option value={15}>Top 15</option>
+               <option value={30}>Top 30</option>
+            </select>
+            <div className="ml-auto flex gap-2">
+               <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
+               <button onClick={() => {
+                   let csv="RANKING;NOME;VALOR\n";
+                   sorted.forEach((s: any, i) => csv+=`${i+1};${s[0]};${s[1]}\n`);
+                   const blob = new Blob([csv], {type: 'text/csv'});
+                   const url = window.URL.createObjectURL(blob);
+                   const a = document.createElement('a'); a.href = url; a.download = 'ranking.csv'; a.click();
+               }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+            </div>
          </div>
+
+         {chartData.length > 0 && (
+             <div className="bg-[#111] p-6 rounded border border-white/10 h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                   <BarChart data={chartData}>
+                     <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+                     <XAxis dataKey="name" stroke="#888" />
+                     <YAxis stroke="#888" />
+                     <Tooltip contentStyle={{backgroundColor: '#111', border: '1px solid #333'}} />
+                     <Bar dataKey="total" name="Faturamento (R$)" fill="#00bdae" />
+                   </BarChart>
+                </ResponsiveContainer>
+             </div>
+         )}
+
          <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
              <table className="w-full text-left whitespace-nowrap">
                 <thead>
                    <tr className="border-b border-white/10 text-rg-orange uppercase font-oswald tracking-widest text-xs">
                       <th className="p-3 w-16">Pos</th>
-                      <th className="p-3">{rkType === 'produto' ? 'Produto' : rkType === 'categoria' ? 'Categoria' : 'Cliente'}</th>
+                      <th className="p-3">Referência</th>
                       <th className="p-3">Faturamento Total</th>
                    </tr>
                 </thead>
                 <tbody>
-                   {sorted.map(([name, total]: any, i) => (
+                   {sorted.map(([name, total]: any, i: number) => (
                       <tr key={name} className="border-b border-white/5 hover:bg-white/5">
                          <td className="p-3 text-white font-mono">#{i+1}</td>
                          <td className="p-3 font-bold">{name}</td>
@@ -613,15 +731,11 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
          
          <div className="w-full bg-black border border-white/5 shadow-lg rounded p-6 overflow-hidden min-h-[500px]">
             {activeReport === 'dashboard' && renderDashboard()}
-            {activeReport === 'faturamentos' && renderFaturamentosGraficos()}
-            {activeReport === 'vendas_produtos' && renderVendasGerais()}
             {activeReport === 'ranking' && renderRanking()}
-            {activeReport === 'fechamento_caixa' && renderFechamentoCaixa()}
-            {activeReport === 'relatorio_diario' && renderDiaOuMes('Relatório Diário de Faturamento', 'day')}
-            {activeReport === 'relatorio_mensal' && renderDiaOuMes('Faturamento Mensal', 'month')}
-            {activeReport === 'relatorio_contabilidade' && renderRelatorioContabilidade()}
-            {activeReport === 'exportacoes' && renderExportacoes()}
-            {activeReport === 'historico_divergencias' && renderDivergencias()}
+            {activeReport === 'vendas' && renderVendasGerais()}
+            {activeReport === 'fechamento' && renderFechamentoCaixa()}
+            {activeReport === 'faturamento' && renderDiaOuMes()}
+            {activeReport === 'divergencias' && renderDivergencias()}
          </div>
       </div>
     </div>
