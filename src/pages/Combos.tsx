@@ -4,6 +4,7 @@ import { Brandy, Martini, Ticket, Package, BookOpen, ArrowRight, CheckCircle, St
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { DEFAULT_DRINKS_DATA, DEFAULT_COMBOS_DATA } from '../data/defaultCombos';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 export function Combos() {
     const [drinks, setDrinks] = useState<any[]>(DEFAULT_DRINKS_DATA);
@@ -137,6 +138,7 @@ export function Combos() {
             </Helmet>
 
             <main className="w-full max-w-[1200px] mx-auto px-4 md:px-8">
+                <PromoBannerRenderer page="combos" position="top" />
                 
                 {/* DRINKS AUTORAIS */}
                 <section className="mt-8 mb-16 md:mb-24">
@@ -249,6 +251,7 @@ export function Combos() {
                     </div>
                   </div>
                 </section>
+                <PromoBannerRenderer page="combos" position="bottom" />
             </main>
 
             {/* TOAST MSG */}

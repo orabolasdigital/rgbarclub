@@ -24,6 +24,8 @@ import { Sobre } from './pages/Sobre';
 import { Guias } from './pages/Guias';
 import { Loja } from './pages/Loja';
 import { Combos } from './pages/Combos';
+import MassagePage from './pages/MassagePage';
+import BarberPage from './pages/BarberPage';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ClientDashboard } from './pages/ClientDashboard';
 import { EventDetails } from './pages/EventDetails';
@@ -49,8 +51,8 @@ export default function App() {
       <TrackingInjector />
       <BrowserRouter>
         <ScrollToTop />
+        <AgeGate />
         <Layout>
-          <AgeGate />
           <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/inicio" element={<Navigate to="/" replace />} />
@@ -59,8 +61,12 @@ export default function App() {
           <Route path="/clientes" element={<ClientDashboard />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/agenda/evento/:slug/:id" element={<EventDetails />} />
+          <Route path="/agenda/evento/:slug" element={<EventDetails />} />
+          <Route path="/evento/:slug" element={<EventDetails />} />
           <Route path="/evento/:id" element={<EventDetails />} />
           <Route path="/locacao" element={<LocationPage />} />
+          <Route path="/massagem" element={<MassagePage />} />
+          <Route path="/barbearia" element={<BarberPage />} />
           <Route path="/reservas" element={<Navigate to="/locacao" replace />} />
           <Route path="/guias" element={<Guias />} />
           <Route path="/regras" element={<Rules />} />

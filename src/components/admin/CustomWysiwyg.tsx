@@ -27,7 +27,7 @@ export function CustomWysiwyg({ value, onChange, minHeight = '300px' }: CustomWy
     setShowEmoji(false);
   };
 
-  const ColorButton = ({ color }: { color: string }) => (
+  const LocalColorButton = ({ color }: { color: string }) => (
     <button 
       type="button" 
       onMouseDown={(e) => {
@@ -60,7 +60,11 @@ export function CustomWysiwyg({ value, onChange, minHeight = '300px' }: CustomWy
           <BtnClearFormatting />
           <Separator />
           <div className="flex flex-wrap items-center gap-1 pl-2 border-l border-white/10 shrink-0">
-             {BRAND_COLORS.map(c => <ColorButton key={c} color={c} />)}
+             {BRAND_COLORS.map(c => (
+               <React.Fragment key={c}>
+                 <LocalColorButton color={c} />
+               </React.Fragment>
+             ))}
           </div>
           <Separator />
           <button 

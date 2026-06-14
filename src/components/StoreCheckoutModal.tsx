@@ -4,6 +4,7 @@ import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { db } from '../lib/firebase';
 import { addDoc, collection, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
+import { SuccessDialog } from './SuccessDialog';
 
 let mpInitialized = false;
 
@@ -372,6 +373,14 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
              return;
         }
 
+        const cleanDoc = document ? document.replace(/\D/g, '') : '';
+        const first3 = cleanDoc.length >= 3 ? cleanDoc.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+        const dtH = new Date();
+        const yy = dtH.getFullYear().toString().substring(2);
+        const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+        const dd = String(dtH.getDate()).padStart(2, '0');
+        const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}P`;
+
         // Save order
         await addDoc(collection(db, 'orders_store'), {
           ...data,
@@ -381,7 +390,8 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
           items: cartItems,
           total: total,
           createdAt: new Date().toISOString(),
-          status: data.status || 'pending'
+          status: data.status || 'pending',
+          voucherCode: generatedVoucherCode
         });
 
         // Decrement stock
@@ -407,7 +417,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
         }
         
         setOrderInfo({
-           id: data.id,
+           id: generatedVoucherCode,
            date: new Date().toLocaleDateString('pt-BR'),
            name: `${firstName} ${lastName}`,
            items: cartItems,
@@ -437,6 +447,14 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
   if (!isOpen) return null;
 
+  const wppText = orderInfo ? (wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}')
+    .replace(/{nome}/gi, orderInfo.name)
+    .replace(/{whatsapp}/gi, phone)
+    .replace(/{email}/gi, email)
+    .replace(/{itens}/gi, orderInfo.items.map((i:any) => `${i.quantity}x ${i.name}`).join(', '))
+    .replace(/{envio}/gi, orderInfo.shipping)
+    .replace(/{prazo}/gi, shippingOption?.time || 'N/A') : '';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-sm" onClick={onClose} />
@@ -452,58 +470,10 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
         <div className="p-6 md:p-8 space-y-8 text-white relative">
           
           {showSuccess && orderInfo ? (
-               <div className="text-center flex flex-col items-center">
-                  <div className="bg-[#111] p-6 border border-[#ff4d00]/30 w-full rounded-md shadow-2xl relative mb-6">
-                      <h2 className="font-alfa text-2xl uppercase text-[#ff4d00] tracking-widest mb-1 font-bold">Pedido Confirmado!</h2>
-                      <p className="text-gray-400 font-barlow text-sm uppercase mb-4">RG BAR CLUB STORE</p>
-                      
-                      <div className="text-left flex-1 font-barlow bg-black/50 p-4 border border-white/10">
-                            <p className="text-white text-lg mb-2"><strong>CÓDIGO DO PEDIDO:</strong> #{orderInfo.id}</p>
-                            <p className="text-gray-400 text-sm mb-1"><strong>NOME:</strong> {orderInfo.name}</p>
-                            <p className="text-gray-400 text-sm mb-1"><strong>DATA DA COMPRA:</strong> {orderInfo.date}</p>
-                            <p className="text-gray-400 text-sm mt-3 pt-3 border-t border-white/10"><strong>ITENS:</strong></p>
-                            <ul className="text-gray-300 text-sm ml-4 mb-3 list-disc">
-                                {orderInfo.items.map((it:any, idx:number) => (
-                                    <li key={idx}>{it.quantity}x {it.name} ({it.size}, {it.color})</li>
-                                ))}
-                            </ul>
-                            <p className="text-gray-400 text-sm mb-1"><strong>FRETE:</strong> {orderInfo.shipping}</p>
-                            <p className="text-[#ff4d00] text-xl mt-3 pt-3 border-t border-white/10 font-bold">
-                               <strong>TOTAL:</strong> R$ {orderInfo.total.toFixed(2).replace('.', ',')}
-                            </p>
-                      </div>
-
-                      <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-3 rounded-sm text-left mt-4">
-                         <p className="text-[#ff4d00] font-barlow text-xs mb-1 font-bold">PRÓXIMOS PASSOS:</p>
-                         <ul className="text-gray-400 font-barlow text-xs pl-6 list-disc">
-                            <li>Seu pedido já está no nosso sistema.</li>
-                            <li>Você receberá os detalhes e o rastreio (caso seja entrega) por e-mail e WhatsApp em breve.</li>
-                         </ul>
-                      </div>
-                  </div>
-                  <div className="flex flex-col gap-3 w-full">
-                     <a 
-                       href={`https://wa.me/${(wppConfig?.centralNumber || '5511925256659').replace(/\D/g, '')}?text=${encodeURIComponent((wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}')
-                         .replace(/{nome}/gi, orderInfo.name)
-                         .replace(/{whatsapp}/gi, phone)
-                         .replace(/{email}/gi, email)
-                         .replace(/{itens}/gi, orderInfo.items.map((i:any) => `${i.quantity}x ${i.name}`).join(', '))
-                         .replace(/{envio}/gi, orderInfo.shipping)
-                         .replace(/{prazo}/gi, shippingOption?.time || 'N/A'))}`} 
-                       target="_blank" 
-                       rel="noopener noreferrer" 
-                       onClick={() => { onClearCart(); onClose(); }}
-                       className="bg-[#25D366] text-white font-oswald uppercase tracking-widest px-8 py-3 w-full hover:bg-[#1da851] transition-colors font-bold text-lg flex items-center justify-center gap-2"
-                     >
-                       <WhatsappLogo size={24} weight="fill" /> AVISAR NO WHATSAPP
-                     </a>
-                     <button 
-                       onClick={() => { onClearCart(); onClose(); }} 
-                       className="border border-white/20 text-white font-oswald uppercase tracking-widest px-8 py-3 w-full hover:bg-white/10 transition-colors font-bold flex items-center justify-center gap-2"
-                     >
-                       FECHAR
-                     </button>
-                  </div>
+               <div className="text-center py-10 flex flex-col items-center w-full">
+                  <i className="ph ph-check-circle text-[#25D366] text-6xl mb-4"></i>
+                  <h3 className="font-alfa text-xl text-white uppercase mb-2">Pedido Registrado!</h3>
+                  <p className="font-barlow text-gray-400 mb-6 uppercase tracking-wider">O popup de confirmação foi disparado.</p>
                </div>
           ) : (
             <>
@@ -793,6 +763,17 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
         )}
 
       </div>
+
+      {showSuccess && orderInfo && (
+        <SuccessDialog
+          isOpen={showSuccess}
+          onClose={() => { onClearCart(); onClose(); }}
+          title="Compra Realizada!"
+          message={`Agradecemos sua compra! Seu pedido foi registrado. Confirme e finalize a transação copiando o código e enviando em nosso WhatsApp.`}
+          code={orderInfo.id}
+          whatsappMessage={wppText}
+        />
+      )}
     </div>
   );
 }

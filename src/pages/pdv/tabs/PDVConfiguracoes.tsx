@@ -409,6 +409,7 @@ export function PDVConfiguracoes() {
                            <tr className="border-b border-white/10 font-oswald uppercase text-[10px] text-gray-500 tracking-widest">
                                <th className="py-2 px-2 w-[15%]">Categoria</th>
                                <th className="py-2 px-2 w-[40px]">Cor</th>
+                               <th className="py-2 px-2 w-[60px] text-center">Comanda</th>
                                <th className="py-2 px-2">NCM</th>
                                <th className="py-2 px-2">CEST</th>
                                <th className="py-2 px-2">CFOP</th>
@@ -449,7 +450,16 @@ export function PDVConfiguracoes() {
                                        <input type="color" value={trb.cor || '#333333'} onChange={e=>setTrb('cor', e.target.value)} title="Cor da Categoria" className="w-[150%] h-[150%] -translate-x-[25%] -translate-y-[25%] cursor-pointer border-0 p-0 m-0" />
                                      </div>
                                   </td>
-                                  <td className="p-1"><input type="text" value={trb.ncm || ''} onChange={e=>setTrb('ncm', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
+                                  <td className="p-1 text-center">
+                                      <input 
+                                         id={`exibir_comanda_${idx}`}
+                                         type="checkbox" 
+                                         checked={trb.exibirNaComanda !== 'false'} 
+                                         onChange={e=>setTrb('exibirNaComanda', e.target.checked ? 'true' : 'false')} 
+                                         className="w-4 h-4 accent-[#ff4d00] cursor-pointer" 
+                                      />
+                                   </td>
+                                   <td className="p-1"><input type="text" value={trb.ncm || ''} onChange={e=>setTrb('ncm', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
                                   <td className="p-1"><input type="text" value={trb.cest || ''} onChange={e=>setTrb('cest', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
                                   <td className="p-1"><input type="text" value={trb.cfop || ''} onChange={e=>setTrb('cfop', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
                                   <td className="p-1"><input type="text" value={trb.cstIcms || ''} onChange={e=>setTrb('cstIcms', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>

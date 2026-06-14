@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useWhatsApp } from '../hooks/useWhatsApp';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 const fallbackCommunities = [
     { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
@@ -73,6 +74,7 @@ export function Members() {
     <div className="w-full flex-grow flex flex-col items-center">
       
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
+        <PromoBannerRenderer page="membros" position="top" />
 
       {/* BENEFÍCIOS */}
       <section className="w-full mb-24 mt-12 md:mt-24">
@@ -198,6 +200,7 @@ export function Members() {
             </div>
         </div>
         
+        <PromoBannerRenderer page="membros" position="bottom" />
     </div>
   );
 }

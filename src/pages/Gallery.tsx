@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { Button } from '../components/ui/Button';
 import { 
     MapPin, 
@@ -110,8 +111,17 @@ export function Gallery() {
         if (docSnap.exists() && docSnap.data().categories) {
           setCategories(docSnap.data().categories);
         }
-        if (docSnap.exists() && docSnap.data().locationBanner) {
-          setLocationBanner(docSnap.data().locationBanner);
+        try {
+          const bannersSnap = await getDoc(doc(db, 'settings', 'page_banners'));
+          if (bannersSnap.exists() && bannersSnap.data().galeria) {
+            setLocationBanner(bannersSnap.data().galeria);
+          } else if (docSnap.exists() && docSnap.data().locationBanner) {
+            setLocationBanner(docSnap.data().locationBanner);
+          }
+        } catch {
+          if (docSnap.exists() && docSnap.data().locationBanner) {
+            setLocationBanner(docSnap.data().locationBanner);
+          }
         }
       } catch (error) {
         console.error("Erro ao carregar galeria:", error);
@@ -163,6 +173,7 @@ export function Gallery() {
       
       {/* Grid de Seções */}
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 min-h-[50vh]">
+         <PromoBannerRenderer page="galeria" position="top" />
          {categories.length === 0 && (
              <div className="text-center text-gray-500 font-oswald uppercase tracking-widest text-lg py-20">
                  Nenhuma imagem disponível na galeria no momento. O administrador precisa acessar o Painel de Controle e SALVAR a galeria pela primeira vez.
@@ -173,17 +184,20 @@ export function Gallery() {
             const filtered = categories.filter(cat => cat.items.length > 0);
 
             const renderLocacoesBanner = () => {
+              if (locationBanner && locationBanner.enabled === false) return null;
               const bTitle = locationBanner?.title || 'Locação para produções e conteúdos.';
               const bText = locationBanner?.text || 'O cenário perfeito para criadores de conteúdo. Atmosfera underground autêntica, liberdade total e privacidade para as suas gravações.';
               const bButton = locationBanner?.buttonText || 'FAÇA SUA RESERVA';
+              const bLink = locationBanner?.buttonLink || '/locacao';
+              const bImg = locationBanner?.bgImage || locationBanner?.image || "https://static.wixstatic.com/media/02c8e0_13129f3ee51543ca8cdc823611a952e3~mv2.png";
 
               return (
               <section className="w-full mb-16 md:mb-24 mt-8">
                 <div 
                   className="relative group overflow-hidden border border-rg-orange/20 bg-gradient-to-b from-[#151515] to-[#0a0a0a] hover:border-rg-orange/60 transition-all duration-700 cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:shadow-[0_0_60px_rgba(255,77,0,0.15)] flex flex-col items-center justify-center p-6 md:p-8 min-h-[140px]"
-                  onClick={() => window.location.href = '/locacao'}
+                  onClick={() => window.location.href = bLink}
                 >
-                  <img src={locationBanner?.image || "https://static.wixstatic.com/media/02c8e0_13129f3ee51543ca8cdc823611a952e3~mv2.png"} alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-700" />
+                  <img src={bImg} alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-700" />
                   <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-rg-orange/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
                   <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-rg-orange/10 via-[#111]/10 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-1000 scale-150 group-hover:scale-100 pointer-events-none"></div>
 
@@ -287,6 +301,7 @@ export function Gallery() {
                  )})}
                  
                  {!filtered.some(cat => cat.title.toLowerCase().includes('lounge')) && renderLocacoesBanner()}
+                <PromoBannerRenderer page="galeria" position="bottom" />
                </>
             );
          })()}

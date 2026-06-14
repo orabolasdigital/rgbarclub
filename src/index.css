@@ -531,3 +531,22 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
 .popup-overlay.active .popup-content { transform: translateY(0); }
 .popup-close { position: absolute; top: 15px; right: 15px; background: transparent; border: none; color: var(--text-gray); cursor: pointer; transition: color 0.3s ease; }
 .popup-close:hover { color: var(--primary-orange); }
+
+/* Age gate rules - header inactive, dark and non-clickable; background unblurred but dark and inactive */
+.age-gate-active #main-header,
+.age-gate-active #mobile-menu {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.3s ease !important;
+}
+
+.age-gate-active footer,
+.age-gate-active main {
+  opacity: 0.15 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  filter: none !important;
+  transition: opacity 0.3s ease !important;
+}
+

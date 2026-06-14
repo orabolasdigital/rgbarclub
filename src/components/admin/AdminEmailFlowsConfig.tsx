@@ -4,7 +4,7 @@ import { AutomationsSettings } from './automations/AutomationsSettings';
 import { AutomationsFlowEditor } from './automations/AutomationsFlowEditor';
 
 const TABS = [
-  'Dashboard', 'Fluxos', 'Eventos', 'Locação', 'Loja', 'PDV', 
+  'Dashboard', 'Fluxos', 'Eventos', 'Locação', 'Massagem', 'Barbearia', 'Loja', 'PDV', 
   'Voucher', 'Membros', 'Notificações', 'Modelos', 'Histórico', 'Configurações'
 ];
 
@@ -22,6 +22,16 @@ const FLOWS_MOCK: Record<string, FlowItem[]> = {
     { id: 'loc_solicita', name: 'Solicitação', desc: 'Recebimento de solicitação no site.', icon: 'envelope', active: true },
     { id: 'loc_confirma', name: 'Confirmação', desc: '1 hora antes do agendamento.', icon: 'calendar-check', active: true },
     { id: 'loc_avaliacao', name: 'Avaliação', desc: 'Fim do evento/locação.', icon: 'star', active: true },
+  ],
+  Massagem: [
+    { id: 'mas_solicita', name: 'Solicitação', desc: 'Recebimento de solicitação de massagem no site.', icon: 'envelope', active: true },
+    { id: 'mas_confirma', name: 'Confirmação', desc: '1 hora antes do agendamento.', icon: 'calendar-check', active: true },
+    { id: 'mas_avaliacao', name: 'Avaliação', desc: 'Feedback pós-atendimento.', icon: 'star', active: true },
+  ],
+  Barbearia: [
+    { id: 'bar_solicita', name: 'Solicitação', desc: 'Recebimento de solicitação de barbearia no site.', icon: 'envelope', active: true },
+    { id: 'bar_confirma', name: 'Confirmação', desc: '1 hora antes do agendamento.', icon: 'calendar-check', active: true },
+    { id: 'bar_avaliacao', name: 'Avaliação', desc: 'Feedback pós-atendimento.', icon: 'star', active: true },
   ],
   Loja: [
     { id: 'loj_aprovada', name: 'Compra Aprovada', desc: 'Confirmação e prazo de entrega.', icon: 'shopping-bag', active: true },
@@ -92,7 +102,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
          
          {activeTab === 'Configurações' && <AutomationsSettings />}
          
-         {(activeTab === 'Eventos' || activeTab === 'Locação' || activeTab === 'Loja' || activeTab === 'PDV' || activeTab === 'Voucher' || activeTab === 'Membros' || activeTab === 'Notificações') && (
+         {(activeTab === 'Eventos' || activeTab === 'Locação' || activeTab === 'Massagem' || activeTab === 'Barbearia' || activeTab === 'Loja' || activeTab === 'PDV' || activeTab === 'Voucher' || activeTab === 'Membros' || activeTab === 'Notificações') && (
             <FlowCategoryList category={activeTab} flows={FLOWS_MOCK[activeTab]} onEdit={(id, name) => setEditingFlow({id, name})} />
          )}
 

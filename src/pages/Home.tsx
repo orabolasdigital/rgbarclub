@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { runHomeLogic } from '../lib/homeLogic2';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 export function Home() {
   const [config, setConfig] = useState<any>(null);
@@ -672,6 +673,10 @@ export function Home() {
                     <i className="ph ph-caret-right font-bold text-sm md:text-base"></i>
                 </button>
             </div>
+        </div>
+
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-8">
+            <PromoBannerRenderer page="inicio" position="bottom" />
         </div>
 
     </div>

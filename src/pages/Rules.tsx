@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_RULES_DATA } from '../data/defaultRules';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 export function Rules() {
   const [blocks, setBlocks] = useState<any[]>([]);
@@ -48,6 +49,7 @@ export function Rules() {
     <div className="w-full flex-grow flex flex-col items-center">
       
       <section className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col gap-8">
+         <PromoBannerRenderer page="regras" position="top" />
         
         {blocks.length === 0 ? (
           <div className="text-center font-barlow text-gray-500 py-20">Nenhuma regra configurada no momento.</div>
@@ -89,6 +91,7 @@ export function Rules() {
           })
         )}
 
+         <PromoBannerRenderer page="regras" position="bottom" />
       </section>
     </div>
   );

@@ -263,7 +263,21 @@ export function PDVConsumo({
         const cats = Array.from(new Set(list.map((x) => x.category))).filter(
           Boolean,
         ) as string[];
-        setCategories(["Todos", ...cats]);
+        
+        let activeTabs = cats;
+        if (sPdvConfig.exists() && sPdvConfig.data().tributacao) {
+          const trib = sPdvConfig.data().tributacao;
+          activeTabs = cats.filter(cat => {
+            const matchedKey = Object.keys(trib).find(
+              k => k.toLowerCase() === cat.toLowerCase()
+            );
+            if (matchedKey) {
+              return trib[matchedKey].exibirNaComanda !== 'false';
+            }
+            return true;
+          });
+        }
+        setCategories(["Todos", ...activeTabs]);
       } catch (err) {
         console.error(err);
       }

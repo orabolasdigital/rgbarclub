@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { CaretLeft, CaretRight, Info, CalendarBlank } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button';
 import { motion } from 'motion/react';
@@ -320,7 +321,7 @@ export function Agenda() {
             const dateSlug = `${pad(day)}-${pad(currentMonth+1)}-${currentYear}`;
             const evTitleSlug = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
             const slug = `${evTitleSlug}-${dow}-${dateSlug}`;
-            navigate(`/agenda/evento/${slug}/${ev.id}?date=${dStr}`);
+            navigate(`/agenda/evento/${slug}`);
         }
     };
 
@@ -413,6 +414,7 @@ export function Agenda() {
     <div className="w-full flex-grow flex flex-col items-center">
       
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-8 min-h-screen">
+         <PromoBannerRenderer page="agenda" position="top" />
          {/* Controls and Title */}
          <div className="flex justify-between items-center w-full relative z-30">
             <button onClick={() => changeMonth(-1)} className="flex items-center justify-center p-3 md:px-3 md:py-2 bg-transparent border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00]/10 rounded-sm transition-colors cursor-pointer">
@@ -433,6 +435,7 @@ export function Agenda() {
          {/* Content */}
          <div className="w-full pointer-events-auto py-2 md:py-6 relative z-10">
            {isMobile ? renderMobileChunks() : renderGrid()}
+            <PromoBannerRenderer page="agenda" position="bottom" />
          </div>
       </div>
     </div>

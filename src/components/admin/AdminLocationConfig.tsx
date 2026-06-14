@@ -97,7 +97,6 @@ const DOC_ID = 'location';
 export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [whatsapp, setWhatsapp] = useState('');
   const [categories, setCategories] = useState<any[]>([]);
 
   useEffect(() => {
@@ -107,7 +106,6 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
           const data = docSnap.data();
-          setWhatsapp(data.whatsapp || '');
           setCategories(data.categories?.length > 0 ? data.categories : DEFAULT_CATEGORIES);
         } else {
           // Default data
@@ -126,7 +124,6 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     try {
       await setDoc(doc(db, 'site-content', DOC_ID), {
-        whatsapp,
         categories
       });
       alert('Configurações salvas com sucesso!');
@@ -203,7 +200,7 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
            <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
            <div>
              <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Configuração de Locações</h2>
-             <p className="text-gray-400 font-barlow mt-1 text-sm">Configure os textos, modalides de reserva e o WhatsApp.</p>
+             <p className="text-gray-400 font-barlow mt-1 text-sm">Configure os textos e modalidades de reserva do clube.</p>
            </div>
         </div>
         <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-rg-orange text-black font-oswald uppercase tracking-widest transition-colors hover:bg-white hover:text-black rounded-none">
@@ -213,22 +210,6 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="space-y-8">
-        {/* WhatsApp Config */}
-        <div className="bg-[#111] p-6 border border-white/5 shadow-md">
-          <h3 className="text-xl font-oswald uppercase text-white mb-4">Configuração Geral</h3>
-          <div className="flex flex-col gap-2 max-w-sm">
-            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">WhatsApp para Reservas</label>
-            <input 
-              type="text" 
-              className="bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none"
-              placeholder="Ex: 11999999999"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-            />
-            <span className="text-xs text-gray-500 font-barlow">Apenas números. O cliente será redirecionado para este número após preencher o formulário.</span>
-          </div>
-        </div>
-
         {/* Categories Config */}
         <div className="bg-[#111] p-6 border border-white/5 shadow-md">
           <div className="flex justify-between items-center pb-4 mb-6 border-b border-white/10">

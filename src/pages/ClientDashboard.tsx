@@ -217,13 +217,15 @@ export function ClientDashboard() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white p-4 pt-24 font-barlow border-t-4 border-[#ff4d00]">
-        <div className="max-w-md w-full bg-[#0A0A0A] border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-[#ff4d00]/10 rounded-full blur-[50px] -mr-10 -mt-10 pointer-events-none"></div>
-          <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-600/10 rounded-full blur-[50px] -ml-10 -mb-10 pointer-events-none"></div>
-          
-          <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-6 relative z-10"></i>
-          <h1 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">Área do Cliente</h1>
+      <div className="min-h-screen relative flex flex-col items-center justify-center text-white p-4 pt-24 font-barlow overflow-hidden">
+        {/* Fundo Galáctico Desfocado */}
+        <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#594aa1]/10 via-black to-[#f22288]/10 pointer-events-none z-0"></div>
+        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#594aa1]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-[#f22288]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
+
+        <div className="max-w-md w-full bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10">
+          <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-6 relative z-10 animate-pulse"></i>
+          <h1 className="font-oswald font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">Área do Cliente</h1>
           
           {loginStep === 'select' && (
              <>

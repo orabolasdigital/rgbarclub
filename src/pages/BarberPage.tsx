@@ -1,0 +1,378 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '../components/ui/Button';
+import { 
+  Scissors, Star, CheckCircle, Info, X, Clock, CalendarBlank, WarningCircle
+} from '@phosphor-icons/react';
+import { motion } from 'motion/react';
+import { db } from '../lib/firebase';
+import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
+import { useWhatsApp } from '../hooks/useWhatsApp';
+import { SuccessDialog } from '../components/SuccessDialog';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+
+const ICON_MAP: Record<string, any> = {
+  Scissors, Star, CheckCircle, Clock
+};
+
+const DEFAULT_CATEGORIES = [
+  {
+    id: 'barbearia-clube',
+    name: 'Barbearia do Clube',
+    items: [
+      {
+        id: 'corte-cabelo',
+        name: 'Corte de Cabelo',
+        icon: 'Scissors',
+        valor: 'R$ 60,00',
+        duracao: '40 minutos',
+        capacidade: 'Atendimento Individual',
+        incluso: [
+          'Lavagem completa com shampoo especial',
+          'Styling profissional no final',
+          'Uma cerveja ou drink especial cortesia durante o corte'
+        ],
+        regras: [
+          'Agendamento através do site com antecedência mínima de 1 hora.',
+          'Sujeito a confirmação do profissional responsável.'
+        ]
+      },
+      {
+        id: 'barba-completa',
+        name: 'Barba Completa',
+        icon: 'Star',
+        valor: 'R$ 40,00',
+        duracao: '30 minutos',
+        capacidade: 'Atendimento Individual',
+        incluso: [
+          'Procedimento clássico com toalha quente e espuma de barbear premium',
+          'Aplicação de óleo pós-barba hidratante',
+          'Uma cerveja ou drink especial cortesia em nosso bar'
+        ],
+        regras: [
+          'Sujeito a confirmação imediata ou disponibilidade do profissional.'
+        ]
+      }
+    ]
+  }
+];
+
+export default function BarberPage() {
+  const { config: wppConfig } = useWhatsApp();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalType, setModalType] = useState('');
+  const [cooldown, setCooldown] = useState(false);
+  const [loadingConfig, setLoadingConfig] = useState(true);
+  
+  // Success Dialog States
+  const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+  const [generatedCode, setGeneratedCode] = useState('');
+  const [whatsappText, setWhatsappText] = useState('');
+
+  const [config, setConfig] = useState<any>({
+    active: false,
+    whatsapp: '',
+    categories: []
+  });
+
+  const [formData, setFormData] = useState({
+    nome: '',
+    sobrenome: '',
+    whatsapp: '',
+    email: '',
+    data: '',
+    hora: '15:00'
+  });
+
+  useEffect(() => {
+    async function fetchConfig() {
+      try {
+        const d = await getDoc(doc(db, 'site-content', 'barber'));
+        if (d.exists()) {
+           const data = d.data();
+           if (!data.categories || data.categories.length === 0) {
+              data.categories = DEFAULT_CATEGORIES;
+           }
+           setConfig({
+             active: data.active ?? false,
+             categories: data.categories
+           });
+        } else {
+           setConfig({ active: false, categories: DEFAULT_CATEGORIES });
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoadingConfig(false);
+      }
+    }
+    fetchConfig();
+  }, []);
+
+  const openModal = (type: string) => {
+    const lastSubmission = localStorage.getItem('rg_barbearia_lock');
+    const now = Date.now();
+
+    if (lastSubmission && (now - parseInt(lastSubmission)) < 4 * 60 * 60 * 1000) {
+       setCooldown(true);
+       setModalOpen(true);
+       return;
+    }
+
+    setModalType(type);
+    setCooldown(false);
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+
+    if (name === 'whatsapp') {
+      let v = value.replace(/\D/g, "");
+      if (v.length > 11) v = v.substring(0, 11);
+      let formatted = v;
+      if (v.length > 2) formatted = `(${v.slice(0,2)}) ` + v.slice(2);
+      if (v.length > 7) formatted = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+      setFormData({ ...formData, [name]: formatted });
+      return;
+    }
+
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('rg_barbearia_lock', Date.now().toString());
+
+    const dtH = new Date();
+    const yy = dtH.getFullYear().toString().substring(2);
+    const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+    const dd = String(dtH.getDate()).padStart(2, '0');
+    const randomSeq = Math.floor(100 + Math.random() * 900).toString();
+    const code = `RG${yy}${mm}${dd}-${randomSeq}B`;
+
+    // Save lead to CRM
+    try {
+      await addDoc(collection(db, 'leads'), {
+        name: `${formData.nome} ${formData.sobrenome}`,
+        email: formData.email,
+        phone: formData.whatsapp,
+        origin: `Barbearia Form: ${modalType} (Código: ${code})`,
+        reservationDate: formData.data,
+        reservationTime: formData.hora,
+        createdAt: new Date().toISOString()
+      });
+    } catch (e) {
+      console.error('Error saving lead', e);
+    }
+
+    // WhatsApp Redirect text template
+    let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*";
+    text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
+    text = text.replace(/{whatsapp}/gi, formData.whatsapp);
+    text = text.replace(/{email}/gi, formData.email);
+    text = text.replace(/{tipo}/gi, modalType);
+    text = text.replace(/{data}/gi, formData.data);
+    text = text.replace(/{horario}/gi, formData.hora);
+    text = text.replace(/{codigo}/gi, code);
+    
+    setGeneratedCode(code);
+    setWhatsappText(text);
+    closeModal();
+    setIsSuccessOpen(true);
+  };
+
+  const getTodayStr = () => new Date().toISOString().split('T')[0];
+
+  if (loadingConfig) {
+    return <div className="min-h-screen flex items-center justify-center text-[#ff4d00] bg-[#0a0a0a]"><Scissors className="animate-spin text-4xl" /></div>;
+  }
+
+  // Handle case where service page is disabled/inactive
+  if (!config.active) {
+    return (
+      <div className="w-full flex-grow flex flex-col items-center justify-center bg-[#0a0a0a] min-h-[70vh] px-4 py-20">
+        <div className="max-w-md w-full text-center border border-white/10 bg-black/40 p-8 md:p-10 flex flex-col items-center gap-6">
+          <div className="w-16 h-16 rounded-full bg-rg-orange/10 flex items-center justify-center text-rg-orange">
+             <Scissors size={36} />
+          </div>
+          <h2 className="font-oswald text-3xl md:text-4xl uppercase text-white tracking-widest leading-tight">Em Breve</h2>
+          <p className="font-barlow text-gray-400 text-sm md:text-base leading-relaxed">
+            Estamos estruturando o melhor espaço de corte clássico e barba com profissionais de primeira linha, garantindo estilo e resenha autênticos. Fique ligado, abertura em breve!
+          </p>
+          <div className="w-full h-px bg-white/10 my-1"></div>
+           <a 
+             href={`https://wa.me/${wppConfig?.centralNumber || '5511925256659'}?text=${encodeURIComponent(
+               'Olá! Gostaria de saber mais informações sobre o serviço de Barbearia do clube.'
+             )}`}
+             target="_blank" 
+             rel="noreferrer"
+             className="w-full py-3 bg-[#ff4d00] hover:bg-white text-black font-oswald text-sm uppercase tracking-widest text-center transition-all inline-block font-semibold"
+           >
+             Falar no WhatsApp
+           </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full flex-grow flex flex-col items-center bg-[#0a0a0a]">
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
+         <PromoBannerRenderer page="barbearia" position="top" />
+        
+        {config.categories?.map((cat: any) => (
+          <section key={cat.id || cat.name} className="w-full">
+            <h2 className="font-alfa text-rg-white text-2xl md:text-3xl uppercase font-bold border-b border-rg-gray/30 pb-2 mb-8 text-center md:text-left">
+                {cat.name}
+            </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {cat.items?.map((item: any) => {
+                  const ItemIcon = ICON_MAP[item.icon] || Scissors;
+                  return (
+                    <div key={item.id || item.name} className="bg-rg-card border border-rg-orange/20 p-6 md:p-8 flex flex-col hover:border-rg-orange transition-colors group">
+                      <div className="flex flex-col items-center md:items-start gap-3 mb-4">
+                          <div className="flex items-center gap-3">
+                            <ItemIcon size={32} className="text-rg-orange shrink-0" />
+                            <h3 className="font-oswald text-2xl md:text-3xl font-bold uppercase text-white">{item.name}</h3>
+                          </div>
+                      </div>
+                      
+                      <div className="bg-rg-black p-4 mb-6 border border-white/5 shadow-inner">
+                          <ul className="font-barlow space-y-2 text-sm md:text-base text-gray-300">
+                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.valor}</span></span></li>}
+                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.duracao}</span></span></li>}
+                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Atendimento:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.capacidade}</span></span></li>}
+                          </ul>
+                      </div>
+
+                      <div className="flex flex-col gap-6 mb-8 font-barlow text-sm md:text-base text-gray-300">
+                          {item.incluso && item.incluso.length > 0 && (
+                            <div>
+                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Incluso:</h4>
+                              <ul className="space-y-3">
+                                {item.incluso.map((text: string, i: number) => (
+                                  <li key={i} className="flex items-start gap-3"><CheckCircle size={20} className="text-[#39b54a] shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {item.regras && item.regras.length > 0 && (
+                            <div>
+                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Regras Gerais:</h4>
+                              <ul className="space-y-3">
+                                {item.regras.map((text: string, i: number) => (
+                                  <li key={i} className="flex items-start gap-3"><Info size={20} className="text-gray-400 shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                      </div>
+
+                      <div className="mt-auto">
+                          <Button onClick={() => openModal(item.name)} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR HORÁRIO</Button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </section>
+        ))}
+        {(!config.categories || config.categories.length === 0) && (
+          <p className="text-gray-500 font-barlow py-20 text-center w-full">Nenhuma opção de barbearia configurada no momento.</p>
+        )}
+        <PromoBannerRenderer page="barbearia" position="bottom" />
+      </div>
+
+      {/* OVERLAY E MODAL FORMULARIO */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+           {/* Backdrop blurred */}
+           <div 
+             className="absolute inset-0 bg-black/80 backdrop-blur-md"
+             onClick={closeModal}
+           ></div>
+           
+           <div className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101]">
+              <div className="flex items-center justify-between bg-[#111] p-4 border-b border-white/10">
+                 <h2 className="font-oswald text-white tracking-widest uppercase">Reserva / Agendamento de Barbearia</h2>
+                 <button onClick={closeModal} className="text-white hover:text-[#ff4d00] transition-colors"><X size={24} weight="bold" /></button>
+              </div>
+
+              <div className="p-6 md:p-8 max-h-[85vh] overflow-y-auto custom-scrollbar">
+                 {cooldown ? (
+                    <div className="flex flex-col items-center text-center gap-6 py-8">
+                       <Clock size={64} className="text-[#ff4d00]" weight="duotone" />
+                       <h3 className="font-oswald text-3xl uppercase tracking-widest text-[#ff4d00]">Aguarde um momento</h3>
+                       <p className="font-barlow text-gray-300 text-lg max-w-md">Para evitar spam e duplicidade, aguarde algumas horas para enviar uma nova solicitação de agendamento.</p>
+                       <Button onClick={closeModal} className="mt-4">Entendi</Button>
+                    </div>
+                 ) : (
+                    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                       <p className="font-barlow text-gray-300 text-sm md:text-base mb-2">Preencha os dados abaixo para reservar seu horário de atendimento. Você será redirecionado para o WhatsApp do Clube.</p>
+                       
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
+                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
+                          </div>
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome</label>
+                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
+                          </div>
+                       </div>
+
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
+                          </div>
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
+                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
+                          </div>
+                       </div>
+
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
+                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors [color-scheme:dark]" />
+                          </div>
+                          <div className="flex flex-col gap-2">
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
+                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors">
+                                 <option value="15:00">15:00</option>
+                                 <option value="16:00">16:00</option>
+                                 <option value="17:00">17:00</option>
+                                 <option value="18:00">18:00</option>
+                                 <option value="19:00">19:00</option>
+                                 <option value="20:00">20:00</option>
+                                 <option value="21:00">21:00</option>
+                                 <option value="22:00">22:00</option>
+                              </select>
+                          </div>
+                       </div>
+                       
+                       <Button type="submit" className="w-full mt-4 !font-oswald text-lg py-4 border-2">Prosseguir para WhatsApp</Button>
+                    </form>
+                 )}
+              </div>
+           </div>
+        </div>
+      )}
+
+      <SuccessDialog
+        isOpen={isSuccessOpen}
+        onClose={() => setIsSuccessOpen(false)}
+        title="Agendamento Solicitado com Sucesso!"
+        message="Sua proposta de agendamento na barbearia do clube foi registrada. Para confirmar seu horário, envie os detalhes e o código gerado para o nosso WhatsApp."
+        code={generatedCode}
+        whatsappMessage={whatsappText}
+      />
+    </div>
+  );
+}

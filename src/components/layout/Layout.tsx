@@ -10,46 +10,9 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
-  const [showConsent, setShowConsent] = useState(true);
   const location = useLocation();
   const isPDV = location.pathname.startsWith('/pdv');
   const isAdmin = location.pathname.startsWith('/painel');
-
-  useEffect(() => {
-    if (localStorage.getItem('rg_maior_idade') === 'true') {
-      setShowConsent(false);
-      document.body.classList.remove('locked');
-    } else {
-      document.body.classList.add('locked');
-    }
-  }, []);
-
-  const concederAcesso = () => {
-    try {
-      localStorage.setItem('rg_maior_idade', 'true');
-    } catch (e) {
-      console.warn("Acesso ao localStorage restrito", e);
-    }
-    
-    // Animate out
-    const overlay = document.getElementById('consent-overlay');
-    if (overlay) {
-      overlay.style.opacity = '0';
-      setTimeout(() => {
-        setShowConsent(false);
-        document.body.classList.remove('locked');
-
-        // Timer 5 minutes to revert
-        setTimeout(() => {
-          setShowConsent(true);
-          document.body.classList.add('locked');
-          try {
-            localStorage.removeItem('rg_maior_idade'); 
-          } catch(ex){}
-        }, 300000);
-      }, 500);
-    }
-  };
 
   const closePopup = () => {
     document.getElementById('lojaPopup')?.classList.remove('active');
@@ -66,36 +29,6 @@ export function Layout({ children }: LayoutProps) {
 
     return (
     <div className={`flex flex-col min-h-screen relative ${isPDV ? 'bg-[#050505]' : 'pt-20'}`}>
-      
-      {showConsent && (
-        <div id="consent-overlay" className="absolute inset-0 z-[100000] bg-black/98 backdrop-blur-md transition-opacity duration-500 block" style={{ position: 'fixed' }}>
-            <div className="w-full h-full px-4 relative pb-20 pt-12 md:pt-16">
-                <main className="card-consent sticky top-12 md:top-16 mx-auto w-full max-w-lg p-8 md:p-10 text-center z-10">
-                    <img src={logoUrl} alt="Logotipo RG Bar Club" className="h-16 md:h-24 mx-auto mb-6 drop-shadow-lg"  />
-                    <div className="flex items-center justify-center gap-3 mb-4">
-                        <svg className="icon-outline w-6 h-6 md:w-8 md:h-8" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
-                        <h1 className="font-alfa text-[#ff4d00] text-xl md:text-3xl uppercase tracking-widest leading-none mt-1">Conteúdo Adulto</h1>
-                    </div>
-                    <p className="font-barlow italic text-gray-300 text-base md:text-xl mb-8 leading-relaxed">
-                        Este site é restrito a conteúdo adulto voltado exclusivamente ao público masculino (HSH). 
-                        Para acessar, você deve confirmar legalmente que possui 18 anos ou mais.
-                    </p>
-                    <div className="space-y-4">
-                        <button onClick={concederAcesso} className="btn-rg w-full py-3 md:py-4 px-6 rounded-none transition-all duration-300">
-                            Confirmo que sou maior de idade
-                        </button>
-                        <div className="flex justify-center gap-4 text-[11px] md:text-xs font-oswald tracking-widest text-gray-500 mt-4 uppercase">
-                            <a href="/regras" className="hover:text-[#ff4d00] transition-colors">Regras do Clube</a>
-                            <span>•</span>
-                            <a href="/privacidade" className="hover:text-[#ff4d00] transition-colors">Privacidade e Sigilo</a>
-                        </div>
-                    </div>
-                </main>
-            </div>
-        </div>
-      )}
 
       {/* Popups globais */}
       <div id="lojaPopup" className="popup-overlay" onClick={closePopup}>

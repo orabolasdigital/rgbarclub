@@ -15,10 +15,143 @@ const GRUPOS_MAP: Record<string, string> = {
   'autorais': '/combos',
   'toys': '/toys',
   'dress': '/toys',
+  'brinquedos': '/toys',
+  'dominacao': '/toys',
+  'dominação': '/toys',
+  'vestuario': '/toys',
+  'vestuário': '/toys',
   'camisetas': '/loja',
   'bonés': '/loja',
-  'brindes': '/loja'
+  'brindes': '/loja',
+  'loja': '/loja'
 };
+
+const CARDAPIO_DEFAULT_CATALOG = [
+  {
+    name: "Original 350ml",
+    venda: 15.00,
+    imagem: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+    description: "Cerveja Heineken Long Neck ultra gelada.",
+    categoria: "Cerveja"
+  },
+  {
+    name: "Heineken Long Neck",
+    venda: 20.00,
+    imagem: "https://images.unsplash.com/photo-1608270586620-248524c67de9?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+    description: "Cerveja Heineken Long Neck 330ml.",
+    categoria: "Cerveja"
+  },
+  {
+    name: "Agua Min. s/Gás 500ml",
+    venda: 6.00,
+    imagem: "https://images.unsplash.com/photo-1551028719-00167b16eac5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+    description: "Água mineral de 500ml sem gás.",
+    categoria: "Água e Refrigerante"
+  },
+  {
+    name: "Catuaba 280ml",
+    venda: 10.00,
+    imagem: "https://images.unsplash.com/photo-1590073844006-33379778ae09?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60",
+    description: "Catuaba selvagem de 280ml.",
+    categoria: "Drinks"
+  }
+];
+
+const TOYS_DEFAULT_CATALOG = [
+  { 
+    name: 'Chicotes, Floggers e Cordas', 
+    venda: 20.00, 
+    imagem: 'https://images.unsplash.com/photo-1590073844006-33379778ae09?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Chicotes e floggers de couro legítimo para práticas sensoriais e jogos de dominação.',
+    categoria: 'dominacao',
+  },
+  { 
+    name: 'Dildos Médios e Plugs', 
+    venda: 30.00, 
+    imagem: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Dildos de silicone premium totalmente higienizados e plugs ergonômicos de alta qualidade.',
+    categoria: 'brinquedos',
+  },
+  { 
+    name: 'Dildos Grandes (Vários Calibres)', 
+    venda: 40.00, 
+    imagem: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Brinquedos de maior porte com texturas intensas e formatos de alta performance.',
+    categoria: 'brinquedos',
+  },
+  { 
+    name: 'Quepes, Luvas e Vendas', 
+    venda: 20.00, 
+    imagem: 'https://images.unsplash.com/photo-1516257984-b1b4d707412e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Quepes militares, luvas de verniz de alto cano e vendas opacas para privação sensorial.',
+    categoria: 'vestuario',
+  },
+  { 
+    name: 'Coletes de Couro', 
+    venda: 30.00, 
+    imagem: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Coletes de couro estruturados para montagem de looks fetichistas.',
+    categoria: 'vestuario',
+  },
+  { 
+    name: 'Harness ou Jockstrap', 
+    venda: 30.00, 
+    imagem: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Harness elásticos peitorais ajustáveis e jockstraps de caimento exclusivo para fetiche.',
+    categoria: 'vestuario',
+  },
+  { 
+    name: 'Botas de Couro e Militar', 
+    venda: 30.00, 
+    imagem: 'https://images.unsplash.com/photo-1520639888713-7851133b1ed0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Botas pesadas de couro no melhor estilo combat militar, com sola de alta durabilidade.',
+    categoria: 'vestuario',
+  },
+  { 
+    name: 'Calças de Couro', 
+    venda: 40.00, 
+    imagem: 'https://images.unsplash.com/photo-1542272604-787c3835535d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Calças slim-fit pretas em material couro-fetiche com caimento sob medida.',
+    categoria: 'vestuario',
+  },
+  { 
+    name: 'Jaquetas de Couro', 
+    venda: 40.00, 
+    imagem: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Jaquetas pretas encorpadas com metais cromados e zíperes esportivos pesados.',
+    categoria: 'vestuario',
+  }
+];
+
+const LOJA_DEFAULT_CATALOG = [
+  {
+    name: 'Camiseta RG Essential',
+    venda: 89.90,
+    imagem: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Camiseta premium com conforto e estilo exclusivo para o club.',
+    categoria: 'camisetas',
+    sizes: ['P', 'M', 'G', 'GG'],
+    colors: ['Preto', 'Branco']
+  },
+  {
+    name: 'Camiseta Oversized Glow',
+    venda: 119.90,
+    imagem: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'Modelagem oversized com detalhes que brilham na luz negra.',
+    categoria: 'camisetas',
+    sizes: ['M', 'G', 'GG', 'XG'],
+    colors: ['Preto', 'Laranja']
+  },
+  {
+    name: 'Camiseta Classic Logo',
+    venda: 79.90,
+    imagem: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+    description: 'A clássica com a nossa estampa padrão, nunca sai de moda.',
+    categoria: 'camisetas',
+    sizes: ['P', 'M', 'G'],
+    colors: ['Preto', 'Branco', 'Cinza']
+  }
+];
 
 const CATEGORIAS_PADRAO = Object.keys(GRUPOS_MAP);
 
@@ -74,6 +207,10 @@ export function PDVProdutosConsolidado({
             if (matched) p.categoria = matched;
          }
          
+         if (p.showOnSite === undefined) {
+            p.showOnSite = p.hideFromSite !== undefined ? !p.hideFromSite : true;
+         }
+         
         // Remove auto-appending PDV to the group string
         /*
          if (!p.grupo) {
@@ -94,23 +231,77 @@ export function PDVProdutosConsolidado({
     const nextNum = nums.length > 0 ? Math.max(...nums) + 1 : 1;
     const codigoHex = nextNum.toString().padStart(4, '0');
 
+    let defaultCat = '';
+    if (fixedGroup === '/toys') {
+      defaultCat = 'toys';
+    } else if (fixedGroup === '/loja') {
+      defaultCat = 'camisetas';
+    } else {
+      defaultCat = categoriasMenu.length > 0 ? categoriasMenu[0] : '';
+    }
+
     const newRow = {
       id: `prod_${Date.now()}`,
       codigo: codigoHex,
       nome: '',
       descricao: '',
-      categoria: categoriasMenu.length > 0 ? categoriasMenu[0] : '',
-      grupo: '/cardápio, PDV',
+      categoria: defaultCat,
+      grupo: fixedGroup ? `${fixedGroup}, PDV` : '/cardápio, PDV',
       custo: 0,
       venda: 0,
       estoqueAtual: 0,
       estoqueMinimo: 0,
       estoqueMaximo: 0,
       tributacao: '',
+      imagem: '',
+      image: '',
+      images: [],
+      hideFromPDV: false,
+      showOnSite: true,
       _isNew: true
     };
     
     setProdutos([newRow, ...produtos]);
+  };
+
+  const handleLoadDefaultCatalog = (group: string) => {
+    let catalog = LOJA_DEFAULT_CATALOG;
+    if (group === '/toys') {
+      catalog = TOYS_DEFAULT_CATALOG;
+    } else if (group === '/cardápio') {
+      catalog = CARDAPIO_DEFAULT_CATALOG;
+    }
+    const currentCodes = produtos.map(p => parseInt(p.codigo || '0', 10)).filter(n => !isNaN(n));
+    let baseCode = currentCodes.length > 0 ? Math.max(...currentCodes) : 1000;
+
+    const newRows = catalog.map((item, index) => {
+      baseCode += 1;
+      const codigoHex = baseCode.toString().padStart(4, '0');
+      return {
+        id: `prod_${group.replace('/', '')}_${Date.now()}_${index}`,
+        codigo: codigoHex,
+        nome: item.name,
+        descricao: item.description,
+        categoria: item.categoria,
+        grupo: `${group}, PDV`,
+        custo: 0,
+        venda: item.venda,
+        estoqueAtual: 10,
+        estoqueMinimo: 2,
+        estoqueMaximo: 50,
+        tributacao: '',
+        imagem: item.imagem || '',
+        image: item.imagem || '',
+        images: item.imagem ? [item.imagem] : [],
+        sizes: (item as any).sizes || [],
+        colors: (item as any).colors || [],
+        hideFromPDV: false,
+        showOnSite: true,
+        _isNew: true
+      };
+    });
+
+    setProdutos([...newRows, ...produtos]);
   };
 
   const handleChangeRow = (id: string, field: string, value: any) => {
@@ -158,6 +349,23 @@ export function PDVProdutosConsolidado({
   const saveAll = async () => {
     setSaving(true);
     try {
+      // Extract clean typed categories from list
+      const cleanCats = Array.from(new Set(produtos.map(p => (p.categoria || '').trim()).filter(Boolean))) as string[];
+      
+      // Merge with existing categoriasMenu (case-insensitive search to prevent duplicates)
+      const mergedCats = [...categoriasMenu];
+      cleanCats.forEach(c => {
+         const exists = mergedCats.some(mc => mc.toLowerCase() === c.toLowerCase());
+         if (!exists) {
+            mergedCats.push(c);
+         }
+      });
+
+      // Update system_settings/pdv document categories
+      await setDoc(doc(db, 'system_settings', 'pdv'), {
+         categorias: mergedCats
+      }, { merge: true });
+
       for (const p of produtos) {
         const dataToSave = { ...p };
         const idToSave = dataToSave.id;
@@ -176,7 +384,7 @@ export function PDVProdutosConsolidado({
   };
 
   const exportCSV = () => {
-    const headers = ["codigo", "nome", "descricao", "categoria", "grupo", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao"];
+    const headers = ["codigo", "nome", "descricao", "imagem", "categoria", "grupo", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao", "hideFromPDV", "showOnSite"];
     const csvContent = [
       headers.join(';'),
       ...produtos.map(p => 
@@ -235,6 +443,10 @@ export function PDVProdutosConsolidado({
             const val = values[i];
             if (['custo', 'venda', 'estoqueAtual', 'estoqueMinimo', 'estoqueMaximo'].includes(h)) {
                obj[h] = val ? parseFloat(val.replace(',', '.')) : 0;
+            } else if (h === 'hideFromPDV') {
+               obj[h] = val === 'true';
+            } else if (h === 'showOnSite') {
+               obj[h] = val !== 'false';
             } else {
                obj[h] = val || '';
             }
@@ -244,6 +456,9 @@ export function PDVProdutosConsolidado({
             codigo: obj.codigo || '',
             nome: obj.nome || '',
             descricao: obj.descricao || '',
+            imagem: obj.imagem || obj.image || '',
+            image: obj.imagem || obj.image || '',
+            images: (obj.imagem || obj.image) ? [obj.imagem || obj.image] : '',
             categoria: obj.categoria || '',
             grupo: obj.grupo || '',
             custo: obj.custo || 0,
@@ -252,6 +467,8 @@ export function PDVProdutosConsolidado({
             estoqueMinimo: obj.estoqueMinimo || 0,
             estoqueMaximo: obj.estoqueMaximo || 0,
             tributacao: obj.tributacao || '',
+            hideFromPDV: !!obj.hideFromPDV,
+            showOnSite: obj.showOnSite !== undefined ? !!obj.showOnSite : true,
             _isNew: true
          };
       });
@@ -270,7 +487,7 @@ export function PDVProdutosConsolidado({
 
   const searchWords = busca.toLowerCase().split(' ').filter(v => v);
   const filteredProd = produtos.filter(p => {
-    if (fixedGroup) {
+    if (fixedGroup && fixedGroup !== '/cardápio') {
       const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim());
       if (!assignedGroups.includes(fixedGroup)) {
         return false;
@@ -345,8 +562,11 @@ export function PDVProdutosConsolidado({
                 <thead className="bg-[#111] uppercase font-oswald text-xs tracking-widest text-[#ff4d00] border-b border-white/10">
                    <tr>
                       {!readOnlyAddDelete && <th className="p-3 w-20">Ações</th>}
+                      <th className="p-3 text-center">Exibir no PDV</th>
+                       <th className="p-3 text-center">Exibir no Site</th>
                       <th className="p-3">Código</th>
                       <th className="p-3 w-48">Produto</th>
+                       <th className="p-3 w-48">Imagem (URL/Emoji)</th>
                       <th className="p-3 w-48">Descrição</th>
                       <th className="p-3">Categoria</th>
                       <th className="p-3">Grupo</th>
@@ -371,22 +591,70 @@ export function PDVProdutosConsolidado({
                               <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400"><Trash size={18} /></button>
                            </td>
                          )}
+                         <td className="p-3 text-center">
+                            <input 
+                               type="checkbox" 
+                               id={`exibir_pdv_${p.id}`}
+                               checked={p.hideFromPDV !== true} 
+                               onChange={e => handleChangeRow(p.id, 'hideFromPDV', !e.target.checked)}
+                               className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
+                            />
+                          </td>
+                          <td className="p-3 text-center">
+                             <input 
+                                id={`exibir_site_${p.id}`}
+                                type="checkbox" 
+                                checked={p.showOnSite !== false} 
+                                onChange={e => handleChangeRow(p.id, 'showOnSite', e.target.checked)}
+                                className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
+                            />
+                         </td>
                          <td className="p-3">
                             <input type="text" value={p.codigo || ''} readOnly className="w-16 bg-transparent border-none outline-none text-gray-500 font-mono" />
                          </td>
                          <td className="p-3">
                             <input type="text" value={p.nome || ''} onChange={e => handleChangeRow(p.id, 'nome', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Nome..." />
+                          </td>
+                          <td className="p-3">
+                             <div className="flex items-center gap-2">
+                               {(p.imagem || p.image) && (
+                                 <img 
+                                   src={p.imagem || p.image} 
+                                   alt="" 
+                                   className="w-8 h-8 object-cover rounded border border-white/20 bg-zinc-900" 
+                                   onError={(e) => { (e.target as any).style.display = 'none'; }} 
+                                 />
+                               )}
+                               <input 
+                                 type="text" 
+                                 value={p.imagem || p.image || ''} 
+                                 onChange={e => {
+                                   const val = e.target.value;
+                                   handleChangeRow(p.id, 'imagem', val);
+                                   handleChangeRow(p.id, 'image', val);
+                                   handleChangeRow(p.id, 'images', val ? [val] : []);
+                                 }} 
+                                 className="w-full min-w-[120px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
+                                 placeholder="URL..." 
+                               />
+                             </div>
                          </td>
                          <td className="p-3">
                             <input type="text" value={p.descricao || ''} onChange={e => handleChangeRow(p.id, 'descricao', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Descrição..." />
                          </td>
                          <td className="p-3">
                             <div className="flex items-center gap-2">
-                               <select value={p.categoria || ''} onChange={e => handleChangeRow(p.id, 'categoria', e.target.value)} className="w-32 bg-transparent text-gray-300 border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]">
-                                   <option value="" className="bg-black text-white">Selecione...</option>
-                                   {categoriasMenu.map(c => <option key={c} value={c} className="bg-black text-white">{c}</option>)}
-                                   {p.categoria && !categoriasMenu.includes(p.categoria) && <option value={p.categoria} className="bg-black text-white">{p.categoria}</option>}
-                               </select>
+                               <input 
+                                 type="text" 
+                                 value={p.categoria || ''} 
+                                 onChange={e => handleChangeRow(p.id, 'categoria', e.target.value)} 
+                                 list={`cats_${p.id}`}
+                                 className="w-32 bg-transparent text-gray-400 border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] uppercase font-bold"
+                                 placeholder="Categoria..."
+                              />
+                              <datalist id={`cats_${p.id}`}>
+                                  {categoriasMenu.map(c => <option key={c} value={c} />)}
+                              </datalist>
                                {p.categoria?.toLowerCase() === 'combos' && (
                                    <button onClick={() => setConfigComboId(p.id)} className="bg-[#ff4d00]/20 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00]/50 px-2 py-1 rounded text-[10px] uppercase font-bold transition-colors">
                                        Configurar
@@ -498,9 +766,53 @@ export function PDVProdutosConsolidado({
                    })}
                 </tbody>
              </table>
-             {filteredProd.length === 0 && (
-                <div className="p-6 text-center text-gray-500">Nenhum produto encontrado.</div>
-             )}
+             {filteredProd.length === 0 && (fixedGroup === '/toys' || fixedGroup === '/loja' || fixedGroup === '/cardápio') ? (
+                <div className="p-12 text-center text-gray-400 flex flex-col items-center justify-center gap-4 border border-dashed border-white/10 rounded-lg m-4 bg-white/[0.02] w-full max-w-2xl mx-auto">
+                   <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00]/60">
+                      <i className={`ph ph-${fixedGroup === '/toys' ? 'fire' : 't-shirt'} text-3xl`}></i>
+                   </div>
+                   <p className="font-oswald text-xl text-white uppercase tracking-wider">Nenhum produto em {fixedGroup}</p>
+                   <p className="max-w-md text-sm text-gray-500 font-barlow leading-relaxed">
+                     Parece que você ainda não tem itens cadastrados e salvos neste grupo. Carregue o catálogo padrão do sistema para poder editar e publicar itens instantaneamente!
+                   </p>
+                   <button 
+                     onClick={() => handleLoadDefaultCatalog(fixedGroup!)} 
+                     className="mt-2 bg-[#ff4d00] hover:bg-orange-600 text-black font-oswald font-bold px-6 py-2.5 transition-all text-sm uppercase tracking-widest rounded cursor-pointer"
+                   >
+                     Carregar Catálogo Padrão
+                   </button>
+                </div>
+             ) : filteredProd.length === 0 ? (
+                <div className="p-12 text-center text-gray-400 flex flex-col items-center justify-center gap-4 border border-dashed border-white/10 rounded-lg m-4 bg-white/[0.02] w-full max-w-2xl mx-auto">
+                   <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00]/60">
+                      <i className="ph ph-beer text-3xl"></i>
+                   </div>
+                   <p className="font-oswald text-xl text-white uppercase tracking-wider">Sem produtos no banco de dados</p>
+                   <p className="max-w-md text-sm text-gray-400 font-barlow leading-relaxed">
+                     Não há itens cadastrados neste banco central de dados do PDV. Você gostaria de popular o sistema carregando os catálogos padrões agora?
+                   </p>
+                   <div className="flex flex-col sm:flex-row gap-3 mt-4">
+                      <button 
+                        onClick={() => handleLoadDefaultCatalog('/cardápio')} 
+                        className="bg-[#ff4d00]/20 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-black font-oswald font-bold px-4 py-2 text-xs uppercase tracking-wider rounded cursor-pointer border border-[#ff4d00] transition-all"
+                      >
+                        Carregar Bebidas/Cardápio
+                      </button>
+                      <button 
+                        onClick={() => handleLoadDefaultCatalog('/toys')} 
+                        className="bg-[#ff4d00]/20 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-black font-oswald font-bold px-4 py-2 text-xs uppercase tracking-wider rounded cursor-pointer border border-[#ff4d00] transition-all"
+                      >
+                        Carregar Brinquedos (Toys)
+                      </button>
+                      <button 
+                        onClick={() => handleLoadDefaultCatalog('/loja')} 
+                        className="bg-[#ff4d00]/20 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-black font-oswald font-bold px-4 py-2 text-xs uppercase tracking-wider rounded cursor-pointer border border-[#ff4d00] transition-all"
+                      >
+                        Carregar Vestuário (Loja)
+                      </button>
+                   </div>
+                </div>
+             ) : null}
           </div>
        )}
 

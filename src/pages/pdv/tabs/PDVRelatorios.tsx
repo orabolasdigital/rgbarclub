@@ -312,7 +312,7 @@ export function PDVRelatorios() {
   };
 
   const renderVendas = () => {
-     const todasCategorias = [...new Set(produtos.map(p => p.categoria || 'Geral').filter(Boolean))];
+     const todasCategorias: string[] = [...new Set(produtos.map(p => (p as any).categoria || 'Geral').filter(Boolean))] as string[];
 
      let cmdPeriod = comandas.filter(c => 
         c.status === 'paga' && c.dataPagamento && isBetweenDates(c.dataPagamento, vdDataInicio, vdDataFim)

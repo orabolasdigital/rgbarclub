@@ -167,14 +167,45 @@ export function Checkout() {
       })
       .then((response) => response.json())
       .then(async (data) => {
+        const cleanDoc = document ? document.replace(/\D/g, '') : '';
+        const first3 = cleanDoc.length >= 3 ? cleanDoc.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+        const dtH = new Date();
+        const yy = dtH.getFullYear().toString().substring(2);
+        const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+        const dd = String(dtH.getDate()).padStart(2, '0');
+        const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}E`;
+
         // Save to Database
         await addDoc(collection(db, 'orders'), {
           ...data,
           customerDetails: { firstName, lastName, email, phone, docType, document },
           items: itemData,
           createdAt: new Date().toISOString(),
-          status: data.status || 'pending'
+          status: data.status || 'pending',
+          voucherCode: generatedVoucherCode
         });
+
+        // Write to compras so the PDV can scan/validate entry via site
+        await addDoc(collection(db, 'compras'), {
+          codigoIngresso: generatedVoucherCode,
+          statusPagamento: 'aprovado',
+          usado: false,
+          clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+          email: email,
+          whatsapp: phone,
+          dataCompra: new Date().toISOString(),
+          ingresso: {
+             valor: itemData.price,
+             tipo: 'site',
+             eventoNome: itemData.title,
+             codigoSite: generatedVoucherCode
+          },
+          eventoId: itemData.title,
+          createdAt: new Date().toISOString()
+        });
+
+        // Set state for display
+        (window as any).generatedVoucherCodeValue = generatedVoucherCode;
 
         setShowSuccess(true);
         resolve(data);
@@ -204,7 +235,12 @@ export function Checkout() {
            <div className="bg-[#111] p-8 border border-[#ff4d00]/30 text-center flex flex-col items-center">
               <i className="ph ph-check-circle text-[80px] text-green-500 mb-4 animate-bounce"></i>
               <h2 className="font-alfa text-3xl uppercase text-[#ff4d00] tracking-widest mb-4">Pagamento Realizado!</h2>
-              <p className="text-gray-300 font-barlow text-lg mb-6">Sua compra foi processada com sucesso. Verifique seu e-mail para mais detalhes e comprovante da transação.</p>
+              <p className="text-gray-300 font-barlow text-lg mb-4">Sua compra foi processada com sucesso.</p>
+               <div className="w-full bg-black/60 border border-white/5 p-4 mb-6 rounded text-center max-w-sm">
+                 <span className="block font-oswald text-[11px] text-gray-500 uppercase tracking-widest mb-1">CÓDIGO DO SEU INGRESSO</span>
+                 <span className="font-mono text-xl text-[#ff4d00] tracking-widest font-bold">{(window as any).generatedVoucherCodeValue || "RG-ENTRADA"}</span>
+               </div>
+               <p className="text-gray-400 font-barlow text-xs mb-6 max-w-sm">Use o código acima ou apresente seu documento na entrada do clube para ativar sua entrada via site.</p>
               <button onClick={() => navigate('/')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest px-8 py-3 w-full hover:bg-white transition-colors font-bold text-lg">VOLTAR PARA INÍCIO</button>
            </div>
         ) : (

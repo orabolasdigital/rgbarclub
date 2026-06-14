@@ -1,24 +1,61 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export function AgeGate() {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isAdminOrPDV = location.pathname.startsWith('/painel') || location.pathname.startsWith('/pdv');
 
   useEffect(() => {
-    const isVerified = localStorage.getItem('rg_age_verified');
-    if (!isVerified) {
-      setIsOpen(true);
-      // Optional: Prevent scrolling while open
-      document.body.style.overflow = 'hidden';
+    if (isAdminOrPDV) {
+      setIsOpen(false);
+      document.body.style.overflow = '';
+      document.documentElement.classList.remove('age-gate-active');
+      return;
     }
-  }, []);
+
+    const checkVerification = () => {
+      const savedTime = localStorage.getItem('rg_maior_idade_timestamp');
+      if (!savedTime) {
+        setIsOpen(true);
+        document.body.style.overflow = 'hidden';
+        document.documentElement.classList.add('age-gate-active');
+      } else {
+        const diff = Date.now() - parseInt(savedTime, 10);
+        if (diff >= 300000) { // 5 minutos = 300.000 ms
+          setIsOpen(true);
+          document.body.style.overflow = 'hidden';
+          document.documentElement.classList.add('age-gate-active');
+          localStorage.removeItem('rg_maior_idade_timestamp');
+        } else {
+          setIsOpen(false);
+          document.body.style.overflow = '';
+          document.documentElement.classList.remove('age-gate-active');
+        }
+      }
+    };
+
+    // Executa verificação inicial
+    checkVerification();
+
+    // Executa verificação a cada 5 segundos para caso atinja os 5 min com a aba ativa
+    const interval = setInterval(checkVerification, 5000);
+
+    return () => {
+      clearInterval(interval);
+      document.body.style.overflow = '';
+      document.documentElement.classList.remove('age-gate-active');
+    };
+  }, [isAdminOrPDV]);
 
   const handleConfirm = () => {
-    localStorage.setItem('rg_age_verified', 'true');
+    localStorage.setItem('rg_maior_idade_timestamp', Date.now().toString());
     setIsOpen(false);
-    document.body.style.overflow = 'auto';
+    document.body.style.overflow = '';
+    document.documentElement.classList.remove('age-gate-active');
   };
 
   const handleRules = () => {
@@ -27,11 +64,11 @@ export function AgeGate() {
   };
   
   const handlePrivacy = () => {
-    // Add logic or a link for privacy if exists.
-    // Assuming there isn't a direct route, but we can navigate to legal or fallback to regras
-    navigate('/sobre');
+    navigate('/privacidade');
     handleConfirm();
   };
+
+  if (isAdminOrPDV) return null;
 
   return (
     <AnimatePresence>
@@ -40,13 +77,13 @@ export function AgeGate() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100000] bg-black/85 flex items-center justify-center p-4 overflow-y-auto"
         >
           <motion.div 
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="w-full max-w-[500px] bg-[#0a0a0a] border border-[#ff4d00]/30 shadow-[0_0_30px_rgba(255,77,0,0.15)] flex flex-col items-center text-center p-8 md:p-12"
+            className="w-full max-w-[500px] bg-[#0a0a0a]/90 border border-[#ff4d00]/30 shadow-[0_0_30px_rgba(255,77,0,0.15)] flex flex-col items-center text-center p-8 md:p-12"
           >
             {/* Logo */}
             <div className="mb-8">
@@ -55,7 +92,9 @@ export function AgeGate() {
 
             {/* Title */}
             <div className="flex items-center justify-center gap-3 mb-6 w-full">
-              <i className="ph ph-warning text-[#ff4d00] text-3xl md:text-4xl"></i>
+              <svg className="w-8 h-8 text-[#ff4d00]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
               <h1 className="font-alfa text-2xl md:text-3xl text-[#ff4d00] uppercase tracking-wider mb-0 text-shadow-sm" style={{ textShadow: '0 0 10px rgba(255,77,0,0.5)' }}>CONTEÚDO ADULTO</h1>
             </div>
 
@@ -73,9 +112,9 @@ export function AgeGate() {
             </button>
 
             {/* Links */}
-            <div className="flex items-center justify-center gap-4 text-xs font-oswald uppercase tracking-widest text-gray-500">
+            <div className="flex items-center justify-center gap-4 text-xs font-oswald uppercase tracking-widest text-gray-400">
                <button onClick={handleRules} className="hover:text-[#ff4d00] transition-colors">Regras do Clube</button>
-               <span className="text-gray-700">•</span>
+               <span className="text-gray-600">•</span>
                <button onClick={handlePrivacy} className="hover:text-[#ff4d00] transition-colors">Privacidade e Sigilo</button>
             </div>
           </motion.div>

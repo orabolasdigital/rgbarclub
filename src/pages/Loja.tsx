@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { StoreCheckoutModal } from '../components/StoreCheckoutModal';
 import { ShoppingCart, ShoppingBagOpen, Funnel, X } from '@phosphor-icons/react';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 export function Loja() {
   const [products, setProducts] = useState<any[]>([]);
@@ -30,7 +31,7 @@ export function Loja() {
   const fetchData = async () => {
     try {
       const [productsSnap, shippingSnap] = await Promise.all([
-         getDoc(doc(db, 'system_settings', 'store_products')),
+         getDocs(collection(db, 'pdv_produtos')),
          getDoc(doc(db, 'system_settings', 'store_shipping'))
       ]);
 
@@ -64,16 +65,44 @@ export function Loja() {
         }
       ];
 
-      let prodData = productsSnap.exists() && productsSnap.data().products && productsSnap.data().products.length > 0 
-        ? productsSnap.data().products 
-        : DEFAULT_PRODUCTS;
-      setProducts(prodData);
+      let prodData: any[] = [];
+      if (productsSnap && !productsSnap.empty) {
+         const docs = productsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+         prodData = docs.filter((p: any) => {
+            const assigned = (p.grupo || '').split(',').map((g: string) => g.trim());
+            return assigned.includes('/loja') && p.showOnSite !== false;
+         });
+      }
+
+      let finalProds = prodData.length > 0 ? prodData : DEFAULT_PRODUCTS;
+      
+      let mappedProds = finalProds.map((p: any) => {
+         const sizes = p.sizes || ['P', 'M', 'G', 'GG'];
+         const colors = p.colors || ['Preto', 'Branco'];
+         const images = p.images && p.images.length > 0 
+           ? p.images 
+           : (p.imagem ? [p.imagem] : (p.image ? [p.image] : ['https://images.unsplash.com/photo-1520639888713-7851133b1ed0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60']));
+         const price = typeof p.venda === 'number' ? p.venda : (p.price || 0);
+
+         return {
+            ...p,
+            id: p.id,
+            name: p.nome || p.name || '',
+            description: p.descricao || p.description || '',
+            price,
+            sizes,
+            colors,
+            images
+         };
+      });
+
+      setProducts(mappedProds);
       
       let initialVars: any = {};
-      prodData.forEach((p: any) => {
+      mappedProds.forEach((p: any) => {
          initialVars[p.id] = { 
-           size: p.sizes?.[0] || '', 
-           color: p.colors?.[0] || '' 
+            size: p.sizes?.[0] || '', 
+            color: p.colors?.[0] || '' 
          };
       });
       setSelectedVariations(initialVars);
@@ -148,6 +177,7 @@ export function Loja() {
     <>
       <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
         <div className="w-full px-4 lg:px-8 py-4 relative flex flex-col pt-10">
+            <PromoBannerRenderer page="loja" position="top" />
             <div className="flex justify-between items-center mb-8 border-b border-white/5 pb-4 w-full">
               <button onClick={() => setIsFiltersOpen(!isFiltersOpen)} className="flex items-center gap-2 border border-white/20 hover:border-rg-orange hover:text-rg-orange px-4 py-2 text-white font-oswald transition-colors uppercase tracking-widest text-sm">
                  <Funnel size={20} />
@@ -216,7 +246,7 @@ export function Loja() {
             ) : filteredProducts.length === 0 ? (
               <div className="font-barlow text-gray-500 text-center mt-20">Nenhum produto atende aos filtros atuais.</div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 w-full">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 w-full">
                 {filteredProducts.map(product => (
                   <div key={product.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-rg-orange/50 hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.1)]">
                     
@@ -283,6 +313,8 @@ export function Loja() {
             )}
         </div>
       </div>
+
+      <PromoBannerRenderer page="loja" position="bottom" />
 
       {/* FLYOUT CART MENU */}
       <div className={`fixed inset-0 z-50 transition-all duration-300 ${isSidebarOpen ? 'visible' : 'invisible'}`}>

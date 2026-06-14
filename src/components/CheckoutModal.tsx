@@ -4,8 +4,8 @@ import { doc, getDoc, setDoc, addDoc, collection } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
+import { SuccessDialog } from './SuccessDialog';
 
-// Initialize MP with Public Key - will be done dynamically if possible, or we keep a fallback here since init can only be called once safely
 let mpInitialized = false;
 
 interface CheckoutModalProps {
@@ -42,20 +42,17 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
            })
            .catch(err => console.error(err));
      } else {
-        // Reset state when modal is closed
         setStep(1);
         setShowSuccess(false);
      }
   }, [isOpen]);
 
-  // Form states
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [docType, setDocType] = useState('CPF');
   const [document, setDocument] = useState('');
-  
   const [errorMsg, setErrorMsg] = useState('');
 
   const amount = itemData.price * itemData.quantity;
@@ -170,16 +167,44 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
              return;
         }
 
+        const cleanDoc = document ? document.replace(/\D/g, '') : '';
+        const first3 = cleanDoc.length >= 3 ? cleanDoc.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+        const dtH = new Date();
+        const yy = dtH.getFullYear().toString().substring(2);
+        const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+        const dd = String(dtH.getDate()).padStart(2, '0');
+        const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}I`;
+
         await addDoc(collection(db, 'orders'), {
           ...data,
           customerDetails: { firstName, lastName, email, phone, docType, document },
           items: itemData,
           createdAt: new Date().toISOString(),
-          status: data.status || 'pending'
+          status: data.status || 'pending',
+          voucherCode: generatedVoucherCode
+        });
+
+        // Write to compras so the PDV can scan/validate entry via site
+        await addDoc(collection(db, 'compras'), {
+          codigoIngresso: generatedVoucherCode,
+          statusPagamento: 'aprovado',
+          usado: false,
+          clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+          email: email,
+          whatsapp: phone,
+          dataCompra: new Date().toISOString(),
+          ingresso: {
+             valor: itemData.price,
+             tipo: 'site',
+             eventoNome: itemData.title,
+             codigoSite: generatedVoucherCode
+          },
+          eventoId: itemData.title,
+          createdAt: new Date().toISOString()
         });
         
         setOrderInfo({
-           id: data.id,
+           id: generatedVoucherCode,
            title: itemData.title,
            price: itemData.price,
            quantity: itemData.quantity,
@@ -209,80 +234,32 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
   if (!isOpen) return null;
 
+  const wppText = orderInfo ? (wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}')
+    .replace(/{nome}/gi, orderInfo.name)
+    .replace(/{evento}/gi, orderInfo.title)
+    .replace(/{codigo}/gi, orderInfo.id)
+    .replace(/{whatsapp}/gi, phone)
+    .replace(/{email}/gi, email)
+    .replace(/{data}/gi, orderInfo.date) : '';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose}></div>
       
-      {/* Modal Content */}
       <div className="relative w-full max-w-xl bg-[#0a0a0a] border border-[#ff4d00]/30 shadow-2xl rounded-md max-h-[90vh] overflow-y-auto hidden-scrollbar">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors z-10 bg-black/50 p-2 rounded-full">
+        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors z-10 bg-black/50 p-2 rounded-full cursor-pointer">
           <X size={20} />
         </button>
 
         <div className="p-6 md:p-8">
-            {showSuccess && orderInfo ? (
-               <div className="text-center flex flex-col items-center">
-                  <div id="voucher-content" className="bg-[#111] p-6 border border-[#ff4d00]/30 w-full rounded-md shadow-2xl relative mb-6">
-                      <div className="absolute top-2 right-2 opacity-50">
-                          <i className="ph ph-ticket text-[#ff4d00] text-3xl"></i>
-                      </div>
-                      <h2 className="font-alfa text-2xl uppercase text-[#ff4d00] tracking-widest mb-1 font-bold">Voucher Exclusivo</h2>
-                      <p className="text-gray-400 font-barlow text-sm uppercase mb-4">RG BAR CLUB</p>
-                      
-                      <div className="flex flex-col md:flex-row items-center gap-6 mb-6 mt-4">
-                         <div className="bg-white p-3 rounded-md flex-shrink-0">
-                           {/* Placeholder for QR Code since we don't have a library */}
-                           <i className="ph ph-qr-code text-[100px] text-black"></i>
-                         </div>
-                         <div className="text-left flex-1 font-barlow">
-                            <h3 className="text-xl font-bold text-white mb-2">{orderInfo.title}</h3>
-                            <p className="text-gray-400 text-sm mb-1"><strong>NOME:</strong> {orderInfo.name}</p>
-                            <p className="text-gray-400 text-sm mb-1"><strong>DATA DA COMPRA:</strong> {orderInfo.date}</p>
-                            <p className="text-gray-400 text-sm mb-1"><strong>CÓDIGO:</strong> #{orderInfo.id}</p>
-                            <p className="text-gray-400 text-sm mt-3 border-t border-white/10 pt-3">
-                               <strong>VALOR:</strong> <span className="text-[#ff4d00]">R$ {(orderInfo.price * orderInfo.quantity).toFixed(2).replace('.', ',')}</span>
-                            </p>
-                         </div>
-                      </div>
-
-                      <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-3 rounded-sm text-left">
-                         <p className="text-[#ff4d00] font-barlow text-xs mb-1 font-bold flex items-center gap-2"><i className="ph ph-warning-circle text-lg"></i> ATENÇÃO:</p>
-                         <ul className="text-gray-400 font-barlow text-xs pl-6 list-disc">
-                            <li>Ingresso pessoal e intransferível. Obrigatória apresentação de documento com foto.</li>
-                            <li>Válido para a data do evento (ou até 7 dias após a data da compra em caso de imprevisto).</li>
-                         </ul>
-                      </div>
-                  </div>
-
-                  <p className="text-gray-400 font-barlow text-sm mb-4">Você também receberá estas informações por e-mail.</p>
-                  
-                  <div className="flex flex-col gap-3 w-full">
-                     <a 
-                       href={`https://wa.me/${(wppConfig?.centralNumber || '5511925256659').replace(/\D/g, '')}?text=${encodeURIComponent((wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}')
-                         .replace(/{nome}/gi, orderInfo.name)
-                         .replace(/{evento}/gi, orderInfo.title)
-                         .replace(/{codigo}/gi, orderInfo.id)
-                         .replace(/{whatsapp}/gi, phone)
-                         .replace(/{email}/gi, email)
-                         .replace(/{data}/gi, orderInfo.date))}`} 
-                       target="_blank" 
-                       rel="noopener noreferrer" 
-                       className="bg-[#25D366] text-white font-oswald uppercase tracking-widest px-8 py-3 w-full hover:bg-[#1da851] transition-colors font-bold text-lg flex items-center justify-center gap-2"
-                     >
-                       <i className="ph ph-whatsapp-logo text-2xl"></i> ENVIAR VOUCHER PARA O WHATSAPP
-                     </a>
-                     <button 
-                       onClick={() => window.print()} 
-                       className="border border-white/20 text-white font-oswald uppercase tracking-widest px-8 py-3 w-full hover:bg-white/10 transition-colors font-bold text-lg flex items-center justify-center gap-2"
-                     >
-                       <i className="ph ph-printer text-2xl"></i> IMPRIMIR VOUCHER
-                     </button>
-                  </div>
+            {showSuccess ? (
+               <div className="text-center py-10 flex flex-col items-center">
+                  <i className="ph ph-check-circle text-[#25D366] text-6xl mb-4"></i>
+                  <h3 className="font-alfa text-xl text-white uppercase mb-2">Pagamento Recebido!</h3>
+                  <p className="font-barlow text-gray-400 mb-6 uppercase tracking-wider">O popup de confirmação foi disparado.</p>
                </div>
             ) : (
               <div>
-                
                 <div className="flex items-center justify-between font-oswald text-sm text-gray-400 uppercase tracking-widest mb-8 border-b border-white/10 pb-4">
                    <div className={`flex items-center gap-2 ${step >= 1 ? 'text-[#ff4d00]' : ''}`}>
                       <span className="w-6 h-6 border rounded-full flex items-center justify-center border-current font-bold">1</span>
@@ -307,7 +284,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                 )}
 
                 {step === 1 && (
-                   <div className="space-y-5 animate-fadeIn">
+                   <div className="space-y-5 animate-fadeIn text-left">
                      <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Primeiro Nome *</label>
@@ -349,11 +326,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
                      <div className="pt-6">
                         <div className="flex justify-between items-center mb-6 font-oswald text-gray-300">
-                          <span>TOTAL:</span>
-                          <span className="text-2xl text-[#ff4d00] font-bold">R$ {amount.toFixed(2).replace('.', ',')}</span>
+                           <span>TOTAL:</span>
+                           <span className="text-2xl text-[#ff4d00] font-bold">R$ {amount.toFixed(2).replace('.', ',')}</span>
                         </div>
 
-                        <button onClick={handleNextStep} className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest py-4 hover:bg-white transition-colors flex justify-center items-center gap-2">
+                        <button onClick={handleNextStep} className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest py-4 hover:bg-white transition-colors flex justify-center items-center gap-2 cursor-pointer">
                            CONTINUAR <i className="ph ph-arrow-right font-bold"></i>
                         </button>
                      </div>
@@ -361,9 +338,9 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                 )}
 
                 {step === 2 && (
-                   <div className="space-y-5 animate-fadeIn">
+                   <div className="space-y-5 animate-fadeIn text-left">
                       <div className="mb-4">
-                         <button onClick={() => setStep(1)} className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest hover:text-white flex items-center gap-1"><i className="ph ph-arrow-left"></i> Voltar</button>
+                         <button onClick={() => setStep(1)} className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest hover:text-white flex items-center gap-1 cursor-pointer"><i className="ph ph-arrow-left"></i> Voltar</button>
                       </div>
                       
                       <div className="bg-[#111] border border-[#ff4d00]/30 p-5 rounded-sm">
@@ -385,7 +362,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                       </label>
 
                       <div className="pt-4">
-                        <button onClick={() => { if(agreedToTerms) setStep(3); else setErrorMsg('Você precisa concordar com os termos para prosseguir.'); }} className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest py-4 hover:bg-white transition-colors flex justify-center items-center gap-2">
+                        <button onClick={() => { if(agreedToTerms) setStep(3); else setErrorMsg('Você precisa concordar com os termos para prosseguir.'); }} className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest py-4 hover:bg-white transition-colors flex justify-center items-center gap-2 cursor-pointer">
                            IR PARA PAGAMENTO <i className="ph ph-arrow-right font-bold"></i>
                         </button>
                       </div>
@@ -394,8 +371,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
                 {step === 3 && (
                    <div className="animate-fadeIn min-h-[400px]">
-                     <div className="mb-4">
-                        <button onClick={() => setStep(2)} className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest hover:text-white flex items-center gap-1"><i className="ph ph-arrow-left"></i> Voltar</button>
+                     <div className="mb-4 text-left">
+                        <button onClick={() => setStep(2)} className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest hover:text-white flex items-center gap-1 cursor-pointer"><i className="ph ph-arrow-left"></i> Voltar</button>
                      </div>
                      
                      {!checkoutConfig?.publicKey ? (
@@ -427,6 +404,17 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
             )}
         </div>
       </div>
+
+       {showSuccess && orderInfo && (
+         <SuccessDialog
+           isOpen={showSuccess}
+           onClose={onClose}
+           title="Ingresso Comprado!"
+           message={`Agradecemos seu pagamento para participar do evento "${orderInfo.title}". Seu ingresso foi gerado com sucesso. Confirme os dados da transação copiando o código e enviando em nosso WhatsApp.`}
+           code={orderInfo.id}
+           whatsappMessage={wppText}
+         />
+       )}
     </div>
   );
 });

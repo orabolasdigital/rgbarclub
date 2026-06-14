@@ -9,6 +9,8 @@ import { motion } from 'motion/react';
 import { db } from '../lib/firebase';
 import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
+import { SuccessDialog } from '../components/SuccessDialog';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 const ICON_MAP: Record<string, any> = {
   VideoCamera, LockKey, UsersThree, Handshake, CheckCircle, Broom, Wallet,
@@ -96,7 +98,7 @@ const DEFAULT_CATEGORIES = [
         ],
         regras: [
           'Envio de uma lista com nome e contato dos participantes para controle do clube.',
-          'Participação na bilheteria: 40% da bilheteria para o organizador, desde que a lista tenha ao menos 20 participantes pagantes. Caso o mínimo não seja atingido, o percentual será calculado apenas sobre os participantes da lista.'
+          'Participação na bilheteria: 40% da bilheteria para o organizador, desde que a lista tenha ao menos 20 participantes pagantes. Caso o mínimo não seja atingido, o percentual será calculated apenas sobre os participantes da lista.'
         ]
       }
     ]
@@ -110,6 +112,11 @@ export function LocationPage() {
   const [cooldown, setCooldown] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(true);
   
+  // Success Dialog States
+  const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+  const [generatedCode, setGeneratedCode] = useState('');
+  const [whatsappText, setWhatsappText] = useState('');
+
   const [config, setConfig] = useState<any>({
     whatsapp: '',
     categories: []
@@ -145,11 +152,6 @@ export function LocationPage() {
     }
     fetchConfig();
   }, []);
-
-  const fadeUpVariant = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.175, 0.885, 0.32, 1.275] } }
-  };
 
   const openModal = (type: string) => {
     const lastSubmission = localStorage.getItem('rg_reserva_lock');
@@ -190,13 +192,20 @@ export function LocationPage() {
     e.preventDefault();
     localStorage.setItem('rg_reserva_lock', Date.now().toString());
 
+    const dtH = new Date();
+    const yy = dtH.getFullYear().toString().substring(2);
+    const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+    const dd = String(dtH.getDate()).padStart(2, '0');
+    const randomSeq = Math.floor(100 + Math.random() * 900).toString();
+    const code = `RG${yy}${mm}${dd}-${randomSeq}L`;
+
     // Save lead to CRM
     try {
       await addDoc(collection(db, 'leads'), {
         name: `${formData.nome} ${formData.sobrenome}`,
         email: formData.email,
         phone: formData.whatsapp,
-        origin: `Reserva Form: ${modalType}`,
+        origin: `Reserva Form: ${modalType} (Código: ${code})`,
         reservationDate: formData.data,
         reservationTime: formData.hora,
         createdAt: new Date().toISOString()
@@ -205,19 +214,20 @@ export function LocationPage() {
       console.error('Error saving lead', e);
     }
 
-    // WhatsApp Redirect
-    let text = wppConfig?.msgLocacao || "Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}";
+    // WhatsApp Redirect text template
+    let text = wppConfig?.msgLocacao || "Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código da Solicitação: *{codigo}*";
     text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
     text = text.replace(/{email}/gi, formData.email);
     text = text.replace(/{tipo}/gi, modalType);
     text = text.replace(/{data}/gi, formData.data);
     text = text.replace(/{horario}/gi, formData.hora);
+    text = text.replace(/{codigo}/gi, code);
     
-    const wppNum = (wppConfig?.centralNumber || '5511925256659').replace(/\D/g, '');
-    const url = `https://wa.me/${wppNum}?text=${encodeURIComponent(text)}`;
+    setGeneratedCode(code);
+    setWhatsappText(text);
     closeModal();
-    window.location.href = url;
+    setIsSuccessOpen(true);
   };
 
   const getTodayStr = () => new Date().toISOString().split('T')[0];
@@ -230,6 +240,7 @@ export function LocationPage() {
     <div className="w-full flex-grow flex flex-col items-center">
       
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
+         <PromoBannerRenderer page="locacao" position="top" />
         {config.categories?.map((cat: any) => (
           <section key={cat.id || cat.name} className="w-full">
             <h2 className="font-alfa text-rg-white text-2xl md:text-3xl uppercase font-bold border-b border-rg-gray/30 pb-2 mb-8 text-center md:text-left">
@@ -291,6 +302,7 @@ export function LocationPage() {
         {(!config.categories || config.categories.length === 0) && (
           <p className="text-gray-500 font-barlow py-20 text-center w-full">Nenhuma opção de locação configurada no momento.</p>
         )}
+        <PromoBannerRenderer page="locacao" position="bottom" />
       </div>
 
       {/* OVERLAY E MODAL FORMULARIO */}
@@ -320,10 +332,6 @@ export function LocationPage() {
                     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
                        <p className="font-barlow text-gray-300 text-sm md:text-base mb-2">Preencha os dados abaixo para verificar a disponibilidade. Você será redirecionado para o WhatsApp do Clube.</p>
                        
-                       <div className="bg-[#111] border border-rg-orange/30 p-4 mb-4">
-                          <p className="font-oswald text-rg-white tracking-wide uppercase"><span>Solicitação: </span><strong className="text-rg-orange">{modalType}</strong></p>
-                       </div>
-
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
@@ -362,7 +370,7 @@ export function LocationPage() {
                                 <option value="20:00">20:00</option>
                                 <option value="21:00">21:00</option>
                                 <option value="22:00">22:00</option>
-                             </select>
+                              </select>
                           </div>
                        </div>
                        
@@ -373,6 +381,15 @@ export function LocationPage() {
            </div>
         </div>
       )}
+
+      <SuccessDialog
+        isOpen={isSuccessOpen}
+        onClose={() => setIsSuccessOpen(false)}
+        title="Reserva Solicitada com Sucesso!"
+        message="Sua proposta de locação e reserva de espaço foi registrada. Para confirmar seu agendamento, envie os detalhes e o código gerado para o nosso WhatsApp."
+        code={generatedCode}
+        whatsappMessage={whatsappText}
+      />
     </div>
   );
 }

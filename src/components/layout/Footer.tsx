@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { useWhatsApp } from '../../hooks/useWhatsApp';
 
 export function Footer() {
   const [config, setConfig] = useState<any>(null);
+  const { centralNumber } = useWhatsApp();
 
   useEffect(() => {
     async function loadConfig() {
@@ -22,15 +24,23 @@ export function Footer() {
 
   const logoUrl = config?.footerLogo || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
 
-    const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
+  const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
   
-  const socials = config?.footerSocials || [
+  const rawSocials = config?.footerSocials || [
       { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
       { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubx' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
       { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubx' },
       { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
   ];
+
+  const socials = rawSocials.map((s: any) => {
+    if (s.type === 'whatsapp' && centralNumber) {
+      const cleanNum = centralNumber.replace(/\D/g, '');
+      return { ...s, link: `https://wa.me/${cleanNum}` };
+    }
+    return s;
+  });
 
   const col1Title = config?.footerCol1Title || 'Institucional';
   const col1Links = config?.footerCol1Links || [

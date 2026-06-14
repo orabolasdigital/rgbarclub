@@ -34,11 +34,41 @@ interface Event {
 
 import { CheckoutModal } from '../components/CheckoutModal';
 
+// Help parse custom event URLs: /agenda/evento/slug-dia-dd-mm-yyyy
+const parseSlug = (slugStr?: string) => {
+  if (!slugStr) return null;
+  const parts = slugStr.split('-');
+  if (parts.length < 4) return null;
+  
+  const year = parts[parts.length - 1];
+  const month = parts[parts.length - 2];
+  const day = parts[parts.length - 3];
+  
+  // Validate basic date structure
+  if (!/^\d{4}$/.test(year) || !/^\d{1,2}$/.test(month) || !/^\d{1,2}$/.test(day)) {
+    return null;
+  }
+  
+  const parsedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  const evTitleParts = parts.slice(0, parts.length - 4);
+  const titleSlug = evTitleParts.join('-');
+  
+  return {
+    date: parsedDate,
+    titleSlug: titleSlug
+  };
+};
+
 export function EventDetails() {
-  const { id } = useParams<{ id: string }>();
+  const { slug, id } = useParams<{ slug?: string; id?: string }>();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
-  const passedDate = searchParams.get('date');
+
+  const slugInfo = useMemo(() => {
+    return parseSlug(slug);
+  }, [slug]);
+
+  const passedDate = slugInfo?.date || searchParams.get('date');
 
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,11 +83,31 @@ export function EventDetails() {
 
   useEffect(() => {
     async function fetchEvent() {
-      if (!id) return;
+      if (!id && !slugInfo) return;
       try {
-        const docRef = doc(db, 'events', id);
-        const [docSnap, configRes, eventConfigSnap] = await Promise.all([
-          getDoc(docRef),
+        let docSnap: any = null;
+        let resolvedId = id;
+
+        if (resolvedId) {
+          const docRef = doc(db, 'events', resolvedId);
+          docSnap = await getDoc(docRef);
+        } else if (slugInfo) {
+          const { collection, getDocs } = await import('firebase/firestore');
+          const snap = await getDocs(collection(db, 'events'));
+          const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+          
+          for (const d of snap.docs) {
+            const data = d.data();
+            const normalizedTitle = (data.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            if (normalizedTitle === normalizedTarget) {
+              docSnap = d;
+              resolvedId = d.id;
+              break;
+            }
+          }
+        }
+
+        const [configRes, eventConfigSnap] = await Promise.all([
           fetch('/api/public/checkout-config').catch(() => null),
           getDoc(doc(db, 'settings', 'event_details'))
         ]);
@@ -79,7 +129,7 @@ export function EventDetails() {
            });
         }
 
-        if (docSnap.exists()) {
+        if (docSnap && docSnap.exists()) {
           const ev = { id: docSnap.id, ...docSnap.data() } as Event;
           setEvent(ev);
 
@@ -126,7 +176,7 @@ export function EventDetails() {
       }
     }
     fetchEvent();
-  }, [id, passedDate]);
+  }, [id, slugInfo, passedDate]);
 
   useEffect(() => {
     if (!event) return;

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
@@ -39,6 +40,7 @@ export function Guias() {
     <>
       <div className="w-full flex-grow flex flex-col items-center bg-black min-h-screen text-white">
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
+            <PromoBannerRenderer page="guias" position="top" />
             
             {loading ? (
               <div className="font-alfa text-[#ff4d00] animate-pulse">CARREGANDO...</div>
@@ -73,6 +75,7 @@ export function Guias() {
                 ))}
               </div>
             )}
+        <PromoBannerRenderer page="guias" position="bottom" />
         </div>
       </div>
     </>

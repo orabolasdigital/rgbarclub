@@ -71,12 +71,17 @@ export function initHomeLogic() {
   }
 
   w.generateWixEventUrl = function(ev: any, dateObj: Date) {
-      if (!ev || !ev.id) return '/agenda';
-      let yyyy = dateObj.getFullYear();
-      let mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-      let dd = String(dateObj.getDate()).padStart(2, '0');
-      
-      return `/evento/${ev.id}?date=${yyyy}-${mm}-${dd}`;
+      if (!ev || !ev.title) return '/agenda';
+      const pad = (n: number) => n.toString().padStart(2, '0');
+      const weekDays = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+      const dow = weekDays[dateObj.getDay()];
+      const day = dateObj.getDate();
+      const month = dateObj.getMonth();
+      const year = dateObj.getFullYear();
+      const dateSlug = `${pad(day)}-${pad(month+1)}-${year}`;
+      const evTitleSlug = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const slug = `${evTitleSlug}-${dow}-${dateSlug}`;
+      return `/agenda/evento/${slug}`;
   };
 
   const radarStates = {

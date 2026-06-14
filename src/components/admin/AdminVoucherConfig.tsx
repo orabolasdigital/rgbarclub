@@ -50,7 +50,9 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
     msgLoja: 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}',
     msgAcessorios: 'Oi Rick,\nFiz uma solicitação de reserva de acessórios, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}',
     msgGeral: 'Oi Rick,\nVim pelo site!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Assunto: {assunto}\n- Tipo: {classificacao}',
-    msgResgateVip: 'Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nCódigo do Voucher: {codigo}\nNome da festa: {festa}\nData da festa: {data}'
+    msgResgateVip: 'Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nCódigo do Voucher: {codigo}\nNome da festa: {festa}\nData da festa: {data}',
+    msgMassagem: 'Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*',
+    msgBarbearia: 'Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*'
   });
 
   // Tab 3: Tags do CRM
@@ -289,6 +291,16 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
                 <div>
                   <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Reserva de Locação</label>
                   <textarea value={whatsappConfig.msgLocacao} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgLocacao: e.target.value})} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Agendamento de Massagem</label>
+                  <p className="text-xs text-gray-500 mb-2">Tags: {"{nome}, {whatsapp}, {email}, {tipo}, {data}, {horario}, {codigo}"}</p>
+                  <textarea value={(whatsappConfig as any).msgMassagem || ''} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgMassagem: e.target.value} as any)} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
+                </div>
+                <div>
+                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Agendamento de Barbearia</label>
+                  <p className="text-xs text-gray-500 mb-2">Tags: {"{nome}, {whatsapp}, {email}, {tipo}, {data}, {horario}, {codigo}"}</p>
+                  <textarea value={(whatsappConfig as any).msgBarbearia || ''} onChange={(e) => setWhatsappConfig({...whatsappConfig, msgBarbearia: e.target.value} as any)} rows={5} className="w-full bg-[#111] border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm font-barlow outline-none"></textarea>
                 </div>
                 <div>
                   <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-1 drop-shadow-md">Ação: Compra na Loja</label>
