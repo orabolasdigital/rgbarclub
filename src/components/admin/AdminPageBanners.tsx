@@ -194,21 +194,18 @@ export function AdminPageBanners({ onBack }: { onBack: () => void }) {
   return (
     <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 rounded-lg max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-oswald text-[#ff4d00] uppercase font-bold tracking-wide">
-            Banners de Promoção
-          </h2>
-          <p className="text-gray-400 font-barlow text-sm mt-1">
-            Configure banners de chamada/propaganda personalizáveis para o Topo ou Rodapé de cada página pública.
-          </p>
+      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
+        <div className="flex items-center gap-4">
+           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+           <div>
+             <h2 className="text-2xl md:text-3xl font-oswald text-[#ff4d00] uppercase font-bold tracking-wide">
+               Banners de Promoção
+             </h2>
+             <p className="text-gray-400 font-barlow text-sm mt-1">
+               Configure banners de chamada/propaganda personalizáveis para o Topo ou Rodapé de cada página pública.
+             </p>
+           </div>
         </div>
-        <button 
-          onClick={onBack}
-          className="bg-zinc-900 border border-white/10 px-4 py-2 hover:bg-white hover:text-black font-oswald text-sm md:text-base tracking-widest uppercase transition-colors"
-        >
-          Voltar
-        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">

@@ -10,6 +10,7 @@ import {
   Check,
   CaretDown,
   CaretUp,
+  MonitorPlay,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -582,6 +583,22 @@ export function PDVConsumo({
                 </p>
               </div>
               <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                     const current = localStorage.getItem('activeEspelhoId');
+                     if (current === comanda.id) {
+                        localStorage.removeItem('activeEspelhoId');
+                        // Force storage event for same window (sometimes doesn't trigger)
+                        window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: null }));
+                     } else {
+                        localStorage.setItem('activeEspelhoId', comanda.id);
+                        window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: comanda.id }));
+                     }
+                  }}
+                  className={`flex items-center gap-1 text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded transition-colors tracking-widest border ${localStorage.getItem('activeEspelhoId') === comanda?.id ? 'bg-green-500/20 text-green-500 border-green-500/50' : 'bg-transparent text-gray-400 border-white/20 hover:text-white'}`}
+                >
+                  <MonitorPlay size={14} /> Espelhar
+                </button>
                 <span className="bg-green-500/20 text-green-500 text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded border border-green-500/20 flex items-center">
                   Ativo
                 </span>

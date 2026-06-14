@@ -225,24 +225,24 @@ export function ClientDashboard() {
 
         <div className="max-w-md w-full bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10">
           <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-6 relative z-10 animate-pulse"></i>
-          <h1 className="font-oswald font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">Área do Cliente</h1>
+          <h1 className="font-oswald font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">Membros</h1>
           
           {loginStep === 'select' && (
              <>
-               <p className="font-barlow text-gray-400 mb-8 relative z-10">Faça login para acessar seus ingressos, histórico e o clube de pontos (Fidelidade).</p>
+               <p className="font-barlow text-gray-400 mb-8 relative z-10">Faça login para acessar a sua área de membro</p>
                <div className="flex flex-col gap-4 w-full relative z-10">
-                  <button onClick={handleLogin} className="w-full flex justify-center items-center gap-3 bg-white text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-gray-200 transition-colors shadow-[0_0_15px_rgba(255,255,255,0.1)]">
-                     <i className="ph-fill ph-google-logo text-2xl text-blue-600"></i>
-                     Continuar com Google
+                  <button onClick={handleLogin} className="w-full flex justify-center items-center gap-3 bg-[#ff4d00] text-black px-6 py-4 font-barlow font-bold tracking-widest hover:bg-white transition-colors">
+                     <i className="ph-fill ph-google-logo text-2xl"></i>
+                     Acessar com a conta do Google
                   </button>
                   <div className="flex items-center gap-4 w-full text-gray-600 my-2">
                      <hr className="flex-1 border-white/10" />
-                     <span className="font-oswald uppercase text-xs tracking-widest">OU</span>
+                     <span className="font-barlow uppercase text-xs tracking-widest">OU</span>
                      <hr className="flex-1 border-white/10" />
                   </div>
-                  <button onClick={() => setLoginStep('email')} className="w-full flex justify-center items-center gap-3 bg-transparent border border-white/20 text-white px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white/5 transition-colors">
+                  <button onClick={() => setLoginStep('email')} className="w-full flex justify-center items-center gap-3 bg-black border border-[#ff4d00] text-[#ff4d00] px-6 py-4 font-barlow font-bold tracking-widest hover:bg-[#ff4d00] hover:text-black transition-colors">
                      <i className="ph ph-envelope-simple text-2xl"></i>
-                     Acessar com E-mail
+                     Acessar com e-mail
                   </button>
                </div>
              </>

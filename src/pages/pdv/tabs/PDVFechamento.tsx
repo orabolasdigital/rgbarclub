@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Receipt,
   CreditCard,
@@ -9,6 +9,7 @@ import {
   Trash,
   CheckSquare,
   Square,
+  MonitorPlay,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -41,6 +42,69 @@ export function PDVFechamento({
   const [tempoFaltante, setTempoFaltante] = useState("");
   const [alertaEvento, setAlertaEvento] = useState("");
   const [showRelatorio, setShowRelatorio] = useState(false);
+  const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] = useState(false);
+  const [valorEspecieModal, setValorEspecieModal] = useState("");
+  const [valorMaquininhaModal, setValorMaquininhaModal] = useState("");
+  const [justificativaDivergencia, setJustificativaDivergencia] = useState("");
+
+  const totaisCaixa = useMemo(() => {
+    let totDinheiro = 0;
+    let totMaquininha = 0;
+    comandasPagas.forEach((c) => {
+      const isDivPg = c.formaPagamento === "Dividido";
+      if (isDivPg && c.divisaoPagamento) {
+        c.divisaoPagamento.forEach((dp: any) => {
+          const dV = Number(dp.valor || 0);
+          if (dp.forma === "Dinheiro") totDinheiro += dV;
+          else totMaquininha += dV;
+        });
+      } else {
+        if (c.formaPagamento === "Dinheiro") {
+          totDinheiro += Number(c.totalPago || 0);
+        } else if (c.formaPagamento !== "Cortesia" && c.formaPagamento && c.ingresso?.tipo !== "site") {
+          totMaquininha += Number(c.totalPago || 0);
+        }
+      }
+    });
+    return { totDinheiro, totMaquininha };
+  }, [comandasPagas]);
+
+  const diffDinheiro = Number(valorEspecieModal || 0) - totaisCaixa.totDinheiro;
+  const diffMaq = Number(valorMaquininhaModal || 0) - totaisCaixa.totMaquininha;
+
+  const hasDivergence = Math.abs(diffDinheiro) > 0.01 || Math.abs(diffMaq) > 0.01;
+
+  const handleGerarRelatorio = async () => {
+    if (hasDivergence && !justificativaDivergencia.trim()) {
+       alert("Por favor, informe uma justificativa para a divergência de caixa.");
+       return;
+    }
+
+    try {
+      await setDoc(doc(collection(db, "caixas_fechados")), {
+        dataAbertura: horaAbertura?.toISOString(),
+        dataFechamento: new Date().toISOString(),
+        funcionario: funcionarioCaixa,
+        evento: eventoCaixa?.titulo || "Sem Evento",
+        faturamentoTotal: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
+        totalDinheiroSistema: totaisCaixa.totDinheiro,
+        totalMaquininhaSistema: totaisCaixa.totMaquininha,
+        valorInformadoDinheiro: Number(valorEspecieModal),
+        valorInformadoMaquininha: Number(valorMaquininhaModal),
+        diffDinheiro,
+        diffMaquininha: diffMaq,
+        justificativaDivergencia,
+        comandas: comandasPagas.length,
+        hasDivergence
+      });
+      alert("Relatório de caixa gerado com sucesso! Salvo no banco de dados.");
+      setShowFechamentoCaixaModal(false);
+      onFecharCaixa?.();
+      setActiveTab("dashboard");
+    } catch (e: any) {
+      alert("Erro ao salvar relatório: " + e.message);
+    }
+  };
 
   useEffect(() => {
     if (!caixaAberto || !horaAbertura) return;
@@ -121,6 +185,18 @@ export function PDVFechamento({
   >("initial");
   const [askDiscount, setAskDiscount] = useState<boolean | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    if (activeComandaId) {
+      localStorage.setItem('checkoutStateMirror', JSON.stringify({
+        desconto,
+        metodoPagamento: formaPgto,
+        pago: finished
+      }));
+    } else {
+      localStorage.removeItem('checkoutStateMirror');
+    }
+  }, [desconto, formaPgto, finished, activeComandaId]);
 
   useEffect(() => {
     const loadConfig = async () => {
@@ -403,6 +479,106 @@ export function PDVFechamento({
             )}
         </div>
 
+        {caixaAberto && comandasAbertas.length === 0 && !loading && comandasPagas.length > 0 && (
+          <div className="mt-8 pt-8 border-t border-white/10 flex flex-col items-end">
+             <button
+                onClick={() => setShowFechamentoCaixaModal(true)}
+                className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
+             >
+                Fechar o Caixa
+             </button>
+             <p className="font-barlow text-gray-500 text-sm mt-2">Todas as comandas foram fechadas. O caixa já pode ser encerrado.</p>
+          </div>
+        )}
+
+        {showFechamentoCaixaModal && (
+           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100000] p-4 font-barlow backdrop-blur-sm">
+             <div className="bg-[#111] border border-white/10 p-8 rounded-xl max-w-lg w-full shadow-2xl">
+                <h3 className="font-alfa text-2xl text-[#ff4d00] uppercase tracking-wider mb-2">Conferência de Caixa</h3>
+                <p className="text-gray-400 mb-6 text-sm">Informe os valores contados fisicamente (dinheiro na gaveta e comprovantes da maquininha) para batermos com o sistema.</p>
+                
+                <div className="space-y-4 mb-8">
+                   <div>
+                      <div className="flex justify-between">
+                         <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">Valor em Dinheiro (Gaveta)</label>
+                         <span className="text-[10px] text-gray-500">Sistema: R$ {totaisCaixa.totDinheiro.toFixed(2).replace('.', ',')}</span>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
+                        <input 
+                          type="number" 
+                          value={valorEspecieModal}
+                          onChange={(e) => setValorEspecieModal(e.target.value)}
+                          placeholder="0,00"
+                          className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
+                        />
+                      </div>
+                      {valorEspecieModal && (
+                         <div className={"text-xs mt-1 font-oswald tracking-widest uppercase " + (Math.abs(diffDinheiro) < 0.01 ? "text-green-500" : diffDinheiro > 0 ? "text-blue-400" : "text-red-500")}>
+                            Diferença: R$ {diffDinheiro.toFixed(2).replace('.', ',')}
+                         </div>
+                      )}
+                   </div>
+                   <div>
+                      <div className="flex justify-between">
+                         <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">Faturamento Maquininha (Cartões/Pix)</label>
+                         <span className="text-[10px] text-gray-500">Sistema: R$ {totaisCaixa.totMaquininha.toFixed(2).replace('.', ',')}</span>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
+                        <input 
+                          type="number" 
+                          value={valorMaquininhaModal}
+                          onChange={(e) => setValorMaquininhaModal(e.target.value)}
+                          placeholder="0,00"
+                          className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
+                        />
+                      </div>
+                      {valorMaquininhaModal && (
+                         <div className={"text-xs mt-1 font-oswald tracking-widest uppercase " + (Math.abs(diffMaq) < 0.01 ? "text-green-500" : diffMaq > 0 ? "text-blue-400" : "text-red-500")}>
+                            Diferença: R$ {diffMaq.toFixed(2).replace('.', ',')}
+                         </div>
+                      )}
+                   </div>
+                </div>
+
+                <div className="mb-8">
+                   {!hasDivergence ? (
+                      <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-center">
+                         <p className="font-oswald text-green-500 tracking-widest uppercase text-sm">Caixa conciliado sem divergência.</p>
+                      </div>
+                   ) : (
+                      <div className="bg-red-500/10 border border-red-500/30 p-4 rounded">
+                         <p className="font-oswald font-bold text-red-500 tracking-widest uppercase text-sm mb-3">Atenção: existe divergência no fechamento.</p>
+                         <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">Justificativa (Obrigatória)</label>
+                         <textarea
+                            value={justificativaDivergencia}
+                            onChange={e => setJustificativaDivergencia(e.target.value)}
+                            className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-rg-orange min-h-[80px]"
+                            placeholder="Explique o motivo da diferença..."
+                         />
+                      </div>
+                   )}
+                </div>
+
+                <div className="flex gap-4">
+                   <button 
+                     onClick={() => setShowFechamentoCaixaModal(false)}
+                     className="flex-1 bg-white/5 hover:bg-white/10 text-white px-4 py-3 rounded uppercase font-oswald tracking-widest text-sm transition-colors border border-white/10"
+                   >
+                     Cancelar
+                   </button>
+                   <button 
+                     onClick={handleGerarRelatorio}
+                     disabled={!valorEspecieModal || !valorMaquininhaModal}
+                     className="flex-1 bg-rg-orange hover:bg-white text-black font-oswald uppercase tracking-widest text-sm px-4 py-3 rounded transition-colors disabled:opacity-50 font-bold"
+                   >
+                     Conferir e Gerar Relatório
+                   </button>
+                </div>
+             </div>
+           </div>
+        )}
 
       </div>
     );
@@ -434,12 +610,29 @@ export function PDVFechamento({
             <h2 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wider">
               Fechamento
             </h2>
-            <button
-              onClick={() => setActiveComandaId(null)}
-              className="bg-rg-orange hover:bg-white text-black px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-[0_0_15px_rgba(255,77,0,0.3)]"
-            >
-              Voltar para o caixa
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                   const current = localStorage.getItem('activeEspelhoId');
+                   if (current === comanda.id) {
+                      localStorage.removeItem('activeEspelhoId');
+                      window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: null }));
+                   } else {
+                      localStorage.setItem('activeEspelhoId', comanda.id);
+                      window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: comanda.id }));
+                   }
+                }}
+                className={`flex items-center gap-2 px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors border ${localStorage.getItem('activeEspelhoId') === comanda?.id ? 'bg-green-500/20 text-green-500 border-green-500/50' : 'bg-transparent text-gray-400 border-white/20 hover:text-white'}`}
+              >
+                <MonitorPlay size={16} /> Espelhar
+              </button>
+              <button
+                onClick={() => setActiveComandaId(null)}
+                className="bg-rg-orange hover:bg-white text-black px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+              >
+                Voltar para o caixa
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap justify-between items-center bg-white/5 p-3 rounded border border-white/10 mb-6 gap-2 text-xs font-barlow text-gray-400">

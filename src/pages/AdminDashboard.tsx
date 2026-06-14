@@ -27,10 +27,12 @@ import { DEFAULT_POLICIES_DATA } from "../data/defaultPolicies";
 import { DEFAULT_PRIVACY_DATA } from "../data/defaultPrivacy";
 
 import { AdminMenuConfig } from "../components/admin/AdminMenuConfig";
-
-import { AdminCombosConfig } from "../components/admin/AdminCombosConfig";
+import { AdminBarConfig } from "../components/admin/AdminBarConfig";
+import { AdminProdutosConfig } from "../components/admin/AdminProdutosConfig";
+import { AdminTributacaoConfig } from "../components/admin/AdminTributacaoConfig";
 
 import { AdminStoreConfig } from "../components/admin/AdminStoreConfig";
+import { AdminToysConfig } from "../components/admin/AdminToysConfig";
 import { AdminShippingConfig } from "../components/admin/AdminShippingConfig";
 import { AdminVoucherConfig } from "../components/admin/AdminVoucherConfig";
 import { AdminContatosConfig } from "../components/admin/AdminContatosConfig";
@@ -221,6 +223,7 @@ const SCHEMAS: Record<string, CrudSchema> = {
 };
 
 import { PDVProdutosConsolidado } from "./pdv/tabs/PDVProdutosConsolidado";
+import { PDVRelatorios } from "./pdv/tabs/PDVRelatorios";
 import { AdminAcessosConfig } from "../components/admin/AdminAcessosConfig";
 
 export function AdminDashboard() {
@@ -405,28 +408,25 @@ export function AdminDashboard() {
             documentId="privacy"
             defaultData={DEFAULT_PRIVACY_DATA}
           />
-        ) : activeTab === "menuItems" ? (
-          <PDVProdutosConsolidado
-            readOnlyAddDelete={false}
-            fixedGroup="/cardápio"
+        ) : activeTab === "bar" ? (
+          <AdminBarConfig
             onBack={() => setActiveTab(null)}
           />
-        ) : activeTab === "combos" ? (
-          <PDVProdutosConsolidado
-            readOnlyAddDelete={false}
-            fixedGroup="/combos"
+        ) : activeTab === "produtos" ? (
+          <AdminProdutosConfig
+            onBack={() => setActiveTab(null)}
+          />
+        ) : activeTab === "relatorios" ? (
+          <PDVRelatorios
             onBack={() => setActiveTab(null)}
           />
         ) : activeTab === "storeConfig" ? (
-          <PDVProdutosConsolidado
-            readOnlyAddDelete={false}
-            fixedGroup="/loja"
+          <AdminToysConfig
             onBack={() => setActiveTab(null)}
+            isStore={true}
           />
         ) : activeTab === "accessories" ? (
-          <PDVProdutosConsolidado
-            readOnlyAddDelete={false}
-            fixedGroup="/toys"
+          <AdminToysConfig
             onBack={() => setActiveTab(null)}
           />
         ) : activeTab === "shippingConfig" ? (
@@ -441,6 +441,8 @@ export function AdminDashboard() {
           <AdminContatosConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "acessos" ? (
           <AdminAcessosConfig onBack={() => setActiveTab(null)} />
+        ) : activeTab === "tributacaoConfig" ? (
+          <AdminTributacaoConfig onBack={() => setActiveTab(null)} />
         ) : activeTab ? (
           <GenericCrud
             schema={SCHEMAS[activeTab]}
@@ -454,55 +456,30 @@ export function AdminDashboard() {
                 Operações
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <a
+                <AdminCard
                   href="/pdv"
-                  className="bg-black border border-[#ff4d00]/50 p-6 rounded-lg flex flex-col items-center justify-center gap-4 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all group shadow-[0_0_15px_rgba(255,77,0,0.15)] text-center h-full"
-                >
-                  <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00] group-hover:scale-110 transition-transform">
-                    <i className="ph ph-monitor text-3xl"></i>
-                  </div>
-                  <div>
-                    <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl text-[#ff4d00] mb-2 group-hover:text-[#ff4d00] transition-colors">
-                      Sistema PDV / Caixa
-                    </h3>
-                    <p className="font-barlow text-sm text-gray-400">
-                      Controle de entrada, comandas, armários, bar e
-                      fechamentos.
-                    </p>
-                  </div>
-                </a>
-                <button
+                  title="PDV"
+                  icon="monitor"
+                  color="#ff4d00"
+                  description="Controle de entrada, comandas, armários, bar e fechamentos."
+                  variant="large"
+                />
+                <AdminCard
+                  onClick={() => setActiveTab("relatorios")}
+                  title="RELATÓRIOS"
+                  icon="chart-line-up"
+                  color="#ff4d00"
+                  description="Visualizações detalhadas cruzando transações e dados consolidados."
+                  variant="large"
+                />
+                <AdminCard
                   onClick={() => setActiveTab("crm")}
-                  className="bg-black border border-[#ff4d00]/50 p-6 rounded-lg flex flex-col items-center justify-center gap-4 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all group shadow-[0_0_15px_rgba(59,130,246,0.15)] text-center h-full"
-                >
-                  <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00] group-hover:scale-110 transition-transform">
-                    <i className="ph ph-users text-3xl"></i>
-                  </div>
-                  <div>
-                    <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl text-[#ff4d00] mb-2 group-hover:text-[#ff4d00] transition-colors">
-                      Cadastros
-                    </h3>
-                    <p className="font-barlow text-sm text-gray-400">
-                      Visualizar e gerenciar cadastros, tags e histórico.
-                    </p>
-                  </div>
-                </button>
-                <button
-                  onClick={() => setActiveTab("emailConfig")}
-                  className="bg-black border border-[#ff4d00]/50 p-6 rounded-lg flex flex-col items-center justify-center gap-4 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all group shadow-[0_0_15px_rgba(16,185,129,0.15)] text-center h-full"
-                >
-                  <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00] group-hover:scale-110 transition-transform">
-                    <i className="ph ph-envelope text-3xl"></i>
-                  </div>
-                  <div>
-                    <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl text-[#ff4d00] mb-2 group-hover:text-[#ff4d00] transition-colors">
-                      Automações
-                    </h3>
-                    <p className="font-barlow text-sm text-gray-400">
-                      Edite fluxos de automações e e-mails.
-                    </p>
-                  </div>
-                </button>
+                  title="CADASTROS"
+                  icon="users"
+                  color="#ff4d00"
+                  description="Visualizar e gerenciar cadastros, tags e histórico."
+                  variant="large"
+                />
               </div>
             </div>
 
@@ -527,37 +504,23 @@ export function AdminDashboard() {
                   description="Configuração de reservas, parcerias e gravação."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("menuItems")}
-                  title="CARDÁPIO"
-                  icon="fork-knife"
+                  onClick={() => setActiveTab("bar")}
+                  title="BAR"
+                  icon="brandy"
                   color="#ff4d00"
-                  description="Atualize opções do cardápio."
+                  description="Gerencie as opções de vendas do Bar."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("combos")}
-                  title="COMBOS"
-                  icon="beer-bottle"
+                  onClick={() => setActiveTab("produtos")}
+                  title="PRODUTOS"
+                  icon="package"
                   color="#ff4d00"
-                  description="Gerencie combos promocionais."
-                />
-                <AdminCard
-                  onClick={() => setActiveTab("accessories")}
-                  title="TOYS"
-                  icon="fire"
-                  color="#ff4d00"
-                  description="Atualize o acervo de acessórios."
-                />
-                <AdminCard
-                  onClick={() => setActiveTab("storeConfig")}
-                  title="LOJA"
-                  icon="t-shirt"
-                  color="#ff4d00"
-                  description="Gerencie as peças e produtos vendidos."
+                  description="Gerencie opções de Loja e Toys."
                 />
                 <AdminCard
                   onClick={() => setActiveTab("massageConfig")}
                   title="MASSAGEM"
-                  icon="sparkles"
+                  icon="sparkle"
                   color="#ff4d00"
                   description="Configuração de reservas de massagem e relaxamento."
                 />
@@ -585,11 +548,18 @@ export function AdminDashboard() {
                   description="WhatsApp, Voucher, Tags e Número Central."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("shippingConfig")}
-                  title="FRETE"
-                  icon="truck"
+                  onClick={() => setActiveTab("emailConfig")}
+                  title="AUTOMAÇÕES"
+                  icon="envelope"
                   color="#ff4d00"
-                  description="Configure Correios e Entrega no local."
+                  description="Edite fluxos de automações e e-mails."
+                />
+                <AdminCard
+                  onClick={() => setActiveTab("pageBanners")}
+                  title="BANNERS"
+                  icon="flag"
+                  color="#ff4d00"
+                  description="Configure banners no topo/final das 15 páginas."
                 />
                 <AdminCard
                   onClick={() => setActiveTab("mercadopago")}
@@ -597,6 +567,20 @@ export function AdminDashboard() {
                   icon="credit-card"
                   color="#ff4d00"
                   description="Configurar chaves do Mercado Pago e Taxas."
+                />
+                <AdminCard
+                  onClick={() => setActiveTab("shippingConfig")}
+                  title="FRETE"
+                  icon="truck"
+                  color="#ff4d00"
+                  description="Configure Correios e Entrega no local."
+                />
+                <AdminCard
+                  onClick={() => setActiveTab("acessos")}
+                  title="ACESSOS"
+                  icon="users-three"
+                  color="#ff4d00"
+                  description="Gerenciar logins, senhas e níveis de permissão."
                 />
                 <AdminCard
                   onClick={() => setActiveTab("trackingConfig")}
@@ -613,18 +597,11 @@ export function AdminDashboard() {
                   description="Banco de Imagens, Vídeos e Arquivos."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("acessos")}
-                  title="ACESSOS"
-                  icon="users-three"
+                  onClick={() => setActiveTab("tributacaoConfig")}
+                  title="TRIBUTAÇÃO"
+                  icon="receipt"
                   color="#ff4d00"
-                  description="Gerenciar logins, senhas e níveis de permissão."
-                />
-                <AdminCard
-                  onClick={() => setActiveTab("pageBanners")}
-                  title="BANNERS"
-                  icon="flag"
-                  color="#ff4d00"
-                  description="Configure banners no topo/final das 15 páginas."
+                  description="Regras fiscais e exibição para todas categorias."
                 />
               </div>
             </div>
@@ -698,7 +675,7 @@ export function AdminDashboard() {
                       <i className="ph ph-plus-circle text-2xl"></i>
                     </div>
                     <div>
-                      <h3 className="font-oswald md:font-alfa font-bold text-lg uppercase tracking-tight text-white mb-1 group-hover:text-[#ff4d00] transition-colors">
+                      <h3 className="font-oswald md:font-alfa font-bold text-lg uppercase tracking-tight text-[#ff4d00] mb-1 group-hover:text-[#ff4d00] transition-colors">
                         Mais Páginas
                       </h3>
                       <a
@@ -727,32 +704,53 @@ function AdminCard({
   color,
   description,
   onClick,
+  href,
+  variant = "compact"
 }: {
   title: string;
   icon: string;
   color: string;
   description: string;
-  onClick: () => void;
+  onClick?: () => void;
+  href?: string;
+  variant?: "large" | "compact"
 }) {
-  return (
-    <div
-      onClick={onClick}
-      className="bg-[#0A0A0A] rounded-lg border border-white/5 hover:border-white/20 p-6 flex items-start gap-4 transition-colors cursor-pointer group hover:-translate-y-1 duration-300"
-    >
+  const isLarge = variant === "large";
+
+  const content = (
+    <>
       <div
-        className="w-12 h-12 flex items-center justify-center rounded shrink-0 border border-white/10 group-hover:border-transparent transition-colors"
-        style={{ backgroundColor: `${color}15`, color: color }}
+        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} bg-[#ff4d00]/10 flex items-center justify-center shrink-0 border border-white/5 group-hover:border-transparent transition-colors`}
+        style={{ color: color }}
       >
-        <i className={`ph ph-${icon} text-2xl`}></i>
+        <i className={`ph ph-${icon} ${isLarge ? 'text-3xl' : 'text-2xl'}`}></i>
       </div>
-      <div>
-        <h3 className="font-oswald md:font-alfa font-bold text-lg uppercase tracking-tight text-white mb-1 group-hover:text-white transition-colors">
+      <div className={isLarge ? "text-center" : ""}>
+        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight text-[#ff4d00] transition-colors ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
           {title}
         </h3>
-        <p className="font-barlow text-sm text-gray-500 leading-tight">
+        <p className="font-barlow text-sm text-gray-400 leading-tight">
           {description}
         </p>
       </div>
+    </>
+  );
+
+  const className = `bg-[#0A0A0A] rounded-lg border border-white/5 hover:border-[#ff4d00]/50 p-6 flex transition-all cursor-pointer group shadow-sm hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-[#ff4d00]/5 h-full ${
+    isLarge ? "flex-col items-center justify-center gap-4 hover:-translate-y-1" : "items-start gap-4 hover:-translate-y-1"
+  }`;
+
+  if (href) {
+    return (
+      <a href={href} className={className}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <div onClick={onClick} className={className}>
+      {content}
     </div>
   );
 }

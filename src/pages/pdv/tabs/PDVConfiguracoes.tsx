@@ -188,7 +188,6 @@ export function PDVConfiguracoes() {
      { id: 'entradas', title: 'Ingressos', desc: 'Configurar ingressos de eventos e valores.' },
      { id: 'armarios', title: 'Armários', desc: 'Configurar categorias e quantidades.' },
      { id: 'pagamentos', title: 'Formas de Pagamento', desc: 'Modelos de pagamento aceitos.' },
-     { id: 'layout', title: 'Tributação & Fiscal', desc: 'Configure as regras fiscais dos produtos.' },
      { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' }
   ];
 
@@ -395,95 +394,6 @@ export function PDVConfiguracoes() {
                      <div className="md:col-span-2 flex justify-end">
                        <SaveButton label="Salvar Definições" />
                      </div>
-                  </div>
-               </div>
-            );
-        case 'layout':
-            return (
-               <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
-                  <h3 className="font-oswald md:font-alfa font-bold text-xl mb-4 text-[#ff4d00]">Tributação & Fiscal</h3>
-                  <p className="text-gray-400 text-sm mb-6">Configure NCM, CEST, CFOP e CST por categoria de produto cadastrada para uso na emissão de nota fiscal/receita.</p>
-                  <div className="overflow-x-auto mb-4">
-                     <table className="w-full text-left border-collapse min-w-[1200px]">
-                        <thead>
-                           <tr className="border-b border-white/10 font-oswald uppercase text-[10px] text-gray-500 tracking-widest">
-                               <th className="py-2 px-2 w-[15%]">Categoria</th>
-                               <th className="py-2 px-2 w-[40px]">Cor</th>
-                               <th className="py-2 px-2 w-[60px] text-center">Comanda</th>
-                               <th className="py-2 px-2">NCM</th>
-                               <th className="py-2 px-2">CEST</th>
-                               <th className="py-2 px-2">CFOP</th>
-                               <th className="py-2 px-2">CST ICMS</th>
-                               <th className="py-2 px-2">CSOSN</th>
-                               <th className="py-2 px-2">CST PIS</th>
-                               <th className="py-2 px-2">CST COFINS</th>
-                               <th className="py-2 px-2">CST IPI</th>
-                               <th className="py-2 px-2">Ação</th>
-                           </tr>
-                        </thead>
-                        <tbody>
-                           {categoriasMenu.map((cat, idx) => {
-                              const trb = tributacao[cat] || {};
-                              const setTrb = (field: string, val: string) => {
-                                 setTributacao(prev => ({...prev, [cat]: {...(prev[cat]||{}), [field]: val}}));
-                              };
-                              return (
-                              <tr key={idx} className="border-b border-white/5 bg-white/5 hover:bg-white/10">
-                                  <td className="p-2 text-[11px]">
-                                     <input type="text" value={cat} onChange={(e) => {
-                                        const newVal = e.target.value;
-                                        const newCats = [...categoriasMenu];
-                                        newCats[idx] = newVal;
-                                        setCategoriasMenu(newCats);
-                                        if (newVal !== cat) {
-                                          setTributacao(prev => {
-                                            const newTrib = {...prev};
-                                            newTrib[newVal] = newTrib[cat] || {};
-                                            delete newTrib[cat];
-                                            return newTrib;
-                                          });
-                                        }
-                                     }} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] font-bold text-rg-orange uppercase rounded outline-none focus:border-[#ff4d00]" />
-                                  </td>
-                                  <td className="p-1 text-center">
-                                     <div className="inline-flex w-7 h-7 rounded border border-white/20 overflow-hidden outline-none focus-within:border-[#ff4d00]">
-                                       <input type="color" value={trb.cor || '#333333'} onChange={e=>setTrb('cor', e.target.value)} title="Cor da Categoria" className="w-[150%] h-[150%] -translate-x-[25%] -translate-y-[25%] cursor-pointer border-0 p-0 m-0" />
-                                     </div>
-                                  </td>
-                                  <td className="p-1 text-center">
-                                      <input 
-                                         id={`exibir_comanda_${idx}`}
-                                         type="checkbox" 
-                                         checked={trb.exibirNaComanda !== 'false'} 
-                                         onChange={e=>setTrb('exibirNaComanda', e.target.checked ? 'true' : 'false')} 
-                                         className="w-4 h-4 accent-[#ff4d00] cursor-pointer" 
-                                      />
-                                   </td>
-                                   <td className="p-1"><input type="text" value={trb.ncm || ''} onChange={e=>setTrb('ncm', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.cest || ''} onChange={e=>setTrb('cest', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.cfop || ''} onChange={e=>setTrb('cfop', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.cstIcms || ''} onChange={e=>setTrb('cstIcms', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.csosn || ''} onChange={e=>setTrb('csosn', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.cstPis || ''} onChange={e=>setTrb('cstPis', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.cstCofins || ''} onChange={e=>setTrb('cstCofins', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1"><input type="text" value={trb.cstIpi || ''} onChange={e=>setTrb('cstIpi', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-1 text-center"><button onClick={() => {
-                                      const newCats = categoriasMenu.filter((_, i) => i !== idx);
-                                      setCategoriasMenu(newCats);
-                                      setTributacao(prev => {
-                                         const newTrib = {...prev};
-                                         delete newTrib[cat];
-                                         return newTrib;
-                                      });
-                                  }} className="text-red-500 hover:text-red-400 p-1"><Trash size={16} /></button></td>
-                              </tr>
-                           )})}
-                        </tbody>
-                     </table>
-                  </div>
-                  <div className="flex gap-4 border-t border-white/10 pt-6">
-                    <button onClick={() => setCategoriasMenu([...categoriasMenu, 'Nova Categoria'])} className="flex items-center gap-2 text-[#ff4d00] hover:text-white font-oswald uppercase text-sm"><Plus /> Adicionar Categoria</button>
-                    <SaveButton label="Salvar Tributação" />
                   </div>
                </div>
             );

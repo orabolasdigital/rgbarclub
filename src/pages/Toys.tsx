@@ -100,6 +100,7 @@ export function Toys() {
   const [cart, setCart] = useState<any[]>([]);
   const [toysList, setToysList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pageActive, setPageActive] = useState<boolean>(true);
 
   // Success Dialog States
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
@@ -107,8 +108,15 @@ export function Toys() {
   const [whatsappText, setWhatsappText] = useState('');
 
   useEffect(() => {
-    const fetchToys = async () => {
+    const fetchSettingsAndToys = async () => {
       try {
+        const docRef = doc(db, 'system_settings', 'toys-config');
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+           const data = docSnap.data();
+           setPageActive(data.active !== false);
+        }
+
         const snap = await getDocs(collection(db, 'pdv_produtos'));
         let list: any[] = [];
         if (snap && !snap.empty) {
@@ -153,7 +161,7 @@ export function Toys() {
          setLoading(false);
       }
     };
-    fetchToys();
+    fetchSettingsAndToys();
   }, []);
 
   const handleAddToCart = (item: any) => {
@@ -217,6 +225,22 @@ export function Toys() {
     setIsSidebarOpen(false);
     setIsSuccessOpen(true);
   };
+
+  if (!pageActive) {
+    return (
+      <div className="w-full flex-grow flex flex-col items-center justify-center bg-[#0a0a0a] min-h-[70vh] px-4 py-20">
+        <div className="max-w-md w-full text-center border border-white/10 bg-black/40 p-8 md:p-10 flex flex-col items-center gap-6">
+          <div className="w-16 h-16 rounded-full bg-rg-orange/10 flex items-center justify-center text-rg-orange">
+             <i className="ph ph-fire text-4xl"></i>
+          </div>
+          <h2 className="font-oswald text-3xl md:text-4xl uppercase text-white tracking-widest leading-tight">Em Breve</h2>
+          <p className="font-barlow text-gray-400 text-sm md:text-base leading-relaxed">
+            Nossa página de acessórios (Toys) está sendo preparada.<br />Aguarde novidades!
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">

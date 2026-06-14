@@ -15,7 +15,9 @@ import {
   CaretRight,
   Calculator,
   Ticket,
-  ShoppingCart
+  ShoppingCart,
+  Desktop,
+  ArrowSquareOut
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 
@@ -24,6 +26,7 @@ import { PDVDashboard } from './tabs/PDVDashboard';
 import { PDVCaixa } from './tabs/PDVCaixa';
 import { PDVEntrada } from './tabs/PDVEntrada';
 import { PDVConsumo } from './tabs/PDVConsumo';
+import { PDVEspelhamento } from './tabs/PDVEspelhamento';
 import { PDVFechamento } from './tabs/PDVFechamento';
 import { PDVProdutosConsolidado } from './tabs/PDVProdutosConsolidado';
 import { PDVRelatorios } from './tabs/PDVRelatorios';
@@ -33,7 +36,28 @@ export function PDV() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [horaAbertura, setHoraAbertura] = useState<Date | null>(null);
-  const [activeComandaId, setActiveComandaId] = useState<string | null>(null);
+  const [activeComandaId, setActiveComandaId] = useState<string | null>(() => {
+    return localStorage.getItem('activeComandaId') || null;
+  });
+
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'activeComandaId') {
+        setActiveComandaId(e.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  const handleSetActiveComandaId = (id: string | null) => {
+    setActiveComandaId(id);
+    if (id) {
+      localStorage.setItem('activeComandaId', id);
+    } else {
+      localStorage.removeItem('activeComandaId');
+    }
+  };
   const [isMenuOpen, setIsMenuOpen] = useState(true);
   
   // Caixa Details
@@ -52,6 +76,7 @@ export function PDV() {
     setEventoCaixa(evt);
     setValorInicialCaixa(valor);
     setActiveTab('entrada');
+    localStorage.setItem('pdv_funcionarioCaixa', func);
   };
 
   const handleFecharCaixa = () => {
@@ -60,6 +85,7 @@ export function PDV() {
     setFuncionarioCaixa('');
     setEventoCaixa(null);
     setValorInicialCaixa(0);
+    localStorage.removeItem('pdv_funcionarioCaixa');
   };
 
   const tabs = [
@@ -68,8 +94,7 @@ export function PDV() {
     { id: 'entrada', label: 'Entrada', icon: Ticket },
     { id: 'consumo', label: 'Comanda', icon: Receipt },
     { id: 'fechamento', label: 'Fechamento', icon: ShoppingCart },
-    { id: 'produtos', label: 'Produtos', icon: Package },
-    { id: 'relatorios', label: 'Relatórios', icon: ChartLineUp },
+    { id: 'espelhamento', label: 'Exibição', icon: Desktop },
     { id: 'configuracoes', label: 'Configurações', icon: Gear }
   ];
 
@@ -77,11 +102,10 @@ export function PDV() {
     switch (activeTab) {
       case 'dashboard': return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} />;
       case 'caixa': return <PDVCaixa caixaAberto={caixaAberto} onFecharCaixa={handleFecharCaixa} onAbrirCaixa={handleAbrirCaixa} horaAbertura={horaAbertura} funcionarioAbertura={funcionarioCaixa} eventoCaixa={eventoCaixa} valorInicialCaixa={valorInicialCaixa} />;
-      case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={setActiveComandaId} eventoCaixa={eventoCaixa} />;
-      case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={setActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} />;
-      case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={setActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
-      case 'produtos': return <PDVProdutosConsolidado />;
-      case 'relatorios': return <PDVRelatorios />;
+      case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={handleSetActiveComandaId} eventoCaixa={eventoCaixa} />;
+      case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} />;
+      case 'espelhamento': return <PDVEspelhamento activeComandaId={activeComandaId} caixaAberto={caixaAberto} eventoCaixa={eventoCaixa} funcionarioCaixa={funcionarioCaixa} />;
+      case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
       case 'configuracoes': return <PDVConfiguracoes />;
       default: return <PDVDashboard />;
     }
@@ -134,19 +158,29 @@ export function PDV() {
             const IconComponent = tab.icon;
             const isActive = activeTab === tab.id;
             return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                title={!isMenuOpen ? tab.label : ''}
-                className={`w-full flex items-center ${isMenuOpen ? 'gap-3 px-3 py-3' : 'justify-center p-3'} rounded text-sm uppercase tracking-wider font-oswald transition-colors ${
-                  isActive 
-                    ? 'bg-[#ff4d00]/10 border border-rg-orange/30 text-[#ff4d00] font-bold' 
-                    : 'text-gray-400 hover:bg-white/5 hover:text-white border border-transparent'
-                }`}
-              >
-                <IconComponent size={24} weight={isActive ? "fill" : "regular"} className={`${isActive ? 'text-[#ff4d00]' : ''} shrink-0`} />
-                {isMenuOpen && <span>{tab.label}</span>}
-              </button>
+              <div key={tab.id} className="w-full relative flex items-center">
+                <button
+                  onClick={() => setActiveTab(tab.id)}
+                  title={!isMenuOpen ? tab.label : ''}
+                  className={`w-full flex items-center ${isMenuOpen ? 'gap-3 px-3 py-3' : 'justify-center p-3'} rounded text-sm uppercase tracking-wider font-oswald transition-colors ${
+                    isActive 
+                      ? 'bg-[#ff4d00]/10 border border-rg-orange/30 text-[#ff4d00] font-bold' 
+                      : 'text-gray-400 hover:bg-white/5 hover:text-white border border-transparent'
+                  }`}
+                >
+                  <IconComponent size={24} weight={isActive ? "fill" : "regular"} className={`${isActive ? 'text-[#ff4d00]' : ''} shrink-0`} />
+                  {isMenuOpen && <span className="flex-1 text-left">{tab.label}</span>}
+                </button>
+                {tab.id === 'espelhamento' && isMenuOpen && (
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); window.open('/pdv/espelho', '_blank'); }}
+                    className="absolute right-3 text-gray-400 hover:text-[#ff4d00] p-1 rounded hover:bg-white/5 transition-colors"
+                    title="Abrir em nova aba"
+                  >
+                    <ArrowSquareOut size={20} />
+                  </button>
+                )}
+              </div>
             );
           })}
         </nav>

@@ -176,7 +176,7 @@ export function Loja() {
   return (
     <>
       <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
-        <div className="w-full px-4 lg:px-8 py-4 relative flex flex-col pt-10">
+        <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
             <PromoBannerRenderer page="loja" position="top" />
             <div className="flex justify-between items-center mb-8 border-b border-white/5 pb-4 w-full">
               <button onClick={() => setIsFiltersOpen(!isFiltersOpen)} className="flex items-center gap-2 border border-white/20 hover:border-rg-orange hover:text-rg-orange px-4 py-2 text-white font-oswald transition-colors uppercase tracking-widest text-sm">

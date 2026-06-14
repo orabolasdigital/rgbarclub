@@ -6,6 +6,8 @@ import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../u
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
+import { AdminCRMDashboard } from './AdminCRMDashboard';
+
 const PREDEFINED_TAGS: Record<string, string> = {
   'MEMBRO': 'Aplicada automaticamente para toda pessoa que se cadastrar pelo site ou manualmente pelo PDV. Habilita a pessoa a participar da pontuação de compras online para futuramente trocar pontos por VIP.',
   'ZAP': 'Aplicada quando a pessoa entra na base pelo botão/formulário de WhatsApp do site.',
@@ -34,7 +36,7 @@ const PREDEFINED_TAGS: Record<string, string> = {
 export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const [contacts, setContacts] = useState<CRMContact[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('Todos');
+  const [activeTab, setActiveTab] = useState('Dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -59,16 +61,19 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const TABS = ['Todos', 'WhatsApp', 'Voucher', 'Ingressos', 'PDV', 'Loja', 'Locação'];
+  const TABS = ['Dashboard', 'Todos', 'WhatsApp', 'Voucher', 'Ingressos', 'PDV', 'Loja', 'Locação', 'Barbearia', 'Massagem'];
   
   const TAB_COLORS: Record<string, string> = {
+    'Dashboard': '#ff4d00',
     'Todos': '#9ca3af', // neutro
     'WhatsApp': '#22c55e', // verde
     'Voucher': '#a855f7', // roxo
     'Ingressos': '#3b82f6', // azul
     'PDV': '#f97316', // laranja
     'Loja': '#eab308', // amarelo/dourado
-    'Locação': '#e11d48' // rosa / vinho
+    'Locação': '#e11d48', // rosa / vinho
+    'Barbearia': '#ff4d00',
+    'Massagem': '#ffffff'
   };
 
   useEffect(() => {
@@ -413,7 +418,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-500 flex flex-col min-h-screen relative">
+    <div className="flex flex-col h-full relative">
       
       {/* TOAST MESSAGE */}
       {saveMessage && (
@@ -555,19 +560,24 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
          ))}
       </div>
 
-      {/* FILTERS & SEARCH */}
-      <div className="flex gap-4 mb-6 shrink-0 items-center bg-white/5 p-4 rounded border border-white/10">
-         <div className="relative flex-1 max-w-sm">
-            <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-            <input 
-               type="text" 
-               placeholder="Buscar por Nome, WhatsApp, E-mail, Documento..." 
-               value={searchTerm}
-               onChange={(e) => setSearchTerm(e.target.value)}
-               className="w-full bg-black border border-white/20 pl-10 pr-4 py-2 text-white text-sm font-barlow focus:border-rg-orange outline-none rounded"
-            />
-         </div>
-      </div>
+      {/* MAIN CONTENT AREA */}
+      {activeTab === 'Dashboard' ? (
+         <AdminCRMDashboard />
+      ) : (
+         <>
+            {/* FILTERS & SEARCH */}
+            <div className="flex gap-4 mb-6 shrink-0 items-center bg-white/5 p-4 rounded border border-white/10">
+               <div className="relative flex-1 max-w-sm">
+                  <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                  <input 
+                     type="text" 
+                     placeholder="Buscar por Nome, WhatsApp, E-mail, Documento..." 
+                     value={searchTerm}
+                     onChange={(e) => setSearchTerm(e.target.value)}
+                     className="w-full bg-black border border-white/20 pl-10 pr-4 py-2 text-white text-sm font-barlow focus:border-rg-orange outline-none rounded"
+                  />
+               </div>
+            </div>
 
       {/* BATCH EDIT TOOLBAR */}
       {selectedIds.length > 0 && (
@@ -773,7 +783,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       {selectedContact && (
         <>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity" onClick={() => setSelectedContact(null)}></div>
-          <div className="fixed top-0 right-0 h-full w-[500px] z-50 bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 overflow-y-auto flex flex-col gap-6 animate-in slide-in-from-right duration-300">
+          <div className="fixed top-0 right-0 h-full w-[500px] z-50 bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 overflow-y-auto flex flex-col gap-6">
             <div className="flex justify-between items-center border-b border-white/10 pb-4">
               <h3 className="font-oswald text-2xl text-white uppercase tracking-wider flex items-center gap-2">
                  <i className="ph ph-user-circle text-rg-orange"></i> Perfil Completo
@@ -872,6 +882,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
             </div>
           </div>
         </>
+      )}
+
+      </>
       )}
 
     </div>

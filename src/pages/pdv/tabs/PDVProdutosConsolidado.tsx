@@ -158,10 +158,12 @@ const CATEGORIAS_PADRAO = Object.keys(GRUPOS_MAP);
 export function PDVProdutosConsolidado({ 
   readOnlyAddDelete = false, 
   fixedGroup = null,
+  hideHeader = false,
   onBack
 }: { 
   readOnlyAddDelete?: boolean, 
   fixedGroup?: string | null,
+  hideHeader?: boolean,
   onBack?: () => void
 }) {
   const [produtos, setProdutos] = useState<any[]>([]);
@@ -176,6 +178,7 @@ export function PDVProdutosConsolidado({
 
   const [tributacaoSettings, setTributacaoSettings] = useState<any>({});
   const [categoriasMenu, setCategoriasMenu] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
     fetchProdutos();
@@ -508,14 +511,16 @@ export function PDVProdutosConsolidado({
   return (
     <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow flex flex-col gap-4 relative w-full overflow-hidden">
        <div className="flex justify-between items-center flex-wrap gap-4 mb-4">
+          {!hideHeader && (
           <div>
             <div className="flex items-center gap-4 mb-2">
-               {fixedGroup && <button onClick={onBack || (() => window.location.reload())} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>}
+               {fixedGroup && <button onClick={onBack || (() => window.location.reload())} className="btn-admin-secondary font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>}
                <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">{fixedGroup ? fixedGroup.replace('/', '') : 'Produtos'}</h2>
             </div>
             <p className="text-gray-400 text-sm">{fixedGroup ? `Gerencie o catálogo de ${fixedGroup.replace('/', '')}` : 'Banco consolidado e mestre para todo o ecossistema.'}</p>
           </div>
-          <div className="flex gap-4 items-center">
+          )}
+          <div className={`flex flex-wrap gap-4 items-center justify-end ${hideHeader ? 'w-full' : ''}`}>
                {!readOnlyAddDelete && (
                  <>
                    <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 bg-black text-[#ff4d00] border-2 border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
@@ -543,6 +548,68 @@ export function PDVProdutosConsolidado({
           </div>
        </div>
 
+       {selectedIds.length > 0 && (
+          <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded p-4 mb-4 flex items-center justify-between">
+             <div className="text-[#ff4d00] font-barlow font-bold">
+                {selectedIds.length} produto(s) selecionado(s)
+             </div>
+             <div className="flex gap-2">
+                <button 
+                  onClick={() => {
+                     const cat = window.prompt("Digite a nova categoria para todos os itens selecionados (ex: drinks, porções):");
+                     if (cat !== null) {
+                        const updated = produtos.map(p => selectedIds.includes(p.id) ? { ...p, categoria: cat } : p);
+                        setProdutos(updated);
+                     }
+                  }}
+                  className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] px-3 py-1 font-oswald uppercase text-xs rounded hover:bg-[#ff4d00] hover:text-black transition-colors"
+                >
+                   Alterar Categoria
+                </button>
+                <button 
+                  onClick={() => {
+                     const opt = window.prompt("Digite o grupo de exibição exato ou deixe vazio. Exemplos: /loja, /toys, /cardápio, /combos. Para adicionar PDV coloque PDV.");
+                     if (opt !== null) {
+                        const updated = produtos.map(p => selectedIds.includes(p.id) ? { ...p, grupo: opt } : p);
+                        setProdutos(updated);
+                     }
+                  }}
+                  className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] px-3 py-1 font-oswald uppercase text-xs rounded hover:bg-[#ff4d00] hover:text-black transition-colors"
+                >
+                   Alterar Exibição
+                </button>
+                <button 
+                  onClick={() => {
+                     const ncm = window.prompt("Digite a nova tributação para os itens selecionados (ex: NCM, Isento):");
+                     if (ncm !== null) {
+                        const updated = produtos.map(p => selectedIds.includes(p.id) ? { ...p, tributacao: ncm } : p);
+                        setProdutos(updated);
+                     }
+                  }}
+                  className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] px-3 py-1 font-oswald uppercase text-xs rounded hover:bg-[#ff4d00] hover:text-black transition-colors"
+                >
+                   Alterar Tributação
+                </button>
+                <button 
+                  onClick={() => {
+                     if (window.confirm(`Tem certeza que deseja apagar ${selectedIds.length} itens?`)) {
+                        selectedIds.forEach(id => {
+                            if (!id.startsWith('prod_')) {
+                               setDoc(doc(db, 'pdv_produtos', id), { deletedPlaceholder: true }); 
+                            }
+                        });
+                        setProdutos(produtos.filter(p => !selectedIds.includes(p.id)));
+                        setSelectedIds([]);
+                     }
+                  }}
+                  className="bg-black border border-red-500/50 text-red-500 px-3 py-1 font-oswald uppercase text-xs rounded hover:bg-red-500 hover:text-black transition-colors"
+                >
+                   Deletar
+                </button>
+             </div>
+          </div>
+       )}
+
        <div className="relative mb-4">
           <input 
             type="text" 
@@ -561,15 +628,27 @@ export function PDVProdutosConsolidado({
              <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-[#111] uppercase font-oswald text-xs tracking-widest text-[#ff4d00] border-b border-white/10">
                    <tr>
+                      <th className="p-3 w-10 text-center">
+                         <input 
+                            type="checkbox" 
+                            className="w-4 h-4 accent-rg-orange cursor-pointer"
+                            checked={filteredProd.length > 0 && selectedIds.length === filteredProd.length}
+                            onChange={(e) => {
+                               if (e.target.checked) {
+                                  setSelectedIds(filteredProd.map(p => p.id));
+                               } else {
+                                  setSelectedIds([]);
+                               }
+                            }}
+                         />
+                      </th>
                       {!readOnlyAddDelete && <th className="p-3 w-20">Ações</th>}
-                      <th className="p-3 text-center">Exibir no PDV</th>
-                       <th className="p-3 text-center">Exibir no Site</th>
                       <th className="p-3">Código</th>
                       <th className="p-3 w-48">Produto</th>
-                       <th className="p-3 w-48">Imagem (URL/Emoji)</th>
+                      <th className="p-3 w-48">Imagem (URL/Emoji)</th>
                       <th className="p-3 w-48">Descrição</th>
                       <th className="p-3">Categoria</th>
-                      <th className="p-3">Grupo</th>
+                      <th className="p-3">Exibição</th>
                       <th className="p-3">Custo (R$)</th>
                       <th className="p-3">Venda (R$)</th>
                       <th className="p-3">% Lucro</th>
@@ -586,29 +665,25 @@ export function PDVProdutosConsolidado({
 
                       return (
                       <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                         <td className="p-3 text-center">
+                            <input 
+                               type="checkbox" 
+                               checked={selectedIds.includes(p.id)}
+                               onChange={(e) => {
+                                  if (e.target.checked) {
+                                     setSelectedIds(prev => [...prev, p.id]);
+                                  } else {
+                                     setSelectedIds(prev => prev.filter(id => id !== p.id));
+                                  }
+                               }}
+                               className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
+                            />
+                         </td>
                          {!readOnlyAddDelete && (
                            <td className="p-3">
                               <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400"><Trash size={18} /></button>
                            </td>
                          )}
-                         <td className="p-3 text-center">
-                            <input 
-                               type="checkbox" 
-                               id={`exibir_pdv_${p.id}`}
-                               checked={p.hideFromPDV !== true} 
-                               onChange={e => handleChangeRow(p.id, 'hideFromPDV', !e.target.checked)}
-                               className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
-                            />
-                          </td>
-                          <td className="p-3 text-center">
-                             <input 
-                                id={`exibir_site_${p.id}`}
-                                type="checkbox" 
-                                checked={p.showOnSite !== false} 
-                                onChange={e => handleChangeRow(p.id, 'showOnSite', e.target.checked)}
-                                className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
-                            />
-                         </td>
                          <td className="p-3">
                             <input type="text" value={p.codigo || ''} readOnly className="w-16 bg-transparent border-none outline-none text-gray-500 font-mono" />
                          </td>
@@ -748,18 +823,28 @@ export function PDVProdutosConsolidado({
                             <input type="number" value={p.estoqueMaximo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMaximo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
                          </td>
                          <td className="p-3">
-                            {(() => {
-                               if (!p.categoria) return <span className="text-red-500 font-oswald text-xs uppercase flex items-center gap-1"><Warning size={14} /> Pendente</span>;
-                               const cat = p.categoria;
-                               const hasDirect = tributacaoSettings[cat] && tributacaoSettings[cat].ncm;
-                               const hasFuzzy = Object.keys(tributacaoSettings).find(k => k.toLowerCase() === cat.toLowerCase() || k.toLowerCase().replace(/s$/, '') === cat.toLowerCase().replace(/s$/, ''));
-                               const isConfigured = hasDirect || (hasFuzzy && tributacaoSettings[hasFuzzy].ncm);
-                               
-                               if (isConfigured) {
-                                  return <span className="text-green-500 font-oswald text-xs uppercase flex items-center gap-1"><LockKeyOpen size={14} /> Configurado</span>;
-                               }
-                               return <span className="text-red-500 font-oswald text-xs uppercase flex items-center gap-1"><Warning size={14} /> Pendente</span>;
-                            })()}
+                            <div className="flex flex-col gap-1">
+                               <input 
+                                  type="text" 
+                                  placeholder="NCM Custom." 
+                                  value={p.tributacao || ''} 
+                                  onChange={e => handleChangeRow(p.id, 'tributacao', e.target.value)} 
+                                  className="w-24 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" 
+                               />
+                               {(() => {
+                                  if (p.tributacao) return <span className="text-blue-500 font-oswald text-[10px] uppercase flex items-center gap-1"><LockKeyOpen size={12} /> Customizado</span>;
+                                  if (!p.categoria) return <span className="text-red-500 font-oswald text-[10px] uppercase flex items-center gap-1"><Warning size={12} /> Pendente</span>;
+                                  const cat = p.categoria;
+                                  const hasDirect = tributacaoSettings[cat] && tributacaoSettings[cat].ncm;
+                                  const hasFuzzy = Object.keys(tributacaoSettings).find(k => k.toLowerCase() === cat.toLowerCase() || k.toLowerCase().replace(/s$/, '') === cat.toLowerCase().replace(/s$/, ''));
+                                  const isConfigured = hasDirect || (hasFuzzy && tributacaoSettings[hasFuzzy].ncm);
+                                  
+                                  if (isConfigured) {
+                                     return <span className="text-green-500 font-oswald text-[10px] uppercase flex items-center gap-1"><LockKeyOpen size={12} /> Categoria</span>;
+                                  }
+                                  return <span className="text-red-500 font-oswald text-[10px] uppercase flex items-center gap-1"><Warning size={12} /> Pendente</span>;
+                               })()}
+                            </div>
                          </td>
                       </tr>
                       );

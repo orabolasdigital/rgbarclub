@@ -31,6 +31,7 @@ import { ClientDashboard } from './pages/ClientDashboard';
 import { EventDetails } from './pages/EventDetails';
 import { Checkout } from './pages/Checkout';
 import { PDV } from './pages/pdv/PDV';
+import { PDVEspelhoPage } from './pages/pdv/PDVEspelhoPage';
 
 import { TrackingInjector } from './components/TrackingInjector';
 import { AgeGate } from './components/AgeGate';
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/sobre" element={<Sobre />} />
           <Route path="/painel" element={<AdminDashboard />} />
           <Route path="/pdv" element={<PDV />} />
+          <Route path="/pdv/espelho" element={<PDVEspelhoPage />} />
           
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/" replace />} />
