@@ -112,6 +112,18 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
     }
   };
 
+  useEffect(() => {
+    if (isPaga && activeComandaId) {
+      const timer = setTimeout(() => {
+        localStorage.removeItem('activeEspelhoId');
+        window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: null }));
+        // Also clear checkout state to immediately reset
+        localStorage.removeItem('checkoutStateMirror');
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [isPaga, activeComandaId]);
+
   return (
     <div className="flex h-full w-full p-4 gap-6 custom-scrollbar bg-[#050505] overflow-hidden relative">
       {!isEspelho && (
@@ -124,78 +136,13 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
          </button>
       )}
 
-      {/* COLUNA ESQUERDA - HEADERS EVENTO + ARMÁRIOS */}
-      <div className="w-1/2 flex flex-col gap-4 overflow-hidden border-r border-white/10 pr-4">
-        {/* EVENT BLOCK */}
-        <div className="bg-black border border-white/10 rounded-xl p-6 flex flex-col gap-3 shadow-lg shrink-0">
-           <h2 className="font-alfa text-2xl uppercase text-[#ff4d00] tracking-wider mb-2 flex items-center justify-between">
-             <span>{eventoCaixa?.titulo || 'Sem Evento Ativo'}</span>
-             {funcionarioCaixa && <span className="font-oswald text-sm text-gray-500 uppercase tracking-widest">{funcionarioCaixa}</span>}
-           </h2>
-           <div className="flex justify-between items-center bg-white/5 p-3 auto-cols-auto rounded-lg border border-white/5">
-              <span className="font-barlow text-gray-400 capitalize text-sm">Data / Hora</span>
-              <span className="font-barlow text-white font-bold">{dataHoraEvento}</span>
-           </div>
-           
-           <div className="flex gap-4">
-              <div className="flex-1 bg-white/5 p-4 rounded-lg border border-white/5 flex flex-col items-center justify-center">
-                 <span className="font-oswald uppercase text-xs text-gray-500 tracking-widest mb-1">Horário Atual</span>
-                 <span className="font-oswald text-2xl text-white tracking-widest">
-                    {currentTime.toLocaleTimeString('pt-BR')}
-                 </span>
-              </div>
-              <div className="flex-1 bg-white/5 p-4 rounded-lg border border-white/5 flex flex-col items-center justify-center">
-                 <span className="font-oswald uppercase text-xs text-gray-500 tracking-widest mb-1">Pessoas Club</span>
-                 <div className="flex items-center gap-2 font-oswald text-2xl text-white tracking-widest">
-                    <Users className="text-[#ff4d00]" />
-                    {(() => {
-                       const ocupadosReal = armarios.filter(a => a.status === 'ocupado').length;
-                       const falsosCount = Object.keys(fakeReservados).length;
-                       const maxPessoas = ocupadosReal + falsosCount;
-                       return eventoCaixa?.capacidade ? `${Math.min(maxPessoas, eventoCaixa.capacidade)}/${eventoCaixa.capacidade}` : maxPessoas;
-                    })()}
-                 </div>
-              </div>
-           </div>
+      {(!activeComandaId || !comanda) ? (
+        <div className="flex w-full h-full bg-black items-center justify-center rounded-xl border border-white/10">
+           <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
         </div>
-
-        {/* LISK OF ARMÁRIOS */}
-        <div className="flex-1 bg-black border border-white/10 rounded-xl p-4 overflow-y-auto custom-scrollbar flex flex-col shadow-lg">
-           <div className="flex justify-between items-center mb-4">
-             <h3 className="font-oswald uppercase text-lg text-white tracking-widest flex items-center gap-2">
-               <Lockers className="text-[#ff4d00]"/>
-               Status dos Armários
-             </h3>
-             <span className="text-xs text-gray-500 font-barlow">{armarios.length} Armários</span>
-           </div>
-           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-              {armarios.map((a) => {
-                 const ocupado = a.status === 'ocupado';
-                 const reservado = fakeReservados[a.id] && !ocupado;
-                 return (
-                    <div 
-                       key={a.id} 
-                       className={`flex flex-col items-center justify-center p-2 rounded border h-16 transition-all duration-700
-                          ${ocupado ? 'bg-rg-orange/20 border-rg-orange text-rg-orange' : reservado ? 'bg-[#ff4d00]/30 border-[#ff4d00]/50 text-white shadow-[0_0_15px_rgba(255,77,0,0.2)]' : 'bg-white/5 border-white/10 text-gray-500'}
-                       `}
-                    >
-                       <span className="font-alfa text-sm uppercase">{a.id}</span>
-                       <span className="font-oswald text-[9px] uppercase tracking-widest">{ocupado ? 'Ocupado' : reservado ? 'Reservado' : 'Livre'}</span>
-                    </div>
-                 );
-              })}
-           </div>
-        </div>
-      </div>
-
-      {/* COLUNA DIREITA - COMANDAS */}
-      <div className="w-1/2 flex flex-col rounded-xl overflow-hidden h-full">
-         {!activeComandaId || !comanda ? (
-            <div className="flex w-full h-full bg-black/90">
-                {/* Tela preta quando não há comanda espelhada */}
-            </div>
-         ) : (
-            <div className="bg-black border border-[#ff4d00]/30 rounded-2xl w-full h-full flex flex-col overflow-hidden shadow-[0_0_30px_rgba(255,77,0,0.1)] relative">
+      ) : (
+        <div className="w-full flex justify-center h-full">
+           <div className="bg-black border border-[#ff4d00]/30 rounded-2xl w-full max-w-4xl h-full flex flex-col overflow-hidden shadow-[0_0_30px_rgba(255,77,0,0.1)] relative mx-auto">
                <div className="bg-gradient-to-r from-[#ff4d00] to-[#ff2a00] p-6 text-center shadow-lg relative shrink-0">
                  <h1 className="font-alfa text-4xl text-white uppercase tracking-wider mb-2">Armário #{comanda.armarioNumero || comanda.id.substring(0, 4)}</h1>
                  <p className="font-barlow text-white/90 mt-1 mb-2 text-xl font-bold uppercase">{comanda.clienteNome || 'Cliente'}</p>
@@ -239,15 +186,26 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                        </div>
                     )}
 
-                    {comanda.itens?.map((item: any, idx: number) => (
-                       <div key={idx} className="flex justify-between items-center bg-white/5 border border-white/5 p-4 rounded-xl">
-                          <div>
-                             <p className="text-white font-bold text-lg">{item.qtd}x <span className="text-gray-300 font-normal ml-2">{item.nome}</span></p>
-                             <p className="text-gray-500 text-sm pt-1">R$ {Number(item.preco || 0).toFixed(2).replace('.', ',')} / un</p>
-                          </div>
-                          <p className="text-white font-oswald text-xl w-32 text-right">R$ {(item.preco * item.qtd).toFixed(2).replace('.', ',')}</p>
-                       </div>
-                    ))}
+                    {comanda.itens?.map((item: any, idx: number) => {
+                       const isChecked = checkoutState?.checkedItems ? checkoutState.checkedItems[idx] : true;
+                       if (checkoutState?.pago && !isChecked) return null; // Don't show unchecked items if paid
+                       return (
+                         <div key={idx} className={`flex justify-between items-center bg-white/5 border border-white/5 p-4 rounded-xl transition-all ${!isChecked ? 'opacity-40 grayscale' : ''}`}>
+                            <div className="flex items-center gap-4">
+                               {checkoutState?.checkedItems && (
+                                  <div className={`w-5 h-5 rounded-sm border flex items-center justify-center ${isChecked ? 'bg-rg-orange border-rg-orange text-black' : 'border-white/20'}`}>
+                                    {isChecked && <CheckCircle weight="bold" size={14} />}
+                                  </div>
+                               )}
+                               <div>
+                                  <p className="text-white font-bold text-lg">{item.qtd}x <span className="text-gray-300 font-normal ml-2">{item.nome}</span></p>
+                                  <p className="text-gray-500 text-sm pt-1">R$ {Number(item.preco || 0).toFixed(2).replace('.', ',')} / un</p>
+                               </div>
+                            </div>
+                            <p className="text-white font-oswald text-xl w-32 text-right">R$ {(item.preco * item.qtd).toFixed(2).replace('.', ',')}</p>
+                         </div>
+                       );
+                    })}
                  </div>
 
                  <div className="mt-6 border-t border-white/10 pt-6 space-y-3 shrink-0">
@@ -268,7 +226,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                        <div className="bg-green-500/20 border border-green-500/50 p-8 rounded-full shadow-[0_0_50px_rgba(34,197,94,0.3)] mb-6">
                           <CheckCircle size={80} className="text-green-500" />
                        </div>
-                       <h2 className="font-alfa text-5xl text-white uppercase tracking-widest mb-4">Checkout Finalizado</h2>
+                       <h2 className="font-alfa text-5xl text-white uppercase tracking-widest mb-4">Pagamento Finalizado</h2>
                        <p className="font-oswald text-3xl text-green-400 tracking-widest mb-2">Recebido: R$ {totalGeral.toFixed(2).replace('.', ',')}</p>
                        <p className="font-oswald text-lg text-gray-400 tracking-widest">Obrigado pela preferência!</p>
                        
@@ -284,8 +242,8 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                  )}
                </div>
             </div>
-         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

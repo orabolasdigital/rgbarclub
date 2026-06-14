@@ -77,7 +77,7 @@ export function AgeGate() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100000] bg-black/85 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-black/60 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
         >
           <motion.div 
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
@@ -106,17 +106,10 @@ export function AgeGate() {
             {/* Button */}
             <button 
               onClick={handleConfirm}
-              className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm md:text-base py-4 px-6 hover:bg-white hover:text-black transition-colors duration-300 shadow-[0_0_15px_rgba(255,77,0,0.4)] mb-8"
+              className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm md:text-base py-4 px-6 hover:bg-white hover:text-black transition-colors duration-300 shadow-[0_0_15px_rgba(255,77,0,0.4)]"
             >
-              Confirmamos Que Sou Maior De Idade
+              Confirmo que sou maior de idade
             </button>
-
-            {/* Links */}
-            <div className="flex items-center justify-center gap-4 text-xs font-oswald uppercase tracking-widest text-gray-400">
-               <button onClick={handleRules} className="hover:text-[#ff4d00] transition-colors">Regras do Clube</button>
-               <span className="text-gray-600">•</span>
-               <button onClick={handlePrivacy} className="hover:text-[#ff4d00] transition-colors">Privacidade e Sigilo</button>
-            </div>
           </motion.div>
         </motion.div>
       )}

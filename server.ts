@@ -16,7 +16,10 @@ const DEFAULT_MP_CONFIG = {
   clientSecret: 'K4dhAQmG17luYbWUWjpRJ98sKEx6HOLv',
   splitCollectorId: '',
   splitFeePercentage: '0',
-  adminFeePercentage: '3'
+  adminFeePercentage: '3',
+  splitMode: 'percentage',
+  splitGoalAmount: '',
+  splitAccumulatedAmount: '0'
 };
 
 // Get Mercado Pago Config securely
@@ -61,12 +64,18 @@ async function startServer() {
   // Salvar Configuração do Mercado Pago (Painel Admin)
   app.post("/api/admin/config/mercadopago", (req, res) => {
     try {
-      const { publicKey, accessToken, clientId, clientSecret, splitCollectorId, splitFeePercentage, adminFeePercentage } = req.body;
+      const { publicKey, accessToken, clientId, clientSecret, splitCollectorId, splitFeePercentage, adminFeePercentage, splitMode, splitGoalAmount } = req.body;
       if (!accessToken || !publicKey) {
          return res.status(400).json({ error: "Access Token and Public Key are required" });
       }
+      
+      const config = getMPConfig(); // keep existing accumulated
+      
       fs.writeFileSync(MP_CONFIG_PATH, JSON.stringify({ 
-        publicKey, accessToken, clientId, clientSecret, splitCollectorId, splitFeePercentage, adminFeePercentage 
+        publicKey, accessToken, clientId, clientSecret, splitCollectorId, splitFeePercentage, adminFeePercentage,
+        splitMode: splitMode || 'percentage',
+        splitGoalAmount: splitGoalAmount || '',
+        splitAccumulatedAmount: config.splitAccumulatedAmount || '0'
       }), 'utf-8');
       res.json({ success: true });
     } catch(e) {
@@ -88,7 +97,10 @@ async function startServer() {
           clientSecret: config.clientSecret,
           splitCollectorId: config.splitCollectorId,
           splitFeePercentage: config.splitFeePercentage,
-          adminFeePercentage: config.adminFeePercentage || '3'
+          adminFeePercentage: config.adminFeePercentage || '3',
+          splitMode: config.splitMode,
+          splitGoalAmount: config.splitGoalAmount,
+          splitAccumulatedAmount: config.splitAccumulatedAmount
         }
       });
     } catch(e) {
@@ -186,6 +198,28 @@ async function startServer() {
       const { Payment } = await import('mercadopago');
       const payment = new Payment(client);
 
+      // Handle Split Option for Process Payment
+      let applicationFee = 0;
+      if (config.splitCollectorId && config.splitFeePercentage && parseFloat(config.splitFeePercentage) > 0) {
+         let applySplit = true;
+         if (config.splitMode === 'percentage_with_goal') {
+            const goal = parseFloat(config.splitGoalAmount || '0');
+            const acc = parseFloat(config.splitAccumulatedAmount || '0');
+            if (goal > 0 && acc >= goal) {
+               applySplit = false;
+            }
+         }
+         if (applySplit) {
+            const txAmount = parseFloat(req.body.transaction_amount || '0');
+            applicationFee = parseFloat(((txAmount * parseFloat(config.splitFeePercentage)) / 100).toFixed(2));
+            if (applicationFee > 0) {
+               if (req.body.transaction_amount) {
+                  req.body.application_fee = applicationFee;
+               }
+            }
+         }
+      }
+
       const requestOptions = {
         idempotencyKey: req.headers['x-idempotency-key'] as string || Date.now().toString(),
       };
@@ -194,6 +228,14 @@ async function startServer() {
         body: req.body,
         requestOptions
       });
+      
+      // Update accumulated amount upon successful generation of split
+      if (paymentResponse.status === 'approved' && applicationFee > 0 && config.splitMode === 'percentage_with_goal') {
+         const currentAcc = parseFloat(config.splitAccumulatedAmount || '0');
+         const newAcc = currentAcc + applicationFee;
+         const updatedConfig = { ...config, splitAccumulatedAmount: newAcc.toString() };
+         fs.writeFileSync(MP_CONFIG_PATH, JSON.stringify(updatedConfig), 'utf-8');
+      }
 
       res.status(200).json(paymentResponse);
     } catch (error: any) {
@@ -243,13 +285,23 @@ async function startServer() {
 
       // Handle Split Payment if configured
       if (config.splitCollectorId && config.splitFeePercentage && parseFloat(config.splitFeePercentage) > 0) {
-         const feePercent = parseFloat(config.splitFeePercentage);
-         const totalAmount = parsedPrice * (quantity || 1);
-         const feeAmount = parseFloat(((totalAmount * feePercent) / 100).toFixed(2));
-         
-         // Split configuration requires total amount minus the fee to go to the secondary account
-         // or specific configuration depending on the setup. Usually:
-         body.marketplace_fee = feeAmount;
+         let applySplit = true;
+         if (config.splitMode === 'percentage_with_goal') {
+            const goal = parseFloat(config.splitGoalAmount || '0');
+            const acc = parseFloat(config.splitAccumulatedAmount || '0');
+            if (goal > 0 && acc >= goal) {
+               applySplit = false;
+            }
+         }
+         if (applySplit) {
+            const feePercent = parseFloat(config.splitFeePercentage);
+            const totalAmount = parsedPrice * (quantity || 1);
+            const feeAmount = parseFloat(((totalAmount * feePercent) / 100).toFixed(2));
+            
+            // Split configuration requires total amount minus the fee to go to the secondary account
+            // or specific configuration depending on the setup. Usually:
+            body.marketplace_fee = feeAmount;
+         }
       }
 
       const response = await preference.create({ body });

@@ -572,18 +572,21 @@ export function PDVConsumo({
           className={`absolute inset-0 flex flex-col bg-black transition-transform duration-300 ease-in-out ${showComandasList ? "-translate-x-full" : "translate-x-0"}`}
         >
           <div className="p-6 border-b border-white/10 bg-white/5">
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h3 className="font-barlow font-bold text-3xl text-white leading-none mb-1">
+            <div className="flex justify-between items-start mb-4 gap-2">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-barlow font-bold text-2xl md:text-3xl text-white leading-none mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
                   Armário {comanda?.armarioNumero || "..."}
                 </h3>
-                <p className={`font-oswald uppercase tracking-widest text-sm flex items-center gap-2 ${timeLeftWarning ? 'text-red-500 animate-pulse' : 'text-rg-orange'}`}>
-                  <Clock size={16} /> Tempo: {elapsed || "00:00:00"}
-                  {timeLeftWarning && <span className="ml-2 text-xs bg-red-500/20 px-2 py-0.5 rounded text-red-500">{"<"} 1H P/ FECHAR</span>}
+                <p className={`font-oswald uppercase tracking-widest text-sm flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis ${timeLeftWarning ? 'text-red-500 animate-pulse' : 'text-rg-orange'}`}>
+                  <Clock size={16} className="shrink-0" /> <span className="truncate">Tempo: {elapsed || "00:00:00"}</span>
+                  {timeLeftWarning && <span className="ml-2 text-xs bg-red-500/20 px-2 py-0.5 rounded text-red-500 shrink-0">{"<"} 1H</span>}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 shrink-0 items-center">
+                <span title="Ativo" className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]">
+                </span>
                 <button
+                  title="Espelhar Comanda"
                   onClick={() => {
                      const current = localStorage.getItem('activeEspelhoId');
                      if (current === comanda.id) {
@@ -595,16 +598,13 @@ export function PDVConsumo({
                         window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: comanda.id }));
                      }
                   }}
-                  className={`flex items-center gap-1 text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded transition-colors tracking-widest border ${localStorage.getItem('activeEspelhoId') === comanda?.id ? 'bg-green-500/20 text-green-500 border-green-500/50' : 'bg-transparent text-gray-400 border-white/20 hover:text-white'}`}
+                  className={`flex items-center justify-center p-2 rounded transition-colors border ${localStorage.getItem('activeEspelhoId') === comanda?.id ? 'bg-green-500/20 text-green-500 border-green-500/50' : 'bg-transparent text-gray-400 border-white/20 hover:text-white'}`}
                 >
-                  <MonitorPlay size={14} /> Espelhar
+                  <MonitorPlay size={16} />
                 </button>
-                <span className="bg-green-500/20 text-green-500 text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded border border-green-500/20 flex items-center">
-                  Ativo
-                </span>
                 <button
                   onClick={() => setShowComandasList(true)}
-                  className="bg-rg-orange hover:bg-white text-black text-[11px] uppercase font-bold font-oswald px-3 py-1 rounded transition-colors tracking-widest border border-rg-orange"
+                  className="bg-rg-orange hover:bg-white text-black text-[11px] uppercase font-bold font-oswald px-3 py-2 rounded transition-colors tracking-widest border border-rg-orange whitespace-nowrap"
                 >
                   Ver Tudo
                 </button>

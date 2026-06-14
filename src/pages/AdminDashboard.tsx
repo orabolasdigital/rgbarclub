@@ -268,6 +268,7 @@ export function AdminDashboard() {
       if (userFound) {
         setIsAuthenticated(true);
         sessionStorage.setItem("adminAuth", "true");
+        sessionStorage.setItem("adminUsername", username);
       } else {
         alert("Credenciais inválidas");
       }
