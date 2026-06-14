@@ -192,12 +192,13 @@ export function PDVFechamento({
         desconto,
         metodoPagamento: formaPgto,
         pago: finished,
-        checkedItems
+        checkedItems,
+        checkoutStep
       }));
     } else {
       localStorage.removeItem('checkoutStateMirror');
     }
-  }, [desconto, formaPgto, finished, activeComandaId, checkedItems]);
+  }, [desconto, formaPgto, finished, activeComandaId, checkedItems, checkoutStep]);
 
   useEffect(() => {
     const loadConfig = async () => {
