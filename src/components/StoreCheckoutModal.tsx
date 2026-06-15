@@ -47,7 +47,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
   // Total calculation
   const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const discount = deliveryData.type === 'pickup' ? subtotal * 0.05 : 0;
+  const discount = deliveryData.type === 'pickup' ? Number((subtotal * 0.05).toFixed(2)) : 0;
   const total = subtotal - discount + (shippingOption ? shippingOption.price : 0);
 
   useEffect(() => {
@@ -231,7 +231,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
          if (applicableRate) {
              let isLocalDiscountActive = distance <= 5 && discount5kmEnabled;
-             const applyDiscount = (val: number) => isLocalDiscountActive ? Math.floor(val * (1 - (discount5kmValue / 100))) : Math.floor(val);
+             const applyDiscount = (val: number) => isLocalDiscountActive ? Number((val * (1 - (discount5kmValue / 100))).toFixed(2)) : Number(val.toFixed(2));
              const discountText = isLocalDiscountActive ? ` (-${discount5kmValue}%)` : '';
 
              if (applicableRate.pacActive) {

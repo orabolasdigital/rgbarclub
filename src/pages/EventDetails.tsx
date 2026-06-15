@@ -81,29 +81,33 @@ export function EventDetails() {
 
         if (resolvedId) {
           const docRef = doc(db, 'events', resolvedId);
-          docSnap = await getDoc(docRef);
+          docSnap = await getDoc(docRef).catch(() => null);
         }
         
         // If not found by ID, try searching by titleSlug if slugInfo exists
         if ((!docSnap || !docSnap.exists()) && slugInfo) {
-          const { collection, getDocs } = await import('firebase/firestore');
-          const snap = await getDocs(collection(db, 'events'));
-          const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-          
-          for (const d of snap.docs) {
-            const data = d.data();
-            const normalizedTitle = (data.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-            if (normalizedTitle === normalizedTarget) {
-              docSnap = d;
-              resolvedId = d.id;
-              break;
+          try {
+            const { collection, getDocs } = await import('firebase/firestore');
+            const snap = await getDocs(collection(db, 'events'));
+            const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            
+            for (const d of snap.docs) {
+              const data = d.data();
+              const normalizedTitle = (data.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+              if (normalizedTitle === normalizedTarget) {
+                docSnap = d;
+                resolvedId = d.id;
+                break;
+              }
             }
+          } catch (e) {
+             console.warn("Failed to fetch events from Firestore for title match:", e);
           }
         }
 
         const [configRes, eventConfigSnap] = await Promise.all([
           fetch('/api/public/checkout-config').catch(() => null),
-          getDoc(doc(db, 'settings', 'event_details'))
+          getDoc(doc(db, 'settings', 'event_details')).catch(() => null)
         ]);
         
         if (configRes && configRes.ok) {
@@ -111,7 +115,7 @@ export function EventDetails() {
            setAdminFee(parseFloat(adminFeePercentage) || 3);
         }
 
-        if (eventConfigSnap.exists()) {
+        if (eventConfigSnap && eventConfigSnap.exists()) {
            setEventConfig(eventConfigSnap.data());
         } else {
            setEventConfig({
@@ -123,8 +127,44 @@ export function EventDetails() {
            });
         }
 
+        let foundEvent: Event | null = null;
+        
         if (docSnap && docSnap.exists()) {
-          const ev = { id: docSnap.id, ...docSnap.data() } as Event;
+          foundEvent = { id: docSnap.id, ...docSnap.data() } as Event;
+        } else if (slugInfo) {
+           const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+           const eventsDbModule = await import('../data/events');
+           const EVENTS_DB_MAP = eventsDbModule.EVENTS_DB;
+           
+           for (const key of Object.keys(EVENTS_DB_MAP)) {
+              const wixEv = EVENTS_DB_MAP[key as keyof typeof EVENTS_DB_MAP];
+              const normalizedTitle = (wixEv.name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+              if (normalizedTitle === normalizedTarget) {
+                 foundEvent = {
+                    id: wixEv.id,
+                    title: wixEv.name,
+                    description: wixEv.description,
+                    imageUrl: wixEv.image,
+                    color: wixEv.color,
+                    audience: wixEv.audience,
+                    theme: wixEv.theme,
+                    priceAdvance: wixEv.sitePrice,
+                    priceDoor: wixEv.doorPrice,
+                    startTime: wixEv.time.split(' às ')[0],
+                    endTime: wixEv.time.split(' às ')[1] || wixEv.entryLimit,
+                    emoji: wixEv.emoji,
+                    tags: wixEv.tags.join(', '),
+                    promo: wixEv.promo,
+                    highlight: wixEv.highlight,
+                    createdAt: Date.now()
+                 };
+                 break;
+              }
+           }
+        }
+
+        if (foundEvent) {
+          const ev = foundEvent;
           setEvent(ev);
 
           // Calcular Prova Social
