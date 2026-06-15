@@ -28,6 +28,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const [showSuccess, setShowSuccess] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [orderInfo, setOrderInfo] = useState<any>(null);
+  const [pixInfo, setPixInfo] = useState<any>(null);
   const [checkoutConfig, setCheckoutConfig] = useState<{publicKey: string, adminFeePercentage: string} | null>(null);
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
      } else {
         setStep(1);
         setShowSuccess(false);
+        setPixInfo(null);
      }
   }, [isOpen]);
 
@@ -197,6 +199,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
         const dd = String(dtH.getDate()).padStart(2, '0');
         const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}I`;
 
+        const paymentStatus = data.status === 'approved' ? 'aprovado' : 'pendente';
+
         await addDoc(collection(db, 'orders'), {
           ...data,
           customerDetails: { firstName, lastName, email, phone, docType, document },
@@ -209,7 +213,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
         // Write to compras so the PDV can scan/validate entry via site
         await addDoc(collection(db, 'compras'), {
           codigoIngresso: generatedVoucherCode,
-          statusPagamento: 'aprovado',
+          statusPagamento: paymentStatus,
           usado: false,
           clienteNome: `${firstName} ${lastName}`.toUpperCase(),
           email: email,
@@ -234,7 +238,16 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
            name: `${firstName} ${lastName}`
         });
 
-        setShowSuccess(true);
+        if (data.point_of_interaction?.transaction_data) {
+           setPixInfo({
+              qr_code_base64: data.point_of_interaction.transaction_data.qr_code_base64,
+              qr_code: data.point_of_interaction.transaction_data.qr_code
+           });
+        }
+
+        if (data.status === 'approved' || data.point_of_interaction?.transaction_data) {
+          setShowSuccess(true);
+        }
         resolve(data);
       })
       .catch((error) => {
@@ -431,10 +444,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
          <SuccessDialog
            isOpen={showSuccess}
            onClose={onClose}
-           title="Ingresso Comprado!"
-           message={`Agradecemos seu pagamento para participar do evento "${orderInfo.title}". Seu ingresso foi gerado com sucesso. Confirme os dados da transação copiando o código e enviando em nosso WhatsApp.`}
+           title={pixInfo ? "Aguardando Pagamento" : "Ingresso Comprado!"}
+           message={pixInfo ? `Aguardando a confirmação do pagamento via PIX para o evento "${orderInfo.title}". Efetue o pagamento através do QR Code abaixo.` : `Agradecemos seu pagamento para participar do evento "${orderInfo.title}". Seu ingresso foi gerado com sucesso. Confirme os dados da transação copiando o código e enviando em nosso WhatsApp.`}
            code={orderInfo.id}
            whatsappMessage={wppText}
+           pixInfo={pixInfo}
          />
        )}
     </div>

@@ -12,7 +12,7 @@ export function ClientDashboard() {
   const [activeTab, setActiveTab] = useState<'profile' | 'tickets' | 'loyalty' | 'purchases' | 'reservations' | 'consumption'>('profile');
   
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [loginStep, setLoginStep] = useState<'email'|'code'|'select'>('select');
+  const [loginStep, setLoginStep] = useState<'email'|'code'>('email');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginCode, setLoginCode] = useState('');
   const [mockCode, setMockCode] = useState('');
@@ -223,26 +223,7 @@ export function ClientDashboard() {
           <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-6 relative z-10 animate-pulse"></i>
           <h1 className="font-oswald font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">Membros</h1>
           
-          {loginStep === 'select' && (
-             <>
-               <p className="font-barlow text-gray-400 mb-8 relative z-10">Faça login para acessar a sua área de membro</p>
-               <div className="flex flex-col gap-4 w-full relative z-10">
-                  <button onClick={handleLogin} className="w-full flex justify-center items-center gap-3 bg-[#ff4d00] text-black px-6 py-4 font-barlow font-bold tracking-widest hover:bg-white transition-colors">
-                     <i className="ph-fill ph-google-logo text-2xl"></i>
-                     Acessar com a conta do Google
-                  </button>
-                  <div className="flex items-center gap-4 w-full text-gray-600 my-2">
-                     <hr className="flex-1 border-white/10" />
-                     <span className="font-barlow uppercase text-xs tracking-widest">OU</span>
-                     <hr className="flex-1 border-white/10" />
-                  </div>
-                  <button onClick={() => setLoginStep('email')} className="w-full flex justify-center items-center gap-3 bg-black border border-[#ff4d00] text-[#ff4d00] px-6 py-4 font-barlow font-bold tracking-widest hover:bg-[#ff4d00] hover:text-black transition-colors">
-                     <i className="ph ph-envelope-simple text-2xl"></i>
-                     Acessar com e-mail
-                  </button>
-               </div>
-             </>
-          )}
+          <p className="font-barlow text-gray-400 mb-8 relative z-10">Faça login com seu e-mail para acessar sua área de membro</p>
 
           {loginStep === 'email' && (
              <form onSubmit={handleEmailSubmit} className="w-full relative z-10">
@@ -257,9 +238,6 @@ export function ClientDashboard() {
                  />
                  <button disabled={loginLoading} type="submit" className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2">
                    {loginLoading ? <i className="ph ph-spinner animate-spin text-2xl"></i> : 'Avançar'}
-                 </button>
-                 <button type="button" onClick={() => setLoginStep('select')} className="mt-6 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-sm underline">
-                   Voltar
                  </button>
              </form>
           )}

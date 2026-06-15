@@ -259,6 +259,31 @@ app.use(express.json());
     }
   });
 
+  // Webhook do Mercado Pago (Notificações)
+  app.post("/api/mercadopago/webhook", async (req, res) => {
+    try {
+      console.log("Recebida notificação Mercado Pago:", req.body);
+      const { type, data } = req.body;
+      
+      // Quando for atualização de pagamento
+      if (type === 'payment' && data && data.id) {
+         console.log(`Atualização do pagamento ID: ${data.id}. Necessita configurar o Firebase Admin para baixar o status e atualizar o BD.`);
+         
+         // TODO: 
+         // 1. Obter 'data.id'
+         // 2. Chamar a API do MP 'v1/payments/${data.id}' com o token de acesso
+         // 3. Pegar 'status' (ex: approved) e 'external_reference' ou algo correspondente ao pedido
+         // 4. Usar Firebase Admin para procurar o código do voucher/ingresso na tabela 'compras'
+         // 5. Atualizar 'statusPagamento' de 'pendente' para 'aprovado'.
+      }
+
+      res.status(200).send("OK");
+    } catch(e) {
+      console.error("Webhook error:", e);
+      res.status(500).send("Error");
+    }
+  });
+
   // Criação de Pagamento Simples Checkout Pro
   app.post("/api/checkout", async (req, res) => {
     try {

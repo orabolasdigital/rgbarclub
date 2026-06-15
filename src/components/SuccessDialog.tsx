@@ -9,9 +9,10 @@ interface SuccessDialogProps {
   message: string;
   code: string;
   whatsappMessage: string;
+  pixInfo?: { qr_code: string, qr_code_base64: string };
 }
 
-export function SuccessDialog({ isOpen, onClose, title, message, code, whatsappMessage }: SuccessDialogProps) {
+export function SuccessDialog({ isOpen, onClose, title, message, code, whatsappMessage, pixInfo }: SuccessDialogProps) {
   const { config: wppConfig } = useWhatsApp();
 
   const handleWhatsAppRedirect = () => {
@@ -52,6 +53,19 @@ export function SuccessDialog({ isOpen, onClose, title, message, code, whatsappM
             <p className="font-barlow text-gray-300 text-sm md:text-base mb-6 leading-relaxed">
               {message}
             </p>
+
+            {pixInfo && (
+              <div className="w-full bg-white p-4 mb-6 rounded-md text-center max-h-[300px] overflow-y-auto hidden-scrollbar">
+                <span className="block font-oswald text-xs text-black uppercase tracking-widest mb-2 font-bold flex items-center justify-center gap-2">Pague via PIX <i className="ph-fill ph-check-circle text-green-500"></i></span>
+                <img src={`data:image/jpeg;base64,${pixInfo.qr_code_base64}`} alt="QR Code Pix" className="w-40 h-40 mx-auto object-contain bg-white mb-3" />
+                <div className="text-xs text-gray-800 break-all bg-gray-100 p-2 font-mono mb-2 border border-gray-300 rounded">
+                  {pixInfo.qr_code}
+                </div>
+                <button onClick={() => navigator.clipboard.writeText(pixInfo.qr_code)} className="text-[#ff4d00] text-sm uppercase font-bold tracking-widest mt-1 mb-2 hover:text-black">
+                  <i className="ph ph-copy"></i> Copiar Código PIX
+                </button>
+              </div>
+            )}
 
             {/* Generated Code Area */}
             <div className="w-full bg-black/60 border border-white/5 p-4 mb-6 rounded-sm text-center">
