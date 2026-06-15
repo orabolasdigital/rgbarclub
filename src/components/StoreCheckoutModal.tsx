@@ -491,16 +491,9 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
         <div className="p-6 md:p-8 space-y-8 text-white relative">
           
-          {showSuccess && orderInfo ? (
-               <div className="text-center py-10 flex flex-col items-center w-full">
-                  <i className="ph ph-check-circle text-[#25D366] text-6xl mb-4"></i>
-                  <h3 className="font-alfa text-xl text-white uppercase mb-2">Pedido Registrado!</h3>
-                  <p className="font-barlow text-gray-400 mb-6 uppercase tracking-wider">O popup de confirmação foi disparado.</p>
-               </div>
-          ) : (
-            <>
-              {/* Progress Tabs */}
-              <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 relative">
+          <>
+            {/* Progress Tabs */}
+            <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 relative">
                 <div className="absolute top-[10px] left-0 right-0 h-[2px] bg-white/10 -z-10"></div>
                 {[
                   { s: 1, label: 'Dados' }, 
@@ -752,6 +745,23 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                      </div>
                      )}
 
+                     {showSuccess && orderInfo && (
+                        <div className="mt-6 border border-green-500/30 bg-green-500/10 p-6 rounded text-center animate-in fade-in slide-in-from-bottom-4">
+                            <h4 className="font-alfa text-xl uppercase text-green-400 mb-2">Pedido Registrado!</h4>
+                            <p className="text-sm md:text-base font-barlow text-gray-300 mb-4">Se for Pix, escaneie o código acima. Depois do pagamento, envie um oi no WhatsApp para agilizar!</p>
+                            <button onClick={() => {
+                                const wppBase = "5511925256659"; // Fallback phone
+                                const url = `https://wa.me/${wppBase}?text=${encodeURIComponent(wppText)}`;
+                                window.open(url, '_blank');
+                                onClearCart();
+                                onClose();
+                            }} className="w-full bg-[#25D366] text-black font-bold uppercase tracking-widest py-4 px-6 hover:bg-white transition-colors flex items-center justify-center gap-2">
+                                <WhatsappLogo size={24} weight="fill" />
+                                Confirmar no WhatsApp
+                            </button>
+                        </div>
+                     )}
+
                      {loading && (
                         <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 flex-col gap-4">
                            <i className="ph ph-spinner animate-spin text-[#ff4d00] text-4xl"></i>
@@ -763,14 +773,13 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                 </div>
               )}
             </>
-          )}
-
+          
         </div>
 
         {/* Footer Actions */}
         {!showSuccess && (
           <div className="sticky bottom-0 bg-[#0A0A0A] border-t border-white/10 p-4 shrink-0 flex justify-between items-center z-10">
-            {step > 1 ? (
+            {step > 1 && step < 4 ? (
                <button onClick={prevStep} className="font-oswald text-gray-400 uppercase tracking-widest hover:text-white transition-colors px-4 py-2 border border-transparent">
                  ← Voltar
                </button>
@@ -786,16 +795,6 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
       </div>
 
-      {showSuccess && orderInfo && (
-        <SuccessDialog
-          isOpen={showSuccess}
-          onClose={() => { onClearCart(); onClose(); }}
-          title="Compra Realizada!"
-          message={`Agradecemos sua compra! Seu pedido foi registrado. Confirme e finalize a transação copiando o código e enviando em nosso WhatsApp.`}
-          code={orderInfo.id}
-          whatsappMessage={wppText}
-        />
-      )}
     </div>
   );
 }

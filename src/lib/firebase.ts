@@ -2,10 +2,20 @@ import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
-import firebaseConfig from '../../firebase-applet-config.json';
+
+// Configuração atualizada do Firebase (Projeto rgbarclub)
+const firebaseConfig = {
+  apiKey: "AIzaSyCrzFRyGY84DSdz9uGM2OSpgxJYRSDgyrI",
+  authDomain: "rgbarclub.firebaseapp.com",
+  projectId: "rgbarclub",
+  storageBucket: "rgbarclub.firebasestorage.app",
+  messagingSenderId: "714023951034",
+  appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
+  measurementId: "G-5MN6Q706MV"
+};
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app, "rgbarclub");
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

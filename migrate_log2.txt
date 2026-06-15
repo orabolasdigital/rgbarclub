@@ -1,0 +1,52 @@
+Starting migration...
+Migrating collection: events
+  - Found 26 documents in events
+  - Migrated events successfully!
+Migrating collection: guides
+  - No documents found in guides
+Migrating collection: menuItems
+  - Found 1 documents in menuItems
+  - Migrated menuItems successfully!
+Migrating collection: accessories
+  - No documents found in accessories
+Migrating collection: rules
+  - No documents found in rules
+Migrating collection: leads
+  - Found 9 documents in leads
+  - Migrated leads successfully!
+Migrating collection: compras
+  - No documents found in compras
+Migrating collection: termos
+  - No documents found in termos
+Migrating collection: tax_categories
+  - No documents found in tax_categories
+Migrating collection: admin_users
+  - Found 4 documents in admin_users
+  - Migrated admin_users successfully!
+Migrating collection: media
+  - No documents found in media
+Migrating collection: drive_files
+  - Found 75 documents in drive_files
+  - Migrated drive_files successfully!
+Migrating collection: crm_contatos
+  - Found 14 documents in crm_contatos
+  - Migrated crm_contatos successfully!
+Migrating collection: products
+  - No documents found in products
+Migrating collection: settings
+  - Found 8 documents in settings
+  - Migrated settings successfully!
+Migrating collection: system_settings
+  - Found 2 documents in system_settings
+  - Migrated system_settings successfully!
+Migrating collection: site-content
+  - No documents found in site-content
+Migrating collection: crm_config
+  - Found 1 documents in crm_config
+  - Migrated crm_config successfully!
+Migrating collection: orders_store
+  - No documents found in orders_store
+Migrating collection: store_products
+  - No documents found in store_products
+
+Migration completed! Total documents migrated: 140
