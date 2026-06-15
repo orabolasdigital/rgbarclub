@@ -414,12 +414,12 @@ export function Home() {
                          <div className="absolute inset-0 opacity-40 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
                     </div>
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/70 to-[#080808]/10 md:bg-none pointer-events-none opacity-100"></div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/90 to-transparent md:bg-none pointer-events-none opacity-100"></div>
                      <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent to-[#080808] pointer-events-none z-10"></div>
                 </div>
                 
                 {/* Conteudo */}
-                <div className="w-full md:w-[55%] md:ml-auto p-6 md:p-10 flex flex-col justify-center relative z-10 pt-12 md:pt-10">
+                <div className="w-full md:w-[55%] md:ml-auto p-6 md:p-10 flex flex-col justify-center relative z-10 pt-44 sm:pt-48 md:pt-10">
                     <div className="absolute top-6 right-6 lg:top-8 lg:right-8 flex items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2.5 py-1.5 shadow-xl hidden md:flex">
                         <span className="w-2 h-2 rounded-full bg-[#ff4d00] animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
                         <span id="countdownBanner" className="font-oswald text-[11px] text-[#ff4d00] tracking-widest uppercase">CARREGANDO...</span>

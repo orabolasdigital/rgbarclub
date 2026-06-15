@@ -11,6 +11,7 @@ import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   VideoCamera, LockKey, UsersThree, Handshake, CheckCircle, Broom, Wallet,
@@ -174,15 +175,22 @@ export function LocationPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    
+    if (name === 'nome' || name === 'sobrenome') {
+        const formatted = formatName(value);
+        setFormData({ ...formData, [name]: formatted });
+        return;
+    }
+
+    if (name === 'email') {
+        setFormData({ ...formData, [name]: value.toLowerCase() });
+        return;
+    }
 
     if (name === 'whatsapp') {
-      let v = value.replace(/\D/g, "");
-      if (v.length > 11) v = v.substring(0, 11);
-      let formatted = v;
-      if (v.length > 2) formatted = `(${v.slice(0,2)}) ` + v.slice(2);
-      if (v.length > 7) formatted = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
-      setFormData({ ...formData, [name]: formatted });
-      return;
+       let formatted = formatWhatsApp(value);
+       setFormData({ ...formData, [name]: formatted });
+       return;
     }
 
     setFormData({ ...formData, [name]: value });
@@ -190,6 +198,27 @@ export function LocationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!isValidName(formData.nome)) {
+        alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, preencha o nome corretamente. Evite caracteres especiais e o campo deve ter no mínimo 3 caracteres.");
+        return;
+    }
+
+    if (!isValidName(formData.sobrenome)) {
+        alert('O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, preencha o sobrenome corretamente. Evite caracteres especiais e o campo deve ter no mínimo 3 caracteres.');
+        return;
+    }
+
+    if (!isValidWhatsApp(formData.whatsapp)) {
+        alert("O CÓDIGO 08 APARECEU NO SISTEMA: O número de WhatsApp é inválido. Por favor, digite o ddd e seu numero ex: (11) 90000-0000");
+        return;
+    }
+
+    if (!isValidEmail(formData.email)) {
+        alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, informe um endereço de e-mail válido.");
+        return;
+    }
+
     localStorage.setItem('rg_reserva_lock', Date.now().toString());
 
     const dtH = new Date();
@@ -330,30 +359,28 @@ export function LocationPage() {
                     </div>
                  ) : (
                     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-                       <p className="font-barlow text-gray-300 text-sm md:text-base mb-2">Preencha os dados abaixo para verificar a disponibilidade. Você será redirecionado para o WhatsApp do Clube.</p>
-                       
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
-                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome</label>
-                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
-                          </div>
-                       </div>
+                        <p className="font-barlow text-gray-300 text-sm md:text-base mb-2">Preencha os dados abaixo para verificar a disponibilidade. Você será contatado pela nossa equipe de concierge em breve.</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <div className="flex flex-col gap-2">
+                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome *</label>
+                              <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" autoComplete="given-name" />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome *</label>
+                              <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" autoComplete="family-name" />
+                           </div>
+                        </div>
 
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
-                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
-                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
-                          </div>
-                       </div>
-
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <div className="flex flex-col gap-2">
+                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp (com DDD) *</label>
+                              <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" autoComplete="tel" />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>
+                              <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" autoComplete="email" />
+                           </div>
+                        </div>
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>

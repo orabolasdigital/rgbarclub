@@ -37,26 +37,17 @@ import { CheckoutModal } from '../components/CheckoutModal';
 // Help parse custom event URLs: /agenda/evento/slug-dia-dd-mm-yyyy
 const parseSlug = (slugStr?: string) => {
   if (!slugStr) return null;
-  const parts = slugStr.split('-');
-  if (parts.length < 4) return null;
-  
-  const year = parts[parts.length - 1];
-  const month = parts[parts.length - 2];
-  const day = parts[parts.length - 3];
-  
-  // Validate basic date structure
-  if (!/^\d{4}$/.test(year) || !/^\d{1,2}$/.test(month) || !/^\d{1,2}$/.test(day)) {
-    return null;
+  const m = slugStr.match(/^(.*?)-((?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?)-(\d{1,2})-(\d{1,2})-(\d{4})$/i);
+  if (m) {
+    const day = m[3].padStart(2, '0');
+    const month = m[4].padStart(2, '0');
+    const year = m[5];
+    return {
+      date: `${year}-${month}-${day}`,
+      titleSlug: m[1]
+    };
   }
-  
-  const parsedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-  const evTitleParts = parts.slice(0, parts.length - 4);
-  const titleSlug = evTitleParts.join('-');
-  
-  return {
-    date: parsedDate,
-    titleSlug: titleSlug
-  };
+  return null;
 };
 
 export function EventDetails() {

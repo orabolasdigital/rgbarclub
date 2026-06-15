@@ -9,6 +9,7 @@ import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Sparkles: Sparkle, Drop, Star, Info, CheckCircle, Clock
@@ -130,15 +131,22 @@ export default function MassagePage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    
+    if (name === 'nome' || name === 'sobrenome') {
+        const formatted = formatName(value);
+        setFormData({ ...formData, [name]: formatted });
+        return;
+    }
+
+    if (name === 'email') {
+        setFormData({ ...formData, [name]: value.toLowerCase() });
+        return;
+    }
 
     if (name === 'whatsapp') {
-      let v = value.replace(/\D/g, "");
-      if (v.length > 11) v = v.substring(0, 11);
-      let formatted = v;
-      if (v.length > 2) formatted = `(${v.slice(0,2)}) ` + v.slice(2);
-      if (v.length > 7) formatted = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
-      setFormData({ ...formData, [name]: formatted });
-      return;
+       let formatted = formatWhatsApp(value);
+       setFormData({ ...formData, [name]: formatted });
+       return;
     }
 
     setFormData({ ...formData, [name]: value });
@@ -146,6 +154,27 @@ export default function MassagePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!isValidName(formData.nome)) {
+        alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, preencha o nome corretamente. Evite caracteres especiais e o campo deve ter no mínimo 3 caracteres.");
+        return;
+    }
+
+    if (!isValidName(formData.sobrenome)) {
+        alert('O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, preencha o sobrenome corretamente. Evite caracteres especiais e o campo deve ter no mínimo 3 caracteres.');
+        return;
+    }
+
+    if (!isValidWhatsApp(formData.whatsapp)) {
+        alert("O CÓDIGO 08 APARECEU NO SISTEMA: O número de WhatsApp é inválido. Por favor, digite o ddd e seu numero ex: (11) 90000-0000");
+        return;
+    }
+
+    if (!isValidEmail(formData.email)) {
+        alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, informe um endereço de e-mail válido.");
+        return;
+    }
+
     localStorage.setItem('rg_massagem_lock', Date.now().toString());
 
     const dtH = new Date();

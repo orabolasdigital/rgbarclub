@@ -1,0 +1,305 @@
+import React, { useState, useEffect } from 'react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
+import { IconSelector } from './IconSelector';
+
+const internalLinks = [
+  { value: '', label: 'Sem link (Vazio)' },
+  { value: '/', label: 'Início' },
+  { value: '/agenda', label: 'Agenda / Eventos' },
+  { value: '/voucher', label: 'Voucher de Consumo' },
+  { value: '/loja', label: 'Loja' },
+  { value: '/locacao', label: 'Locação' },
+  { value: '/massagem', label: 'Massagem' },
+  { value: '/barbearia', label: 'Barbearia' },
+  { value: '/membros', label: 'Membros' },
+  { value: '/galeria', label: 'Galeria' },
+  { value: '/cardapio', label: 'Cardápio / Menu' },
+  { value: '/combos', label: 'Combos' },
+  { value: '/guias', label: 'Guias' },
+  { value: '/regras', label: 'Regras' },
+  { value: '/sobre', label: 'Sobre' },
+];
+
+export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  
+  const [config, setConfig] = useState<any>({
+    title: 'Benefícios para quem é membro ou frequentador do clube',
+    blocks: []
+  });
+
+  const defaultBlocks = [
+    {
+       id: '1',
+       title: 'Cliente Fiel',
+       tag: '🔥 FIDELIDADE',
+       description: 'Você paga <strong className="text-white">R$ 40</strong> entrando na <strong className="text-white">quarta ou na sexta-feira</strong>, das <strong className="text-white">18 às 19h</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é válida para os outros dias e não é cumulativa.</span>',
+       icon: 'lightning',
+       color: '#ff4d00',
+       buttonText: '',
+       buttonLink: ''
+    },
+    {
+       id: '2',
+       title: 'Cliente Novo',
+       tag: '⚡ VOUCHER CONSUMA',
+       description: 'Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.',
+       icon: 'ticket',
+       color: '#22c55e',
+       buttonText: 'Emitir meu Voucher',
+       buttonLink: '/voucher'
+    },
+    {
+       id: '3',
+       title: 'Aniversariante',
+       tag: '🎂 VIP NIVER',
+       description: 'Na semana do seu aniversário, você garante uma <strong className="text-white">entrada VIP</strong> para você. Basta levar o seu RG original, na versão física ou no aplicativo oficial.<br/><br/><span className="text-rg-gray text-xs italic">Lembrando que consideramos a semana como 3 dias antes ou 3 dias após a data do seu aniversário.</span>',
+       icon: 'cake',
+       color: '#ffffff',
+       buttonText: 'Consultar Whatsapp',
+       buttonLink: 'https://wa.me/5511925256659?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o'
+    },
+    {
+       id: '4',
+       title: 'Membros FIST',
+       tag: '👊 FISTERS',
+       description: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.</span>',
+       icon: 'fist',
+       color: '#e00000',
+       buttonText: '',
+       buttonLink: ''
+    },
+    {
+       id: '5',
+       title: 'Membros LEATHER',
+       tag: '🖤 DRESSCODE',
+       description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e De Hunters no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.',
+       icon: 'link',
+       color: '#a855f7',
+       buttonText: '',
+       buttonLink: ''
+    },
+    {
+       id: '6',
+       title: 'VIP Experience',
+       tag: '⭐ STAFF',
+       description: 'Se você quiser participar de alguma dinâmica dos eventos temáticos, ser um interativo, a gente te dá um <strong className="text-[#eab308]">VIP para você viver essa experiência</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Não pode ser cliente novo. Basta falar com o staff para eles te orientarem melhor.</span>',
+       icon: 'crown',
+       color: '#eab308',
+       buttonText: 'Consultar Whatsapp',
+       buttonLink: 'https://wa.me/5511925256659?text=Oi%20gostaria%20de%20saber%20sobre%20ser%20interativo'
+    }
+  ];
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'members_config'));
+        if (snap.exists()) {
+          setConfig(snap.data());
+        } else {
+          setConfig({ title: 'Benefícios para quem é membro ou frequentador do clube', blocks: defaultBlocks });
+        }
+      } catch (e) {
+        console.error(e);
+        alert('Erro ao carregar dados');
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'settings', 'members_config'), config);
+      alert('Configurações salvas!');
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao salvar');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateBlock = (index: number, field: string, value: any) => {
+    const newBlocks = [...config.blocks];
+    newBlocks[index] = { ...newBlocks[index], [field]: value };
+    setConfig({ ...config, blocks: newBlocks });
+  };
+
+  const removeBlock = (index: number) => {
+    if (!confirm('Remover este bloco?')) return;
+    const newBlocks = [...config.blocks];
+    newBlocks.splice(index, 1);
+    setConfig({ ...config, blocks: newBlocks });
+  };
+
+  const addBlock = () => {
+    setConfig({
+      ...config,
+      blocks: [
+        ...config.blocks,
+        {
+          id: Date.now().toString(),
+          title: 'Novo Benefício',
+          tag: '🏷️ TAG',
+          description: 'Descrição do benefício...',
+          icon: 'lightning',
+          color: '#ff4d00',
+          buttonText: '',
+          buttonLink: ''
+        }
+      ]
+    });
+  };
+
+  if (loading) return <div className="text-white p-8 animate-pulse text-center font-oswald uppercase tracking-widest text-[#ff4d00]">Carregando configurações...</div>;
+
+  return (
+    <div className="bg-[#050505] p-6 lg:p-8 rounded border border-white/10 w-full mb-8">
+      <div className="flex justify-between items-center mb-8 border-b border-white/10 pb-4">
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <button
+               onClick={onBack}
+               className="w-10 h-10 bg-white/5 hover:bg-white/10 text-white flex items-center justify-center rounded-full transition-colors"
+            >
+               <i className="ph ph-arrow-left text-xl"></i>
+            </button>
+          )}
+          <div>
+             <h2 className="font-alfa text-2xl text-[#ff4d00] uppercase">Módulos da Página Membros</h2>
+             <p className="font-barlow text-gray-400 text-sm mt-1">Configure os textos e os blocos de benefícios da página.</p>
+          </div>
+        </div>
+        <button 
+          onClick={handleSave}
+          disabled={saving}
+          className="bg-[#ff4d00] hover:bg-white text-black hover:text-[#ff4d00] font-oswald flex items-center gap-2 px-6 py-2 uppercase tracking-widest transition-colors font-bold disabled:opacity-50"
+        >
+          {saving ? <i className="ph ph-spinner animate-spin"></i> : <i className="ph ph-floppy-disk text-[20px]"></i>}
+          {saving ? 'Salvando...' : 'Salvar Alterações'}
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-8">
+         <div className="bg-[#111] p-6 rounded border border-white/10">
+            <h3 className="font-oswald text-[#ff4d00] text-xl uppercase tracking-widest mb-4">Título da Seção</h3>
+            <div className="flex flex-col gap-2">
+               <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Título Principal</label>
+               <input 
+                  type="text" 
+                  value={config.title || ''} 
+                  onChange={(e) => setConfig({ ...config, title: e.target.value })} 
+                  className="bg-black border border-white/20 p-3 rounded text-white outline-none focus:border-[#ff4d00]" 
+                  placeholder="Benefícios para quem é membro..."
+               />
+            </div>
+         </div>
+
+         <div className="bg-[#111] p-6 rounded border border-white/10">
+            <div className="flex justify-between flex-wrap items-center mb-6">
+                <h3 className="font-oswald text-[#ff4d00] text-xl uppercase tracking-widest">Blocos de Benefícios</h3>
+                <button 
+                  onClick={addBlock}
+                  className="bg-white/10 hover:bg-white/20 text-white font-oswald flex items-center gap-2 px-4 py-2 uppercase tracking-widest transition-colors text-sm rounded mt-2 md:mt-0"
+                >
+                  <i className="ph ph-plus text-[18px]"></i> Adicionar Módulo
+                </button>
+            </div>
+
+            <div className="flex flex-col gap-6">
+               {(config.blocks || []).map((b: any, i: number) => (
+                  <div key={b.id || i} className="bg-black p-4 md:p-6 rounded border border-white/10 relative group">
+                     
+                     <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+                        <button onClick={() => removeBlock(i)} className="bg-red-500/20 text-red-500 hover:bg-red-500 hover:text-white p-2 rounded transition-colors" title="Remover Módulo">
+                            <i className="ph ph-trash text-[18px]"></i>
+                        </button>
+                     </div>
+
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                        <div className="flex flex-col gap-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Título do Bloco</label>
+                            <input type="text" value={b.title || ''} onChange={e => updateBlock(i, 'title', e.target.value)} className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-white w-full" />
+                        </div>
+                        
+                        <div className="flex flex-col gap-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Tag Superior</label>
+                            <input type="text" value={b.tag || ''} onChange={e => updateBlock(i, 'tag', e.target.value)} className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-white w-full" />
+                        </div>
+
+                        <div className="flex flex-col gap-2 md:col-span-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest flex items-center gap-2">Descrição (HTML Simples suportado)
+                               <span className="text-gray-500 text-[10px] ml-auto">Use &lt;strong className="text-white"&gt; para destaque ou &lt;br/&gt; para pular linha.</span>
+                            </label>
+                            <textarea 
+                                value={b.description || ''} 
+                                onChange={e => updateBlock(i, 'description', e.target.value)} 
+                                className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-white w-full h-24 font-mono text-xs" 
+                                placeholder="Pode conter tags..."
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Cor de Destaque (Hexadecimal)</label>
+                            <div className="flex items-center gap-2">
+                                <input type="color" value={b.color || '#ffffff'} onChange={e => updateBlock(i, 'color', e.target.value)} className="w-10 h-10 bg-transparent border-0 rounded cursor-pointer" />
+                                <input type="text" value={b.color || ''} onChange={e => updateBlock(i, 'color', e.target.value)} className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-white w-full" />
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Ícone do Bloco</label>
+                            <IconSelector value={b.icon || 'lightning'} onChange={val => updateBlock(i, 'icon', val)} />
+                        </div>
+                        
+                        <div className="flex flex-col gap-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Texto do Botão (Opcional)</label>
+                            <input type="text" value={b.buttonText || ''} onChange={e => updateBlock(i, 'buttonText', e.target.value)} className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-white w-full" placeholder="Ex: Emitir meu Voucher" />
+                        </div>
+                        
+                        <div className="flex flex-col gap-2">
+                            <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Link do Botão</label>
+                            <div className="flex items-center gap-2">
+                                <select 
+                                    value={internalLinks.some(l => l.value === b.buttonLink) ? b.buttonLink : 'custom'} 
+                                    onChange={e => {
+                                      if (e.target.value !== 'custom') {
+                                         updateBlock(i, 'buttonLink', e.target.value);
+                                      }
+                                    }} 
+                                    className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-[#ff4d00] shrink-0"
+                                >
+                                    {internalLinks.map(l => (
+                                        <option key={l.value} value={l.value}>{l.label}</option>
+                                    ))}
+                                    <option value="custom">URL Customizada...</option>
+                                </select>
+                                <input 
+                                   type="text" 
+                                   value={b.buttonLink || ''} 
+                                   onChange={e => updateBlock(i, 'buttonLink', e.target.value)} 
+                                   className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-[#ff4d00] w-full" 
+                                   placeholder="Link (ex: https://wa.me/...)" 
+                                />
+                            </div>
+                        </div>
+
+                     </div>
+                  </div>
+               ))}
+
+               {(!config.blocks || config.blocks.length === 0) && (
+                   <p className="text-gray-500 italic text-center py-8">Nenhum bloco de benefício cadastrado.</p>
+               )}
+            </div>
+         </div>
+      </div>
+    </div>
+  );
+}

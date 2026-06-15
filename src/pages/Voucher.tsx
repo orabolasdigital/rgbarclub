@@ -7,6 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName } from '../utils/formValidation';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
 
@@ -16,8 +17,9 @@ export function Voucher() {
     sobrenome: '',
     whatsapp: '',
     email: '',
-    cpf: ''
+    document: ''
   });
+  const [docType, setDocType] = useState('CPF');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const { config: wppConfig } = useWhatsApp();
@@ -43,59 +45,62 @@ export function Voucher() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-
-    if (name === 'cpf') {
-      let v = value.replace(/\D/g, "");
-      if (v.length > 11) v = v.substring(0, 11);
-      v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-      setFormData({ ...formData, [name]: v });
+    if (name === 'document') {
+      if (docType === 'CPF') {
+        setFormData({ ...formData, [name]: formatCPF(value) });
+      } else {
+        setFormData({ ...formData, [name]: value.toUpperCase() });
+      }
       return;
     }
-
     if (name === 'whatsapp') {
-      let v = value.replace(/\D/g, "");
-      if (v.length > 11) v = v.substring(0, 11);
-      let formatted = v;
-      if (v.length > 2) formatted = `(${v.slice(0,2)}) ` + v.slice(2);
-      if (v.length > 7) formatted = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
-      setFormData({ ...formData, [name]: formatted });
+      setFormData({ ...formData, [name]: formatWhatsApp(value) });
       return;
     }
-
     setFormData({ ...formData, [name]: value });
-  };
-
-  const validarCPF = (cpf: string) => {
-    cpf = cpf.replace(/\D/g, '');
-    if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-    let soma = 0, resto;
-    for (let i = 1; i <= 9; i++) soma += parseInt(cpf.substring(i-1, i)) * (11 - i);
-    resto = (soma * 10) % 11;
-    if ((resto === 10) || (resto === 11)) resto = 0;
-    if (resto !== parseInt(cpf.substring(9, 10))) return false;
-    soma = 0;
-    for (let i = 1; i <= 10; i++) soma += parseInt(cpf.substring(i-1, i)) * (12 - i);
-    resto = (soma * 10) % 11;
-    if ((resto === 10) || (resto === 11)) resto = 0;
-    if (resto !== parseInt(cpf.substring(10, 11))) return false;
-    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    const cpfPure = formData.cpf.replace(/\D/g, "");
-    if (!validarCPF(cpfPure)) {
-      setErrorMsg("CPF INVÁLIDO. DIGITE UM DOCUMENTO VERDADEIRO.");
+    if (!formData.nome || !formData.sobrenome || !formData.email || !formData.whatsapp || !formData.document) {
+      setErrorMsg('Todos os campos são obrigatórios.');
       return;
     }
 
-    const whatsLimpo = formData.whatsapp.replace(/\D/g, "");
-    if (whatsLimpo.length !== 11 || whatsLimpo.charAt(2) !== '9') {
-      setErrorMsg("WHATSAPP INVÁLIDO. VERIFIQUE O DDD OU SE FALTA ALGUM DÍGITO. APENAS CELULAR É ACEITO.");
+    if (!isValidName(formData.nome) || !isValidName(formData.sobrenome)) {
+      setErrorMsg('Nome e sobrenome requerem apenas letras, mínimo de 3 caracteres cada, e não devem conter numeracao ou nomes repetidos.');
       return;
     }
+
+    if (!isValidEmail(formData.email)) {
+      setErrorMsg('E-mail inválido ou incompleto.');
+      return;
+    }
+
+    if (!isValidWhatsApp(formData.whatsapp)) {
+      setErrorMsg('O número de celular está inválido ou incompleto. Digite o código de área e os 9 números reais.');
+      return;
+    }
+
+    if (docType === 'CPF' && formData.document.replace(/\D/g, '').length !== 11) {
+      setErrorMsg('CPF inválido ou incompleto.');
+      return;
+    }
+
+    if (docType !== 'CPF' && formData.document.length < 5) {
+      setErrorMsg('Passaporte inválido.');
+      return;
+    }
+
+    const docStr = formData.document;
+    const nomeF = formatName(formData.nome);
+    const sobrenomeF = formatName(formData.sobrenome);
+    const emailF = formData.email.toLowerCase();
+    
+    // update state with standardized values
+    setFormData(prev => ({ ...prev, nome: nomeF, sobrenome: sobrenomeF, email: emailF }));
 
     setLoading(true);
     
@@ -106,15 +111,15 @@ export function Voucher() {
     const yy = dtH.getFullYear().toString().substring(2);
     const mm = String(dtH.getMonth() + 1).padStart(2, '0');
     const dd = String(dtH.getDate()).padStart(2, '0');
-    const first3Cpf = cpfPure.substring(0, 3);
+    const first3Cpf = docStr.replace(/\D/g, '').substring(0, 3) || '999';
     const codigo = `RG${yy}${mm}${dd}-${first3Cpf}V`;
 
-    const nomeCompleto = `${formData.nome} ${formData.sobrenome}`.toUpperCase();
+    const nomeCompleto = `${nomeF} ${sobrenomeF}`;
     let txt = wppConfig?.msgVoucher || config.whatsappMsg;
     txt = txt.replace(/{nome}/gi, nomeCompleto);
     txt = txt.replace(/{whatsapp}/gi, formData.whatsapp);
-    txt = txt.replace(/{email}/gi, formData.email);
-    txt = txt.replace(/{cpf}/gi, formData.cpf);
+    txt = txt.replace(/{email}/gi, emailF);
+    txt = txt.replace(/{cpf}/gi, docStr);
     txt = txt.replace(/{codigo}/gi, codigo);
     txt = txt.replace(/{geracao}/gi, fD(dtH));
     txt = txt.replace(/{validade}/gi, fD(dtV));
@@ -122,11 +127,11 @@ export function Voucher() {
     try {
       const params = new URLSearchParams();
       params.append("Data de Cadastro", fD(dtH));
-      params.append("Nome", formData.nome);
-      params.append("Sobrenome", formData.sobrenome);
+      params.append("Nome", nomeF);
+      params.append("Sobrenome", sobrenomeF);
       params.append("Whatsapp", formData.whatsapp);
-      params.append("Email", formData.email);
-      params.append("CPF", formData.cpf);
+      params.append("Email", emailF);
+      params.append("CPF", docStr);
       params.append("Voucher", codigo);
       params.append("Validade", fD(dtV));
 
@@ -223,29 +228,41 @@ export function Voucher() {
                
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Primeiro Nome</label>
-                   <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required minLength={2} className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="Seu nome" />
+                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Primeiro Nome *</label>
+                   <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="Seu nome" />
                  </div>
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Sobrenome</label>
-                   <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required minLength={2} className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="Seu sobrenome" />
+                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Sobrenome *</label>
+                   <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="Seu sobrenome" />
                  </div>
                </div>
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">WhatsApp</label>
-                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="(11) 99999-9999" />
+                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">E-mail *</label>
+                   <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="seu@email.com" />
                  </div>
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Documento (CPF)</label>
-                   <input type="text" name="cpf" value={formData.cpf} onChange={handleInputChange} required minLength={14} maxLength={14} className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="000.000.000-00" />
+                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">WhatsApp (com DDD) *</label>
+                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="(11) 90000-0000" />
                  </div>
                </div>
                
                <div className="w-full flex flex-col gap-2">
-                 <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">E-mail</label>
-                 <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="seuemail@exemplo.com" />
+                   <div className="flex items-center justify-between">
+                     <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px]">Tipo de Documento *</label>
+                     <div className="flex items-center gap-3 text-sm text-[#aaa]">
+                       <label className="flex items-center gap-1 cursor-pointer">
+                         <input type="radio" value="CPF" checked={docType === 'CPF'} onChange={() => {setDocType('CPF'); setFormData({...formData, document: ''});}} className="accent-[#ff4d00] w-4 h-4 cursor-pointer" />
+                         CPF
+                       </label>
+                       <label className="flex items-center gap-1 cursor-pointer">
+                         <input type="radio" value="Passaporte" checked={docType === 'Passaporte'} onChange={() => {setDocType('Passaporte'); setFormData({...formData, document: ''});}} className="accent-[#ff4d00] w-4 h-4 cursor-pointer" />
+                         Passaporte
+                       </label>
+                     </div>
+                   </div>
+                   <input type="text" name="document" value={formData.document} onChange={handleInputChange} required className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg mt-1" placeholder={docType === 'CPF' ? '000.000.000-00' : 'A000000'} />
                </div>
 
                <div className="pt-4 w-full flex flex-col items-center">

@@ -38,6 +38,7 @@ import { AdminVoucherConfig } from "../components/admin/AdminVoucherConfig";
 import { AdminContatosConfig } from "../components/admin/AdminContatosConfig";
 import { AdminTrackingConfig } from "../components/admin/AdminTrackingConfig";
 import { AdminPageBanners } from "../components/admin/AdminPageBanners";
+import { AdminMembersConfig } from "../components/admin/AdminMembersConfig";
 
 const SCHEMAS: Record<string, CrudSchema> = {
   events: {
@@ -384,6 +385,8 @@ export function AdminDashboard() {
           <AdminMassageConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "barberConfig" ? (
           <AdminBarberConfig onBack={() => setActiveTab(null)} />
+        ) : activeTab === "membersConfig" ? (
+          <AdminMembersConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "eventDetailsConfig" ? (
           <AdminEventDetailsConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "events" ? (
@@ -670,23 +673,20 @@ export function AdminDashboard() {
                   description="Alterar e corrigir os textos legais."
                 />
 
-                <div className="bg-[#0A0A0A] rounded-lg border border-white/5 hover:border-[#ff4d00]/50 p-6 flex flex-col justify-start transition-colors group">
+                <div className="bg-[#0A0A0A] rounded-lg border border-white/5 hover:border-[#ff4d00]/50 p-6 flex flex-col justify-start transition-colors group cursor-pointer" onClick={() => setActiveTab("membersConfig")}>
                   <div className="flex items-start gap-4 h-full">
                     <div className="w-12 h-12 bg-[#ff4d00]/10 text-[#ff4d00] flex items-center justify-center rounded-sm shrink-0 border border-[#ff4d00]/20">
                       <i className="ph ph-plus-circle text-2xl"></i>
                     </div>
                     <div>
                       <h3 className="font-oswald md:font-alfa font-bold text-lg uppercase tracking-tight text-[#ff4d00] mb-1 group-hover:text-[#ff4d00] transition-colors">
-                        Mais Páginas
+                        Membros
                       </h3>
-                      <a
-                        href="https://wa.me/5511980295452?text=Olá, desejo solicitar novas páginas para o meu sistema."
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-barlow text-sm text-gray-500 hover:text-[#ff4d00] underline decoration-current underline-offset-4 leading-tight"
+                      <div
+                        className="font-barlow text-sm text-gray-500 hover:text-[#ff4d00] leading-tight"
                       >
-                        Solicite páginas exclusivas pelo Suporte.
-                      </a>
+                        Configurar área de benefícios e acessos.
+                      </div>
                     </div>
                   </div>
                 </div>

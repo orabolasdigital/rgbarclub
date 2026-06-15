@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from './SuccessDialog';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName } from '../utils/formValidation';
 
 let mpInitialized = false;
 
@@ -59,32 +60,31 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
   const validateStep1 = () => {
     setErrorMsg('');
-    const nameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/;
     
-    if (firstName.length + lastName.length < 5) {
-      setErrorMsg('Nome e sobrenome devem ter pelo menos 5 caracteres juntos.');
-      return false;
-    }
-    if (!nameRegex.test(firstName) || !nameRegex.test(lastName)) {
-      setErrorMsg('O nome não deve conter números ou caracteres especiais.');
-      return false;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setErrorMsg('E-mail inválido.');
+    if (!firstName || !lastName || !email || !phone || !document) {
+      setErrorMsg('Todos os campos são obrigatórios.');
       return false;
     }
     
-    const rawPhone = phone.replace(/\D/g, '');
-    if (rawPhone.length < 10 || rawPhone.length > 11) {
-      setErrorMsg('Adicione um WhatsApp válido com DDD.');
+    if (!isValidName(firstName) || !isValidName(lastName)) {
+      setErrorMsg('Nome e sobrenome requerem apenas letras, mínimo de 3 caracteres cada, e não devem conter numeracao ou nomes repetidos.');
+      return false;
+    }
+
+    if (!isValidEmail(email)) {
+      setErrorMsg('E-mail inválido ou incompleto.');
+      return false;
+    }
+    
+    if (!isValidWhatsApp(phone)) {
+      setErrorMsg('O número de celular está inválido ou incompleto. Digite o código de área e os 9 números reais.');
       return false;
     }
 
     if (docType === 'CPF') {
       const rawCpf = document.replace(/\D/g, '');
       if (rawCpf.length !== 11) {
-        setErrorMsg('CPF inválido.');
+        setErrorMsg('CPF inválido ou incompleto.');
         return false;
       }
     } else {
@@ -94,6 +94,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       }
     }
 
+    // Apply auto formatting as required by DB standardization
+    setFirstName(formatName(firstName));
+    setLastName(formatName(lastName));
+    setEmail(email.toLowerCase());
+    
     return true;
   };
 
@@ -104,21 +109,12 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   };
 
   const handlePhoneChange = (val: string) => {
-    let v = val.replace(/\D/g, "");
-    if (v.length > 11) v = v.substring(0, 11);
-    if (v.length > 2) v = `(${v.substring(0,2)}) ${v.substring(2)}`;
-    if (v.length > 9) v = `${v.substring(0,9)}-${v.substring(9)}`;
-    setPhone(v);
+    setPhone(formatWhatsApp(val));
   };
 
   const handleDocChange = (val: string) => {
     if (docType === 'CPF') {
-      let v = val.replace(/\D/g, "");
-      if (v.length > 11) v = v.substring(0, 11);
-      if (v.length > 3) v = `${v.substring(0,3)}.${v.substring(3)}`;
-      if (v.length > 7) v = `${v.substring(0,7)}.${v.substring(7)}`;
-      if (v.length > 11) v = `${v.substring(0,11)}-${v.substring(11)}`;
-      setDocument(v);
+      setDocument(formatCPF(val));
     } else {
       setDocument(val.toUpperCase()); 
     }
@@ -288,22 +284,22 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                      <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Primeiro Nome *</label>
-                          <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="Seu nome" />
+                          <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="given-name" className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="Seu nome" />
                         </div>
                         <div>
                           <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Sobrenome *</label>
-                          <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="Seu sobrenome" />
+                          <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} autoComplete="family-name" className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="Seu sobrenome" />
                         </div>
                      </div>
 
                      <div>
                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">E-mail *</label>
-                        <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="seu@email.com" />
+                        <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="seu@email.com" />
                      </div>
 
                      <div>
                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">WhatsApp (com DDD) *</label>
-                        <input type="text" value={phone} onChange={e => handlePhoneChange(e.target.value)} className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="(11) 90000-0000" />
+                        <input type="tel" value={phone} onChange={e => handlePhoneChange(e.target.value)} autoComplete="tel" className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder="(11) 90000-0000" />
                      </div>
 
                      <div className="mb-4">

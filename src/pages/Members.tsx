@@ -38,6 +38,7 @@ export function Members() {
   };
   
   const [config, setConfig] = useState<any>(null);
+  const [membersConfig, setMembersConfig] = useState<any>(null);
 
   useEffect(() => {
     async function loadConfig() {
@@ -46,12 +47,30 @@ export function Members() {
         if (snap.exists()) {
           setConfig(snap.data());
         }
+        
+        const membersSnap = await getDoc(doc(db, 'settings', 'members_config'));
+        if (membersSnap.exists()) {
+           setMembersConfig(membersSnap.data());
+        } else {
+           // Provide fallback for initial render if no config exists yet in firestore
+           setMembersConfig({
+             title: 'Benefícios para quem é membro ou frequentador do clube',
+             blocks: [
+               { title: 'Cliente Fiel', tag: '🔥 FIDELIDADE', description: 'Você paga <strong className="text-white">R$ 40</strong> entrando na <strong className="text-white">quarta ou na sexta-feira</strong>, das <strong className="text-white">18 às 19h</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é válida para os outros dias e não é cumulativa.</span>', icon: 'lightning', color: '#ff4d00' },
+               { title: 'Cliente Novo', tag: '⚡ VOUCHER CONSUMA', description: 'Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.', icon: 'ticket', color: '#22c55e', buttonText: 'Emitir meu Voucher', buttonLink: '/voucher' },
+               { title: 'Aniversariante', tag: '🎂 VIP NIVER', description: 'Na semana do seu aniversário, você garante uma <strong className="text-white">entrada VIP</strong> para você. Basta levar o seu RG original, na versão física ou no aplicativo oficial.<br/><br/><span className="text-rg-gray text-xs italic">Lembrando que consideramos a semana como 3 dias antes ou 3 dias após a data do seu aniversário.</span>', icon: 'cake', color: '#ffffff', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o` },
+               { title: 'Membros FIST', tag: '👊 FISTERS', description: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.</span>', icon: 'fist', color: '#e00000' },
+               { title: 'Membros LEATHER', tag: '🖤 DRESSCODE', description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e De Hunters no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.', icon: 'link', color: '#a855f7' },
+               { title: 'VIP Experience', tag: '⭐ STAFF', description: 'Se você quiser participar de alguma dinâmica dos eventos temáticos, ser um interativo, a gente te dá um <strong className="text-[#eab308]">VIP para você viver essa experiência</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Não pode ser cliente novo. Basta falar com o staff para eles te orientarem melhor.</span>', icon: 'crown', color: '#eab308', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20gostaria%20de%20saber%20sobre%20ser%20interativo` }
+             ]
+           });
+        }
       } catch (e) {
         console.error(e);
       }
     }
     loadConfig();
-  }, []);
+  }, [wppNum]);
 
   let communities = fallbackCommunities;
   if (config?.communities && config.communities.length > 0) {
@@ -82,95 +101,44 @@ export function Members() {
             <div className="flex items-center justify-center gap-3 flex-wrap">
                <StarFour size={32} weight="fill" className="text-rg-orange" />
                <h2 className="text-2xl md:text-4xl font-oswald text-rg-orange uppercase mobile-title tracking-widest text-glow">
-                 Benefícios para quem é membro ou frequentador do clube
+                 {membersConfig?.title || 'Benefícios para quem é membro ou frequentador do clube'}
                </h2>
             </div>
          </div>
 
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full hide-scrollbar" style={{overflowX: 'auto'}}>
             
-            {/* Cliente Fiel */}
-            <div className="bg-rg-card border border-rg-orange/20 hover:border-rg-orange p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group">
-               <div>
-                  <div className="flex justify-between items-center mb-6">
-                     <Lightning size={32} weight="fill" className="text-rg-orange" />
-                     <span className="font-oswald text-[10px] md:text-xs bg-rg-orange/10 text-rg-orange px-3 py-1 border border-rg-orange/30 tracking-widest uppercase">🔥 FIDELIDADE</span>
+            {(membersConfig?.blocks || []).map((b: any, i: number) => {
+               // Render helper for colors and icons
+               const hex = b.color || '#ffffff';
+               
+               return (
+                  <div key={b.id || i} className="bg-rg-card p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group" style={{ border: `1px solid ${hex}33` }} onMouseEnter={(e) => { e.currentTarget.style.borderColor = hex; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = `${hex}33`; }}>
+                     <div>
+                        <div className="flex justify-between items-center mb-6">
+                           {b.icon === 'lightning' && <Lightning size={32} weight="fill" color={hex} />}
+                           {b.icon === 'ticket' && <Ticket size={32} weight="fill" color={hex} />}
+                           {b.icon === 'cake' && <Cake size={32} weight="fill" color={hex} />}
+                           {b.icon === 'fist' && <HandFist size={32} weight="fill" color={hex} />}
+                           {b.icon === 'link' && <LinkIcon size={32} weight="fill" color={hex} />}
+                           {b.icon === 'crown' && <Crown size={32} weight="fill" color={hex} />}
+                           
+                           <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase" style={{ backgroundColor: `${hex}1a`, color: hex, border: `1px solid ${hex}4d` }}>{b.tag}</span>
+                        </div>
+                        <h3 className="font-alfa text-xl mb-4 uppercase" style={{ color: hex }}>{b.title}</h3>
+                        <p className="font-barlow text-rg-muted mb-6" dangerouslySetInnerHTML={{ __html: b.description || '' }}></p>
+                     </div>
+                     
+                     {b.buttonText && b.buttonLink && (
+                        <div className="mt-auto">
+                           <Button href={b.buttonLink} className="w-full tracking-widest uppercase text-xs hover:text-black" style={{ color: hex, borderColor: hex, backgroundColor: 'transparent' }} onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hex; e.currentTarget.style.color = 'black'; }} onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = hex; }}>
+                               {b.buttonText}
+                           </Button>
+                        </div>
+                     )}
                   </div>
-                  <h3 className="font-alfa text-xl mb-4 text-rg-orange uppercase">Cliente Fiel</h3>
-                  <p className="font-barlow text-rg-muted mb-6">
-                     Você paga <strong className="text-white">R$ 40</strong> entrando na <strong className="text-white">quarta ou na sexta-feira</strong>, das <strong className="text-white">18 às 19h</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é válida para os outros dias e não é cumulativa.</span>
-                  </p>
-               </div>
-            </div>
-
-            {/* Cliente Novo */}
-            <div className="bg-rg-card border border-rg-green/20 hover:border-rg-green p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group">
-               <div>
-                  <div className="flex justify-between items-center mb-6">
-                     <Ticket size={32} weight="fill" className="text-rg-green" />
-                     <span className="font-oswald text-[10px] md:text-xs bg-rg-green/10 text-rg-green px-3 py-1 border border-rg-green/30 tracking-widest uppercase">⚡ VOUCHER CONSUMA</span>
-                  </div>
-                  <h3 className="font-alfa text-xl mb-4 text-rg-green uppercase">Cliente Novo</h3>
-                  <p className="font-barlow text-rg-muted mb-6">Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-rg-green">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.</p>
-               </div>
-               <div className="mt-auto">
-                  <Button href="/voucher" className="w-full text-rg-green border-rg-green hover:bg-rg-green hover:text-black">Emitir meu Voucher</Button>
-               </div>
-            </div>
-
-            {/* Aniversariante */}
-            <div className="bg-rg-card border border-white/20 hover:border-white p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group">
-               <div>
-                  <div className="flex justify-between items-center mb-6">
-                     <Cake size={32} weight="fill" className="text-white" />
-                     <span className="font-oswald text-[10px] md:text-xs bg-white/10 text-white px-3 py-1 border border-white/30 tracking-widest uppercase">🎂 VIP NIVER</span>
-                  </div>
-                  <h3 className="font-alfa text-xl mb-4 text-white uppercase">Aniversariante</h3>
-                  <p className="font-barlow text-rg-muted mb-6">Na semana do seu aniversário, você garante uma <strong className="text-white">entrada VIP</strong> para você. Basta levar o seu RG original, na versão física ou no aplicativo oficial.<br/><br/><span className="text-rg-gray text-xs italic">Lembrando que consideramos a semana como 3 dias antes ou 3 dias após a data do seu aniversário.</span></p>
-               </div>
-               <div className="mt-auto">
-                  <Button href={`https://wa.me/${wppNum}?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o`} className="w-full text-white border-white hover:bg-white hover:text-black tracking-widest uppercase text-xs">Consultar Whatsapp</Button>
-               </div>
-            </div>
-
-            {/* Membros FIST */}
-            <div className="bg-rg-card border border-[#e00000]/20 hover:border-[#e00000] p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group">
-               <div>
-                  <div className="flex justify-between items-center mb-6">
-                     <HandFist size={32} weight="fill" className="text-[#e00000]" />
-                     <span className="font-oswald text-[10px] md:text-xs bg-[#e00000]/10 text-[#e00000] px-3 py-1 border border-[#e00000]/30 tracking-widest uppercase">👊 FISTERS</span>
-                  </div>
-                  <h3 className="font-alfa text-xl mb-4 text-[#e00000] uppercase">Membros FIST</h3>
-                  <p className="font-barlow text-rg-muted mb-6">Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.</span></p>
-               </div>
-            </div>
-
-            {/* Membros LEATHER */}
-            <div className="bg-rg-card border border-[#a855f7]/20 hover:border-[#a855f7] p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group">
-               <div>
-                  <div className="flex justify-between items-center mb-6">
-                     <LinkIcon size={32} weight="fill" className="text-[#a855f7]" />
-                     <span className="font-oswald text-[10px] md:text-xs bg-[#a855f7]/10 text-[#a855f7] px-3 py-1 border border-[#a855f7]/30 tracking-widest uppercase">🖤 DRESSCODE</span>
-                  </div>
-                  <h3 className="font-alfa text-xl mb-4 text-[#a855f7] uppercase">Membros LEATHER</h3>
-                  <p className="font-barlow text-rg-muted mb-6">Nos eventos destinados ao couro (All Leather na 3ª sexta e De Hunters no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.</p>
-               </div>
-            </div>
-
-            {/* VIP Experience */}
-            <div className="bg-rg-card border border-[#eab308]/20 hover:border-[#eab308] p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group">
-               <div>
-                  <div className="flex justify-between items-center mb-6">
-                     <Crown size={32} weight="fill" className="text-[#eab308]" />
-                     <span className="font-oswald text-[10px] md:text-xs bg-[#eab308]/10 text-[#eab308] px-3 py-1 border border-[#eab308]/30 tracking-widest uppercase">⭐ STAFF</span>
-                  </div>
-                  <h3 className="font-alfa text-xl mb-4 text-[#eab308] uppercase">VIP Experience</h3>
-                  <p className="font-barlow text-rg-muted mb-6">Se você quiser participar de alguma dinâmica dos eventos temáticos, ser um interativo, a gente te dá um <strong className="text-[#eab308]">VIP para você viver essa experiência</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Não pode ser cliente novo. Basta falar com o staff para eles te orientarem melhor.</span></p>
-               </div>
-               <div className="mt-auto">
-                  <Button href={`https://wa.me/${wppNum}?text=Oi%20gostaria%20de%20saber%20sobre%20ser%20interativo`} className="w-full text-[#eab308] border-[#eab308] hover:bg-[#eab308] hover:text-black uppercase text-xs tracking-widest">Consultar Whatsapp</Button>
-               </div>
-            </div>
+               );
+            })}
 
          </div>
       </section>

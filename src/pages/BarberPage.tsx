@@ -9,6 +9,7 @@ import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Scissors, Star, CheckCircle, Clock
@@ -129,22 +130,37 @@ export default function BarberPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-
     if (name === 'whatsapp') {
-      let v = value.replace(/\D/g, "");
-      if (v.length > 11) v = v.substring(0, 11);
-      let formatted = v;
-      if (v.length > 2) formatted = `(${v.slice(0,2)}) ` + v.slice(2);
-      if (v.length > 7) formatted = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
-      setFormData({ ...formData, [name]: formatted });
+      setFormData({ ...formData, [name]: formatWhatsApp(value) });
       return;
     }
-
     setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!isValidName(formData.nome) || !isValidName(formData.sobrenome)) {
+      alert('Nome e sobrenome requerem apenas letras, mínimo de 3 caracteres cada, e não devem conter numeracao ou nomes repetidos.');
+      return;
+    }
+
+    if (!isValidEmail(formData.email)) {
+      alert('E-mail inválido ou incompleto.');
+      return;
+    }
+
+    if (!isValidWhatsApp(formData.whatsapp)) {
+      alert('O número de celular está inválido ou incompleto. Digite o código de área e os 9 números reais.');
+      return;
+    }
+
+    const nomeF = formatName(formData.nome);
+    const sobrenomeF = formatName(formData.sobrenome);
+    const emailF = formData.email.toLowerCase();
+
+    setFormData(prev => ({...prev, nome: nomeF, sobrenome: sobrenomeF, email: emailF}));
+
     localStorage.setItem('rg_barbearia_lock', Date.now().toString());
 
     const dtH = new Date();
@@ -157,8 +173,8 @@ export default function BarberPage() {
     // Save lead to CRM
     try {
       await addDoc(collection(db, 'leads'), {
-        name: `${formData.nome} ${formData.sobrenome}`,
-        email: formData.email,
+        name: `${nomeF} ${sobrenomeF}`,
+        email: emailF,
         phone: formData.whatsapp,
         origin: `Barbearia Form: ${modalType} (Código: ${code})`,
         reservationDate: formData.data,
@@ -171,9 +187,9 @@ export default function BarberPage() {
 
     // WhatsApp Redirect text template
     let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*";
-    text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
+    text = text.replace(/{nome}/gi, `${nomeF} ${sobrenomeF}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
-    text = text.replace(/{email}/gi, formData.email);
+    text = text.replace(/{email}/gi, emailF);
     text = text.replace(/{tipo}/gi, modalType);
     text = text.replace(/{data}/gi, formData.data);
     text = text.replace(/{horario}/gi, formData.hora);
@@ -317,23 +333,23 @@ export default function BarberPage() {
                        
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
-                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome *</label>
+                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
                           </div>
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome</label>
-                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome *</label>
+                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
                           </div>
                        </div>
 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
-                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp (com DDD) *</label>
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
                           </div>
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
-                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>
+                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
                           </div>
                        </div>
 
