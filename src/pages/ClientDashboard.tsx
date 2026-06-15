@@ -168,18 +168,12 @@ export function ClientDashboard() {
     const provider = new GoogleAuthProvider();
     setLoginLoading(true);
     try {
-      if (window.innerWidth < 768) {
-         await signInWithRedirect(auth, provider);
-      } else {
-         await signInWithPopup(auth, provider);
-      }
+      await signInWithPopup(auth, provider);
     } catch (e: any) {
       console.error(e);
       alert("Erro ao logar com Google: " + e.message);
     } finally {
-      if (window.innerWidth >= 768) {
-         setLoginLoading(false);
-      }
+      setLoginLoading(false);
     }
   };
 

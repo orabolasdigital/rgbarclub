@@ -387,6 +387,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
              payer: {
                first_name: firstName, 
                last_name: lastName, 
+               email: email,
                phone: { number: phone }, 
                address: {},
                identification: { type: docType, number: userDocument.replace(/\D/g, '') }
@@ -414,7 +415,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
         // Save order
         await addDoc(collection(db, 'orders_store'), {
           ...data,
-          customerDetails: { firstName, lastName, email, phone, docType, document },
+          customerDetails: { firstName, lastName, email, phone, docType, document: userDocument },
           delivery: deliveryData,
           shippingOption,
           items: cartItems,

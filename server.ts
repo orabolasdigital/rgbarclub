@@ -224,6 +224,7 @@ app.use(express.json());
       if (req.body.additional_info?.payer) {
          req.body.payer = {
             ...req.body.payer,
+            email: req.body.additional_info.payer.email || req.body.payer?.email || '',
             first_name: req.body.additional_info.payer.first_name,
             last_name: req.body.additional_info.payer.last_name,
             identification: req.body.additional_info.payer.identification,
