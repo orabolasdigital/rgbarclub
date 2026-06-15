@@ -26,27 +26,27 @@ export function isValidEmail(email: string): boolean {
   return true;
 }
 
-// Brazilian mobile number exact pattern: (XX) 9XXXX-XXXX
 export function isValidWhatsApp(phone: string): boolean {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length !== 11) return false;
-  // Third digit must be 9 (mobile)
-  if (digits[2] !== '9') return false;
+  if (!phone) return false;
+  const raw = phone.replace(/[^\d+]/g, '');
+  const digits = raw.replace(/\D/g, '');
+  
+  if (digits.length < 10) return false; // At least 10 chars for any phone
   
   if (hasRepeatedSequences(digits)) return false;
-  
-  // DD não pode ser 00, etc (simplificado)
-  const ddd = parseInt(digits.substring(0, 2));
-  if (ddd < 11 || ddd > 99) return false;
-  
   return true; 
 }
 
 export function formatWhatsApp(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 7) return `(${digits.slice(0,2)}) ${digits.slice(2)}`;
-  return `(${digits.slice(0,2)}) ${digits.slice(2,7)}-${digits.slice(7,11)}`;
+  // Allow + at the beginning, otherwise clear non-digits
+  let clean = phone.replace(/[^\d+]/g, '');
+  
+  // Ensure + is only at the beginning
+  if (clean.indexOf('+') > 0) {
+    clean = clean.replace(/\+/g, (match, offset) => offset === 0 ? '+' : '');
+  }
+  
+  return clean;
 }
 
 export function formatCPF(cpf: string): string {

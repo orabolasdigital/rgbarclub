@@ -45,13 +45,9 @@ function isValidName(name: string) {
 
 function isValidPhone(phone: string) {
   const cleaned = phone.replace(/[^\d+]/g, '');
-  const digits = phone.replace(/\D/g, '');
+  const digits = cleaned.replace(/\D/g, '');
   
-  if (cleaned.startsWith('+')) {
-    if (cleaned.length < 8) return false;
-  } else {
-    if (digits.length < 10 || digits.length > 11) return false;
-  }
+  if (digits.length < 10) return false;
   
   // Rejeita números que são todos iguais (ex: 11111111111, 0000000000)
   if (/^(\d)\1+$/.test(digits)) return false;
@@ -184,12 +180,17 @@ export function WhatsAppWidget() {
       setStep('INIT');
       simulateTypingAndSend([`Perfeito, ${val}.`, `Me fala o seu número de WhatsApp com DDD?`], 'PHONE');
     } else if (step === 'PHONE') {
-      if (!isValidPhone(val)) {
+      let rawPhone = val.replace(/[^\d+]/g, '');
+      if (!rawPhone.startsWith('+') && rawPhone.length === 10) {
+        rawPhone = rawPhone.substring(0, 2) + '9' + rawPhone.substring(2);
+      }
+      
+      if (!isValidPhone(rawPhone)) {
         setStep('INIT');
-        simulateTypingAndSend(['Esse número parece inválido. Poderia verificar e digitar novamente, por favor?'], 'PHONE');
+        simulateTypingAndSend(['Esse número parece inválido. Lembre-se de colocar o DDD (ex: 11 99999-9999).'], 'PHONE');
         return;
       }
-      setFormData(prev => ({ ...prev, phone: val }));
+      setFormData(prev => ({ ...prev, phone: rawPhone }));
       setStep('INIT');
       simulateTypingAndSend(['Sobre o que você quer falar?'], 'SUBJECT');
     }

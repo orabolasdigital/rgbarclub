@@ -1,21 +1,21 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore, _getProvider } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
-// Configuração Firebase (usando as chaves nativas do AI Studio que são válidas)
+// Configuração do Firebase do cliente (rgbarclub)
 const firebaseConfig = {
-  projectId: "gen-lang-client-0089905952",
-  appId: "1:458369863669:web:08a366eab59b2cc7dcdabc",
-  apiKey: "AIzaSyDHgiGXN8VyQEvGzleTgK6KDhxT8Gd6Z7A",
-  authDomain: "gen-lang-client-0089905952.firebaseapp.com",
-  firestoreDatabaseId: "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6",
-  storageBucket: "gen-lang-client-0089905952.firebasestorage.app",
-  messagingSenderId: "458369863669",
+  apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+  authDomain: "rgbarclub.firebaseapp.com",
+  projectId: "rgbarclub",
+  storageBucket: "rgbarclub.firebasestorage.app",
+  messagingSenderId: "714023951034",
+  appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
+  measurementId: "G-5MN6Q706MV"
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6");
+export const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

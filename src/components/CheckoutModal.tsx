@@ -95,8 +95,15 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       return false;
     }
     
-    if (!isValidWhatsApp(phone)) {
-      setErrorMsg('O número de celular está inválido ou incompleto. Digite o código de área e os 9 números reais.');
+    // Format before saving/validating
+    let rawPhone = phone.replace(/[^\d+]/g, '');
+    if (!rawPhone.startsWith('+') && rawPhone.length === 10) {
+       rawPhone = rawPhone.substring(0, 2) + '9' + rawPhone.substring(2);
+       setPhone(rawPhone);
+    }
+
+    if (!isValidWhatsApp(rawPhone)) {
+      setErrorMsg('O número de celular está inválido. Mínimo 10 números (ex: DDD + Número). Pode iniciar com + para código do país.');
       return false;
     }
 

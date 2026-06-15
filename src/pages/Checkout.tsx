@@ -68,12 +68,21 @@ export function Checkout() {
       return false;
     }
     
-    // Simple BR Mobile Phone Validation
-    const rawPhone = phone.replace(/\D/g, '');
-    if (rawPhone.length < 10 || rawPhone.length > 11) {
-      setErrorMsg('Adicione um WhatsApp válido com DDD (ex: 11 99999-9999). Somente celulares são aceitos.');
+    // Phone Validation & formatting
+    let rawPhone = phone.replace(/[^\d+]/g, '');
+    
+    // Auto add 9 if it's a Brazilian phone without + and has 10 digits
+    if (!rawPhone.startsWith('+') && rawPhone.length === 10) {
+      rawPhone = rawPhone.substring(0, 2) + '9' + rawPhone.substring(2);
+    }
+    
+    if (rawPhone.replace(/\D/g, '').length < 10) {
+      setErrorMsg('Adicione um WhatsApp válido. Somente celulares são aceitos.');
       return false;
     }
+    
+    const finalPhoneToSave = rawPhone;
+    setPhone(finalPhoneToSave); // Update state to reflect added 9 if any
 
     if (docType === 'CPF') {
       const rawCpf = document.replace(/\D/g, '');
@@ -99,11 +108,15 @@ export function Checkout() {
 
   // Mask formatting
   const handlePhoneChange = (val: string) => {
-    let v = val.replace(/\D/g, "");
-    if (v.length > 11) v = v.substring(0, 11);
-    if (v.length > 2) v = `(${v.substring(0,2)}) ${v.substring(2)}`;
-    if (v.length > 9) v = `${v.substring(0,9)}-${v.substring(9)}`;
-    setPhone(v);
+    // Allow + at the beginning, strip other non-digits
+    let clean = val.replace(/[^\d+]/g, '');
+    
+    // Ensure + is only at the beginning
+    if (clean.indexOf('+') > 0) {
+      clean = clean.replace(/\+/g, (match, offset) => offset === 0 ? '+' : '');
+    }
+
+    setPhone(clean);
   };
 
   const handleDocChange = (val: string) => {
