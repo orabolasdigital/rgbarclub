@@ -207,13 +207,15 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
           items: itemData,
           createdAt: new Date().toISOString(),
           status: data.status || 'pending',
-          voucherCode: generatedVoucherCode
+          voucherCode: generatedVoucherCode,
+          paymentId: data.id
         });
 
         // Write to compras so the PDV can scan/validate entry via site
         await addDoc(collection(db, 'compras'), {
           codigoIngresso: generatedVoucherCode,
           statusPagamento: paymentStatus,
+          paymentId: data.id,
           usado: false,
           clienteNome: `${firstName} ${lastName}`.toUpperCase(),
           email: email,

@@ -435,7 +435,8 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
           total: total,
           createdAt: new Date().toISOString(),
           status: data.status || 'pending',
-          voucherCode: generatedVoucherCode
+          voucherCode: generatedVoucherCode,
+          paymentId: data.id
         });
 
         // Extract Pix if available

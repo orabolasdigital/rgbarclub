@@ -263,18 +263,72 @@ app.use(express.json());
   app.post("/api/mercadopago/webhook", async (req, res) => {
     try {
       console.log("Recebida notificação Mercado Pago:", req.body);
-      const { type, data } = req.body;
+      const { action, type, data } = req.body;
       
-      // Quando for atualização de pagamento
-      if (type === 'payment' && data && data.id) {
-         console.log(`Atualização do pagamento ID: ${data.id}. Necessita configurar o Firebase Admin para baixar o status e atualizar o BD.`);
+      const isPaymentAction = action === 'payment.created' || action === 'payment.updated' || type === 'payment';
+      if (isPaymentAction && data && data.id) {
+         console.log(`Processando notificação do pagamento ID: ${data.id}`);
+         const config = getMPConfig();
+         if (!config.accessToken) {
+             console.error("AccessToken MP ausente");
+             return res.status(200).send("No Config");
+         }
+
+         // Buscar detalhes do pagamento no Mercado Pago
+         const response = await fetch(`https://api.mercadopago.com/v1/payments/${data.id}`, {
+             headers: {
+                 'Authorization': `Bearer ${config.accessToken}`
+             }
+         });
          
-         // TODO: 
-         // 1. Obter 'data.id'
-         // 2. Chamar a API do MP 'v1/payments/${data.id}' com o token de acesso
-         // 3. Pegar 'status' (ex: approved) e 'external_reference' ou algo correspondente ao pedido
-         // 4. Usar Firebase Admin para procurar o código do voucher/ingresso na tabela 'compras'
-         // 5. Atualizar 'statusPagamento' de 'pendente' para 'aprovado'.
+         if (response.ok) {
+             const paymentData = await response.json();
+             const status = paymentData.status;
+             const external_reference = paymentData.external_reference;
+             
+             console.log(`Pagamento ${data.id} está com status: ${status}, Voucher/Ref: ${external_reference}`);
+             
+             if (status === 'approved') {
+                 // Try initialize firebase admin
+                 let admin;
+                 try {
+                     admin = await import('firebase-admin');
+                     if (!admin.apps.length) {
+                         admin.initializeApp({ projectId: "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6" });
+                     }
+                 } catch (e) {
+                     console.error("Falha ao inicializar o firebase-admin. Processo manual pendente.", e);
+                     return res.status(200).send("Adm Error");
+                 }
+
+                 const db = admin.firestore();
+                 
+                 // Buscar a compra pelo ID do MP (.paymentId)
+                 const ordersRef = db.collection('orders');
+                 const purchasesRef = db.collection('compras');
+                 const storeOrdersRef = db.collection('orders_store');
+                 
+                 const oSnapshot = await ordersRef.where('paymentId', '==', data.id).get();
+                 oSnapshot.forEach(async (doc) => {
+                     await doc.ref.update({ status: 'approved' });
+                     console.log(`Order ${doc.id} atualizada para approved!`);
+                 });
+                 
+                 const pSnapshot = await purchasesRef.where('paymentId', '==', data.id).get();
+                 pSnapshot.forEach(async (doc) => {
+                     await doc.ref.update({ statusPagamento: 'aprovado' });
+                     console.log(`Compra ${doc.id} atualizada para aprovado!`);
+                 });
+
+                 const soSnapshot = await storeOrdersRef.where('paymentId', '==', data.id).get();
+                 soSnapshot.forEach(async (doc) => {
+                     await doc.ref.update({ status: 'approved' });
+                     console.log(`Store Order ${doc.id} atualizada para approved!`);
+                 });
+             }
+         } else {
+             console.error("Erro ao buscar detalhes da transação no MP.", await response.text());
+         }
       }
 
       res.status(200).send("OK");

@@ -256,10 +256,24 @@ export function ClientDashboard() {
                    placeholder="******" 
                    className="w-full bg-black border border-[#ff4d00]/50 p-4 text-[#ff4d00] focus:border-[#ff4d00] outline-none text-center font-alfa text-2xl tracking-[0.2em] mb-4" 
                  />
-                 <button disabled={loginLoading} type="submit" className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2">
+                 <button disabled={loginLoading} type="submit" className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2 mb-4">
                    {loginLoading ? <i className="ph ph-spinner animate-spin text-2xl"></i> : 'Entrar na Conta'}
                  </button>
-                 <button type="button" onClick={() => setLoginStep('email')} className="mt-6 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-sm underline">
+                 
+                 <button type="button" onClick={async () => {
+                   if (!loginEmail) return;
+                   try {
+                      const { sendPasswordResetEmail } = await import('firebase/auth');
+                      await sendPasswordResetEmail(auth, loginEmail);
+                      alert('E-mail de recuperação enviado! Verifique sua caixa de entrada.');
+                   } catch (e: any) {
+                      alert('Erro ao enviar e-mail de recuperação: ' + e.message);
+                   }
+                 }} className="text-gray-400 hover:text-white text-xs font-barlow underline mb-4 block w-full mt-2">
+                    Esqueceu a senha? Clique aqui para recuperar.
+                 </button>
+
+                 <button type="button" onClick={() => setLoginStep('email')} className="mt-4 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-sm underline block w-full">
                    Trocar e-mail informado
                  </button>
              </form>
