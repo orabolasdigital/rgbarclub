@@ -125,7 +125,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   };
 
   const initialization = React.useMemo(() => ({
-    amount,
+    amount: Number(amount.toFixed(2)),
     payer: {
       firstName,
       lastName,

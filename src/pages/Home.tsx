@@ -398,7 +398,7 @@ export function Home() {
             <div className="w-full max-w-[1400px] flex flex-col md:flex-row bg-[#080808] border border-transparent rounded-none overflow-hidden relative group evento-pulse-anim" id="eventoPrincipal">
                       {/* Imagem */}
                 <div 
-                   className="relative md:absolute inset-0 md:inset-y-0 md:left-0 md:w-[45%] h-64 md:h-full overflow-hidden bg-black image-reveal-container cursor-crosshair z-0"
+                   className="absolute inset-0 md:inset-y-0 md:left-0 md:w-[45%] overflow-hidden bg-black image-reveal-container cursor-crosshair z-0"
                    onMouseMove={(e) => {
                        const rect = e.currentTarget.getBoundingClientRect();
                        const x = ((e.clientX - rect.left) / rect.width) * 100;

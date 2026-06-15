@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -174,10 +174,20 @@ export function ClientDashboard() {
 
   const handleLogin = async () => {
     const provider = new GoogleAuthProvider();
+    setLoginLoading(true);
     try {
-      await signInWithPopup(auth, provider);
-    } catch (e) {
+      if (window.innerWidth < 768) {
+         await signInWithRedirect(auth, provider);
+      } else {
+         await signInWithPopup(auth, provider);
+      }
+    } catch (e: any) {
       console.error(e);
+      alert("Erro ao logar com Google: " + e.message);
+    } finally {
+      if (window.innerWidth >= 768) {
+         setLoginLoading(false);
+      }
     }
   };
 

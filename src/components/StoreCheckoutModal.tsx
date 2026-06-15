@@ -331,7 +331,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   };
 
   const initialization = useMemo(() => ({
-    amount: total,
+    amount: Number(total.toFixed(2)),
     payer: {
       firstName,
       lastName,
@@ -447,13 +447,14 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
   if (!isOpen) return null;
 
-  const wppText = orderInfo ? (wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}')
+  const wppText = orderInfo ? (wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}\n- Código: {codigo}')
     .replace(/{nome}/gi, orderInfo.name)
     .replace(/{whatsapp}/gi, phone)
     .replace(/{email}/gi, email)
     .replace(/{itens}/gi, orderInfo.items.map((i:any) => `${i.quantity}x ${i.name}`).join(', '))
     .replace(/{envio}/gi, orderInfo.shipping)
-    .replace(/{prazo}/gi, shippingOption?.time || 'N/A') : '';
+    .replace(/{prazo}/gi, shippingOption?.time || 'N/A')
+    .replace(/{codigo}/gi, orderInfo.id) : '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

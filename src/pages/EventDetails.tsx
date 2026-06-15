@@ -83,15 +83,18 @@ export function EventDetails() {
 
   useEffect(() => {
     async function fetchEvent() {
-      if (!id && !slugInfo) return;
+      if (!id && !slug) return;
       try {
         let docSnap: any = null;
-        let resolvedId = id;
+        let resolvedId = id || (!slugInfo ? slug : (slugInfo ? null : slug)); // If we don't have slugInfo, assume slug IS the ID.
 
         if (resolvedId) {
           const docRef = doc(db, 'events', resolvedId);
           docSnap = await getDoc(docRef);
-        } else if (slugInfo) {
+        }
+        
+        // If not found by ID, try searching by titleSlug if slugInfo exists
+        if ((!docSnap || !docSnap.exists()) && slugInfo) {
           const { collection, getDocs } = await import('firebase/firestore');
           const snap = await getDocs(collection(db, 'events'));
           const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
