@@ -33,7 +33,10 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   useEffect(() => {
      if (isOpen) {
          fetch('/api/public/checkout-config')
-           .then(r => r.json())
+           .then(async r => {
+               if (!r.ok || r.headers.get('content-type')?.includes('text/html')) throw new Error('API failed');
+               return r.json();
+           })
            .then(data => {
               setCheckoutConfig(data);
               if (data.publicKey && !mpInitialized) {
@@ -41,7 +44,23 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                  mpInitialized = true;
               }
            })
-           .catch(err => console.error(err));
+           .catch(async err => {
+              console.error("Config API error:", err);
+              try {
+                const snap = await getDoc(doc(db, 'settings', 'event_details'));
+                if (snap.exists() && snap.data().mpPublicKey) {
+                   const pubKey = snap.data().mpPublicKey;
+                   const data = { publicKey: pubKey, adminFeePercentage: snap.data().adminFeePercentage || '3' };
+                   setCheckoutConfig(data);
+                   if (!mpInitialized) {
+                      initMercadoPago(pubKey, { locale: 'pt-BR' });
+                      mpInitialized = true;
+                   }
+                }
+             } catch (fallbackError) {
+                console.error("Fallback config error:", fallbackError);
+             }
+           });
      } else {
         setStep(1);
         setShowSuccess(false);

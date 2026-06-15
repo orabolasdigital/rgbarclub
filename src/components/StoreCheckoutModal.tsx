@@ -48,12 +48,16 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   // Total calculation
   const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const discount = deliveryData.type === 'pickup' ? Number((subtotal * 0.05).toFixed(2)) : 0;
-  const total = subtotal - discount + (shippingOption ? shippingOption.price : 0);
+  const totalRaw = subtotal - discount + (shippingOption ? shippingOption.price : 0);
+  const total = Number(totalRaw.toFixed(2));
 
   useEffect(() => {
     if (isOpen) {
         fetch('/api/public/checkout-config')
-          .then(r => r.json())
+          .then(async r => {
+             if (!r.ok || r.headers.get('content-type')?.includes('text/html')) throw new Error('API failed');
+             return r.json();
+          })
           .then(data => {
              setCheckoutConfig(data);
              if (data.publicKey && !mpInitialized) {
@@ -61,7 +65,24 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                 mpInitialized = true;
              }
           })
-          .catch(err => console.error(err));
+          .catch(async err => {
+             console.error("API config error:", err);
+             // Fallback to firestore config
+             try {
+                const snap = await getDoc(doc(db, 'settings', 'store_config'));
+                if (snap.exists() && snap.data().mpPublicKey) {
+                   const pubKey = snap.data().mpPublicKey;
+                   const data = { publicKey: pubKey, adminFeePercentage: snap.data().mpAdminFee?.toString() || '3' };
+                   setCheckoutConfig(data);
+                   if (!mpInitialized) {
+                      initMercadoPago(pubKey, { locale: 'pt-BR' });
+                      mpInitialized = true;
+                   }
+                }
+             } catch (fallbackError) {
+                console.error("Fallback config error:", fallbackError);
+             }
+          });
     } else {
       setStep(1);
       setShippingOption(null);

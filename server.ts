@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
-import { createServer as createViteServer } from "vite";
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import dotenv from 'dotenv';
 
@@ -36,11 +35,13 @@ const getMPConfig = () => {
   return DEFAULT_MP_CONFIG;
 };
 
-async function startServer() {
-  const app = express();
-  const PORT = 3000;
+const app = express();
 
-  app.use(express.json());
+export default app;
+
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
 
   // API routes FIRST
   app.get("/api/health", (req, res) => {
@@ -314,8 +315,10 @@ async function startServer() {
   });
 
 
-  // Vite middleware for development
+// Vite middleware for development (async setup)
+async function startViteServer() {
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -329,9 +332,16 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+  if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  }
 }
 
-startServer();
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  startViteServer();
+} else {
+  // On Vercel we start Vite/static server, but Vercel doesn't need app.listen()
+  startViteServer();
+}
