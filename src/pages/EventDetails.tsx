@@ -116,7 +116,14 @@ export function EventDetails() {
         }
 
         if (eventConfigSnap && eventConfigSnap.exists()) {
-           setEventConfig(eventConfigSnap.data());
+           const data = eventConfigSnap.data();
+           setEventConfig({
+             includedList: data.includedList || 'Armário individual com chave\nBanho quente com sabonete\nPreservativos e gel lubrificante',
+             notIncludedList: data.notIncludedList || 'Aluguel de Toalha e Chinelo\nBebidas e Combos no Bar\nToys e acessórios na loja',
+             structureList: data.structureList || 'Bar e Área Social\nLounge Privê (Escuro)\nArena Sling & Cruz\nCorredor Piss & Gaiolas\nArena Arquibancada\nVestiário (100 Armários)',
+             noticesList: data.noticesList || 'As datas podem ser ajustadas conforme pontos facultativos e feriados.\nDependendo da movimentação, o clube pode fechar ou abrir mais cedo.',
+             restrictionsList: data.restrictionsList || 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.'
+           });
         } else {
            setEventConfig({
              includedList: 'Armário individual com chave\nBanho quente com sabonete\nPreservativos e gel lubrificante',

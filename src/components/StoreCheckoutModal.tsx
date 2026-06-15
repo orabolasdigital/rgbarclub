@@ -41,6 +41,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   // Success state
   const [showSuccess, setShowSuccess] = useState(false);
   const [orderInfo, setOrderInfo] = useState<any>(null);
+  const [pixInfo, setPixInfo] = useState<{ qr_code_base64: string; qr_code: string } | null>(null);
 
   // Payment Setup
   const [checkoutConfig, setCheckoutConfig] = useState<{publicKey: string, adminFeePercentage: string} | null>(null);
@@ -362,9 +363,10 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
   const customization = useMemo(() => ({
     paymentMethods: {
-      creditCard: 'all' as 'all',
-      debitCard: 'all' as 'all',
-      bankTransfer: 'all' as 'all', 
+      creditCard: 'all' as const,
+      debitCard: 'all' as const,
+      ticket: 'all' as const,
+      bankTransfer: 'all' as const, 
       maxInstallments: 3,
     },
     visual: {
@@ -414,6 +416,14 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
           status: data.status || 'pending',
           voucherCode: generatedVoucherCode
         });
+
+        // Extract Pix if available
+        if (data.point_of_interaction?.transaction_data) {
+           setPixInfo({
+              qr_code_base64: data.point_of_interaction.transaction_data.qr_code_base64,
+              qr_code: data.point_of_interaction.transaction_data.qr_code
+           });
+        }
 
         // Decrement stock
         try {
@@ -733,7 +743,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                            <i className="ph ph-spinner animate-spin text-[#ff4d00] text-4xl"></i>
                            <p className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm animate-pulse">Carregando sistema de pagamento...</p>
                         </div>
-                     ) : (
+                     ) : !showSuccess && (
                      <div className="payment-brick-container bg-white p-4 rounded-md">
                        <Payment
                          initialization={initialization}
@@ -748,7 +758,22 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                      {showSuccess && orderInfo && (
                         <div className="mt-6 border border-green-500/30 bg-green-500/10 p-6 rounded text-center animate-in fade-in slide-in-from-bottom-4">
                             <h4 className="font-alfa text-xl uppercase text-green-400 mb-2">Pedido Registrado!</h4>
-                            <p className="text-sm md:text-base font-barlow text-gray-300 mb-4">Se for Pix, escaneie o código acima. Depois do pagamento, envie um oi no WhatsApp para agilizar!</p>
+                            
+                            {pixInfo ? (
+                               <div className="my-6 bg-white p-4 rounded-md inline-block">
+                                  <img src={`data:image/jpeg;base64,${pixInfo.qr_code_base64}`} alt="QR Code Pix" className="w-48 h-48 mx-auto" />
+                                  <div className="mt-4 break-all bg-gray-100 p-2 rounded text-xs text-black border border-gray-300">
+                                     {pixInfo.qr_code}
+                                  </div>
+                                  <button onClick={() => navigator.clipboard.writeText(pixInfo.qr_code)} className="mt-2 text-sm text-[var(--ora-purple-main)] font-bold">
+                                     Copiar Código Pix
+                                  </button>
+                                  <p className="text-sm font-barlow text-gray-800 mt-2">Dica: abra o app do seu banco e escolha "Pix Copia e Cola" ou escaneie o QRCode.</p>
+                               </div>
+                            ) : (
+                               <p className="text-sm md:text-base font-barlow text-gray-300 mb-4">Caso o pagamento requeira processamento adicional, siga as instruções na tela anterior. Depois, avise no WhatsApp para agilizar!</p>
+                            )}
+
                             <button onClick={() => {
                                 const wppBase = "5511925256659"; // Fallback phone
                                 const url = `https://wa.me/${wppBase}?text=${encodeURIComponent(wppText)}`;

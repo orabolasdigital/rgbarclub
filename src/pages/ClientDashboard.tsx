@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -102,59 +102,51 @@ export function ClientDashboard() {
     return unsub;
   }, []);
 
-  const handleSendCode = async (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail) return;
-    
-    if (loginEmail === 'orabolas') {
-       setLoginStep('code');
-       setMockCode('2000&Trinta5');
-       return;
-    }
-
-    setLoginLoading(true);
-    // Simular envio de e-mail com código
-    setTimeout(() => {
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      setMockCode(code);
-      setLoginStep('code');
-      setLoginLoading(false);
-      console.log(`[DEV MODE] Código enviado para ${loginEmail}: ${code}`);
-      alert(`[Ambiente de Teste] Um código foi gerado: ${code}\nEm produção, este código seria enviado para o e-mail ${loginEmail}.`);
-    }, 1500);
+    setLoginStep('code');
   };
 
-  const handleVerifyCode = async (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginLoading(true);
-    if (loginCode === mockCode || loginCode === '123456') { // 123456 fallback for easy testing
-      // Login bem sucedido via código
-      // Mocking Firebase Auth login for this email since we don't have a custom token endpoint
-      // In production, we'd use signInWithCustomToken or email link.
-      const mockUser = {
-        uid: loginEmail.replace(/[^a-zA-Z0-9]/g, ''),
-        email: loginEmail,
-        displayName: loginEmail.split('@')[0],
-        photoURL: ''
-      };
-      setUser(mockUser);
-      // Create user if not exists
-      const userRef = doc(db, 'users', mockUser.uid);
-      const userSnap = await getDoc(userRef);
-      if (!userSnap.exists()) {
-        await setDoc(userRef, {
-           firstName: mockUser.displayName,
-           lastName: '',
-           email: loginEmail,
-           points: 0,
-           createdAt: Date.now()
-        });
-      } else {
-        const data = userSnap.data();
-        if (data.photoData) setPhotoPreview(data.photoData);
-      }
-    } else {
-      alert("Código inválido!");
+    try {
+       try {
+          await signInWithEmailAndPassword(auth, loginEmail, loginCode);
+       } catch (err: any) {
+          // If user doesn't exist, or wrong password (we try fallback create for seamless UX)
+          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/invalid-login-credentials') {
+             try {
+                const cred = await createUserWithEmailAndPassword(auth, loginEmail, loginCode);
+                // Check CRM for existing points
+                const q = query(collection(db, 'crm_contatos'), where('email', '==', loginEmail), limit(1));
+                const qs = await getDocs(q);
+                let userPoints = 0;
+                if (!qs.empty) {
+                    userPoints = qs.docs[0].data().points || 0;
+                }
+                
+                await setDoc(doc(db, 'users', cred.user.uid), {
+                   firstName: loginEmail.split('@')[0],
+                   lastName: '',
+                   email: loginEmail,
+                   points: userPoints,
+                   createdAt: Date.now()
+                });
+             } catch (createErr: any) {
+                if (createErr.code === 'auth/email-already-in-use') {
+                    throw new Error("Senha incorreta. E-mail já cadastrado.");
+                }
+                throw createErr;
+             }
+          } else {
+             throw err;
+          }
+       }
+    } catch (e: any) {
+       alert("Erro no login: " + (e.message || "Verifique sua senha."));
+       console.error("Login err:", e);
     }
     setLoginLoading(false);
   };
@@ -259,18 +251,18 @@ export function ClientDashboard() {
           )}
 
           {loginStep === 'email' && (
-             <form onSubmit={handleSendCode} className="w-full relative z-10">
-                 <p className="font-barlow text-gray-400 mb-6 text-sm">Digite seu e-mail para receber um código numérico de acesso. <strong>Sem senhas.</strong></p>
+             <form onSubmit={handleEmailSubmit} className="w-full relative z-10">
+                 <p className="font-barlow text-gray-400 mb-6 text-sm">Digite seu e-mail. Se for a primeira vez, nós criaremos uma conta automaticamente para você.</p>
                  <input 
-                   type="text" 
+                   type="email" 
                    required
                    value={loginEmail}
-                   onChange={e => setLoginEmail(e.target.value)}
+                   onChange={e => setLoginEmail(e.target.value.trim())}
                    placeholder="seu@email.com" 
                    className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none text-center font-barlow text-lg mb-4" 
                  />
                  <button disabled={loginLoading} type="submit" className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2">
-                   {loginLoading ? <i className="ph ph-spinner animate-spin text-2xl"></i> : 'Enviar Código'}
+                   {loginLoading ? <i className="ph ph-spinner animate-spin text-2xl"></i> : 'Avançar'}
                  </button>
                  <button type="button" onClick={() => setLoginStep('select')} className="mt-6 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-sm underline">
                    Voltar
@@ -279,23 +271,24 @@ export function ClientDashboard() {
           )}
 
           {loginStep === 'code' && (
-             <form onSubmit={handleVerifyCode} className="w-full relative z-10">
+             <form onSubmit={handlePasswordSubmit} className="w-full relative z-10">
                  <p className="font-barlow text-gray-400 mb-6 text-sm">
-                   {loginEmail === 'orabolas' ? 'Digite a senha do administrador.' : <>Código enviado para <strong>{loginEmail}</strong><br/>Verifique sua caixa de entrada ou spam.</>}
+                   Digite sua senha de acesso para <strong>{loginEmail}</strong>.<br/>
+                   Se for seu primeiro acesso, esta será sua nova senha.
                  </p>
                  <input 
-                   type={loginEmail === 'orabolas' ? 'password' : 'text'} 
+                   type="password" 
                    required
                    value={loginCode}
-                   onChange={e => setLoginCode(loginEmail === 'orabolas' ? e.target.value : e.target.value.replace(/\D/g, '').slice(0, 6))}
-                   placeholder={loginEmail === 'orabolas' ? "Senha" : "000000"} 
-                   className={`w-full bg-black border border-[#ff4d00]/50 p-4 text-[#ff4d00] focus:border-[#ff4d00] outline-none text-center font-alfa ${loginEmail === 'orabolas' ? 'text-xl tracking-widest' : 'text-3xl tracking-[0.5em]'} mb-4`} 
+                   onChange={e => setLoginCode(e.target.value)}
+                   placeholder="******" 
+                   className="w-full bg-black border border-[#ff4d00]/50 p-4 text-[#ff4d00] focus:border-[#ff4d00] outline-none text-center font-alfa text-2xl tracking-[0.2em] mb-4" 
                  />
                  <button disabled={loginLoading} type="submit" className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2">
                    {loginLoading ? <i className="ph ph-spinner animate-spin text-2xl"></i> : 'Entrar na Conta'}
                  </button>
                  <button type="button" onClick={() => setLoginStep('email')} className="mt-6 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-sm underline">
-                   Tentar outro e-mail
+                   Trocar e-mail informado
                  </button>
              </form>
           )}
