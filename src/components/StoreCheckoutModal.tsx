@@ -26,7 +26,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [docType, setDocType] = useState('CPF');
-  const [document, setDocument] = useState('');
+  const [userDocument, setUserDocument] = useState('');
   
   // Delivery Data
   const [isInternational, setIsInternational] = useState(false);
@@ -108,9 +108,9 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
       if (v.length > 3) v = `${v.substring(0,3)}.${v.substring(3)}`;
       if (v.length > 7) v = `${v.substring(0,7)}.${v.substring(7)}`;
       if (v.length > 11) v = `${v.substring(0,11)}-${v.substring(11)}`;
-      setDocument(v);
+      setUserDocument(v);
     } else {
-      setDocument(val.toUpperCase()); 
+      setUserDocument(val.toUpperCase()); 
     }
   };
 
@@ -384,19 +384,26 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
            ...param,
            additional_info: {
              items: cartItems.map(i => ({ title: `${i.quantity}x - ${i.name} (${i.size}, ${i.color})`, quantity: i.quantity, unit_price: i.price })),
-             payer: { first_name: firstName, last_name: lastName, phone: { number: phone }, address: {} }
+             payer: {
+               first_name: firstName, 
+               last_name: lastName, 
+               phone: { number: phone }, 
+               address: {},
+               identification: { type: docType, number: userDocument.replace(/\D/g, '') }
+             }
            }
         }),
       })
       .then((response) => response.json())
       .then(async (data) => {
         if(data.error) {
-             setErrorMsg("Erro no pagamento: " + data.error);
+             setErrorMsg("Erro no pagamento: " + (data.error || "Falha desconhecida."));
+             setLoading(false);
              reject();
              return;
         }
 
-        const cleanDoc = document ? document.replace(/\D/g, '') : '';
+        const cleanDoc = userDocument ? userDocument.replace(/\D/g, '') : '';
         const first3 = cleanDoc.length >= 3 ? cleanDoc.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
         const dtH = new Date();
         const yy = dtH.getFullYear().toString().substring(2);
@@ -563,7 +570,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                   </div>
                   <div className="mb-4">
                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Número do Documento *</label>
-                    <input type="text" value={document} onChange={e => handleDocChange(e.target.value)} className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder={docType === 'CPF' ? '000.000.000-00' : 'A000000'} />
+                    <input type="text" value={userDocument} onChange={e => handleDocChange(e.target.value)} className="w-full bg-[#111] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm transition-colors" placeholder={docType === 'CPF' ? '000.000.000-00' : 'A000000'} />
                   </div>
                 </div>
               )}

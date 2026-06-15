@@ -423,7 +423,7 @@ export function EventDetails() {
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Incluso no Valor</h3>
             </div>
             <ul className="flex flex-col gap-4 font-barlow text-gray-400 text-sm md:text-base">
-              {eventConfig?.includedList?.split('\n').filter(Boolean).map((item: string, idx: number) => (
+              {eventConfig?.includedList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                 <li key={idx} className="flex items-start gap-3"><Check size={20} className="text-[#ff4d00] shrink-0 mt-0.5" /> {item}</li>
               ))}
             </ul>
@@ -436,7 +436,7 @@ export function EventDetails() {
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Pago à parte</h3>
             </div>
             <ul className="flex flex-col gap-4 font-barlow text-gray-400 text-sm md:text-base">
-              {eventConfig?.notIncludedList?.split('\n').filter(Boolean).map((item: string, idx: number) => (
+              {eventConfig?.notIncludedList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                 <li key={idx} className="flex items-start gap-3"><Plus size={20} className="text-[#ff4d00] shrink-0 mt-0.5" /> {item}</li>
               ))}
             </ul>
@@ -484,7 +484,7 @@ export function EventDetails() {
              <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Estrutura do Clube</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-400 text-sm md:text-base">
-             {eventConfig?.structureList?.split('\n').filter(Boolean).map((item: string, idx: number) => (
+             {eventConfig?.structureList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00]"></span> {item}</div>
              ))}
           </div>
@@ -525,7 +525,7 @@ export function EventDetails() {
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Avisos Importantes</h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-400 text-sm md:text-base">
-               {eventConfig?.noticesList?.split('\n').filter(Boolean).map((item: string, idx: number) => (
+               {eventConfig?.noticesList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                  <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00]"></span> {item}</div>
                ))}
             </div>
@@ -540,7 +540,7 @@ export function EventDetails() {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-barlow text-gray-300 text-sm md:text-base">
-             {eventConfig?.restrictionsList?.split('\n').filter(Boolean).map((item: string, idx: number) => (
+             {eventConfig?.restrictionsList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                <div key={idx} className="flex items-start gap-4 bg-white/5 p-4 rounded-sm hover:bg-white/10 transition-colors">
                   <span className="w-1.5 h-1.5 shrink-0 mt-2 rounded-full bg-[#ff4d00] shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span> 
                   <p dangerouslySetInnerHTML={{ __html: item.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>') }}></p>

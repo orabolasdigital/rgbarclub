@@ -221,6 +221,16 @@ app.use(express.json());
          }
       }
 
+      if (req.body.additional_info?.payer) {
+         req.body.payer = {
+            ...req.body.payer,
+            first_name: req.body.additional_info.payer.first_name,
+            last_name: req.body.additional_info.payer.last_name,
+            identification: req.body.additional_info.payer.identification,
+            address: req.body.additional_info.payer.address
+         };
+      }
+
       const requestOptions = {
         idempotencyKey: req.headers['x-idempotency-key'] as string || Date.now().toString(),
       };
