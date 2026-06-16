@@ -11,7 +11,7 @@ export function Checkout() {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
   const [mpPublicKey, setMpPublicKey] = useState('');
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
 
   // Form states
   const [firstName, setFirstName] = useState('');
@@ -147,7 +147,7 @@ export function Checkout() {
           console.log("[MP ONSUBMIT] Resposta do backend:", data);
 
           if (response.ok && data.id) {
-             setPaymentSuccess(true);
+             setPaymentStatus(data.status);
              resolve(true);
              setTimeout(() => {
                 if (data.status === 'approved') {
@@ -340,11 +340,17 @@ export function Checkout() {
 
             {step === 2 && (
               <div className="pt-6 border-t border-white/5 mt-4">
-                {paymentSuccess ? (
+                {paymentStatus === 'approved' ? (
                     <div className="text-center py-10 text-[#39b54a] font-oswald text-xl uppercase tracking-widest">
                        <i className="ph-fill ph-check-circle text-5xl mb-4"></i>
                        <p>Pagamento Aprovado!</p>
                        <p className="text-xs font-barlow text-white mt-2">Você será redirecionado em instantes...</p>
+                    </div>
+                ) : paymentStatus === 'pending' ? (
+                    <div className="text-center py-10 text-[#ff4d00] font-oswald text-xl uppercase tracking-widest">
+                       <i className="ph-fill ph-clock text-5xl mb-4"></i>
+                       <p>Aguardando Pagamento!</p>
+                       <p className="text-xs font-barlow text-white mt-2">Você será redirecionado para as instruções...</p>
                     </div>
                 ) : (
                     <div className="bg-white rounded p-1 text-black" id="mp-brick-container-checkout">
@@ -379,7 +385,7 @@ export function Checkout() {
                     </div>
                 )}
                 
-                {!paymentSuccess && (
+                {paymentStatus === 'idle' && (
                   <button onClick={() => setStep(1)} className="text-[#ff4d00] text-xs font-oswald font-bold uppercase tracking-wider hover:text-white flex items-center gap-1 cursor-pointer mt-4">
                     ← VOLTAR PARA EDIÇÃO DE DADOS
                   </button>

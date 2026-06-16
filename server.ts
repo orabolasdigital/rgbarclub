@@ -254,7 +254,7 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
           `Pagamento ${data.id} está com status: ${status}, Voucher/Ref: ${external_reference}`,
         );
 
-        if (status === "approved") {
+        if (status) { // Removed strict check to handle multiple statuses
           // Inicializar firebase admin
           let admin;
           try {
@@ -284,11 +284,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
             if (docSnap.exists) {
               eventDocRef = docRef;
               const oData = docSnap.data();
-              if (oData.status !== "approved") {
-                await docRef.update({ status: "approved", paymentId: paymentIdStr });
-                console.log(`- Pedido '${external_reference}' em 'orders' atualizado para status 'approved'!`);
+              if (oData.status !== status) {
+                await docRef.update({ status: status, paymentId: paymentIdStr });
+                console.log(`- Pedido '${external_reference}' em 'orders' atualizado para status '${status}'!`);
               } else {
-                console.log(`- Pedido '${external_reference}' em 'orders' já estava aprovado!`);
+                console.log(`- Pedido '${external_reference}' em 'orders' já estava com status ${status}!`);
               }
             }
           }
@@ -302,9 +302,9 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
             if (!oSnapshot.empty) {
               for (const doc of oSnapshot.docs) {
                 eventDocRef = doc.ref;
-                if (doc.data().status !== "approved") {
-                  await doc.ref.update({ status: "approved" });
-                  console.log(`- Pedido ID '${doc.id}' em 'orders' atualizado para status 'approved' via query!`);
+                if (doc.data().status !== status) {
+                  await doc.ref.update({ status: status });
+                  console.log(`- Pedido ID '${doc.id}' em 'orders' atualizado para status '${status}' via query!`);
                 }
               }
             }
@@ -325,9 +325,9 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
             }
 
             for (const doc of pSnapshot.docs) {
-              if (doc.data().statusPagamento !== "aprovado") {
-                await doc.ref.update({ statusPagamento: "aprovado", paymentId: paymentIdStr });
-                console.log(`- Compra ID '${doc.id}' em 'compras' atualizada para 'aprovado'!`);
+              if (doc.data().statusPagamento !== status) {
+                await doc.ref.update({ statusPagamento: status, paymentId: paymentIdStr });
+                console.log(`- Compra ID '${doc.id}' em 'compras' atualizada para '${status}'!`);
               }
             }
           }
@@ -340,52 +340,12 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
             if (docSnap.exists) {
               storeOrderDocRef = docRef;
               const sData = docSnap.data();
-              if (sData.status !== "approved") {
-                await docRef.update({ status: "approved", paymentId: paymentIdStr });
-                console.log(`- Pedido da loja '${external_reference}' em 'orders_store' atualizado para 'approved'!`);
+              if (sData.status !== status) {
+                await docRef.update({ status: status, paymentId: paymentIdStr });
+                console.log(`- Pedido da loja '${external_reference}' em 'orders_store' atualizado para '${status}'!`);
 
-                // Decrementar o estoque do produto com segurança (Webhook como única fonte de verdade)
-                try {
-                  const storeDocRef = db.collection("system_settings").doc("store_products");
-                  const storeSnap = await storeDocRef.get();
-                  if (storeSnap.exists && storeSnap.data().products) {
-                    const dbProducts = storeSnap.data().products;
-                    const cartItems = sData.items || [];
-                    const updatedProducts = dbProducts.map((p: any) => {
-                      const boughtQuantity = cartItems
-                        .filter((c: any) => c.id === p.id || c.productId === p.id)
-                        .reduce((sum: number, c: any) => sum + c.quantity, 0);
-                      if (boughtQuantity > 0 && p.stock !== undefined) {
-                        return { ...p, stock: Math.max(0, Number(p.stock) - boughtQuantity) };
-                      }
-                      return p;
-                    });
-                    await storeDocRef.update({ products: updatedProducts });
-                    console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura.`);
-                  }
-                } catch (stockErr) {
-                  console.error("Falha ao decrementar estoque de produto:", stockErr);
-                }
-              } else {
-                console.log(`- Pedido de loja '${external_reference}' já estava aprovado!`);
-              }
-            }
-          }
-
-          if (!storeOrderDocRef) {
-            // Se não encontrou por document id direto, tenta por query paymentId
-            let soSnapshot = await db.collection("orders_store").where("paymentId", "==", paymentIdStr).get();
-            if (soSnapshot.empty) {
-              soSnapshot = await db.collection("orders_store").where("paymentId", "==", paymentIdNum).get();
-            }
-            if (!soSnapshot.empty) {
-              for (const doc of soSnapshot.docs) {
-                const sData = doc.data();
-                if (sData.status !== "approved") {
-                  await doc.ref.update({ status: "approved" });
-                  console.log(`- Pedido da loja '${doc.id}' atualizado via query de paymentId!`);
-
-                  // Decrementar o estoque
+                // Decrementar o estoque do produto com segurança APENAS SE FOR APROVADO
+                if (status === 'approved') {
                   try {
                     const storeDocRef = db.collection("system_settings").doc("store_products");
                     const storeSnap = await storeDocRef.get();
@@ -402,10 +362,54 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                         return p;
                       });
                       await storeDocRef.update({ products: updatedProducts });
-                      console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura (query).`);
+                      console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura.`);
                     }
                   } catch (stockErr) {
-                    console.error("Erro decremento de estoque:", stockErr);
+                    console.error("Falha ao decrementar estoque de produto:", stockErr);
+                  }
+                }
+              } else {
+                console.log(`- Pedido de loja '${external_reference}' já estava com status ${status}!`);
+              }
+            }
+          }
+
+          if (!storeOrderDocRef) {
+            // Se não encontrou por document id direto, tenta por query paymentId
+            let soSnapshot = await db.collection("orders_store").where("paymentId", "==", paymentIdStr).get();
+            if (soSnapshot.empty) {
+              soSnapshot = await db.collection("orders_store").where("paymentId", "==", paymentIdNum).get();
+            }
+            if (!soSnapshot.empty) {
+              for (const doc of soSnapshot.docs) {
+                const sData = doc.data();
+                if (sData.status !== status) {
+                  await doc.ref.update({ status: status });
+                  console.log(`- Pedido da loja '${doc.id}' atualizado (status '${status}') via query de paymentId!`);
+
+                  // Decrementar o estoque APENAS SE FOR APROVADO
+                  if (status === 'approved') {
+                    try {
+                      const storeDocRef = db.collection("system_settings").doc("store_products");
+                      const storeSnap = await storeDocRef.get();
+                      if (storeSnap.exists && storeSnap.data().products) {
+                        const dbProducts = storeSnap.data().products;
+                        const cartItems = sData.items || [];
+                        const updatedProducts = dbProducts.map((p: any) => {
+                          const boughtQuantity = cartItems
+                            .filter((c: any) => c.id === p.id || c.productId === p.id)
+                            .reduce((sum: number, c: any) => sum + c.quantity, 0);
+                          if (boughtQuantity > 0 && p.stock !== undefined) {
+                            return { ...p, stock: Math.max(0, Number(p.stock) - boughtQuantity) };
+                          }
+                          return p;
+                        });
+                        await storeDocRef.update({ products: updatedProducts });
+                        console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura (query).`);
+                      }
+                    } catch (stockErr) {
+                      console.error("Erro decremento de estoque:", stockErr);
+                    }
                   }
                 }
               }
@@ -985,13 +989,20 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     
     step = "STEP 9: Resposta do Mercado Pago";
     console.log(`[${step}] Payment criado com sucesso na API MP, payment id:`, createdPayment.id);
+    console.log("[MP STATUS REAL]", createdPayment.status);
+    console.log("[MP PAYMENT METHOD]", createdPayment.payment_method_id);
+    console.log("[MP PIX DATA]", createdPayment.point_of_interaction?.transaction_data);
     
-    // Update paymentId in DB
+    // Update paymentId & status in DB
     try {
+      const orderUpdate = { 
+        paymentId: String(createdPayment.id),
+        status: createdPayment.status === 'approved' ? 'approved' : 'pending' 
+      };
       if (type === "evento") {
-        await db.collection("orders").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+        await db.collection("orders").doc(external_reference).update(orderUpdate);
       } else {
-        await db.collection("orders_store").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+        await db.collection("orders_store").doc(external_reference).update(orderUpdate);
       }
     } catch (updateError) {
       console.error("[CREATE PAYMENT] Warning: payment successful but failed to update order with paymentId", updateError);

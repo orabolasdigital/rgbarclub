@@ -21,7 +21,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   const [step, setStep] = useState(1); // 1: Dados, 2: Entrega, 3: Políticas, 4: Pagamento / Finalização
   
   const [mpPublicKey, setMpPublicKey] = useState('');
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
 
   // User Data
   const [firstName, setFirstName] = useState('');
@@ -75,7 +75,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
       setAgreedToPolicies(false);
       setErrorMsg('');
       setLoading(false);
-      setPaymentSuccess(false);
+      setPaymentStatus('idle');
     }
   }, [isOpen]);
 
@@ -374,8 +374,10 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
           console.log("[MP ONSUBMIT] Resposta do backend:", data);
 
           if (response.ok && data.id) {
-             setPaymentSuccess(true);
-             onClearCart();
+             setPaymentStatus(data.status);
+             if (data.status === 'approved') {
+               onClearCart();
+             }
              resolve(true);
              setTimeout(() => {
                 onClose();
@@ -643,11 +645,17 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                 </div>
               </div>
 
-              {paymentSuccess ? (
+              {paymentStatus === 'approved' ? (
                   <div className="text-center py-10 text-[#39b54a] font-oswald text-xl uppercase tracking-widest">
                      <i className="ph-fill ph-check-circle text-5xl mb-4"></i>
                      <p>Pagamento Aprovado!</p>
                      <p className="text-xs font-barlow text-white mt-2">Você será redirecionado em instantes...</p>
+                  </div>
+              ) : paymentStatus === 'pending' ? (
+                  <div className="text-center py-10 text-[#ff4d00] font-oswald text-xl uppercase tracking-widest">
+                     <i className="ph-fill ph-clock text-5xl mb-4"></i>
+                     <p>Aguardando Pagamento!</p>
+                     <p className="text-xs font-barlow text-white mt-2">Você será redirecionado para as instruções...</p>
                   </div>
               ) : (
                   <div className="bg-white rounded p-1 text-black" id="mp-brick-container-store">
