@@ -148,7 +148,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         const compraRef = snapCode.docs[0];
         const compra = compraRef.data();
         
-        if (compra.statusPagamento !== 'aprovado' && compra.statusPagamento !== 'confirmed') {
+        if (compra.statusPagamento !== 'aprovado' && compra.statusPagamento !== 'confirmed' && compra.statusPagamento !== 'approved') {
            alert("Pagamento não confirmado para este código.");
            return;
         }

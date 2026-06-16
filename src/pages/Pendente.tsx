@@ -12,14 +12,29 @@ export function Pendente() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Data passed from checkout for Pix
-  const qrCode = location.state?.qr_code;
-  const qrCodeBase64 = location.state?.qr_code_base64;
+  const [qrCode, setQrCode] = useState(location.state?.qr_code || sessionStorage.getItem('mp_qr_code') || '');
+  const [qrCodeBase64, setQrCodeBase64] = useState(location.state?.qr_code_base64 || sessionStorage.getItem('mp_qr_code_base64') || '');
 
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected' | 'unknown'>('pending');
   const [attempts, setAttempts] = useState(0);
   const [copied, setCopied] = useState(false);
+
+  // Buscar dados PIX se não tiverem vindo pela navegação
+  useEffect(() => {
+    if (paymentId) {
+      fetch(`/api/mercadopago/payment/${paymentId}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.point_of_interaction?.transaction_data) {
+            const txData = data.point_of_interaction.transaction_data;
+            if (txData.qr_code && !qrCode) setQrCode(txData.qr_code);
+            if (txData.qr_code_base64 && !qrCodeBase64) setQrCodeBase64(txData.qr_code_base64);
+          }
+        })
+        .catch(console.error);
+    }
+  }, [paymentId]);
 
   const handleCopy = () => {
     if (qrCode) {
@@ -108,77 +123,79 @@ export function Pendente() {
         <meta name="description" content="Seu pagamento está em análise e processamento. Por favor, aguarde alguns instantes." />
       </Helmet>
 
-      {/* Atmosfera de Galáxia de Fundo */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#131b31] via-[#06060c] to-[#010103] z-0" />
-      <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#594aa1]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute inset-0 bg-black z-0" />
 
       <motion.div 
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="w-full max-w-lg bg-black/60 border border-white/10 p-8 rounded-2xl backdrop-blur-xl z-10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col items-center text-center relative"
+        className="w-full max-w-lg bg-[#111119] border border-white/5 p-8 rounded-2xl z-10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col items-center text-center relative"
       >
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#594aa1] text-white font-mono text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded-full shadow-[0_0_15px_rgba(89,74,161,0.5)]">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#ff4d00] text-black font-oswald text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded shadow-[0_0_15px_rgba(255,75,0,0.5)]">
           ANALISANDO SINAIS
         </div>
 
-        {/* Ícone Emoji 3D Gigante */}
-        <div className="my-6 text-7xl select-none animate-pulse">
-          ⏳
+        {/* Ícone */}
+        <div className="my-6">
+          <i className="ph-fill ph-clock text-7xl text-[#ff4d00] animate-pulse"></i>
         </div>
 
-        <h1 className="font-sans font-extrabold text-white text-3xl leading-tight mb-2 uppercase tracking-wide">
+        <h1 className="font-oswald font-extrabold text-white text-3xl leading-tight mb-2 uppercase tracking-widest">
           Pagamento Pendente
         </h1>
         
-        {qrCodeBase64 ? (
-          <div className="w-full mb-6 flex flex-col items-center">
-            <p className="font-sans text-gray-300 max-w-sm mx-auto mb-4 text-sm">
+        {(qrCodeBase64 || qrCode) ? (
+          <div className="w-full mb-6 flex flex-col items-center mt-2">
+            <p className="font-barlow text-gray-400 max-w-sm mx-auto mb-4 text-sm">
               Escaneie o QR Code abaixo com o app do seu banco para finalizar o pagamento via Pix.
             </p>
-            <div className="bg-white p-3 rounded-xl mb-4">
-              <img src={`data:image/jpeg;base64,${qrCodeBase64}`} alt="QR Code Pix" className="w-48 h-48 object-contain" />
-            </div>
-            
-            <div className="w-full bg-black/40 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-3">
-              <div className="truncate text-xs font-mono text-gray-400 flex-1 text-left">
-                {qrCode}
+            {qrCodeBase64 && (
+              <div className="bg-white p-3 rounded-xl mb-4 border border-white/10">
+                <img src={`data:image/jpeg;base64,${qrCodeBase64}`} alt="QR Code Pix" className="w-48 h-48 object-contain" />
               </div>
-              <button 
-                onClick={handleCopy}
-                className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition duration-300"
-              >
-                {copied ? 'Copiado!' : 'Copiar'}
-              </button>
-            </div>
+            )}
+            
+            {qrCode && (
+              <div className="w-full bg-black/40 border border-white/10 rounded overflow-hidden flex items-stretch mt-2">
+                <div className="truncate text-xs font-mono text-gray-400 flex-1 text-left p-3 flex items-center bg-[#0a0a0f]" title={qrCode}>
+                  {qrCode}
+                </div>
+                <button 
+                  onClick={handleCopy}
+                  className="bg-[#ff4d00]/10 hover:bg-[#ff4d00]/20 text-[#ff4d00] px-5 font-oswald text-xs font-bold uppercase tracking-wider transition duration-300 flex items-center border-l border-white/5"
+                >
+                  {copied ? 'Copiado!' : 'Copiar'}
+                </button>
+              </div>
+            )}
           </div>
         ) : (
-          <p className="font-sans text-gray-400 max-w-sm mx-auto mb-8 text-sm">
+          <p className="font-barlow text-gray-400 max-w-sm mx-auto mb-8 text-sm mt-2">
             Seu pagamento está em processamento pelo Mercado Pago. Aguarde alguns instantes.
           </p>
         )}
 
         {/* Indicador de Status */}
-        <div className="w-full bg-white/5 border border-white/5 rounded-xl p-5 mb-8 text-left relative overflow-hidden flex flex-col items-center text-center">
-          <div className="w-8 h-8 border-3 border-white/20 border-t-[#594aa1] rounded-full animate-spin mb-3"></div>
-          <span className="text-gray-300 font-semibold text-sm">Aguardando Confirmação do Gateway</span>
-          <span className="text-gray-500 font-mono text-2xs uppercase tracking-wider mt-1.5">Código Ref: {externalReference || 'Buscando...'}</span>
+        <div className="w-full bg-white/5 border border-white/5 rounded p-5 mb-8 text-left relative overflow-hidden flex flex-col items-center text-center mt-2">
+          <div className="w-8 h-8 border-3 border-white/10 border-t-[#ff4d00] rounded-full animate-spin mb-3"></div>
+          <span className="text-gray-300 font-oswald tracking-widest uppercase text-sm">{(qrCodeBase64 || qrCode) ? 'Aguardando Pagamento Pix...' : 'Aguardando Confirmação do Gateway...'}</span>
+          <span className="text-gray-500 font-mono text-xs mt-1.5">Ref: {externalReference || 'Buscando...'}</span>
         </div>
 
         <div className="w-full flex flex-col gap-3">
           <button
             onClick={() => checkStatus(true)}
             disabled={checking}
-            className="w-full bg-gradient-to-r from-[#f22288] to-[#ff4d00] hover:opacity-90 text-white font-sans font-black text-xs uppercase tracking-widest py-4 px-6 rounded-full transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_25px_rgba(242,34,136,0.3)] disabled:opacity-50"
+            className="w-full bg-[#ff4d00] hover:bg-[#e64600] text-black font-oswald font-bold text-sm uppercase tracking-widest py-4 px-6 rounded transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(255,77,0,0.25)] disabled:opacity-50"
           >
             {checking ? 'Atualizando Status...' : 'Verificar Status Agora'}
           </button>
           
           <Link
             to="/"
-            className="w-full text-gray-500 hover:text-gray-300 font-sans font-medium text-xs py-2 transition-all flex items-center justify-center gap-1"
+            className="w-full text-gray-500 hover:text-white font-oswald uppercase tracking-wider font-medium text-xs py-2 transition-all flex items-center justify-center gap-1 mt-2"
           >
-            Voltar para o Painel Inicial
+            VOLTAR PARA O INÍCIO <i className="ph ph-arrow-right"></i>
           </Link>
         </div>
       </motion.div>

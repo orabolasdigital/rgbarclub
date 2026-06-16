@@ -953,12 +953,28 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     if (req.headers.host && req.headers.host.includes('localhost')) {
         protocol = 'http';
     }
+    let description = type === "evento" ? "Ingresso - O Rabolas" : "Produto - O Rabolas Store";
+    if (type === "evento") {
+      const singleItem = Array.isArray(items) ? items[0] : items;
+      if (singleItem && singleItem.title) {
+        description = singleItem.title;
+      }
+    } else {
+      if (items && Array.isArray(items) && items.length > 0) {
+         if (items.length === 1 && items[0].title) {
+           description = items[0].title;
+         } else {
+           description = `Loja RG Bar Club (${items.length} itens)`;
+         }
+      }
+    }
+
     const domain = req.headers.origin || `${protocol}://${req.headers.host}`;
     
     const paymentData: any = {
       body: {
         transaction_amount: Number(formData.transaction_amount),
-        description: type === "evento" ? "Ingresso - O Rabolas" : "Produto - O Rabolas Store",
+        description: description,
         payment_method_id: formData.payment_method_id,
         payer: {
           email: formData.payer.email,
@@ -1010,7 +1026,11 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     }
 
     const responseObject = {
-      ...createdPayment,
+      ...(typeof createdPayment.toJSON === 'function' ? createdPayment.toJSON() : createdPayment),
+      id: createdPayment.id,
+      status: createdPayment.status,
+      external_reference: createdPayment.external_reference,
+      point_of_interaction: createdPayment.point_of_interaction,
       debugStatus: createdPayment?.status,
       debugPaymentMethod: createdPayment?.payment_method_id,
       debugPaymentType: createdPayment?.payment_type_id,
@@ -1040,6 +1060,33 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       stack: process.env.NODE_ENV !== "production" ? err.stack : undefined,
       envDebug: err.envDebug || undefined
     });
+  }
+});
+
+// GET Payment by ID
+app.get("/api/mercadopago/payment/:id", async (req, res) => {
+  try {
+    const paymentId = req.params.id;
+    if (!paymentId) {
+      return res.status(400).json({ error: "Missing payment ID" });
+    }
+
+    const { envData } = await getMpConfig();
+    const client = new MercadoPagoConfig({ accessToken: envData.adminAccessToken });
+    const paymentClient = new Payment(client);
+    
+    // @ts-ignore
+    const payment = await paymentClient.get({ id: paymentId });
+    
+    res.status(200).json({
+      id: payment.id,
+      status: payment.status,
+      payment_method_id: payment.payment_method_id,
+      point_of_interaction: payment.point_of_interaction
+    });
+  } catch (error: any) {
+    console.error("[GET PAYMENT API ERROR]", error);
+    res.status(500).json({ error: true, message: error.message });
   }
 });
 

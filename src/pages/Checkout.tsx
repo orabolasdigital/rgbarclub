@@ -4,6 +4,8 @@ import { Helmet } from 'react-helmet-async';
 import { motion } from 'motion/react';
 import { isValidEmail, isValidWhatsApp, validateCPF } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+import { SuccessDialog } from '../components/SuccessDialog';
+import { useWhatsApp } from '../hooks/useWhatsApp';
 
 export function Checkout() {
   const navigate = useNavigate();
@@ -12,6 +14,9 @@ export function Checkout() {
   const [step, setStep] = useState(1);
   const [mpPublicKey, setMpPublicKey] = useState('');
   const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successData, setSuccessData] = useState<any>(null);
+  const { config: wppConfig } = useWhatsApp();
 
   // Form states
   const [firstName, setFirstName] = useState('');
@@ -167,10 +172,31 @@ export function Checkout() {
                 });
 
                 if (data.status === 'approved') {
-                  navigate(`/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
+                  const itemsName = itemData.title;
+                  let whatsappMsg = wppConfig?.msgVoucher || 'Olá!\nComprei meus produtos e o pagamento foi aprovado!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Ref: {codigo}\n- CPF: {cpf}';
+                  whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
+                    .replace(/{whatsapp}/gi, phone)
+                    .replace(/{email}/gi, email)
+                    .replace(/{cpf}/gi, docType === 'CPF' ? document : '')
+                    .replace(/{codigo}/gi, String(data.id))
+                    .replace(/{geracao}/gi, new Date().toLocaleDateString())
+                    .replace(/{validade}/gi, '')
+                    .replace(/{evento}/gi, itemsName);
+
+                  setSuccessData({
+                    title: 'Pagamento Aprovado!',
+                    message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nItens: ${itemsName}\nValor: R$ ${amount.toFixed(2).replace('.', ',')}`,
+                    code: String(data.id),
+                    whatsappMessage: whatsappMsg
+                  });
+                  setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
                   navigate(`/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
                 } else {
+                  if (data.point_of_interaction?.transaction_data) {
+                    sessionStorage.setItem('mp_qr_code', data.point_of_interaction.transaction_data.qr_code || '');
+                    sessionStorage.setItem('mp_qr_code_base64', data.point_of_interaction.transaction_data.qr_code_base64 || '');
+                  }
                   navigate(`/pendente?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`, {
                     state: {
                       qr_code: data.point_of_interaction?.transaction_data?.qr_code,
@@ -384,7 +410,7 @@ export function Checkout() {
                                  }
                                } 
                              }}
-                             customization={{ paymentMethods: { creditCard: "all", debitCard: "all", ticket: "all", bankTransfer: "all", pix: "all" } }}
+                             customization={{ paymentMethods: { creditCard: "all", debitCard: "all", pix: "all" } }}
                              onSubmit={onSubmitPayment}
                              onReady={async () => {
                                console.log("[MP BRICKS] Payment Brick montado", { amount });
@@ -411,6 +437,20 @@ export function Checkout() {
           </div>
         </motion.div>
       </div>
+
+      {showSuccessModal && successData && (
+        <SuccessDialog
+          isOpen={showSuccessModal}
+          onClose={() => {
+            setShowSuccessModal(false);
+            navigate('/');
+          }}
+          title={successData.title}
+          message={successData.message}
+          code={successData.code}
+          whatsappMessage={successData.whatsappMessage}
+        />
+      )}
     </div>
   );
 }

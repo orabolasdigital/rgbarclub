@@ -5,6 +5,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+import { SuccessDialog } from './SuccessDialog';
 import { useNavigate } from 'react-router-dom';
 
 interface CheckoutProps {
@@ -22,6 +23,8 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   
   const [mpPublicKey, setMpPublicKey] = useState('');
   const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successData, setSuccessData] = useState<any>(null);
 
   // User Data
   const [firstName, setFirstName] = useState('');
@@ -396,12 +399,36 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                   routeChosen: routeChosen
                 });
 
-                onClose();
+                // onClose(); removing this so the modal stays alive to show SuccessDialog
+                
                 if (data.status === 'approved') {
-                  navigate(`/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
+                  const itemsName = cartItems.map(i => i.name || i.title).join(', ');
+                  let whatsappMsg = wppConfig?.msgVoucher || 'Olá!\nComprei meus produtos e o pagamento foi aprovado!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Ref: {codigo}\n- CPF: {cpf}';
+                  whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
+                    .replace(/{whatsapp}/gi, phone)
+                    .replace(/{email}/gi, email)
+                    .replace(/{cpf}/gi, docType === 'CPF' ? userDocument : '')
+                    .replace(/{codigo}/gi, String(data.id))
+                    .replace(/{geracao}/gi, new Date().toLocaleDateString())
+                    .replace(/{validade}/gi, '')
+                    .replace(/{evento}/gi, itemsName);
+
+                  setSuccessData({
+                    title: 'Pagamento Aprovado!',
+                    message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nItens: ${itemsName}\nValor: R$ ${total.toFixed(2).replace('.', ',')}`,
+                    code: String(data.id),
+                    whatsappMessage: whatsappMsg
+                  });
+                  setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
+                  onClose();
                   navigate(`/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
                 } else {
+                  if (data.point_of_interaction?.transaction_data) {
+                    sessionStorage.setItem('mp_qr_code', data.point_of_interaction.transaction_data.qr_code || '');
+                    sessionStorage.setItem('mp_qr_code_base64', data.point_of_interaction.transaction_data.qr_code_base64 || '');
+                  }
+                  onClose();
                   navigate(`/pendente?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`, {
                     state: {
                       qr_code: data.point_of_interaction?.transaction_data?.qr_code,
@@ -689,7 +716,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                                }
                              } 
                            }}
-                           customization={{ paymentMethods: { creditCard: "all", debitCard: "all", ticket: "all", bankTransfer: "all", pix: "all" } }}
+                           customization={{ paymentMethods: { creditCard: "all", debitCard: "all", pix: "all" } }}
                            onSubmit={onSubmitPayment}
                            onReady={async () => {
                              console.log("[MP BRICKS] Payment Brick montado", { total });
@@ -735,6 +762,20 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
         )}
 
       </div>
+      
+      {showSuccessModal && successData && (
+        <SuccessDialog
+          isOpen={showSuccessModal}
+          onClose={() => {
+            setShowSuccessModal(false);
+            onClose();
+          }}
+          title={successData.title}
+          message={successData.message}
+          code={successData.code}
+          whatsappMessage={successData.whatsappMessage}
+        />
+      )}
     </div>
   );
 }

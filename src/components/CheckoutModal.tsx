@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+import { SuccessDialog } from './SuccessDialog';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -33,6 +34,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const [errorMsg, setErrorMsg] = useState('');
   
   const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [successData, setSuccessData] = useState<any>(null);
 
   const amount = itemData.price * itemData.quantity;
 
@@ -132,8 +135,6 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     paymentMethods: {
       creditCard: "all",
       debitCard: "all",
-      ticket: "all",
-      bankTransfer: "all",
       pix: "all",
     },
   };
@@ -195,7 +196,26 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                 });
 
                 if (data.status === 'approved') {
-                  window.location.href = `/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
+                  const voucherCode = data.point_of_interaction?.transaction_data?.ticket_url || data.id; // Or any voucher logic you use
+                  
+                  // Same text config from Voucher page
+                  let whatsappMsg = wppConfig?.msgVoucher || 'Olá!\nComprei meu ingresso e o pagamento foi aprovado!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Ref: {codigo}\n- CPF: {cpf}';
+                  whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
+                    .replace(/{whatsapp}/gi, phone)
+                    .replace(/{email}/gi, email)
+                    .replace(/{cpf}/gi, document)
+                    .replace(/{codigo}/gi, String(data.id))
+                    .replace(/{geracao}/gi, new Date().toLocaleDateString())
+                    .replace(/{validade}/gi, '')
+                    .replace(/{evento}/gi, itemData.title);
+
+                  setSuccessData({
+                    title: 'Pagamento Aprovado!',
+                    message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nEvento/Produto: ${itemData.title}\nValor: R$ ${amount.toFixed(2).replace('.', ',')}`,
+                    code: String(data.id),
+                    whatsappMessage: whatsappMsg
+                  });
+                  setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
                   window.location.href = `/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
                 } else {
@@ -415,6 +435,20 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
           </div>
         </div>
       </div>
+      
+      {showSuccessModal && successData && (
+        <SuccessDialog
+          isOpen={showSuccessModal}
+          onClose={() => {
+            setShowSuccessModal(false);
+            onClose();
+          }}
+          title={successData.title}
+          message={successData.message}
+          code={successData.code}
+          whatsappMessage={successData.whatsappMessage}
+        />
+      )}
     </div>
   );
 });
