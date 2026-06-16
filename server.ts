@@ -727,18 +727,10 @@ const getFirestoreDB = async (admin: any) => {
 // API Endpoints for Mercado Pago Bricks
 app.get("/api/mercadopago/config/public", async (req, res) => {
   try {
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-    let publicKey = process.env.VITE_MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_TEST_PUBLIC_KEY; 
+    const publicKey = process.env.MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_TEST_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
     
-    try {
-      const doc = await db.collection('admin_config').doc('mercadopago').get();
-      if (doc.exists) {
-        const data = doc.data();
-        if (data?.publicKey) publicKey = data.publicKey;
-      }
-    } catch (e) {
-      console.warn("Could not fetch admin_config from firestore, using env vars:", e);
+    if (!publicKey) {
+      return res.status(500).json({ error: "MERCADOPAGO_PUBLIC_KEY ausente na Vercel" });
     }
     
     res.json({ publicKey });
