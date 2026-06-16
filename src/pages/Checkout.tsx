@@ -100,9 +100,13 @@ export function Checkout() {
     setStep(2);
   };
 
-  const onSubmitPayment = async ({ selectedPaymentMethod, formData }: any) => {
+  const onSubmitPayment = async (param: any, additionalData: any) => {
+    console.log("[MP DEBUG] onSubmit chamado");
+    console.log("[MP DEBUG] formData recebido:", param?.formData);
+    console.log("[MP DEBUG] additionalData:", additionalData);
+    const { selectedPaymentMethod, formData } = param || {};
     return new Promise((resolve, reject) => {
-      console.log("[MP ONSUBMIT] formData recebido:", formData);
+      console.log("[MP ONSUBMIT] Payload base formData:", formData);
       const payload = {
         formData,
         payerConfig: {
@@ -363,7 +367,9 @@ export function Checkout() {
                              onReady={async () => {
                                console.log("[MP BRICKS] Payment Brick montado", { amount });
                              }}
-                             onError={async (err:any) => console.error("[MP BRICKS] Erro ao montar Brick:", err)}
+                             onError={(error: any) => {
+                               console.error("[MP BRICKS] Erro interno no Brick (onError):", error);
+                             }}
                          />
                        ) : (
                          <div className="py-8 text-center text-sm font-oswald text-gray-500 uppercase tracking-widest">
