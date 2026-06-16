@@ -1009,7 +1009,14 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       // We will still return 200 because the MP payment was successful. We can sync it via Webhook later.
     }
 
-    res.status(200).json(createdPayment);
+    const responseObject = {
+      ...createdPayment,
+      debugStatus: createdPayment?.status,
+      debugPaymentMethod: createdPayment?.payment_method_id,
+      debugPaymentType: createdPayment?.payment_type_id
+    };
+    console.log("[FINAL RESPONSE TO FRONTEND]", JSON.stringify(responseObject, null, 2));
+    res.status(200).json(responseObject);
 
   } catch (err: any) {
     console.error(`[CREATE PAYMENT ERROR] FAILED AT ${step}`, err);

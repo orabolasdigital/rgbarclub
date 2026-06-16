@@ -380,6 +380,22 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
              }
              resolve(true);
              setTimeout(() => {
+                let routeChosen = "";
+                if (data.status === 'approved') {
+                  routeChosen = "/aprovado";
+                } else if (data.status === 'rejected') {
+                  routeChosen = "/falhou";
+                } else {
+                  routeChosen = "/pendente";
+                }
+                
+                console.log("[FRONTEND RECEIVED]", data);
+                console.log("[NAVIGATION DECISION]", {
+                  status: data.status,
+                  debugStatus: data.debugStatus,
+                  routeChosen: routeChosen
+                });
+
                 onClose();
                 if (data.status === 'approved') {
                   navigate(`/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
