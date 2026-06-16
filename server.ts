@@ -671,30 +671,31 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
 });
 
 const getFirebaseAdmin = async () => {
-  const adminModule = await import("firebase-admin");
-  const admin = adminModule.default || adminModule;
-  const currentApps = admin.apps || admin.getApps();
+  const adminApp = await import("firebase-admin/app");
+  const { initializeApp, cert, getApps } = adminApp;
+  
+  const currentApps = getApps();
   if (!currentApps.length) {
-      const privateKey = process.env.FIREBASE_PRIVATE_KEY;
-      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-      const projectId = process.env.FIREBASE_PROJECT_ID;
+    console.log("[FIREBASE ADMIN] project id exists:", !!process.env.FIREBASE_PROJECT_ID);
+    console.log("[FIREBASE ADMIN] client email exists:", !!process.env.FIREBASE_CLIENT_EMAIL);
+    console.log("[FIREBASE ADMIN] private key exists:", !!process.env.FIREBASE_PRIVATE_KEY);
+    console.log("[FIREBASE ADMIN] private key starts valid:", process.env.FIREBASE_PRIVATE_KEY?.includes("BEGIN PRIVATE KEY"));
 
-      if (privateKey && clientEmail && projectId) {
-        admin.initializeApp({
-          credential: admin.credential.cert({
-            projectId,
-            clientEmail,
-            privateKey: privateKey.replace(/\\n/g, '\n'),
-          }),
-        });
-      } else {
-        // Use Application Default Credentials inside AI Studio / Cloud Run
-        admin.initializeApp({
-          projectId: "gen-lang-client-0089905952"
-        });
-      }
+    initializeApp({
+      credential: cert({
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\n/g, '\n')
+      })
+    });
   }
-  return admin;
+  
+  // Return a mock "admin" object to maintain compatibility with existing code
+  // Some code might still expect `admin.apps` or `admin.getApps()`
+  return {
+    apps: getApps(),
+    getApps: getApps
+  };
 };
 
 const getFirestoreDB = async (admin: any) => {
