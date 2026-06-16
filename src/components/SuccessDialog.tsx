@@ -57,7 +57,7 @@ export function SuccessDialog({ isOpen, onClose, title, message, code, whatsappM
             {pixInfo && (
               <div className="w-full bg-white p-4 mb-6 rounded-md text-center max-h-[300px] overflow-y-auto hidden-scrollbar">
                 <span className="block font-oswald text-xs text-black uppercase tracking-widest mb-2 font-bold flex items-center justify-center gap-2">Pague via PIX <i className="ph-fill ph-check-circle text-green-500"></i></span>
-                <img src={`data:image/jpeg;base64,${pixInfo.qr_code_base64}`} alt="QR Code Pix" className="w-40 h-40 mx-auto object-contain bg-white mb-3" />
+                <img src={`data:image/png;base64,${pixInfo.qr_code_base64}`} alt="QR Code Pix" className="w-40 h-40 mx-auto object-contain bg-white mb-3" />
                 <div className="text-xs text-gray-800 break-all bg-gray-100 p-2 font-mono mb-2 border border-gray-300 rounded">
                   {pixInfo.qr_code}
                 </div>

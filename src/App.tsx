@@ -30,6 +30,9 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { ClientDashboard } from './pages/ClientDashboard';
 import { EventDetails } from './pages/EventDetails';
 import { Checkout } from './pages/Checkout';
+import { Aprovado } from './pages/Aprovado';
+import { Pendente } from './pages/Pendente';
+import { Falhou } from './pages/Falhou';
 import { PDV } from './pages/pdv/PDV';
 import { PDVEspelhoPage } from './pages/pdv/PDVEspelhoPage';
 
@@ -61,6 +64,9 @@ export default function App() {
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/clientes" element={<ClientDashboard />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/aprovado" element={<Aprovado />} />
+          <Route path="/pendente" element={<Pendente />} />
+          <Route path="/falhou" element={<Falhou />} />
           <Route path="/agenda/evento/:slug/:id" element={<EventDetails />} />
           <Route path="/agenda/evento/:slug" element={<EventDetails />} />
           <Route path="/evento/:slug" element={<EventDetails />} />

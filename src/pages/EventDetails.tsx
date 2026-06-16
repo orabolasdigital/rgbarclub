@@ -372,6 +372,11 @@ export function EventDetails() {
         <div className="relative z-10 w-full max-w-[800px] mx-auto flex flex-col items-center">
           {/* Top Tags */}
           <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-8 w-full justify-center">
+            {activeTag && (
+              <div className="flex items-center gap-3 bg-[#000000]/80 border border-white/10 backdrop-blur-md px-4 py-2 font-oswald text-white text-[11px] md:text-[13px] uppercase tracking-widest shadow-2xl">
+                <span>{Array.isArray(activeTag) ? activeTag.join(', ') : activeTag}</span>
+              </div>
+            )}
             {socialProof > 0 && (
               <div className="flex items-center gap-3 bg-[#000000]/80 border border-white/10 backdrop-blur-md px-4 py-2 font-oswald text-white text-[11px] md:text-[13px] uppercase tracking-widest shadow-2xl">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#39b54a] shadow-[0_0_10px_#39b54a] animate-pulse"></span>
@@ -402,7 +407,7 @@ export function EventDetails() {
           <p className="font-oswald text-gray-300 text-sm md:text-base uppercase tracking-widest text-center mb-8 bg-black/60 backdrop-blur-sm border border-white/10 py-3 px-6 rounded-md shadow-[0_0_20px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center justify-center gap-2">
             <span>{event.time || event.startTime} às {event.endTime || '23:00'} | Entrada até {event.endTime ? parseInt(event.endTime.split(':')[0]) - 1 + ':00' : '22:00'}</span>
             <span className="hidden md:inline opacity-50 mx-2">|</span>
-            <span className="text-[#ff4d00] font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            <span className="text-[#ff4d00] font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{event.infoFrequencia || frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
           </p>
 
           <button onClick={scrollToCheckout} className="w-full max-w-[400px] flex justify-center items-center gap-3 border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black font-oswald py-5 uppercase tracking-widest transition-all shadow-[0_0_40px_rgba(255,77,0,0.5)] text-lg group">

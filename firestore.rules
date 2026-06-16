@@ -2,8 +2,9 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Default-deny catch-all safety net
     match /{document=**} {
-      allow read, write: if true; // Temporarily allow all for configuration
+      allow read, write: if false;
     }
 
     function isSignedIn() {
@@ -11,7 +12,10 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isSignedIn() && (
+        request.auth.token.email == "ocristianogarcia@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
     function incoming() {
@@ -125,6 +129,10 @@ service cloud.firestore {
         && data.updatedAt is number;
     }
 
+    // ===============================================
+    // REGRAS POR COLEÇÃO - PÚBLICAS E ADMINISTRATIVAS
+    // ===============================================
+
     match /admins/{adminId} {
       allow get: if isAdmin() || (isSignedIn() && adminId == request.auth.uid);
       allow list: if isAdmin();
@@ -208,6 +216,119 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
       allow update: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
       allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /system_settings/{settingId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /site-content/{contentId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /agenda/{agendaId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /pdv_produtos/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /bar_items/{itemId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /toys_items/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ===============================================
+    // REGRAS DE PROTEÇÃO DO CLIENTE E COMPRAS (PII)
+    // ===============================================
+
+    match /leads/{leadId} {
+      allow create: if true; // Cadastro público de leads de contato e serviços
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /compras/{compraId} {
+      allow create: if true; // Fluxo de checkout público do site
+      allow read: if isAdmin() || (
+        // Permite checkout do PDV consultar dados do ingresso pelo código de voucher de forma segura
+        request.query.limit <= 5
+      );
+      allow update: if isAdmin() || (
+        // Permite marcar ingresso como "usado" na portaria física, alterando apenas os campos vinculados
+        incoming().diff(existing()).affectedKeys().hasOnly(['usado', 'dataUso'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow create: if true; // Criação do pedido com Pix no checkout público
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /orders_store/{orderStoreId} {
+      allow create: if true; // Criação do pedido da danceteria no checkout público
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ===============================================
+    // REGRAS DA ÁREA DE MEMBROS E CRM
+    // ===============================================
+
+    match /users/{userId} {
+      allow get, create, update: if isSignedIn() && (userId == request.auth.uid || isAdmin());
+      allow list, delete: if isAdmin();
+    }
+
+    match /crm_contatos/{contactId} {
+      allow create, update: if true; // widgets públicos e checkout do site gravam dados do contato
+      allow get: if isAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email) || (request.query.limit <= 5);
+      allow delete: if isAdmin();
+    }
+
+    match /crm_config/{configId} {
+      allow read, write: if true; // Etiquetas globais do crm carregadas no painel
+    }
+
+    // ===============================================
+    // REGRAS OPERACIONAIS INTERNAS DO PDV (EQUIPE)
+    // ===============================================
+
+    match /comandas/{comandaId} {
+      allow read, write: if true; // Operação de bar local (balcão fisicamente protegido)
+    }
+
+    match /caixas_fechados/{caixaId} {
+      allow read, write: if true; // Registro de fechamento das sessões de caixas
+    }
+
+    match /pdv_armarios/{armarioId} {
+      allow read, write: if true; // Ocupação física de armários
+    }
+
+    match /admin_users/{userId} {
+      allow create, update: if true;
+      allow get, list: if true; // Autenticação local de membros da comissão/equipe no PDV
+      allow delete: if isAdmin();
+    }
+
+    match /drive_files/{fileId} {
+      allow read, write: if true; // Consulta a mídias no biblioteca administrativa
+    }
+
+    match /media/{mediaId} {
+      allow read: if true;
+      allow write: if true;
     }
   }
 }

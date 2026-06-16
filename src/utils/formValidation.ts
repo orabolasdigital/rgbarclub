@@ -1,9 +1,8 @@
-// Form validation utilities
+// Form validation utilities with official validations
 
 export function hasRepeatedSequences(str: string): boolean {
   // Verifies if there is a sequence of 3 or more identical characters
   if (/(.)\1{2,}/.test(str)) return true;
-  // Verify simple repetitive words or sequences
   const words = str.toLowerCase().split(/\s+/);
   if (words.length > 1) {
       if (words[0] === words[1]) return true;
@@ -15,38 +14,50 @@ export function isValidName(name: string): boolean {
    if (!name || name.trim().length < 2) return false;
    // No numbers, no special chars, just letters, spaces and accents
    if (!/^[a-zA-ZÀ-ÿ\s]+$/.test(name)) return false;
-   if (hasRepeatedSequences(name)) return false;
    return true;
 }
 
 export function isValidEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) return false;
-  if (hasRepeatedSequences(email.split('@')[0])) return false;
   return true;
 }
 
 export function isValidWhatsApp(phone: string): boolean {
   if (!phone) return false;
-  const raw = phone.replace(/[^\d+]/g, '');
-  const digits = raw.replace(/\D/g, '');
-  
-  if (digits.length < 10) return false; // At least 10 chars for any phone
-  
-  if (hasRepeatedSequences(digits)) return false;
-  return true; 
+  const digits = phone.replace(/\D/g, '');
+  // DDD + celular or fixo: 10 or 11 digits
+  return digits.length >= 10 && digits.length <= 11;
 }
 
 export function formatWhatsApp(phone: string): string {
-  // Allow + at the beginning, otherwise clear non-digits
-  let clean = phone.replace(/[^\d+]/g, '');
+  // Permitir apenas números para WhatsApp
+  return phone.replace(/\D/g, '');
+}
+
+export function validateCPF(cpf: string): boolean {
+  const clean = cpf.replace(/\D/g, '');
+  if (clean.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(clean)) return false; // CPFs com dígitos repetidos são inválidos
   
-  // Ensure + is only at the beginning
-  if (clean.indexOf('+') > 0) {
-    clean = clean.replace(/\+/g, (match, offset) => offset === 0 ? '+' : '');
+  // Algoritmo oficial de verificação de CPF
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    sum += parseInt(clean.charAt(i)) * (10 - i);
   }
+  let rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(clean.charAt(9))) return false;
   
-  return clean;
+  sum = 0;
+  for (let i = 0; i < 10; i++) {
+    sum += parseInt(clean.charAt(i)) * (11 - i);
+  }
+  rev = 11 - (sum % 11);
+  if (rev === 10 || rev === 11) rev = 0;
+  if (rev !== parseInt(clean.charAt(10))) return false;
+  
+  return true;
 }
 
 export function formatCPF(cpf: string): string {

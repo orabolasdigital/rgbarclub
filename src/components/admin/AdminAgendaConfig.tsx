@@ -19,6 +19,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     title: '',
     frequencyType: 'semanal', // semanal, mensal, unico
     dayOfWeek: '3', // 0-6
+    infoFrequencia: '',
     weekOfMonth: ['1'], // 1-5
     selectedDates: [],
     specificDate: '',
@@ -269,6 +270,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       title: '',
       frequencyType: 'semanal',
       dayOfWeek: '3',
+      infoFrequencia: '',
       weekOfMonth: ['1'],
       selectedDates: [],
       specificDate: '',
@@ -380,6 +382,11 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                 </div>
              )}
 
+             <div>
+                <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Info Frequência</label>
+                <input name="infoFrequencia" value={formData.infoFrequencia || ''} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]" placeholder="Ex: Toda 3ª Sexta feira do Mês" />
+             </div>
+
              {(formData.frequencyType === 'mensal' || formData.frequencyType === 'semanal') && (
                 <div className="flex items-end">
                    <button type="button" onClick={() => setShowCalendarModal(true)} className="w-full bg-[#ff4d00] hover:bg-white text-black font-oswald md:font-alfa font-bold py-3 px-4 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
@@ -389,17 +396,16 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
              )}
 
              {formData.frequencyType === 'especial' && (
-                <>
-                   <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Data (DD/MM/AAAA)</label>
-                      <input type="date" name="specificDate" value={formData.specificDate} onChange={handleChange} required={formData.frequencyType==='especial'} className="w-full bg-black border border-white/20 p-3 text-white outline-none" />
-                   </div>
-                   <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Tag do Dia Único (Opcional)</label>
-                      <input name="tags" value={formData.tags} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none" placeholder="Ex: CarnaRG" />
-                   </div>
-                </>
+                <div>
+                   <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Data (DD/MM/AAAA)</label>
+                   <input type="date" name="specificDate" value={formData.specificDate} onChange={handleChange} required={formData.frequencyType==='especial'} className="w-full bg-black border border-white/20 p-3 text-white outline-none" />
+                </div>
              )}
+
+             <div>
+                <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Tag/Referência Principal (Opcional)</label>
+                <input name="tags" value={formData.tags} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none" placeholder="Ex: CarnaRG" />
+             </div>
            </div>
 
            {/* Selected dates preview */}

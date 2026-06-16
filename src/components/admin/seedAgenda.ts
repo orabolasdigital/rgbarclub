@@ -20,7 +20,7 @@ const defaultEvents = [
     highlight: 'Combos de bebidas para compartilhar com seu affair da noite.',
     audience: 'Executivos, maduros, discretos, casados no sigilo e curiosos.',
     hashtags: 'Daddy, Sucker, Fuck, Rimming, G0ys',
-    tags: ''
+    tags: 'Daddy, Sucker, Fuck, Rimming, G0ys'
   },
   {
     title: 'Stank Gear',
@@ -40,7 +40,7 @@ const defaultEvents = [
     highlight: 'O famoso troca troca de cuecas entre os frequentadores durante o evento.',
     audience: 'Fetichistas, admiradores de cheiro natural e público pig.',
     hashtags: 'Sport Gear, Undies, Wank, Furry, Armpit, Feet, Spit, Smeg, Kink',
-    tags: ''
+    tags: 'Sport Gear, Undies, Wank, Furry, Armpit, Feet, Spit, Smeg, Kink'
   },
   {
     title: 'Full Fisters',
@@ -60,7 +60,7 @@ const defaultEvents = [
     highlight: 'Participantes do grupo de WhatsApp de fisting do RG têm condição especial: os 15 primeiros pagam R$50.',
     audience: 'Fisters, fist lovers e curiosos que querem iniciar no fist.',
     hashtags: 'Fist, Punch, Dildos, Toys',
-    tags: ''
+    tags: 'Fist, Punch, Dildos, Toys'
   },
   {
     title: 'Blind Control',
@@ -80,7 +80,7 @@ const defaultEvents = [
     highlight: 'Até 3 participantes são selecionados para viver uma dinâmica vendada.',
     audience: 'Submissos, dominadores, voyeurs e homens que curtem interação em grupo.',
     hashtags: 'S&M, Controle, Sensorial',
-    tags: ''
+    tags: 'S&M, Controle, Sensorial'
   },
   {
     title: 'All Leather',
@@ -100,7 +100,7 @@ const defaultEvents = [
     highlight: 'Presença de grupos leathers, e o tradicional Bazar Leather.',
     audience: 'Leather lovers, tops fetichistas e iniciantes curiosos.',
     hashtags: 'Leather, Boots, Cigar, Pet, Latex',
-    tags: ''
+    tags: 'Leather, Boots, Cigar, Pet, Latex'
   },
   {
     title: 'Truck Beers',
@@ -120,7 +120,7 @@ const defaultEvents = [
     highlight: 'Combos especiais de bebidas e aperitivos para deixar a noite ainda melhor.',
     audience: 'Bears, maduros, admiradores da comunidade ursina, tops dominadores.',
     hashtags: 'Comunidade ursina, Chubs, Furry',
-    tags: ''
+    tags: 'Comunidade ursina, Chubs, Furry'
   },
   {
     title: 'The Hunters',
@@ -140,7 +140,7 @@ const defaultEvents = [
     highlight: 'Edição para quem curte dominação, submissão, disciplina e imobilização.',
     audience: 'Dominadores, submissos, praticantes de BDSM e admiradores de fetiches visuais.',
     hashtags: 'Bondage, CBT, Spank, Pervert, S&M',
-    tags: ''
+    tags: 'Bondage, CBT, Spank, Pervert, S&M'
   },
   {
     title: 'Piss Party',
@@ -160,7 +160,7 @@ const defaultEvents = [
     highlight: 'Corredor piss, copos de confraternização para troca de mijo e o drink especial KIWIR.',
     audience: 'Pigs, piss lovers, mijadores.',
     hashtags: 'Piss, Kink',
-    tags: ''
+    tags: 'Piss, Kink'
   },
   {
     title: 'Fisting Night',
@@ -180,7 +180,7 @@ const defaultEvents = [
     highlight: 'Participantes do grupo de WhatsApp de fisting do RG têm condição especial.',
     audience: 'Fisters, fist lovers e curiosos.',
     hashtags: 'Fist, Punch, Dildos, Toys',
-    tags: ''
+    tags: 'Fist, Punch, Dildos, Toys'
   },
   {
     title: 'Pig Rush',
@@ -200,7 +200,7 @@ const defaultEvents = [
     highlight: 'Edição indicada também para curiosos e iniciantes no universo pig, com área de banho disponível após o evento.',
     audience: 'Pigs, voyeurs, submissos e fetichistas de sujeira.',
     hashtags: 'Pig, Armpit, Spit, Piss, Cum',
-    tags: ''
+    tags: 'Pig, Armpit, Spit, Piss, Cum'
   },
   {
     title: 'Hard Play',
@@ -220,7 +220,7 @@ const defaultEvents = [
     highlight: 'Vale tudo com consentimento, respeito aos limites e muita entrega.',
     audience: 'Fetichistas diversos, curiosos, maduros e casais gays.',
     hashtags: 'Bondage, CBT, Spank, Pervert, S&M',
-    tags: ''
+    tags: 'Bondage, CBT, Spank, Pervert, S&M'
   }
 ];
 

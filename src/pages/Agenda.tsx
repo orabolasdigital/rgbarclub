@@ -107,7 +107,7 @@ export function Agenda() {
     // Priority 3: Mensal
     const monthlyMatch = filteredEvents.find(e => {
       if (e.frequencyType !== 'mensal') return false;
-      if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
+      // Removed the block that disabled Monthly matched if selectedDates had items
       if (e.dayOfWeek !== dayOfWeek) return false;
       return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
     });
@@ -116,7 +116,7 @@ export function Agenda() {
     // Priority 4: Semanal
     const weeklyMatch = filteredEvents.find(e => {
       if (e.frequencyType !== 'semanal') return false;
-      if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
+      // Removed the block that disabled Weekly matched if selectedDates had items
       return e.dayOfWeek === dayOfWeek;
     });
     if (weeklyMatch) return weeklyMatch;
@@ -264,18 +264,27 @@ export function Agenda() {
         <div className="absolute top-0 left-0 w-full p-2 z-10 flex flex-col gap-1 items-start">
           {(() => {
             let activeTag = null;
+            const pad = (n: number) => n.toString().padStart(2, '0');
+            const dStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
+            
             if (ev.dateTags) {
-               const pad = (n: number) => n.toString().padStart(2, '0');
-               const dStr = `${currentYear}-${pad(currentMonth + 1)}-${pad(day)}`;
-               activeTag = ev.dateTags[dStr];
+               activeTag = ev.dateTags[dStr] || ev.dateTags[`${dStr}`];
+               if (!activeTag) {
+                   // Fallback for missing zero paddings just in case
+                   const dStr2 = `${currentYear}-${currentMonth + 1}-${day}`;
+                   activeTag = ev.dateTags[dStr2];
+               }
+               if (typeof activeTag === 'string') activeTag = activeTag.trim();
+               if (activeTag === '') activeTag = null;
             }
-            if (!activeTag && ev.tags) activeTag = ev.tags;
+            
             if (activeTag) {
+               const tagLabel = Array.isArray(activeTag) ? activeTag.join(', ') : activeTag;
                return (
                  <span className="bg-black/60 text-white border text-[9px] md:text-[10px] px-2 py-0.5 uppercase font-oswald tracking-widest truncate max-w-full whitespace-nowrap" style={{borderColor: color, borderWidth: '0.5px'}}>
-                   {activeTag}
+                   {tagLabel}
                  </span>
-               )
+               );
             }
             return null;
           })()}

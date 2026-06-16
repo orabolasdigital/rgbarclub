@@ -1,35 +1,36 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
-import { MercadoPagoConfig, Preference } from 'mercadopago';
-import dotenv from 'dotenv';
+import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
+import dotenv from "dotenv";
 
 dotenv.config();
 
-const MP_CONFIG_PATH = path.join(process.cwd(), 'mp-keys.json');
+const MP_CONFIG_PATH = path.join(process.cwd(), "mp-keys.json");
 
 const DEFAULT_MP_CONFIG = {
-  publicKey: 'APP_USR-4cc3a26f-8a2f-4f99-b4f4-6d7c8120eda1',
-  accessToken: 'APP_USR-4792573173504312-032408-d308254532b5ca96722ad2b55ba1d75b-62245601',
-  clientId: '4792573173504312',
-  clientSecret: 'K4dhAQmG17luYbWUWjpRJ98sKEx6HOLv',
-  splitCollectorId: '',
-  splitFeePercentage: '0',
-  adminFeePercentage: '3',
-  splitMode: 'percentage',
-  splitGoalAmount: '',
-  splitAccumulatedAmount: '0'
+  publicKey: "APP_USR-5f63ce2b-b2b1-4a82-b914-3aa3348f4227",
+  accessToken:
+    "APP_USR-3298653871920480-043014-da413b262bc75ea3d0fe162065765e79-62245601",
+  clientId: "3298653871920480",
+  clientSecret: "zdnkXxr04W05a3oTO6yIl0ADm9zGFdl1",
+  splitCollectorId: "",
+  splitFeePercentage: "0",
+  adminFeePercentage: "3",
+  splitMode: "percentage",
+  splitGoalAmount: "",
+  splitAccumulatedAmount: "0",
 };
 
 // Get Mercado Pago Config securely
 const getMPConfig = () => {
   try {
     if (fs.existsSync(MP_CONFIG_PATH)) {
-      const data = fs.readFileSync(MP_CONFIG_PATH, 'utf-8');
+      const data = fs.readFileSync(MP_CONFIG_PATH, "utf-8");
       const parsed = JSON.parse(data);
       return { ...DEFAULT_MP_CONFIG, ...parsed };
     }
-  } catch(e) {
+  } catch (e) {
     console.error("Error reading MP config file", e);
   }
   return DEFAULT_MP_CONFIG;
@@ -43,367 +44,835 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-  // API routes FIRST
-  app.get("/api/health", (req, res) => {
-    res.json({ status: "ok" });
-  });
+// API routes FIRST
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
 
-  // Public endpoint for XML product feed catalog
-  app.get("/api/feed/products.xml", (req, res) => {
-    res.set('Content-Type', 'text/xml');
-    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+// Public endpoint for XML product feed catalog
+app.get("/api/feed/products.xml", (req, res) => {
+  res.set("Content-Type", "text/xml");
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
     <title>Catálogo da Loja</title>
-    <link>${process.env.APP_URL || 'https://' + req.get('host')}</link>
+    <link>${process.env.APP_URL || "https://" + req.get("host")}</link>
     <description>Catálogo de produtos autogerado pelo sistema</description>
     <!-- EM BREVE: Os produtos da loja serão convertidos e listados aqui automaticamente para integração com Meta, Google, e TikTok Shopping. -->
   </channel>
 </rss>`);
-  });
+});
 
-  // Salvar Configuração do Mercado Pago (Painel Admin)
-  app.post("/api/admin/config/mercadopago", (req, res) => {
-    try {
-      const { publicKey, accessToken, clientId, clientSecret, splitCollectorId, splitFeePercentage, adminFeePercentage, splitMode, splitGoalAmount } = req.body;
-      if (!accessToken || !publicKey) {
-         return res.status(400).json({ error: "Access Token and Public Key are required" });
-      }
-      
-      const config = getMPConfig(); // keep existing accumulated
-      
-      fs.writeFileSync(MP_CONFIG_PATH, JSON.stringify({ 
-        publicKey, accessToken, clientId, clientSecret, splitCollectorId, splitFeePercentage, adminFeePercentage,
-        splitMode: splitMode || 'percentage',
-        splitGoalAmount: splitGoalAmount || '',
-        splitAccumulatedAmount: config.splitAccumulatedAmount || '0'
-      }), 'utf-8');
-      res.json({ success: true });
-    } catch(e) {
-      console.error(e);
-      res.status(500).json({ error: "Failed to save config" });
+// Salvar Configuração do Mercado Pago (Painel Admin)
+app.post("/api/admin/config/mercadopago", (req, res) => {
+  try {
+    const {
+      publicKey,
+      accessToken,
+      clientId,
+      clientSecret,
+      splitCollectorId,
+      splitFeePercentage,
+      adminFeePercentage,
+      splitMode,
+      splitGoalAmount,
+    } = req.body;
+    if (!accessToken || !publicKey) {
+      return res
+        .status(400)
+        .json({ error: "Access Token and Public Key are required" });
     }
-  });
 
-  // Recuperar Configuração (Apenas para exibir status no painel, omitindo a chave)
-  app.get("/api/admin/config/mercadopago", (req, res) => {
-    try {
-      const config = getMPConfig();
-      res.json({ 
-        configured: !!config.accessToken, 
-        config: {
-          publicKey: config.publicKey,
-          accessToken: config.accessToken,
-          clientId: config.clientId,
-          clientSecret: config.clientSecret,
-          splitCollectorId: config.splitCollectorId,
-          splitFeePercentage: config.splitFeePercentage,
-          adminFeePercentage: config.adminFeePercentage || '3',
-          splitMode: config.splitMode,
-          splitGoalAmount: config.splitGoalAmount,
-          splitAccumulatedAmount: config.splitAccumulatedAmount
-        }
-      });
-    } catch(e) {
-      res.status(500).json({ error: "Failed to load config" });
+    const config = getMPConfig(); // keep existing accumulated
+
+    fs.writeFileSync(
+      MP_CONFIG_PATH,
+      JSON.stringify({
+        publicKey,
+        accessToken,
+        clientId,
+        clientSecret,
+        splitCollectorId,
+        splitFeePercentage,
+        adminFeePercentage,
+        splitMode: splitMode || "percentage",
+        splitGoalAmount: splitGoalAmount || "",
+        splitAccumulatedAmount: config.splitAccumulatedAmount || "0",
+      }),
+      "utf-8",
+    );
+    res.json({ success: true });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Failed to save config" });
+  }
+});
+
+// Recuperar Configuração (Apenas para exibir status no painel, omitindo a chave)
+app.get("/api/admin/config/mercadopago", (req, res) => {
+  try {
+    const config = getMPConfig();
+    res.json({
+      configured: !!config.accessToken,
+      config: {
+        publicKey: config.publicKey,
+        accessToken: config.accessToken,
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
+        splitCollectorId: config.splitCollectorId,
+        splitFeePercentage: config.splitFeePercentage,
+        adminFeePercentage: config.adminFeePercentage || "3",
+        splitMode: config.splitMode,
+        splitGoalAmount: config.splitGoalAmount,
+        splitAccumulatedAmount: config.splitAccumulatedAmount,
+      },
+    });
+  } catch (e) {
+    res.status(500).json({ error: "Failed to load config" });
+  }
+});
+
+// Public endpoint for shipping calculation
+app.post("/api/public/shipping-calc", async (req, res) => {
+  try {
+    const { cepDestino } = req.body;
+    if (!cepDestino) {
+      return res.status(400).json({ error: "CEP destino is required" });
     }
-  });
 
-  // Public endpoint for shipping calculation
-  app.post("/api/public/shipping-calc", async (req, res) => {
+    const cleanCep = cepDestino.replace(/\D/g, "");
+    const cacheRef = MP_CONFIG_PATH + "_" + cleanCep + "_cache.json";
+    let cachedData: any = null;
     try {
-      const { cepDestino } = req.body;
-      if (!cepDestino) {
-        return res.status(400).json({ error: "CEP destino is required" });
+      if (fs.existsSync(cacheRef)) {
+        cachedData = JSON.parse(fs.readFileSync(cacheRef, "utf-8"));
       }
+    } catch (e) {}
 
-      const cleanCep = cepDestino.replace(/\D/g, '');
-      const cacheRef = MP_CONFIG_PATH + '_' + cleanCep + '_cache.json';
-      let cachedData: any = null;
-      try {
-        if (fs.existsSync(cacheRef)) {
-          cachedData = JSON.parse(fs.readFileSync(cacheRef, 'utf-8'));
-        }
-      } catch (e) {}
+    if (cachedData && cachedData.rates) {
+      return res.json(cachedData.rates);
+    }
 
-      if (cachedData && cachedData.rates) {
-        return res.json(cachedData.rates);
-      }
+    const { calcularPrecoPrazo } = await import("correios-brasil");
 
-      const { calcularPrecoPrazo } = await import('correios-brasil');
+    // Códigos de serviço:
+    // '04510' = PAC
+    // '04014' = SEDEX
+    // '04790' = SEDEX 10
+    const args = {
+      sCepOrigem: "04018000",
+      sCepDestino: cleanCep,
+      nVlPeso: "0.3", // 300 gramas
+      nCdFormato: "2", // 2 = Rolo/Cilindro
+      nVlComprimento: "20",
+      nVlAltura: "0",
+      nVlLargura: "0",
+      nVlDiametro: "10",
+      nCdServico: ["04510", "04014", "04790"],
+    };
 
-      // Códigos de serviço:
-      // '04510' = PAC
-      // '04014' = SEDEX
-      // '04790' = SEDEX 10
-      const args = {
-        sCepOrigem: '04018000',
-        sCepDestino: cleanCep,
-        nVlPeso: '0.3', // 300 gramas
-        nCdFormato: '2', // 2 = Rolo/Cilindro
-        nVlComprimento: '20',
-        nVlAltura: '0', 
-        nVlLargura: '0',
-        nVlDiametro: '10',
-        nCdServico: ['04510', '04014', '04790']
-      };
+    // Adicionando um timeout manual de 5 segundos para a chamada dos Correios
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Correios timeout")), 5000),
+    );
 
-      // Adicionando um timeout manual de 5 segundos para a chamada dos Correios
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Correios timeout')), 5000)
-      );
+    const result = await Promise.race([
+      calcularPrecoPrazo(args),
+      timeoutPromise,
+    ]);
 
-      const result = await Promise.race([
-        calcularPrecoPrazo(args),
-        timeoutPromise
-      ]);
-      
-      // Armazena no cache
-      try {
-        fs.writeFileSync(cacheRef, JSON.stringify({
+    // Armazena no cache
+    try {
+      fs.writeFileSync(
+        cacheRef,
+        JSON.stringify({
           cep: cleanCep,
           rates: result,
-          updatedAt: Date.now()
-        }));
-      } catch (e) {}
+          updatedAt: Date.now(),
+        }),
+      );
+    } catch (e) {}
 
-      res.json(result);
-    } catch (e: any) {
-      console.error("Shipping calc error:", e);
-      res.status(500).json({ error: "Failed to calculate shipping", details: e?.message });
-    }
-  });
+    res.json(result);
+  } catch (e: any) {
+    console.error("Shipping calc error:", e);
+    res
+      .status(500)
+      .json({ error: "Failed to calculate shipping", details: e?.message });
+  }
+});
 
-  // Public endpoint for checkout configurations
-  app.get("/api/public/checkout-config", (req, res) => {
-    try {
-      const config = getMPConfig();
-      res.json({ 
-        adminFeePercentage: config.adminFeePercentage || '3',
-        publicKey: config.publicKey
-      });
-    } catch(e) {
-      res.status(500).json({ error: "Failed to load public config" });
-    }
-  });
+// Public endpoint for checkout configurations
+app.get("/api/public/checkout-config", (req, res) => {
+  try {
+    const config = getMPConfig();
+    res.json({
+      adminFeePercentage: config.adminFeePercentage || "3",
+      publicKey: config.publicKey,
+    });
+  } catch (e) {
+    res.status(500).json({ error: "Failed to load public config" });
+  }
+});
 
-  // Processamento de Pagamento (Mercado Pago Brick)
-  app.post("/api/process_payment", async (req, res) => {
-    try {
-      const config = getMPConfig();
-      if (!config.accessToken) {
-        return res.status(500).json({ error: "Mercado Pago Access Token não configurado." });
-      }
 
-      const client = new MercadoPagoConfig({ accessToken: config.accessToken, options: { timeout: 10000 } });
-      const { Payment } = await import('mercadopago');
-      const payment = new Payment(client);
 
-      // Handle Split Option for Process Payment
-      let applicationFee = 0;
-      if (config.splitCollectorId && config.splitFeePercentage && parseFloat(config.splitFeePercentage) > 0) {
-         let applySplit = true;
-         if (config.splitMode === 'percentage_with_goal') {
-            const goal = parseFloat(config.splitGoalAmount || '0');
-            const acc = parseFloat(config.splitAccumulatedAmount || '0');
-            if (goal > 0 && acc >= goal) {
-               applySplit = false;
-            }
-         }
-         if (applySplit) {
-            const txAmount = parseFloat(req.body.transaction_amount || '0');
-            applicationFee = parseFloat(((txAmount * parseFloat(config.splitFeePercentage)) / 100).toFixed(2));
-            if (applicationFee > 0) {
-               if (req.body.transaction_amount) {
-                  req.body.application_fee = applicationFee;
-               }
-            }
-         }
-      }
+// Webhook do Mercado Pago (Notificações)
+app.post("/api/mercadopago/webhook", async (req, res) => {
+  try {
+    console.log("Recebida notificação Mercado Pago:", req.body);
+    const { action, type, data } = req.body;
 
-      if (req.body.additional_info?.payer) {
-         req.body.payer = {
-            ...req.body.payer,
-            email: req.body.additional_info.payer.email || req.body.payer?.email || '',
-            first_name: req.body.additional_info.payer.first_name,
-            last_name: req.body.additional_info.payer.last_name,
-            identification: req.body.additional_info.payer.identification,
-            address: req.body.additional_info.payer.address
-         };
-      }
-
-      const requestOptions = {
-        idempotencyKey: req.headers['x-idempotency-key'] as string || Date.now().toString(),
-      };
-
-      const paymentResponse = await payment.create({
-        body: req.body,
-        requestOptions
-      });
-      
-      // Update accumulated amount upon successful generation of split
-      if (paymentResponse.status === 'approved' && applicationFee > 0 && config.splitMode === 'percentage_with_goal') {
-         const currentAcc = parseFloat(config.splitAccumulatedAmount || '0');
-         const newAcc = currentAcc + applicationFee;
-         const updatedConfig = { ...config, splitAccumulatedAmount: newAcc.toString() };
-         fs.writeFileSync(MP_CONFIG_PATH, JSON.stringify(updatedConfig), 'utf-8');
-      }
-
-      res.status(200).json(paymentResponse);
-    } catch (error: any) {
-      console.error("Payment error:", error);
-      res.status(500).json({ 
-        error: "Falha ao processar pagamento", 
-        details: error?.message || error 
-      });
-    }
-  });
-
-  // Webhook do Mercado Pago (Notificações)
-  app.post("/api/mercadopago/webhook", async (req, res) => {
-    try {
-      console.log("Recebida notificação Mercado Pago:", req.body);
-      const { action, type, data } = req.body;
-      
-      const isPaymentAction = action === 'payment.created' || action === 'payment.updated' || type === 'payment';
-      if (isPaymentAction && data && data.id) {
-         console.log(`Processando notificação do pagamento ID: ${data.id}`);
-         const config = getMPConfig();
-         if (!config.accessToken) {
-             console.error("AccessToken MP ausente");
-             return res.status(200).send("No Config");
-         }
-
-         // Buscar detalhes do pagamento no Mercado Pago
-         const response = await fetch(`https://api.mercadopago.com/v1/payments/${data.id}`, {
-             headers: {
-                 'Authorization': `Bearer ${config.accessToken}`
-             }
-         });
-         
-         if (response.ok) {
-             const paymentData = await response.json();
-             const status = paymentData.status;
-             const external_reference = paymentData.external_reference;
-             
-             console.log(`Pagamento ${data.id} está com status: ${status}, Voucher/Ref: ${external_reference}`);
-             
-             if (status === 'approved') {
-                 // Try initialize firebase admin
-                 let admin;
-                 try {
-                     admin = await import('firebase-admin');
-                     if (!admin.apps.length) {
-                         admin.initializeApp({ projectId: "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6" });
-                     }
-                 } catch (e) {
-                     console.error("Falha ao inicializar o firebase-admin. Processo manual pendente.", e);
-                     return res.status(200).send("Adm Error");
-                 }
-
-                 const db = admin.firestore();
-                 
-                 // Buscar a compra pelo ID do MP (.paymentId)
-                 const ordersRef = db.collection('orders');
-                 const purchasesRef = db.collection('compras');
-                 const storeOrdersRef = db.collection('orders_store');
-                 
-                 const oSnapshot = await ordersRef.where('paymentId', '==', data.id).get();
-                 oSnapshot.forEach(async (doc) => {
-                     await doc.ref.update({ status: 'approved' });
-                     console.log(`Order ${doc.id} atualizada para approved!`);
-                 });
-                 
-                 const pSnapshot = await purchasesRef.where('paymentId', '==', data.id).get();
-                 pSnapshot.forEach(async (doc) => {
-                     await doc.ref.update({ statusPagamento: 'aprovado' });
-                     console.log(`Compra ${doc.id} atualizada para aprovado!`);
-                 });
-
-                 const soSnapshot = await storeOrdersRef.where('paymentId', '==', data.id).get();
-                 soSnapshot.forEach(async (doc) => {
-                     await doc.ref.update({ status: 'approved' });
-                     console.log(`Store Order ${doc.id} atualizada para approved!`);
-                 });
-             }
-         } else {
-             console.error("Erro ao buscar detalhes da transação no MP.", await response.text());
-         }
-      }
-
-      res.status(200).send("OK");
-    } catch(e) {
-      console.error("Webhook error:", e);
-      res.status(500).send("Error");
-    }
-  });
-
-  // Criação de Pagamento Simples Checkout Pro
-  app.post("/api/checkout", async (req, res) => {
-    try {
+    const isPaymentAction =
+      action === "payment.created" ||
+      action === "payment.updated" ||
+      type === "payment";
+    if (isPaymentAction && data && data.id) {
+      console.log(`Processando notificação do pagamento ID: ${data.id}`);
       const config = getMPConfig();
       if (!config.accessToken) {
-        return res.status(500).json({ error: "Mercado Pago Access Token não configurado no painel." });
+        console.error("AccessToken MP ausente");
+        return res.status(200).send("No Config");
       }
 
-      const client = new MercadoPagoConfig({ accessToken: config.accessToken, options: { timeout: 5000 } });
-      const preference = new Preference(client);
-
-      const { title, price, quantity } = req.body;
-      
-      const parsedPrice = parseFloat(price);
-      if (isNaN(parsedPrice)) {
-         return res.status(400).json({ error: "Invalid price" });
-      }
-
-      const body: any = {
-        items: [
-          {
-            id: 'ingress-1',
-            title: title || 'Ingresso RG Bar Club',
-            quantity: quantity || 1,
-            unit_price: parsedPrice,
-            currency_id: 'BRL',
-          }
-        ],
-        back_urls: {
-          success: `${process.env.APP_URL || 'http://localhost:3000'}/agenda`,
-          failure: `${process.env.APP_URL || 'http://localhost:3000'}/agenda`,
-          pending: `${process.env.APP_URL || 'http://localhost:3000'}/agenda`
+      // Buscar detalhes do pagamento no Mercado Pago
+      const response = await fetch(
+        `https://api.mercadopago.com/v1/payments/${data.id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${config.accessToken}`,
+          },
         },
-        auto_return: 'approved'
-      };
+      );
 
-      // Handle Split Payment if configured
-      if (config.splitCollectorId && config.splitFeePercentage && parseFloat(config.splitFeePercentage) > 0) {
-         let applySplit = true;
-         if (config.splitMode === 'percentage_with_goal') {
-            const goal = parseFloat(config.splitGoalAmount || '0');
-            const acc = parseFloat(config.splitAccumulatedAmount || '0');
-            if (goal > 0 && acc >= goal) {
-               applySplit = false;
+      if (response.ok) {
+        const paymentData = await response.json();
+        const status = paymentData.status;
+        const external_reference = paymentData.external_reference;
+
+        console.log(
+          `Pagamento ${data.id} está com status: ${status}, Voucher/Ref: ${external_reference}`,
+        );
+
+        if (status === "approved") {
+          // Inicializar firebase admin
+          let admin;
+          try {
+            admin = await getFirebaseAdmin();
+          } catch (e) {
+            console.error(
+              "Falha ao inicializar o firebase-admin. Processo manual pendente.",
+              e
+            );
+            return res.status(200).send("Adm Error");
+          }
+
+          const db = await getFirestoreDB(admin);
+
+          const paymentIdStr = String(data.id);
+          const paymentIdNum = Number(data.id);
+
+          console.log(`=== [WEBHOOK MP DIAGNÓSTICO] ===`);
+          console.log(`Buscando correspondências para external_reference: "${external_reference}" e paymentId "${paymentIdStr}"...`);
+
+          // 1. Tentar localizar em orders (Coleção de Eventos)
+          let eventDocRef = null;
+
+          if (external_reference) {
+            const docRef = db.collection("orders").doc(external_reference);
+            const docSnap = await docRef.get();
+            if (docSnap.exists) {
+              eventDocRef = docRef;
+              const oData = docSnap.data();
+              if (oData.status !== "approved") {
+                await docRef.update({ status: "approved", paymentId: paymentIdStr });
+                console.log(`- Pedido '${external_reference}' em 'orders' atualizado para status 'approved'!`);
+              } else {
+                console.log(`- Pedido '${external_reference}' em 'orders' já estava aprovado!`);
+              }
             }
-         }
-         if (applySplit) {
-            const feePercent = parseFloat(config.splitFeePercentage);
-            const totalAmount = parsedPrice * (quantity || 1);
-            const feeAmount = parseFloat(((totalAmount * feePercent) / 100).toFixed(2));
-            
-            // Split configuration requires total amount minus the fee to go to the secondary account
-            // or specific configuration depending on the setup. Usually:
-            body.marketplace_fee = feeAmount;
-         }
+          }
+
+          if (!eventDocRef) {
+            // Se não encontrou por id direto (external_ref), tenta buscar por query do paymentId
+            let oSnapshot = await db.collection("orders").where("paymentId", "==", paymentIdStr).get();
+            if (oSnapshot.empty) {
+              oSnapshot = await db.collection("orders").where("paymentId", "==", paymentIdNum).get();
+            }
+            if (!oSnapshot.empty) {
+              for (const doc of oSnapshot.docs) {
+                eventDocRef = doc.ref;
+                if (doc.data().status !== "approved") {
+                  await doc.ref.update({ status: "approved" });
+                  console.log(`- Pedido ID '${doc.id}' em 'orders' atualizado para status 'approved' via query!`);
+                }
+              }
+            }
+          }
+
+          // Se encontramos/atualizamos o evento em orders, ou se buscamos compras associadas pelo orderId
+          if (eventDocRef || external_reference) {
+            const codeToFind = eventDocRef ? (await eventDocRef.get()).data()?.voucherCode : null;
+            let pSnapshot = await db.collection("compras").where("orderId", "==", external_reference || eventDocRef?.id).get();
+            if (pSnapshot.empty && codeToFind) {
+              pSnapshot = await db.collection("compras").where("codigoIngresso", "==", codeToFind).get();
+            }
+            if (pSnapshot.empty) {
+              pSnapshot = await db.collection("compras").where("paymentId", "==", paymentIdStr).get();
+            }
+            if (pSnapshot.empty) {
+              pSnapshot = await db.collection("compras").where("paymentId", "==", paymentIdNum).get();
+            }
+
+            for (const doc of pSnapshot.docs) {
+              if (doc.data().statusPagamento !== "aprovado") {
+                await doc.ref.update({ statusPagamento: "aprovado", paymentId: paymentIdStr });
+                console.log(`- Compra ID '${doc.id}' em 'compras' atualizada para 'aprovado'!`);
+              }
+            }
+          }
+
+          // 2. Tentar localizar em orders_store (Coleção da Loja de Produtos)
+          let storeOrderDocRef = null;
+          if (external_reference) {
+            const docRef = db.collection("orders_store").doc(external_reference);
+            const docSnap = await docRef.get();
+            if (docSnap.exists) {
+              storeOrderDocRef = docRef;
+              const sData = docSnap.data();
+              if (sData.status !== "approved") {
+                await docRef.update({ status: "approved", paymentId: paymentIdStr });
+                console.log(`- Pedido da loja '${external_reference}' em 'orders_store' atualizado para 'approved'!`);
+
+                // Decrementar o estoque do produto com segurança (Webhook como única fonte de verdade)
+                try {
+                  const storeDocRef = db.collection("system_settings").doc("store_products");
+                  const storeSnap = await storeDocRef.get();
+                  if (storeSnap.exists && storeSnap.data().products) {
+                    const dbProducts = storeSnap.data().products;
+                    const cartItems = sData.items || [];
+                    const updatedProducts = dbProducts.map((p: any) => {
+                      const boughtQuantity = cartItems
+                        .filter((c: any) => c.id === p.id || c.productId === p.id)
+                        .reduce((sum: number, c: any) => sum + c.quantity, 0);
+                      if (boughtQuantity > 0 && p.stock !== undefined) {
+                        return { ...p, stock: Math.max(0, Number(p.stock) - boughtQuantity) };
+                      }
+                      return p;
+                    });
+                    await storeDocRef.update({ products: updatedProducts });
+                    console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura.`);
+                  }
+                } catch (stockErr) {
+                  console.error("Falha ao decrementar estoque de produto:", stockErr);
+                }
+              } else {
+                console.log(`- Pedido de loja '${external_reference}' já estava aprovado!`);
+              }
+            }
+          }
+
+          if (!storeOrderDocRef) {
+            // Se não encontrou por document id direto, tenta por query paymentId
+            let soSnapshot = await db.collection("orders_store").where("paymentId", "==", paymentIdStr).get();
+            if (soSnapshot.empty) {
+              soSnapshot = await db.collection("orders_store").where("paymentId", "==", paymentIdNum).get();
+            }
+            if (!soSnapshot.empty) {
+              for (const doc of soSnapshot.docs) {
+                const sData = doc.data();
+                if (sData.status !== "approved") {
+                  await doc.ref.update({ status: "approved" });
+                  console.log(`- Pedido da loja '${doc.id}' atualizado via query de paymentId!`);
+
+                  // Decrementar o estoque
+                  try {
+                    const storeDocRef = db.collection("system_settings").doc("store_products");
+                    const storeSnap = await storeDocRef.get();
+                    if (storeSnap.exists && storeSnap.data().products) {
+                      const dbProducts = storeSnap.data().products;
+                      const cartItems = sData.items || [];
+                      const updatedProducts = dbProducts.map((p: any) => {
+                        const boughtQuantity = cartItems
+                          .filter((c: any) => c.id === p.id || c.productId === p.id)
+                          .reduce((sum: number, c: any) => sum + c.quantity, 0);
+                        if (boughtQuantity > 0 && p.stock !== undefined) {
+                          return { ...p, stock: Math.max(0, Number(p.stock) - boughtQuantity) };
+                        }
+                        return p;
+                      });
+                      await storeDocRef.update({ products: updatedProducts });
+                      console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura (query).`);
+                    }
+                  } catch (stockErr) {
+                    console.error("Erro decremento de estoque:", stockErr);
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else {
+        console.error(
+          "Erro ao buscar detalhes da transação no MP.",
+          await response.text(),
+        );
       }
-
-      const response = await preference.create({ body });
-      res.json({ init_point: response.init_point });
-
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ error: "Failed to create preference" });
     }
-  });
 
+    res.status(200).send("OK");
+  } catch (e) {
+    console.error("Webhook error:", e);
+    res.status(500).send("Error");
+  }
+});
+
+// Endpoint Único para Criação de Preferência Mercado Pago Checkout Pro
+app.post("/api/mercadopago/create-preference", async (req, res) => {
+  try {
+    const { items, payer, type, deliveryData, shippingOption, totalAmount } = req.body;
+
+    if (!payer) {
+      return res.status(400).json({ error: "Dados do pagador ausentes." });
+    }
+
+    const { firstName, lastName, email, phone, document } = payer;
+
+    // 1. Validação de Dados de Payer de forma robusta e rigorosa
+    if (!firstName || !lastName) {
+      return res.status(400).json({ error: "Nome e Sobrenome são obrigatórios." });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+      return res.status(400).json({ error: "E-mail inválido. Por favor, forneça um endereço de e-mail válido." });
+    }
+
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+    if (cleanPhone.length < 10 || cleanPhone.length > 11) {
+      return res.status(400).json({ error: "Número de WhatsApp inválido (DDD + número com 10 ou 11 dígitos)." });
+    }
+
+    const cleanCpf = String(document || "").replace(/\D/g, "");
+    if (cleanCpf.length !== 11) {
+      return res.status(400).json({ error: "CPF deve conter exatamente 11 dígitos." });
+    }
+
+    // Algoritmo oficial de validação de CPF
+    let sum = 0;
+    for (let i = 0; i < 9; i++) {
+      sum += parseInt(cleanCpf.charAt(i)) * (10 - i);
+    }
+    let rev = 11 - (sum % 11);
+    if (rev === 10 || rev === 11) rev = 0;
+    if (rev !== parseInt(cleanCpf.charAt(9))) {
+      return res.status(400).json({ error: "CPF inválido. Verifique o número digitado." });
+    }
+    sum = 0;
+    for (let i = 0; i < 10; i++) {
+      sum += parseInt(cleanCpf.charAt(i)) * (11 - i);
+    }
+    rev = 11 - (sum % 11);
+    if (rev === 10 || rev === 11) rev = 0;
+    if (rev !== parseInt(cleanCpf.charAt(10))) {
+      return res.status(400).json({ error: "CPF inválido. Verifique o número digitado." });
+    }
+
+    // 2. Inicializar Firebase Admin
+    let admin;
+    try {
+      admin = await getFirebaseAdmin();
+    } catch (e) {
+      console.error("Falha Admin em create-preference:", e);
+      return res.status(500).json({ error: "Erro interno ao inicializar infraestrutura do banco de dados." });
+    }
+
+    const db = await getFirestoreDB(admin);
+
+    // 3. Gerar código de voucher único
+    const first3 = cleanCpf.substring(0, 3);
+    const dtH = new Date();
+    const yy = dtH.getFullYear().toString().substring(2);
+    const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+    const dd = String(dtH.getDate()).padStart(2, '0');
+    const typeIndicator = type === "evento" ? "E" : "P";
+    const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
+
+    let external_reference = "";
+
+    // 4. Salvar no Firestore com status pendente (antes de chamar o MP)
+    if (type === "evento") {
+      const singleItem = Array.isArray(items) ? items[0] : items;
+      const orderRef = db.collection("orders").doc();
+      external_reference = orderRef.id;
+
+      await orderRef.set({
+        customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: "CPF", document: cleanCpf },
+        items: singleItem,
+        createdAt: new Date().toISOString(),
+        status: 'pending',
+        voucherCode: generatedVoucherCode,
+        paymentId: null,
+        total: Number(singleItem?.price || 0) * Number(singleItem?.quantity || 1)
+      });
+
+      const compraRef = db.collection("compras").doc();
+      await compraRef.set({
+        orderId: external_reference,
+        codigoIngresso: generatedVoucherCode,
+        statusPagamento: 'pendente',
+        paymentId: null,
+        usado: false,
+        clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+        email: email,
+        whatsapp: cleanPhone,
+        dataCompra: new Date().toISOString(),
+        ingresso: {
+           valor: Number(singleItem?.price || 0),
+           tipo: 'site',
+           eventoNome: singleItem?.title || "Ingresso",
+           codigoSite: generatedVoucherCode
+        },
+        eventoId: singleItem?.title || "Ingresso",
+        createdAt: new Date().toISOString()
+      });
+
+    } else {
+      // produto
+      const storeOrderRef = db.collection("orders_store").doc();
+      external_reference = storeOrderRef.id;
+
+      await storeOrderRef.set({
+        customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: "CPF", document: cleanCpf },
+        delivery: deliveryData || {},
+        shippingOption: shippingOption || null,
+        items: items || [],
+        total: Number(totalAmount || 0),
+        createdAt: new Date().toISOString(),
+        status: 'pending',
+        voucherCode: generatedVoucherCode,
+        paymentId: null
+      });
+    }
+
+    // 5. Configurar Mercado Pago e Preferência
+    const config = getMPConfig();
+    const client = new MercadoPagoConfig({
+      accessToken: config.accessToken,
+      options: { timeout: 10000 },
+    });
+    const preference = new Preference(client);
+
+    const domain = process.env.APP_URL || `https://${req.get("host")}`;
+
+    // Mapear itens para o formato do Mercado Pago
+    let mpItems = [];
+    if (type === "evento") {
+      const singleItem = Array.isArray(items) ? items[0] : items;
+      mpItems.push({
+        title: singleItem?.title || "Ingresso RG Bar Club",
+        quantity: Number(singleItem?.quantity) || 1,
+        unit_price: Number(singleItem?.price),
+        currency_id: "BRL",
+      });
+    } else {
+      // produto
+      mpItems = (items || []).map((item: any) => ({
+        title: `${item.name} (${item.size || ''}, ${item.color || ''})`,
+        quantity: Number(item.quantity) || 1,
+        unit_price: Number(item.price),
+        currency_id: "BRL",
+      }));
+
+      // Frete se houver cobrado
+      if (shippingOption && shippingOption.price > 0) {
+        mpItems.push({
+          title: `Frete: ${shippingOption.name}`,
+          quantity: 1,
+          unit_price: Number(shippingOption.price),
+          currency_id: "BRL",
+        });
+      }
+    }
+
+    const preferenceBody: any = {
+      items: mpItems,
+      payer: {
+        email: email,
+        first_name: firstName,
+        last_name: lastName,
+        phone: {
+          area_code: cleanPhone.substring(0, 2),
+          number: cleanPhone.substring(2),
+        },
+        identification: {
+          type: "CPF",
+          number: cleanCpf,
+        },
+      },
+      external_reference,
+      back_urls: {
+        success: `${domain}/aprovado`,
+        pending: `${domain}/pendente`,
+        failure: `${domain}/falhou`,
+      },
+      auto_return: "approved",
+      notification_url: `${domain}/api/mercadopago/webhook`,
+    };
+
+    // Aplicar Split se configurado
+    if (
+      config.splitCollectorId &&
+      config.splitFeePercentage &&
+      parseFloat(config.splitFeePercentage) > 0
+    ) {
+      let applySplit = true;
+      if (config.splitMode === "percentage_with_goal") {
+        const goal = parseFloat(config.splitGoalAmount || "0");
+        const acc = parseFloat(config.splitAccumulatedAmount || "0");
+        if (goal > 0 && acc >= goal) {
+          applySplit = false;
+        }
+      }
+      if (applySplit) {
+        const feePercent = parseFloat(config.splitFeePercentage);
+        const orderValue = type === "evento" ? (Number(items[0]?.price || items?.price || 0) * Number(items[0]?.quantity || items?.quantity || 1)) : Number(totalAmount || 0);
+        const feeAmount = parseFloat(((orderValue * feePercent) / 100).toFixed(2));
+        if (feeAmount > 0) {
+          preferenceBody.marketplace_fee = feeAmount;
+        }
+      }
+    }
+
+    const response = await preference.create({ body: preferenceBody });
+
+    // Salvar preferenceId no documento do Firestore correspondente
+    if (type === "evento") {
+      await db.collection("orders").doc(external_reference).update({ preferenceId: response.id });
+    } else {
+      await db.collection("orders_store").doc(external_reference).update({ preferenceId: response.id });
+    }
+
+    console.log(`[CHECKOUT PRO] Preferência criada com sucesso para ${type}. Ref: ${external_reference}. PreferenceId: ${response.id}`);
+
+    res.status(200).json({
+      init_point: response.init_point,
+      preference_id: response.id,
+      external_reference
+    });
+
+  } catch (error: any) {
+    console.error("Erro ao criar preferência:", error);
+    res.status(500).json({
+      error: "Falha ao iniciar processo de pagamento",
+      details: error?.message || error
+    });
+  }
+});
+
+const getFirebaseAdmin = async () => {
+  const adminModule = await import("firebase-admin");
+  const admin = adminModule.default || adminModule;
+  const currentApps = admin.apps || admin.getApps();
+  if (!currentApps.length) {
+      const privateKey = process.env.FIREBASE_PRIVATE_KEY;
+      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+      const projectId = process.env.FIREBASE_PROJECT_ID;
+
+      if (privateKey && clientEmail && projectId) {
+        admin.initializeApp({
+          credential: admin.credential.cert({
+            projectId,
+            clientEmail,
+            privateKey: privateKey.replace(/\\n/g, '\n'),
+          }),
+        });
+      } else {
+        // Use Application Default Credentials inside AI Studio / Cloud Run
+        admin.initializeApp({
+          projectId: "gen-lang-client-0089905952"
+        });
+      }
+  }
+  return admin;
+};
+
+const getFirestoreDB = async (admin: any) => {
+  const { getFirestore } = await import("firebase-admin/firestore");
+  const currentApps = admin.apps || admin.getApps();
+  const app = currentApps[0]; // Get the initialized app
+  return getFirestore(app, "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6");
+};
+
+// API Endpoints for Mercado Pago Bricks
+app.get("/api/mercadopago/config/public", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    let publicKey = process.env.VITE_MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_TEST_PUBLIC_KEY; 
+    
+    try {
+      const doc = await db.collection('admin_config').doc('mercadopago').get();
+      if (doc.exists) {
+        const data = doc.data();
+        if (data?.publicKey) publicKey = data.publicKey;
+      }
+    } catch (e) {
+      console.warn("Could not fetch admin_config from firestore, using env vars:", e);
+    }
+    
+    res.json({ publicKey });
+  } catch (err: any) {
+    console.error("[MP BRICKS API] Erro /config/public:", err);
+    res.status(500).json({ error: "Falha ao carregar configuração", details: err?.message || String(err) });
+  }
+});
+
+app.post("/api/mercadopago/create-payment", async (req, res) => {
+  try {
+    const { formData, payerConfig } = req.body;
+    const { type, items, customerDetails, totalAmount } = payerConfig;
+
+    if (!customerDetails || !customerDetails.email) {
+      return res.status(400).json({ error: "Dados do pagador ausentes." });
+    }
+
+    const { firstName, lastName, email, phone, document } = customerDetails;
+
+    // Inicializar Firebase Admin e obter credenciais
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const configDoc = await db.collection("admin_config").doc("mercadopago").get();
+    const mpConfigData = configDoc.exists ? configDoc.data() : null;
+    let accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    if (mpConfigData && mpConfigData.accessToken) {
+      accessToken = mpConfigData.accessToken;
+    }
+
+    if (!accessToken) {
+      return res.status(500).json({ error: "Servidor não configurado com Access Token do Mercado Pago." });
+    }
+
+    const MP_CLIENT = new MercadoPagoConfig({
+      accessToken: accessToken,
+      options: { timeout: 15000 }
+    });
+    const payment = new Payment(MP_CLIENT);
+
+    // Gerar voucher
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+    const documentStr = String(customerDetails.document || "");
+    const first3 = documentStr.substring(0, 3) || "000";
+    const dtH = new Date();
+    const yy = dtH.getFullYear().toString().substring(2);
+    const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+    const dd = String(dtH.getDate()).padStart(2, '0');
+    const typeIndicator = type === "evento" ? "E" : "P";
+    const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
+
+    let external_reference = "";
+
+    // Criar Ordem no Banco (Pendente)
+    if (type === "evento") {
+      const singleItem = Array.isArray(items) ? items[0] : items;
+      const orderRef = db.collection("orders").doc();
+      external_reference = orderRef.id;
+
+      await orderRef.set({
+        customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
+        items: singleItem,
+        createdAt: new Date().toISOString(),
+        status: 'pending',
+        voucherCode: generatedVoucherCode,
+        paymentId: null,
+        total: Number(totalAmount)
+      });
+      const compraRef = db.collection("compras").doc();
+      await compraRef.set({
+        orderId: external_reference,
+        codigoIngresso: generatedVoucherCode,
+        statusPagamento: 'pendente',
+        paymentId: null,
+        usado: false,
+        clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+        email: email,
+        whatsapp: cleanPhone,
+        dataCompra: new Date().toISOString(),
+        ingresso: {
+           valor: Number(singleItem?.price || 0),
+           tipo: 'site',
+           eventoNome: singleItem?.title || "Ingresso",
+           codigoSite: generatedVoucherCode
+        },
+        eventoId: singleItem?.title || "Ingresso"
+      });
+    } else {
+      const orderRef = db.collection("orders_store").doc();
+      external_reference = orderRef.id;
+      await orderRef.set({
+         customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
+         items: items,
+         createdAt: new Date().toISOString(),
+         status: 'pending',
+         paymentId: null,
+         totalAmount: Number(totalAmount),
+         deliveryData: payerConfig.deliveryData || null,
+         shippingOption: payerConfig.shippingOption || null
+      });
+    }
+
+    let protocol = 'https';
+    if (req.headers.host && req.headers.host.includes('localhost')) {
+        protocol = 'http';
+    }
+    const domain = req.headers.origin || `${protocol}://${req.headers.host}`;
+    
+    const paymentData: any = {
+      body: {
+        transaction_amount: Number(formData.transaction_amount),
+        description: type === "evento" ? "Ingresso - O Rabolas" : "Produto - O Rabolas Store",
+        payment_method_id: formData.payment_method_id,
+        payer: {
+          email: formData.payer.email,
+          identification: formData.payer.identification,
+          first_name: firstName,
+          last_name: lastName
+        },
+        external_reference: external_reference,
+        notification_url: `${domain}/api/mercadopago/webhook`,
+      }
+    };
+
+    if (formData.token) paymentData.body.token = formData.token;
+    if (formData.installments) paymentData.body.installments = formData.installments;
+    if (formData.issuer_id) paymentData.body.issuer_id = formData.issuer_id;
+    // Optional additional_info required by Bricks
+    paymentData.body.additional_info = {
+        payer: {
+            first_name: firstName,
+            last_name: lastName,
+            phone: { area_code: "", number: cleanPhone },
+            address: {}
+        }
+    };
+
+    const createdPayment = await payment.create(paymentData);
+    
+    // Update paymentId in DB
+    if (type === "evento") {
+      await db.collection("orders").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+    } else {
+      await db.collection("orders_store").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+    }
+
+    res.status(200).json(createdPayment);
+
+  } catch (err: any) {
+    console.error("Erro na criacao do pagamento (Bricks):", err);
+    res.status(500).json({ error: "Falha ao processar pagamento", details: err?.message || err });
+  }
+});
 
 // Vite middleware for development (async setup)
 async function startViteServer() {
@@ -415,21 +884,21 @@ async function startViteServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
-  if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });
   }
 }
 
-if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
   startViteServer();
 } else {
   // On Vercel we start Vite/static server, but Vercel doesn't need app.listen()

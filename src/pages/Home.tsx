@@ -45,7 +45,6 @@ export function Home() {
              if (!selected) {
                  selected = possibleEvents.find((e:any) => {
                      if (e.frequencyType !== 'mensal') return false;
-                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false; // Handled above
                      if (e.dayOfWeek !== dayOfWeek) return false;
                      return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
                  });
@@ -53,7 +52,6 @@ export function Home() {
              if (!selected) {
                  selected = possibleEvents.find((e:any) => {
                      if (e.frequencyType !== 'semanal') return false;
-                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false; // Handled above
                      return e.dayOfWeek === dayOfWeek;
                  });
              }
@@ -111,6 +109,38 @@ export function Home() {
           // fetch events
           const snap = await getDocs(collection(db, 'events'));
           let dbEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          // TEMPORARY DB MIGRATION: ADD infoFrequencia TO EVENTS
+          const mapping: Record<string, string> = {
+            "HOT MEN": "Toda Quarta-Feira",
+            "STANG GEAR": "Toda Quinta-Feira",
+            "STANK GEAR": "Toda Quinta-Feira", // covering both
+            "FULL FISTERS": "Todo 1ª Sexta do Mês",
+            "BLIND CONTROL": "Todo 2ª Sexta do Mês",
+            "ALL LEATHER": "Todo 3ª Sexta do Mês",
+            "TRUCK BEERS": "Todo 4ª Sexta do Mês",
+            "TRUCK BEER": "Todo 4ª Sexta do Mês",
+            "THE HUNTERS": "Todo 1º Sábado do Mês",
+            "PISS PARTY": "Todo 2º Sábado do Mês",
+            "FISTING NIGHT": "Todo 3º Sábado do Mês",
+            "PIG RUSH": "Todo 4º Sábado Bimestral",
+            "SCAT RAW": "Todo 4º Sábado Bimestral" // "Todo" as per user request
+          };
+          for(const evt of dbEvents) {
+              const t = (evt.title as string || '').toUpperCase().trim();
+              let val = mapping[t];
+              if (!val) {
+                  for(const [k, v] of Object.entries(mapping)) {
+                      if (t.includes(k)) val = v;
+                  }
+              }
+              if (val && evt.infoFrequencia !== val) {
+                  import('firebase/firestore').then(({ updateDoc, doc }) => {
+                      updateDoc(doc(db, 'events', evt.id as string), { infoFrequencia: val }).catch(console.error);
+                  });
+              }
+          }
+          // END TEMPORARY MIGRATION
 
           if (dbEvents.length === 0) {
               const { seedAgendaEvents } = await import('../components/admin/seedAgenda');

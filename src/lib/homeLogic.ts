@@ -382,7 +382,8 @@ export function initHomeLogic() {
 
       const m = targetDate.getMonth(); const d = targetDate.getDate();
       const dateKey = `${m}-${d}`;
-      const special = w.SPECIAL_TAGS[dateKey];
+      const dStr = `${targetDate.getFullYear()}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const special = (ev.dateTags && (ev.dateTags[dStr] || ev.dateTags[`${targetDate.getFullYear()}-${m+1}-${d}`])) ? { text: ev.dateTags[dStr] || ev.dateTags[`${targetDate.getFullYear()}-${m+1}-${d}`], anim: null } : w.SPECIAL_TAGS[dateKey];
       const edition = w.EDITION_TAGS[dateKey];
 
       const diasNomes = ["DOMINGO", "SEGUNDA-FEIRA", "TERÇA-FEIRA", "QUARTA-FEIRA", "QUINTA-FEIRA", "SEXTA-FEIRA", "SÁBADO"];
@@ -533,7 +534,8 @@ export function initHomeLogic() {
               if (!skip && !carouselEvents.find((existing: any) => existing.id === ev.id)) {
                   ev.dateISO = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate(), 18, 0, 0).toISOString();
                   const m = checkDate.getMonth(); const d = checkDate.getDate();
-                  ev.specialTag = w.SPECIAL_TAGS[`${m}-${d}`];
+                  const dStr = `${checkDate.getFullYear()}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                  ev.specialTag = (ev.dateTags && (ev.dateTags[dStr] || ev.dateTags[`${checkDate.getFullYear()}-${m+1}-${d}`])) ? { text: (ev.dateTags[dStr] || ev.dateTags[`${checkDate.getFullYear()}-${m+1}-${d}`]) } : w.SPECIAL_TAGS[`${m}-${d}`];
                   ev.editionTag = w.EDITION_TAGS[`${m}-${d}`];
                   ev.dateStr = `${String(d).padStart(2, '0')} DE ${["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"][m]}`;
                   // Evita ids duplicados que possam quebrar seletores
@@ -560,7 +562,9 @@ export function initHomeLogic() {
               const titleL = r.title ? r.title.toLowerCase() : '';
               const isScatRaw = titleL.includes('scat raw') || titleL.includes('pig rush');
 
-              if (r.frequencyType === 'especial') {
+              if (r.infoFrequencia && r.infoFrequencia.trim() !== '') {
+                  freqStr = r.infoFrequencia;
+              } else if (r.frequencyType === 'especial') {
                   freqStr = 'EVENTO ESPECIAL';
               } else if (r.frequencyType === 'semanal') {
                   if (day === 0) freqStr = 'Todo Domingo';
