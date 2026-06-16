@@ -687,20 +687,31 @@ const getFirebaseAdmin = async () => {
       clientEmailType: typeof clientEmail,
       privateKeyExists: !!privateKey,
       privateKeyLength: privateKey?.length || 0,
+      privateKeyType: typeof privateKey,
       privateKeyHasBegin: !!privateKey?.includes("BEGIN PRIVATE KEY")
     };
 
     console.log("[FIREBASE ADMIN VERIFICATION]", envDebug);
+    
+    const certArgs = {
+      projectId: projectId,
+      clientEmail: clientEmail,
+      privateKey: privateKey
+    };
+    
+    console.log("[FIREBASE ADMIN CERT ARGS KEYS]", Object.keys(certArgs));
+    console.log("[FIREBASE ADMIN CERT ARGS VALUES DEFINED]", {
+      projectId: !!certArgs.projectId,
+      clientEmail: !!certArgs.clientEmail,
+      privateKey: !!certArgs.privateKey
+    });
 
     try {
       initializeApp({
-        credential: cert({
-          projectId: projectId,
-          clientEmail: clientEmail,
-          privateKey: privateKey
-        })
+        credential: cert(certArgs)
       });
     } catch (e: any) {
+      console.error("[FIREBASE ADMIN CERT ERROR]", e.message, e.stack);
       e.envDebug = envDebug;
       throw e;
     }
@@ -749,6 +760,41 @@ app.get("/api/mercadopago/diagnostic/env", (req, res) => {
     privateKeyExists: !!process.env.FIREBASE_PRIVATE_KEY,
     privateKeyLength: process.env.FIREBASE_PRIVATE_KEY?.length || 0
   });
+});
+
+app.get("/api/mercadopago/diagnostic/firebase", async (req, res) => {
+  try {
+    const adminApp = await import("firebase-admin/app");
+    const { initializeApp, cert } = adminApp;
+    
+    // Testa apenas a montagem do credential com as variáveis atuais
+    const certArgs = {
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n')
+    };
+
+    initializeApp({
+      credential: cert(certArgs)
+    });
+    
+    res.json({
+      initialized: true,
+      certArgsCheck: {
+        projectIdExists: !!certArgs.projectId,
+        clientEmailExists: !!certArgs.clientEmail,
+        privateKeyExists: !!certArgs.privateKey
+      }
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      initialized: false,
+      errorName: error.name || "Error",
+      errorMessage: error.message,
+      errorStack: error.stack,
+      rawErrorString: String(error)
+    });
+  }
 });
 
 app.get("/api/mercadopago/config/public", async (req, res) => {
