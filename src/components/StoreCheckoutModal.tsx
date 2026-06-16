@@ -5,6 +5,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+import { useNavigate } from 'react-router-dom';
 
 interface CheckoutProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface CheckoutProps {
 
 export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig, onClearCart }: CheckoutProps) {
   const { config: wppConfig } = useWhatsApp();
+  const navigate = useNavigate();
   const [step, setStep] = useState(1); // 1: Dados, 2: Entrega, 3: Políticas, 4: Pagamento / Finalização
   
   const [mpPublicKey, setMpPublicKey] = useState('');
@@ -327,6 +329,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
     { selectedPaymentMethod, formData }: any
   ) => {
     return new Promise((resolve, reject) => {
+      console.log("[MP ONSUBMIT] formData recebido:", formData);
       const payload = {
         formData,
         payerConfig: {
@@ -334,6 +337,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
           items: cartItems.map(item => ({
             id: item.id || '',
             name: item.name || item.title || 'Produto Loja',
+            title: item.name || item.title || 'Produto Loja',
             price: Number(item.price),
             quantity: Number(item.quantity),
             size: item.size || '',
@@ -353,27 +357,50 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
         }
       };
 
+      console.log("[MP ONSUBMIT] payload enviado ao backend:", payload);
+      console.log("[MP ONSUBMIT] endpoint chamado:", "/api/mercadopago/create-payment");
+
       fetch("/api/mercadopago/create-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
-        .then((response) => response.json())
-        .then((response) => {
-          if (response.id) {
+        .then(async (response) => {
+          const status = response.status;
+          console.log("[MP ONSUBMIT] HTTP status:", status);
+          const data = await response.json().catch(() => ({}));
+          console.log("[MP ONSUBMIT] Resposta do backend:", data);
+
+          if (response.ok && data.id) {
              setPaymentSuccess(true);
              onClearCart();
              resolve(true);
              setTimeout(() => {
-                window.location.href = `/sucesso_loja?payment_id=${response.id}&status=${response.status}`;
+                onClose();
+                if (data.status === 'approved') {
+                  navigate(`/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
+                } else if (data.status === 'rejected') {
+                  navigate(`/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
+                } else {
+                  navigate(`/pendente?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`, {
+                    state: {
+                      qr_code: data.point_of_interaction?.transaction_data?.qr_code,
+                      qr_code_base64: data.point_of_interaction?.transaction_data?.qr_code_base64,
+                    }
+                  });
+                }
              }, 1500);
           } else {
-             reject();
+             const errorDetails = data.details || data.message || data.error || 'Erro desconhecido ao processar pagamento.';
+             console.error("[MP FRONT ERROR]", errorDetails);
+             setErrorMsg(errorDetails);
+             reject(new Error(errorDetails));
           }
         })
         .catch((error) => {
-           console.error("Erro no pagamento", error);
-           reject();
+           console.error("[MP FRONT ERROR] Erro no catch:", error);
+           setErrorMsg(error?.message || "Houve uma falha na comunicação. Tente novamente.");
+           reject(error);
         });
     });
   };

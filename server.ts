@@ -731,10 +731,20 @@ app.get("/api/mercadopago/config/public", async (req, res) => {
 app.post("/api/mercadopago/create-payment", async (req, res) => {
   try {
     const { formData, payerConfig } = req.body;
+    
+    console.log("[MP BACKEND] pagamento recebido:", Object.keys(req.body));
+    console.log("[MP BACKEND] método:", formData?.payment_method_id);
+    console.log("[MP BACKEND] valor:", formData?.transaction_amount);
+    console.log("[MP BACKEND] payer:", payerConfig);
+
+    if (!payerConfig) {
+      return res.status(400).json({ error: "payerConfig ausente." });
+    }
+
     const { type, items, customerDetails, totalAmount } = payerConfig;
 
     if (!customerDetails || !customerDetails.email) {
-      return res.status(400).json({ error: "Dados do pagador ausentes." });
+      return res.status(400).json({ error: "Dados do pagador (email) ausentes." });
     }
 
     const { firstName, lastName, email, phone, document } = customerDetails;
@@ -869,8 +879,14 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     res.status(200).json(createdPayment);
 
   } catch (err: any) {
-    console.error("Erro na criacao do pagamento (Bricks):", err);
-    res.status(500).json({ error: "Falha ao processar pagamento", details: err?.message || err });
+    console.error("[MP API ERROR]", {
+      status: err.status || 500,
+      message: err.message || err,
+      cause: err.cause,
+      apiResponse: err.response || err.apiResponse || err.cause?.message
+    });
+    const errorMessage = err.message || (err.cause && err.cause.message) || String(err);
+    res.status(500).json({ error: "Falha ao processar pagamento no Mercado Pago", details: errorMessage });
   }
 });
 

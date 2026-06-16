@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Helmet } from 'react-helmet-async';
@@ -8,11 +8,26 @@ import { motion } from 'motion/react';
 export function Pendente() {
   const [searchParams] = useSearchParams();
   const externalReference = searchParams.get('external_reference');
+  const paymentId = searchParams.get('payment_id');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Data passed from checkout for Pix
+  const qrCode = location.state?.qr_code;
+  const qrCodeBase64 = location.state?.qr_code_base64;
 
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected' | 'unknown'>('pending');
   const [attempts, setAttempts] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (qrCode) {
+      navigator.clipboard.writeText(qrCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   // Função para checar o status atualizado no Firestore
   const checkStatus = async (isManual = false) => {
@@ -29,7 +44,6 @@ export function Pendente() {
         if (orderData.status === 'approved') {
           setStatus('approved');
           setChecking(false);
-          // Redireciona para aprovado mantendo os parâmetros
           navigate(`/aprovado?external_reference=${externalReference}&status=approved`);
           return;
         } else if (orderData.status === 'rejected' || orderData.status === 'failed') {
@@ -71,19 +85,18 @@ export function Pendente() {
   useEffect(() => {
     if (!externalReference) return;
 
-    // Checar imediatamente
     checkStatus();
 
     const interval = setInterval(() => {
       setAttempts(prev => {
-        if (prev >= 15) { // Para após 15 revisões (30s se for cada 2s)
+        if (prev >= 20) { 
           clearInterval(interval);
           return prev;
         }
         checkStatus();
         return prev + 1;
       });
-    }, 2000);
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [externalReference]);
@@ -115,18 +128,41 @@ export function Pendente() {
         </div>
 
         <h1 className="font-sans font-extrabold text-white text-3xl leading-tight mb-2 uppercase tracking-wide">
-          Sua transação está em análise
+          Pagamento Pendente
         </h1>
-        <p className="font-sans text-gray-400 max-w-sm mx-auto mb-8 text-sm">
-          Seu pagamento está em processamento pelo Mercado Pago. Isso costuma demorar no máximo 30 segundos para ser computado.
-        </p>
+        
+        {qrCodeBase64 ? (
+          <div className="w-full mb-6 flex flex-col items-center">
+            <p className="font-sans text-gray-300 max-w-sm mx-auto mb-4 text-sm">
+              Escaneie o QR Code abaixo com o app do seu banco para finalizar o pagamento via Pix.
+            </p>
+            <div className="bg-white p-3 rounded-xl mb-4">
+              <img src={`data:image/jpeg;base64,${qrCodeBase64}`} alt="QR Code Pix" className="w-48 h-48 object-contain" />
+            </div>
+            
+            <div className="w-full bg-black/40 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-3">
+              <div className="truncate text-xs font-mono text-gray-400 flex-1 text-left">
+                {qrCode}
+              </div>
+              <button 
+                onClick={handleCopy}
+                className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition duration-300"
+              >
+                {copied ? 'Copiado!' : 'Copiar'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="font-sans text-gray-400 max-w-sm mx-auto mb-8 text-sm">
+            Seu pagamento está em processamento pelo Mercado Pago. Aguarde alguns instantes.
+          </p>
+        )}
 
         {/* Indicador de Status */}
         <div className="w-full bg-white/5 border border-white/5 rounded-xl p-5 mb-8 text-left relative overflow-hidden flex flex-col items-center text-center">
           <div className="w-8 h-8 border-3 border-white/20 border-t-[#594aa1] rounded-full animate-spin mb-3"></div>
           <span className="text-gray-300 font-semibold text-sm">Aguardando Confirmação do Gateway</span>
-          <span className="text-gray-500 font-mono text-2xs uppercase tracking-wider mt-1.5">Código Ref: {externalReference || 'Buscando referência...'}</span>
-          <span className="text-gray-500 text-3xs italic mt-1 font-mono">Tentativa de verificação automática {attempts}/15</span>
+          <span className="text-gray-500 font-mono text-2xs uppercase tracking-wider mt-1.5">Código Ref: {externalReference || 'Buscando...'}</span>
         </div>
 
         <div className="w-full flex flex-col gap-3">
@@ -140,7 +176,7 @@ export function Pendente() {
           
           <Link
             to="/"
-            className="w-full text-gray-500 hover:text-gray-300 font-sans font-medium text-xs py-2 transition-all transition-colors flex items-center justify-center gap-1"
+            className="w-full text-gray-500 hover:text-gray-300 font-sans font-medium text-xs py-2 transition-all flex items-center justify-center gap-1"
           >
             Voltar para o Painel Inicial
           </Link>
