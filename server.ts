@@ -1013,7 +1013,11 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       ...createdPayment,
       debugStatus: createdPayment?.status,
       debugPaymentMethod: createdPayment?.payment_method_id,
-      debugPaymentType: createdPayment?.payment_type_id
+      debugPaymentType: createdPayment?.payment_type_id,
+      rawMercadoPagoStatus: createdPayment?.status,
+      rawMercadoPagoStatusDetail: createdPayment?.status_detail,
+      rawMercadoPagoPaymentType: createdPayment?.payment_type_id,
+      rawMercadoPagoMethod: createdPayment?.payment_method_id
     };
     console.log("[FINAL RESPONSE TO FRONTEND]", JSON.stringify(responseObject, null, 2));
     res.status(200).json(responseObject);

@@ -32,7 +32,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const [document, setDocument] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
 
   const amount = itemData.price * itemData.quantity;
 
@@ -168,21 +168,56 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
-        .then((response) => response.json())
-        .then((response) => {
-          if (response.id) {
-             setPaymentSuccess(true);
+        .then(async (response) => {
+          const status = response.status;
+          console.log("[MP ONSUBMIT] HTTP status:", status);
+          const data = await response.json().catch(() => ({}));
+          console.log("[MP ONSUBMIT] Resposta do backend:", data);
+
+          if (response.ok && data.id) {
+             setPaymentStatus(data.status);
              resolve(true);
              setTimeout(() => {
-                window.location.href = `/sucesso?payment_id=${response.id}&status=${response.status}&voucher=GeraAposConfirmado`;
+                let routeChosen = "";
+                if (data.status === 'approved') {
+                  routeChosen = "/aprovado";
+                } else if (data.status === 'rejected') {
+                  routeChosen = "/falhou";
+                } else {
+                  routeChosen = "/pendente";
+                }
+                
+                console.log("[FRONTEND RECEIVED]", data);
+                console.log("[NAVIGATION DECISION]", {
+                  status: data.status,
+                  debugStatus: data.debugStatus,
+                  routeChosen: routeChosen
+                });
+
+                if (data.status === 'approved') {
+                  window.location.href = `/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
+                } else if (data.status === 'rejected') {
+                  window.location.href = `/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
+                } else {
+                  // Pass QR Code using sessionStorage since window.location.href doesn't support state like react-router navigate
+                  if (data.point_of_interaction?.transaction_data) {
+                    sessionStorage.setItem('mp_qr_code', data.point_of_interaction.transaction_data.qr_code || '');
+                    sessionStorage.setItem('mp_qr_code_base64', data.point_of_interaction.transaction_data.qr_code_base64 || '');
+                  }
+                  window.location.href = `/pendente?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
+                }
              }, 1500);
           } else {
+             const errorDetails = data.message || data.details || (typeof data.error === 'string' ? data.error : null) || 'Erro desconhecido ao processar pagamento.';
+             console.error("[MP FRONT ERROR]", data);
+             setErrorMsg(String(errorDetails));
              reject();
           }
         })
         .catch((error) => {
-           console.error("Erro no pagamento", error);
-           reject();
+           console.error("[MP FRONT ERROR] Erro no catch:", error);
+           setErrorMsg(error?.message || "Houve uma falha na comunicação. Tente novamente.");
+           reject(error);
         });
     });
   };
@@ -346,11 +381,17 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                   </button>
                 </div>
                 
-                {paymentSuccess ? (
+                {paymentStatus === 'approved' ? (
                     <div className="text-center py-10 text-[#39b54a] font-oswald text-xl uppercase tracking-widest">
                        <i className="ph-fill ph-check-circle text-5xl mb-4"></i>
                        <p>Pagamento Aprovado!</p>
                        <p className="text-xs font-barlow text-white mt-2">Você será redirecionado em instantes...</p>
+                    </div>
+                ) : paymentStatus === 'pending' ? (
+                    <div className="text-center py-10 text-[#ff4d00] font-oswald text-xl uppercase tracking-widest">
+                       <i className="ph-fill ph-clock text-5xl mb-4"></i>
+                       <p>Aguardando Pagamento!</p>
+                       <p className="text-xs font-barlow text-white mt-2">Você será redirecionado para as instruções...</p>
                     </div>
                 ) : (
                     <div className="bg-white rounded p-1 text-black" id="mp-brick-container">
