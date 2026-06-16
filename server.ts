@@ -683,12 +683,14 @@ const getFirebaseAdmin = async () => {
     const envDebug = {
       projectIdExists: !!projectId,
       clientEmailExists: !!clientEmail,
+      clientEmailLength: clientEmail?.length || 0,
       clientEmailType: typeof clientEmail,
       privateKeyExists: !!privateKey,
+      privateKeyLength: privateKey?.length || 0,
       privateKeyHasBegin: !!privateKey?.includes("BEGIN PRIVATE KEY")
     };
 
-    console.log("[FIREBASE ADMIN DEBUG]", envDebug);
+    console.log("[FIREBASE ADMIN VERIFICATION]", envDebug);
 
     try {
       initializeApp({
@@ -739,6 +741,16 @@ const getFirestoreDB = async (admin: any) => {
 };
 
 // API Endpoints for Mercado Pago Bricks
+app.get("/api/mercadopago/diagnostic/env", (req, res) => {
+  res.json({
+    projectIdExists: !!process.env.FIREBASE_PROJECT_ID,
+    clientEmailExists: !!process.env.FIREBASE_CLIENT_EMAIL,
+    clientEmailLength: process.env.FIREBASE_CLIENT_EMAIL?.length || 0,
+    privateKeyExists: !!process.env.FIREBASE_PRIVATE_KEY,
+    privateKeyLength: process.env.FIREBASE_PRIVATE_KEY?.length || 0
+  });
+});
+
 app.get("/api/mercadopago/config/public", async (req, res) => {
   try {
     const publicKey = process.env.MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_TEST_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
