@@ -680,19 +680,28 @@ const getFirebaseAdmin = async () => {
     const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
     const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
 
-    console.log("[FIREBASE ADMIN] project id exists:", !!projectId);
-    console.log("[FIREBASE ADMIN] client email exists:", !!clientEmail);
-    console.log("[FIREBASE ADMIN] client email type:", typeof clientEmail);
-    console.log("[FIREBASE ADMIN] private key exists:", !!privateKey);
-    console.log("[FIREBASE ADMIN] private key has begin:", privateKey?.includes("BEGIN PRIVATE KEY"));
+    const envDebug = {
+      projectIdExists: !!projectId,
+      clientEmailExists: !!clientEmail,
+      clientEmailType: typeof clientEmail,
+      privateKeyExists: !!privateKey,
+      privateKeyHasBegin: !!privateKey?.includes("BEGIN PRIVATE KEY")
+    };
 
-    initializeApp({
-      credential: cert({
-        projectId: projectId,
-        clientEmail: clientEmail,
-        privateKey: privateKey
-      })
-    });
+    console.log("[FIREBASE ADMIN DEBUG]", envDebug);
+
+    try {
+      initializeApp({
+        credential: cert({
+          projectId: projectId,
+          clientEmail: clientEmail,
+          privateKey: privateKey
+        })
+      });
+    } catch (e: any) {
+      e.envDebug = envDebug;
+      throw e;
+    }
   }
   
   // Return a mock "admin" object to maintain compatibility with existing code
@@ -931,7 +940,8 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       message: err.message || String(err),
       cause: err.cause || null,
       apiResponse: err.apiResponse?.content || err.response || null,
-      stack: process.env.NODE_ENV !== "production" ? err.stack : undefined
+      stack: process.env.NODE_ENV !== "production" ? err.stack : undefined,
+      envDebug: err.envDebug || undefined
     });
   }
 });
