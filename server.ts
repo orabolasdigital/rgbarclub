@@ -676,16 +676,21 @@ const getFirebaseAdmin = async () => {
   
   const currentApps = getApps();
   if (!currentApps.length) {
-    console.log("[FIREBASE ADMIN] project id exists:", !!process.env.FIREBASE_PROJECT_ID);
-    console.log("[FIREBASE ADMIN] client email exists:", !!process.env.FIREBASE_CLIENT_EMAIL);
-    console.log("[FIREBASE ADMIN] private key exists:", !!process.env.FIREBASE_PRIVATE_KEY);
-    console.log("[FIREBASE ADMIN] private key starts valid:", process.env.FIREBASE_PRIVATE_KEY?.includes("BEGIN PRIVATE KEY"));
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+
+    console.log("[FIREBASE ADMIN] project id exists:", !!projectId);
+    console.log("[FIREBASE ADMIN] client email exists:", !!clientEmail);
+    console.log("[FIREBASE ADMIN] client email type:", typeof clientEmail);
+    console.log("[FIREBASE ADMIN] private key exists:", !!privateKey);
+    console.log("[FIREBASE ADMIN] private key has begin:", privateKey?.includes("BEGIN PRIVATE KEY"));
 
     initializeApp({
       credential: cert({
-        projectId: process.env.FIREBASE_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\n/g, '\n')
+        projectId: projectId,
+        clientEmail: clientEmail,
+        privateKey: privateKey
       })
     });
   }
