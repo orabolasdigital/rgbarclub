@@ -393,10 +393,10 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                 }
              }, 1500);
           } else {
-             const errorDetails = data.details || data.message || data.error || 'Erro desconhecido ao processar pagamento.';
-             console.error("[MP FRONT ERROR]", errorDetails);
-             setErrorMsg(errorDetails);
-             reject(new Error(errorDetails));
+             const errorDetails = data.message || data.details || (typeof data.error === 'string' ? data.error : null) || 'Erro desconhecido ao processar pagamento.';
+             console.error("[MP FRONT ERROR]", data);
+             setErrorMsg(String(errorDetails));
+             reject();
           }
         })
         .catch((error) => {

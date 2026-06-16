@@ -701,7 +701,26 @@ const getFirestoreDB = async (admin: any) => {
   const { getFirestore } = await import("firebase-admin/firestore");
   const currentApps = admin.apps || admin.getApps();
   const app = currentApps[0]; // Get the initialized app
-  return getFirestore(app, "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6");
+  
+  let dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID;
+  
+  if (!dbId && !process.env.FIREBASE_PROJECT_ID) {
+     // Em ambiente de desenvolvimento local (AI Studio)
+     dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+  } else if (!dbId && process.env.FIREBASE_PROJECT_ID === "rgbarclub") {
+     // Se for o projeto rgbarclub em produção
+     dbId = "rgbarclub";
+  }
+
+  try {
+    if (dbId) {
+      return getFirestore(app, dbId);
+    }
+    return getFirestore(app);
+  } catch (e) {
+    console.log("[FIRESTORE] Erro ao init DB com ID", dbId, "Tentando (default)");
+    return getFirestore(app);
+  }
 };
 
 // API Endpoints for Mercado Pago Bricks
@@ -730,6 +749,12 @@ app.get("/api/mercadopago/config/public", async (req, res) => {
 
 app.post("/api/mercadopago/create-payment", async (req, res) => {
   try {
+    console.log("[CREATE PAYMENT] ENV ACCESS TOKEN EXISTS:", !!process.env.MERCADOPAGO_ACCESS_TOKEN);
+    console.log("[CREATE PAYMENT] BODY:", JSON.stringify(req.body, null, 2));
+    console.log("[CREATE PAYMENT] payment_method_id:", req.body?.formData?.payment_method_id);
+    console.log("[CREATE PAYMENT] transaction_amount:", req.body?.formData?.transaction_amount);
+    console.log("[CREATE PAYMENT] payer:", req.body?.formData?.payer);
+
     const { formData, payerConfig } = req.body;
     
     console.log("[MP BACKEND] pagamento recebido:", Object.keys(req.body));
@@ -753,11 +778,17 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
 
-    const configDoc = await db.collection("admin_config").doc("mercadopago").get();
-    const mpConfigData = configDoc.exists ? configDoc.data() : null;
+    let mpConfigData = null;
     let accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-    if (mpConfigData && mpConfigData.accessToken) {
-      accessToken = mpConfigData.accessToken;
+
+    try {
+      const configDoc = await db.collection("admin_config").doc("mercadopago").get();
+      mpConfigData = configDoc.exists ? configDoc.data() : null;
+      if (mpConfigData && mpConfigData.accessToken) {
+        accessToken = mpConfigData.accessToken;
+      }
+    } catch (e) {
+      console.warn("[MP BACKEND] Could not fetch admin_config from firestore, using env vars:", e);
     }
 
     if (!accessToken) {
@@ -783,53 +814,58 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
     let external_reference = "";
 
-    // Criar Ordem no Banco (Pendente)
-    if (type === "evento") {
-      const singleItem = Array.isArray(items) ? items[0] : items;
-      const orderRef = db.collection("orders").doc();
-      external_reference = orderRef.id;
+    try {
+      // Criar Ordem no Banco (Pendente)
+      if (type === "evento") {
+        const singleItem = Array.isArray(items) ? items[0] : items;
+        const orderRef = db.collection("orders").doc();
+        external_reference = orderRef.id;
 
-      await orderRef.set({
-        customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
-        items: singleItem,
-        createdAt: new Date().toISOString(),
-        status: 'pending',
-        voucherCode: generatedVoucherCode,
-        paymentId: null,
-        total: Number(totalAmount)
-      });
-      const compraRef = db.collection("compras").doc();
-      await compraRef.set({
-        orderId: external_reference,
-        codigoIngresso: generatedVoucherCode,
-        statusPagamento: 'pendente',
-        paymentId: null,
-        usado: false,
-        clienteNome: `${firstName} ${lastName}`.toUpperCase(),
-        email: email,
-        whatsapp: cleanPhone,
-        dataCompra: new Date().toISOString(),
-        ingresso: {
-           valor: Number(singleItem?.price || 0),
-           tipo: 'site',
-           eventoNome: singleItem?.title || "Ingresso",
-           codigoSite: generatedVoucherCode
-        },
-        eventoId: singleItem?.title || "Ingresso"
-      });
-    } else {
-      const orderRef = db.collection("orders_store").doc();
-      external_reference = orderRef.id;
-      await orderRef.set({
-         customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
-         items: items,
-         createdAt: new Date().toISOString(),
-         status: 'pending',
-         paymentId: null,
-         totalAmount: Number(totalAmount),
-         deliveryData: payerConfig.deliveryData || null,
-         shippingOption: payerConfig.shippingOption || null
-      });
+        await orderRef.set({
+          customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
+          items: singleItem,
+          createdAt: new Date().toISOString(),
+          status: 'pending',
+          voucherCode: generatedVoucherCode,
+          paymentId: null,
+          total: Number(totalAmount)
+        });
+        const compraRef = db.collection("compras").doc();
+        await compraRef.set({
+          orderId: external_reference,
+          codigoIngresso: generatedVoucherCode,
+          statusPagamento: 'pendente',
+          paymentId: null,
+          usado: false,
+          clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+          email: email,
+          whatsapp: cleanPhone,
+          dataCompra: new Date().toISOString(),
+          ingresso: {
+             valor: Number(singleItem?.price || 0),
+             tipo: 'site',
+             eventoNome: singleItem?.title || "Ingresso",
+             codigoSite: generatedVoucherCode
+          },
+          eventoId: singleItem?.title || "Ingresso"
+        });
+      } else {
+        const orderRef = db.collection("orders_store").doc();
+        external_reference = orderRef.id;
+        await orderRef.set({
+           customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
+           items: items,
+           createdAt: new Date().toISOString(),
+           status: 'pending',
+           paymentId: null,
+           totalAmount: Number(totalAmount),
+           deliveryData: payerConfig.deliveryData || null,
+           shippingOption: payerConfig.shippingOption || null
+        });
+      }
+    } catch (dbError: any) {
+      console.error("[CREATE PAYMENT] Falha ao salvar ordem no Firestore:", dbError);
+      return res.status(500).json({ error: "Falha ao salvar a ordem no banco de dados. Verifique as credenciais do Firestore.", details: dbError.message });
     }
 
     let protocol = 'https';
@@ -870,23 +906,35 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     const createdPayment = await payment.create(paymentData);
     
     // Update paymentId in DB
-    if (type === "evento") {
-      await db.collection("orders").doc(external_reference).update({ paymentId: String(createdPayment.id) });
-    } else {
-      await db.collection("orders_store").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+    try {
+      if (type === "evento") {
+        await db.collection("orders").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+      } else {
+        await db.collection("orders_store").doc(external_reference).update({ paymentId: String(createdPayment.id) });
+      }
+    } catch (updateError) {
+      console.error("[CREATE PAYMENT] Warning: payment successful but failed to update order with paymentId", updateError);
+      // We will still return 200 because the MP payment was successful. We can sync it via Webhook later.
     }
 
     res.status(200).json(createdPayment);
 
   } catch (err: any) {
+    console.error("[CREATE PAYMENT ERROR]", err);
     console.error("[MP API ERROR]", {
       status: err.status || 500,
       message: err.message || err,
       cause: err.cause,
-      apiResponse: err.response || err.apiResponse || err.cause?.message
+      apiResponse: err.response || err.apiResponse || err.cause?.message || err.apiResponse?.content
     });
-    const errorMessage = err.message || (err.cause && err.cause.message) || String(err);
-    res.status(500).json({ error: "Falha ao processar pagamento no Mercado Pago", details: errorMessage });
+    
+    res.status(500).json({
+      error: true,
+      message: err.message || String(err),
+      cause: err.cause || null,
+      apiResponse: err.apiResponse?.content || err.response || null,
+      stack: process.env.NODE_ENV !== "production" ? err.stack : undefined
+    });
   }
 });
 
