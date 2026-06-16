@@ -813,20 +813,13 @@ app.get("/api/mercadopago/config/public", async (req, res) => {
 });
 
 app.post("/api/mercadopago/create-payment", async (req, res) => {
+  let step = "STEP 1: Entrada da requisição";
   try {
-    console.log("[CREATE PAYMENT] ENV ACCESS TOKEN EXISTS:", !!process.env.MERCADOPAGO_ACCESS_TOKEN);
-    console.log("[CREATE PAYMENT] BODY:", JSON.stringify(req.body, null, 2));
-    console.log("[CREATE PAYMENT] payment_method_id:", req.body?.formData?.payment_method_id);
-    console.log("[CREATE PAYMENT] transaction_amount:", req.body?.formData?.transaction_amount);
-    console.log("[CREATE PAYMENT] payer:", req.body?.formData?.payer);
-
+    console.log(`[${step}] ENV ACCESS TOKEN EXISTS:`, !!process.env.MERCADOPAGO_ACCESS_TOKEN);
+    console.log(`[${step}] BODY KEYS:`, Object.keys(req.body));
+    
     const { formData, payerConfig } = req.body;
     
-    console.log("[MP BACKEND] pagamento recebido:", Object.keys(req.body));
-    console.log("[MP BACKEND] método:", formData?.payment_method_id);
-    console.log("[MP BACKEND] valor:", formData?.transaction_amount);
-    console.log("[MP BACKEND] payer:", payerConfig);
-
     if (!payerConfig) {
       return res.status(400).json({ error: "payerConfig ausente." });
     }
@@ -839,27 +832,38 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
     const { firstName, lastName, email, phone, document } = customerDetails;
 
-    // Inicializar Firebase Admin e obter credenciais
+    step = "STEP 2: Inicialização do Firebase";
+    console.log(`[${step}] Executando getFirebaseAdmin()...`);
     const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
+    console.log(`[${step}] getFirebaseAdmin() concluído com sucesso.`);
 
+    step = "STEP 3: Criação da instância Firestore";
+    console.log(`[${step}] Executando getFirestoreDB()...`);
+    const db = await getFirestoreDB(admin);
+    console.log(`[${step}] getFirestoreDB() concluído com sucesso.`);
+
+    step = "STEP 4: Leitura de admin_config";
     let mpConfigData = null;
     let accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
 
     try {
+      console.log(`[${step}] Lendo collection('admin_config').doc('mercadopago')...`);
       const configDoc = await db.collection("admin_config").doc("mercadopago").get();
       mpConfigData = configDoc.exists ? configDoc.data() : null;
       if (mpConfigData && mpConfigData.accessToken) {
         accessToken = mpConfigData.accessToken;
       }
+      console.log(`[${step}] Leitura bem-sucedida. Token sobreposto:`, !!(mpConfigData && mpConfigData.accessToken));
     } catch (e) {
-      console.warn("[MP BACKEND] Could not fetch admin_config from firestore, using env vars:", e);
+      console.warn(`[${step}] Falhou ao ler admin_config do firestore, usando env vars:`, e);
     }
 
     if (!accessToken) {
       return res.status(500).json({ error: "Servidor não configurado com Access Token do Mercado Pago." });
     }
 
+    step = "STEP 7: Inicialização do Mercado Pago";
+    console.log(`[${step}] Configurando cliente MP...`);
     const MP_CLIENT = new MercadoPagoConfig({
       accessToken: accessToken,
       options: { timeout: 15000 }
@@ -879,13 +883,15 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
     let external_reference = "";
 
+    step = "STEP 5 e 6: Criação da referência orderRef e set()";
     try {
-      // Criar Ordem no Banco (Pendente)
       if (type === "evento") {
         const singleItem = Array.isArray(items) ? items[0] : items;
+        console.log(`[${step}] Criando referencia de documents 'orders' (evento)...`);
         const orderRef = db.collection("orders").doc();
         external_reference = orderRef.id;
 
+        console.log(`[${step}] orderRef.set()...`);
         await orderRef.set({
           customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
           items: singleItem,
@@ -915,8 +921,11 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           eventoId: singleItem?.title || "Ingresso"
         });
       } else {
+        console.log(`[${step}] Criando referencia de documents 'orders_store' (loja)...`);
         const orderRef = db.collection("orders_store").doc();
         external_reference = orderRef.id;
+        
+        console.log(`[${step}] orderRef.set()...`);
         await orderRef.set({
            customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
            items: items,
@@ -928,11 +937,14 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
            shippingOption: payerConfig.shippingOption || null
         });
       }
+      console.log(`[${step}] Firestore sets concluidos com sucesso.`);
     } catch (dbError: any) {
-      console.error("[CREATE PAYMENT] Falha ao salvar ordem no Firestore:", dbError);
-      return res.status(500).json({ error: "Falha ao salvar a ordem no banco de dados. Verifique as credenciais do Firestore.", details: dbError.message });
+      console.error(`[${step}] Falha ao salvar ordem no Firestore:`, dbError);
+      return res.status(500).json({ error: "Falha ao salvar a ordem no banco de dados. Verifique as credenciais do Firestore.", details: dbError.message, failedStep: step });
     }
 
+    step = "STEP 8: Chamada create payment";
+    console.log(`[${step}] Preparando chamadas do Mercado Pago para create()`);
     let protocol = 'https';
     if (req.headers.host && req.headers.host.includes('localhost')) {
         protocol = 'http';
@@ -968,7 +980,11 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         }
     };
 
+    console.log(`[${step}] Realizando await payment.create()...`);
     const createdPayment = await payment.create(paymentData);
+    
+    step = "STEP 9: Resposta do Mercado Pago";
+    console.log(`[${step}] Payment criado com sucesso na API MP, payment id:`, createdPayment.id);
     
     // Update paymentId in DB
     try {
@@ -985,7 +1001,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     res.status(200).json(createdPayment);
 
   } catch (err: any) {
-    console.error("[CREATE PAYMENT ERROR]", err);
+    console.error(`[CREATE PAYMENT ERROR] FAILED AT ${step}`, err);
     console.error("[MP API ERROR]", {
       status: err.status || 500,
       message: err.message || err,
@@ -994,6 +1010,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     });
     
     res.status(500).json({
+      failedStep: step,
       error: true,
       message: err.message || String(err),
       cause: err.cause || null,
