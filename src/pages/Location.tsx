@@ -228,20 +228,37 @@ export function LocationPage() {
     const randomSeq = Math.floor(100 + Math.random() * 900).toString();
     const code = `RG${yy}${mm}${dd}-${randomSeq}L`;
 
-    // Save lead to CRM
-    try {
-      await addDoc(collection(db, 'leads'), {
-        name: `${formData.nome} ${formData.sobrenome}`,
-        email: formData.email,
-        phone: formData.whatsapp,
-        origin: `Reserva Form: ${modalType} (Código: ${code})`,
-        reservationDate: formData.data,
-        reservationTime: formData.hora,
-        createdAt: new Date().toISOString()
-      });
-    } catch (e) {
-      console.error('Error saving lead', e);
-    }
+     // Save lead to CRM
+     try {
+       await addDoc(collection(db, 'leads'), {
+         name: `${formData.nome} ${formData.sobrenome}`,
+         email: formData.email,
+         phone: formData.whatsapp,
+         origin: `Reserva Form: ${modalType} (Código: ${code})`,
+         reservationDate: formData.data,
+         reservationTime: formData.hora,
+         createdAt: new Date().toISOString()
+       });
+
+       try {
+         const { addOrUpdateCRMContact } = await import('../utils/crm');
+         await addOrUpdateCRMContact(
+           {
+             nome: formData.nome,
+             sobrenome: formData.sobrenome,
+             whatsapp: formData.whatsapp,
+             email: formData.email,
+             tags: ['RES_LOCACAO']
+           },
+           'Locação',
+           `Solicitação de reserva de locação para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
+         );
+       } catch (err) {
+         console.error("Erro ao salvar no CRM", err);
+       }
+     } catch (e) {
+       console.error('Error saving lead', e);
+     }
 
     // WhatsApp Redirect text template
     let text = wppConfig?.msgLocacao || "Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código da Solicitação: *{codigo}*";

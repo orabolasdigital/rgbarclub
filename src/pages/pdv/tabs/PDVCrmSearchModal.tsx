@@ -144,6 +144,24 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        source: 'PDV'
     };
     await setDoc(newLeadRef, cliData);
+
+    try {
+      const { addOrUpdateCRMContact } = await import('../../../utils/crm');
+      await addOrUpdateCRMContact(
+        {
+          nome,
+          sobrenome,
+          whatsapp,
+          email,
+          documento: cpf,
+          tags: ['BALCAO']
+        },
+        'PDV',
+        'Cadastro rápido efetuado no caixa do PDV.'
+      );
+    } catch (err) {
+      console.error("Erro ao sincronizar cadastro PDV com CRM:", err);
+    }
     
     setSelectedClient({ id: newLeadRef.id, ...cliData });
     setView('ingresso');

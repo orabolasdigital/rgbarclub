@@ -184,20 +184,37 @@ export default function MassagePage() {
     const randomSeq = Math.floor(100 + Math.random() * 900).toString();
     const code = `RG${yy}${mm}${dd}-${randomSeq}M`;
 
-    // Save lead to CRM
-    try {
-      await addDoc(collection(db, 'leads'), {
-        name: `${formData.nome} ${formData.sobrenome}`,
-        email: formData.email,
-        phone: formData.whatsapp,
-        origin: `Massagem Form: ${modalType} (Código: ${code})`,
-        reservationDate: formData.data,
-        reservationTime: formData.hora,
-        createdAt: new Date().toISOString()
-      });
-    } catch (e) {
-      console.error('Error saving lead', e);
-    }
+     // Save lead to CRM
+     try {
+       await addDoc(collection(db, 'leads'), {
+         name: `${formData.nome} ${formData.sobrenome}`,
+         email: formData.email,
+         phone: formData.whatsapp,
+         origin: `Massagem Form: ${modalType} (Código: ${code})`,
+         reservationDate: formData.data,
+         reservationTime: formData.hora,
+         createdAt: new Date().toISOString()
+       });
+
+       try {
+         const { addOrUpdateCRMContact } = await import('../utils/crm');
+         await addOrUpdateCRMContact(
+           {
+             nome: formData.nome,
+             sobrenome: formData.sobrenome,
+             whatsapp: formData.whatsapp,
+             email: formData.email,
+             tags: ['RES_MASSAGEM']
+           },
+           'Massagem',
+           `Agendamento de massagem para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
+         );
+       } catch (err) {
+         console.error("Erro ao salvar no CRM", err);
+       }
+     } catch (e) {
+       console.error('Error saving lead', e);
+     }
 
     // WhatsApp Redirect text template
     let text = wppConfig?.msgMassagem || "Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*";

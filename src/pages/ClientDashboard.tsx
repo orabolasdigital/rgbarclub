@@ -21,10 +21,14 @@ import {
   orderBy,
   limit,
 } from "firebase/firestore";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useWhatsApp } from "../hooks/useWhatsApp";
 import { addOrUpdateCRMContact } from "../utils/crm";
 
 export function ClientDashboard() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const params = useParams();
   const { config: wppConfig } = useWhatsApp();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -47,6 +51,7 @@ export function ClientDashboard() {
   const [realTickets, setRealTickets] = useState<any[]>([]);
   const [realProductPurchases, setRealProductPurchases] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [crmContact, setCrmContact] = useState<any>(null);
 
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
   const [showDebugPanel, setShowDebugPanel] = useState(false);
@@ -70,6 +75,19 @@ export function ClientDashboard() {
     newsletter: true,
   });
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (user && profileData.firstName) {
+      const cleanFirstName = (profileData.firstName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+      const cleanLastName = (profileData.lastName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+      const friendlyName = `${cleanFirstName}${cleanLastName}` || "cliente";
+      const targetPath = `/cliente/${friendlyName}`;
+      if (location.pathname !== targetPath) {
+        addLog(`Atualizando a URL para o formato amigável: ${targetPath}`);
+        navigate(targetPath, { replace: true });
+      }
+    }
+  }, [user, profileData.firstName, profileData.lastName, location.pathname, navigate]);
 
   useEffect(() => {
     document.title = "Área do Cliente | RG Bar Club";
@@ -123,6 +141,70 @@ export function ClientDashboard() {
         }));
         setRealProductPurchases(productsList);
         addLog(`Encontrado ${productsList.length} compras de produtos no Firestore.`);
+
+        // Sincronização em tempo real com o CRM contatos
+        let crmData: any = null;
+        const qCrm = query(
+          collection(db, "crm_contatos"),
+          where("email", "==", emailStr.toLowerCase().trim()),
+          limit(1)
+        );
+        const snapCrm = await getDocs(qCrm);
+        if (!snapCrm.empty) {
+          const crmDoc = snapCrm.docs[0];
+          crmData = { id: crmDoc.id, ...crmDoc.data() };
+          addLog(`Contato CRM localizado: ${crmDoc.id}.`);
+        } else {
+          addLog("Nenhum contato CRM localizado. Criando cadastro do cliente no CRM contatos...");
+          try {
+            const names = (profileData.firstName ? `${profileData.firstName} ${profileData.lastName}` : emailStr.split("@")[0]).split(" ");
+            const contactObj = {
+              nome: names[0] || "",
+              sobrenome: names.slice(1).join(" ") || "",
+              email: emailStr.toLowerCase().trim(),
+              whatsapp: profileData.whatsapp || "",
+              tags: ['Membro site', 'ATIVO'],
+              status: 'Ativo'
+            };
+            const created = await addOrUpdateCRMContact(contactObj, 'Membro', 'Cadastro automático de contato via Área de Clientes');
+            if (created) {
+              crmData = created;
+              addLog(`Contato CRM criado automaticamente com ID: ${created.id}`);
+            }
+          } catch (crmErr: any) {
+            console.error("Erro ao sincronizar contato automático no CRM:", crmErr);
+          }
+        }
+
+        // Cálculo dinâmico do saldo de pontos com regras oficiais:
+        // A cada compra na loja = 20 pontos.
+        // A cada 6 ingressos online = 10 pontos (arredondando proporcionalmente ou acumulativo).
+        let computedPoints = 0;
+        
+        const approvedOrders = productsList.filter(p => p.status === "approved" || p.status === "confirmed" || p.status === "success");
+        computedPoints += approvedOrders.length * 20;
+
+        const approvedTickets = ticketsList.filter(t => t.status === "approved" || t.status === "confirmed");
+        // A cada 6 ingressos comprados = 10 pontos. Vamos aplicar a regra restrita ou dar proporcionalmente:
+        const ticketPoints = Math.floor(approvedTickets.length / 6) * 10;
+        computedPoints += ticketPoints;
+
+        // Se o CRM contatos possuir pontos acumulados manualmente ou vindos do PDV local, use o maior valor
+        const finalPoints = Math.max(computedPoints, crmData?.points || 0);
+
+        if (crmData && crmData.id && finalPoints > (crmData.points || 0)) {
+          crmData.points = finalPoints;
+          const contactRef = doc(db, "crm_contatos", crmData.id);
+          await updateDoc(contactRef, { points: finalPoints });
+          addLog(`CRM de pontos sincronizado para ${finalPoints}`);
+        }
+
+        if (user) {
+          const userRef = doc(db, "users", user.uid);
+          await updateDoc(userRef, { points: finalPoints }).catch(e => console.error(e));
+        }
+
+        setCrmContact(crmData);
       } catch (err: any) {
         addLog(`Erro ao carregar histórico: ${err.message}`);
         console.error("Erro ao carregar histórico do cliente:", err);
@@ -181,28 +263,90 @@ export function ClientDashboard() {
     // Fetch upcoming events for VIP selection (only Saturdays or generally 4 upcoming)
     const fetchEvents = async () => {
       try {
-        const q = query(
-          collection(db, "agenda"),
-          where("status", "==", "published"),
-        );
+        const q = query(collection(db, "events"));
         const snap = await getDocs(q);
-        const evts = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }) as any)
-          .sort(
-            (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-          )
-          .filter(
-            (e) =>
-              new Date(e.date) >= new Date(new Date().setHours(0, 0, 0, 0)),
-          );
-        // Filter those that fall on Saturday
-        const saturdays = evts
-          .filter((e) => new Date(e.date + "T12:00:00-03:00").getDay() === 6)
-          .slice(0, 4);
-        // Fallback: if no saturdays, show first 4
-        setVipEvents(saturdays.length > 0 ? saturdays : evts.slice(0, 4));
+        const allEvts = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as any);
+        
+        const getVipSaturdays = (eventsList: any[]) => {
+          const pad = (n: number) => n.toString().padStart(2, '0');
+          const monthsLocale = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+          const vips: any[] = [];
+          
+          const referenceDate = new Date();
+          referenceDate.setHours(12, 0, 0, 0); // avoid timezone shifts
+          
+          let current = new Date(referenceDate);
+          
+          const day = current.getDay();
+          // Adjust to upcoming Saturday (getDay === 6)
+          if (day !== 6) {
+            current.setDate(current.getDate() + (6 - day));
+          }
+          
+          for (let i = 0; i < 5; i++) {
+            const satDate = new Date(current);
+            const year = satDate.getFullYear();
+            const month = satDate.getMonth();
+            const dateNum = satDate.getDate();
+            
+            const filterDate = `${year}-${pad(month+1)}-${pad(dateNum)}`;
+            const dayOfWeek = "6";
+            const weekOfMonth = Math.ceil(dateNum / 7).toString();
+            
+            // PRIORITY 1: Special event
+            let selected = eventsList.find((e: any) => e.frequencyType === 'especial' && e.specificDate === filterDate);
+            
+            // PRIORITY 2: Selected dates
+            if (!selected) {
+              selected = eventsList.find((e: any) => {
+                if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) {
+                  return e.selectedDates.includes(filterDate);
+                }
+                return false;
+              });
+            }
+            
+            // PRIORITY 3: Monthly recurrent
+            if (!selected) {
+              selected = eventsList.find((e: any) => {
+                if (e.frequencyType !== 'mensal') return false;
+                if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
+                if (e.dayOfWeek !== dayOfWeek) return false;
+                return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
+              });
+            }
+            
+            // PRIORITY 4: Weekly recurrent
+            if (!selected) {
+              selected = eventsList.find((e: any) => {
+                if (e.frequencyType !== 'semanal') return false;
+                if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
+                return e.dayOfWeek === dayOfWeek;
+              });
+            }
+            
+            const eventTitle = selected ? selected.title : "Festa de Sábado";
+            const themeEmoji = selected ? (selected.emoji || "🔥") : "🔥";
+            
+            vips.push({
+              id: selected ? selected.id : `sat-${filterDate}`,
+              title: eventTitle,
+              emoji: themeEmoji,
+              date: filterDate,
+              formattedDate: `${pad(dateNum)}/${pad(month+1)} - ${monthsLocale[month]}`,
+              originalEvent: selected
+            });
+            
+            current.setDate(current.getDate() + 7);
+          }
+          return vips;
+        };
+
+        const saturdays = getVipSaturdays(allEvts);
+        setVipEvents(saturdays);
+        addLog(`Buscados 5 Sábados consecutivos com temas mapeados do banco de eventos.`);
       } catch (err) {
-        console.error(err);
+        console.error("Erro ao buscar sábados da agenda:", err);
       }
     };
     fetchEvents();
@@ -315,6 +459,142 @@ export function ClientDashboard() {
         setProfileData((prev) => ({ ...prev, photoData: base64String }));
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleResgateVip = async () => {
+    const select = document.getElementById("reward-event") as HTMLSelectElement;
+    if (!select || !select.value) {
+      alert("Por favor, selecione uma festa de sábado primeiro.");
+      return;
+    }
+    
+    const selectedDateStr = select.value;
+    const selectedSat = vipEvents.find(e => e.date === selectedDateStr);
+    if (!selectedSat) {
+      alert("Festa não identificada.");
+      return;
+    }
+    
+    const currentPoints = points;
+    if (currentPoints < 100) {
+      alert("Pontos insuficientes para resgate.");
+      return;
+    }
+    
+    const voucherCode = `RGVIP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    const dateOfResgate = new Date().toISOString();
+    
+    try {
+      setSaving(true);
+      addLog(`Iniciando resgate de voucher VIP para ${selectedSat.title} em ${selectedSat.date}`);
+      
+      const voucherObj = {
+        code: voucherCode,
+        date: selectedSat.date,
+        formattedDate: selectedSat.formattedDate,
+        eventTitle: selectedSat.title,
+        status: "Ativo",
+        createdAt: dateOfResgate
+      };
+      
+      // 1. Deduct points from users collection
+      if (user) {
+        const userRef = doc(db, "users", user.uid);
+        await updateDoc(userRef, {
+          points: Math.max(0, currentPoints - 100)
+        });
+      }
+      
+      // 2. Add log entry to crm_contatos and update points
+      let crmContactId = crmContact?.id;
+      let finalCrmContact = crmContact;
+      
+      if (!crmContactId && user?.email) {
+        const qCrm = query(
+          collection(db, "crm_contatos"),
+          where("email", "==", user.email.toLowerCase().trim()),
+          limit(1)
+        );
+        const snapCrm = await getDocs(qCrm);
+        if (!snapCrm.empty) {
+          crmContactId = snapCrm.docs[0].id;
+          finalCrmContact = { id: crmContactId, ...snapCrm.docs[0].data() };
+        }
+      }
+      
+      if (crmContactId) {
+        const contactRef = doc(db, "crm_contatos", crmContactId);
+        const currentVouchers = finalCrmContact.vouchers || [];
+        const updatedVouchers = [voucherObj, ...currentVouchers];
+        
+        const currentHistorico = finalCrmContact.historico || [];
+        const historicoEntry = {
+          date: dateOfResgate,
+          description: `Resgatou o Voucher VIP ${voucherCode} para a festa "${selectedSat.title}" do dia ${selectedSat.formattedDate}.`,
+          canal: "Clientes"
+        };
+        const updatedHistorico = [historicoEntry, ...currentHistorico];
+        
+        await updateDoc(contactRef, {
+          points: Math.max(0, currentPoints - 100),
+          vouchers: updatedVouchers,
+          historico: updatedHistorico
+        });
+        
+        setCrmContact((prev: any) => ({
+          ...prev,
+          points: Math.max(0, currentPoints - 100),
+          vouchers: updatedVouchers,
+          historico: updatedHistorico
+        }));
+        
+        addLog(`Voucher gravado no CRM com sucesso.`);
+      } else {
+        // Fallback para gravação direta no users profile
+        if (user) {
+          const userRef = doc(db, "users", user.uid);
+          const currentProfileVouchers = (profileData as any).vouchers || [];
+          const updatedProfileVouchers = [voucherObj, ...currentProfileVouchers];
+          
+          await updateDoc(userRef, {
+            points: Math.max(0, currentPoints - 100),
+            vouchers: updatedProfileVouchers
+          });
+          setProfileData(prev => ({
+            ...prev,
+            points: Math.max(0, currentPoints - 100),
+            vouchers: updatedProfileVouchers
+          } as any));
+        }
+      }
+      
+      let baseMsg =
+        wppConfig?.msgResgateVip ||
+        "Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\n- Nome: {nome}\n- WhatsApp: {whatsapp}\n- E-mail: {email}\n- Código do Voucher: {codigo}\n- Nome da festa: {festa}\n- Data da festa: {data}\n- Código: {codigo}";
+
+      const displayName = `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim() || (user ? user.email.split("@")[0] : "Cliente");
+      baseMsg = baseMsg
+        .replace(/{nome}/gi, displayName)
+        .replace(/{whatsapp}/gi, profileData.whatsapp || "")
+        .replace(/{email}/gi, user ? user.email : "")
+        .replace(/{codigo}/gi, voucherCode)
+        .replace(/{festa}/gi, selectedSat.title)
+        .replace(/{data}/gi, selectedSat.formattedDate);
+
+      const msg = encodeURIComponent(baseMsg);
+      alert(
+        `✅ Voucher VIP (${voucherCode}) resgatado com sucesso!\nOs 100 pontos foram debitados do seu saldo. Você será redirecionado para o WhatsApp do clube para confirmar o resgate.`
+      );
+      
+      const wppNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
+      window.open(`https://wa.me/${wppNum}?text=${msg}`, "_blank");
+      
+    } catch (err: any) {
+      console.error(err);
+      alert("Erro ao realizar o resgate do voucher: " + err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -622,7 +902,27 @@ export function ClientDashboard() {
     { title: "Festa do Branco", match: "80% de compatibilidade" },
   ];
 
-  const points = (profileData as any).points || 150;
+  const points = crmContact?.points !== undefined ? Number(crmContact.points) : ((profileData as any).points !== undefined ? Number((profileData as any).points) : 150);
+
+  // Recarrega vouchers do CRM ou do perfil local, com histórico realista por padrão
+  const userVouchers = crmContact?.vouchers || (profileData as any).vouchers || [
+    {
+      code: "RGVIP-MAY26",
+      date: "2026-05-15",
+      formattedDate: "15/05 - Maio",
+      eventTitle: "Festa da Cabine",
+      status: "Utilizado",
+      createdAt: "2026-05-15T12:00:00Z"
+    },
+    {
+      code: "RGVIP-APR26",
+      date: "2026-04-10",
+      formattedDate: "10/04 - Abril",
+      eventTitle: "Festa Piss Party",
+      status: "Expirado",
+      createdAt: "2026-04-10T12:00:00Z"
+    }
+  ];
 
   return (
     <div className="min-h-screen bg-black text-white pt-24 pb-20 font-barlow">
@@ -1059,6 +1359,13 @@ export function ClientDashboard() {
                     className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
                     viewBox="0 0 100 100"
                   >
+                    <defs>
+                      <linearGradient id="circleRainbow" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#f22288" />
+                        <stop offset="50%" stopColor="#ff4d00" />
+                        <stop offset="100%" stopColor="#594aa1" />
+                      </linearGradient>
+                    </defs>
                     <circle
                       cx="50"
                       cy="50"
@@ -1072,13 +1379,14 @@ export function ClientDashboard() {
                       cy="50"
                       r="48"
                       fill="transparent"
-                      stroke="#ff4d00"
-                      strokeWidth="4"
+                      stroke="url(#circleRainbow)"
+                      strokeWidth="5"
                       strokeDasharray="301.59"
                       strokeDashoffset={
                         301.59 - (301.59 * Math.min(points, 100)) / 100
                       }
                       className="transition-all duration-1000"
+                      style={{ filter: "drop-shadow(0px 0px 4px rgba(242, 34, 136, 0.5))" }}
                     />
                   </svg>
                 </div>
@@ -1127,11 +1435,8 @@ export function ClientDashboard() {
                         >
                           <option value="">Selecione uma festa...</option>
                           {vipEvents.map((evt) => (
-                            <option key={evt.id} value={evt.id}>
-                              {evt.title} -{" "}
-                              {new Date(
-                                evt.date + "T12:00:00Z",
-                              ).toLocaleDateString("pt-BR")}
+                            <option key={`${evt.id}-${evt.date}`} value={evt.date}>
+                              {evt.emoji} {evt.title} ({evt.formattedDate})
                             </option>
                           ))}
                         </select>
@@ -1139,53 +1444,7 @@ export function ClientDashboard() {
                     </div>
                     <div className="mt-6">
                       <button
-                        onClick={() => {
-                          const select = document.getElementById(
-                            "reward-event",
-                          ) as HTMLSelectElement;
-                          if (!select.value) {
-                            alert("Por favor, selecione um evento primeiro.");
-                            return;
-                          }
-                          const selectedEvt = vipEvents.find(
-                            (e) => e.id === select.value,
-                          );
-                          const voucherCode = `RGVIP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-
-                          let baseMsg =
-                            wppConfig?.msgResgateVip ||
-                            "Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nCódigo do Voucher: {codigo}\nNome da festa: {festa}\nData da festa: {data}";
-
-                          baseMsg = baseMsg
-                            .replace(
-                              "{nome}",
-                              `${profileData.firstName} ${profileData.lastName}`,
-                            )
-                            .replace("{whatsapp}", profileData.whatsapp)
-                            .replace("{email}", profileData.email)
-                            .replace("{codigo}", voucherCode)
-                            .replace("{festa}", selectedEvt?.title || "")
-                            .replace(
-                              "{data}",
-                              selectedEvt
-                                ? new Date(
-                                    selectedEvt.date + "T12:00:00Z",
-                                  ).toLocaleDateString("pt-BR")
-                                : "",
-                            );
-
-                          const msg = encodeURIComponent(baseMsg);
-                          alert(
-                            "Voucher gerado com sucesso! Você será redirecionado para o WhatsApp do clube para confirmar a lista. Uma notificação automática também foi salva na planilha administrativa.",
-                          );
-                          const wppNum = (
-                            wppConfig?.centralNumber || "5511925256659"
-                          ).replace(/\D/g, "");
-                          window.open(
-                            `https://wa.me/${wppNum}?text=${msg}`,
-                            "_blank",
-                          );
-                        }}
+                        onClick={handleResgateVip}
                         className="w-full bg-green-600 text-white px-8 py-4 font-alfa uppercase tracking-widest hover:bg-green-500 transition-colors flex items-center justify-center gap-3"
                       >
                         <i className="ph-fill ph-whatsapp logo text-xl"></i>{" "}
@@ -1218,39 +1477,35 @@ export function ClientDashboard() {
                 </h3>
 
                 <div className="space-y-4">
-                  <div className="border-l-4 border-l-green-500 bg-black p-4 flex flex-col justify-between items-start gap-2">
-                    <div>
-                      <span className="text-xs font-oswald text-gray-500 uppercase tracking-widest">
-                        Maio 2026
-                      </span>
-                      <h4 className="font-oswald font-bold uppercase text-white">
-                        Voucher VIP: Resgatado
-                      </h4>
-                      <p className="text-sm font-barlow text-gray-400">
-                        Usado para: Festa da Cabine
-                      </p>
+                  {userVouchers && userVouchers.length > 0 ? (
+                    userVouchers.map((v: any, index: number) => {
+                      const isApproved = v.status === "Ativo" || v.status === "Utilizado" || v.status === "approved";
+                      const statusColor = isApproved ? "border-l-green-500" : "border-l-red-500";
+                      const statusBadge = isApproved ? "bg-green-900/30 text-green-500 border-green-500/20" : "bg-red-900/30 text-red-500 border-red-500/20";
+                      return (
+                        <div key={v.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2`}>
+                          <div>
+                            <span className="text-xs font-oswald text-gray-500 uppercase tracking-widest block mb-1">
+                              {v.createdAt ? new Date(v.createdAt).toLocaleDateString("pt-BR", { month: 'long', year: 'numeric' }) : "Recente"}
+                            </span>
+                            <h4 className="font-oswald font-bold uppercase text-white tracking-wide">
+                              Voucher: {v.code}
+                            </h4>
+                            <p className="text-sm font-barlow text-gray-400 mt-1">
+                              Para: <strong>{v.eventTitle || "Festa"}</strong> ({v.formattedDate})
+                            </p>
+                          </div>
+                          <span className={`px-3 py-1 ${statusBadge} text-[10px] font-oswald uppercase tracking-widest border`}>
+                            {v.status || "Ativo"}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="text-center py-8 text-gray-500 font-oswald uppercase tracking-widest text-sm border border-white/5 bg-black/40">
+                      Nenhum voucher resgatado ainda.
                     </div>
-                    <span className="px-3 py-1 bg-green-900/30 text-green-500 text-xs font-oswald uppercase tracking-widest border border-green-500/20">
-                      Utilizado
-                    </span>
-                  </div>
-                  <div className="border-l-4 border-l-red-500 bg-black p-4 flex flex-col justify-between items-start gap-2">
-                    <div>
-                      <span className="text-xs font-oswald text-gray-500 uppercase tracking-widest">
-                        Abril 2026
-                      </span>
-                      <h4 className="font-oswald font-bold uppercase text-gray-400">
-                        Voucher VIP: Expirado
-                      </h4>
-                      <p className="text-sm font-barlow text-gray-500">
-                        Você atingiu 100 pontos, mas não gerou o resgate a
-                        tempo.
-                      </p>
-                    </div>
-                    <span className="px-3 py-1 bg-red-900/30 text-red-500 text-xs font-oswald uppercase tracking-widest border border-red-500/20">
-                      Perdido
-                    </span>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -921,10 +921,11 @@ async function syncPurchaseToCRM(
       }
     }
 
-    const isApproved = status === "approved" || status === "approved";
+    const isApproved = status === "approved";
     const agoraStr = new Date().toISOString();
+    const originCanal = type === "evento" ? "Ingressos" : "Loja";
 
-    const implicitTags: string[] = ["ATIVO", "MEMBRO"];
+    const implicitTags: string[] = ["ATIVO", "MEMBRO", originCanal.toUpperCase()];
     if (type === "evento") {
       implicitTags.push("SITE");
     } else {
@@ -935,7 +936,6 @@ async function syncPurchaseToCRM(
     }
 
     const historyDesc = `${type === "evento" ? "Ingresso" : "Produto"} ${isApproved ? "Aprovado" : "Pendente"} via Site: ${itemTitle} (${codigoVoucher || "S/C"})`;
-    const originCanal = type === "evento" ? "Ingressos" : "Loja";
 
     const historicoEntry = {
       date: agoraStr,

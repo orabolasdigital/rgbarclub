@@ -82,7 +82,7 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
         };
 
         // Compute implicit tags based on current data
-        let implicit: string[] = ['ATIVO'];
+        let implicit: string[] = ['ATIVO', originCanal.toUpperCase()];
         const originUpper = originCanal.toUpperCase();
         if (originUpper === 'WHATSAPP') implicit.push('ZAP');
         if (originUpper === 'VOUCHER') implicit.push('NEW');

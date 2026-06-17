@@ -64,6 +64,9 @@ export default function App() {
           <Route path="/galeria" element={<Gallery />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/clientes" element={<ClientDashboard />} />
+          <Route path="/clientes/:clientName" element={<ClientDashboard />} />
+          <Route path="/cliente" element={<Navigate to="/clientes" replace />} />
+          <Route path="/cliente/:clientName" element={<ClientDashboard />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/aprovado" element={<Aprovado />} />
           <Route path="/pendente" element={<Pendente />} />

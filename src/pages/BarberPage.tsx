@@ -170,20 +170,37 @@ export default function BarberPage() {
     const randomSeq = Math.floor(100 + Math.random() * 900).toString();
     const code = `RG${yy}${mm}${dd}-${randomSeq}B`;
 
-    // Save lead to CRM
-    try {
-      await addDoc(collection(db, 'leads'), {
-        name: `${nomeF} ${sobrenomeF}`,
-        email: emailF,
-        phone: formData.whatsapp,
-        origin: `Barbearia Form: ${modalType} (Código: ${code})`,
-        reservationDate: formData.data,
-        reservationTime: formData.hora,
-        createdAt: new Date().toISOString()
-      });
-    } catch (e) {
-      console.error('Error saving lead', e);
-    }
+     // Save lead to CRM
+     try {
+       await addDoc(collection(db, 'leads'), {
+         name: `${nomeF} ${sobrenomeF}`,
+         email: emailF,
+         phone: formData.whatsapp,
+         origin: `Barbearia Form: ${modalType} (Código: ${code})`,
+         reservationDate: formData.data,
+         reservationTime: formData.hora,
+         createdAt: new Date().toISOString()
+       });
+
+       try {
+         const { addOrUpdateCRMContact } = await import('../utils/crm');
+         await addOrUpdateCRMContact(
+           {
+             nome: nomeF,
+             sobrenome: sobrenomeF,
+             whatsapp: formData.whatsapp,
+             email: emailF,
+             tags: ['RES_BARBEARIA']
+           },
+           'Barbearia',
+           `Agendamento de barbearia para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
+         );
+       } catch (err) {
+         console.error("Erro ao salvar no CRM", err);
+       }
+     } catch (e) {
+       console.error('Error saving lead', e);
+     }
 
     // WhatsApp Redirect text template
     let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*";
