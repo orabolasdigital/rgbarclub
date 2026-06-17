@@ -441,6 +441,7 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
             }
             if (!soSnapshot.empty) {
               for (const doc of soSnapshot.docs) {
+                storeOrderDocRef = doc.ref;
                 const sData = doc.data();
                 if (sData.status !== status) {
                   await doc.ref.update({ status: status });
@@ -472,6 +473,74 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                   }
                 }
               }
+            }
+          }
+
+          // Sincronização pós-webhook de forma robusta e persistente
+          if (eventDocRef) {
+            try {
+              const oSnap = await eventDocRef.get();
+              const oData = oSnap.data();
+              if (oData && oData.customerDetails) {
+                const singleItem = Array.isArray(oData.items) ? oData.items[0] : oData.items;
+                const title = singleItem?.title || "Ingresso";
+                const totalAmount = Number(oData.total || 0);
+                
+                await syncPurchaseToCRM(
+                  db,
+                  {
+                    firstName: oData.customerDetails.firstName,
+                    lastName: oData.customerDetails.lastName,
+                    email: oData.customerDetails.email,
+                    phone: oData.customerDetails.phone,
+                    document: oData.customerDetails.document
+                  },
+                  "evento",
+                  title,
+                  totalAmount,
+                  status,
+                  oData.voucherCode
+                );
+
+                if (status === 'approved') {
+                  await reserveLockerForApprovedTicket(db, {
+                    firstName: oData.customerDetails.firstName,
+                    lastName: oData.customerDetails.lastName,
+                    email: oData.customerDetails.email,
+                    phone: oData.customerDetails.phone,
+                    document: oData.customerDetails.document
+                  }, oData.voucherCode);
+                }
+              }
+            } catch (errSync) {
+              console.error("Erro ao rodar syncPurchaseToCRM no webhook (evento):", errSync);
+            }
+          }
+
+          if (storeOrderDocRef) {
+            try {
+              const sSnap = await storeOrderDocRef.get();
+              const sData = sSnap.data();
+              if (sData && sData.customerDetails) {
+                const titles = (sData.items || []).map((x: any) => `${x.title} (x${x.quantity})`).join(", ") || "Produto";
+                await syncPurchaseToCRM(
+                  db,
+                  {
+                    firstName: sData.customerDetails.firstName,
+                    lastName: sData.customerDetails.lastName,
+                    email: sData.customerDetails.email,
+                    phone: sData.customerDetails.phone,
+                    document: sData.customerDetails.document
+                  },
+                  "produto",
+                  titles,
+                  Number(sData.total || sData.totalAmount || 0),
+                  status,
+                  sData.voucherCode
+                );
+              }
+            } catch (errSync) {
+              console.error("Erro ao rodar syncPurchaseToCRM no webhook (produto):", errSync);
             }
           }
         }
@@ -814,6 +883,183 @@ const getFirestoreDB = async (admin: any) => {
   }
 };
 
+async function syncPurchaseToCRM(
+  db: any,
+  payer: { firstName: string; lastName: string; email: string; phone: string; document: string },
+  type: "evento" | "produto",
+  itemTitle: string,
+  totalAmount: number,
+  status: string,
+  codigoVoucher?: string
+) {
+  try {
+    const emailLower = String(payer.email || "").toLowerCase().trim();
+    const phoneClean = String(payer.phone || "").replace(/\D/g, "");
+    const documentClean = String(payer.document || "").replace(/\D/g, "");
+    
+    console.log(`[CRM SERVER SYNC] Sincronizando compra para: ${emailLower}, tipo: ${type}, status: ${status}`);
+
+    // Procurar contato por e-mail, whatsapp ou documento
+    let contactDoc: any = null;
+
+    if (emailLower) {
+      const q = await db.collection("crm_contatos").where("email", "==", emailLower).limit(1).get();
+      if (!q.empty) {
+        contactDoc = q.docs[0];
+      }
+    }
+    if (!contactDoc && phoneClean) {
+      const q = await db.collection("crm_contatos").where("whatsapp", "==", phoneClean).limit(1).get();
+      if (!q.empty) {
+        contactDoc = q.docs[0];
+      }
+    }
+    if (!contactDoc && documentClean) {
+      const q = await db.collection("crm_contatos").where("documento", "==", documentClean).limit(1).get();
+      if (!q.empty) {
+        contactDoc = q.docs[0];
+      }
+    }
+
+    const isApproved = status === "approved" || status === "approved";
+    const agoraStr = new Date().toISOString();
+
+    const implicitTags: string[] = ["ATIVO", "MEMBRO"];
+    if (type === "evento") {
+      implicitTags.push("SITE");
+    } else {
+      implicitTags.push("LOJA");
+    }
+    if (isApproved) {
+      implicitTags.push("CLIENTE");
+    }
+
+    const historyDesc = `${type === "evento" ? "Ingresso" : "Produto"} ${isApproved ? "Aprovado" : "Pendente"} via Site: ${itemTitle} (${codigoVoucher || "S/C"})`;
+    const originCanal = type === "evento" ? "Ingressos" : "Loja";
+
+    const historicoEntry = {
+      date: agoraStr,
+      description: historyDesc,
+      canal: originCanal
+    };
+
+    if (contactDoc) {
+      const contactRef = contactDoc.ref;
+      const existing = contactDoc.data();
+
+      // Verificar se essa acao de historico ja foi registrada para evitar acumulo duplo
+      const alreadyLogged = (existing.historico || []).some((h: any) => h.description === historyDesc);
+
+      const updatedCanais = Array.from(new Set([...(existing.canais || []), originCanal]));
+      const updatedTags = Array.from(new Set([...(existing.tags || []), ...implicitTags]));
+      
+      let finalTotalGasto = existing.valorTotalGasto || 0;
+      if (isApproved && !alreadyLogged) {
+        finalTotalGasto += totalAmount;
+      }
+
+      const updates: any = {
+        updatedAt: agoraStr,
+        canais: updatedCanais,
+        tags: updatedTags,
+        valorTotalGasto: finalTotalGasto,
+        status: "Ativo"
+      };
+
+      if (!alreadyLogged) {
+        updates.historico = [historicoEntry, ...(existing.historico || [])];
+      }
+
+      if (type === "evento") {
+        updates.eventoNome = itemTitle;
+        if (codigoVoucher) {
+          updates.codigoVoucher = codigoVoucher;
+        }
+      } else {
+        updates.produtoComprado = itemTitle;
+      }
+
+      if (payer.firstName && !existing.nome) updates.nome = payer.firstName;
+      if (payer.lastName && !existing.sobrenome) updates.sobrenome = payer.lastName;
+      if (phoneClean && !existing.whatsapp) updates.whatsapp = phoneClean;
+      if (emailLower && !existing.email) updates.email = emailLower;
+      if (documentClean && !existing.documento) updates.documento = documentClean;
+
+      await contactRef.update(updates);
+      console.log(`[CRM SERVER SYNC] Contato existente '${contactDoc.id}' atualizado com sucesso!`);
+    } else {
+      const newContact: any = {
+        createdAt: agoraStr,
+        updatedAt: agoraStr,
+        nome: payer.firstName || "",
+        sobrenome: payer.lastName || "",
+        whatsapp: phoneClean || "",
+        email: emailLower || "",
+        documento: documentClean || "",
+        tags: implicitTags,
+        canais: [originCanal],
+        valorTotalGasto: isApproved ? totalAmount : 0,
+        historico: [historicoEntry],
+        status: "Ativo"
+      };
+
+      if (type === "evento") {
+        newContact.eventoNome = itemTitle;
+        if (codigoVoucher) {
+          newContact.codigoVoucher = codigoVoucher;
+        }
+      } else {
+        newContact.produtoComprado = itemTitle;
+      }
+
+      const resDoc = await db.collection("crm_contatos").add(newContact);
+      console.log(`[CRM SERVER SYNC] Novo contato criado no CRM: ${resDoc.id}`);
+    }
+  } catch (err) {
+    console.error("[CRM SERVER SYNC] Erro ao sincronizar compra no CRM:", err);
+  }
+}
+
+async function reserveLockerForApprovedTicket(
+  db: any,
+  customerDetails: { firstName: string; lastName: string; email: string; phone: string; document: string },
+  voucherCode: string
+) {
+  try {
+    const fullName = `${customerDetails.firstName} ${customerDetails.lastName}`.toUpperCase();
+    console.log(`[LOCKER RESERVATION] Buscando armário livre para reservar para: ${fullName}, voucher: ${voucherCode}...`);
+    
+    const existingRes = await db.collection("pdv_armarios").where("codigoSite", "==", voucherCode).limit(1).get();
+    if (!existingRes.empty) {
+      console.log(`[LOCKER RESERVATION] Armário já reservado anteriormente para este voucher: ${voucherCode}`);
+      return;
+    }
+
+    let lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").where("categoria", "==", "Armário").limit(1).get();
+    if (lockerQuery.empty) {
+      lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").limit(1).get();
+    }
+
+    if (!lockerQuery.empty) {
+      const lockerDoc = lockerQuery.docs[0];
+      await lockerDoc.ref.update({
+        status: "reservado",
+        clienteNome: fullName,
+        clienteEmail: customerDetails.email,
+        clienteWhatsapp: customerDetails.phone,
+        clienteCpf: customerDetails.document,
+        codigoSite: voucherCode,
+        reservadoEm: new Date().toISOString()
+      });
+      console.log(`[LOCKER RESERVATION] Armário #${lockerDoc.id} reservado com sucesso para ${fullName}`);
+    } else {
+      console.log("[LOCKER RESERVATION] Nenhum armário livre foi localizado para reservar.");
+    }
+  } catch (err) {
+    console.error("[LOCKER RESERVATION] Erro ao reservar armário:", err);
+  }
+}
+
 // API Endpoints for Mercado Pago Bricks
 app.get("/api/mercadopago/diagnostic/env", (req, res) => {
   res.json({
@@ -1076,8 +1322,22 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       };
       if (type === "evento") {
         await db.collection("orders").doc(external_reference).update(orderUpdate);
+        
+        // Sincronizar ao CRM
+        const singleItem = Array.isArray(items) ? items[0] : items;
+        const itemTitle = singleItem?.title || "Ingresso";
+        await syncPurchaseToCRM(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, "evento", itemTitle, Number(totalAmount), createdPayment.status, generatedVoucherCode);
+
+        // Se for aprovado, reservar armário
+        if (createdPayment.status === 'approved') {
+          await reserveLockerForApprovedTicket(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, generatedVoucherCode);
+        }
       } else {
         await db.collection("orders_store").doc(external_reference).update(orderUpdate);
+
+        // Sincronizar ao CRM
+        const titles = (items || []).map((x: any) => `${x.title} (x${x.quantity})`).join(", ") || "Produto";
+        await syncPurchaseToCRM(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, "produto", titles, Number(totalAmount), createdPayment.status, generatedVoucherCode);
       }
     } catch (updateError) {
       console.error("[CREATE PAYMENT] Warning: payment successful but failed to update order with paymentId", updateError);

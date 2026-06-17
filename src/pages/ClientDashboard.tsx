@@ -44,6 +44,9 @@ export function ClientDashboard() {
   const [mockCode, setMockCode] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [vipEvents, setVipEvents] = useState<any[]>([]);
+  const [realTickets, setRealTickets] = useState<any[]>([]);
+  const [realProductPurchases, setRealProductPurchases] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
   const [showDebugPanel, setShowDebugPanel] = useState(false);
@@ -92,6 +95,41 @@ export function ClientDashboard() {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
 
+    const fetchUserHistory = async (emailStr: string) => {
+      if (!emailStr) return;
+      setLoadingHistory(true);
+      addLog(`Buscando histórico de compras para o e-mail: ${emailStr}`);
+      try {
+        const qTickets = query(
+          collection(db, "compras"),
+          where("customerDetails.email", "==", emailStr.toLowerCase().trim())
+        );
+        const snapTickets = await getDocs(qTickets);
+        const ticketsList = snapTickets.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setRealTickets(ticketsList);
+        addLog(`Encontrado ${ticketsList.length} ingressos no Firestore.`);
+
+        const qProducts = query(
+          collection(db, "orders_store"),
+          where("customerDetails.email", "==", emailStr.toLowerCase().trim())
+        );
+        const snapProducts = await getDocs(qProducts);
+        const productsList = snapProducts.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setRealProductPurchases(productsList);
+        addLog(`Encontrado ${productsList.length} compras de produtos no Firestore.`);
+      } catch (err: any) {
+        addLog(`Erro ao carregar histórico: ${err.message}`);
+        console.error("Erro ao carregar histórico do cliente:", err);
+      }
+      setLoadingHistory(false);
+    };
+
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
@@ -128,6 +166,10 @@ export function ClientDashboard() {
           await setDoc(userRef, newProfile);
           setProfileData((prev) => ({ ...prev, ...newProfile }));
           addLog("Perfil inicial criado com sucesso no Firestore.");
+        }
+
+        if (currentUser.email) {
+          fetchUserHistory(currentUser.email);
         }
       } else {
         addLog("onAuthStateChanged detectou que nenhum usuário está logado.");
@@ -847,38 +889,52 @@ export function ClientDashboard() {
         )}
 
         {activeTab === "tickets" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 text-left">
             <div className="lg:col-span-2 space-y-4">
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
                 Ingressos Ativos
               </h2>
-              {mockTickets.length === 0 ? (
+              {loadingHistory ? (
+                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+                  Carregando Seus Ingressos...
+                </div>
+              ) : realTickets.length === 0 ? (
                 <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center">
                   <p className="text-gray-500 uppercase tracking-widest font-oswald">
                     Você ainda não comprou ingressos.
                   </p>
                 </div>
               ) : (
-                mockTickets.map((t) => (
+                realTickets.map((t) => (
                   <div
                     key={t.id}
                     className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-colors"
                   >
                     <div>
                       <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-sm block mb-1">
-                        {t.date}
+                        {t.dataCompra ? new Date(t.dataCompra).toLocaleDateString("pt-BR") : "Data não disponível"}
                       </span>
-                      <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase">
-                        {t.event}
+                      <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white">
+                        {t.titulo || t.eventTitle || "Ingresso Site"}
                       </h3>
+                      <p className="text-xs text-gray-500 font-mono tracking-widest mt-1">
+                        Código: {t.codigoIngresso || t.id}
+                      </p>
                     </div>
                     <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                      <span className="font-mono bg-white/10 px-3 py-1 text-sm tracking-widest border border-white/20 whitespace-nowrap">
-                        {t.type}
+                      <span className={`font-mono px-3 py-1 text-sm tracking-widest border border-white/20 whitespace-nowrap uppercase ${
+                        t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"
+                      }`}>
+                        {t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "Confirmado" : "Aguardando"}
                       </span>
-                      <button className="text-xs text-gray-400 hover:text-white underline font-oswald uppercase tracking-widest mt-2 md:mt-0">
-                        Baixar QR Code
-                      </button>
+                      <div className="bg-white p-2 rounded inline-block mt-2">
+                        <img 
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${t.codigoIngresso || t.id}`} 
+                          alt="QR Code do Ingresso"
+                          className="w-16 h-16"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
                     </div>
                   </div>
                 ))
@@ -912,13 +968,55 @@ export function ClientDashboard() {
         )}
 
         {activeTab === "purchases" && (
-          <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center">
-            <div>
-              <i className="ph ph-shopping-bag text-4xl text-gray-600 mb-4"></i>
-              <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
-                Nenhuma compra no momento.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-6 text-left">
+            <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
+              Minhas Compras na Loja
+            </h2>
+            {loadingHistory ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+                Carregando Suas Compras...
+              </div>
+            ) : realProductPurchases.length === 0 ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center">
+                <div>
+                  <i className="ph ph-shopping-bag text-4xl text-gray-600 mb-4 block"></i>
+                  <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
+                    Nenhuma compra de produto em nossa loja registrada no momento.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {realProductPurchases.map((p) => (
+                  <div
+                    key={p.id}
+                    className="bg-[#0A0A0A] border border-white/10 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-all"
+                  >
+                    <div>
+                      <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-xs block mb-1">
+                        ID do Pedido: #{p.id}
+                      </span>
+                      <h3 className="font-oswald font-bold text-lg text-white uppercase">
+                        {(p.items || []).map((i: any) => `${i.title} (x${i.quantity})`).join(", ") || "Itens da Loja"}
+                      </h3>
+                      <p className="text-xs text-gray-400 mt-1 uppercase font-oswald tracking-wider">
+                        Pagamento via ID: {p.paymentId || "Direto"}
+                      </p>
+                    </div>
+                    <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
+                      <span className="font-mono text-rg-orange font-bold text-sm">
+                        R$ {Number(p.totalAmount || p.total || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      </span>
+                      <span className={`font-mono px-3 py-1 text-xs tracking-widest border border-white/20 whitespace-nowrap uppercase ${
+                        p.status === "approved" || p.status === "confirmed" ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"
+                      }`}>
+                        {p.status === "approved" || p.status === "confirmed" ? "Aprovado" : "Aguardando"}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

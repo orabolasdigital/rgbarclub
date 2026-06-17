@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
 import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
@@ -24,6 +24,25 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [subTipoPromo, setSubTipoPromo] = useState('fidelidade');
   const [codigoSite, setCodigoSite] = useState('');
   const [dataNasc, setDataNasc] = useState('');
+
+  useEffect(() => {
+    if (armario && armario.status === 'reservado') {
+      const emailRes = armario.clienteEmail || '';
+      const whatsappRes = armario.clienteWhatsapp || '';
+      const clientName = armario.clienteNome || 'Cliente Reservado';
+
+      setSelectedClient({
+        id: armario.clienteId || 'reservado_temp',
+        name: clientName,
+        whatsapp: whatsappRes,
+        email: emailRes,
+        cpf: armario.clienteCpf || ''
+      });
+      setTipoIngresso('site');
+      setCodigoSite(armario.codigoSite || armario.codigoVoucher || '');
+      setView('ingresso');
+    }
+  }, [armario]);
 
   const getValorIngresso = () => {
     let dateStr = new Date().toISOString().split('T')[0];

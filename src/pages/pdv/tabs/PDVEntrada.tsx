@@ -106,7 +106,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
   };
 
   const handleOpenLocker = (arm: any) => {
-    if (arm.status === 'livre') {
+    if (arm.status === 'livre' || arm.status === 'reservado') {
        setShowEntryModal(arm);
     } else {
        if (setActiveComandaId && setActiveTab && arm.comandaAtualId) {
