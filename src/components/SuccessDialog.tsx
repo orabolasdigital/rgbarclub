@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { Ticket, ArrowRight, CheckCircle, WhatsappLogo } from '@phosphor-icons/react';
+import { Ticket, ArrowLeft, CheckCircle, WhatsappLogo } from '@phosphor-icons/react';
+import { QRCodeSVG } from 'qrcode.react';
 
 interface SuccessDialogProps {
   isOpen: boolean;
@@ -100,9 +101,15 @@ export function SuccessDialog({
               </p>
             )}
 
-            {/* CODE BOX */}
-            {code && (
-              <div className="w-full mb-6 relative">
+            {/* CODE BOX WITH QR CODE */}
+            {code && !pixInfo && (
+              <div className="w-full mb-6 relative flex flex-col items-center">
+                 <div className="bg-white p-3 rounded-sm mb-4">
+                   <QRCodeSVG value={code} size={150} level="M" />
+                 </div>
+                 <p className="font-oswald text-[#ff4d00] text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] mb-4">
+                   PRINT ESTA TELA PARA LEVAR O QR CODE
+                 </p>
                  <p className="font-oswald text-[10px] sm:text-xs text-gray-500 uppercase tracking-[0.2em] mb-1">
                    CÓDIGO DO VOUCHER
                  </p>

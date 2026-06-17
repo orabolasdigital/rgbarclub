@@ -24,31 +24,40 @@ export function Aprovado() {
         return;
       }
 
-      try {
-        const orderDocRef = doc(db, 'orders', externalReference);
-        const orderSnap = await getDoc(orderDocRef);
+      const maxRetries = 10;
+      const delay = 1500; // 1.5 seconds
 
-        if (orderSnap.exists()) {
-          setOrder(orderSnap.data());
-          setOrderType('evento');
-          setLoading(false);
-          return;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+          const orderDocRef = doc(db, 'orders', externalReference);
+          const orderSnap = await getDoc(orderDocRef);
+
+          if (orderSnap.exists()) {
+            setOrder(orderSnap.data());
+            setOrderType('evento');
+            setLoading(false);
+            return;
+          }
+
+          const storeDocRef = doc(db, 'orders_store', externalReference);
+          const storeSnap = await getDoc(storeDocRef);
+
+          if (storeSnap.exists()) {
+            setOrder(storeSnap.data());
+            setOrderType('produto');
+            setLoading(false);
+            return;
+          }
+        } catch (err) {
+          console.error(`Erro ao buscar pedido no banco (tentativa ${attempt + 1}):`, err);
         }
-
-        const storeDocRef = doc(db, 'orders_store', externalReference);
-        const storeSnap = await getDoc(storeDocRef);
-
-        if (storeSnap.exists()) {
-          setOrder(storeSnap.data());
-          setOrderType('produto');
-          setLoading(false);
-          return;
-        }
-      } catch (err) {
-        console.error("Erro ao buscar pedido no banco:", err);
-      } finally {
-        setLoading(false);
+        
+        // Wait before next retry
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
+
+      // If we reach here, we couldn't find the order
+      setLoading(false);
     }
 
     fetchOrder();
