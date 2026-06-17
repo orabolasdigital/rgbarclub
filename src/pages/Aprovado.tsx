@@ -59,21 +59,37 @@ export function Aprovado() {
     ? `${order?.items?.quantity || 1}x - ${order?.items?.title || 'Ingresso'}`
     : (order?.items || []).map((i: any) => `${i.quantity}x - ${i.name || i.title}`).join(', ');
 
-  let whatsappMsg = wppConfig?.msgVoucher || 'Olá!\nComprei meus produtos e o pagamento foi aprovado!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Ref: {codigo}\n- CPF: {cpf}';
-  whatsappMsg = whatsappMsg.replace(/{nome}/gi, order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente')
-    .replace(/{whatsapp}/gi, order?.customerDetails?.phone || '')
-    .replace(/{email}/gi, order?.customerDetails?.email || '')
-    .replace(/{cpf}/gi, order?.customerDetails?.document || '')
-    .replace(/{codigo}/gi, String(voucherCodeStr))
-    .replace(/{geracao}/gi, new Date().toLocaleDateString())
-    .replace(/{validade}/gi, '')
-    .replace(/{evento}/gi, itemsText);
+  let whatsappMsg = '';
+  if (orderType === 'evento') {
+    whatsappMsg = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
+    whatsappMsg = whatsappMsg.replace(/{nome}/gi, order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente')
+      .replace(/{whatsapp}/gi, order?.customerDetails?.phone || '')
+      .replace(/{email}/gi, order?.customerDetails?.email || '')
+      .replace(/{evento}/gi, itemsText)
+      .replace(/{data}/gi, new Date().toLocaleDateString())
+      .replace(/{codigo}/gi, String(voucherCodeStr));
+  } else {
+    whatsappMsg = wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}\n- Código: {codigo}';
+    whatsappMsg = whatsappMsg.replace(/{nome}/gi, order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente')
+      .replace(/{whatsapp}/gi, order?.customerDetails?.phone || '')
+      .replace(/{email}/gi, order?.customerDetails?.email || '')
+      .replace(/{itens}/gi, itemsText)
+      .replace(/{envio}/gi, order?.shippingOption?.name || 'Retirada na Loja')
+      .replace(/{prazo}/gi, order?.shippingOption?.estimatedDays ? `${order.shippingOption.estimatedDays} dias` : '')
+      .replace(/{codigo}/gi, String(voucherCodeStr));
+  }
 
   return (
-    <div className="min-h-screen bg-[#06060c] text-white flex flex-col items-center justify-center p-4 relative font-barlow">
+    <div className="min-h-screen bg-[#020202] text-white flex flex-col items-center justify-center p-4 relative font-barlow">
       <Helmet>
         <title>Pagamento Aprovado — RG Bar Club</title>
       </Helmet>
+
+      {/* Fundo oficial de checkout */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />
+      <div className="absolute top-1/4 left-10 w-80 h-80 bg-[#ff4d00]/5 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-10 w-80 h-80 bg-[#ff4d00]/5 rounded-full blur-[100px] pointer-events-none" />
+
       
       {loading ? (
         <div className="flex flex-col items-center gap-4 z-10">
@@ -88,6 +104,14 @@ export function Aprovado() {
           message={`Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nItens: ${itemsText}\nValor: R$ ${Number(order?.totalAmount || order?.total || 0).toFixed(2).replace('.', ',')}`}
           code={voucherCodeStr}
           whatsappMessage={whatsappMsg}
+          eventName={itemsText}
+          eventDate={new Date().toLocaleDateString()}
+          customerName={order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente'}
+          customerEmail={order?.customerDetails?.email || ''}
+          customerPhone={order?.customerDetails?.phone || ''}
+          paymentId={paymentId || externalReference || ''}
+          totalPaid={Number(order?.totalAmount || order?.total || 0).toFixed(2).replace('.', ',')}
+          instructions={orderType === 'evento' ? "Apresente este código na recepção com um documento." : "Aguarde as instruções de retirada/entrega do seu pedido."}
         />
       ) : (
         <div className="z-10 text-center">

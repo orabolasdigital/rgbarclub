@@ -13,27 +13,28 @@ export function Falhou() {
   const wppUrl = `https://wa.me/${wppNum}?text=${encodeURIComponent(whatsappMessage)}`;
 
   return (
-    <div className="min-h-screen bg-[#06060c] text-white font-sans flex flex-col items-center justify-center py-16 px-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#020202] text-white flex flex-col items-center justify-center p-4 relative font-barlow">
       <Helmet>
         <title>Pagamento Não Aprovado — RG Bar Club</title>
         <meta name="description" content="Seu pagamento não pôde ser aprovado pelo gateway. Solicite suporte ou altere a modalidade de pagamento." />
       </Helmet>
 
-      <div className="absolute inset-0 bg-black z-0" />
+      {/* Fundo oficial de checkout */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />
+      <div className="absolute top-1/4 left-10 w-80 h-80 bg-[#ff4d00]/5 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-10 w-80 h-80 bg-[#ff4d00]/5 rounded-full blur-[100px] pointer-events-none" />
 
       <motion.div 
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="w-full max-w-lg bg-[#111119] border border-white/5 p-8 rounded-2xl z-10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col items-center text-center relative"
+        initial={{ opacity: 0, scale: 0.95, y: 15 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="w-full max-w-[500px] bg-[#0a0a0a]/95 border border-[#ff4d00]/30 p-8 rounded-sm z-10 shadow-[0_0_40px_rgba(255,77,0,0.2)] flex flex-col items-center text-center relative"
       >
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-red-600 text-white font-oswald text-xs font-bold uppercase tracking-widest px-4 py-1.5 rounded shadow-[0_0_15px_rgba(220,38,38,0.5)]">
-          PAGAMENTO MALSUCEDIDO
-        </div>
+        <div className="w-full h-2 bg-gradient-to-r from-red-600 to-red-800 absolute top-0 left-0"></div>
 
         {/* Ícone */}
-        <div className="my-6">
-          <i className="ph-fill ph-x-circle text-7xl text-red-500 animate-pulse"></i>
+        <div className="my-6 mt-8 w-16 h-16 bg-red-500/10 rounded-full border border-red-500/30 flex items-center justify-center text-red-500">
+          <i className="ph-fill ph-x-circle text-3xl animate-pulse"></i>
         </div>
 
         <h1 className="font-oswald font-extrabold text-white text-3xl leading-tight mb-2 uppercase tracking-widest">

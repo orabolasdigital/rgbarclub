@@ -173,21 +173,27 @@ export function Checkout() {
 
                 if (data.status === 'approved') {
                   const itemsName = itemData.title;
-                  let whatsappMsg = wppConfig?.msgVoucher || 'Olá!\nComprei meus produtos e o pagamento foi aprovado!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Ref: {codigo}\n- CPF: {cpf}';
+                  let whatsappMsg = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
                   whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
                     .replace(/{whatsapp}/gi, phone)
                     .replace(/{email}/gi, email)
-                    .replace(/{cpf}/gi, docType === 'CPF' ? document : '')
-                    .replace(/{codigo}/gi, String(data.id))
-                    .replace(/{geracao}/gi, new Date().toLocaleDateString())
-                    .replace(/{validade}/gi, '')
-                    .replace(/{evento}/gi, itemsName);
+                    .replace(/{evento}/gi, itemsName)
+                    .replace(/{data}/gi, new Date().toLocaleDateString())
+                    .replace(/{codigo}/gi, String(data.id));
 
                   setSuccessData({
                     title: 'Pagamento Aprovado!',
                     message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nItens: ${itemsName}\nValor: R$ ${amount.toFixed(2).replace('.', ',')}`,
                     code: String(data.id),
-                    whatsappMessage: whatsappMsg
+                    whatsappMessage: whatsappMsg,
+                    eventName: itemsName,
+                    eventDate: new Date().toLocaleDateString(),
+                    customerName: `${firstName} ${lastName}`,
+                    customerEmail: email,
+                    customerPhone: phone,
+                    paymentId: String(data.id),
+                    totalPaid: amount.toFixed(2).replace('.', ','),
+                    instructions: "Apresente este código (ou e-mail recebido) na recepção do clube, junto de um documento oficial com foto. Chegue cedo e respeite as regras da casa!"
                   });
                   setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
@@ -410,7 +416,7 @@ export function Checkout() {
                                  }
                                } 
                              }}
-                             customization={{ paymentMethods: { creditCard: "all", debitCard: "all", pix: "all" } }}
+                             customization={{ paymentMethods: { creditCard: "all", debitCard: "all", ticket: "all", bankTransfer: "all" } }}
                              onSubmit={onSubmitPayment}
                              onReady={async () => {
                                console.log("[MP BRICKS] Payment Brick montado", { amount });
@@ -449,6 +455,14 @@ export function Checkout() {
           message={successData.message}
           code={successData.code}
           whatsappMessage={successData.whatsappMessage}
+          eventName={successData.eventName}
+          eventDate={successData.eventDate}
+          customerName={successData.customerName}
+          customerEmail={successData.customerEmail}
+          customerPhone={successData.customerPhone}
+          paymentId={successData.paymentId}
+          totalPaid={successData.totalPaid}
+          instructions={successData.instructions}
         />
       )}
     </div>

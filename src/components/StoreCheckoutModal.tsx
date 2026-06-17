@@ -403,21 +403,28 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                 
                 if (data.status === 'approved') {
                   const itemsName = cartItems.map(i => i.name || i.title).join(', ');
-                  let whatsappMsg = wppConfig?.msgVoucher || 'Olá!\nComprei meus produtos e o pagamento foi aprovado!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Ref: {codigo}\n- CPF: {cpf}';
+                  let whatsappMsg = wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}\n- Código: {codigo}';
                   whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
                     .replace(/{whatsapp}/gi, phone)
                     .replace(/{email}/gi, email)
-                    .replace(/{cpf}/gi, docType === 'CPF' ? userDocument : '')
-                    .replace(/{codigo}/gi, String(data.id))
-                    .replace(/{geracao}/gi, new Date().toLocaleDateString())
-                    .replace(/{validade}/gi, '')
-                    .replace(/{evento}/gi, itemsName);
+                    .replace(/{itens}/gi, itemsName)
+                    .replace(/{envio}/gi, deliveryData.type === 'pickup' ? 'Retirada na loja' : shippingOption?.name || 'Correios')
+                    .replace(/{prazo}/gi, deliveryData.type === 'pickup' ? 'Imediato' : shippingOption?.estimatedDays ? `${shippingOption.estimatedDays} dias` : '')
+                    .replace(/{codigo}/gi, String(data.id));
 
                   setSuccessData({
-                    title: 'Pagamento Aprovado!',
+                    title: 'Pedido Confirmado!',
                     message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nItens: ${itemsName}\nValor: R$ ${total.toFixed(2).replace('.', ',')}`,
                     code: String(data.id),
-                    whatsappMessage: whatsappMsg
+                    whatsappMessage: whatsappMsg,
+                    eventName: "Itens: " + itemsName,
+                    eventDate: new Date().toLocaleDateString(),
+                    customerName: `${firstName} ${lastName}`,
+                    customerEmail: email,
+                    customerPhone: phone,
+                    paymentId: String(data.id),
+                    totalPaid: total.toFixed(2).replace('.', ','),
+                    instructions: deliveryData.type === 'pickup' ? "Retirada na loja: apresente este código no balcão." : `Entrega via ${shippingOption?.name}: aguarde o envio no endereço cadastrado.`
                   });
                   setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
@@ -716,7 +723,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                                }
                              } 
                            }}
-                           customization={{ paymentMethods: { creditCard: "all", debitCard: "all", pix: "all" } }}
+                           customization={{ paymentMethods: { creditCard: "all", debitCard: "all", ticket: "all", bankTransfer: "all" } }}
                            onSubmit={onSubmitPayment}
                            onReady={async () => {
                              console.log("[MP BRICKS] Payment Brick montado", { total });
@@ -774,6 +781,14 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
           message={successData.message}
           code={successData.code}
           whatsappMessage={successData.whatsappMessage}
+          eventName={successData.eventName}
+          eventDate={successData.eventDate}
+          customerName={successData.customerName}
+          customerEmail={successData.customerEmail}
+          customerPhone={successData.customerPhone}
+          paymentId={successData.paymentId}
+          totalPaid={successData.totalPaid}
+          instructions={successData.instructions}
         />
       )}
     </div>
