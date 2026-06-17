@@ -153,6 +153,20 @@ export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: ()
         }
       });
 
+      // Se for a coleção de guias, gera slug e salva histórico
+      if (schema.collectionName === 'guides' && payload.title) {
+         const slug = payload.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+         payload.slug = slug;
+         if (!isNew && editingItem.slug && editingItem.slug !== slug) {
+            // Se mudou o slug, guarda o antigo
+            const hist = Array.isArray(editingItem.slugHistory) ? [...editingItem.slugHistory] : [];
+            if (!hist.includes(editingItem.slug)) {
+               hist.push(editingItem.slug);
+            }
+            payload.slugHistory = hist;
+         }
+      }
+
       if (isNew) {
         payload.createdAt = Date.now();
         // Add random author/creator for bypassing auth rules while in test

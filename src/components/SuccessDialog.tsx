@@ -65,7 +65,9 @@ export function SuccessDialog({
             className="w-full max-w-[450px] bg-black border-[2px] border-[#ff4d00] p-6 sm:p-8 text-center relative flex flex-col items-center shadow-[0_0_50px_rgba(255,77,0,0.3)] my-8"
           >
             {/* TOP ICON */}
-            <div className="text-4xl sm:text-5xl mb-4 leading-none select-none">🍻</div>
+            <div className="w-16 h-16 bg-[#ff4d00]/10 rounded-full border border-[#ff4d00]/30 shadow-[0_0_15px_rgba(255,77,0,0.3)] flex items-center justify-center mb-6 text-[#ff4d00]">
+              <Ticket size={32} weight="fill" />
+            </div>
 
             {/* TITLE */}
             <h2 className="font-oswald text-3xl sm:text-4xl uppercase text-[#ff4d00] tracking-wider mb-2 font-black leading-none" style={{ WebkitTextStroke: '1px #ff4d00', WebkitTextFillColor: '#ff4d00' }}>
@@ -101,15 +103,9 @@ export function SuccessDialog({
               </p>
             )}
 
-            {/* CODE BOX WITH QR CODE */}
+            {/* CODE BOX */}
             {code && !pixInfo && (
               <div className="w-full mb-6 relative flex flex-col items-center">
-                 <div className="bg-white p-3 rounded-sm mb-4">
-                   <QRCodeSVG value={code} size={150} level="M" />
-                 </div>
-                 <p className="font-oswald text-[#ff4d00] text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] mb-4">
-                   PRINT ESTA TELA PARA LEVAR O QR CODE
-                 </p>
                  <p className="font-oswald text-[10px] sm:text-xs text-gray-500 uppercase tracking-[0.2em] mb-1">
                    CÓDIGO DO VOUCHER
                  </p>
@@ -174,13 +170,13 @@ export function SuccessDialog({
 
             {/* ATTENTION */}
             <p className="font-oswald text-[#39b54a] text-lg sm:text-xl uppercase tracking-wider font-bold leading-tight mb-6" style={{ WebkitTextStroke: '0.5px #39b54a' }}>
-              ATENÇÃO: VOCÊ DEVE ENVIAR PARA O NOSSO WHATSAPP PARA VALIDAR SEU VOUCHER!
+              ENVIE PARA O NOSSO WHATSAPP <br /> PARA VALIDAÇÃO.
             </p>
 
             {/* WHATSAPP BUTTON */}
             <button
               onClick={handleWhatsAppRedirect}
-              className="w-full bg-black border border-[#39b54a] text-[#39b54a] hover:bg-[#39b54a] hover:text-black transition-all duration-300 font-oswald font-bold uppercase tracking-widest text-xs py-4 flex items-center justify-center gap-3 shadow-[0_0_15px_rgba(57,181,74,0.15)] hover:shadow-[0_0_20px_rgba(57,181,74,0.4)] mb-4"
+              className="w-full bg-black border border-[#39b54a] text-[#39b54a] hover:bg-[#39b54a] hover:text-black transition-all duration-300 font-oswald font-bold uppercase tracking-widest text-xs py-4 flex items-center justify-center gap-3 shadow-[0_0_15px_rgba(57,181,74,0.15)] hover:shadow-[0_0_20px_rgba(57,181,74,0.4)] mb-4 animate-pulse hover:animate-none"
             >
               <WhatsappLogo size={20} weight="regular" />
               ENVIAR PARA O WHATSAPP

@@ -33,6 +33,7 @@ interface SobreConfig {
   legacyTitle: string;
   legacyText: string;
   impactPhrase: string;
+  openingDate: string;
   spacesTitle: string;
   spaces: Space[];
   teamTitle: string;
@@ -54,27 +55,28 @@ const DEFAULT_CONFIG: SobreConfig = {
   discreteImage: 'https://static.wixstatic.com/media/02c8e0_5db20ea4bfff41b38e0f6c2dc28abac9~mv2.jpg',
   legacyTitle: 'COMUNIDADE E LEGADO',
   legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\n\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens.',
-  impactPhrase: '"AQUI, O QUE ACONTECE ENTRE HOMENS FICA ENTRE HOMENS."',
+  impactPhrase: 'O que acontece aqui, \nfica aqui',
+  openingDate: '1999-04-25',
   spacesTitle: 'OS ESPAÇOS',
   spaces: [
-      { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: '' },
-      { name: 'LOUNGE PRIVÊ', description: 'Ainda no primeiro piso, oferece uma atmosfera mais escura e intimista, com TV, pufes de couro e uma propostas versátil.', image: '' },
-      { name: 'ARENA SLING', description: 'No 2º andar, concentra o sling principal e a cruz de Santo André, compondo o ambiente associado às noites temáticas mais conhecidas.', image: '' },
-      { name: 'ARENA HARD', description: 'Também no segundo piso, reúne pequena arquibancada e mobiliários criando um espaço dinâmico com circulação fluida e interação.', image: '' },
+      { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: 'https://static.wixstatic.com/media/02c8e0_677eb9d13e004cc79fb2beec9df2252a~mv2.jpg' },
+      { name: 'LOUNGE PRIVÊ', description: 'Ainda no primeiro piso, oferece uma atmosfera mais escura e intimista, com TV, pufes de couro e uma propostas versátil.', image: 'https://static.wixstatic.com/media/02c8e0_60a3bb31eaf847cb8f0b784aa94e82d7~mv2.jpg' },
+      { name: 'ARENA SLING', description: 'No 2º andar, concentra o sling principal e a cruz de Santo André, compondo o ambiente associado às noites temáticas mais conhecidas.', image: 'https://static.wixstatic.com/media/02c8e0_b026ae462d7c48f8aa4fa4bed0123cb1~mv2.jpg' },
+      { name: 'ARENA HARD', description: 'Também no segundo piso, reúne pequena arquibancada e mobiliários criando um espaço dinâmico com circulação fluida e interação.', image: 'https://static.wixstatic.com/media/02c8e0_8eec7bf2db9645f78cde727c087961b7~mv2.jpg' },
   ],
   teamTitle: 'QUEM FAZ O RG',
   teamSubtitle: 'Parte da força do RG está nas pessoas que sustentam sua história no dia a dia.',
   team: [
-      { name: 'ANDERSON GOMES', role: 'PROPRIETÁRIO', description: 'Um dos frequentadores que ajudaram a transformar o antigo ponto de encontro em uma casa reconhecida nacional e internacionalmente.', image: '' },
-      { name: 'MARCELO (DOGÃO)', role: 'BAR E ROTINA', description: 'Nome essencial nessa trajetória. À frente do bar, tornou-se figura querida, representando o lado acolhedor e humano do clube.', image: '' },
-      { name: 'RICK GUERRA', role: 'ATENDIMENTO DIGITAL', description: 'Papel fundamental na gestão das comunidades, aproximando o clube de quem acompanha a programação antes mesmo de cruzar a porta.', image: '' }
+      { name: 'ANDERSON GOMES', role: 'PROPRIETÁRIO', description: 'Um dos frequentadores que ajudaram a transformar o antigo ponto de encontro em uma casa reconhecida nacional e internacionalmente.', image: 'https://static.wixstatic.com/media/02c8e0_cdfe50de4ee8490a880ab02a11b66802~mv2.jpg' },
+      { name: 'MARCELO (DOGÃO)', role: 'BAR E ROTINA', description: 'Nome essencial nessa trajetória. À frente do bar, tornou-se figura querida, representando o lado acolhedor e humano do clube.', image: 'https://static.wixstatic.com/media/02c8e0_611eaf9ea33e4f71a74d754b2fc5d5d8~mv2.png' },
+      { name: 'RICK GUERRA', role: 'ATENDIMENTO DIGITAL', description: 'Papel fundamental na gestão das comunidades, aproximando o clube de quem acompanha a programação antes mesmo de cruzar a porta.', image: 'https://static.wixstatic.com/media/02c8e0_5d5b7a1dfa0b41c69c6ac9041a0e9805~mv2.jpg' }
   ]
 };
 
 // Constante da Idade
-const calculateAge = () => {
+const calculateAge = (openingDate?: string) => {
     const today = new Date();
-    const birthDate = new Date('1999-04-25');
+    const birthDate = openingDate ? new Date(openingDate) : new Date('1999-04-25');
     let age = today.getFullYear() - birthDate.getFullYear();
     const m = today.getMonth() - birthDate.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
@@ -85,6 +87,7 @@ const calculateAge = () => {
 
 // Componente para a Frase de Impacto
 const ImpactPhrase = ({ text }: { text: string }) => {
+  const parts = text.split('\n');
   return (
     <div className="relative w-full py-20 md:py-32 border-y border-white/10 flex items-center justify-center px-4 overflow-hidden">
        {/* Background animado que se move */}
@@ -108,14 +111,20 @@ const ImpactPhrase = ({ text }: { text: string }) => {
          whileInView={{ opacity: 1, y: 0, scale: 1 }}
          viewport={{ once: true, margin: "-100px" }}
          transition={{ duration: 1, type: "spring", bounce: 0.4 }}
-         className="text-center max-w-5xl mx-auto relative z-10"
+         className="text-center max-w-5xl mx-auto relative z-10 flex flex-col items-center gap-2"
        >
           <motion.h2 
-            whileHover={{ scale: 1.02, textShadow: "0px 0px 20px rgba(255, 77, 0, 0.8)" }}
-            className="font-oswald font-medium text-3xl md:text-5xl lg:text-6xl text-white uppercase tracking-widest leading-tight italic drop-shadow-[0_0_15px_rgba(255,77,0,0.3)] cursor-default transition-all duration-500"
+            className="font-alfa font-bold text-3xl md:text-5xl lg:text-6xl text-white tracking-tighter drop-shadow-[0_0_15px_rgba(255,77,0,0.3)] cursor-default transition-all duration-500"
           >
-             {text}
+             {parts[0]}
           </motion.h2>
+          {parts.length > 1 && (
+            <motion.h2 
+              className="font-alfa font-bold text-3xl md:text-5xl lg:text-6xl text-[#ff4d00] tracking-tighter title-glow-hover cursor-default transition-all duration-500 mt-2"
+            >
+               {parts[1]}
+            </motion.h2>
+          )}
        </motion.div>
     </div>
   );
@@ -125,7 +134,7 @@ export function Sobre() {
   const [config, setConfig] = useState<SobreConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
 
-  const age = calculateAge();
+  const age = calculateAge(config.openingDate);
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -218,10 +227,11 @@ export function Sobre() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full flex justify-center mb-10"
+          className="w-full flex justify-center mb-10 mt-10 md:mt-0"
         >
-            <h1 className="font-alfa text-4xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)]">
-                RG BAR CLUB <span className="text-white">{count} ANOS</span>
+            <h1 className="font-alfa text-4xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
+                RG BAR CLUB
+                <span className="text-white mt-1">{count} ANOS</span>
             </h1>
         </motion.div>
 

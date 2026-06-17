@@ -35,6 +35,7 @@ import { Pendente } from './pages/Pendente';
 import { Falhou } from './pages/Falhou';
 import { PDV } from './pages/pdv/PDV';
 import { PDVEspelhoPage } from './pages/pdv/PDVEspelhoPage';
+import { GuideDetails } from './pages/GuideDetails';
 
 import { TrackingInjector } from './components/TrackingInjector';
 import { AgeGate } from './components/AgeGate';
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="/barbearia" element={<BarberPage />} />
           <Route path="/reservas" element={<Navigate to="/locacao" replace />} />
           <Route path="/guias" element={<Guias />} />
+          <Route path="/guias/:slug" element={<GuideDetails />} />
           <Route path="/regras" element={<Rules />} />
           <Route path="/cardapio" element={<Menu />} />
           <Route path="/menu" element={<Navigate to="/cardapio" replace />} />

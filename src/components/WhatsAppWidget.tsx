@@ -292,7 +292,7 @@ export function WhatsAppWidget() {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-16 h-16 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-[0_4px_15px_rgba(37,211,102,0.4)] hover:scale-110 transition-transform"
+            className="fixed bottom-6 right-6 z-30 w-16 h-16 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-[0_4px_15px_rgba(37,211,102,0.4)] hover:scale-110 transition-transform"
           >
             <WhatsappLogo size={32} weight="fill" />
           </motion.button>
@@ -306,7 +306,7 @@ export function WhatsAppWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
             transition={{ type: "spring", bounce: 0.3 }}
-            className={`fixed z-[100] bg-[#e5ddd5] flex flex-col shadow-2xl overflow-hidden
+            className={`fixed z-40 bg-[#e5ddd5] flex flex-col shadow-2xl overflow-hidden
               ${isMobile ? 'top-[95px] left-[3%] right-[3%] bottom-[3%] rounded-xl' : 'bottom-24 right-6 w-[380px] h-[550px] rounded-xl'}`}
           >
             {/* Header WP */}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { Link } from 'react-router-dom';
 
 interface Guide {
   id: string;
@@ -10,6 +11,7 @@ interface Guide {
   content: string;
   imageUrl?: string;
   createdAt: number;
+  slug?: string;
 }
 
 export function Guias() {
@@ -35,6 +37,11 @@ export function Guias() {
     }
     fetchGuides();
   }, []);
+
+  const getSlug = (guide: Guide) => {
+      if (guide.slug) return guide.slug;
+      return guide.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+  };
 
   return (
     <>
@@ -67,9 +74,9 @@ export function Guias() {
                       <p className="font-barlow text-sm text-gray-400 line-clamp-3 mb-6 flex-grow">
                          {guide.excerpt || guide.content.replace(/<[^>]*>?/gm, '')}
                       </p>
-                      <button className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors">
+                      <Link to={`/guias/${getSlug(guide)}`} className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors">
                         LER MAIS <i className="ph ph-arrow-right"></i>
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 ))}

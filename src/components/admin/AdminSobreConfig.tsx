@@ -23,6 +23,7 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
     legacyTitle: 'COMUNIDADE E LEGADO',
     legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens. Entre as marcas da programação, o FISTING NIGHT aos sábados e outras noites temáticas ajudaram a consolidar o RG como pioneiro para diferentes expressões do fetiche.\nEssa reputação ultrapassou São Paulo e o Brasil. Hoje, o RG é reconhecido internacionalmente e recebe visitantes de diferentes países, reforçando sua posição como referência para quem busca estrutura, constância e identidade própria.',
     impactPhrase: '"AQUI, O QUE ACONTECE ENTRE HOMENS FICA ENTRE HOMENS."',
+    openingDate: '1999-04-25',
     spacesTitle: 'OS ESPAÇOS',
     spaces: [
       { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: '' },
@@ -179,6 +180,20 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
       <form onSubmit={handleSave} className="space-y-10">
          
          <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">Configurações Gerais</h3>
+            <div className="space-y-4">
+               <div>
+                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Data de Abertura (Para cálculo do Título RG BAR CLUB X ANOS)</label>
+                  <input type="date" value={formData.openingDate} onChange={e => setFormData({...formData, openingDate: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Frase de Impacto (use Enter para quebrar de linha, o que estiver na 2ª linha terá a animação)</label>
+                  <textarea value={formData.impactPhrase} onChange={e => setFormData({...formData, impactPhrase: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+               </div>
+            </div>
+         </section>
+
+         <section className="border border-white/10 p-6 bg-black">
             <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">Introdução</h3>
             <div className="space-y-4">
                <div>
@@ -261,14 +276,6 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                   <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Texto</label>
                   <textarea value={formData.legacyText} onChange={e => setFormData({...formData, legacyText: e.target.value})} className="w-full h-48 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
                </div>
-            </div>
-         </section>
-
-         <section className="border border-white/10 p-6 bg-black">
-            <h3 className="font-oswald md:font-alfa font-bold text-xl uppercase tracking-widest text-[#ff4d00] mb-4">Frase de Impacto</h3>
-            <div>
-               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Frase de Impacto</label>
-               <input type="text" value={formData.impactPhrase} onChange={e => setFormData({...formData, impactPhrase: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none text-xl text-center" />
             </div>
          </section>
 

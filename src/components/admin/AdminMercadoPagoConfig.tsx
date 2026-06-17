@@ -17,6 +17,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
   const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
   const adminUsername = sessionStorage.getItem("adminUsername");
 
   useEffect(() => {
@@ -107,14 +108,22 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
 
         <form onSubmit={handleSave} className="flex flex-col gap-6 border-t border-white/10 pt-8">
            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <div className="md:col-span-2">
-                <h4 className="font-oswald text-lg uppercase tracking-widest text-white mb-4 border-b border-white/10 pb-2">Credenciais da Conta</h4>
+             <div className="md:col-span-2 flex justify-between items-end border-b border-white/10 pb-2">
+                <h4 className="font-oswald text-lg uppercase tracking-widest text-white">Credenciais da Conta</h4>
+                <button 
+                  type="button"
+                  onClick={() => setShowKeys(!showKeys)}
+                  className="text-xs text-gray-400 hover:text-white uppercase tracking-widest font-oswald flex items-center gap-1"
+                >
+                  <i className={`ph ${showKeys ? 'ph-eye-slash' : 'ph-eye'}`}></i>
+                  {showKeys ? 'Ocultar Chaves' : 'Mostrar Chaves'}
+                </button>
              </div>
 
              <div>
                 <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Public Key</label>
                 <input 
-                  type="text" 
+                  type={showKeys ? "text" : "password"} 
                   value={formData.publicKey}
                   onChange={e => setFormData({...formData, publicKey: e.target.value})}
                   placeholder="APP_USR-..."
@@ -126,7 +135,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
              <div>
                 <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Access Token</label>
                 <input 
-                  type="text" 
+                  type={showKeys ? "text" : "password"} 
                   value={formData.accessToken}
                   onChange={e => setFormData({...formData, accessToken: e.target.value})}
                   placeholder="APP_USR-..."
@@ -138,7 +147,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
              <div>
                 <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Client ID</label>
                 <input 
-                  type="text" 
+                  type={showKeys ? "text" : "password"} 
                   value={formData.clientId}
                   onChange={e => setFormData({...formData, clientId: e.target.value})}
                   className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
@@ -148,7 +157,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
              <div>
                 <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Client Secret</label>
                 <input 
-                  type="password" 
+                  type={showKeys ? "text" : "password"} 
                   value={formData.clientSecret}
                   onChange={e => setFormData({...formData, clientSecret: e.target.value})}
                   className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
