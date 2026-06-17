@@ -23,7 +23,7 @@ import {
 } from "firebase/firestore";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useWhatsApp } from "../hooks/useWhatsApp";
-import { addOrUpdateCRMContact } from "../utils/crm";
+import { addOrUpdateCRMContact, calculateAndSyncPoints } from "../utils/crm";
 
 export function ClientDashboard() {
   const navigate = useNavigate();
@@ -176,27 +176,15 @@ export function ClientDashboard() {
           }
         }
 
-        // Cálculo dinâmico do saldo de pontos com regras oficiais:
-        // A cada compra na loja = 20 pontos.
-        // A cada 6 ingressos online = 10 pontos (arredondando proporcionalmente ou acumulativo).
-        let computedPoints = 0;
-        
-        const approvedOrders = productsList.filter(p => p.status === "approved" || p.status === "confirmed" || p.status === "success");
-        computedPoints += approvedOrders.length * 20;
+        // Cálculo dinâmico do saldo de pontos com regras oficiais unificadas:
+        const finalPoints = await calculateAndSyncPoints(
+          emailStr,
+          crmData?.whatsapp || profileData?.whatsapp,
+          crmData?.nome || profileData?.firstName
+        );
 
-        const approvedTickets = ticketsList.filter(t => t.status === "approved" || t.status === "confirmed");
-        // A cada 6 ingressos comprados = 10 pontos. Vamos aplicar a regra restrita ou dar proporcionalmente:
-        const ticketPoints = Math.floor(approvedTickets.length / 6) * 10;
-        computedPoints += ticketPoints;
-
-        // Se o CRM contatos possuir pontos acumulados manualmente ou vindos do PDV local, use o maior valor
-        const finalPoints = Math.max(computedPoints, crmData?.points || 0);
-
-        if (crmData && crmData.id && finalPoints > (crmData.points || 0)) {
+        if (crmData) {
           crmData.points = finalPoints;
-          const contactRef = doc(db, "crm_contatos", crmData.id);
-          await updateDoc(contactRef, { points: finalPoints });
-          addLog(`CRM de pontos sincronizado para ${finalPoints}`);
         }
 
         if (user) {

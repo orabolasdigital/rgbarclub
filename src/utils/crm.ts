@@ -1,5 +1,5 @@
 import { db } from '../lib/firebase';
-import { collection, query, getDocs, doc, setDoc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, getDocs, doc, setDoc, updateDoc, addDoc, serverTimestamp, where, limit } from 'firebase/firestore';
 
 export interface CRMContact {
   id?: string;
@@ -168,4 +168,145 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
         console.error("Error adding/update CRM contact", e);
         return null;
     }
+};
+
+export const calculateAndSyncPoints = async (
+  emailStr: string | undefined, 
+  whatsappStr: string | undefined, 
+  nameStr: string | undefined
+): Promise<number> => {
+  if (!emailStr && !whatsappStr && !nameStr) {
+    return 0;
+  }
+
+  try {
+    let emailLower = emailStr?.toLowerCase().trim() || "";
+    const wpClean = whatsappStr?.replace(/\D/g, "") || "";
+    const nameNorm = nameStr?.toLowerCase().trim() || "";
+
+    // If email is missing, resolve it from crm_contatos first
+    if (!emailLower) {
+      let resolvedContact: any = null;
+      if (wpClean) {
+        const qCrm = query(collection(db, "crm_contatos"), where("whatsapp", "==", wpClean), limit(1));
+        const snapCrm = await getDocs(qCrm);
+        if (!snapCrm.empty) {
+          resolvedContact = snapCrm.docs[0].data();
+        }
+      }
+      if (!resolvedContact && nameNorm) {
+        const qCrm = query(collection(db, "crm_contatos"));
+        const snapCrm = await getDocs(qCrm);
+        const fbDoc = snapCrm.docs.find(d => {
+          const dData = d.data();
+          const dName = `${dData.nome || ""} ${dData.sobrenome || ""}`.toLowerCase().trim();
+          return dName === nameNorm || (dData.nome || "").toLowerCase().trim() === nameNorm;
+        });
+        if (fbDoc) {
+          resolvedContact = fbDoc.data();
+        }
+      }
+      if (resolvedContact && resolvedContact.email) {
+        emailLower = resolvedContact.email.toLowerCase().trim();
+      }
+    }
+
+    // 1. Fetch online tickets from "compras"
+    let ticketsList: any[] = [];
+    if (emailLower) {
+      const qTickets = query(collection(db, "compras"), where("email", "==", emailLower));
+      const snapTickets = await getDocs(qTickets);
+      ticketsList = snapTickets.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    }
+
+    // 2. Fetch products from "orders_store"
+    let productsList: any[] = [];
+    if (emailLower) {
+      const qProducts = query(collection(db, "orders_store"), where("customerDetails.email", "==", emailLower));
+      const snapProducts = await getDocs(qProducts);
+      productsList = snapProducts.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    }
+
+    // 3. Fetch comandas from "comandas" with status == "paga"
+    let comandasList: any[] = [];
+    const qComm = query(collection(db, "comandas"), where("status", "==", "paga"));
+    const snapComm = await getDocs(qComm);
+    comandasList = snapComm.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter((c: any) => {
+      const cEmail = c.clienteEmail?.toLowerCase().trim() || "";
+      const cWp = c.clienteWhatsapp?.replace(/\D/g, "") || "";
+      const cName = c.clienteNome?.toLowerCase().trim() || "";
+      
+      if (emailLower && cEmail === emailLower) return true;
+      if (wpClean && cWp === wpClean) return true;
+      if (nameNorm && cName === nameNorm) return true;
+      return false;
+    });
+
+    // 4. Calculate earned points:
+    let earnedPoints = 0;
+
+    // Rule A: cada ingresso comprado online vale 20 pontos para todos os eventos menos os de sábado
+    const approvedTickets = ticketsList.filter(t => t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.statusPagamento === "aprovado");
+    approvedTickets.forEach(t => {
+      const title = (t.ingresso?.eventoNome || t.eventoId || "").toLowerCase();
+      const isSaturday = title.includes("sábado") || title.includes("sabado") || title.includes("saturday") || title.includes("sat-");
+      
+      let dateIsSaturday = false;
+      const dateStr = t.dataFesta || t.eventDate || t.ingresso?.dataFesta || t.date;
+      if (dateStr) {
+        try {
+          const d = new Date(dateStr);
+          if (!isNaN(d.getTime()) && d.getDay() === 6) {
+            dateIsSaturday = true;
+          }
+        } catch (e) {}
+      }
+      
+      if (!isSaturday && !dateIsSaturday) {
+        earnedPoints += 20;
+      }
+    });
+
+    // Rule B: cada compra na loja vale 15 pontos
+    const approvedProducts = productsList.filter(p => p.status === "approved" || p.status === "confirmed" || p.status === "success");
+    earnedPoints += approvedProducts.length * 15;
+
+    // Rule C: cada ingresso comprado no pdv (cadastro manual na tela do pdv sem validação site) vale 10 pontos para todos os dias
+    const pdvComandas = comandasList.filter(c => c.ingresso?.tipo !== "site");
+    earnedPoints += pdvComandas.length * 10;
+
+    // 5. Subtract redeemed vouchers (vouchers cost 100 points each)
+    let crmDoc: any = null;
+    let finalVouchers: any[] = [];
+    
+    if (emailLower) {
+      const qCrm = query(collection(db, "crm_contatos"), where("email", "==", emailLower), limit(1));
+      const snapCrm = await getDocs(qCrm);
+      if (!snapCrm.empty) {
+        crmDoc = snapCrm.docs[0];
+        finalVouchers = crmDoc.data().vouchers || [];
+      }
+    }
+    if (!crmDoc && wpClean) {
+      const qCrm = query(collection(db, "crm_contatos"), where("whatsapp", "==", wpClean), limit(1));
+      const snapCrm = await getDocs(qCrm);
+      if (!snapCrm.empty) {
+        crmDoc = snapCrm.docs[0];
+        finalVouchers = crmDoc.data().vouchers || [];
+      }
+    }
+
+    const redeemedVouchersCount = finalVouchers.filter((v: any) => v.code?.startsWith("RGVIP") || v.eventTitle).length;
+    const finalPoints = Math.max(0, earnedPoints - (redeemedVouchersCount * 100));
+
+    // 6. Update crm_contatos doc
+    if (crmDoc) {
+      await updateDoc(doc(db, "crm_contatos", crmDoc.id), { points: finalPoints });
+    }
+    
+    return finalPoints;
+  } catch (err) {
+    console.error("Erro no cálculo de pontos:", err);
+    return 0;
+  }
 };

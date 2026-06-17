@@ -45,9 +45,12 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
       const finalUsers = [];
       
       let hasSuporte = false;
+      let hasAnderson = false;
+      let hasMarcelo = false;
+      let hasFreela = false;
 
       for (const u of fetched) {
-         const normalName = u.name.toLowerCase();
+         const normalName = (u.name || '').toLowerCase();
          // Any variation of orabolas / hora bolas should be deleted
          if (normalName.includes('orabolas') || normalName.includes('hora bolas')) {
             await deleteDoc(doc(db, 'admin_users', u.id));
@@ -59,6 +62,9 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
             if (normalName.includes(kn)) {
                valid = true;
                if (kn === 'suporte') hasSuporte = true;
+               if (kn === 'anderson') hasAnderson = true;
+               if (kn === 'marcelo') hasMarcelo = true;
+               if (kn === 'freela') hasFreela = true;
                break;
             }
          }
@@ -89,6 +95,66 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
         } as AdminUser);
       }
 
+      // Enforce creation of Anderson if it doesn't exist
+      if (!hasAnderson) {
+        const docRef = await addDoc(collection(db, 'admin_users'), {
+           name: 'ANDERSON',
+           email: 'anderson@rgbarclub.com.br',
+           password: 'anderson',
+           role: 'admin',
+           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+           createdAt: serverTimestamp()
+        });
+        finalUsers.push({
+           id: docRef.id,
+           name: 'ANDERSON',
+           email: 'anderson@rgbarclub.com.br',
+           password: 'anderson',
+           role: 'admin',
+           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+        } as AdminUser);
+      }
+
+      // Enforce creation of Marcelo if it doesn't exist
+      if (!hasMarcelo) {
+        const docRef = await addDoc(collection(db, 'admin_users'), {
+           name: 'MARCELO',
+           email: 'marcelo@rgbarclub.com.br',
+           password: 'marcelo',
+           role: 'admin',
+           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+           createdAt: serverTimestamp()
+        });
+        finalUsers.push({
+           id: docRef.id,
+           name: 'MARCELO',
+           email: 'marcelo@rgbarclub.com.br',
+           password: 'marcelo',
+           role: 'admin',
+           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+        } as AdminUser);
+      }
+
+      // Enforce creation of Freela if it doesn't exist
+      if (!hasFreela) {
+        const docRef = await addDoc(collection(db, 'admin_users'), {
+           name: 'FREELA',
+           email: 'freela@rgbarclub.com.br',
+           password: 'freela',
+           role: 'admin',
+           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+           createdAt: serverTimestamp()
+        });
+        finalUsers.push({
+           id: docRef.id,
+           name: 'FREELA',
+           email: 'freela@rgbarclub.com.br',
+           password: 'freela',
+           role: 'admin',
+           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+        } as AdminUser);
+      }
+
       const seen = new Set();
       const deduplicatedUsers = [];
       for (const u of finalUsers) {
@@ -102,6 +168,21 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                   u.email = 'orabolasdigital';
                   u.password = '2000&Trinta5';
                   u.role = 'admin';
+               }
+            } else if (normalName.includes('anderson')) {
+               if (u.password !== 'anderson') {
+                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'anderson' });
+                  u.password = 'anderson';
+               }
+            } else if (normalName.includes('marcelo')) {
+               if (u.password !== 'marcelo') {
+                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'marcelo' });
+                  u.password = 'marcelo';
+               }
+            } else if (normalName.includes('freela')) {
+               if (u.password !== 'freela') {
+                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'freela' });
+                  u.password = 'freela';
                }
             }
             deduplicatedUsers.push(u);

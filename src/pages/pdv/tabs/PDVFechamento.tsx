@@ -186,6 +186,33 @@ export function PDVFechamento({
   const [askDiscount, setAskDiscount] = useState<boolean | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
 
+  const [clientPoints, setClientPoints] = useState<number>(0);
+  const [pointsLoading, setPointsLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (comanda) {
+      const fetchPoints = async () => {
+        setPointsLoading(true);
+        try {
+          const { calculateAndSyncPoints } = await import("../../../utils/crm");
+          const pts = await calculateAndSyncPoints(
+            comanda.clienteEmail || "",
+            comanda.clienteWhatsapp || "",
+            comanda.clienteNome || ""
+          );
+          setClientPoints(pts);
+        } catch (e) {
+          console.error("Erro ao buscar pontos do cliente:", e);
+        } finally {
+          setPointsLoading(false);
+        }
+      };
+      fetchPoints();
+    } else {
+      setClientPoints(0);
+    }
+  }, [comanda?.id, comanda?.clienteNome, comanda?.clienteWhatsapp, comanda?.clienteEmail]);
+
   useEffect(() => {
     if (activeComandaId) {
       localStorage.setItem('checkoutStateMirror', JSON.stringify({
@@ -645,6 +672,12 @@ export function PDVFechamento({
                 title={comanda?.clienteNome}
               >
                 {comanda?.clienteNome}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="uppercase text-gray-500">Pontos</span>
+              <span className="text-pink-500 text-sm font-bold font-mono">
+                {pointsLoading ? "..." : `${clientPoints} pts`}
               </span>
             </div>
             <div className="flex flex-col text-right">

@@ -35,6 +35,33 @@ export function PDVConsumo({
   const [searchTerm, setSearchTerm] = useState("");
   const [showComandasList, setShowComandasList] = useState(!activeComandaId);
 
+  const [clientPoints, setClientPoints] = useState<number>(0);
+  const [pointsLoading, setPointsLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (comanda) {
+      const fetchPoints = async () => {
+        setPointsLoading(true);
+        try {
+          const { calculateAndSyncPoints } = await import("../../../utils/crm");
+          const pts = await calculateAndSyncPoints(
+            comanda.clienteEmail || "",
+            comanda.clienteWhatsapp || "",
+            comanda.clienteNome || ""
+          );
+          setClientPoints(pts);
+        } catch (e) {
+          console.error("Erro ao buscar pontos do cliente:", e);
+        } finally {
+          setPointsLoading(false);
+        }
+      };
+      fetchPoints();
+    } else {
+      setClientPoints(0);
+    }
+  }, [comanda?.id, comanda?.clienteNome, comanda?.clienteWhatsapp, comanda?.clienteEmail]);
+
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<string[]>(["Todos"]);
   const [selectedCategory, setSelectedCategory] = useState("Todos");
@@ -498,9 +525,18 @@ export function PDVConsumo({
               <p className="font-oswald text-gray-400 text-xs uppercase tracking-widest mb-1">
                 Cliente
               </p>
-              <p className="font-barlow font-bold uppercase text-white text-xl leading-none mb-3">
+              <p className="font-barlow font-bold uppercase text-white text-xl leading-none mb-2">
                 {comanda?.clienteNome || "Carregando..."}
               </p>
+
+              {comanda?.clienteNome && (
+                <div className="flex items-center gap-1.5 mb-2 bg-pink-500/10 border border-pink-500/20 px-2.5 py-1 rounded w-fit">
+                  <span className="text-xs text-gray-300 font-medium">🪙 Saldo de Pontos:</span>
+                  <span className="font-mono text-sm text-pink-500 font-bold">
+                    {pointsLoading ? "..." : `${clientPoints} pts`}
+                  </span>
+                </div>
+              )}
 
               <div className="flex flex-col gap-1 border-t border-white/5 pt-3">
                 <div className="flex justify-between items-center">

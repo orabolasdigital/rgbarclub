@@ -259,16 +259,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         }
     }
 
-    await openLockerForClient(selectedClient.id, selectedClient.name, selectedClient.whatsapp || '');
+    await openLockerForClient(selectedClient.id, selectedClient.name, selectedClient.whatsapp || '', selectedClient.email || '');
   };
 
-  const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '') => {
+  const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '') => {
     const valorEntrada = getValorIngresso();
     const comandaRef = doc(collection(db, 'comandas'));
     await setDoc(comandaRef, {
        clienteId,
        clienteNome,
        clienteWhatsapp,
+       clienteEmail,
        armarioId: armario.id,
        armarioNumero: armario.numero,
        ingresso: {
