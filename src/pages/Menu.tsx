@@ -2,38 +2,70 @@ import React, { useState, useEffect } from 'react';
 import { BeerBottle, Brandy, Drop, Lightning, Martini, Wine, Bell, ListDashes, Fire } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { db } from '../lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { DEFAULT_MENU_DATA } from '../data/defaultMenu';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 
 export function Menu() {
   const [menuCategories, setMenuCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [combosBanner, setCombosBanner] = useState<any>(null);
 
   useEffect(() => {
     document.title = "Cardápio | RG Bar Club";
-    
-    const fetchBanners = async () => {
-      try {
-        const docRef = doc(db, 'settings', 'page_banners');
-        const snap = await getDoc(docRef);
-        if (snap.exists() && snap.data().cardapio) {
-          setCombosBanner(snap.data().cardapio);
-        }
-      } catch (e) {
-        console.error("Erro ao carregar banner do cardapio", e);
-      }
-    };
 
     const fetchMenu = async () => {
       try {
-        const docRef = doc(db, 'system_settings', 'menu');
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().categories && docSnap.data().categories.length > 0) {
-          setMenuCategories(docSnap.data().categories);
+        const snap = await getDocs(collection(db, 'pdv_produtos'));
+        let allProds = snap.docs.map(d => ({ id: d.id, ...d.data() } as any));
+        
+        // Filter out those not meant to be in cardapio
+        // Only keep items matching the allowed categories or having the group /cardápio
+        // The allowed categories for drinks/cardápio:
+        const allowedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Drink"];
+        
+        let menuProds = allProds.filter(p => {
+           if (p.hideFromSite) return false;
+           
+           if (allowedCats.includes(p.categoria)) return true;
+           // Fallback for group
+           if (p.grupo?.includes('/cardápio') && !p.grupo?.includes('/combos') && !p.grupo?.includes('/toys') && p.categoria !== 'Toys' && p.categoria !== 'Loja') return true;
+           return false;
+        });
+
+        // Group them
+        const grouped: Record<string, any[]> = {};
+        menuProds.forEach(p => {
+           const cName = p.categoria || 'Outros';
+           if (!grouped[cName]) grouped[cName] = [];
+           grouped[cName].push({
+               name: p.nome,
+               price: `R$ ${Number(p.venda || 0).toFixed(2).replace('.', ',')}`,
+               desc: p.descricao
+           });
+        });
+
+        const formattedCategories = Object.keys(grouped).map(k => ({
+           id: k.toLowerCase().replace(/\s+/g, '-'),
+           title: k,
+           icon: getIconForCat(k),
+           items: grouped[k]
+        }));
+        
+        if (formattedCategories.length > 0) {
+           // Sort by predefined order
+           const orderMap: Record<string, number> = {
+              "Cervejas": 1,
+              "Refrigerantes": 2,
+              "Coquetéis": 3,
+              "Drinks": 4,
+              "Doses": 5,
+              "Águas": 6,
+              "Energéticos": 7
+           };
+           formattedCategories.sort((a, b) => (orderMap[a.title] || 99) - (orderMap[b.title] || 99));
+           setMenuCategories(formattedCategories);
         } else {
-          setMenuCategories(DEFAULT_MENU_DATA);
+           setMenuCategories(DEFAULT_MENU_DATA);
         }
       } catch (error) {
         console.error("Error fetching menu:", error);
@@ -42,9 +74,21 @@ export function Menu() {
         setLoading(false);
       }
     };
-    fetchBanners();
     fetchMenu();
   }, []);
+
+  
+  const getIconForCat = (catStr: string) => {
+     const c = catStr.toLowerCase();
+     if (c.includes('cerveja')) return 'BeerBottle';
+     if (c.includes('vinho')) return 'Wine';
+     if (c.includes('água') || c.includes('agua') || c.includes('energético')) return 'Lightning';
+     if (c.includes('refri')) return 'Drop';
+     if (c.includes('dose') || c.includes('shot')) return 'Brandy';
+     if (c.includes('coquet')) return 'Martini';
+     if (c.includes('drinq') || c.includes('drink')) return 'Wine';
+     return 'Bell';
+  };
 
   const ICONS_MAP: Record<string, React.ElementType> = {
     BeerBottle: BeerBottle,
@@ -58,66 +102,13 @@ export function Menu() {
     ListDashes: ListDashes
   };
 
-  const renderCombosBanner = () => {
-    if (combosBanner && combosBanner.enabled === false) return null;
-
-    const bTitle = combosBanner?.title || 'COMBOS E DRINKS AUTORAIS';
-    const bText = combosBanner?.text || 'Experimente as exclusividades da nossa carta. Combos perfeitos para a sua noite e coquetéis autorais criados pelo Mestre do Bar.';
-    const bButton = combosBanner?.buttonText || 'VEJA OS COMBOS';
-    const bLink = combosBanner?.buttonLink || '/combos';
-    const bImg = combosBanner?.bgImage || 'https://static.wixstatic.com/media/02c8e0_569ca6e10a9a426e9514fc8035ce7fae~mv2.png';
-
-    return (
-      <section className="w-full mt-16 md:mt-24">
-        <div 
-          className="relative group overflow-hidden border border-rg-orange/20 bg-gradient-to-b from-[#151515] to-[#0a0a0a] hover:border-rg-orange/60 transition-all duration-700 cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:shadow-[0_0_60px_rgba(255,77,0,0.15)] flex flex-col items-center justify-center p-6 md:p-8 min-h-[140px]"
-          onClick={() => window.location.href = bLink}
-        >
-          <img src={bImg} alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-30 transition-opacity duration-700" />
-          <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-rg-orange/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-rg-orange/10 via-[#111]/10 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-1000 scale-150 group-hover:scale-100 pointer-events-none"></div>
-
-          <div className="relative z-10 flex flex-col lg:flex-row items-center gap-6 lg:gap-12 w-full max-w-6xl justify-between">
-
-            <div className="flex-grow flex flex-col text-center lg:text-left gap-3 md:gap-4">
-               <div className="flex items-center justify-center lg:justify-start gap-4">
-                 <div className="flex-shrink-0 relative">
-                    <div className="absolute inset-0 bg-rg-orange/20 blur-xl rounded-full scale-150 group-hover:bg-rg-orange/40 transition-colors duration-700"></div>
-                    <Martini 
-                      size={44} 
-                      weight="duotone" 
-                      className="relative text-rg-orange drop-shadow-[0_0_10px_rgba(255,77,0,0.6)] group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-700 ease-out" 
-                    />
-                 </div>
-                 <h2 className="text-2xl md:text-3xl font-oswald uppercase text-rg-orange drop-shadow-lg tracking-wider transition-colors duration-500" style={{ textShadow: '0 4px 10px rgba(0,0,0,0.8)' }}>
-                    {bTitle}
-                 </h2>
-               </div>
-               <p className="text-xs md:text-sm text-gray-300 font-barlow leading-relaxed uppercase tracking-widest max-w-3xl">
-                  {bText}
-               </p>
-            </div>
-
-            <div className="flex-shrink-0 origin-center group-hover:scale-105 transition-transform duration-500 mt-4 lg:mt-0">
-               <button className="pointer-events-none bg-black border border-rg-orange text-rg-orange font-alfa font-medium px-8 py-5 md:px-12 md:py-6 text-sm sm:text-lg md:text-xl tracking-widest shadow-[0_0_30px_rgba(255,77,0,0.1)] rounded-none transition-all uppercase whitespace-nowrap group-hover:bg-[#ff4d00] group-hover:text-black group-hover:shadow-[0_0_30px_rgba(255,77,0,0.6)]">
-                  {bButton}
-               </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  };
-
   return (
     <div className="w-full flex-grow flex flex-col items-center">
        
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
          <PromoBannerRenderer page="cardapio" position="top" />
-        
-        {renderCombosBanner()}
-           
-        {loading ? (
+            
+         {loading ? (
           <div className="w-full text-center mt-24 text-rg-orange font-barlow uppercase tracking-widest">
              Carregando cardápio...
           </div>

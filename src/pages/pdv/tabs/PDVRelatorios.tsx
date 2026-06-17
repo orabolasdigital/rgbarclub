@@ -50,6 +50,16 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   const [gpBy, setGpBy] = useState('produto');
   const [fatGroupBy, setFatGroupBy] = useState('day');
 
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+
+  const requestSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
   const reportTypes = [
     { id: 'dashboard', label: 'Financeiro', icon: ChartBar },
     { id: 'ranking', label: 'Ranking', icon: ChartLineUp },
@@ -208,6 +218,37 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   };
 
   const renderFechamentoCaixa = () => {
+    let list = caixas.filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim));
+    
+    list.sort((a,b) => {
+        if (!sortConfig) return new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime();
+        
+        const { key, direction } = sortConfig;
+        let aVal = a[key];
+        let bVal = b[key];
+        
+        if (key === 'diff') {
+            aVal = (a.diffDinheiro || 0) + (a.diffMaquininha || 0);
+            bVal = (b.diffDinheiro || 0) + (b.diffMaquininha || 0);
+        } else if (key === 'totalVendas') {
+            aVal = (a.totalDinheiroSistema || 0) + (a.totalMaquininhaSistema || 0);
+            bVal = (b.totalDinheiroSistema || 0) + (b.totalMaquininhaSistema || 0);
+        } else if (key === 'dataAbertura') {
+            aVal = new Date(a.dataAbertura || a.dataFechamento).getTime();
+            bVal = new Date(b.dataAbertura || b.dataFechamento).getTime();
+        } else if (key === 'dataFechamento') {
+            aVal = new Date(a.dataFechamento).getTime();
+            bVal = new Date(b.dataFechamento).getTime();
+        } else if (key === 'responsavel') {
+            aVal = (a.funcionario || a.usuarioNome || 'N/A').toLowerCase();
+            bVal = (b.funcionario || b.usuarioNome || 'N/A').toLowerCase();
+        }
+
+        if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+        return 0;
+    });
+
     return (
        <div className="flex flex-col gap-6 w-full font-barlow text-sm text-gray-300">
           <div className="bg-[#111] p-4 rounded border border-white/10 flex items-center gap-4 flex-wrap">
@@ -217,20 +258,30 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                  <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
              </div>
           </div>
-          <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
+          <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh]">
              <table className="w-full text-left whitespace-nowrap">
-                <thead>
+                <thead className="bg-[#111] sticky top-0 z-10 shadow-md">
                    <tr className="border-b border-white/10 text-rg-orange font-oswald uppercase tracking-widest text-xs">
-                      <th className="p-3">Data Abertura</th>
-                      <th className="p-3">Data Fechamento</th>
-                      <th className="p-3">Responsável</th>
-                      <th className="p-3">Total Vendas (PDV)</th>
-                      <th className="p-3">Diferença / Status</th>
-                      <th className="p-3">Ações</th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('dataAbertura')}>
+                         Data Abertura <span className={sortConfig?.key === 'dataAbertura' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'dataAbertura' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('dataFechamento')}>
+                         Data Fechamento <span className={sortConfig?.key === 'dataFechamento' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'dataFechamento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('responsavel')}>
+                         Responsável <span className={sortConfig?.key === 'responsavel' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'responsavel' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalVendas')}>
+                         Total Vendas (PDV) <span className={sortConfig?.key === 'totalVendas' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalVendas' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('diff')}>
+                         Diferença / Status <span className={sortConfig?.key === 'diff' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'diff' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 sticky top-0 bg-[#111] z-10">Ações</th>
                    </tr>
                 </thead>
                 <tbody>
-                   {caixas.sort((a,b) => new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime()).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim)).map(cx => (
+                   {list.map(cx => (
                       <tr key={cx.id} className="border-b border-white/5 hover:bg-white/5">
                          <td className="p-3">{new Date(cx.dataAbertura || cx.dataFechamento).toLocaleString('pt-BR')}</td>
                          <td className="p-3">{new Date(cx.dataFechamento).toLocaleString('pt-BR')}</td>
@@ -271,6 +322,23 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
        aggr[key].count += 1;
     });
 
+    let aggrList = Object.entries(aggr).map(([k, v]) => ({ periodo: k, ...v }));
+    aggrList.sort((a,b) => {
+        if (!sortConfig) return 0;
+        const { key, direction } = sortConfig;
+        let aVal = a[key as keyof typeof a];
+        let bVal = b[key as keyof typeof b];
+
+        if (key === 'periodo') {
+           aVal = aVal.toLowerCase();
+           bVal = bVal.toLowerCase();
+        }
+
+        if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+        return 0;
+    });
+
     return (
        <div className="flex flex-col gap-6 font-barlow text-gray-300">
           <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
@@ -284,31 +352,37 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                  <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
                  <button onClick={() => {
                      let csv="PERIODO;QTD COMANDAS;FATURAMENTO\n";
-                     Object.entries(aggr).forEach((s: any) => csv+=`${s[0]};${s[1].count};${s[1].fat}\n`);
+                     aggrList.forEach((s: any) => csv+=`${s.periodo};${s.count};${s.fat}\n`);
                      const blob = new Blob([csv], {type: 'text/csv'});
                      const url = window.URL.createObjectURL(blob);
                      const a = document.createElement('a'); a.href = url; a.download = 'faturamento.csv'; a.click();
                  }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
              </div>
           </div>
-          <div className="bg-[#111] p-4 rounded border border-white/10">
+          <div className="bg-[#111] p-4 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh]">
              <table className="w-full text-left">
-                <thead className="border-b border-white/10 text-xs font-oswald tracking-widest uppercase text-rg-orange">
+                <thead className="bg-[#111] border-b border-white/10 text-xs font-oswald tracking-widest uppercase text-rg-orange sticky top-0 z-10 shadow-md">
                    <tr>
-                      <th className="p-3">Período</th>
-                      <th className="p-3">Comandas (Qtd)</th>
-                      <th className="p-3">Faturamento Bruto</th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('periodo')}>
+                         Período <span className={sortConfig?.key === 'periodo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'periodo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('count')}>
+                         Comandas (Qtd) <span className={sortConfig?.key === 'count' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'count' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('fat')}>
+                         Faturamento Bruto <span className={sortConfig?.key === 'fat' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'fat' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
                    </tr>
                 </thead>
                 <tbody>
-                   {Object.entries(aggr).map(([k, v]) => (
-                      <tr key={k} className="border-b border-white/5">
-                         <td className="p-3 font-bold capitalize">{k}</td>
-                         <td className="p-3">{v.count}</td>
-                         <td className="p-3 text-[#00bdae] font-bold">R$ {v.fat.toFixed(2).replace('.',',')}</td>
+                   {aggrList.map((item) => (
+                      <tr key={item.periodo} className="border-b border-white/5 hover:bg-white/5">
+                         <td className="p-3 font-bold capitalize">{item.periodo}</td>
+                         <td className="p-3">{item.count}</td>
+                         <td className="p-3 text-[#00bdae] font-bold">R$ {item.fat.toFixed(2).replace('.',',')}</td>
                       </tr>
                    ))}
-                   {Object.keys(aggr).length === 0 && <tr><td colSpan={3} className="text-center p-4">Nenhuma venda encontrada.</td></tr>}
+                   {aggrList.length === 0 && <tr><td colSpan={3} className="text-center p-4">Nenhuma venda encontrada.</td></tr>}
                 </tbody>
              </table>
           </div>
@@ -317,6 +391,65 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   };
 
   const renderRelatorioContabilidade = () => {
+     let byDayArray: any[] = [];
+     let detailedArray: any[] = [];
+     
+     if (cntTipo === 'resumido') {
+         const cmds = getFilteredComandas(cntDataInicio, cntDataFim);
+         const byDay: Record<string, {total: number, count: number}> = {};
+         cmds.forEach(c => {
+            const d = new Date(c.dataPagamento).toLocaleDateString('pt-BR');
+            if(!byDay[d]) byDay[d] = {total: 0, count: 0};
+            byDay[d].total += (c.totalPago || c.total || 0);
+            byDay[d].count += 1;
+         });
+         byDayArray = Object.entries(byDay).map(([day, v]) => ({ day, ...v }));
+         byDayArray.sort((a,b) => {
+            if (!sortConfig) return 0;
+            const { key, direction } = sortConfig;
+            let aVal = a[key as keyof typeof a];
+            let bVal = b[key as keyof typeof b];
+
+            if (key === 'tm') {
+               aVal = a.total / a.count;
+               bVal = b.total / b.count;
+            } else if (key === 'day') {
+               aVal = a.day.split('/').reverse().join('-');
+               bVal = b.day.split('/').reverse().join('-');
+            }
+
+            if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+            if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+            return 0;
+         });
+     } else {
+         detailedArray = getFilteredComandas(cntDataInicio, cntDataFim);
+         detailedArray.sort((a,b) => {
+            if (!sortConfig) return new Date(b.dataPagamento).getTime() - new Date(a.dataPagamento).getTime();
+            const { key, direction } = sortConfig;
+            let aVal = a[key];
+            let bVal = b[key];
+            
+            if (key === 'dataPagamento') {
+                aVal = new Date(a.dataPagamento).getTime();
+                bVal = new Date(b.dataPagamento).getTime();
+            } else if (key === 'totalBruto') {
+                aVal = a.totalPago || a.total || 0;
+                bVal = b.totalPago || b.total || 0;
+            } else if (key === 'formaPagamento') {
+                aVal = (a.formaPagamento || '').toLowerCase();
+                bVal = (b.formaPagamento || '').toLowerCase();
+            } else if (key === 'id') {
+                aVal = a.id;
+                bVal = b.id;
+            }
+
+            if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+            if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+            return 0;
+         });
+     }
+
      return (
         <div className="flex flex-col gap-6">
            <div className="flex gap-4 bg-[#111] p-4 rounded border border-white/10">
@@ -341,33 +474,55 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
               </button>
            </div>
            
-           <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto text-sm text-gray-300 font-barlow relative">
+           <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh] text-sm text-gray-300 font-barlow relative">
               <h4 className="font-oswald text-rg-orange mb-4 uppercase tracking-widest">Base Padrão para Apuração Contábil</h4>
               {cntTipo === 'resumido' ? (
                  <table className="w-full text-left whitespace-nowrap">
-                    <thead><tr className="border-b border-white/10 text-rg-orange uppercase font-oswald text-xs"><th className="p-3">Data</th><th className="p-3">Qtd Vendas</th><th className="p-3">Faturamento Bruto</th><th className="p-3">Ticket Médio</th></tr></thead>
+                    <thead className="bg-[#111] sticky top-0 z-10 shadow-md">
+                       <tr className="border-b border-white/10 text-rg-orange uppercase font-oswald text-xs">
+                           <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('day')}>
+                              Data <span className={sortConfig?.key === 'day' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'day' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                           </th>
+                           <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('count')}>
+                              Qtd Vendas <span className={sortConfig?.key === 'count' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'count' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                           </th>
+                           <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('total')}>
+                              Faturamento Bruto <span className={sortConfig?.key === 'total' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'total' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                           </th>
+                           <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tm')}>
+                              Ticket Médio <span className={sortConfig?.key === 'tm' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'tm' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                           </th>
+                       </tr>
+                    </thead>
                     <tbody>
-                       {(()=> {
-                          const cmds = getFilteredComandas(cntDataInicio, cntDataFim);
-                          const byDay: Record<string, {total: number, count: number}> = {};
-                          cmds.forEach(c => {
-                             const d = new Date(c.dataPagamento).toLocaleDateString('pt-BR');
-                             if(!byDay[d]) byDay[d] = {total: 0, count: 0};
-                             byDay[d].total += (c.totalPago || c.total || 0);
-                             byDay[d].count += 1;
-                          });
-                          return Object.entries(byDay).map(([day, v]) => (
-                             <tr key={day} className="border-b border-white/5"><td className="p-3">{day}</td><td className="p-3">{v.count}</td><td className="p-3 text-[#00bdae]">R$ {v.total.toFixed(2).replace('.',',')}</td><td className="p-3 text-white">R$ {(v.total/v.count).toFixed(2).replace('.',',')}</td></tr>
-                          ))
-                       })()}
+                       {byDayArray.map((v) => (
+                          <tr key={v.day} className="border-b border-white/5 hover:bg-white/5"><td className="p-3">{v.day}</td><td className="p-3">{v.count}</td><td className="p-3 text-[#00bdae]">R$ {v.total.toFixed(2).replace('.',',')}</td><td className="p-3 text-white">R$ {(v.total/v.count).toFixed(2).replace('.',',')}</td></tr>
+                       ))}
+                       {byDayArray.length === 0 && <tr><td colSpan={4} className="text-center p-4">Nenhuma venda.</td></tr>}
                     </tbody>
                  </table>
               ) : (
                  <table className="w-full text-left whitespace-nowrap">
-                    <thead><tr className="border-b border-white/10 text-rg-orange uppercase font-oswald text-xs"><th className="p-3">Data/Hora</th><th className="p-3">ID Venda</th><th className="p-3">Produtos</th><th className="p-3">Forma Pgto.</th><th className="p-3">Total Bruto</th></tr></thead>
+                    <thead className="bg-[#111] sticky top-0 z-10 shadow-md">
+                       <tr className="border-b border-white/10 text-rg-orange uppercase font-oswald text-xs">
+                          <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('dataPagamento')}>
+                             Data/Hora <span className={sortConfig?.key === 'dataPagamento' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'dataPagamento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                          </th>
+                          <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('id')}>
+                             ID Venda <span className={sortConfig?.key === 'id' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'id' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                          </th>
+                          <th className="p-3 sticky top-0 bg-[#111] z-10">Produtos</th>
+                          <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('formaPagamento')}>
+                             Forma Pgto. <span className={sortConfig?.key === 'formaPagamento' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'formaPagamento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                          </th>
+                          <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalBruto')}>
+                             Total Bruto <span className={sortConfig?.key === 'totalBruto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalBruto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                          </th>
+                       </tr>
+                    </thead>
                     <tbody>
-                       {getFilteredComandas(cntDataInicio, cntDataFim).map(c => (
-                          <tr key={c.id} className="border-b border-white/5">
+                       {detailedArray.map(c => (
+                          <tr key={c.id} className="border-b border-white/5 hover:bg-white/5">
                              <td className="p-3">{new Date(c.dataPagamento).toLocaleString('pt-BR')}</td>
                              <td className="p-3 font-mono text-xs">{c.id.substring(0,8)}</td>
                              <td className="p-3 max-w-[200px] truncate" title={(c.items||[]).map((i:any)=>i.name).join(', ')}>{(c.items||[]).map((i:any)=>i.name).join(', ')}</td>
@@ -375,6 +530,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                              <td className="p-3 text-[#00bdae]">R$ {(c.totalPago || c.total || 0).toFixed(2).replace('.',',')}</td>
                           </tr>
                        ))}
+                       {detailedArray.length === 0 && <tr><td colSpan={5} className="text-center p-4">Nenhuma venda.</td></tr>}
                     </tbody>
                  </table>
               )}
@@ -425,52 +581,90 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
      </div>
   );
 
-  const renderDivergencias = () => (
-     <div className="flex flex-col gap-6">
-        <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
-             <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
-             <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
-             <div className="ml-auto flex gap-2">
-                 <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
-                 <button onClick={() => {
-                     let csv="DATA;OPERADOR;DIFERENCA;JUSTIFICATIVA\n";
-                     caixas.filter(c => c.hasDivergence).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim)).forEach(c => {
-                         const diff = ((c.diffDinheiro || 0) + (c.diffMaquininha || 0)).toFixed(2);
-                         csv+=`${new Date(c.dataFechamento).toLocaleString('pt-BR')};${c.funcionario || c.usuarioNome};R$ ${diff};${c.justificativaDivergencia || 'Sem observações'}\n`;
-                     });
-                     const blob = new Blob([csv], {type: 'text/csv'});
-                     const url = window.URL.createObjectURL(blob);
-                     const a = document.createElement('a'); a.href = url; a.download = 'divergencias.csv'; a.click();
-                 }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
-             </div>
-        </div>
-        <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
-           <table className="w-full text-left whitespace-nowrap font-barlow text-sm text-gray-300">
-              <thead className="border-b border-white/10 text-xs font-oswald uppercase text-rg-orange tracking-widest">
-                 <tr>
-                    <th className="p-3">Data / Fechamento</th>
-                    <th className="p-3">Operador(a)</th>
-                    <th className="p-3">Diferença Registrada</th>
-                    <th className="p-3">Justificativa Observada</th>
-                 </tr>
-              </thead>
-              <tbody>
-                 {caixas.filter(c => c.hasDivergence).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim)).sort((a,b)=>new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime()).map(c => (
-                    <tr key={c.id} className="border-b border-white/5 hover:bg-white/5">
-                       <td className="p-3">{new Date(c.dataFechamento).toLocaleString('pt-BR')}</td>
-                       <td className="p-3">{c.funcionario || c.usuarioNome}</td>
-                       <td className="p-3 text-red-500 font-bold tracking-wider">R$ {((c.diffDinheiro || 0) + (c.diffMaquininha || 0)).toFixed(2).replace('.',',')}</td>
-                       <td className="p-3 text-white italic whitespace-normal max-w-sm">{c.justificativaDivergencia || 'Sem observações'}</td>
-                    </tr>
-                 ))}
-                 {caixas.filter(c => c.hasDivergence).length === 0 && (
-                    <tr><td colSpan={4} className="p-10 text-center text-gray-500">Nenhuma divergência de caixa registrada na base de dados.</td></tr>
-                 )}
-              </tbody>
-           </table>
-        </div>
-     </div>
-  );
+  const renderDivergencias = () => {
+     let filteredCaixas = caixas.filter(c => c.hasDivergence).filter(cx => isBetweenDates(cx.dataFechamento, dataInicio, dataFim));
+     
+     filteredCaixas.sort((a,b) => {
+        if (!sortConfig) return new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime();
+        
+        const { key, direction } = sortConfig;
+        let aVal = a[key as keyof typeof a];
+        let bVal = b[key as keyof typeof b];
+
+        if (key === 'dataFechamento') {
+             aVal = new Date(a.dataFechamento).getTime();
+             bVal = new Date(b.dataFechamento).getTime();
+        } else if (key === 'operador') {
+             aVal = (a.funcionario || a.usuarioNome || '').toLowerCase();
+             bVal = (b.funcionario || b.usuarioNome || '').toLowerCase();
+        } else if (key === 'diff') {
+             aVal = (a.diffDinheiro || 0) + (a.diffMaquininha || 0);
+             bVal = (b.diffDinheiro || 0) + (b.diffMaquininha || 0);
+        } else if (key === 'just') {
+             aVal = (a.justificativaDivergencia || '').toLowerCase();
+             bVal = (b.justificativaDivergencia || '').toLowerCase();
+        }
+
+        if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+        return 0;
+     });
+
+     return (
+         <div className="flex flex-col gap-6">
+            <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
+                 <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+                 <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+                 <div className="ml-auto flex gap-2">
+                     <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
+                     <button onClick={() => {
+                         let csv="DATA;OPERADOR;DIFERENCA;JUSTIFICATIVA\n";
+                         filteredCaixas.forEach(c => {
+                             const diff = ((c.diffDinheiro || 0) + (c.diffMaquininha || 0)).toFixed(2);
+                             csv+=`${new Date(c.dataFechamento).toLocaleString('pt-BR')};${c.funcionario || c.usuarioNome};R$ ${diff};${c.justificativaDivergencia || 'Sem observações'}\n`;
+                         });
+                         const blob = new Blob([csv], {type: 'text/csv'});
+                         const url = window.URL.createObjectURL(blob);
+                         const a = document.createElement('a'); a.href = url; a.download = 'divergencias.csv'; a.click();
+                     }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+                 </div>
+            </div>
+            <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh]">
+               <table className="w-full text-left whitespace-nowrap font-barlow text-sm text-gray-300">
+                  <thead className="bg-[#111] sticky top-0 z-10 shadow-md">
+                     <tr className="border-b border-white/10 text-xs font-oswald uppercase text-rg-orange tracking-widest">
+                        <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('dataFechamento')}>
+                           Data / Fechamento <span className={sortConfig?.key === 'dataFechamento' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'dataFechamento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                        </th>
+                        <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('operador')}>
+                           Operador(a) <span className={sortConfig?.key === 'operador' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'operador' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                        </th>
+                        <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('diff')}>
+                           Diferença Registrada <span className={sortConfig?.key === 'diff' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'diff' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                        </th>
+                        <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('just')}>
+                           Justificativa Observada <span className={sortConfig?.key === 'just' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'just' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                        </th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     {filteredCaixas.map(c => (
+                        <tr key={c.id} className="border-b border-white/5 hover:bg-white/5">
+                           <td className="p-3">{new Date(c.dataFechamento).toLocaleString('pt-BR')}</td>
+                           <td className="p-3">{c.funcionario || c.usuarioNome}</td>
+                           <td className="p-3 text-red-500 font-bold tracking-wider">R$ {((c.diffDinheiro || 0) + (c.diffMaquininha || 0)).toFixed(2).replace('.',',')}</td>
+                           <td className="p-3 text-white italic whitespace-normal max-w-sm">{c.justificativaDivergencia || 'Sem observações'}</td>
+                        </tr>
+                     ))}
+                     {filteredCaixas.length === 0 && (
+                        <tr><td colSpan={4} className="p-10 text-center text-gray-500">Nenhuma divergência de caixa registrada na base de dados.</td></tr>
+                     )}
+                  </tbody>
+               </table>
+            </div>
+         </div>
+      );
+  };
 
   const renderFaturamentosGraficos = () => {
     const list = getFilteredComandas(fatDataInicio, fatDataFim);
@@ -545,7 +739,31 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
        }
     });
 
-    const sorted = Object.entries(grouped).sort((a:any,b:any)=>b[1].total - a[1].total);
+    let sorted = Object.entries(grouped);
+    sorted.sort((a:any, b:any) => {
+        if (!sortConfig) return b[1].total - a[1].total;
+        
+        const { key, direction } = sortConfig;
+        let aVal, bVal;
+
+        if (key === 'ref') {
+            aVal = a[0].toLowerCase();
+            bVal = b[0].toLowerCase();
+        } else if (key === 'qty') {
+            aVal = a[1].qty;
+            bVal = b[1].qty;
+        } else if (key === 'total') {
+            aVal = a[1].total;
+            bVal = b[1].total;
+        } else {
+            aVal = a[1].total;
+            bVal = b[1].total;
+        }
+
+        if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+        return 0;
+    });
 
     return (
       <div className="flex flex-col gap-6 font-barlow text-gray-300">
@@ -568,13 +786,19 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
             </div>
          </div>
-         <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
+         <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh]">
              <table className="w-full text-left whitespace-nowrap">
-                <thead>
+                <thead className="bg-[#111] sticky top-0 z-10 shadow-md">
                    <tr className="border-b border-white/10 text-rg-orange uppercase font-oswald tracking-widest text-xs">
-                      <th className="p-3">Referência</th>
-                      <th className="p-3">Qtd / Entradas</th>
-                      <th className="p-3">Valor Total</th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ref')}>
+                         Referência <span className={sortConfig?.key === 'ref' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'ref' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('qty')}>
+                         Qtd / Entradas <span className={sortConfig?.key === 'qty' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'qty' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('total')}>
+                         Valor Total <span className={sortConfig?.key === 'total' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'total' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
                    </tr>
                 </thead>
                 <tbody>
@@ -623,6 +847,27 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
     let sorted = Object.entries(aggr).sort((a:any, b:any) => b[1] - a[1]);
     sorted = sorted.slice(0, rkLimit);
 
+    sorted.sort((a:any, b:any) => {
+        if (!sortConfig) return 0;
+        const { key, direction } = sortConfig;
+        let aVal, bVal;
+
+        if (key === 'nome') {
+            aVal = a[0].toLowerCase();
+            bVal = b[0].toLowerCase();
+        } else if (key === 'total') {
+            aVal = a[1];
+            bVal = b[1];
+        } else {
+            aVal = a[1];
+            bVal = b[1];
+        }
+
+        if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+        if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+        return 0;
+    });
+
     const chartData = sorted.map((s:any) => ({ name: s[0], total: s[1] }));
 
     return (
@@ -669,13 +914,17 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
              </div>
          )}
 
-         <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto">
+         <div className="bg-[#111] p-6 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh]">
              <table className="w-full text-left whitespace-nowrap">
-                <thead>
+                <thead className="bg-[#111] sticky top-0 z-10 shadow-md">
                    <tr className="border-b border-white/10 text-rg-orange uppercase font-oswald tracking-widest text-xs">
-                      <th className="p-3 w-16">Pos</th>
-                      <th className="p-3">Referência</th>
-                      <th className="p-3">Faturamento Total</th>
+                      <th className="p-3 w-16 sticky top-0 bg-[#111] z-10">Pos</th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>
+                         Referência <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('total')}>
+                         Faturamento Total <span className={sortConfig?.key === 'total' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'total' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
                    </tr>
                 </thead>
                 <tbody>

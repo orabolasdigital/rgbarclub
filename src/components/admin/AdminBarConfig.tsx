@@ -3,7 +3,7 @@ import { PDVProdutosConsolidado } from '../../pages/pdv/tabs/PDVProdutosConsolid
 
 export function AdminBarConfig({ onBack }: { onBack: () => void }) {
   const getTitle = () => {
-    return 'Bar / Cardápio e Combos';
+    return 'CARDÁPIO COMBO TOYS';
   };
 
   const getSubtitle = () => {

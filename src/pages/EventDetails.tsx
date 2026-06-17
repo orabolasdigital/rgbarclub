@@ -23,6 +23,7 @@ interface Event {
   hashtags?: string;
   tags?: string;
   dateTags?: Record<string, string>;
+  infoFrequencia?: string;
   publico?: string;
   priceAdvance?: number;
   priceDoor?: number;
@@ -322,8 +323,9 @@ export function EventDetails() {
     }
     return '';
   };
-  const activeTag = (event.dateTags && passedDate && event.dateTags[passedDate]) || event.tags;
-  const frequencyText = activeTag ? activeTag : getWeekdayText();
+  const daySpecificTag = (event.dateTags && passedDate && event.dateTags[passedDate]);
+  const activeTag = daySpecificTag || event.tags;
+  const frequencyText = daySpecificTag || event.infoFrequencia || activeTag || getWeekdayText();
 
   return (
     <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden pt-12 md:pt-0">
@@ -407,7 +409,7 @@ export function EventDetails() {
           <p className="font-oswald text-gray-300 text-sm md:text-base uppercase tracking-widest text-center mb-8 bg-black/60 backdrop-blur-sm border border-white/10 py-3 px-6 rounded-md shadow-[0_0_20px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center justify-center gap-2">
             <span>{event.time || event.startTime} às {event.endTime || '23:00'} | Entrada até {event.endTime ? parseInt(event.endTime.split(':')[0]) - 1 + ':00' : '22:00'}</span>
             <span className="hidden md:inline opacity-50 mx-2">|</span>
-            <span className="text-[#ff4d00] font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{event.infoFrequencia || frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            <span className="text-[#ff4d00] font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
           </p>
 
           <button onClick={scrollToCheckout} className="w-full max-w-[400px] flex justify-center items-center gap-3 border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black font-oswald py-5 uppercase tracking-widest transition-all shadow-[0_0_40px_rgba(255,77,0,0.5)] text-lg group">

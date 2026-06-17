@@ -234,7 +234,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                                <button type="button" onClick={() => toggleSelectedDate(ds)} className="text-gray-500 hover:text-red-500 transition-colors" title="Remover data"><Trash size={20} /></button>
                             </div>
                             <div className="flex flex-col mt-2">
-                               <label className="text-[10px] font-oswald text-gray-500 uppercase tracking-widest mb-1 block">Tag Específica para este dia (Opcional)</label>
+                               <label className="text-[10px] font-oswald text-gray-500 uppercase tracking-widest mb-1 block">Tag (Opcional)</label>
                                <input 
                                  type="text" 
                                  placeholder="Ex: Niver RG, Páscoa, Black Friday..." 
@@ -387,29 +387,15 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                 <input name="infoFrequencia" value={formData.infoFrequencia || ''} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]" placeholder="Ex: Toda 3ª Sexta feira do Mês" />
              </div>
 
-             {(formData.frequencyType === 'mensal' || formData.frequencyType === 'semanal') && (
-                <div className="flex items-end">
-                   <button type="button" onClick={() => setShowCalendarModal(true)} className="w-full bg-[#ff4d00] hover:bg-white text-black font-oswald md:font-alfa font-bold py-3 px-4 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
-                     <CalendarBlank size={20} /> Escolher Datas
-                   </button>
-                </div>
-             )}
-
-             {formData.frequencyType === 'especial' && (
-                <div>
-                   <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Data (DD/MM/AAAA)</label>
-                   <input type="date" name="specificDate" value={formData.specificDate} onChange={handleChange} required={formData.frequencyType==='especial'} className="w-full bg-black border border-white/20 p-3 text-white outline-none" />
-                </div>
-             )}
-
-             <div>
-                <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">Tag/Referência Principal (Opcional)</label>
-                <input name="tags" value={formData.tags} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none" placeholder="Ex: CarnaRG" />
+             <div className="flex items-end">
+                <button type="button" onClick={() => setShowCalendarModal(true)} className="w-full bg-[#ff4d00] hover:bg-white text-black font-oswald md:font-alfa font-bold py-3 px-4 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
+                  <CalendarBlank size={20} /> Escolher Datas
+                </button>
              </div>
            </div>
 
            {/* Selected dates preview */}
-           {(formData.frequencyType === 'mensal' || formData.frequencyType === 'semanal') && formData.selectedDates?.length > 0 && (
+           {formData.selectedDates?.length > 0 && (
               <div className="bg-[#050505] border border-white/5 p-4 rounded-sm">
                 <div className="flex justify-between items-center mb-3">
                    <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">{formData.selectedDates.length} Data(s) Agendada(s)</span>

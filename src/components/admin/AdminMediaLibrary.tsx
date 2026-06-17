@@ -16,8 +16,9 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const SYSTEM_FOLDERS = ['Raiz', 'Início', 'Sobre', 'Agenda', 'Galeria', 'Blog', 'Política', 'Termos', 'Regras', 'Membros', 'Eventos', 'Loja', 'Bar', 'Barbearia', 'Massagens', 'Combos', 'Toys'];
   const [currentFolder, setCurrentFolder] = useState<string>('Raiz');
-  const [allFolders, setAllFolders] = useState<string[]>(['Raiz']);
+  const [allFolders, setAllFolders] = useState<string[]>(SYSTEM_FOLDERS);
   
   const [replacingId, setReplacingId] = useState<string | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
@@ -32,7 +33,7 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
       const q = query(collection(db, 'drive_files'), orderBy('createdAt', 'desc'));
       const snapshot = await getDocs(q);
       const media: MediaFile[] = [];
-      const folders = new Set<string>(['Raiz']);
+      const folders = new Set<string>(SYSTEM_FOLDERS);
 
       snapshot.forEach(doc => {
         const d = doc.data() as any;
@@ -47,6 +48,60 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
       alert("Erro ao buscar mídia.");
     }
     setLoading(false);
+  };
+
+  const handleRecoverLocalImages = async () => {
+    if (!confirm("Deseja verificar imagens locais pendentes e importar para o Drive?")) return;
+    setUploading(true);
+    try {
+      // Create endpoint in server.ts to list public/media
+      const res = await fetch('/api/local-media-files');
+      if (!res.ok) throw new Error("Erro ao listar mídia");
+      const data = await res.json();
+      const files: string[] = data.files || [];
+      
+      let count = 0;
+      for (const fileName of files) {
+          if (!fileName.startsWith('wix_')) continue; // only recover the wix downloaded ones
+          try {
+             // import them via the proxy
+             const host = window.location.origin;
+             const url = `${host}/media/${fileName}`;
+             
+             // Check if it already exists in Drive by name to avoid dupes 
+             if (mediaFiles.some(m => m.name === fileName)) continue;
+
+             const imgRes = await fetch(`/api/proxy-image?url=${encodeURIComponent(url)}`);
+             if (!imgRes.ok) continue;
+             const blob = await imgRes.blob();
+             const file = new File([blob], fileName, { type: blob.type });
+             const webpBase64 = await convertToWebP(file);
+             
+             const storagePath = `media/${Date.now()}_${Math.random().toString(36).substring(7)}.webp`;
+             const sRef = storageRef(storage, storagePath);
+             await uploadString(sRef, webpBase64, 'data_url');
+             const downloadUrl = await getDownloadURL(sRef);
+             
+             await addDoc(collection(db, 'drive_files'), {
+                name: fileName,
+                url: downloadUrl,
+                type: 'image',
+                size: Math.round(webpBase64.length * 0.75),
+                createdAt: new Date(),
+                folder: 'Início' // Default fallback
+             });
+             count++;
+          } catch(err) {
+             console.error("Failed to recover", fileName, err);
+          }
+      }
+      alert(`Recuperadas ${count} imagens locais para o Drive!`);
+      fetchMedia();
+    } catch(err) {
+      console.error(err);
+      alert("Erro na recuperação: " + (err as Error).message);
+    }
+    setUploading(false);
   };
 
   const convertToWebP = (file: File): Promise<string> => {
@@ -295,7 +350,14 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
              </>
            )}
 
-           {/* Hidden inputs */}
+           <button 
+              onClick={handleRecoverLocalImages}
+              disabled={uploading}
+              className="bg-[#594aa1]/20 border border-[#594aa1]/50 hover:bg-[#594aa1] hover:text-white text-[#594aa1] px-4 py-3 h-12 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded"
+           >
+             <i className="ph ph-database"></i> Recuperar Locais
+           </button>
+
            <input 
              type="file" 
              accept="image/*" 

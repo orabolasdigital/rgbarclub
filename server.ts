@@ -20,6 +20,12 @@ const DEFAULT_MP_CONFIG = {
   splitMode: "percentage",
   splitGoalAmount: "",
   splitAccumulatedAmount: "0",
+  modules: {
+    site: true,
+    crm: true,
+    pdv: true,
+    fluxos: true
+  }
 };
 
 // Get Mercado Pago Config securely
@@ -39,6 +45,49 @@ const getMPConfig = () => {
 const app = express();
 
 export default app;
+
+app.get("/api/check-key", (req, res) => {
+  res.json({
+    hasKey: !!process.env.FIREBASE_PRIVATE_KEY,
+    hasProjectId: !!process.env.FIREBASE_PROJECT_ID,
+    hasAppletConfig: fs.existsSync('firebase-applet-config.json')
+  });
+});
+
+app.get("/api/local-media-files", (req, res) => {
+  try {
+    const mediaDir = path.join(process.cwd(), "public", "media");
+    if (!fs.existsSync(mediaDir)) {
+      return res.json({ files: [] });
+    }
+    const files = fs.readdirSync(mediaDir);
+    res.json({ files });
+  } catch (error) {
+    console.error("Error listing media files:", error);
+    res.status(500).json({ files: [] });
+  }
+});
+
+app.get("/api/proxy-image", async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ error: "URL is required" });
+    }
+    const response = await fetch(url);
+    if (!response.ok) {
+      return res.status(500).json({ error: "Failed to fetch image" });
+    }
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    
+    res.setHeader("Content-Type", response.headers.get("content-type") || "image/jpeg");
+    res.send(buffer);
+  } catch (error) {
+    console.error("Proxy image error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 
@@ -66,6 +115,10 @@ app.get("/api/feed/products.xml", (req, res) => {
 // Salvar Configuração do Mercado Pago (Painel Admin)
 app.post("/api/admin/config/mercadopago", (req, res) => {
   try {
+    if (req.headers["x-admin-username"] !== "orabolasdigital") {
+      return res.status(403).json({ error: "Acesso restrito: Apenas Suporte" });
+    }
+
     const {
       publicKey,
       accessToken,
@@ -76,6 +129,7 @@ app.post("/api/admin/config/mercadopago", (req, res) => {
       adminFeePercentage,
       splitMode,
       splitGoalAmount,
+      modules,
     } = req.body;
     if (!accessToken || !publicKey) {
       return res
@@ -98,6 +152,7 @@ app.post("/api/admin/config/mercadopago", (req, res) => {
         splitMode: splitMode || "percentage",
         splitGoalAmount: splitGoalAmount || "",
         splitAccumulatedAmount: config.splitAccumulatedAmount || "0",
+        modules: modules || config.modules || DEFAULT_MP_CONFIG.modules,
       }),
       "utf-8",
     );
@@ -112,19 +167,22 @@ app.post("/api/admin/config/mercadopago", (req, res) => {
 app.get("/api/admin/config/mercadopago", (req, res) => {
   try {
     const config = getMPConfig();
+    const isSuporte = req.headers["x-admin-username"] === "orabolasdigital";
+
     res.json({
       configured: !!config.accessToken,
       config: {
-        publicKey: config.publicKey,
-        accessToken: config.accessToken,
-        clientId: config.clientId,
-        clientSecret: config.clientSecret,
+        publicKey: isSuporte ? config.publicKey : "******",
+        accessToken: isSuporte ? config.accessToken : "******",
+        clientId: isSuporte ? config.clientId : "******",
+        clientSecret: isSuporte ? config.clientSecret : "******",
         splitCollectorId: config.splitCollectorId,
         splitFeePercentage: config.splitFeePercentage,
         adminFeePercentage: config.adminFeePercentage || "3",
         splitMode: config.splitMode,
         splitGoalAmount: config.splitGoalAmount,
         splitAccumulatedAmount: config.splitAccumulatedAmount,
+        modules: config.modules || DEFAULT_MP_CONFIG.modules,
       },
     });
   } catch (e) {
@@ -209,6 +267,7 @@ app.get("/api/public/checkout-config", (req, res) => {
     res.json({
       adminFeePercentage: config.adminFeePercentage || "3",
       publicKey: config.publicKey,
+      modules: config.modules || DEFAULT_MP_CONFIG.modules,
     });
   } catch (e) {
     res.status(500).json({ error: "Failed to load public config" });

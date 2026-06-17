@@ -144,15 +144,63 @@ export function Toys() {
                     name: p.nome || '',
                     price: p.venda || 0,
                     image: p.imagem || p.image || 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
-                    description: p.descricao || ''
+                    description: p.descricao || '',
+                    originalDoc: p
                  };
               });
            }
         }
         
-        if (list.length === 0) {
-           list = TOYS_CATALOG;
+        // Sync TOYS_CATALOG into Firestore line by line
+        try {
+          const maxCodigo = snap.docs.map(d => parseInt(d.data().codigo || '0', 10)).filter(n => !isNaN(n)).reduce((a,b) => Math.max(a,b), 0);
+          let nextCodigo = maxCodigo > 0 ? maxCodigo + 1 : 1000;
+          const { doc, setDoc } = await import('firebase/firestore');
+
+          for (const toy of TOYS_CATALOG) {
+             const existing = list.find((t: any) => t.name.toLowerCase() === toy.name.toLowerCase());
+             if (existing && existing.originalDoc) {
+                 // Update if needed
+                 if (!(existing.originalDoc.grupo || '').includes('/toys') || !(existing.originalDoc.grupo || '').includes('/cardápio') || existing.originalDoc.categoria !== 'Toys') {
+                     await setDoc(doc(db, 'pdv_produtos', existing.originalDoc.id), { grupo: '/cardápio, /toys', categoria: 'Toys' }, { merge: true });
+                 }
+             } else {
+                 // Create new
+                 const cod = nextCodigo.toString().padStart(4, '0');
+                 const newRef = doc(collection(db, 'pdv_produtos'));
+                 await setDoc(newRef, {
+                    nome: toy.name,
+                    venda: toy.price,
+                    custo: toy.price * 0.5,
+                    categoria: "Toys",
+                    grupo: '/cardápio, /toys',
+                    imagem: toy.image,
+                    descricao: toy.description,
+                    comissao: 0,
+                    tributacao: 'isento',
+                    unidade: 'un',
+                    codigo: cod,
+                    showOnSite: true,
+                    hideFromSite: false,
+                    tipo_venda: 'direta',
+                    visibilidade: 'todomundo'
+                 });
+                 list.push({
+                    id: newRef.id,
+                    category: toy.category,
+                    name: toy.name,
+                    price: toy.price,
+                    image: toy.image,
+                    description: toy.description
+                 });
+                 nextCodigo++;
+             }
+          }
+        } catch(seedErr) {
+          console.error("Error seeding toys:", seedErr);
         }
+        
+        if (list.length === 0) list = TOYS_CATALOG;
         setToysList(list);
       } catch (e) {
          console.error(e);

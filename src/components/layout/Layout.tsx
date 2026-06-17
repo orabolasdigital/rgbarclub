@@ -25,7 +25,7 @@ export function Layout({ children }: LayoutProps) {
   const w = window as any;
   const logoUrl = typeof w !== 'undefined' && w.HOME_CONFIG && w.HOME_CONFIG.footerLogo 
     ? w.HOME_CONFIG.footerLogo 
-    : 'https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png';
+    : '/media/wix_1781725028931_dv8245.png';
 
     return (
     <div className={`flex flex-col min-h-screen relative ${isPDV ? 'bg-[#050505]' : 'pt-20'}`}>

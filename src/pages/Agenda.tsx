@@ -103,23 +103,6 @@ export function Agenda() {
        return false;
     });
     if (explicitDateMatch) return explicitDateMatch;
-    
-    // Priority 3: Mensal
-    const monthlyMatch = filteredEvents.find(e => {
-      if (e.frequencyType !== 'mensal') return false;
-      // Removed the block that disabled Monthly matched if selectedDates had items
-      if (e.dayOfWeek !== dayOfWeek) return false;
-      return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
-    });
-    if (monthlyMatch) return monthlyMatch;
-
-    // Priority 4: Semanal
-    const weeklyMatch = filteredEvents.find(e => {
-      if (e.frequencyType !== 'semanal') return false;
-      // Removed the block that disabled Weekly matched if selectedDates had items
-      return e.dayOfWeek === dayOfWeek;
-    });
-    if (weeklyMatch) return weeklyMatch;
 
     // Fallback: Check if it's the old format (e.date === dStr)
     const oldMatch = filteredEvents.find(e => e.date === dStr);

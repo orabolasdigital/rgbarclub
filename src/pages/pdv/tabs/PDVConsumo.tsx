@@ -59,15 +59,9 @@ export function PDVConsumo({
   useEffect(() => {
     const fetchAllProducts = async () => {
       try {
-        const [sPdv, sMenu, sCombos, sAces, sMenuItems, sBar, sToys, sPdvConfig] =
+        const [sPdv, sPdvConfig] =
           await Promise.all([
             getDocs(collection(db, "pdv_produtos")),
-            getDoc(doc(db, "system_settings", "menu")),
-            getDoc(doc(db, "system_settings", "combos")),
-            getDocs(collection(db, "accessories")),
-            getDocs(collection(db, "menuItems")),
-            getDocs(collection(db, "bar_items")),
-            getDocs(collection(db, "toys_items")),
             getDoc(doc(db, "system_settings", "pdv")),
           ]);
 
@@ -76,18 +70,18 @@ export function PDVConsumo({
           "Cervejas": "#ca8a04",
           "Refrigerantes": "#16a34a",
           "Doses": "#ea580c",
-          "Drinques": "#db2777",
-          "Águas Energéticos": "#2563eb",
+          "Drinks": "#db2777",
+          "Águas": "#3b82f6",
+          "Energéticos": "#2563eb",
           "Serviços": "#9333ea",
           "Coquetéis": "#d97706",
-          "Autorais": "#dc2626",
           "Combos": "#4f46e5",
-          "Drink": "#db2777"
+          "Autorais": "#7c3aed",
+          "Toys": "#e11d48"
         };
         let categoryColors: Record<string, string> = {};
         Object.keys(predefinedColors).forEach(k => {
            categoryColors[k.toUpperCase()] = predefinedColors[k];
-           // Also add some plural mappings for robustness
            categoryColors[k.toUpperCase() + "S"] = predefinedColors[k];
         });
 
@@ -104,11 +98,8 @@ export function PDVConsumo({
         if (!sPdv.empty) {
           sPdv.docs.forEach((d) => {
             const data = d.data();
-            // Hide product if specifically marked to hide from PDV
-            // But also respect if it had actually been saved with the previous format (string missing PDV = hide? No, impossible to distinguish).
-            // So we rely entirely on hideFromPDV.
             if (data.hideFromPDV === true) {
-              return; // Skip this product
+              return; 
             }
             list.push({
               id: d.id,
@@ -122,153 +113,23 @@ export function PDVConsumo({
           });
         }
 
-        // Merge other collections to ensure completeness
-        if (sMenu.exists() && sMenu.data().categories) {
-          sMenu.data().categories.forEach((cat: any, catIndex: number) => {
-            if (cat.items) {
-              cat.items.forEach((item: any, itemIndex: number) => {
-                if (!list.find((x) => x.name === item.name)) {
-                  list.push({
-                    id: `menu_${catIndex}_${itemIndex}`,
-                    name: item.name,
-                    price: Number(item.price) || 0,
-                    category: cat.title || "Cardápio",
-                    origin: "cardapio",
-                    description: item.descricao || item.description || "",
-                  });
-                }
-              });
-            }
-          });
-        }
-
-        if (sCombos.exists()) {
-          const data = sCombos.data();
-          if (data.combos) {
-            data.combos.forEach((item: any, idx: number) => {
-              if (!list.find((x) => x.name === (item.title || item.name))) {
-                list.push({
-                  id: `combo_${idx}`,
-                  name: item.title || item.name,
-                  price: Number(item.price) || 0,
-                  category: "Combos",
-                  origin: "combo",
-                  description: item.descricao || item.description || "",
-                });
-              }
-            });
-          }
-          if (data.drinks) {
-            data.drinks.forEach((item: any, idx: number) => {
-              if (!list.find((x) => x.name === item.name)) {
-                list.push({
-                  id: `drink_${idx}`,
-                  name: item.name,
-                  price: Number(item.price) || 0,
-                  category: "Drinks Autorais",
-                  origin: "drink",
-                  description: item.descricao || item.description || "",
-                });
-              }
-            });
-          }
-        }
-
-        sAces.docs.forEach((d) => {
-          const data = d.data();
-          if (!list.find((x) => x.name === data.name)) {
-            list.push({
-              id: d.id,
-              name: data.name,
-              price: Number(data.price) || 0,
-              category: data.category || "Acessórios",
-              origin: "acessorios",
-              description: data.descricao || data.description || "",
-            });
-          }
-        });
-
-        sMenuItems.docs.forEach((d) => {
-          const data = d.data();
-          if (!list.find((x) => x.name === data.name)) {
-            list.push({
-              id: d.id,
-              name: data.name,
-              price: Number(data.price) || 0,
-              category: data.category || "Geral",
-              origin: "menuItems",
-              description: data.descricao || data.description || "",
-            });
-          }
-        });
-
-        sBar.docs.forEach((d) => {
-          const data = d.data();
-          const n = data.nome || data.name || data.title;
-          if (!list.find((x) => x.name === n)) {
-            list.push({
-              id: d.id,
-              name: n,
-              price: Number(data.preco || data.price) || 0,
-              category: "Bar",
-              origin: "bar_items",
-            });
-          }
-        });
-
-        sToys.docs.forEach((d) => {
-          const data = d.data();
-          const n = data.nome || data.name || data.title;
-          if (!list.find((x) => x.name === n)) {
-            list.push({
-              id: d.id,
-              name: n,
-              price: Number(data.preco || data.price) || 0,
-              category: "Toys",
-              origin: "toys_items",
-              description: data.descricao || data.description || "",
-            });
-          }
-        });
-
-        if (list.length === 0) {
-          list = [
-            {
-              id: "fb_1",
-              name: "Original 350ml",
-              price: 15,
-              category: "Cervejas",
-            },
-            {
-              id: "fb_2",
-              name: "Heineken Long Neck",
-              price: 20,
-              category: "Cervejas",
-            },
-            {
-              id: "fb_3",
-              name: "Agua Min. s/Gás 500ml",
-              price: 6,
-              category: "Água e Refrigerante",
-            },
-            {
-              id: "fb_4",
-              name: "Catuaba 280ml",
-              price: 10,
-              category: "Drinks",
-            },
-          ];
-        }
-
         setProducts(list);
-        const cats = Array.from(new Set(list.map((x) => x.category))).filter(
-          Boolean,
-        ) as string[];
+        const originalCats = Array.from(new Set(list.map((x) => x.category))).filter(Boolean) as string[];
+
+        // User requested order:
+        const orderedAllowedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"];
         
-        let activeTabs = cats;
+        let activeTabs: string[] = [];
+        orderedAllowedCats.forEach(cat => {
+            const foundInDbCat = originalCats.find(c => c.toLowerCase() === cat.toLowerCase());
+            if (foundInDbCat) {
+               activeTabs.push(foundInDbCat);
+            }
+        });
+
         if (sPdvConfig.exists() && sPdvConfig.data().tributacao) {
           const trib = sPdvConfig.data().tributacao;
-          activeTabs = cats.filter(cat => {
+          activeTabs = activeTabs.filter(cat => {
             const matchedKey = Object.keys(trib).find(
               k => k.toLowerCase() === cat.toLowerCase()
             );
@@ -278,7 +139,19 @@ export function PDVConsumo({
             return true;
           });
         }
-        setCategories(["Todos", ...activeTabs]);
+        
+        // Ensure no duplicates by exact name case ignoring
+        const uniqueKeys = new Set();
+        const deduplicatedTabs = [];
+        for (const t of activeTabs) {
+            const k = t.toLowerCase();
+            if (!uniqueKeys.has(k)) {
+                uniqueKeys.add(k);
+                deduplicatedTabs.push(t);
+            }
+        }
+
+        setCategories(["Todos", ...deduplicatedTabs]);
       } catch (err) {
         console.error(err);
       }
@@ -328,7 +201,7 @@ export function PDVConsumo({
       qtd: 1,
     };
 
-    if (product.category?.toLowerCase() === "combos") {
+    if (product.category?.toLowerCase() === "combos" || product.origin?.toLowerCase() === "combos" || (product.comboItems && Array.isArray(product.comboItems) && product.comboItems.length > 0)) {
       newItem.isCombo = true;
       const rawComboItems = Array.isArray(product.comboItems)
         ? product.comboItems
@@ -336,7 +209,7 @@ export function PDVConsumo({
       newItem.comboItems = rawComboItems.map((ci: any) => ({
         produtoId: ci.produtoId,
         nome: ci.nome,
-        qtdTotal: ci.quantidade,
+        qtdTotal: ci.quantidade || ci.qtdTotal || 1,
         qtdEntregue: 0,
       }));
     }
@@ -513,18 +386,23 @@ export function PDVConsumo({
                       <button
                         onClick={() => handleAddItem(p)}
                         key={p.id}
-                        className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125"
+                        className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden"
                         style={{ borderColor: pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)' }}
                       >
-                        <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase">
+                        {p.imagemPDV && (
+                           <div className="absolute right-2 bottom-2 w-16 h-16 opacity-30 group-hover:opacity-60 transition-opacity pointer-events-none">
+                               <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
+                           </div>
+                        )}
+                        <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10">
                           {p.name}
                         </h3>
                         {p.description && (
-                          <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1">
+                          <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10">
                             {p.description}
                           </span>
                         )}
-                        <div className="font-barlow font-normal text-sm mt-1" style={{ color: pCatColor || '#ff4d00' }}>
+                        <div className="font-barlow font-normal text-sm mt-1 relative z-10" style={{ color: pCatColor || '#ff4d00' }}>
                           R$ {(p.price || 0).toFixed(2).replace(".", ",")}
                         </div>
                       </button>
@@ -543,18 +421,23 @@ export function PDVConsumo({
                   <button
                     onClick={() => handleAddItem(p)}
                     key={p.id}
-                    className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125"
+                    className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden"
                     style={{ borderColor: filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)' }}
                   >
-                    <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase">
+                    {p.imagemPDV && (
+                       <div className="absolute right-2 bottom-2 w-16 h-16 opacity-30 group-hover:opacity-60 transition-opacity pointer-events-none">
+                           <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
+                       </div>
+                    )}
+                    <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10">
                       {p.name}
                     </h3>
                     {p.description && (
-                      <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1">
+                      <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10">
                         {p.description}
                       </span>
                     )}
-                    <div className="font-barlow font-normal text-sm mt-1" style={{ color: filterCatColor || '#ff4d00' }}>
+                    <div className="font-barlow font-normal text-sm mt-1 relative z-10" style={{ color: filterCatColor || '#ff4d00' }}>
                       R$ {(p.price || 0).toFixed(2).replace(".", ",")}
                     </div>
                   </button>

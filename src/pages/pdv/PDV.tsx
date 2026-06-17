@@ -39,6 +39,21 @@ export function PDV() {
   const [activeComandaId, setActiveComandaId] = useState<string | null>(() => {
     return localStorage.getItem('activeComandaId') || null;
   });
+  const [modules, setModules] = useState<any>(null);
+  const [modulesLoaded, setModulesLoaded] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/public/checkout-config')
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.modules) setModules(data.modules);
+        setModulesLoaded(true);
+      })
+      .catch(e => {
+        console.error(e);
+        setModulesLoaded(true);
+      });
+  }, []);
 
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
@@ -110,6 +125,27 @@ export function PDV() {
       default: return <PDVDashboard />;
     }
   };
+
+  if (!modulesLoaded) return <div className="h-screen bg-black w-full fixed top-0 left-0 z-[99999]"></div>;
+
+  const isSuporte = sessionStorage.getItem("adminUsername") === "orabolasdigital";
+  if (!modules?.pdv && !isSuporte) {
+    return (
+       <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">
+          <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
+          <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">Módulo não contratado</h2>
+          <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">Esta funcionalidade faz parte de um módulo adicional que não está ativo no seu plano atual.</p>
+          <div className="flex gap-4">
+            <Link to="/painel" className="border border-white/20 text-white font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white hover:text-black transition-colors">
+              VOLTAR AO PAINEL
+            </Link>
+            <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
+              Fazer Upgrade do PDV
+            </button>
+          </div>
+       </div>
+    );
+  }
 
   return (
     <div className="flex h-screen w-full bg-[#050505] text-white overflow-hidden font-barlow relative z-[99999] fixed top-0 left-0 right-0 bottom-0">

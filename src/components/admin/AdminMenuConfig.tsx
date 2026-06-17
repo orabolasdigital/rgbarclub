@@ -64,12 +64,20 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
     setCategories([...categories, { id: Date.now().toString(), title: 'Nova Categoria', icon: 'Martini', items: [] }]);
   };
 
+  const [deletingCategoryContent, setDeletingCategoryContent] = useState<number | null>(null);
+  const [deletingItemContent, setDeletingItemContent] = useState<{catIndex: number, itemIndex: number} | null>(null);
+
   const removeCategory = (index: number) => {
-    if (!window.confirm('Remover esta categoria?')) return;
-    const newCategories = [...categories];
-    newCategories.splice(index, 1);
-    setCategories(newCategories);
+    setDeletingCategoryContent(index);
   };
+  
+  const confirmRemoveCategory = () => {
+    if (deletingCategoryContent === null) return;
+    const newCategories = [...categories];
+    newCategories.splice(deletingCategoryContent, 1);
+    setCategories(newCategories);
+    setDeletingCategoryContent(null);
+  }
 
   const moveCategory = (index: number, direction: 'up' | 'down') => {
     if (direction === 'up' && index === 0) return;
@@ -91,10 +99,17 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
   };
 
   const removeItemFromCategory = (catIndex: number, itemIndex: number) => {
+    setDeletingItemContent({catIndex, itemIndex});
+  };
+  
+  const confirmRemoveItem = () => {
+    if (!deletingItemContent) return;
+    const { catIndex, itemIndex } = deletingItemContent;
     const newCategories = [...categories];
     newCategories[catIndex].items.splice(itemIndex, 1);
     setCategories(newCategories);
-  };
+    setDeletingItemContent(null);
+  }
 
   const updateItem = (catIndex: number, itemIndex: number, field: string, value: any) => {
     const newCategories = [...categories];
@@ -241,6 +256,40 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
           Adicionar Nova Categoria
         </Button>
       </div>
+
+      {/* MODAL DE EXCLUSÃO DE CATEGORIA */}
+      {deletingCategoryContent !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#111] border border-white/10 rounded-xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl">
+             <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4 text-red-500">
+               <Trash size={32} />
+             </div>
+             <h3 className="font-oswald text-2xl text-white uppercase tracking-wide mb-2">Excluir Categoria?</h3>
+             <p className="font-barlow text-gray-400 mb-6">Você tem certeza que quer apagar esta categoria e todos os seus itens? Essa ação não poderá ser desfeita.</p>
+             <div className="flex gap-4 w-full">
+               <button onClick={() => setDeletingCategoryContent(null)} className="flex-1 bg-white/5 hover:bg-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Cancelar</button>
+               <button onClick={confirmRemoveCategory} className="flex-1 bg-red-500 hover:bg-red-400 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Sim, Apagar</button>
+             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE EXCLUSÃO DE ITEM */}
+      {deletingItemContent !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#111] border border-white/10 rounded-xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl">
+             <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4 text-red-500">
+               <Trash size={32} />
+             </div>
+             <h3 className="font-oswald text-2xl text-white uppercase tracking-wide mb-2">Excluir Item?</h3>
+             <p className="font-barlow text-gray-400 mb-6">Você tem certeza que quer apagar este item? Essa ação não poderá ser desfeita.</p>
+             <div className="flex gap-4 w-full">
+               <button onClick={() => setDeletingItemContent(null)} className="flex-1 bg-white/5 hover:bg-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Cancelar</button>
+               <button onClick={confirmRemoveItem} className="flex-1 bg-red-500 hover:bg-red-400 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Sim, Apagar</button>
+             </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -17,7 +17,7 @@ export const DEFAULT_MENU_DATA = [
     ]
   },
   {
-    title: 'Drinks',
+    title: 'Drinques',
     icon: 'Wine',
     items: [
       { name: 'Catuaba 280ml', price: 10, desc: 'Bebida Doce E Suave À Base De Vinho.' },
@@ -34,7 +34,7 @@ export const DEFAULT_MENU_DATA = [
     ]
   },
   {
-    title: 'Águas & Energéticos',
+    title: 'Águas Energéticos',
     icon: 'Lightning',
     items: [
       { name: 'Água Sem Gás 500ml', price: 10 },
@@ -64,7 +64,7 @@ export const DEFAULT_MENU_DATA = [
     ]
   },
   {
-    title: 'Shots',
+    title: 'Doses',
     icon: 'Brandy',
     items: [
       { name: 'Velho Barreiro', price: 15, desc: 'Cachaça Forte E Tradicional Do Brasil.' },
@@ -86,7 +86,7 @@ export const DEFAULT_MENU_DATA = [
     ]
   },
   {
-    title: 'Serviços do Bar',
+    title: 'Serviços',
     icon: 'Bell',
     items: [
       { name: 'Café Expresso', price: 10 },

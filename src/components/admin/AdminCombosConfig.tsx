@@ -68,11 +68,18 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
     setList([...currentList, { id: Date.now().toString(), nome: 'Novo Item', preco: 'R$ 0', desc: '', img: '', rating: 5, bestseller: false }]);
   };
 
+  const [deletingItemContent, setDeletingItemContent] = useState<number | null>(null);
+
   const removeItem = (index: number) => {
-    if (!window.confirm('Remover este item?')) return;
+    setDeletingItemContent(index);
+  };
+
+  const confirmRemoveItem = () => {
+    if (deletingItemContent === null) return;
     const newList = [...currentList];
-    newList.splice(index, 1);
+    newList.splice(deletingItemContent, 1);
     setList(newList);
+    setDeletingItemContent(null);
   };
 
   const moveItem = (index: number, direction: 'up' | 'down') => {
@@ -212,6 +219,24 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
           <Plus size={20} className="mr-2" /> Adicionar Novo {activeTab === 'drinks' ? 'Drink' : 'Combo'}
         </Button>
       </div>
+
+      {/* MODAL DE EXCLUSÃO DE COMBO/DRINK */}
+      {deletingItemContent !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#111] border border-white/10 rounded-xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl">
+             <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4 text-red-500">
+               <Trash size={32} />
+             </div>
+             <h3 className="font-oswald text-2xl text-white uppercase tracking-wide mb-2">Excluir Item?</h3>
+             <p className="font-barlow text-gray-400 mb-6">Você tem certeza que quer apagar este {activeTab === 'drinks' ? 'drink' : 'combo'}? Essa ação não poderá ser desfeita.</p>
+             <div className="flex gap-4 w-full">
+               <button onClick={() => setDeletingItemContent(null)} className="flex-1 bg-white/5 hover:bg-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Cancelar</button>
+               <button onClick={confirmRemoveItem} className="flex-1 bg-red-500 hover:bg-red-400 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Sim, Apagar</button>
+             </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

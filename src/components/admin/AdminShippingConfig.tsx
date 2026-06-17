@@ -49,6 +49,15 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+
+  const requestSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
 
   useEffect(() => {
     fetchConfig();
@@ -246,20 +255,46 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
 
         <h3 className="font-oswald text-xl text-white uppercase tracking-wider mb-4 mt-8 border-b border-white/10 pb-2">Tabela de Modalidades</h3>
         
-        <div className="overflow-x-auto border border-white/10 rounded">
-           <table className="w-full min-w-[1200px] text-left text-sm text-gray-300 font-barlow">
-             <thead className="text-xs font-oswald uppercase bg-[#111] text-gray-400 border-b border-white/10">
+        <div className="overflow-x-auto overflow-y-auto max-h-[70vh] border border-white/10 rounded">
+           <table className="w-full min-w-[1200px] text-left text-sm text-gray-300 font-barlow relative">
+             <thead className="text-xs font-oswald uppercase bg-[#111] text-gray-400 border-b border-white/10 sticky top-0 z-20 shadow-md">
                 <tr>
-                   <th className="px-3 py-3 w-48">Localização / Ref</th>
-                   <th className="px-3 py-3">Tipo & Status</th>
-                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#1a1a1a]">PAC (Ativo | R$ | Prazo)</th>
-                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#1f1f1f]">SEDEX (Ativo | R$ | Prazo)</th>
-                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#262626]">SEDEX 10 (Ativo | R$ | Prazo)</th>
-                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#111111]">Ações</th>
+                   <th className="px-3 py-3 w-48 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('name')}>
+                       Localização / Ref <span className={sortConfig?.key === 'name' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                   </th>
+                   <th className="px-3 py-3 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ruleType')}>
+                       Tipo & Status <span className={sortConfig?.key === 'ruleType' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'ruleType' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                   </th>
+                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#1a1a1a] cursor-pointer select-none hover:text-white sticky top-0 z-10" onClick={() => requestSort('pacValue')}>
+                       PAC (Ativo | R$ | Prazo) <span className={sortConfig?.key === 'pacValue' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'pacValue' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                   </th>
+                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#1f1f1f] cursor-pointer select-none hover:text-white sticky top-0 z-10" onClick={() => requestSort('sedexValue')}>
+                       SEDEX (Ativo | R$ | Prazo) <span className={sortConfig?.key === 'sedexValue' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sedexValue' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                   </th>
+                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#262626] cursor-pointer select-none hover:text-white sticky top-0 z-10" onClick={() => requestSort('sedex10Value')}>
+                       SEDEX 10 (Ativo | R$ | Prazo) <span className={sortConfig?.key === 'sedex10Value' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sedex10Value' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                   </th>
+                   <th className="px-3 py-3 text-center border-l border-white/5 bg-[#111111] sticky top-0 z-10">Ações</th>
                 </tr>
              </thead>
              <tbody>
-                {shipping.rates.map(rate => (
+                {(() => {
+                   let sortedRates = [...shipping.rates];
+                   if (sortConfig) {
+                       sortedRates.sort((a, b) => {
+                           const key = sortConfig.key as keyof typeof a;
+                           let aVal = a[key];
+                           let bVal = b[key];
+                           if (typeof aVal === 'string' && typeof bVal === 'string') {
+                               aVal = aVal.toLowerCase();
+                               bVal = bVal.toLowerCase();
+                           }
+                           if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+                           if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+                           return 0;
+                       });
+                   }
+                   return sortedRates.map(rate => (
                    <tr key={rate.id} className="border-b border-white/5 hover:bg-white/5">
                       <td className="px-3 py-3 font-bold">
                         <input type="text" value={rate.name} onChange={e => updateRate(rate.id, 'name', e.target.value)} className="bg-black border border-white/20 px-2 py-1 w-full text-white rounded font-oswald uppercase text-xs" />
@@ -328,7 +363,8 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                          </div>
                       </td>
                    </tr>
-                ))}
+                ));
+                })()}
              </tbody>
            </table>
            <div className="p-3 bg-[#0a0a0a] border-t border-white/10">

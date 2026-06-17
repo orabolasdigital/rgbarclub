@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { ImageInput } from './ImageInput';
+
 export function AdminFooterFields({ formData, setFormData, handleImageUpload, uploadingImage }: any) {
   const updateList = (listName: string, index: number, field: string, value: string) => {
     const list = [...formData[listName]];
@@ -47,19 +49,7 @@ export function AdminFooterFields({ formData, setFormData, handleImageUpload, up
       
       <div className="space-y-6">
         <div>
-          <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Logo do Rodapé (WebP)</label>
-          <div className="flex items-center gap-4">
-            <input type="file" accept="image/*" id="upload-footer-logo" className="hidden" onChange={(e) => handleImageUpload(e, 'footerLogo')} disabled={uploadingImage !== null} />
-            <label htmlFor="upload-footer-logo" className="bg-[#292929] hover:bg-white hover:text-black border border-white/20 px-4 py-2 text-white font-oswald uppercase tracking-widest text-xs transition-colors cursor-pointer flex items-center gap-2">
-              {uploadingImage === 'footerLogo' ? <><i className="ph ph-spinner animate-spin"></i> Convertendo...</> : <><i className="ph ph-upload-simple"></i> Upload</>}
-            </label>
-            <input type="text" placeholder="Ou insira a URL" value={formData.footerLogo || ''} onChange={e => setFormData({ ...formData, footerLogo: e.target.value })} className="flex-1 bg-black border border-white/20 p-2 text-white text-xs font-barlow focus:border-[#ff4d00] outline-none" />
-          </div>
-          {formData.footerLogo && (
-            <div className="mt-3 bg-black border border-white/20 p-1 flex items-center justify-center w-32 h-20 overflow-hidden">
-               <img src={formData.footerLogo} alt="Logo Rodapé" className="max-w-full max-h-full object-contain" />
-            </div>
-          )}
+          <ImageInput value={formData.footerLogo} onChange={url => setFormData({ ...formData, footerLogo: url })} folder="Rodapé" label="Logo do Rodapé (WebP)" />
         </div>
 
         <div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, storage } from '../../lib/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { ImageInput } from './ImageInput';
 
 export interface GalleryItem {
   image: string; // The thumbnail/image to display
@@ -436,15 +437,8 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
 
                                         <div className="space-y-3">
                                            <div>
-                                              <label className="block text-white font-oswald text-xs uppercase mb-1">Capa / Imagem</label>
-                                              <div className="flex items-center gap-2">
-                                                 <input type="file" accept="image/*" id={`upload-${catIdx}-${itemIdx}`} className="hidden" onChange={(e) => handleImageUpload(e, catIdx, itemIdx)} disabled={uploadingImage !== null} />
-                                                 <label title="Fazer Upload Clicando Aqui" htmlFor={`upload-${catIdx}-${itemIdx}`} className="bg-[#222] hover:bg-[#ff4d00] hover:text-black text-white px-3 py-2 cursor-pointer transition-colors shrink-0 rounded-sm">
-                                                    {uploadingImage === `${catIdx}_${itemIdx}` ? <i className="ph ph-spinner animate-spin text-lg"></i> : <i className="ph ph-upload-simple text-lg"></i>}
-                                                 </label>
-                                                 <input type="text" placeholder="URL da foto..." value={item.image} onChange={e => updateItem(catIdx, itemIdx, 'image', e.target.value)} className="w-full bg-[#111] border border-white/20 p-2 text-sm text-white focus:border-[#ff4d00] outline-none font-barlow" />
-                                              </div>
-                                              <p className="text-gray-500 text-[10px] uppercase font-oswald mt-1">Envie a foto ou cole a URL (Pública).</p>
+                                              <ImageInput value={item.image} onChange={url => updateItem(catIdx, itemIdx, 'image', url)} folder="Galeria" label="Capa / Imagem" />
+                                              <p className="text-gray-500 text-[10px] uppercase font-oswald mt-1">Selecione no Drive Banco de Imagem.</p>
                                            </div>
    
                                            <div>

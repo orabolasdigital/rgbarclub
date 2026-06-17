@@ -45,6 +45,7 @@ export function Home() {
              if (!selected) {
                  selected = possibleEvents.find((e:any) => {
                      if (e.frequencyType !== 'mensal') return false;
+                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
                      if (e.dayOfWeek !== dayOfWeek) return false;
                      return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
                  });
@@ -52,6 +53,7 @@ export function Home() {
              if (!selected) {
                  selected = possibleEvents.find((e:any) => {
                      if (e.frequencyType !== 'semanal') return false;
+                     if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) return false;
                      return e.dayOfWeek === dayOfWeek;
                  });
              }

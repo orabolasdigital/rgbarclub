@@ -88,12 +88,19 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
     setProducts([...products, { id: Date.now().toString(), name: 'Novo Produto', price: 0, stock: 0, sizes: ['M'], colors: ['Preto'], images: [''], description: '' }]);
   };
 
+  const [deletingProductContent, setDeletingProductContent] = useState<number | null>(null);
+
   const removeItem = (index: number) => {
-    if (!window.confirm('Remover este item?')) return;
-    const newList = [...products];
-    newList.splice(index, 1);
-    setProducts(newList);
+    setDeletingProductContent(index);
   };
+  
+  const confirmRemoveItem = () => {
+    if (deletingProductContent === null) return;
+    const newList = [...products];
+    newList.splice(deletingProductContent, 1);
+    setProducts(newList);
+    setDeletingProductContent(null);
+  }
 
   const updateItem = (index: number, field: string, value: any) => {
     const newList = [...products];
@@ -200,6 +207,23 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
           <Plus size={20} className="mr-2" /> Adicionar Novo Produto
         </Button>
       </div>
+
+      {/* MODAL DE EXCLUSÃO DE PRODUTO */}
+      {deletingProductContent !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#111] border border-white/10 rounded-xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl">
+             <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4 text-red-500">
+               <Trash size={32} />
+             </div>
+             <h3 className="font-oswald text-2xl text-white uppercase tracking-wide mb-2">Excluir Produto?</h3>
+             <p className="font-barlow text-gray-400 mb-6">Você tem certeza que quer apagar este produto? Essa ação não poderá ser desfeita.</p>
+             <div className="flex gap-4 w-full">
+               <button onClick={() => setDeletingProductContent(null)} className="flex-1 bg-white/5 hover:bg-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Cancelar</button>
+               <button onClick={confirmRemoveItem} className="flex-1 bg-red-500 hover:bg-red-400 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Sim, Apagar</button>
+             </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

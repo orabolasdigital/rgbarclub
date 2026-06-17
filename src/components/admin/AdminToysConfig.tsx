@@ -5,7 +5,7 @@ import { PDVProdutosConsolidado } from '../../pages/pdv/tabs/PDVProdutosConsolid
 
 export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }: { onBack: () => void, isStore?: boolean, hideHeader?: boolean }) {
   const DOC_ID = isStore ? 'store-config' : 'toys-config';
-  const title = isStore ? 'Loja de Roupas' : 'Toys (Acessórios)';
+  const title = isStore ? 'PRODUTOS' : 'Toys (Acessórios)';
   const description = isStore ? 'Ative e desative a página da loja no site oficial.' : 'Gerencie o acervo de acessórios e ative/desative a página.';
 
   const [active, setActive] = useState<boolean>(true);

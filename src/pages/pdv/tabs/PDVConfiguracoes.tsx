@@ -80,8 +80,8 @@ export function PDVConfiguracoes() {
       const eventsSnap = await getDocs(query(collection(db, 'events')));
       setEventos(eventsSnap.docs.map(d => ({ id: d.id, ...d.data() })));
       
-      const prodSnap = await getDocs(query(collection(db, 'products')));
-      const allCats = Array.from(new Set(prodSnap.docs.map(d => d.data().category).filter(Boolean))) as string[];
+      const prodSnap = await getDocs(query(collection(db, 'pdv_produtos')));
+      const allCats = Array.from(new Set(prodSnap.docs.map(d => d.data().categoria).filter(Boolean))) as string[];
       
       const docRefCheck = await getDoc(doc(db, 'system_settings', 'pdv'));
       let dbCats: string[] = [];
@@ -91,21 +91,20 @@ export function PDVConfiguracoes() {
         dbTrib = docRefCheck.data().tributacao || {};
       }
       
-      const predefinedCats = ["Cervejas", "Refrigerantes", "Doses", "Drinques", "Águas Energéticos", "Serviços", "Coquetéis", "Autorais", "Combos", "Drink"];
+      const predefinedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"];
       const combinedCats = Array.from(new Set([...allCats, ...dbCats, ...predefinedCats])).filter(c => c && c.trim() !== '');
       setCategoriasMenu(combinedCats);
       
       const predefinedTribs: Record<string, any> = {
-          "Cervejas": {ncm: "2203.00.00", cest: "03.021.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#422006"},
-          "Refrigerantes": {ncm: "2202.10.00", cest: "03.011.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#14532d"},
-          "Doses": {ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#7c2d12"},
-          "Drinques": {ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#831843"},
-          "Águas Energéticos": {ncm: "2201.10.00", cest: "03.001.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#1e3a8a"},
-          "Serviços": {ncm: "0000.00.00", cest: "00.000.00", cfop: "5933", cstIcms: "041", csosn: "0400", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#4c1d95"},
-          "Coquetéis": {ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#713f12"},
-          "Autorais": {ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#7f1d1d"},
-          "Combos": {ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#312e81"},
-          "Drink": {ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", cstIcms: "060", csosn: "0500", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#831843"}
+          "Cervejas": {ncm: "22030000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#ca8a04"},
+          "Refrigerantes": {ncm: "22021000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#16a34a"},
+          "Doses": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#ea580c"},
+          "Drinques": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#db2777"},
+          "Águas Energéticos": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#2563eb"},
+          "Serviços": {ncm: "00000000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#9333ea"},
+          "Coquetéis": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#d97706"},
+          "Combos": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#4f46e5"},
+          "Toys": {ncm: "00000000", cest: "0", cfop: "5102", csosn: "102", cstPis: "0", cstCofins: "0", cor: "#e11d48"}
       };
       
       const mergedTrib: Record<string, any> = {};
@@ -251,15 +250,15 @@ export function PDVConfiguracoes() {
                <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
                   <h3 className="font-oswald md:font-alfa font-bold text-xl mb-2 text-[#ff4d00]">Categorias (Armários e Cabines)</h3>
                   <p className="text-gray-400 mb-6 text-sm">Defina os tipos disponíveis, valores e as regras de operação que serão exibidas para os clientes e PDV.</p>
-                  <div className="overflow-x-auto mb-4">
-                     <table className="w-full text-left border-collapse min-w-[800px]">
-                        <thead>
+                  <div className="overflow-x-auto overflow-y-auto max-h-[70vh] mb-4 border border-white/10 rounded">
+                     <table className="w-full text-left border-collapse min-w-[800px] relative">
+                        <thead className="bg-[#111] sticky top-0 z-20 shadow-md">
                            <tr className="border-b border-white/10 font-oswald uppercase text-[10px] text-gray-500 tracking-widest">
-                               <th className="py-2 px-2 w-[30%]">Categoria</th>
-                               <th className="py-2 px-2 w-[20%]">Quantidade</th>
-                               <th className="py-2 px-2 w-[25%]">Ícone</th>
-                               <th className="py-2 px-2 w-[15%]">Cor do Ícone</th>
-                               <th className="py-2 px-2 w-[10%] text-center">Ações</th>
+                               <th className="py-2 px-2 w-[30%] sticky top-0 bg-[#111] z-10">Categoria</th>
+                               <th className="py-2 px-2 w-[20%] sticky top-0 bg-[#111] z-10">Quantidade</th>
+                               <th className="py-2 px-2 w-[25%] sticky top-0 bg-[#111] z-10">Ícone</th>
+                               <th className="py-2 px-2 w-[15%] sticky top-0 bg-[#111] z-10">Cor do Ícone</th>
+                               <th className="py-2 px-2 w-[10%] text-center sticky top-0 bg-[#111] z-10">Ações</th>
                            </tr>
                         </thead>
                         <tbody>
@@ -306,14 +305,14 @@ export function PDVConfiguracoes() {
             return (
                <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
                   <h3 className="font-oswald md:font-alfa font-bold text-xl mb-4 text-[#ff4d00]">Formas de Pagamento</h3>
-                  <div className="overflow-x-auto mb-4">
-                     <table className="w-full text-left border-collapse">
-                        <thead>
+                  <div className="overflow-x-auto overflow-y-auto max-h-[70vh] mb-4 border border-white/10 rounded">
+                     <table className="w-full text-left border-collapse relative">
+                        <thead className="bg-[#111] sticky top-0 z-20 shadow-md">
                            <tr className="border-b border-white/10 font-oswald uppercase text-[10px] text-gray-500 tracking-widest">
-                               <th className="py-2 px-2 w-[40%]">Categoria</th>
-                               <th className="py-2 px-2 w-[25%]">Ícone</th>
-                               <th className="py-2 px-2 w-[20%]">Cor do Ícone</th>
-                               <th className="py-2 px-2 w-[15%] text-center">Ações</th>
+                               <th className="py-2 px-2 w-[40%] sticky top-0 bg-[#111] z-10">Categoria</th>
+                               <th className="py-2 px-2 w-[25%] sticky top-0 bg-[#111] z-10">Ícone</th>
+                               <th className="py-2 px-2 w-[20%] sticky top-0 bg-[#111] z-10">Cor do Ícone</th>
+                               <th className="py-2 px-2 w-[15%] text-center sticky top-0 bg-[#111] z-10">Ações</th>
                            </tr>
                         </thead>
                         <tbody>

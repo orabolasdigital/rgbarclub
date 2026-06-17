@@ -234,8 +234,7 @@ service cloud.firestore {
     }
 
     match /pdv_produtos/{productId} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow read, create, update, delete: if true;
     }
 
     match /bar_items/{itemId} {

@@ -58,6 +58,15 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const [editTagInput, setEditTagInput] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [filterTag, setFilterTag] = useState<string>('');
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+
+  const requestSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -187,6 +196,34 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
     return matchTab && matchSearch && matchFilterTag;
   });
+
+  if (sortConfig) {
+    filteredContacts.sort((a, b) => {
+       const key = sortConfig.key as keyof CRMContact;
+       let aVal: any = a[key];
+       let bVal: any = b[key];
+
+       if (key === 'createdAt' || key === 'updatedAt') {
+           // @ts-ignore
+           aVal = aVal?.toMillis ? aVal.toMillis() : 0;
+           // @ts-ignore
+           bVal = bVal?.toMillis ? bVal.toMillis() : 0;
+       } else if (key === 'totalGasto') {
+           aVal = aVal || 0;
+           bVal = bVal || 0;
+       } else if (typeof aVal === 'string' && typeof bVal === 'string') {
+           aVal = aVal.toLowerCase();
+           bVal = bVal.toLowerCase();
+       } else if (Array.isArray(aVal) && Array.isArray(bVal)) {
+           aVal = aVal.join(',').toLowerCase();
+           bVal = bVal.join(',').toLowerCase();
+       }
+
+       if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+       if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+       return 0;
+    });
+  }
 
   const handleEditStart = (c: CRMContact, field: string, value: string) => {
     setEditingCell({ id: c.id!, field });
@@ -650,33 +687,32 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       )}
 
       {/* TABLE */}
-      <div className="flex-1 overflow-auto bg-black border border-white/10 rounded pb-32">
-        <table className="w-full text-left border-collapse whitespace-nowrap">
-           <thead className="bg-[#111] sticky top-0 z-10">
+      <div className="flex-1 overflow-auto overflow-y-auto max-h-[70vh] bg-black border border-white/10 rounded pb-32">
+        <table className="w-full text-left border-collapse whitespace-nowrap relative">
+           <thead className="bg-[#111] sticky top-0 z-20 shadow-md">
               <tr className="border-b border-white/10 font-oswald text-xs uppercase tracking-widest text-gray-400">
-                 <th className="p-4 w-10">
+                 <th className="p-4 w-10 sticky top-0 bg-[#111] z-10">
                    <input type="checkbox" className="accent-rg-orange" checked={selectedIds.length === filteredContacts.length && filteredContacts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? filteredContacts.map(c => c.id!) : [])} />
                  </th>
-                 {/* Adaptive Columns Based on Tab */}
-                 <th className="p-4">Cadastro</th>
-                 <th className="p-4">Nome</th>
-                 <th className="p-4">Sobrenome</th>
-                 <th className="p-4">WhatsApp</th>
-                 <th className="p-4">E-mail</th>
-                 <th className="p-4">
+                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
+                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
+                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
+                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
+                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
+                 <th className="p-4 sticky top-0 bg-[#111] z-10">
                    {activeTab === 'WhatsApp' ? 'Assunto' :
                     activeTab === 'Ingressos' || activeTab === 'PDV' ? 'Evento' :
                     activeTab === 'Loja' ? 'Produto' :
                     activeTab === 'Locação' ? 'Tipo de Locação' : 'Documento (CPF/Pass)'}
                  </th>
-                 <th className="p-4">
+                 <th className="p-4 sticky top-0 bg-[#111] z-10">
                    {activeTab === 'Voucher' ? 'Código Voucher' : 
                     activeTab === 'Locação' ? 'Data Agendamento' :
                     activeTab === 'Ingressos' || activeTab === 'PDV' ? 'Data Evento' : 'Tags'}
                  </th>
-                 {['Todos', 'Loja'].includes(activeTab) && <th className="p-4">Total Gasto</th>}
-                 {activeTab === 'Todos' && <th className="p-4">Canais</th>}
-                 <th className="p-4 text-right">Ações</th>
+                 {['Todos', 'Loja'].includes(activeTab) && <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalGasto')}>Total Gasto <span className={sortConfig?.key === 'totalGasto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>}
+                 {activeTab === 'Todos' && <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>}
+                 <th className="p-4 text-right sticky top-0 bg-[#111] z-10">Ações</th>
               </tr>
            </thead>
            <tbody>

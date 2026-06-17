@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, storage } from '../../lib/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { ImageInput } from './ImageInput';
 
 export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
@@ -219,19 +220,7 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                   <textarea value={formData.historyText} onChange={e => setFormData({...formData, historyText: e.target.value})} className="w-full h-48 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
                </div>
                <div>
-                 <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Imagem: Nossa História (WebP)</label>
-                 {formData.historyImage && (
-                    <div className="mb-3 w-48 h-32 bg-black border border-white/20 p-1 flex items-center justify-center overflow-hidden">
-                       <img src={formData.historyImage} alt="História" className="max-w-full max-h-full object-cover" />
-                    </div>
-                 )}
-                 <div className="flex items-center gap-4">
-                    <input type="file" accept="image/*" id="upload-history" className="hidden" onChange={(e) => handleImageUpload(e, 'historyImage')} disabled={uploadingImage !== null} />
-                    <label htmlFor="upload-history" className="bg-[#292929] hover:bg-white hover:text-black border border-white/20 px-4 py-2 text-white font-oswald uppercase tracking-widest text-xs transition-colors cursor-pointer flex items-center gap-2">
-                      {uploadingImage === 'historyImage' ? <><i className="ph ph-spinner animate-spin"></i> Convertendo...</> : <><i className="ph ph-upload-simple"></i> Upload Imagem</>}
-                    </label>
-                    <input type="text" placeholder="Ou insira a URL" value={formData.historyImage} onChange={e => setFormData({...formData, historyImage: e.target.value})} className="flex-1 bg-black border border-white/20 p-2 text-white text-xs font-barlow focus:border-[#ff4d00] outline-none" />
-                 </div>
+                  <ImageInput value={formData.historyImage} onChange={url => setFormData({...formData, historyImage: url})} folder="Sobre" label="Imagem: Nossa História (WebP)" />
                </div>
             </div>
          </section>
@@ -248,19 +237,7 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                   <textarea value={formData.discreteText} onChange={e => setFormData({...formData, discreteText: e.target.value})} className="w-full h-48 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
                </div>
                <div>
-                 <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Imagem: Discreto por Fora (WebP)</label>
-                 {formData.discreteImage && (
-                    <div className="mb-3 w-48 h-32 bg-black border border-white/20 p-1 flex items-center justify-center overflow-hidden">
-                       <img src={formData.discreteImage} alt="Discreto" className="max-w-full max-h-full object-cover" />
-                    </div>
-                 )}
-                 <div className="flex items-center gap-4">
-                    <input type="file" accept="image/*" id="upload-discrete" className="hidden" onChange={(e) => handleImageUpload(e, 'discreteImage')} disabled={uploadingImage !== null} />
-                    <label htmlFor="upload-discrete" className="bg-[#292929] hover:bg-white hover:text-black border border-white/20 px-4 py-2 text-white font-oswald uppercase tracking-widest text-xs transition-colors cursor-pointer flex items-center gap-2">
-                      {uploadingImage === 'discreteImage' ? <><i className="ph ph-spinner animate-spin"></i> Convertendo...</> : <><i className="ph ph-upload-simple"></i> Upload Imagem</>}
-                    </label>
-                    <input type="text" placeholder="Ou insira a URL" value={formData.discreteImage} onChange={e => setFormData({...formData, discreteImage: e.target.value})} className="flex-1 bg-black border border-white/20 p-2 text-white text-xs font-barlow focus:border-[#ff4d00] outline-none" />
-                 </div>
+                  <ImageInput value={formData.discreteImage} onChange={url => setFormData({...formData, discreteImage: url})} folder="Sobre" label="Imagem (WebP)" />
                </div>
             </div>
          </section>
@@ -304,17 +281,7 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                          <textarea value={space.description} onChange={e => updateSpace(idx, 'description', e.target.value)} className="w-full h-24 bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
                       </div>
                       <div>
-                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Imagem do Espaço (URL ou Upload)</label>
-                         <div className="flex items-center gap-4">
-                            <input type="file" accept="image/*" id={`upload-space-${idx}`} className="hidden" onChange={(e) => handleImageUpload(e, `space_${idx}`, idx, 'spaces')} disabled={uploadingImage !== null} />
-                            <label htmlFor={`upload-space-${idx}`} className="bg-[#292929] hover:bg-white hover:text-black border border-white/20 px-3 py-2 text-white font-oswald uppercase tracking-widest text-xs transition-colors cursor-pointer flex items-center gap-2">
-                              {uploadingImage === `space_${idx}` ? <><i className="ph ph-spinner animate-spin"></i> Convertendo...</> : <><i className="ph ph-upload-simple"></i> Upload</>}
-                            </label>
-                            <input type="text" placeholder="URL da imagem" value={space.image} onChange={e => updateSpace(idx, 'image', e.target.value)} className="flex-1 bg-black border border-white/20 p-2 text-white text-xs font-barlow focus:border-[#ff4d00] outline-none" />
-                         </div>
-                         {space.image && (
-                            <img src={space.image} alt={space.name} className="mt-2 h-20 w-32 object-cover border border-white/20" />
-                         )}
+                         <ImageInput value={space.image} onChange={url => updateSpace(idx, 'image', url)} folder="Sobre" label="Imagem do Espaço" />
                       </div>
                    </div>
                  </div>
@@ -357,17 +324,7 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                          <textarea value={member.description} onChange={e => updateTeam(idx, 'description', e.target.value)} className="w-full h-20 bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
                       </div>
                       <div className="md:col-span-2">
-                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Imagem do Membro (URL ou Upload)</label>
-                         <div className="flex items-center gap-4">
-                            <input type="file" accept="image/*" id={`upload-team-${idx}`} className="hidden" onChange={(e) => handleImageUpload(e, `team_${idx}`, idx, 'team')} disabled={uploadingImage !== null} />
-                            <label htmlFor={`upload-team-${idx}`} className="bg-[#292929] hover:bg-white hover:text-black border border-white/20 px-3 py-2 text-white font-oswald uppercase tracking-widest text-xs transition-colors cursor-pointer flex items-center gap-2">
-                              {uploadingImage === `team_${idx}` ? <><i className="ph ph-spinner animate-spin"></i> Convertendo...</> : <><i className="ph ph-upload-simple"></i> Upload</>}
-                            </label>
-                            <input type="text" placeholder="URL da imagem" value={member.image} onChange={e => updateTeam(idx, 'image', e.target.value)} className="flex-1 bg-black border border-white/20 p-2 text-white text-xs font-barlow focus:border-[#ff4d00] outline-none" />
-                         </div>
-                         {member.image && (
-                            <img src={member.image} alt={member.name} className="mt-2 h-24 w-24 object-cover rounded-sm border border-white/20" />
-                         )}
+                         <ImageInput value={member.image} onChange={url => updateTeam(idx, 'image', url)} folder="Sobre" label="Imagem do Membro" />
                       </div>
                    </div>
                  </div>

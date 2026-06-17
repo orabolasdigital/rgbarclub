@@ -211,14 +211,23 @@ const SCHEMAS: Record<string, CrudSchema> = {
         type: "text",
         required: true,
       },
-      { name: "cst", label: "CST / CSOSN", type: "text", required: true },
+      { name: "cst", label: "CST", type: "text" },
+      { name: "csosn", label: "CSOSN", type: "text" },
+      { name: "icms", label: "ICMS", type: "text" },
       {
         name: "cest",
         label: "CEST (Código Especificador da Substituição Tributária)",
         type: "text",
       },
-      { name: "aliquota_icms", label: "Alíquota ICMS (%)", type: "number" },
-      { name: "pis_cofins", label: "CST PIS/COFINS", type: "text" },
+      { name: "cst_pis", label: "CST PIS", type: "text" },
+      { name: "pis", label: "PIS", type: "text" },
+      { name: "cst_cofins", label: "CST COFINS", type: "text" },
+      { name: "cofins", label: "COFINS", type: "text" },
+      { name: "cst_ibs_cbs", label: "CST IBS/CBS", type: "text" },
+      { name: "class_trib", label: "Classe Trib.", type: "text" },
+      { name: "cbs", label: "CBS", type: "text" },
+      { name: "ibs_estadual", label: "IBS Estadual", type: "text" },
+      { name: "ibs_municipal", label: "IBS Municipal", type: "text" },
     ],
   },
 };
@@ -228,19 +237,54 @@ import { PDVRelatorios } from "./pdv/tabs/PDVRelatorios";
 import { AdminAcessosConfig } from "../components/admin/AdminAcessosConfig";
 
 export function AdminDashboard() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false); // Agora requer autenticação por padrão
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [modules, setModules] = useState<any>({
+    site: true,
+    crm: true,
+    pdv: true,
+    fluxos: true
+  });
+
+  const [currentAdminUser, setCurrentAdminUser] = useState<any>(null);
 
   useEffect(() => {
     document.title = "Painel de Controle | RG Bar Club";
     const authStatus = sessionStorage.getItem("adminAuth");
+    const adminUser = sessionStorage.getItem("adminUsername");
     if (authStatus === "true") {
       setIsAuthenticated(true);
+      if (adminUser === "orabolasdigital") {
+         setCurrentAdminUser({ name: "SUPORTE", role: "admin", roleLabel: "Proprietário" });
+      } else {
+         // Buscar o usuário real no BD para pegar o nome e níveis de acesso
+         const fetchUser = async () => {
+            const q = query(collection(db, "admin_users"));
+            const snap = await getDocs(q);
+            let found = null;
+            snap.forEach((doc) => {
+               const data = doc.data();
+               if (data.email === adminUser || data.name === adminUser) {
+                  found = data;
+               }
+            });
+            if (found) setCurrentAdminUser(found);
+         };
+         fetchUser();
+      }
     }
-    setLoading(false);
+    fetch('/api/public/checkout-config')
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.modules) {
+          setModules(data.modules);
+        }
+      })
+      .catch(e => console.error(e))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -249,7 +293,7 @@ export function AdminDashboard() {
       let userFound = false;
 
       // Default system login requested by user
-      if (username === "orabolas" && password === "2000&Trinta5") {
+      if (username === "orabolasdigital" && password === "2000&Trinta5") {
         userFound = true;
       } else {
         const q = query(collection(db, "admin_users"));
@@ -347,27 +391,81 @@ export function AdminDashboard() {
     );
   }
 
+  const checkAccess = (tab: string | null) => {
+    if (!tab) return true;
+    const currentUsername = sessionStorage.getItem("adminUsername");
+    if (currentUsername === "orabolasdigital") return true;
+
+    const siteTabs = ['events', 'locationConfig', 'bar', 'produtos', 'massageConfig', 'barberConfig', 'homeConfig', 'sobreConfig', 'galleryConfig', 'eventDetailsConfig', 'guides', 'rules', 'compras', 'termos', 'membersConfig', 'storeConfig', 'accessories', 'menuItems'];
+    const crmTabs = ['crm'];
+    const pdvTabs = ['relatorios', 'pdv_blocked']; 
+    const fluxosTabs = ['voucherConfig', 'emailConfig', 'pageBanners', 'shippingConfig', 'acessos', 'trackingConfig', 'media', 'tributacaoConfig', 'mercadopago'];
+
+    if (!modules?.site && siteTabs.includes(tab)) return false;
+    if (!modules?.crm && crmTabs.includes(tab)) return false;
+    if (!modules?.pdv && pdvTabs.includes(tab)) return false;
+    if (!modules?.fluxos && fluxosTabs.includes(tab)) return false;
+
+    return true;
+  };
+
+  const currentAccess = checkAccess(activeTab);
+
   return (
     <div className="min-h-screen bg-black text-white pt-24 pb-24">
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-12 py-6 border-b border-white/10">
-          <div>
-            <h1 className="font-oswald md:font-alfa font-bold text-3xl md:text-5xl text-[#ff4d00] uppercase mb-2">
-              PAINEL DE CONTROLE
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 py-6 border-b border-white/10 gap-6">
+          <div className="flex flex-col w-full md:w-auto">
+            <div className="flex gap-2 mb-4 items-center flex-wrap">
+              <span className="font-barlow text-xs text-gray-500 uppercase tracking-widest mr-2">Módulos Contratados:</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.site ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>Site</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.pdv ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>PDV</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.crm ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>CRM</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.fluxos ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>Fluxos</span>
+            </div>
+            
+            <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase mb-3 flex items-center gap-3">
+              <i className="ph-fill ph-gear"></i> PAINEL DE CONTROLES
             </h1>
-            <p className="font-oswald text-gray-400 tracking-widest text-sm uppercase">
-              Bem-vindo, Administrador
+            
+            <p className="font-oswald text-gray-300 tracking-widest text-sm uppercase flex items-center gap-3 flex-wrap">
+              Bem-vindo, {currentAdminUser?.name || username}
+              <span className="flex gap-2">
+                 {currentAdminUser?.role === 'admin' ? (
+                    <span className="text-[#ff4d00] text-[10px] border border-[#ff4d00]/30 bg-[#ff4d00]/10 px-2 py-1 rounded">{currentAdminUser?.roleLabel || 'Proprietário'}</span>
+                 ) : (
+                    currentAdminUser?.accessLevels?.map((lvl: string) => (
+                       <span key={lvl} className="text-white text-[10px] border border-white/20 bg-white/5 px-2 py-1 rounded">
+                         {lvl === 'operacoes' ? 'Operações' : lvl === 'servicos' ? 'Fluxos' : lvl === 'configuracoes' ? 'Configurações' : lvl === 'paginas' ? 'Páginas' : lvl}
+                       </span>
+                    ))
+                 )}
+              </span>
             </p>
           </div>
           <button
             onClick={handleLogout}
-            className="mt-6 md:mt-0 border border-white/20 px-6 py-2 font-oswald uppercase tracking-widest hover:bg-red-600/20 hover:text-red-500 hover:border-red-600/50 transition-colors flex items-center gap-2"
+            className="md:mt-0 border border-white/20 px-6 py-2 font-oswald uppercase tracking-widest hover:bg-red-600/20 hover:text-red-500 hover:border-red-600/50 transition-colors flex items-center gap-2 shrink-0"
           >
             <i className="ph ph-sign-out"></i> SAIR
           </button>
         </div>
 
-        {activeTab === "mercadopago" ? (
+        {!currentAccess ? (
+          <div className="flex flex-col items-center justify-center p-12 text-center border border-white/5 bg-[#0A0A0A] rounded-lg mt-8">
+            <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
+            <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">Módulo não contratado</h2>
+            <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">Esta funcionalidade faz parte de um módulo adicional que não está ativo no seu plano atual.</p>
+            <div className="flex gap-4">
+              <button onClick={() => setActiveTab(null)} className="btn-admin-secondary">
+                VOLTAR AO PAINEL
+              </button>
+              <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
+                Fazer Upgrade do Projeto
+              </button>
+            </div>
+          </div>
+        ) : activeTab === "mercadopago" ? (
           <AdminMercadoPagoConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "media" ? (
           <AdminMediaLibrary onBack={() => setActiveTab(null)} />
@@ -461,7 +559,7 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  href="/pdv"
+                  onClick={modules?.pdv || sessionStorage.getItem("adminUsername") === "orabolasdigital" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
                   title="PDV"
                   icon="monitor"
                   color="#ff4d00"
@@ -487,10 +585,10 @@ export function AdminDashboard() {
               </div>
             </div>
 
-            {/* SERVIÇOS */}
+            {/* FLUXOS */}
             <div>
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
-                Serviços
+                Fluxos
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
@@ -516,10 +614,10 @@ export function AdminDashboard() {
                 />
                 <AdminCard
                   onClick={() => setActiveTab("produtos")}
-                  title="PRODUTOS"
+                  title="LOJA"
                   icon="package"
                   color="#ff4d00"
-                  description="Gerencie opções de Loja e Toys."
+                  description="Gerencie opções da Loja Oficial."
                 />
                 <AdminCard
                   onClick={() => setActiveTab("massageConfig")}

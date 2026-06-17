@@ -8,12 +8,14 @@ const GRUPOS_MAP: Record<string, string> = {
   'refrigerantes': '/cardápio',
   'coquetéis': '/cardápio',
   'doses': '/cardápio',
-  'drinques': '/cardápio',
-  'águas energéticos': '/cardápio',
+  'drinks': '/cardápio',
+  'águas': '/cardápio',
+  'energéticos': '/cardápio',
   'serviços': '/cardápio',
   'combos': '/combos',
   'autorais': '/combos',
   'toys': '/toys',
+  'Toys': '/toys',
   'dress': '/toys',
   'brinquedos': '/toys',
   'dominacao': '/toys',
@@ -174,6 +176,7 @@ export function PDVProdutosConsolidado({
   const [configComboId, setConfigComboId] = useState<string | null>(null);
   const [openGroupDropdownId, setOpenGroupDropdownId] = useState<string | null>(null);
   const [buscaCombo, setBuscaCombo] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [tributacaoSettings, setTributacaoSettings] = useState<any>({});
@@ -189,11 +192,20 @@ export function PDVProdutosConsolidado({
     try {
       const dbConfig = await getDoc(doc(db, 'system_settings', 'pdv'));
       if (dbConfig.exists()) {
-        setTributacaoSettings(dbConfig.data().tributacao || {});
         setCategoriasMenu(dbConfig.data().categorias || CATEGORIAS_PADRAO);
       } else {
         setCategoriasMenu(CATEGORIAS_PADRAO);
       }
+
+      const taxSnap = await getDocs(collection(db, 'tax_categories'));
+      const taxesMap: any = {};
+      taxSnap.forEach(d => {
+        const t = d.data();
+        if (t.name) {
+           taxesMap[t.name] = t;
+        }
+      });
+      setTributacaoSettings(taxesMap);
 
       const snap = await getDocs(collection(db, 'pdv_produtos'));
       const menuCats = dbConfig.exists() ? (dbConfig.data().categorias || CATEGORIAS_PADRAO) : CATEGORIAS_PADRAO;
@@ -268,43 +280,7 @@ export function PDVProdutosConsolidado({
   };
 
   const handleLoadDefaultCatalog = (group: string) => {
-    let catalog = LOJA_DEFAULT_CATALOG;
-    if (group === '/toys') {
-      catalog = TOYS_DEFAULT_CATALOG;
-    } else if (group === '/cardápio') {
-      catalog = CARDAPIO_DEFAULT_CATALOG;
-    }
-    const currentCodes = produtos.map(p => parseInt(p.codigo || '0', 10)).filter(n => !isNaN(n));
-    let baseCode = currentCodes.length > 0 ? Math.max(...currentCodes) : 1000;
-
-    const newRows = catalog.map((item, index) => {
-      baseCode += 1;
-      const codigoHex = baseCode.toString().padStart(4, '0');
-      return {
-        id: `prod_${group.replace('/', '')}_${Date.now()}_${index}`,
-        codigo: codigoHex,
-        nome: item.name,
-        descricao: item.description,
-        categoria: item.categoria,
-        grupo: `${group}, PDV`,
-        custo: 0,
-        venda: item.venda,
-        estoqueAtual: 10,
-        estoqueMinimo: 2,
-        estoqueMaximo: 50,
-        tributacao: '',
-        imagem: item.imagem || '',
-        image: item.imagem || '',
-        images: item.imagem ? [item.imagem] : [],
-        sizes: (item as any).sizes || [],
-        colors: (item as any).colors || [],
-        hideFromPDV: false,
-        showOnSite: true,
-        _isNew: true
-      };
-    });
-
-    setProdutos([...newRows, ...produtos]);
+    alert('Catálogos padrão inativos. Adicione os produtos manualmente. Caso contrário importe via CSV.');
   };
 
   const handleChangeRow = (id: string, field: string, value: any) => {
@@ -336,16 +312,22 @@ export function PDVProdutosConsolidado({
     setProdutos(updated);
   };
 
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
+
   const handleDelete = async (id: string) => {
-    if (window.confirm("Certeza que deseja remover este produto?")) {
-       try {
-         await deleteDoc(doc(db, 'pdv_produtos', id));
-         setProdutos(produtos.filter(p => p.id !== id));
-       } catch (e) {
-         console.error(e);
-         // If it was just a local memory row
-         setProdutos(produtos.filter(p => p.id !== id));
-       }
+    setDeletingProductId(id);
+  };
+
+  const confirmHandleDelete = async () => {
+    if (!deletingProductId) return;
+    try {
+      await deleteDoc(doc(db, 'pdv_produtos', deletingProductId));
+      setProdutos(produtos.filter(p => p.id !== deletingProductId));
+    } catch (e) {
+      console.error(e);
+      setProdutos(produtos.filter(p => p.id !== deletingProductId));
+    } finally {
+      setDeletingProductId(null);
     }
   };
 
@@ -489,7 +471,7 @@ export function PDVProdutosConsolidado({
   };
 
   const searchWords = busca.toLowerCase().split(' ').filter(v => v);
-  const filteredProd = produtos.filter(p => {
+  let filteredProd = produtos.filter(p => {
     if (fixedGroup && fixedGroup !== '/cardápio') {
       const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim());
       if (!assignedGroups.includes(fixedGroup)) {
@@ -507,6 +489,40 @@ export function PDVProdutosConsolidado({
     ].join(' ').toLowerCase();
     return searchWords.every(w => txts.includes(w));
   });
+
+  const requestSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  if (sortConfig) {
+    filteredProd.sort((a, b) => {
+      const { key, direction } = sortConfig;
+      let aVal = a[key] ?? '';
+      let bVal = b[key] ?? '';
+      
+      if (['custo', 'venda', 'estoqueAtual', 'estoqueMinimo', 'estoqueMaximo'].includes(key)) {
+          aVal = Number(aVal) || 0;
+          bVal = Number(bVal) || 0;
+      } else if (key === 'codigo') {
+          aVal = parseInt(String(aVal).replace(/\D/g, ''), 10) || 0;
+          bVal = parseInt(String(bVal).replace(/\D/g, ''), 10) || 0;
+      } else if (key === 'lucro') {
+          aVal = Number(calculateLucro(a.venda || 0, a.custo || 0));
+          bVal = Number(calculateLucro(b.venda || 0, b.custo || 0));
+      } else if (typeof aVal === 'string') {
+          aVal = aVal.toLowerCase();
+          bVal = String(bVal).toLowerCase();
+      }
+
+      if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+      if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+  }
 
   return (
     <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow flex flex-col gap-4 relative w-full overflow-hidden">
@@ -624,11 +640,11 @@ export function PDVProdutosConsolidado({
        {loading ? (
           <div className="p-10 text-center animate-pulse">Carregando dados...</div>
        ) : (
-          <div className="overflow-x-auto border border-white/10 rounded pb-4">
+          <div className="overflow-x-auto overflow-y-auto max-h-[70vh] border border-white/10 rounded pb-4">
              <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-[#111] uppercase font-oswald text-xs tracking-widest text-[#ff4d00] border-b border-white/10">
+                <thead className="bg-[#111] uppercase font-oswald text-xs tracking-widest text-[#ff4d00] border-b border-white/10 sticky top-0 z-10 shadow-md">
                    <tr>
-                      <th className="p-3 w-10 text-center">
+                      <th className="p-3 w-10 text-center sticky top-0 bg-[#111] z-10">
                          <input 
                             type="checkbox" 
                             className="w-4 h-4 accent-rg-orange cursor-pointer"
@@ -642,20 +658,45 @@ export function PDVProdutosConsolidado({
                             }}
                          />
                       </th>
-                      {!readOnlyAddDelete && <th className="p-3 w-20">Ações</th>}
-                      <th className="p-3">Código</th>
-                      <th className="p-3 w-48">Produto</th>
-                      <th className="p-3 w-48">Imagem (URL/Emoji)</th>
-                      <th className="p-3 w-48">Descrição</th>
-                      <th className="p-3">Categoria</th>
-                      <th className="p-3">Exibição</th>
-                      <th className="p-3">Custo (R$)</th>
-                      <th className="p-3">Venda (R$)</th>
-                      <th className="p-3">% Lucro</th>
-                      <th className="p-3">E. Atual</th>
-                      <th className="p-3">E. Min</th>
-                      <th className="p-3">E. Max</th>
-                      <th className="p-3">Tributação</th>
+                      {!readOnlyAddDelete && <th className="p-3 w-20 sticky top-0 bg-[#111] z-10">Ações</th>}
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigo')}>
+                         Código <span className={sortConfig?.key === 'codigo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'codigo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 w-48 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>
+                         Produto <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 w-48 sticky top-0 bg-[#111] z-10">Imagem (URL/Emoji)</th>
+                      <th className="p-3 w-48 sticky top-0 bg-[#111] z-10">Imagem PDV (URL)</th>
+                      <th className="p-3 w-48 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('descricao')}>
+                         Descrição <span className={sortConfig?.key === 'descricao' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'descricao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('categoria')}>
+                         Categoria <span className={sortConfig?.key === 'categoria' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'categoria' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('grupo')}>
+                         Exibição <span className={sortConfig?.key === 'grupo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'grupo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('custo')}>
+                         Custo (R$) <span className={sortConfig?.key === 'custo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'custo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('venda')}>
+                         Venda (R$) <span className={sortConfig?.key === 'venda' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'venda' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('lucro')}>
+                         % Lucro <span className={sortConfig?.key === 'lucro' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'lucro' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueAtual')}>
+                         E. Atual <span className={sortConfig?.key === 'estoqueAtual' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'estoqueAtual' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueMinimo')}>
+                         E. Min <span className={sortConfig?.key === 'estoqueMinimo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'estoqueMinimo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueMaximo')}>
+                         E. Max <span className={sortConfig?.key === 'estoqueMaximo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'estoqueMaximo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tributacao')}>
+                         Tributação <span className={sortConfig?.key === 'tributacao' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'tributacao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
                    </tr>
                 </thead>
                 <tbody className="bg-black divide-y divide-white/5">
@@ -713,6 +754,25 @@ export function PDVProdutosConsolidado({
                                  placeholder="URL..." 
                                />
                              </div>
+                         </td>
+                         <td className="p-3">
+                              <div className="flex items-center gap-2">
+                                {p.imagemPDV && (
+                                  <img 
+                                    src={p.imagemPDV} 
+                                    alt="" 
+                                    className="w-8 h-8 object-contain rounded border border-white/20 bg-zinc-900" 
+                                    onError={(e) => { (e.target as any).style.display = 'none'; }} 
+                                  />
+                                )}
+                                <input 
+                                  type="text" 
+                                  value={p.imagemPDV || ''} 
+                                  onChange={e => handleChangeRow(p.id, 'imagemPDV', e.target.value)} 
+                                  className="w-full bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
+                                  placeholder="URL Imagem PDV..." 
+                                />
+                              </div>
                          </td>
                          <td className="p-3">
                             <input type="text" value={p.descricao || ''} onChange={e => handleChangeRow(p.id, 'descricao', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Descrição..." />
@@ -1006,6 +1066,23 @@ export function PDVProdutosConsolidado({
                })()}
            </div>
         </div>
+       )}
+
+       {/* MODAL DE EXCLUSÃO DE PRODUTO PDV */}
+       {deletingProductId !== null && (
+         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+           <div className="bg-[#111] border border-white/10 rounded-xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl">
+              <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4 text-red-500">
+                <Trash size={32} />
+              </div>
+              <h3 className="font-oswald text-2xl text-white uppercase tracking-wide mb-2">Excluir Produto?</h3>
+              <p className="font-barlow text-gray-400 mb-6">Você tem certeza que quer apagar este produto? Essa ação removerá o produto do PDV.</p>
+              <div className="flex gap-4 w-full">
+                <button onClick={() => setDeletingProductId(null)} className="flex-1 bg-white/5 hover:bg-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Cancelar</button>
+                <button onClick={confirmHandleDelete} className="flex-1 bg-red-500 hover:bg-red-400 text-white font-oswald uppercase py-3 rounded transition-colors text-sm">Sim, Apagar</button>
+              </div>
+           </div>
+         </div>
        )}
 
     </div>

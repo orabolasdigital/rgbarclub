@@ -8,9 +8,9 @@ export function runHomeLogic() {
       { 
           title: "Guia da Primeira Vez", 
           url: "/guias", 
-          img: "https://static.wixstatic.com/media/02c8e0_315abb343fa74b1dae3922ea8364d6af~mv2.png", 
+          img: "/media/wix_1781725028862_zm73bs.png", 
           excerpt: "Tudo o que você precisa saber antes de visitar o clube pela primeira vez. Dicas práticas, regras de convivência e como aproveitar ao máximo.",
-          portalLogo: "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
+          portalLogo: "/media/wix_1781725028931_dv8245.png",
           date: "GUIA OFICIAL",
           portalName: "RG Bar Club",
           portalColor: "#ff4d00"
@@ -18,9 +18,9 @@ export function runHomeLogic() {
       { 
           title: "Código de Conduta e Sigilo", 
           url: "/guias", 
-          img: "https://static.wixstatic.com/media/02c8e0_22d67b31907e4feea645409b7d37dfad~mv2.png", 
+          img: "/media/wix_1781725028955_atmrp.png", 
           excerpt: "O que acontece aqui, fica aqui. Conheça as regras essenciais de respeito, sigilo e consentimento obrigatórios dentro do nosso espaço.",
-          portalLogo: "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
+          portalLogo: "/media/wix_1781725028931_dv8245.png",
           date: "LEITURA OBRIGATÓRIA",
           portalName: "RG Bar Club",
           portalColor: "#ff4d00"
@@ -28,9 +28,9 @@ export function runHomeLogic() {
       { 
           title: "Dicionário de Fetiches", 
           url: "/guias", 
-          img: "https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png", 
+          img: "/media/wix_1781725029001_oc3drq.png", 
           excerpt: "Leather, Gear, Scat, Piss, Pig e muito mais. Entenda os termos, códigos e dinâmicas das nossas noites temáticas para escolher a sua.",
-          portalLogo: "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
+          portalLogo: "/media/wix_1781725028931_dv8245.png",
           date: "GUIA TEMÁTICO",
           portalName: "RG Bar Club",
           portalColor: "#ff4d00"
@@ -38,7 +38,7 @@ export function runHomeLogic() {
       { 
           title: "RG Bar Club Quinta", 
           url: "https://www.guiagaysaopaulo.com.br/agenda/hot/rg-bar-club-quinta", 
-          img: "https://static.wixstatic.com/media/02c8e0_569ca6e10a9a426e9514fc8035ce7fae~mv2.png", 
+          img: "/media/wix_1781725029058_4mtyg.png", 
           excerpt: "Confira a programação imperdível das quintas-feiras no RG Bar Club. Uma noite pensada para quem busca conexões reais e muita intensidade.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "12 MAR 2026",
@@ -48,7 +48,7 @@ export function runHomeLogic() {
       { 
           title: "Fist Club", 
           url: "https://www.guiagaysaopaulo.com.br/agenda/hot/fist-club", 
-          img: "https://static.wixstatic.com/media/02c8e0_e7eb3078b2d041faba89daa0d351651a~mv2.png", 
+          img: "/media/wix_1781725029146_kxdzl.png", 
           excerpt: "A noite exclusiva para os amantes e curiosos da prática. Saiba tudo sobre o encontro oficial da comunidade fisting no RG Bar.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "05 MAR 2026",
@@ -58,7 +58,7 @@ export function runHomeLogic() {
       { 
           title: "Petplay", 
           url: "https://www.guiagaysaopaulo.com.br/agenda/hot/petplay", 
-          img: "https://static.wixstatic.com/media/02c8e0_f70e5063e9574623809c17e7a49c4e92~mv2.png", 
+          img: "/media/wix_1781725029202_l15vhc.png", 
           excerpt: "Liberdade e instinto: conheça a festa dedicada ao universo petplay que está a agitar a cena underground paulistana.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "28 FEV 2026",
@@ -68,7 +68,7 @@ export function runHomeLogic() {
       { 
           title: "Encontro BZR Pig Fetish", 
           url: "https://www.guiagaysaopaulo.com.br/agenda/hot/encontro-bzr-pig-fetish", 
-          img: "https://static.wixstatic.com/media/02c8e0_92e66290349d407f8d4ba326b0c5e04e~mv2.png", 
+          img: "/media/wix_1781725029297_v1dnzc.png", 
           excerpt: "O lema é prazer sem discriminação. Explore o fetiche pig no ambiente mais seguro e preparado de São Paulo.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "15 FEV 2026",
@@ -78,7 +78,7 @@ export function runHomeLogic() {
       { 
           title: "Clube de sexo de São Paulo aluga consolos", 
           url: "https://www.guiagaysaopaulo.com.br/noticias/acontece/clube-de-sexo-de-sao-paulo-aluga-consolos.-tem-ate-de-40-cm", 
-          img: "https://static.wixstatic.com/media/02c8e0_1c69752008da4d7881259c144517fb82~mv2.png", 
+          img: "/media/wix_1781725029353_qluh2q.png", 
           excerpt: "Inovação no prazer: o clube inova ao oferecer um acervo impressionante para os frequentadores mais exigentes.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "02 FEV 2026",
@@ -88,7 +88,7 @@ export function runHomeLogic() {
       { 
           title: "Prazer pig: clube de sexo tem festa de scat", 
           url: "https://www.guiagaysaopaulo.com.br/noticias/acontece/prazer-pig-clube-de-sexo-de-sao-paulo-tem-festa-de-scat", 
-          img: "https://static.wixstatic.com/media/02c8e0_2fb0db76e43c4895a48a66a2f3b5aa6e~mv2.png", 
+          img: "/media/wix_1781725029434_edgsd.png", 
           excerpt: "Atendendo a pedidos, o clube oficializa a sua noite dedicada a práticas extremas, garantindo infraestrutura e sigilo total.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "20 JAN 2026",
@@ -98,7 +98,7 @@ export function runHomeLogic() {
       { 
           title: "Cena Leather de São Paulo é avaliada como positiva", 
           url: "https://www.guiagaysaopaulo.com.br/noticias//mesmo-restrita-cena-leather-de-sao-paulo-e-avaliada-como-positiva", 
-          img: "https://static.wixstatic.com/media/02c8e0_315abb343fa74b1dae3922ea8364d6af~mv2.png", 
+          img: "/media/wix_1781725028862_zm73bs.png", 
           excerpt: "Uma análise aprofundada sobre a força e resistência da cultura do couro na noite e nos clubes fetichistas da capital.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "10 JAN 2026",
@@ -108,7 +108,7 @@ export function runHomeLogic() {
       { 
           title: "Leitores escolhem os melhores de 2014", 
           url: "https://www.guiagaysaopaulo.com.br/noticias//leitores-do-guia-gay-sao-paulo-escolhem-os-melhores-de-2014", 
-          img: "https://static.wixstatic.com/media/02c8e0_721825a8629b47ab9605890832545426~mv2.png", 
+          img: "/media/wix_1781725029498_v36mhb.png", 
           excerpt: "Relembre os destaques e os nomes que marcaram época na cena arco-íris, segundo a votação exclusiva do público.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "DEZ 2014",
@@ -118,7 +118,7 @@ export function runHomeLogic() {
       { 
           title: "Veja os melhores locais e eventos de 2015", 
           url: "https://www.guiagaysaopaulo.com.br/noticias//veja-os-melhores-locais-eventos-e-obras-lgbt-de-sao-paulo-em-2015", 
-          img: "https://static.wixstatic.com/media/02c8e0_22d67b31907e4feea645409b7d37dfad~mv2.png", 
+          img: "/media/wix_1781725028955_atmrp.png", 
           excerpt: "O roteiro definitivo com os clubes, bares e eventos que dominaram a cena paulistana num ano inesquecível.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "DEZ 2015",
@@ -128,7 +128,7 @@ export function runHomeLogic() {
       { 
           title: "Vote no prêmio Melhores do Guia Gay", 
           url: "https://www.guiagaysaopaulo.com.br/noticias/acontece/vote-no-premio-melhores-2025-do-guia-gay-sao-paulo", 
-          img: "https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png", 
+          img: "/media/wix_1781725029001_oc3drq.png", 
           excerpt: "Participe e decida que nomes fizeram por merecer estar no topo de um dos maiores roteiros arco-íris do mundo.",
           portalLogo: "https://ui-avatars.com/api/?name=Guia+Gay&background=e81e85&color=fff&bold=true",
           date: "NOV 2025",
@@ -141,7 +141,7 @@ export function runHomeLogic() {
       const container = document.getElementById('noticiasScroll');
       if(!container) return;
 
-      const defaultImg = "https://static.wixstatic.com/media/02c8e0_a4090525057640618db8853369efec4f~mv2.jpg";
+      const defaultImg = "/media/wix_1781725028692_2z4obl.jpg";
 
       container.innerHTML = NOTICIAS_DB.map(noticia => {
           const img = noticia.img || defaultImg;
