@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
-import { collection, getDocs, updateDoc, doc, addDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, updateDoc, doc, addDoc, serverTimestamp, deleteDoc, writeBatch } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../utils/crm';
 import Papa from 'papaparse';
@@ -298,6 +298,19 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       return String(str).replace(/\D/g, '');
     };
 
+    // Robust case-insensitive and whitespace-insensitive row-value fetcher
+    const getRowValue = (row: any, possibleKeys: string[]): string => {
+      if (!row) return '';
+      const normalizedKeys = possibleKeys.map(k => normalize(k));
+      for (const key of Object.keys(row)) {
+        if (normalizedKeys.includes(normalize(key))) {
+          const val = row[key];
+          return val !== null && val !== undefined ? String(val).trim() : '';
+        }
+      }
+      return '';
+    };
+
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
@@ -307,13 +320,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         if (fileName.endsWith('.csv') || fileName.endsWith('.tsv') || fileName.endsWith('.txt')) {
            let text = evt.target?.result as string;
            
-           // If it's a TSV or contains tabs, replace commas if needed or just use Papaparse delimiter auto-detect
-           const isTsv = text.includes('\t');
-           
+           // PapaParse automatically detects commas, semicolons (;), tabs (\t) and pipes (|) perfectly.
            rows = Papa.parse(text, { 
              header: true, 
              skipEmptyLines: true,
-             delimiter: isTsv ? '\t' : undefined
+             transformHeader: (header) => header.trim()
            }).data;
         } else if (fileName.endsWith('.xlsx')) {
            const bstr = evt.target?.result;
@@ -332,30 +343,32 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         // Build in-memory map of newly added to prevent duplicates within the same file
         const newInMem: CRMContact[] = [];
 
-        const { writeBatch } = await import('firebase/firestore');
         let batch = writeBatch(db);
         let batchCount = 0;
         let totalProcessed = 0;
 
         for (const row of rows) {
-          const wppSanitized = sanitizePhone(row.WhatsApp || row.whatsapp || row.WHATSAPP || row.Telefone || row.telefone || row.TELEFONE || '');
+          const rawWpp = getRowValue(row, ['whatsapp', 'whatsapp_number', 'telefone', 'phone', 'celular', 'fone', 'telefone celular']);
+          const wppSanitized = sanitizePhone(rawWpp);
+
           const contactData: Partial<CRMContact> = {
-             nome: String(row.Nome || row.nome || row.NOME || '').trim(),
-             sobrenome: String(row.Sobrenome || row.sobrenome || row.SOBRENOME || '').trim(),
+             nome: getRowValue(row, ['nome', 'name', 'primeiro nome', 'first name']),
+             sobrenome: getRowValue(row, ['sobrenome', 'lastname', 'sobre nome', 'last name']),
              whatsapp: wppSanitized,
-             email: String(row.Email || row.email || row.EMAIL || row['E-mail'] || row['E-MAIL'] || '').trim(),
-             documento: sanitizePhone(row.Documento || row.documento || row.DOCUMENTO || row.CPF || row.cpf || ''),
-             assuntoWhatsApp: row.ASSUNTO || row.Assunto || undefined,
-             classificacao: row.CLASSIFICAÇÃO || row.Classificação || row.classificacao || undefined,
-             codigoVoucher: row.CÓDIGO || row.Código || row.codigo || undefined,
-             tags: row.Tags ? String(row.Tags).split(',').map(s=>s.trim()) : [],
+             email: getRowValue(row, ['email', 'e-mail', 'mail']),
+             documento: sanitizePhone(getRowValue(row, ['documento', 'cpf', 'cnpj', 'document', 'cpfcnpj'])),
+             assuntoWhatsApp: getRowValue(row, ['assunto', 'assunto whatsapp', 'assuntowhatsapp', 'subject']) || undefined,
+             classificacao: getRowValue(row, ['classificacao', 'classificação', 'classification']) || undefined,
+             codigoVoucher: getRowValue(row, ['codigo', 'código', 'codigo voucher', 'codigo_voucher', 'voucher', 'cupom', 'code']) || undefined,
+             tags: getRowValue(row, ['tags', 'tag']) ? getRowValue(row, ['tags', 'tag']).split(',').map(s=>s.trim()) : [],
              canais: []
           };
           
           if (!contactData.nome && !contactData.whatsapp && !contactData.email) continue;
           
           let originCanal = activeTab !== 'Todos' ? activeTab : 'Planilha';
-          if (row.Canal || row.canal || row.CANAL) originCanal = String(row.Canal || row.canal || row.CANAL).trim();
+          const explicitCanal = getRowValue(row, ['canal', 'canal original', 'channel', 'origem']);
+          if (explicitCanal) originCanal = explicitCanal;
           contactData.canais!.push(originCanal);
 
           // Infer implicit tags just like our CLI script
@@ -440,7 +453,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           totalProcessed++;
           if (batchCount >= 300) {
               await batch.commit();
-              const { writeBatch } = await import('firebase/firestore');
               batch = writeBatch(db);
               batchCount = 0;
           }
