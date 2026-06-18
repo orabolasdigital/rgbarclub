@@ -464,15 +464,16 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         
         alert(`Importação (${fileName}) concluída!\nLidos: ${totalProcessed}\nCriados: ${created}\nAtualizados: ${updated}\nIgnorados: ${ignored}`);
         fetchContacts();
-      } catch(err) {
+      } catch(err: any) {
         console.error(err);
-        alert("Erro na importação: verifique o formato do arquivo.");
+        alert("Erro na importação: " + (err?.message || err));
       } finally {
         setIsImporting(false);
       }
     };
 
-    if (file.name.endsWith('.csv') || file.name.endsWith('.tsv') || file.name.endsWith('.txt')) {
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith('.csv') || lowerName.endsWith('.tsv') || lowerName.endsWith('.txt')) {
        reader.readAsText(file);
     } else {
        reader.readAsBinaryString(file);
