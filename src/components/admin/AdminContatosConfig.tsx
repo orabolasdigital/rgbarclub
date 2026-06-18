@@ -281,19 +281,41 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsImporting(true);
+    
+    // Normalize helper locally
+    const normalize = (str: string | undefined) => {
+      if (!str) return '';
+      return String(str).toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W/g, "");
+    };
+
+    const sanitizePhone = (str: string | undefined) => {
+      if (!str) return '';
+      return String(str).replace(/\D/g, '');
+    };
+
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
         let rows: any[] = [];
-        if (file.name.endsWith('.csv')) {
-           const text = evt.target?.result as string;
-           rows = Papa.parse(text, { header: true, skipEmptyLines: true }).data;
-        } else if (file.name.endsWith('.xlsx')) {
+        const fileName = file.name.toLowerCase();
+        
+        if (fileName.endsWith('.csv') || fileName.endsWith('.tsv') || fileName.endsWith('.txt')) {
+           let text = evt.target?.result as string;
+           
+           // If it's a TSV or contains tabs, replace commas if needed or just use Papaparse delimiter auto-detect
+           const isTsv = text.includes('\t');
+           
+           rows = Papa.parse(text, { 
+             header: true, 
+             skipEmptyLines: true,
+             delimiter: isTsv ? '\t' : undefined
+           }).data;
+        } else if (fileName.endsWith('.xlsx')) {
            const bstr = evt.target?.result;
            const wb = XLSX.read(bstr, { type: 'binary' });
            const wsname = wb.SheetNames[0];
@@ -301,45 +323,134 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
            rows = XLSX.utils.sheet_to_json(ws);
         }
 
-        let created = 0, updated = 0;
+        let created = 0, updated = 0, ignored = 0;
         
+        // Fetch fresh copy just to be sure
+        const qs = await getDocs(collection(db, 'crm_contatos'));
+        const existingDocs = qs.docs.map(d => ({ id: d.id, ...(d.data() as CRMContact) }));
+        
+        // Build in-memory map of newly added to prevent duplicates within the same file
+        const newInMem: CRMContact[] = [];
+
+        const { writeBatch } = await import('firebase/firestore');
+        let batch = writeBatch(db);
+        let batchCount = 0;
+        let totalProcessed = 0;
+
         for (const row of rows) {
+          const wppSanitized = sanitizePhone(row.WhatsApp || row.whatsapp || row.WHATSAPP || row.Telefone || row.telefone || row.TELEFONE || '');
           const contactData: Partial<CRMContact> = {
-             nome: row.Nome || row.nome || '',
-             sobrenome: row.Sobrenome || row.sobrenome || '',
-             whatsapp: row.WhatsApp || row.whatsapp || '',
-             email: row.Email || row.email || '',
-             documento: row.Documento || row.documento || row.CPF || row.cpf || '',
+             nome: String(row.Nome || row.nome || row.NOME || '').trim(),
+             sobrenome: String(row.Sobrenome || row.sobrenome || row.SOBRENOME || '').trim(),
+             whatsapp: wppSanitized,
+             email: String(row.Email || row.email || row.EMAIL || row['E-mail'] || row['E-MAIL'] || '').trim(),
+             documento: sanitizePhone(row.Documento || row.documento || row.DOCUMENTO || row.CPF || row.cpf || ''),
+             assuntoWhatsApp: row.ASSUNTO || row.Assunto || undefined,
+             classificacao: row.CLASSIFICAÇÃO || row.Classificação || row.classificacao || undefined,
+             codigoVoucher: row.CÓDIGO || row.Código || row.codigo || undefined,
              tags: row.Tags ? String(row.Tags).split(',').map(s=>s.trim()) : [],
-             canais: row.Canais ? String(row.Canais).split(',').map(s=>s.trim()) : [activeTab !== 'Todos' ? activeTab : 'Planilha']
+             canais: []
           };
           
           if (!contactData.nome && !contactData.whatsapp && !contactData.email) continue;
           
-          const existing = await findContactDuplicate(contactData);
+          let originCanal = activeTab !== 'Todos' ? activeTab : 'Planilha';
+          if (row.Canal || row.canal || row.CANAL) originCanal = String(row.Canal || row.canal || row.CANAL).trim();
+          contactData.canais!.push(originCanal);
+
+          // Infer implicit tags just like our CLI script
+          const implicit: string[] = ['ATIVO', originCanal.toUpperCase()];
+          const originUpper = originCanal.toUpperCase();
+          if (originUpper === 'WHATSAPP') implicit.push('ZAP');
+          if (originUpper === 'VOUCHER') implicit.push('NEW');
+          if (originUpper === 'INGRESSOS') implicit.push('SITE');
+          if (originUpper === 'PDV') implicit.push('BALCÃO');
+          
+          // Match against existing and newInMem
+          const findMatch = (c: Partial<CRMContact>) => {
+             const check = (list: CRMContact[]) => {
+               const w1 = normalize(c.whatsapp);
+               const e1 = normalize(c.email);
+               const d1 = normalize(c.documento);
+               const n1 = normalize(c.nome);
+               
+               for(const item of list) {
+                  if (w1 && normalize(item.whatsapp) === w1) return item;
+                  if (e1 && normalize(item.email) === e1) return item;
+                  if (d1 && normalize(item.documento) === d1) return item;
+                  if (n1 && w1 && normalize(item.nome) === n1 && normalize(item.whatsapp) === w1) return item;
+               }
+               return null;
+             };
+             return check(existingDocs) || check(newInMem);
+          };
+
+          const existing = findMatch(contactData);
+          
           if (existing) {
-             const newTags = Array.from(new Set([...(existing.tags || []), ...contactData.tags!]));
-             const newCanais = Array.from(new Set([...(existing.canais || []), ...contactData.canais!]));
-             await updateDoc(doc(db, 'crm_contatos', existing.id!), { 
-                tags: newTags, 
-                canais: newCanais, 
-                updatedAt: serverTimestamp() 
-             });
-             updated++;
+             let changed = false;
+             let updates: any = {};
+             
+             const allNewTags = Array.from(new Set([...(existing.tags || []), ...contactData.tags!, ...implicit]));
+             const allNewCanais = Array.from(new Set([...(existing.canais || []), ...contactData.canais!]));
+             
+             if (allNewTags.length !== (existing.tags?.length || 0)) { changed = true; updates.tags = allNewTags; }
+             if (allNewCanais.length !== (existing.canais?.length || 0)) { changed = true; updates.canais = allNewCanais; }
+             
+             if (contactData.nome && !existing.nome) { changed = true; updates.nome = contactData.nome; }
+             if (contactData.sobrenome && !existing.sobrenome) { changed = true; updates.sobrenome = contactData.sobrenome; }
+             if (contactData.email && !existing.email) { changed = true; updates.email = contactData.email; }
+             if (contactData.whatsapp && !existing.whatsapp) { changed = true; updates.whatsapp = contactData.whatsapp; }
+             if (contactData.documento && !existing.documento) { changed = true; updates.documento = contactData.documento; }
+             if (contactData.assuntoWhatsApp && !existing.assuntoWhatsApp) { changed = true; updates.assuntoWhatsApp = contactData.assuntoWhatsApp; }
+             if (contactData.classificacao && !existing.classificacao) { changed = true; updates.classificacao = contactData.classificacao; }
+             if (contactData.codigoVoucher && !existing.codigoVoucher) { changed = true; updates.codigoVoucher = contactData.codigoVoucher; }
+
+             if (changed) {
+                updates.updatedAt = serverTimestamp();
+                if (existing.id) {
+                    batch.update(doc(db, 'crm_contatos', existing.id), updates);
+                    batchCount++;
+                } else {
+                    // Update in memory if it was pending
+                    Object.assign(existing, updates);
+                }
+                updated++;
+             } else {
+                ignored++;
+             }
           } else {
-             await addDoc(collection(db, 'crm_contatos'), {
+             const newTags = Array.from(new Set([...contactData.tags!, ...implicit]));
+             const newRef = doc(collection(db, 'crm_contatos'));
+             const newDoc = {
                 ...contactData,
+                tags: newTags,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
                 valorTotalGasto: 0,
-                historico: [{ date: new Date().toISOString(), description: 'Importado via planilha', canal: 'Planilha' }],
+                historico: [{ date: new Date().toISOString(), description: 'Importado via painel', canal: originCanal }],
                 status: 'Ativo'
-             });
+             };
+             batch.set(newRef, newDoc);
+             batchCount++;
+             newInMem.push({ id: newRef.id, ...(newDoc as any) });
              created++;
+          }
+
+          totalProcessed++;
+          if (batchCount >= 300) {
+              await batch.commit();
+              const { writeBatch } = await import('firebase/firestore');
+              batch = writeBatch(db);
+              batchCount = 0;
           }
         }
         
-        alert(`Importação concluída!\nLidos: ${rows.length}\nCriados: ${created}\nAtualizados: ${updated}`);
+        if (batchCount > 0) {
+            await batch.commit();
+        }
+        
+        alert(`Importação (${fileName}) concluída!\nLidos: ${totalProcessed}\nCriados: ${created}\nAtualizados: ${updated}\nIgnorados: ${ignored}`);
         fetchContacts();
       } catch(err) {
         console.error(err);
@@ -349,7 +460,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       }
     };
 
-    if (file.name.endsWith('.csv')) {
+    if (file.name.endsWith('.csv') || file.name.endsWith('.tsv') || file.name.endsWith('.txt')) {
        reader.readAsText(file);
     } else {
        reader.readAsBinaryString(file);

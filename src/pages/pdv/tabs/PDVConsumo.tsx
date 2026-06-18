@@ -37,30 +37,65 @@ export function PDVConsumo({
 
   const [clientPoints, setClientPoints] = useState<number>(0);
   const [pointsLoading, setPointsLoading] = useState<boolean>(false);
+  const [clientVoucher, setClientVoucher] = useState<any>(null);
 
   useEffect(() => {
     if (comanda) {
-      const fetchPoints = async () => {
+      const fetchPointsAndVoucher = async () => {
         setPointsLoading(true);
         try {
-          const { calculateAndSyncPoints } = await import("../../../utils/crm");
+          const { calculateAndSyncPoints, findContactDuplicate } = await import("../../../utils/crm");
           const pts = await calculateAndSyncPoints(
             comanda.clienteEmail || "",
             comanda.clienteWhatsapp || "",
             comanda.clienteNome || ""
           );
           setClientPoints(pts);
+
+          const crmDoc = await findContactDuplicate({
+            email: comanda.clienteEmail || "",
+            whatsapp: comanda.clienteWhatsapp || "",
+            nome: comanda.clienteNome || ""
+          });
+
+          if (crmDoc && crmDoc.voucherStatus === 'Ativo') {
+             setClientVoucher(crmDoc);
+          } else {
+             setClientVoucher(null);
+          }
         } catch (e) {
-          console.error("Erro ao buscar pontos do cliente:", e);
+          console.error("Erro ao buscar pontos ou voucher do cliente:", e);
         } finally {
           setPointsLoading(false);
         }
       };
-      fetchPoints();
+      fetchPointsAndVoucher();
     } else {
       setClientPoints(0);
+      setClientVoucher(null);
     }
   }, [comanda?.id, comanda?.clienteNome, comanda?.clienteWhatsapp, comanda?.clienteEmail]);
+
+  const handleApplyVoucher = async () => {
+     if (!comanda || !clientVoucher) return;
+     const newItem = {
+        id: Math.random().toString(),
+        produtoId: 'voucher_30',
+        nome: `VOUCHER $30: ${clientVoucher.codigoVoucher || 'PROMO'}`,
+        preco: -30,
+        categoria: "voucher",
+        qtd: 1,
+     };
+     const novas = [...(comanda.itens || []), newItem];
+     const updated = { ...comanda, itens: novas };
+     setComanda(updated);
+     updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+     
+     updateDoc(doc(db, 'crm_contatos', clientVoucher.id), {
+        voucherStatus: 'Utilizado'
+     });
+     setClientVoucher(null);
+  };
 
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<string[]>(["Todos"]);
@@ -531,11 +566,27 @@ export function PDVConsumo({
               </p>
 
               {comanda?.clienteNome && (
-                <div className="flex items-center gap-1.5 mb-2 bg-pink-500/10 border border-pink-500/20 px-2.5 py-1 rounded w-fit">
-                  <span className="text-xs text-gray-300 font-medium">🪙 Saldo de Pontos:</span>
-                  <span className="font-mono text-sm text-pink-500 font-bold">
-                    {pointsLoading ? "..." : `${clientPoints} pts`}
-                  </span>
+                <div className="flex flex-col gap-2 mb-2 w-full">
+                  <div className="flex items-center gap-1.5 bg-pink-500/10 border border-pink-500/20 px-2.5 py-1 rounded w-fit">
+                    <span className="text-xs text-gray-300 font-medium whitespace-nowrap">🪙 Saldo de Pontos:</span>
+                    <span className="font-mono text-sm text-pink-500 font-bold whitespace-nowrap">
+                      {pointsLoading ? "..." : `${clientPoints} pts`}
+                    </span>
+                  </div>
+                  {clientVoucher && (
+                    <div className="flex flex-col gap-1.5 bg-green-500/10 border border-green-500/30 p-2 rounded">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-gray-300 font-medium whitespace-nowrap">🎟️ Voucher Ativo:</span>
+                        <span className="text-xs text-green-400 font-bold uppercase truncate">{clientVoucher.codigoVoucher}</span>
+                      </div>
+                      <button 
+                         onClick={(e) => { e.stopPropagation(); handleApplyVoucher(); }}
+                         className="w-full bg-green-500/20 text-green-500 border border-green-500/50 hover:bg-green-500/30 py-1.5 rounded font-oswald text-xs uppercase cursor-pointer transition-colors"
+                      >
+                         Aplicar (-R$ 30,00)
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

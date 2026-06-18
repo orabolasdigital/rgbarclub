@@ -102,7 +102,7 @@ async function processaPlanilhas() {
             
             if (!targetWpp) {
                 // não tinha target wpp, usa id aleatório (ou CPF se existir) só pra agrupar
-                targetWpp = wpp || cpfInput || \`sem_wpp_\${i}\`;
+                targetWpp = wpp || cpfInput || `sem_wpp_${i}`;
             }
 
             let doc = globais.get(targetWpp);
@@ -130,7 +130,7 @@ async function processaPlanilhas() {
             if (!doc.tags.includes('NEW')) doc.tags.push('NEW');
             if (!doc.canais.includes('Voucher')) doc.canais.push('Voucher');
             
-            doc.codigoVoucher = cols[6] || \`RG30-\${wpp.slice(-6)}\`;
+            doc.codigoVoucher = cols[6] || `RG30-${wpp.slice(-6)}`;
             doc.validadeVoucher = cols[7] || '';
             doc.voucherStatus = 'Ativo';
             
@@ -158,7 +158,7 @@ async function processaPlanilhas() {
                  targetWpp = emailLookup.get(emailInput)!;
              }
              if (!targetWpp && emailInput) targetWpp = emailInput; // Agrupar pelo email se não tiver WPP
-             if (!targetWpp) targetWpp = \`sem_wpp_ing_\${i}\`;
+             if (!targetWpp) targetWpp = `sem_wpp_ing_${i}`;
 
              let doc = globais.get(targetWpp);
              if (!doc) {
@@ -186,7 +186,7 @@ async function processaPlanilhas() {
              
              doc.historico.push({
                  date: new Date().toISOString(),
-                 description: \`Participou do evento: \${evtNome}\${dataEvento ? " em " + dataEvento : ""}\`,
+                 description: `Participou do evento: ${evtNome}${dataEvento ? " em " + dataEvento : ""}`,
                  valor: evtVal,
                  canal: "Ingressos"
              });
@@ -197,7 +197,10 @@ async function processaPlanilhas() {
              const eventTag = evtNome.split(' ')[0]; // Pega primeira palavra como Tag (ou algo semelhante do evento)
              if (eventTag && !doc.tags.includes(eventTag)) doc.tags.push(eventTag);
 
-             if (cols[8]) doc.classificacao = cols[8];
+             if (cols[8]) {
+                 doc.classificacao = cols[8].trim();
+                 if (!doc.tags.includes(doc.classificacao)) doc.tags.push(doc.classificacao);
+             }
 
              globais.set(targetWpp, doc);
              if (emailInput) emailLookup.set(emailInput, targetWpp);
@@ -289,7 +292,7 @@ async function processaPlanilhas() {
     }
 
     // Now insert to firestore
-    console.log(\`Temos \${globais.size} contatos mesclados para salvar no banco.\`);
+    console.log(`Temos ${globais.size} contatos mesclados para salvar no banco.`);
 
     const colRef = collection(db, 'crm_contatos');
     const existingSnap = await getDocs(colRef);
@@ -300,23 +303,27 @@ async function processaPlanilhas() {
 
     let batch = writeBatch(db);
     let count = 0;
+    let contatosArray = Array.from(globais.values());
+    
+    // START_INDEX: permite retomar caso ocorra timeout no meio do caminho.
+    // Basta mudar este índice para o valor de (total registros - salvos/atualizados) reportado no log do cloud run.
+    const START_INDEX = 0;
+    const LOTE_SIZE = 250;
 
-    for (let [wpp, contato] of globais.entries()) {
+    console.log(`Iniciando envio para o Firestore [Iniciando pelo index ${START_INDEX}]...`);
+
+    for (let i = START_INDEX; i < contatosArray.length; i++) {
+        let contato = contatosArray[i];
+        
         const cWpp = contato.whatsapp;
         const cEmail = contato.email;
         const cCpf = contato.documento;
 
         let match: any = null;
         // Search in existing DB by WPP
-        if (cWpp) {
-            match = existingDocs.find((d:any) => d.whatsapp === cWpp);
-        }
-        if (!match && cCpf) {
-            match = existingDocs.find((d:any) => d.documento === cCpf);
-        }
-        if (!match && cEmail) {
-            match = existingDocs.find((d:any) => d.email === cEmail);
-        }
+        if (cWpp) match = existingDocs.find((d:any) => d.whatsapp === cWpp);
+        if (!match && cCpf) match = existingDocs.find((d:any) => d.documento === cCpf);
+        if (!match && cEmail) match = existingDocs.find((d:any) => d.email === cEmail);
 
         if (match) {
             // Update
@@ -330,6 +337,19 @@ async function processaPlanilhas() {
                 valorTotalGasto: (match.valorTotalGasto||0) + (contato.valorTotalGasto||0),
                 updatedAt: Timestamp.now()
             };
+
+            if (contato.nome && !match.nome) payload.nome = contato.nome;
+            if (contato.sobrenome && !match.sobrenome) payload.sobrenome = contato.sobrenome;
+            if (contato.email && !match.email) payload.email = contato.email;
+            if (contato.documento && !match.documento) payload.documento = contato.documento;
+            if (contato.classificacao && !match.classificacao) payload.classificacao = contato.classificacao;
+            if (contato.assuntoWhatsApp && !match.assuntoWhatsApp) payload.assuntoWhatsApp = contato.assuntoWhatsApp;
+
+            if (contato.sourceFile) {
+                const s1 = match.sourceFile ? match.sourceFile.split(',') : [];
+                const s2 = contato.sourceFile.split(',');
+                payload.sourceFile = Array.from(new Set([...s1, ...s2])).join(',');
+            }
 
             if (contato.codigoVoucher && !match.codigoVoucher) {
                 payload.codigoVoucher = contato.codigoVoucher;
@@ -348,18 +368,29 @@ async function processaPlanilhas() {
         }
 
         count++;
-        if (count >= 200) {
-            await batch.commit();
-            console.log(\`Commit partial... \${salvos} salvos, \${atualizados} atualizados\`);
+        if (count >= LOTE_SIZE || i === contatosArray.length - 1) {
+            try {
+                await batch.commit();
+                console.log(`Lote atual finalizado.`);
+                console.log(`* Registros processados neste lote: ${count}`);
+                console.log(`* Registros criados (total): ${salvos}`);
+                console.log(`* Registros atualizados/mesclados (total): ${atualizados}`);
+                console.log(`* Erros encontrados: 0`);
+            } catch (err) {
+                console.error(`Erro ao efetivar o lote:`, err);
+            }
             batch = writeBatch(db);
             count = 0;
         }
     }
 
-    if (count > 0) {
-        await batch.commit();
-    }
-
-    console.log(\`Importação concluída. Inseridos novos: \${salvos}. Atualizados: \${atualizados}\`);
+    console.log(`\n=== RELATÓRIO FINAL DA IMPORTAÇÃO DEFINITIVA ===`);
+    console.log(`Quantidade de registros processados nas planilhas: ${globais.size + descartadosWhatsapp + descartadosVouchers + descartadosIngressos + descartadosPdv}`);
+    console.log(`Quantidade de registros descartados por serem duplicações exatas: ${descartadosWhatsapp + descartadosVouchers + descartadosIngressos + descartadosPdv}`);
+    console.log(`Quantidade de registros criados novos no Firestore: ${salvos}`);
+    console.log(`Quantidade de registros atualizados/mesclados com base existente: ${atualizados}`);
+    console.log(`Quantidade final gravada/modificada com sucesso: ${salvos + atualizados}`);
 }
-processaPlanilhas().catch(console.error);
+processaPlanilhas().catch(err => {
+    console.log(`* Erros encontrados:`, err);
+});
