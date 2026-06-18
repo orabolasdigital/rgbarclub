@@ -298,14 +298,16 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       return String(str).replace(/\D/g, '');
     };
 
-    // Robust case-insensitive and whitespace-insensitive row-value fetcher
+    // Robust priority-based and case/whitespace-insensitive row-value fetcher
     const getRowValue = (row: any, possibleKeys: string[]): string => {
       if (!row) return '';
-      const normalizedKeys = possibleKeys.map(k => normalize(k));
-      for (const key of Object.keys(row)) {
-        if (normalizedKeys.includes(normalize(key))) {
-          const val = row[key];
-          return val !== null && val !== undefined ? String(val).trim() : '';
+      for (const item of possibleKeys) {
+        const normItem = normalize(item);
+        for (const actualKey of Object.keys(row)) {
+          if (normalize(actualKey) === normItem) {
+            const val = row[actualKey];
+            return val !== null && val !== undefined ? String(val).trim() : '';
+          }
         }
       }
       return '';
@@ -350,27 +352,39 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         const cleanDocument = (obj: any): any => {
           const cleaned: any = {};
           for (const [key, val] of Object.entries(obj)) {
-            if (val !== undefined) {
-              cleaned[key] = val;
+            if (val !== undefined && val !== null) {
+              if (Array.isArray(val)) {
+                cleaned[key] = val.map(item => typeof item === 'object' && item !== null ? cleanDocument(item) : item);
+              } else if (typeof val === 'object' && !(val instanceof Date)) {
+                cleaned[key] = cleanDocument(val);
+              } else {
+                cleaned[key] = val;
+              }
             }
           }
           return cleaned;
         };
 
         for (const row of rows) {
-          const rawWpp = getRowValue(row, ['whatsapp', 'whatsapp_number', 'telefone', 'phone', 'celular', 'fone', 'telefone celular']);
+          const rawWpp = getRowValue(row, [
+            'whatsapp', 'whatsapp_number', 'celular', 'telefone celular', 
+            'telefone_celular', 'telefone', 'phone', 'fone', 'cellphone', 'mobile'
+          ]);
           const wppSanitized = sanitizePhone(rawWpp);
 
           const contactData: Partial<CRMContact> = {
-             nome: getRowValue(row, ['nome', 'name', 'primeiro nome', 'first name']),
-             sobrenome: getRowValue(row, ['sobrenome', 'lastname', 'sobre nome', 'last name']),
-             whatsapp: wppSanitized,
-             email: getRowValue(row, ['email', 'e-mail', 'mail']),
-             documento: sanitizePhone(getRowValue(row, ['documento', 'cpf', 'cnpj', 'document', 'cpfcnpj'])),
-             assuntoWhatsApp: getRowValue(row, ['assunto', 'assunto whatsapp', 'assuntowhatsapp', 'subject']) || undefined,
-             classificacao: getRowValue(row, ['classificacao', 'classificação', 'classification']) || undefined,
-             codigoVoucher: getRowValue(row, ['codigo', 'código', 'codigo voucher', 'codigo_voucher', 'voucher', 'cupom', 'code']) || undefined,
-             tags: getRowValue(row, ['tags', 'tag']) ? getRowValue(row, ['tags', 'tag']).split(',').map(s=>s.trim()) : [],
+             nome: getRowValue(row, ['nome', 'name', 'primeiro nome', 'first name', 'nome completo', 'customer name', 'nome_completo']),
+             sobrenome: getRowValue(row, ['sobrenome', 'lastname', 'sobre nome', 'last name', 'sobrenomes']),
+             whatsapp: wppSanitized || undefined,
+             email: getRowValue(row, ['email', 'e-mail', 'mail', 'endereço de e-mail', 'endereco_email']) || undefined,
+             documento: sanitizePhone(getRowValue(row, ['documento', 'cpf', 'cnpj', 'document', 'cpfcnpj', 'passaporte', 'rg'])) || undefined,
+             assuntoWhatsApp: getRowValue(row, ['assunto', 'assunto whatsapp', 'assuntowhatsapp', 'subject', 'observacoes', 'observação', 'observacao', 'obs']) || undefined,
+             classificacao: getRowValue(row, ['classificacao', 'classificação', 'classification', 'nivel', 'tipo']) || undefined,
+             codigoVoucher: getRowValue(row, ['codigo', 'código', 'codigo voucher', 'codigo_voucher', 'voucher', 'cupom', 'code', 'codigo do voucher']) || undefined,
+             validadeVoucher: getRowValue(row, ['validade', 'validade voucher', 'vencimento', 'validade do voucher']) || undefined,
+             eventoNome: getRowValue(row, ['evento', 'nome do evento', 'event', 'ticket', 'ingresso']) || undefined,
+             eventoData: getRowValue(row, ['data', 'date', 'data do evento', 'data_evento', 'registro', 'data de cadastro']) || undefined,
+             tags: getRowValue(row, ['tags', 'tag']) ? getRowValue(row, ['tags', 'tag']).split(',').map(s=>s.trim()).filter(Boolean) : [],
              canais: []
           };
           
@@ -428,6 +442,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
              if (contactData.assuntoWhatsApp && !existing.assuntoWhatsApp) { changed = true; updates.assuntoWhatsApp = contactData.assuntoWhatsApp; }
              if (contactData.classificacao && !existing.classificacao) { changed = true; updates.classificacao = contactData.classificacao; }
              if (contactData.codigoVoucher && !existing.codigoVoucher) { changed = true; updates.codigoVoucher = contactData.codigoVoucher; }
+              if (contactData.validadeVoucher && !existing.validadeVoucher) { changed = true; updates.validadeVoucher = contactData.validadeVoucher; }
+              if (contactData.eventoNome && !existing.eventoNome) { changed = true; updates.eventoNome = contactData.eventoNome; }
+              if (contactData.eventoData && !existing.eventoData) { changed = true; updates.eventoData = contactData.eventoData; }
 
              if (changed) {
                 updates.updatedAt = serverTimestamp();
