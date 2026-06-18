@@ -18,6 +18,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [docType, setDocType] = useState('cpf');
   const [cpf, setCpf] = useState('');
 
+  // Voucher Validation Form
+  const [inputCodigoVoucher, setInputCodigoVoucher] = useState('');
+  const [voucherValidado, setVoucherValidado] = useState(false);
+  const [voucherError, setVoucherError] = useState('');
+
   // Ingresso Form
   const [tipoIngresso, setTipoIngresso] = useState('balcao'); // balcao, site, vip, promo
   const [subTipoVip, setSubTipoVip] = useState('convidado');
@@ -93,18 +98,108 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     setIsSearching(true);
     setSearchResults([]);
     
+    const normalizePhone = (str: string | undefined): string => {
+      if (!str) return '';
+      return str.replace(/\D/g, '');
+    };
+
+    const normalizeEmail = (str: string | undefined): string => {
+      if (!str) return '';
+      return str.toLowerCase().trim();
+    };
+    
     try {
-       const qs = await getDocs(collection(db, 'leads'));
-       const res = qs.docs.map(d => ({ id: d.id, ...d.data() })).filter((l: any) => {
-          const t = searchTerm.toLowerCase();
-          return (l.name?.toLowerCase().includes(t)) ||
-                 (l.whatsapp?.includes(t)) ||
-                 (l.email?.toLowerCase().includes(t)) ||
-                 (l.cpf?.includes(t));
+       const [qsLeads, qsCrm] = await Promise.all([
+          getDocs(collection(db, 'leads')),
+          getDocs(collection(db, 'crm_contatos'))
+       ]);
+
+       const leadsList = qsLeads.docs.map(d => {
+          const data = d.data();
+          return {
+             id: d.id,
+             name: data.name || '',
+             whatsapp: data.whatsapp || '',
+             email: data.email || '',
+             cpf: data.cpf || data.documento || '',
+             documento: data.documento || data.cpf || '',
+             tags: data.tags || [],
+             source: 'leads'
+          };
        });
-       setSearchResults(res);
+
+       const crmList = qsCrm.docs.map(d => {
+          const data = d.data();
+          const fullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim() || 'Sem Nome';
+          return {
+             id: d.id,
+             name: fullName,
+             whatsapp: data.whatsapp || '',
+             email: data.email || '',
+             cpf: data.documento || data.cpf || '',
+             documento: data.documento || data.cpf || '',
+             tags: data.tags || [],
+              codigoVoucher: data.codigoVoucher || '',
+              validadeVoucher: data.validadeVoucher || '',
+              voucherStatus: data.voucherStatus || '',
+              source: 'crm_contatos'
+          };
+       });
+
+       const combined = [...leadsList, ...crmList];
+       const t = searchTerm.toLowerCase().trim();
+
+       const filtered = combined.filter((item) => {
+          return (item.name.toLowerCase().includes(t)) ||
+                 (item.whatsapp && item.whatsapp.includes(t)) ||
+                 (item.email && item.email.toLowerCase().includes(t)) ||
+                 (item.cpf && item.cpf.includes(t)) ||
+                 (item.documento && item.documento.includes(t));
+       });
+
+       const uniqueResults: any[] = [];
+       for (const item of filtered) {
+          const itemPhone = normalizePhone(item.whatsapp);
+          const itemEmail = normalizeEmail(item.email);
+          const itemCpf = normalizePhone(item.cpf);
+
+          let isDup = false;
+          for (const existing of uniqueResults) {
+             const extPhone = normalizePhone(existing.whatsapp);
+             const extEmail = normalizeEmail(existing.email);
+             const extCpf = normalizePhone(existing.cpf);
+
+             const matchPhone = itemPhone && extPhone && itemPhone === extPhone;
+             const matchEmail = itemEmail && extEmail && itemEmail === extEmail;
+             const matchCpf = itemCpf && extCpf && itemCpf === extCpf;
+
+             if (matchPhone || matchEmail || matchCpf) {
+                isDup = true;
+                if (item.source === 'crm_contatos' && existing.source === 'leads') {
+                   existing.id = item.id;
+                   existing.name = item.name;
+                   existing.whatsapp = item.whatsapp || existing.whatsapp;
+                   existing.email = item.email || existing.email;
+                   existing.cpf = item.cpf || existing.cpf;
+                   existing.documento = item.documento || existing.documento;
+                   existing.tags = Array.from(new Set([...(existing.tags || []), ...(item.tags || [])]));
+                   (existing as any).codigoVoucher = (item as any).codigoVoucher || '';
+                   (existing as any).validadeVoucher = (item as any).validadeVoucher || '';
+                   (existing as any).voucherStatus = (item as any).voucherStatus || '';
+                   existing.source = 'crm_contatos';
+                }
+                break;
+             }
+          }
+
+          if (!isDup) {
+             uniqueResults.push(item);
+          }
+       }
+
+       setSearchResults(uniqueResults);
     } catch(err) {
-       console.error(err);
+       console.error("Erro na busca de clientes no PDV:", err);
     }
     setIsSearching(false);
   };
@@ -281,6 +376,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        status: 'aberta',
        horaEntrada: new Date().toISOString(),
        itens: [],
+        creditoVoucher: voucherValidado ? 30 : 0,
+        codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
     });
 
     await updateDoc(doc(db, 'pdv_armarios', armario.id), {
@@ -289,6 +386,16 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        comandaAtualId: comandaRef.id,
        horaEntrada: new Date().toISOString()
     });
+
+    if (voucherValidado && clienteId && clienteId.length > 5) { // Ensure it's a real document ID
+       try {
+           await updateDoc(doc(db, 'crm_contatos', clienteId), {
+               voucherStatus: 'Utilizado'
+           });
+       } catch (e) {
+           console.error("Erro ao atualizar status do voucher", e);
+       }
+    }
 
     onSuccess({ clienteId, clienteNome, comandaId: comandaRef.id });
   };
@@ -405,8 +512,75 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                    <p className="font-oswald md:font-alfa font-bold text-white text-xl">{selectedClient?.name}</p>
                 </div>
 
-                <div>
-                   <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Tipo de Entrada</label>
+                {/* Alerta de Voucher de Consumação */}
+                {selectedClient?.codigoVoucher && (
+                    <div className="bg-[#f22288]/10 border border-[#f22288] p-4 rounded-lg flex flex-col gap-2 my-4">
+                       <div className="flex justify-between items-center">
+                          <span className="font-oswald uppercase tracking-widest text-[#f22288] font-bold text-xs">🎁 VOUCHER NOVO DISPONÍVEL!</span>
+                          <span className={"px-2 py-0.5 rounded text-[10px] font-oswald uppercase " + (selectedClient.voucherStatus === 'Utilizado' ? 'bg-red-900/30 text-red-500 border border-red-500/20' : 'bg-green-900/30 text-green-500 border border-green-500/20')}>
+                             {selectedClient.voucherStatus || 'Disponível'}
+                          </span>
+                       </div>
+                       <p className="font-barlow text-white text-xs sm:text-sm">
+                          Código do Voucher: <strong className="font-mono text-[#f22288]">{selectedClient.codigoVoucher}</strong><br />
+                          Validade de Utilização: <strong className="text-gray-300">{selectedClient.validadeVoucher}</strong>
+                       </p>
+
+                       {selectedClient.voucherStatus !== 'Utilizado' && !voucherValidado && (
+                          <div className="mt-2 flex flex-col gap-2 border-t border-dashed border-white/10 pt-2">
+                             <label className="font-oswald text-[10px] uppercase text-gray-400 tracking-wider">Digite o código do cliente para validar:</label>
+                             <div className="flex gap-2">
+                                <input
+                                   type="text"
+                                   placeholder="Digite o código"
+                                   value={inputCodigoVoucher}
+                                   onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
+                                   className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-[#f22288] outline-none"
+                                />
+                                <button
+                                   type="button"
+                                   onClick={() => {
+                                      const cleanInput = inputCodigoVoucher.toUpperCase().trim();
+                                      const cleanVoucher = selectedClient.codigoVoucher.toUpperCase().trim();
+                                      const parts = selectedClient.validadeVoucher.split('/');
+                                      let hasExpired = false;
+                                      if (parts.length === 3) {
+                                         const d = parseInt(parts[0], 10);
+                                         const m = parseInt(parts[1], 10) - 1;
+                                         const y = parseInt(parts[2], 10);
+                                         const validDate = new Date(y, m, d, 23, 59, 59);
+                                         if (validDate.getTime() < Date.now()) {
+                                            hasExpired = true;
+                                         }
+                                      }
+                                      if (hasExpired) {
+                                         setVoucherError('Este voucher já expirou na data de validade!');
+                                      } else if (cleanInput === cleanVoucher) {
+                                         setVoucherValidado(true);
+                                         setVoucherError('');
+                                      } else {
+                                         setVoucherError('Código incorreto!');
+                                      }
+                                   }}
+                                   className="bg-gradient-to-r from-[#f22288] to-[#ff4d00]/90 text-white px-4 py-2 font-oswald uppercase tracking-widest text-[#fff] text-[10px] rounded hover:opacity-90 transition-all font-bold"
+                                >
+                                   Validar
+                                </button>
+                             </div>
+                             {voucherError && <p className="text-xs text-red-500 font-barlow">{voucherError}</p>}
+                          </div>
+                       )}
+
+                       {voucherValidado && (
+                          <div className="mt-2 bg-green-500/10 border border-green-500 p-2 text-green-500 rounded text-xs font-oswald uppercase font-bold text-center">
+                             ✅ CÓDIGO VALIDADO! CRÉDITO DE R$ 30 ADICIONADO.
+                          </div>
+                       )}
+                    </div>
+                 )}
+
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Tipo de Entrada</label>
                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                      <button
                        type="button"

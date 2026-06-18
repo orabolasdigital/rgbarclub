@@ -26,6 +26,7 @@ export function Voucher() {
 
   // Success Dialog States
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+  const [isSafadinhoOpen, setIsSafadinhoOpen] = useState(false);
   const [generatedCode, setGeneratedCode] = useState('');
   const [whatsappText, setWhatsappText] = useState('');
   
@@ -103,6 +104,25 @@ export function Voucher() {
     setFormData(prev => ({ ...prev, nome: nomeF, sobrenome: sobrenomeF, email: emailF }));
 
     setLoading(true);
+
+    try {
+      const { findContactDuplicate } = await import('../utils/crm');
+      const dup = await findContactDuplicate({
+        whatsapp: formData.whatsapp,
+        email: emailF,
+        documento: docStr,
+        nome: nomeF,
+        sobrenome: sobrenomeF
+      });
+
+      if (dup) {
+        setIsSafadinhoOpen(true);
+        setLoading(false);
+        return;
+      }
+    } catch (err) {
+      console.error("Erro ao verificar contatos existentes no CRM:", err);
+    }
     
     const dtH = new Date();
     const dtV = new Date(); dtV.setDate(dtH.getDate() + 7);
@@ -288,6 +308,49 @@ export function Voucher() {
         code={generatedCode}
         whatsappMessage={whatsappText}
       />
+
+      {/* Pop-up Safadinho */}
+      {isSafadinhoOpen && (
+        <div className="fixed inset-0 z-[110000] bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-[480px] bg-black border-2 border-[#f22288] p-6 sm:p-10 text-center relative flex flex-col items-center shadow-[0_0_50px_rgba(242,34,136,0.3)] rounded">
+            <div className="w-16 h-16 bg-[#f22288]/10 rounded-full border border-[#f22288]/30 flex items-center justify-center mb-6 text-[#f22288] text-3xl">
+              🥵
+            </div>
+            
+            <h2 className="font-oswald text-2xl sm:text-3xl uppercase text-[#f22288] tracking-wider mb-2 font-bold leading-none">
+              Estamos te esperando, safadinho. 🥵
+            </h2>
+            
+            <p className="font-oswald text-[10px] text-gray-500 uppercase tracking-[0.2em] mb-6">
+              VOUCHER JÁ RETIRADO OU CONTA EXISTENTE
+            </p>
+
+            <div className="w-full border-t border-dashed border-[#f22288]/30 mb-6 font-mono"></div>
+
+            <p className="font-barlow text-gray-300 text-sm sm:text-base mb-8 leading-relaxed">
+              Você já se cadastrou anteriormente ou já retirou o seu voucher de R$30 de consumação no bar do Orabolas Digital. 
+              <br /><br />
+              Por isso, você não pode gerar um novo voucher. Que tal ver o seu dashboard de cliente ou conferir nossos eventos?
+            </p>
+
+            <button 
+              onClick={() => {
+                setIsSafadinhoOpen(false);
+                window.location.href = '/dashboard';
+              }} 
+              className="w-full bg-gradient-to-r from-[#f22288] to-[#ff4d00]/90 text-white font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(242,34,136,0.4)] transition-all"
+            >
+              Acessar Meu Painel / Entrar
+            </button>
+            <button 
+              onClick={() => setIsSafadinhoOpen(false)} 
+              className="mt-4 text-[10px] text-gray-500 hover:text-white uppercase tracking-widest transition-colors font-oswald"
+            >
+              FECHAR AVISO
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

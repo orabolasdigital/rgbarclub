@@ -14,7 +14,7 @@ import { Button } from '../components/ui/Button';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
 const TOYS_CATALOG = [

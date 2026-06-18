@@ -6,7 +6,8 @@ import { useWhatsApp } from '../../hooks/useWhatsApp';
 
 export function Footer() {
   const [config, setConfig] = useState<any>(null);
-  const { centralNumber } = useWhatsApp();
+  const { config: wppConfig } = useWhatsApp();
+  const centralNumber = wppConfig?.centralNumber || '5511925256659';
 
   useEffect(() => {
     async function loadConfig() {

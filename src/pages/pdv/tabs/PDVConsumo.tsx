@@ -339,7 +339,8 @@ export function PDVConsumo({
     items: comanda?.itens || [],
     subtotal: comandaAtualSubtotal,
   };
-  const totalGeral = comandaAtualSubtotal + valorEntrada;
+  const creditoVoucher = comanda?.creditoVoucher || 0;
+  const totalGeral = Math.max(0, comandaAtualSubtotal + valorEntrada - creditoVoucher);
 
   return (
     <div className="flex h-full w-full gap-6 pb-20">
@@ -738,6 +739,14 @@ export function PDVConsumo({
                 R$ {comandaAtualSubtotal.toFixed(2).replace(".", ",")}
               </span>
             </div>
+            {creditoVoucher > 0 && (
+              <div className="flex justify-between font-barlow text-[#f22288]">
+                <span>Desconto Voucher:</span>
+                <span>
+                  - R$ {creditoVoucher.toFixed(2).replace(".", ",")}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between font-oswald md:font-alfa font-bold text-2xl text-rg-orange border-t border-white/10 pt-2">
               <span>Total:</span>
               <span>R$ {totalGeral.toFixed(2).replace(".", ",")}</span>

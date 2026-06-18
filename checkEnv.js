@@ -1,1 +1,0 @@
-console.log(!!process.env.FIREBASE_PRIVATE_KEY, !!process.env.FIREBASE_PROJECT_ID);

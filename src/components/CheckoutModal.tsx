@@ -423,7 +423,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                        {mpPublicKey ? (
                          <Payment
                              initialization={initialization}
-                             customization={customization}
+                             customization={customization as any}
                              onSubmit={onSubmit}
                              onReady={onReady}
                              onError={onError}

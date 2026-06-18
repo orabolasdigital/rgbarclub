@@ -326,7 +326,8 @@ export function PDVFechamento({
         ) || 0;
 
       const descSafe = Number(desconto) || 0;
-      const finalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe);
+      const creditoVoucher = Number(comanda?.creditoVoucher || 0);
+      const finalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
 
       await setDoc(
         doc(db, "comandas", comanda.id),
@@ -629,7 +630,8 @@ export function PDVFechamento({
       return acc + item.preco * item.qtd;
     }, 0) || 0;
   const totalBruto = comandaAtualSubtotal + valorEntrada;
-  const totalLiquido = Math.max(0, totalBruto - desconto);
+  const creditoVoucher = comanda?.creditoVoucher ? Number(comanda.creditoVoucher) : 0;
+  const totalLiquido = Math.max(0, totalBruto - desconto - creditoVoucher);
 
   return (
     <div className="relative flex h-full w-full gap-6 pb-20 justify-center">
@@ -827,6 +829,12 @@ export function PDVFechamento({
               <div className="flex justify-between font-barlow items-center text-rg-orange">
                 <span>Desconto Aplicado (R$):</span>
                 <span>- R$ {desconto.toFixed(2).replace(".", ",")}</span>
+              </div>
+            )}
+            {creditoVoucher > 0 && (
+              <div className="flex justify-between font-barlow items-center text-pink-500">
+                <span>Crédito de Voucher ({comanda?.codigoVoucherAplicado || 'Voucher'}):</span>
+                <span>- R$ {creditoVoucher.toFixed(2).replace(".", ",")}</span>
               </div>
             )}
             <div className="flex justify-between font-oswald md:font-alfa font-bold text-3xl text-white mt-4 border-t border-white/10 pt-4">

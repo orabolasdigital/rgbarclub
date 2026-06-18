@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/auth'; // Only use as hack to avoid TS errors
+ // Hack removed
 import { initializeApp as initFirebase } from 'firebase/app';
 import { getFirestore, collection, getDocs, setDoc, doc } from 'firebase/firestore';
 

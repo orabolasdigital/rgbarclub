@@ -893,7 +893,7 @@ export function ClientDashboard() {
   const points = crmContact?.points !== undefined ? Number(crmContact.points) : ((profileData as any).points !== undefined ? Number((profileData as any).points) : 150);
 
   // Recarrega vouchers do CRM ou do perfil local, com histórico realista por padrão
-  const userVouchers = crmContact?.vouchers || (profileData as any).vouchers || [
+  let userVouchers = crmContact?.vouchers || (profileData as any).vouchers || [
     {
       code: "RGVIP-MAY26",
       date: "2026-05-15",
@@ -911,6 +911,35 @@ export function ClientDashboard() {
       createdAt: "2026-04-10T12:00:00Z"
     }
   ];
+
+  if (crmContact?.codigoVoucher) {
+     const isVoucherActive = (validadeStr: string) => {
+       if (!validadeStr) return false;
+       const parts = validadeStr.split('/');
+       if (parts.length === 3) {
+         const d = parseInt(parts[0], 10);
+         const m = parseInt(parts[1], 10) - 1;
+         const y = parseInt(parts[2], 10);
+         const validDate = new Date(y, m, d, 23, 59, 59);
+         return validDate.getTime() >= Date.now();
+       }
+       return false;
+     };
+
+     const active = isVoucherActive(crmContact.validadeVoucher);
+     const statusStr = crmContact.voucherStatus === 'Utilizado' ? 'Utilizado' : (active ? 'Ativo' : 'Expirado');
+
+     if (!userVouchers.some((v: any) => v.code === crmContact.codigoVoucher)) {
+       userVouchers = [{
+         code: crmContact.codigoVoucher,
+         eventTitle: 'R$30 Consumação Bar (Cliente Novo)',
+         formattedDate: `Vence em: ${crmContact.validadeVoucher}`,
+         status: statusStr,
+         isConsumacao: true,
+         createdAt: new Date().toISOString()
+       }, ...userVouchers];
+     }
+  }
 
   return (
     <div className="min-h-screen bg-black text-white pt-24 pb-20 font-barlow">
@@ -1467,9 +1496,15 @@ export function ClientDashboard() {
                 <div className="space-y-4">
                   {userVouchers && userVouchers.length > 0 ? (
                     userVouchers.map((v: any, index: number) => {
-                      const isApproved = v.status === "Ativo" || v.status === "Utilizado" || v.status === "approved";
-                      const statusColor = isApproved ? "border-l-green-500" : "border-l-red-500";
-                      const statusBadge = isApproved ? "bg-green-900/30 text-green-500 border-green-500/20" : "bg-red-900/30 text-red-500 border-red-500/20";
+                      let statusColor = "border-l-red-500";
+                      let statusBadge = "bg-red-900/30 text-red-500 border-red-500/20";
+                      if (v.status === "Ativo" || v.status === "approved") {
+                          statusColor = "border-l-green-500";
+                          statusBadge = "bg-green-900/30 text-green-500 border-green-500/20";
+                      } else if (v.status === "Utilizado") {
+                          statusColor = "border-l-gray-500";
+                          statusBadge = "bg-gray-900/30 text-gray-400 border-gray-500/20";
+                      }
                       return (
                         <div key={v.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2`}>
                           <div>

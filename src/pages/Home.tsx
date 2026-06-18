@@ -129,14 +129,14 @@ export function Home() {
             "SCAT RAW": "Todo 4º Sábado Bimestral" // "Todo" as per user request
           };
           for(const evt of dbEvents) {
-              const t = (evt.title as string || '').toUpperCase().trim();
+              const t = ((evt as any).title as string || '').toUpperCase().trim();
               let val = mapping[t];
               if (!val) {
                   for(const [k, v] of Object.entries(mapping)) {
                       if (t.includes(k)) val = v;
                   }
               }
-              if (val && evt.infoFrequencia !== val) {
+              if (val && (evt as any).infoFrequencia !== val) {
                   import('firebase/firestore').then(({ updateDoc, doc }) => {
                       updateDoc(doc(db, 'events', evt.id as string), { infoFrequencia: val }).catch(console.error);
                   });

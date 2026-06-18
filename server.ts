@@ -1345,7 +1345,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     }
 
     const responseObject = {
-      ...(typeof createdPayment.toJSON === 'function' ? createdPayment.toJSON() : createdPayment),
+      ...(typeof (createdPayment as any).toJSON === 'function' ? (createdPayment as any).toJSON() : createdPayment),
       id: createdPayment.id,
       status: createdPayment.status,
       external_reference: createdPayment.external_reference,
@@ -1390,7 +1390,7 @@ app.get("/api/mercadopago/payment/:id", async (req, res) => {
       return res.status(400).json({ error: "Missing payment ID" });
     }
 
-    const { envData } = await getMpConfig();
+    const { envData } = await getMPConfig();
     const client = new MercadoPagoConfig({ accessToken: envData.adminAccessToken });
     const paymentClient = new Payment(client);
     
@@ -1427,7 +1427,7 @@ async function startViteServer() {
   }
 
   if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
-    app.listen(PORT, "0.0.0.0", () => {
+    app.listen(Number(PORT), "0.0.0.0", () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });
   }

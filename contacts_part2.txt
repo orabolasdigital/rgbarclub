@@ -1,0 +1,145 @@
+01/10/2025	Pietro		55 31 99659 4673		Gravar Conteúdo	
+01/10/2025	Ewerton	Gomes	55 18 99136 1479		Gravar Conteúdo	
+01/10/2025	Julio		55 21 96953 6242		Dúvidas Gerais	
+01/10/2025	Marcelo		55 11 94343 4045		Sobre os Eventos	
+01/10/2025	Pedro		55 71 99643 9605		Gravar Conteúdo	
+01/10/2025	Francisco	Kaua	55 88 98137 3667		Locação do Clube	
+01/10/2025	Anddr		55 71 99948 8291		Gravar Conteúdo	
+01/10/2025	Fernando		55 11 97311 9149		Sobre os Eventos	
+01/10/2025	Sahbibob		55 11 95609 6856		Sobre os Eventos	
+01/10/2025	Walloouu		55 88 94385 3256		Gravar Conteúdo	
+01/10/2025	Israel	Silva	55 88 92187 6607		Locação do Clube	
+01/10/2025	Lennon	Viana	55 11 96220 4161		Sobre os Eventos	
+01/10/2025	Alexandre		55 47 99987 8082		Dúvidas Gerais	
+01/10/2025	Emerson		55 19 98271 3956		Sobre os Eventos	
+01/10/2025	Hector		55 98 98427 1924		Locação do Clube	
+01/10/2025	Samuel		55 27 99782 3379		Gravar Conteúdo	
+01/10/2025	Wesley		55 11 95353 5064		Sobre os Eventos	
+01/10/2025	Tiago	Carmo	55 71 98319 8766		Dúvidas Gerais	
+01/10/2025	Jose	Eust	55 31 99081 3678		Gravar Conteúdo	
+01/10/2025	Cleisson		55 71 99312 5602		Gravar Conteúdo	
+01/10/2025	Fernando		55 51 94187 4574		Sobre os Eventos	
+01/10/2025	Diego	Silva	55 61 99219 9712		Gravar Conteúdo	
+01/10/2025	Annonimo		55 33 99853 8161		Fazer Parceria	
+01/10/2025	David		55 15 99725 4508		Gravar Conteúdo	
+01/10/2025	Edjaelson		55 11 99295 2406		Dúvidas Gerais	
+01/10/2025	Roquebatista		55 11 99021 8270		Gravar Conteúdo	
+01/10/2025	Fernandes		55 31 99989 4670		Gravar Conteúdo	
+01/10/2025	Marcell		55 11 99215 2897		Dúvidas Gerais	
+01/10/2025	Cairo	Gomes	55 19 99542 7395		Gravar Conteúdo	
+01/10/2025	Renato	Gomes Silva	55 11 94754 7695		Gravar Conteúdo	
+01/10/2025	Rodrigo	Souza	55 21 97715 3865		Fazer Parceria	
+01/10/2025	Joao	Vitor	55 11 97090 1579		Dúvidas Gerais	
+01/10/2025	Fernando		55 62 99852 3434		Gravar Conteúdo	
+01/10/2025	Rodrigo	Silva	55 67 99959 5485		Gravar Conteúdo	
+01/10/2025	Natas	Souza	55 19 99594 2061		Gravar Conteúdo	
+01/10/2025	Emerson		55 11 99227 9658		Sobre os Eventos	
+01/10/2025	Fabricio		55 11 99438 3215		Sobre os Eventos	
+15/4/2026	Felipe		55 11 91286 3890		Fazer Parceria	
+15/04/2026	Valmir		55 47 98899 9278		Fazer Parceria	
+16/4/2026	Gabriel	Jshajaj	55 27 98141 7418		Gravar Conteúdo	
+16/4/2026	Antonio		55 88 98865 5178		Fazer Parceria	
+17/4/2026	Bruno		55 16 98830 5525		Sobre os Eventos	
+17/04/2026	Jucelio		55 11 96851 4859		Fazer Parceria	
+17/04/2026	Robson		55 31 98913 1022		Dúvidas Gerais	
+18/04/2026	Tadeu	Rodrigues Romin	55 27 99933 8411		Sobre os Eventos	
+18/4/2026	Cezar		55 11 94310 7474		Sobre os Eventos	
+18/4/2026	Filipe		55 11 99307 7779		Sobre os Eventos	
+18/4/2026	Matheus		55 16 99185 3034		Gravar Conteúdo	
+19/04/2026	Jose	Paulo	55 11 97600 4339		Sobre os Eventos	
+19/04/2026	Erikghs		55 46 99929 6436		Gravar Conteúdo	
+19/04/2026	Fabioalves		55 11 95925 4742		Fazer Parceria	
+19/4/2026	Gabriel		55 11 98038 0920		Fazer Parceria	
+19/04/2026			55 11 91548 3971		Gravar Conteúdo	
+21/04/2026	Roberto	Lima	55 21 96976 0149		Sobre os Eventos	
+21/04/2026	Junior	Sousa	55 11 99940 5761		Gravar Conteúdo	
+21/04/2026	Fagundes		55 11 93247 7384		Gravar Conteúdo	
+21/04/2026	Rafael		55 77 99160 1655		Gravar Conteúdo	
+21/04/2026	Wagner		55 31 99571 8156	valdinei202037@gmail.com	Locação do Clube	
+22/04/2026	Michele	Estrela	55 71 98636 5339		Sobre os Eventos	
+22/04/2026	Eliel		55 71 99417 9177		Gravar Conteúdo	
+22/04/2026	Francimar		55 61 98560 5032		Fazer Parceria	
+22/04/2026	Guilherme		55 38 99995 9498		Gravar Conteúdo	
+22/04/2026	Jamerson		55 81 98830 2459		Gravar Conteúdo	
+22/04/2026	Larrissa		55 21 99642 8604		Gravar Conteúdo	
+22/04/2026	Marco		55 11 98992 6240		Sobre os Eventos	
+22/04/2026	Marcos		55 65 99906 5299		Sobre os Eventos	
+22/04/2026	Vinicius		55 48 99123 4933		Locação do Clube	
+23/04/2026	Raphael	Carvalho	55 11 98980 8428		Sobre os Eventos	
+23/04/2026	Matheus	Menezes Paulino	55 61 98247 6594		Locação do Clube	
+23/04/2026	Raphael	Paulino	55 11 98980 7428		Sobre os Eventos	
+23/04/2026	Lyan	Sa	55 21 98983 7518		Fazer Parceria	
+23/04/2026	Hanasantos		55 77 99804 7779		Gravar Conteúdo	
+23/04/2026	Rufino		55 11 99144 0538		Sobre os Eventos	
+23/04/2026	Thauan		55 32 99870 2823		Gravar Conteúdo	
+24/04/2026	Lucas	Lima	55 21 98885 5798		Fazer Parceria	
+24/04/2026	Alexxys		55 13 97402 6408		Sobre os Eventos	
+24/04/2026	Ander		55 11 98594 7761		Sobre os Eventos	
+25/04/2026	Joao	Paulo	55 91 99170 9757		Sobre os Eventos	
+25/04/2026	Maximiliano		55 11 98341 0719		Sobre os Eventos	
+26/04/2026	Lucas	Carvalho	55 11 97081 0217	eduglobo2009@gmail.com	Sobre os Eventos	
+26/04/2026	Antonio		55 82 99635 0565		Gravar Conteúdo	
+26/04/2026	Bernardo		55 21 99496 6350		Dúvidas Gerais	
+26/04/2026	Renato		55 11 99989 6099		Dúvidas Gerais	
+27/04/2026	Fabio	Arruda	55 11 98100 4566	fabaomid@gmail.com	Dúvidas Gerais	
+27/04/2026	Luis	Carlos	55 88 99336 8722		Sobre os Eventos	
+27/04/2026	Cachoeiro	Putaria	55 28 99906 4541		Gravar Conteúdo	
+27/04/2026	Leonardo	Rezende	55 11 93002 9221	mvli26@hotmail.com	Sobre os Eventos	
+27/04/2026	Flavio		55 19 99792 3539		Sobre os Eventos	
+27/04/2026	Gustavo		55 11 3620 9493		Dúvidas Gerais	
+27/04/2026	Rafael		55 12 99227 5748		Gravar Conteúdo	
+28/04/2026	Ari	Chagas	55 42 99957 8483		Fazer Parceria	
+28/04/2026	Neto	Estefanio	55 19 99536 3182	estefanioneto@hotmail.com	Sobre os Eventos	
+28/04/2026	Flaiverson		+5562998091488		Fazer Parceria	sou novo
+29/04/2026	Ugleison		+5594992704443		Duvidas Gerais	sou novo
+30/04/2026	Hebert luz n		+5511963182767		Sobe os eventos	sou novo
+30/04/2026	Roger maya		+5519991502862		Sobe os eventos	sou novo
+02/05/2026	Willianluiz		+5535999898148		Duvidas Gerais	sou novo
+08/05/2026	Lucashjhhjjj		+5521995175622		Duvidas Gerais	sou novo
+08/05/2026	mario medeiros		+5575991787960		Duvidas Gerais	sou novo
+14/05/2026	joao peluso		+5521972622104		Duvidas Gerais	sou novo
+02/05/2026	Daniel Batista Gomes		+5555978104828		Fazer Parceria	sou novo
+02/05/2026	Brunosilva		+5573988838520		Fazer Parceria	sou novo
+03/05/2026	Natalia alves		+5511921811035		Fazer Parceria	sou novo
+05/05/2026	Lucas Eduardo		+5511915112783		Fazer Parceria	sou novo
+06/05/2026	Natalia alves		+5511921811035		Fazer Parceria	sou novo
+10/05/2026	Agda silva		+5588996846948		Fazer Parceria	sou novo
+10/05/2026	Gustavo Silva Oliveira kkkk		+5555997312467		Fazer Parceria	sou novo
+12/05/2026	Diego Fist		+5541992397793		Fazer Parceria	sou novo
+13/05/2026	Pedro Martins		+5521973132960		Fazer Parceria	sou novo
+12/05/2026	Sebastiãoooo		+5521964348724		Gravar Conteúdo	sou cliente
+01/05/2026	Ian Gabriel		+5575998055149		Gravar Conteúdo	sou novo
+01/05/2026	Ian Gabriel		+5575998055149		Gravar Conteúdo	sou novo
+01/05/2026	Ian Gabriel		+5575998055149		Gravar Conteúdo	sou novo
+07/05/2026	Lucas amaral		+5511989036896		Gravar Conteúdo	sou novo
+07/05/2026	Tassiopereira		+5517997845982		Gravar Conteúdo	sou novo
+08/05/2026	EwertonAnt		+5581984030556		Gravar Conteúdo	sou novo
+10/05/2026	Brunosantana		+5511985201732		Gravar Conteúdo	sou novo
+11/05/2026	Almir lucena dos Santos l		+5511932062885		Gravar Conteúdo	sou novo
+12/05/2026	Fernando mira		+5511976106947		Gravar Conteúdo	sou novo
+13/05/2026	Idalmo Junior		+5551933804956		Gravar Conteúdo	sou novo
+03/05/2026	Vinicius Andrade		+5511932067245		Locação do Clube	sou novo
+09/05/2026	Marcelo de araujo		+5564992453168		Locação do Clube	sou novo
+09/05/2026	João silva		+5527996926153		Locação do Clube	sou novo
+02/05/2026	Felipe tranquilo	FIST	+5519995363182	estefanioneto@hotmail.com	Sobe os eventos	sou cliente
+03/05/2026	Romulo Costa		+5511925734458		Sobe os eventos	sou cliente
+05/05/2026	Pedro Henrique da Silva		+5581997165500		Sobe os eventos	sou cliente
+07/05/2026	Felipe carvalho		+5581973135461		Sobe os eventos	sou cliente
+09/05/2026	Gleisson ricardo		+5584988051355		Sobe os eventos	sou cliente
+09/05/2026	Tadeu filippe vago	Rodrigues Romin	+5527999338411		Sobe os eventos	sou cliente
+13/05/2026	Diego parra		+5511980616537		Sobe os eventos	sou cliente
+14/05/2026	Felipe ffxl	FIST	+5519995363182	estefanioneto@hotmail.com	Sobe os eventos	sou cliente
+01/05/2026	Francisco Rudemberg		+5511980320677		Sobe os eventos	sou novo
+02/05/2026	Willian Luiz		+5535999898148		Sobe os eventos	sou novo
+03/05/2026	Leandro Lara		+5519983473141		Sobe os eventos	sou novo
+05/05/2026	Adamo Quevedo		+5511984424244		Sobe os eventos	sou novo
+05/05/2026	Adamo Quevedo		+5511984424244		Sobe os eventos	sou novo
+07/05/2026	Cliente novo		+5581997563000		Sobe os eventos	sou novo
+07/05/2026	Marcus machado		+5511956794296		Sobe os eventos	sou novo
+08/05/2026	Daniel Ramanasi no		+5521970441764		Sobe os eventos	sou novo
+08/05/2026	Lucas ssssssss		+5521995175622		Sobe os eventos	sou novo
+08/05/2026	Rogerio Santos		+5511972917388		Sobe os eventos	sou novo
+09/05/2026	Fernanda trans		+5532991540601		Sobe os eventos	sou novo
+10/05/2026	Jose carlos silva		+5511943735530		Sobe os eventos	sou novo
+12/05/2026	TontonJavier		+5511987844878		Sobe os eventos	sou novo
+12/05/2026	Eder Pedroza da Sil		+5581995589994		Sobe os eventos	sou novo
