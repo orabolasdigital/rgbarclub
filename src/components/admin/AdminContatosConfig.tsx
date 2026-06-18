@@ -347,6 +347,16 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         let batchCount = 0;
         let totalProcessed = 0;
 
+        const cleanDocument = (obj: any): any => {
+          const cleaned: any = {};
+          for (const [key, val] of Object.entries(obj)) {
+            if (val !== undefined) {
+              cleaned[key] = val;
+            }
+          }
+          return cleaned;
+        };
+
         for (const row of rows) {
           const rawWpp = getRowValue(row, ['whatsapp', 'whatsapp_number', 'telefone', 'phone', 'celular', 'fone', 'telefone celular']);
           const wppSanitized = sanitizePhone(rawWpp);
@@ -422,7 +432,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
              if (changed) {
                 updates.updatedAt = serverTimestamp();
                 if (existing.id) {
-                    batch.update(doc(db, 'crm_contatos', existing.id), updates);
+                    batch.update(doc(db, 'crm_contatos', existing.id), cleanDocument(updates));
                     batchCount++;
                 } else {
                     // Update in memory if it was pending
@@ -444,7 +454,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                 historico: [{ date: new Date().toISOString(), description: 'Importado via painel', canal: originCanal }],
                 status: 'Ativo'
              };
-             batch.set(newRef, newDoc);
+             batch.set(newRef, cleanDocument(newDoc));
              batchCount++;
              newInMem.push({ id: newRef.id, ...(newDoc as any) });
              created++;
