@@ -6,7 +6,12 @@ import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../u
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 
-import { AdminCRMDashboard } from './AdminCRMDashboard';
+const BAD_TAGS_BLOCKLIST = ['NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'DASHBOARD'];
+const ALLOWED_TAG_KEYS = [
+  'MEMBRO', 'ZAP', 'NOVO', 'NEW', 'SITE', 'BALCÃO', 'LOC', 'LOJA', 'CLIENTE',
+  'FRQ', 'FIST', 'LEATHER', 'PISS', 'SCAT', 'BDSM', 'BEAR',
+  'CPF', 'PASSAPORTE', 'ATIVO', 'INATIVO', 'DESCADASTRADO', 'BLOCK'
+];
 
 const PREDEFINED_TAGS: Record<string, string> = {
   'MEMBRO': 'Aplicada automaticamente para toda pessoa que se cadastrar pelo site ou manualmente pelo PDV. Habilita a pessoa a participar da pontuação de compras online para futuramente trocar pontos por VIP.',
@@ -36,13 +41,15 @@ const PREDEFINED_TAGS: Record<string, string> = {
 export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const [contacts, setContacts] = useState<CRMContact[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('Dashboard');
+  const [activeTab, setActiveTab] = useState('TODOS');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [editingCell, setEditingCell] = useState<{ id: string, field: string } | null>(null);
   const [editValue, setEditValue] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
   
   // New States
   const [showExportDropdown, setShowExportDropdown] = useState(false);
@@ -59,6 +66,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [filterTag, setFilterTag] = useState<string>('');
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+  const [isConsolidating, setIsConsolidating] = useState(false);
 
   const requestSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -70,19 +78,18 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const TABS = ['Dashboard', 'Todos', 'WhatsApp', 'Voucher', 'Ingressos', 'PDV', 'Loja', 'Locação', 'Barbearia', 'Massagem'];
+  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA'];
   
   const TAB_COLORS: Record<string, string> = {
-    'Dashboard': '#ff4d00',
-    'Todos': '#9ca3af', // neutro
-    'WhatsApp': '#22c55e', // verde
-    'Voucher': '#a855f7', // roxo
-    'Ingressos': '#3b82f6', // azul
-    'PDV': '#f97316', // laranja
-    'Loja': '#eab308', // amarelo/dourado
-    'Locação': '#e11d48', // rosa / vinho
-    'Barbearia': '#ff4d00',
-    'Massagem': '#ffffff'
+    'TODOS': '#9ca3af', // neutro
+    'WHATSAPP': '#22c55e', // verde
+    'VOUCHERS': '#a855f7', // roxo
+    'INGRESSOS': '#3b82f6', // azul
+    'BALCÃO PDV': '#f97316', // laranja
+    'LOJA': '#eab308', // amarelo/dourado
+    'LOCAÇÃO': '#e11d48', // rosa / vinho
+    'BARBEARIA': '#ff4d00',
+    'MASSAGEM': '#ffffff'
   };
 
   useEffect(() => {
@@ -120,13 +127,19 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       if (d.exists() && d.data().tags) {
         dbTags = d.data().tags;
       }
-      setTagOptions(Array.from(new Set([...Object.keys(PREDEFINED_TAGS), ...dbTags])));
+      const filteredDbTags = dbTags.map(t => t.toUpperCase().trim()).filter(t => ALLOWED_TAG_KEYS.includes(t) && !BAD_TAGS_BLOCKLIST.includes(t));
+      setTagOptions(Array.from(new Set([...Object.keys(PREDEFINED_TAGS), ...filteredDbTags])));
     } catch(e) { console.error(e); }
   };
 
   const handleAddTag = async () => {
     if (!newTagInput.trim()) return;
-    const newTags = Array.from(new Set([...tagOptions, newTagInput.trim().toUpperCase()]));
+    const cleanAdd = newTagInput.trim().toUpperCase();
+    if (!ALLOWED_TAG_KEYS.includes(cleanAdd)) {
+      alert(`A tag ${cleanAdd} não está na lista de tags homologadas pelo sistema.`);
+      return;
+    }
+    const newTags = Array.from(new Set([...tagOptions, cleanAdd]));
     try {
       const { setDoc } = await import('firebase/firestore');
       await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
@@ -151,6 +164,32 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const handleConsolidarCRM = async () => {
+    if (!window.confirm("Deseja iniciar a consolidação e padronização completa do banco de dados CRM?\nIsso irá:\n- Mesclar contatos duplicados por WhatsApp, CPF ou Email\n- Padronizar tags e canais (NEW, SITE, ZAP, BALCÃO, etc.)\n- Formatar e atualizar todos os Cupons de Vouchers de acordo com as regras\n- Atualizar históricos e somar gastos do checkout dos ingressos\n- Este processo é feito no servidor de forma extremamente rápida!")) return;
+    
+    setIsConsolidating(true);
+    try {
+      const response = await fetch('/api/admin/consolidate-crm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        showNotice(`Consolidação concluída!\nLidos: ${data.totalLidos}\nMesclados: ${data.totalMesclados}\nAtualizados: ${data.totalAtualizados}\nContatos Únicos: ${data.uniquesCount}`);
+        fetchContacts();
+      } else {
+        alert("Erro na consolidação: " + (data.error || "Erro desconhecido"));
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert("Erro ao conectar com o serviço de consolidação: " + err.message);
+    } finally {
+      setIsConsolidating(false);
+    }
+  };
+
   const fetchContacts = async () => {
     setLoading(true);
     try {
@@ -159,6 +198,84 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       qs.forEach(d => {
         items.push({ id: d.id, ...d.data() } as CRMContact);
       });
+
+      // Alinhamento dinâmico em memória para garantir exibição 100% correta nas abas de acordo com a origem
+      items.forEach(c => {
+        const canais: string[] = [];
+        const sfLower = String(c.sourceFile || '').toLowerCase();
+        const assuntoLower = String(c.assuntoWhatsApp || '').toLowerCase();
+        const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
+
+        // BKP Sistema (Subject containing 'bkp') -> PDV and BKP tags, PDV channel
+        const isBkpSistema = assuntoLower.includes('bkp sistema') || assuntoLower.includes('bkpsistema') || sfLower.includes('bkp') || tagsUpper.includes('BACKUP') || tagsUpper.includes('BKP');
+        
+        // balcão cadastro (Subject contains 'balcao' or 'balcão') -> PDV and FRQ tags, PDV channel
+        const isBalcaoCadastro = assuntoLower.includes('balcao') || assuntoLower.includes('balcão') || sfLower.includes('pdv') || tagsUpper.includes('BALCÃO') || tagsUpper.includes('BALCAO') || tagsUpper.includes('PDV');
+
+        // site voucher (Subject contains 'voucher' or file suggests voucher) -> Voucher channel, NEW tag
+        const isSiteVoucher = assuntoLower.includes('site voucher') || assuntoLower.includes('site_voucher') || sfLower.includes('voucher') || sfLower.includes('contacts_new') || sfLower.includes('contacts_tsv') || tagsUpper.includes('VOUCHER') || tagsUpper.includes('NEW') || !!c.codigoVoucher;
+
+        // site ingresso (Subject contains 'ingresso' or file/attributes match) -> Ingressos channel, SITE tag
+        const isSiteIngresso = assuntoLower.includes('site ingresso') || assuntoLower.includes('site_ingresso') || sfLower.includes('ingresso') || tagsUpper.includes('SITE') || tagsUpper.includes('INGRESSOS') || tagsUpper.includes('INGRESSO') || !!c.eventoNome;
+
+        // whatsapp (Explicitly from whatsapp files or subject is exactly whatsapp) -> WhatsApp channel, ZAP tag
+        const isExplicitWhatsapp = assuntoLower === 'whatsapp' || sfLower.includes('whatsapp') || (!isBkpSistema && !isBalcaoCadastro && !isSiteVoucher && !isSiteIngresso && tagsUpper.includes('WHATSAPP'));
+
+        const addCanal = (ch: string) => {
+          if (!canais.includes(ch)) {
+            canais.push(ch);
+          }
+        };
+
+        if (isBkpSistema) {
+          addCanal('PDV');
+        } else if (isBalcaoCadastro) {
+          addCanal('PDV');
+        }
+
+        if (isSiteVoucher) {
+          addCanal('Voucher');
+        }
+
+        if (isSiteIngresso) {
+          addCanal('Ingressos');
+        }
+
+        // Support channels
+        let hasLojaSource = sfLower.includes('loja') || tagsUpper.includes('LOJA');
+        let hasLocacaoSource = sfLower.includes('locac') || sfLower.includes('locaç') || tagsUpper.includes('LOC') || tagsUpper.includes('LOCAÇÃO');
+        let hasBarbeariaSource = sfLower.includes('barbe') || tagsUpper.includes('BARBEARIA');
+        let hasMassagemSource = sfLower.includes('massa') || tagsUpper.includes('MASSAGEM');
+
+        if (Array.isArray(c.canais)) {
+          c.canais.forEach((ch: string) => {
+            if (['Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch)) {
+              if (ch === 'Loja') hasLojaSource = true;
+              if (ch === 'Locação') hasLocacaoSource = true;
+              if (ch === 'Barbearia') hasBarbeariaSource = true;
+              if (ch === 'Massagem') hasMassagemSource = true;
+            }
+          });
+        }
+
+        if (hasLojaSource) addCanal('Loja');
+        if (hasLocacaoSource) addCanal('Locação');
+        if (hasBarbeariaSource) addCanal('Barbearia');
+        if (hasMassagemSource) addCanal('Massagem');
+
+        // WhatsApp rules (hierarchical fallback: only assigned if explicit or if the contact has phone but NO other transactional channel)
+        const hasTransactional = canais.some(ch => ['PDV', 'Voucher', 'Ingressos', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch));
+        if (isExplicitWhatsapp || (!hasTransactional && !!c.whatsapp)) {
+          addCanal('WhatsApp');
+        }
+
+        if (canais.length === 0) {
+          addCanal('Todos');
+        }
+        
+        c.canais = canais;
+      });
+
       // Sort by updatedAt desc
       items.sort((a, b) => {
         const da = a.updatedAt?.toMillis ? a.updatedAt.toMillis() : 0;
@@ -173,11 +290,65 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const filteredContacts = contacts.filter(c => {
-    let matchTab = true;
-    if (activeTab !== 'Todos') {
-      matchTab = c.canais?.includes(activeTab);
+  const getContactDate = (ts: any): Date | null => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate();
+    if (ts instanceof Date) return ts;
+    if (typeof ts === 'string' || typeof ts === 'number') {
+      const d = new Date(ts);
+      return isNaN(d.getTime()) ? null : d;
     }
+    return null;
+  };
+
+  const isVoucherActive = (dateStr: string | undefined): boolean => {
+    if (!dateStr) return false;
+    const parts = dateStr.trim().split('/');
+    if (parts.length !== 3) return false;
+    const day = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const year = parseInt(parts[2], 10);
+    const validityDate = new Date(year, month, day, 23, 59, 59);
+    return validityDate >= new Date();
+  };
+
+  const getEventTag = (eventName: string | undefined): string | null => {
+    if (!eventName) return null;
+    const upper = eventName.toUpperCase();
+    if (upper.includes('HOT MAN') || upper.includes('STANK GEAR') || upper.includes('HARD PLAY')) return 'FRQ';
+    if (upper.includes('FULL FISTERS') || upper.includes('FISTING NIGHT') || upper.includes('FIST')) return 'FIST';
+    if (upper.includes('ALL LEATHER') || upper.includes('LEATHER')) return 'LEATHER';
+    if (upper.includes('PISS PARTY') || upper.includes('PIG RUSH') || upper.includes('PISS')) return 'PISS';
+    if (upper.includes('SCAT RAW') || upper.includes('SCAT')) return 'SCAT';
+    if (upper.includes('BLIND CONTROL') || upper.includes('THE HUNTERS') || upper.includes('BDSM')) return 'BDSM';
+    if (upper.includes('TRUCK BEERS') || upper.includes('BEAR')) return 'BEAR';
+    return null;
+  };
+
+  const matchTabLogic = (c: CRMContact, tab: string) => {
+    if (tab === 'TODOS') return true;
+    const canais = c.canais || [];
+    const norm = canais.map(ch => ch.toLowerCase());
+    if (tab === 'WHATSAPP') return norm.includes('whatsapp');
+    if (tab === 'VOUCHERS') return norm.includes('voucher') || norm.includes('vouchers');
+    if (tab === 'INGRESSOS') return norm.includes('ingresso') || norm.includes('ingressos');
+    if (tab === 'BALCÃO PDV') {
+      return norm.includes('balcão (pdv)') || norm.includes('pdv') || norm.includes('balcão pdv') || norm.includes('balcao pdv');
+    }
+    if (tab === 'LOCAÇÃO') {
+      const hasLocChannel = norm.includes('locação') || norm.includes('locacao');
+      const subject = String(c.assuntoWhatsApp || '').toLowerCase();
+      const hasLocSubject = subject.includes('locação') || subject.includes('locacao') || subject.includes('gravação de conteúdo') || subject.includes('gravacao de conteudo');
+      return hasLocChannel || hasLocSubject;
+    }
+    if (tab === 'MASSAGEM') return norm.includes('massagem');
+    if (tab === 'BARBEARIA') return norm.includes('barbearia');
+    if (tab === 'LOJA') return norm.includes('loja');
+    return false;
+  };
+
+  const filteredContacts = contacts.filter(c => {
+    let matchTab = matchTabLogic(c, activeTab);
     
     let matchSearch = true;
     if (searchTerm) {
@@ -194,7 +365,28 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       matchFilterTag = c.tags?.includes(filterTag) || false;
     }
 
-    return matchTab && matchSearch && matchFilterTag;
+    let matchDate = true;
+    if (startDate || endDate) {
+      const contactDate = getContactDate(c.createdAt) || getContactDate(c.updatedAt);
+      if (contactDate) {
+        const cDate = new Date(contactDate.getFullYear(), contactDate.getMonth(), contactDate.getDate());
+        
+        if (startDate) {
+          const sD = new Date(startDate);
+          const startComp = new Date(sD.getUTCFullYear(), sD.getUTCMonth(), sD.getUTCDate());
+          if (cDate < startComp) matchDate = false;
+        }
+        if (endDate) {
+          const eD = new Date(endDate);
+          const endComp = new Date(eD.getUTCFullYear(), eD.getUTCMonth(), eD.getUTCDate());
+          if (cDate > endComp) matchDate = false;
+        }
+      } else {
+        matchDate = false;
+      }
+    }
+
+    return matchTab && matchSearch && matchFilterTag && matchDate;
   });
 
   if (sortConfig) {
@@ -390,7 +582,14 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           
           if (!contactData.nome && !contactData.whatsapp && !contactData.email) continue;
           
-          let originCanal = activeTab !== 'Todos' ? activeTab : 'Planilha';
+          let originCanal = activeTab !== 'Todos' && activeTab !== 'Dashboard' ? activeTab : 'Planilha';
+          const lowerFileName = fileName.toLowerCase();
+          if (lowerFileName.includes('whatsapp')) originCanal = 'WhatsApp';
+          else if (lowerFileName.includes('voucher')) originCanal = 'Voucher';
+          else if (lowerFileName.includes('ingresso')) originCanal = 'Ingressos';
+          else if (lowerFileName.includes('pdv')) originCanal = 'PDV';
+          else if (lowerFileName.includes('loja')) originCanal = 'Loja';
+          else if (lowerFileName.includes('locac')) originCanal = 'Locação';
           const explicitCanal = getRowValue(row, ['canal', 'canal original', 'channel', 'origem']);
           if (explicitCanal) originCanal = explicitCanal;
           contactData.canais!.push(originCanal);
@@ -544,8 +743,25 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     // 1. Update Global Options
     const newTags = tagOptions.map(t => t === oldTag ? newTagValue : t);
     try {
-      const { setDoc } = await import('firebase/firestore');
-      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+      const { setDoc, getDoc } = await import('firebase/firestore');
+      
+      // Retrieve existing aliases if any
+      const settingsSnap = await getDoc(doc(db, 'crm_config', 'settings'));
+      const existingAliases = settingsSnap.exists() ? (settingsSnap.data().tagAliases || {}) : {};
+      
+      // Keep track of alias mapping (old => new)
+      const updatedAliases = { ...existingAliases, [oldTag]: newTagValue };
+      for (const [k, v] of Object.entries(updatedAliases)) {
+        if (v === oldTag) {
+          updatedAliases[k] = newTagValue;
+        }
+      }
+
+      await setDoc(doc(db, 'crm_config', 'settings'), { 
+        tags: newTags,
+        tagAliases: updatedAliases
+      }, { merge: true }); // Note: we merge true
+      
       setTagOptions(newTags);
       
       // 2. Update existing contacts that have this tag
@@ -632,6 +848,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
            <input type="file" accept=".csv, .xlsx" className="hidden" ref={fileInputRef} onChange={handleImport} />
            <button onClick={() => fileInputRef.current?.click()} className="flex items-center px-4 py-2 rounded bg-transparent border border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black font-oswald text-sm uppercase tracking-widest transition-colors">
              <i className="ph ph-upload-simple text-xl mr-2"></i> {isImporting ? 'Importando...' : 'Importar'}
+           </button>
+           <button onClick={handleConsolidarCRM} disabled={isConsolidating} className="flex items-center px-4 py-2 rounded bg-[#ff4d00]/90 border border-[#ff4d00] text-black hover:bg-transparent hover:text-rg-orange font-oswald text-sm uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+             <i className="ph ph-arrows-merge text-xl mr-2"></i> {isConsolidating ? 'Consolidando...' : 'Consolidar Base'}
            </button>
            
            {/* TAGS FILTER DROPDOWN */}
@@ -749,23 +968,58 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       </div>
 
       {/* MAIN CONTENT AREA */}
-      {activeTab === 'Dashboard' ? (
-         <AdminCRMDashboard />
-      ) : (
-         <>
-            {/* FILTERS & SEARCH */}
-            <div className="flex gap-4 mb-6 shrink-0 items-center bg-white/5 p-4 rounded border border-white/10">
-               <div className="relative flex-1 max-w-sm">
-                  <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                  <input 
-                     type="text" 
-                     placeholder="Buscar por Nome, WhatsApp, E-mail, Documento..." 
-                     value={searchTerm}
-                     onChange={(e) => setSearchTerm(e.target.value)}
-                     className="w-full bg-black border border-white/20 pl-10 pr-4 py-2 text-white text-sm font-barlow focus:border-rg-orange outline-none rounded"
-                  />
-               </div>
+      <div className="flex-1 flex flex-col min-h-0">
+         {/* FILTERS, SEARCH & DATE PERIOD */}
+         <div className="flex flex-col lg:flex-row gap-4 mb-6 shrink-0 items-stretch lg:items-center bg-white/5 p-4 rounded border border-white/10">
+            {/* SEARCH BAR */}
+            <div className="relative flex-1 max-w-sm">
+               <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+               <input 
+                  type="text" 
+                  placeholder="Buscar por Nome, WhatsApp, E-mail, Documento..." 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full bg-black border border-white/20 pl-10 pr-4 py-2 text-white text-sm font-barlow focus:border-rg-orange outline-none rounded"
+               />
             </div>
+
+            {/* DATE PERIOD SELECTOR */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-oswald text-xs uppercase text-gray-400 tracking-wider">Período:</span>
+              <input 
+                 type="date" 
+                 value={startDate}
+                 onChange={(e) => setStartDate(e.target.value)}
+                 className="bg-black border border-white/20 text-white text-sm px-3 py-1.5 focus:border-rg-orange outline-none rounded font-barlow cursor-pointer min-w-[130px]"
+              />
+              <span className="text-gray-400 text-sm">até</span>
+              <input 
+                 type="date" 
+                 value={endDate}
+                 onChange={(e) => setEndDate(e.target.value)}
+                 className="bg-black border border-white/20 text-white text-sm px-3 py-1.5 focus:border-rg-orange outline-none rounded font-barlow cursor-pointer min-w-[130px]"
+              />
+              
+              {(startDate || endDate) && (
+                <button 
+                  onClick={() => { setStartDate(''); setEndDate(''); }}
+                  className="text-xs font-oswald text-[#ff4d00] hover:text-white transition-colors underline uppercase tracking-wider ml-1"
+                >
+                  Limpar
+                </button>
+              )}
+            </div>
+
+            {/* TOTAL COUNTER */}
+            <div className="lg:ml-auto flex items-center gap-3">
+              <div className="px-4 py-1.5 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded">
+                <p className="font-oswald text-[10px] uppercase text-gray-400 tracking-widest">Exibindo nesta aba</p>
+                <p className="font-oswald text-xl text-[#ff4d00] font-bold tracking-tight mt-0.5">
+                  {filteredContacts.length} {filteredContacts.length === 1 ? 'contato' : 'contatos'}
+                </p>
+              </div>
+            </div>
+         </div>
 
       {/* BATCH EDIT TOOLBAR */}
       {selectedIds.length > 0 && (
@@ -852,14 +1106,14 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
                  <th className="p-4 sticky top-0 bg-[#111] z-10">
                    {activeTab === 'WhatsApp' ? 'Assunto' :
-                    activeTab === 'Ingressos' || activeTab === 'PDV' ? 'Evento' :
+                    activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? 'Evento' :
                     activeTab === 'Loja' ? 'Produto' :
                     activeTab === 'Locação' ? 'Tipo de Locação' : 'Documento (CPF/Pass)'}
                  </th>
                  <th className="p-4 sticky top-0 bg-[#111] z-10">
                    {activeTab === 'Voucher' ? 'Código Voucher' : 
                     activeTab === 'Locação' ? 'Data Agendamento' :
-                    activeTab === 'Ingressos' || activeTab === 'PDV' ? 'Data Evento' : 'Tags'}
+                    activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? 'Data Evento' : 'Tags'}
                  </th>
                  {['Todos', 'Loja'].includes(activeTab) && <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalGasto')}>Total Gasto <span className={sortConfig?.key === 'totalGasto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>}
                  {activeTab === 'Todos' && <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>}
@@ -915,7 +1169,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     {/* Context Column 1 */}
                     <td className="p-4 text-gray-400">
                        {activeTab === 'WhatsApp' ? c.assuntoWhatsApp || '-' :
-                        activeTab === 'Ingressos' || activeTab === 'PDV' ? c.eventoNome || '-' :
+                        activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? c.eventoNome || '-' :
                         activeTab === 'Loja' ? c.produtoComprado || '-' :
                         activeTab === 'Locação' ? c.tipoAgendamento || '-' : 
                         c.documento || '-'}
@@ -925,7 +1179,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     <td className="p-4">
                        {activeTab === 'Voucher' ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded">{c.codigoVoucher || '-'}</span> :
                         activeTab === 'Locação' ? c.dataAgendamento || '-' :
-                        activeTab === 'Ingressos' || activeTab === 'PDV' ? c.eventoData || '-' :
+                        activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? c.eventoData || '-' :
                         (
                           <div className="flex gap-1 flex-wrap max-w-[200px]">
                             {(c.tags || []).map((t: string) => (
@@ -944,11 +1198,21 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     {activeTab === 'Todos' && (
                        <td className="p-4">
                           <div className="flex gap-1 flex-wrap max-w-[200px]">
-                            {(c.canais || []).map((canal: string) => (
-                              <span key={canal} className="px-1.5 py-0.5 text-[9px] font-oswald uppercase tracking-widest rounded border" style={{ color: TAB_COLORS[canal] || '#fff', borderColor: `${TAB_COLORS[canal]}50` || '#fff' }}>
-                                {canal}
-                              </span>
-                            ))}
+                            {(c.canais || []).map((canal: string) => {
+                              let rTag = '';
+                              if (canal === 'WhatsApp') rTag = 'ZAP';
+                              else if (canal === 'Voucher') rTag = 'NEW';
+                              else if (canal === 'Ingresso') rTag = 'SITE';
+                              else if (canal === 'Balcão (pdv)') rTag = 'PDV';
+                              else if (canal === 'Loja') rTag = 'LOJA';
+                              else if (canal === 'Locação') rTag = 'LOC';
+                              else rTag = canal.toUpperCase();
+                              return (
+                                <span key={canal} className="px-1.5 py-0.5 text-[9px] font-oswald uppercase tracking-widest rounded border flex items-center gap-1" style={{ color: TAB_COLORS[canal] || '#fff', borderColor: `${TAB_COLORS[canal]}50` || '#fff' }}>
+                                  {canal} ({rTag})
+                                </span>
+                              );
+                            })}
                           </div>
                        </td>
                     )}
@@ -981,12 +1245,13 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
             </div>
 
             {/* Status & Highlights */}
-            <div className="flex gap-2 mb-2">
-               <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 font-bold">
+            <div className="flex gap-2 mb-2 items-center">
+               <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 font-bold flex items-center gap-1">
+                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                  {selectedContact.status || 'ATiVO'}
                </span>
                <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-rg-orange/20 text-rg-orange border border-rg-orange/30">
-                 Gasto: R$ {(selectedContact.valorTotalGasto||0).toFixed(2)}
+                 Gasto: R$ {(selectedContact.valorTotalGasto||0).toFixed(2).replace('.', ',')}
                </span>
             </div>
 
@@ -1002,16 +1267,54 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     <input type="text" value={selectedContact.sobrenome || ''} onChange={(e) => handleEditStart(selectedContact, 'sobrenome', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                   </div>
                   <div className="col-span-2">
-                    <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">WhatsApp</label>
+                    <label className="block text-xs font-oswald text-gray-400 mb-1 flex justify-between items-center">
+                      <span className="font-oswald uppercase tracking-widest text-[11px]">WhatsApp</span>
+                      {selectedContact.whatsapp && (
+                        <a 
+                          href={(() => {
+                            const cleanPhone = selectedContact.whatsapp.replace(/\D/g, '');
+                            return cleanPhone.startsWith('55') ? `https://wa.me/${cleanPhone}` : `https://wa.me/55${cleanPhone}`;
+                          })()}
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded flex items-center gap-1 transition-colors uppercase tracking-widest text-[10px]"
+                        >
+                          <i className="ph ph-whatsapp-logo text-xs"></i> Chamar no WhatsApp
+                        </a>
+                      )}
+                    </label>
                     <input type="text" value={selectedContact.whatsapp || ''} onChange={(e) => handleEditStart(selectedContact, 'whatsapp', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                   </div>
                   <div className="col-span-2">
                     <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">E-mail</label>
                     <input type="email" value={selectedContact.email || ''} onChange={(e) => handleEditStart(selectedContact, 'email', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                   </div>
-                  <div className="col-span-2">
-                    <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Documento (CPF / Passaporte)</label>
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Documento (CPF/Pass)</label>
                     <input type="text" value={selectedContact.documento || ''} onChange={(e) => handleEditStart(selectedContact, 'documento', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Status do Registro</label>
+                    <select 
+                      value={selectedContact.status || 'Ativo'} 
+                      onChange={async (e) => {
+                        const newStatus = e.target.value;
+                        setSelectedContact(prev => prev ? { ...prev, status: newStatus } : null);
+                        const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
+                        await updateDoc(doc(db, 'crm_contatos', selectedContact.id!), { 
+                          status: newStatus,
+                          updatedAt: serverTimestamp()
+                        });
+                        setContacts(prev => prev.map(c => c.id === selectedContact.id ? { ...c, status: newStatus } : c));
+                        showNotice(`Status alterado para ${newStatus}.`);
+                      }}
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded uppercase text-xs tracking-widest font-bold"
+                    >
+                      <option value="Ativo">🟢 ATIVO</option>
+                      <option value="Inativo">🔴 INATIVO</option>
+                      <option value="Pendente">🟡 PENDENTE</option>
+                      <option value="Membro">💎 MEMBRO</option>
+                    </select>
                   </div>
                </div>
 
@@ -1046,24 +1349,69 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                   </div>
                </div>
 
-               {/* HISTÓRICO */}
+               {/* HISTÓRICO / LINHA DO TEMPO */}
                <div className="pt-4 border-t border-white/10">
-                  <label className="block text-sm font-oswald text-white uppercase tracking-widest mb-4">Histórico do Contato</label>
+                  <label className="block text-sm font-oswald text-white uppercase tracking-widest mb-4">Linha do Tempo (Atividades)</label>
                   <div className="space-y-4">
-                     {(selectedContact.historico || []).map((h, i) => (
-                        <div key={i} className="flex gap-4 items-start relative before:absolute before:left-3 before:top-6 before:bottom-[-20px] before:w-px before:bg-white/10 last:before:hidden">
-                           <div className="w-6 h-6 rounded-full bg-white/5 border border-white/20 flex items-center justify-center shrink-0 z-10 mt-1">
-                             <div className="w-1.5 h-1.5 rounded-full bg-rg-orange"></div>
-                           </div>
-                           <div className="flex-1 bg-black border border-white/5 p-3 rounded">
-                              <div className="flex justify-between items-start mb-1">
-                                <span className="text-rg-orange text-xs font-oswald uppercase tracking-widest">{h.canal || 'Sistema'}</span>
-                                <span className="text-gray-500 text-xs font-barlow">{formatDate(h.date)}</span>
+                      {(() => {
+                        const events: Array<{ date: Date; type: string; title: string; desc: string; icon: string; color: string }> = [];
+                        
+                        if (selectedContact.createdAt) {
+                          events.push({
+                            date: getContactDate(selectedContact.createdAt) || new Date(),
+                            type: 'cadastro',
+                            title: 'Cadastro no CRM',
+                            desc: `O contato foi registrado nos canais: ${(selectedContact.canais || []).join(', ') || 'Planilha'}.`,
+                            icon: 'ph-user-plus',
+                            color: '#ff4d00'
+                          });
+                        }
+
+                        if (selectedContact.historico && Array.isArray(selectedContact.historico)) {
+                          selectedContact.historico.forEach((h: any) => {
+                            events.push({
+                              date: getContactDate(h.date) || new Date(),
+                              type: h.canal || 'evento',
+                              title: h.description || 'Interação registrada',
+                              desc: h.canal ? `Adquirido através do canal ${h.canal}` : 'Registro de atividade',
+                              icon: 'ph-article',
+                              color: TAB_COLORS[h.canal] || '#ff4d00'
+                            });
+                          });
+                        }
+
+                        if (selectedContact.tags && Array.isArray(selectedContact.tags)) {
+                          selectedContact.tags.forEach((tag: string) => {
+                            events.push({
+                              date: getContactDate(selectedContact.updatedAt || selectedContact.createdAt) || new Date(),
+                              type: 'tag',
+                              title: `Tag Atribuída: ${tag}`,
+                              desc: `O contato recebeu a classificação global ${tag} no CRM.`,
+                              icon: 'ph-tag',
+                              color: '#a855f7'
+                            });
+                          });
+                        }
+
+                        events.sort((a, b) => b.date.getTime() - a.date.getTime());
+
+                        return events.map((ev, idx) => (
+                          <div key={idx} className="flex gap-4 items-start relative before:absolute before:left-3 before:top-6 before:bottom-[-20px] before:w-px before:bg-white/10 last:before:hidden">
+                            <div className="w-6 h-6 rounded-full bg-white/5 border flex items-center justify-center shrink-0 z-10 mt-1" style={{ borderColor: `${ev.color}50` }}>
+                              <i className={`ph ${ev.icon} text-[10px]`} style={{ color: ev.color }}></i>
+                            </div>
+                            <div className="flex-1 bg-[#111] border border-white/5 p-3 rounded hover:border-white/10 transition-colors">
+                              <div className="flex justify-between items-start mb-1 gap-2 flex-wrap">
+                                <span className="text-xs font-oswald uppercase tracking-widest px-1.5 py-0.5 rounded" style={{ backgroundColor: `${ev.color}15`, color: ev.color }}>
+                                  {ev.title}
+                                </span>
+                                <span className="text-gray-500 text-[10px] font-barlow shrink-0">{formatDate(ev.date)}</span>
                               </div>
-                              <p className="text-sm text-gray-300 font-barlow">{h.description}</p>
-                           </div>
-                        </div>
-                     ))}
+                              <p className="text-xs text-gray-400 font-barlow mt-1 leading-relaxed">{ev.desc}</p>
+                            </div>
+                          </div>
+                        ));
+                      })()}
                   </div>
                </div>
             </div>
@@ -1071,8 +1419,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         </>
       )}
 
-      </>
-      )}
+      </div>
 
     </div>
   );

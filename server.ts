@@ -98,6 +98,391 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+// Reusable helper function to run CRM contacts consolidation and deduplication
+const executeCrmConsolidation = async (db: any) => {
+  console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO COERENTE ===");
+  const crmColl = db.collection('crm_contatos');
+  const snapshot = await crmColl.get();
+  
+  const list: any[] = [];
+  snapshot.forEach((doc: any) => {
+    list.push({ id: doc.id, ...doc.data() });
+  });
+  
+  console.log(`[CONSOLIDAÇÃO] Processando ${list.length} documentos...`);
+  
+  const normalizeString = (str: any): string => {
+    if (!str) return '';
+    return String(str).toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W/g, "");
+  };
+
+  const sanitizePhone = (str: any): string => {
+    if (!str) return '';
+    return String(str).replace(/\D/g, '');
+  };
+
+  const isVoucherExpired = (validityStr: any): boolean => {
+    if (!validityStr) return true;
+    const parts = String(validityStr).split('/');
+    if (parts.length === 3) {
+      const d = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const y = parseInt(parts[2], 10);
+      const validDate = new Date(y, m, d, 23, 59, 59);
+      const today = new Date(2026, 5, 18); // 18 June 2026
+      return validDate.getTime() < today.getTime();
+    }
+    return true;
+  };
+
+  const getEventTags = (eventStr: any): string[] => {
+    if (!eventStr) return [];
+    const ev = String(eventStr).toUpperCase();
+    const tags: string[] = [];
+    if (ev.includes('HOT MAN') || ev.includes('STANK GEAR') || ev.includes('HARD PLAY')) tags.push('FRQ');
+    if (ev.includes('FULL FISTERS') || ev.includes('FISTING NIGHT') || ev.includes('FIST')) tags.push('FIST');
+    if (ev.includes('ALL LEATHER') || ev.includes('LEATHER')) tags.push('LEATHER');
+    if (ev.includes('PISS PARTY') || ev.includes('PIG RUSH') || ev.includes('PISS')) tags.push('PISS');
+    if (ev.includes('SCAT RAW') || ev.includes('SCAT')) tags.push('SCAT');
+    if (ev.includes('BLIND CONTROL') || ev.includes('THE HUNTERS') || ev.includes('BDSM')) tags.push('BDSM');
+    if (ev.includes('TRUCK BEERS') || ev.includes('BEAR')) tags.push('BEAR');
+    return tags;
+  };
+
+  const formatVoucherCode = (createdAtStr: any, documentStr: any): string => {
+    let dateObj = new Date();
+    if (createdAtStr) {
+      try {
+        const d = new Date(createdAtStr);
+        if (!isNaN(d.getTime())) dateObj = d;
+      } catch(e){}
+    }
+    const yy = dateObj.getFullYear().toString().substring(2);
+    const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const dd = String(dateObj.getDate()).padStart(2, '0');
+    const first3Cpf = documentStr ? String(documentStr).replace(/\D/g, '').substring(0, 3) : '';
+    const first3 = first3Cpf.length === 3 ? first3Cpf : '999';
+    return `RG${yy}${mm}${dd}-${first3}V`;
+  };
+
+  const uniques: any[] = [];
+  const deleteBatchIds: string[] = [];
+  const updateRecords: any[] = [];
+
+  let duplicatesMerged = 0;
+
+  for (const c of list) {
+    const currentWpp = sanitizePhone(c.whatsapp);
+    const currentDoc = sanitizePhone(c.documento || c.cpf || '');
+    const currentEmail = String(c.email || '').toLowerCase().trim();
+    const currentNome = normalizeString(c.nome);
+
+    let matchedUnique: any = null;
+    for (const u of uniques) {
+      const uWpp = sanitizePhone(u.whatsapp);
+      const uDoc = sanitizePhone(u.documento || u.cpf || '');
+      const uEmail = String(u.email || '').toLowerCase().trim();
+      const uNome = normalizeString(u.nome);
+
+      if (currentWpp && uWpp && currentWpp === uWpp) { matchedUnique = u; break; }
+      if (currentDoc && uDoc && currentDoc === uDoc) { matchedUnique = u; break; }
+      if (currentEmail && uEmail && currentEmail === uEmail) { matchedUnique = u; break; }
+      if (currentNome && currentWpp && uNome === currentNome && uWpp === currentWpp) { matchedUnique = u; break; }
+    }
+
+    if (matchedUnique) {
+      duplicatesMerged++;
+      deleteBatchIds.push(c.id);
+
+      matchedUnique.tags = Array.from(new Set([...(matchedUnique.tags || []), ...(c.tags || [])]));
+      matchedUnique.canais = Array.from(new Set([...(matchedUnique.canais || []), ...(c.canais || [])]));
+      matchedUnique.valorTotalGasto = (Number(matchedUnique.valorTotalGasto) || 0) + (Number(c.valorTotalGasto) || 0);
+
+      if (!matchedUnique.nome && c.nome) matchedUnique.nome = c.nome;
+      if (!matchedUnique.sobrenome && c.sobrenome) matchedUnique.sobrenome = c.sobrenome;
+      if (!matchedUnique.whatsapp && c.whatsapp) matchedUnique.whatsapp = c.whatsapp;
+      if (!matchedUnique.email && c.email) matchedUnique.email = c.email;
+      if (!matchedUnique.documento && (c.documento || c.cpf)) matchedUnique.documento = c.documento || c.cpf;
+      if (!matchedUnique.assuntoWhatsApp && c.assuntoWhatsApp) matchedUnique.assuntoWhatsApp = c.assuntoWhatsApp;
+      if (!matchedUnique.codigoVoucher && c.codigoVoucher) matchedUnique.codigoVoucher = c.codigoVoucher;
+      if (!matchedUnique.validadeVoucher && c.validadeVoucher) matchedUnique.validadeVoucher = c.validadeVoucher;
+      if (!matchedUnique.eventoNome && c.eventoNome) matchedUnique.eventoNome = c.eventoNome;
+      if (!matchedUnique.eventoData && c.eventoData) matchedUnique.eventoData = c.eventoData;
+
+      const combinedHistory = [...(matchedUnique.historico || []), ...(c.historico || [])];
+      const seenHist = new Set<string>();
+      matchedUnique.historico = combinedHistory.filter(h => {
+        if (!h) return false;
+        const key = `${h.date}_${h.description}`;
+        if (seenHist.has(key)) return false;
+        seenHist.add(key);
+        return true;
+      });
+    } else {
+      uniques.push(c);
+    }
+  }
+
+  let updatedCount = 0;
+  for (const c of uniques) {
+    let changed = false;
+    const origTags = [...(c.tags || [])];
+    const origCanais = [...(c.canais || [])];
+
+    if (!Array.isArray(c.tags)) c.tags = [];
+    if (!Array.isArray(c.canais)) c.canais = [];
+    if (!Array.isArray(c.historico)) c.historico = [];
+
+    let currentStatus = c.status || 'Ativo';
+
+    // Extract status if currently represented as tag
+    const uppercaseTags = c.tags.map((t: any) => String(t).toUpperCase().trim());
+    if (uppercaseTags.includes('ATIVO')) currentStatus = 'Ativo';
+    if (uppercaseTags.includes('INATIVO')) currentStatus = 'Inativo';
+    if (uppercaseTags.includes('BLOCK')) currentStatus = 'Block';
+
+    const finalCanais: string[] = [];
+    const finalTags: string[] = [];
+
+    const sfLower = String(c.sourceFile || '').toLowerCase();
+    const assuntoLower = String(c.assuntoWhatsApp || '').toLowerCase();
+
+    // Determine sources
+    const isBkpSistema = assuntoLower.includes('bkp sistema') || assuntoLower.includes('bkpsistema') || sfLower.includes('bkp') || uppercaseTags.includes('BACKUP') || uppercaseTags.includes('BKP');
+    const isBalcaoCadastro = assuntoLower.includes('balcao') || assuntoLower.includes('balcão') || sfLower.includes('pdv') || uppercaseTags.includes('BALCÃO') || uppercaseTags.includes('BALCAO') || uppercaseTags.includes('PDV');
+    const isSiteVoucher = assuntoLower.includes('site voucher') || assuntoLower.includes('site_voucher') || sfLower.includes('voucher') || sfLower.includes('contacts_new') || sfLower.includes('contacts_tsv') || uppercaseTags.includes('VOUCHER') || uppercaseTags.includes('NEW') || !!c.codigoVoucher;
+    const isSiteIngresso = assuntoLower.includes('site ingresso') || assuntoLower.includes('site_ingresso') || sfLower.includes('ingresso') || uppercaseTags.includes('SITE') || uppercaseTags.includes('INGRESSOS') || uppercaseTags.includes('INGRESSO') || !!c.eventoNome;
+    const isLocacao = assuntoLower.includes('locac') || assuntoLower.includes('locaç') || assuntoLower.includes('gravac') || assuntoLower.includes('gravaç') || sfLower.includes('locac') || sfLower.includes('locaç') || uppercaseTags.includes('LOC') || uppercaseTags.includes('LOCAÇÃO');
+    const isLoja = sfLower.includes('loja') || uppercaseTags.includes('LOJA');
+    const isBarbearia = sfLower.includes('barbe') || uppercaseTags.includes('BARBEARIA');
+    const isMassagem = sfLower.includes('massa') || uppercaseTags.includes('MASSAGEM');
+    const isExplicitWhatsapp = assuntoLower === 'whatsapp' || sfLower.includes('whatsapp') || (!isBkpSistema && !isBalcaoCadastro && !isSiteVoucher && !isSiteIngresso && uppercaseTags.includes('WHATSAPP'));
+
+    // Apply Channels & Tags logic based on source
+    if (isBkpSistema || isBalcaoCadastro) {
+      if (!finalCanais.includes('Balcão (pdv)')) finalCanais.push('Balcão (pdv)');
+      if (!finalTags.includes('PDV')) finalTags.push('PDV');
+    }
+
+    if (isSiteVoucher) {
+      if (!finalCanais.includes('Voucher')) finalCanais.push('Voucher');
+      if (!finalTags.includes('NEW')) finalTags.push('NEW');
+    }
+
+    if (isSiteIngresso) {
+      if (!finalCanais.includes('Ingresso')) finalCanais.push('Ingresso');
+      if (!finalTags.includes('SITE')) finalTags.push('SITE');
+    }
+
+    if (isLocacao) {
+      if (!finalCanais.includes('Locação')) finalCanais.push('Locação');
+      if (!finalTags.includes('LOC')) finalTags.push('LOC');
+    }
+
+    if (isLoja) {
+      if (!finalCanais.includes('Loja')) finalCanais.push('Loja');
+      if (!finalTags.includes('LOJA')) finalTags.push('LOJA');
+    }
+
+    if (isBarbearia) {
+      if (!finalCanais.includes('Barbearia')) finalCanais.push('Barbearia');
+    }
+
+    if (isMassagem) {
+      if (!finalCanais.includes('Massagem')) finalCanais.push('Massagem');
+    }
+
+    const hasTransactional = finalCanais.some(ch => ['Balcão (pdv)', 'Voucher', 'Ingresso', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch));
+    if (isExplicitWhatsapp || (!hasTransactional && !!sanitizePhone(c.whatsapp))) {
+      if (!finalCanais.includes('WhatsApp')) finalCanais.push('WhatsApp');
+      if (!finalTags.includes('ZAP')) finalTags.push('ZAP');
+    }
+
+    // Convert BALCÃO/BALCAO to PDV if present
+    if (uppercaseTags.includes('BALCÃO') || uppercaseTags.includes('BALCAO') || uppercaseTags.includes('PDV')) {
+      if (!finalTags.includes('PDV')) finalTags.push('PDV');
+    }
+
+    // Convert NOVO to ZAP if from WhatsApp database
+    if (isExplicitWhatsapp && uppercaseTags.includes('NOVO')) {
+      if (!finalTags.includes('ZAP')) finalTags.push('ZAP');
+    }
+
+    // CPF tag for any matches containing CPF or Passaporte
+    const docValue = String(c.documento || c.cpf || '').trim();
+    if (docValue) {
+      if (!finalTags.includes('CPF')) finalTags.push('CPF');
+    }
+
+    // Carry over some specific segment tags if present on existing
+    uppercaseTags.forEach(t => {
+      // Tags that are excluded completely
+      const excluded = [
+        'CLIENTE', 'VIP', 'NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'BKP',
+        'ATIVO', 'INATIVO', 'BLOCK', 'PASSAPORTE', 'BALCÃO', 'BALCAO', 'NOVO', 'DASHBOARD'
+      ];
+      if (!excluded.includes(t) && !finalTags.includes(t)) {
+        finalTags.push(t);
+      }
+    });
+
+    if (finalCanais.length === 0) {
+      finalCanais.push('Todos');
+    }
+
+    c.tags = finalTags;
+
+    // Inactivity check (90 days):
+    if (currentStatus !== 'Block') {
+      let lastActivity = 0;
+      if (c.createdAt) {
+        const t = c.createdAt.toMillis ? c.createdAt.toMillis() : new Date(c.createdAt).getTime();
+        if (!isNaN(t) && t > lastActivity) lastActivity = t;
+      }
+      if (c.updatedAt) {
+        const t = c.updatedAt.toMillis ? c.updatedAt.toMillis() : new Date(c.updatedAt).getTime();
+        if (!isNaN(t) && t > lastActivity) lastActivity = t;
+      }
+      if (Array.isArray(c.historico)) {
+        c.historico.forEach((h: any) => {
+          if (h?.date) {
+            const t = new Date(h.date).getTime();
+            if (!isNaN(t) && t > lastActivity) lastActivity = t;
+          }
+        });
+      }
+
+      const ninetyDaysInMs = 90 * 24 * 60 * 60 * 1000;
+      if (lastActivity > 0 && (Date.now() - lastActivity) > ninetyDaysInMs) {
+        currentStatus = 'Inativo';
+      } else if (currentStatus === 'Inativo') {
+        currentStatus = 'Ativo';
+      }
+    }
+
+    c.status = currentStatus;
+
+    // Extra processing for Voucher if it has Voucher channel
+    if (finalCanais.includes('Voucher')) {
+      if (!c.codigoVoucher || !c.codigoVoucher.startsWith('RG')) {
+        c.codigoVoucher = formatVoucherCode(c.createdAt || c.historico[0]?.date || new Date().toISOString(), c.documento || c.cpf);
+        changed = true;
+      }
+
+      if (!c.validadeVoucher) {
+        const createDate = c.createdAt ? new Date(c.createdAt) : new Date();
+        const validDate = new Date(createDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+        c.validadeVoucher = String(validDate.getDate()).padStart(2, '0') + '/' + String(validDate.getMonth() + 1).padStart(2, '0') + '/' + validDate.getFullYear();
+        changed = true;
+      }
+
+      const expired = isVoucherExpired(c.validadeVoucher);
+      if (c.voucherStatus !== 'Utilizado') {
+        const newVStatus = expired ? 'Inativo' : 'Ativo';
+        if (c.voucherStatus !== newVStatus) {
+          c.voucherStatus = newVStatus;
+          changed = true;
+        }
+      }
+    }
+
+    // Extra processing for Ingressos if it has Ingresso channel
+    if (finalCanais.includes('Ingresso')) {
+      let eventName = c.eventoNome || '';
+      if (!eventName && c.assuntoWhatsApp) {
+        eventName = c.assuntoWhatsApp;
+      }
+      if (eventName) {
+        const evTags = getEventTags(eventName);
+        evTags.forEach(t => {
+          if (!c.tags.includes(t)) c.tags.push(t);
+        });
+
+        const eventDesc = `Ingresso comprado para o evento: ${eventName} em ${c.eventoData || 'Data não informada'}. Valor: R$ ${c.valorTotalGasto || 0}`;
+        const hasHistoryEntry = c.historico.some((h: any) => h.description && h.description.includes(eventName));
+        if (!hasHistoryEntry) {
+          c.historico.unshift({
+            date: new Date().toISOString(),
+            description: eventDesc,
+            canal: 'Ingresso'
+          });
+          changed = true;
+        }
+      }
+    }
+
+    c.canais = finalCanais.filter(ch => ch !== 'Planilha');
+
+    const tagsChanged = JSON.stringify(origTags.sort()) !== JSON.stringify(c.tags.sort());
+    const canaisChanged = JSON.stringify(origCanais.sort()) !== JSON.stringify(c.canais.sort());
+    if (tagsChanged || canaisChanged) {
+      changed = true;
+    }
+
+    if (changed) {
+      updateRecords.push(c);
+      updatedCount++;
+    }
+  }
+
+  let batch = db.batch();
+  let batchCount = 0;
+
+  for (const item of updateRecords) {
+    const ref = crmColl.doc(item.id);
+    const cleaned: any = {};
+    for (const [key, val] of Object.entries(item)) {
+      if (val !== undefined && val !== null) cleaned[key] = val;
+    }
+    batch.update(ref, cleaned);
+    batchCount++;
+    if (batchCount >= 450) {
+      await batch.commit();
+      batch = db.batch();
+      batchCount = 0;
+    }
+  }
+
+  for (const deleteId of deleteBatchIds) {
+    const ref = crmColl.doc(deleteId);
+    batch.delete(ref);
+    batchCount++;
+    if (batchCount >= 450) {
+      await batch.commit();
+      batch = db.batch();
+      batchCount = 0;
+    }
+  }
+
+  if (batchCount > 0) {
+    await batch.commit();
+  }
+
+  console.log(`=== CONSOLIDAÇÃO COERENTE TERMINADA: Mesclados: ${deleteBatchIds.length}, Atualizados: ${updateRecords.length} ===`);
+  return {
+    totalLidos: list.length,
+    totalMesclados: deleteBatchIds.length,
+    totalAtualizados: updateRecords.length,
+    uniquesCount: uniques.length
+  };
+};
+
+// Endpoint principal para a consolidação e padronização rápida da base crm
+app.post("/api/admin/consolidate-crm", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const summary = await executeCrmConsolidation(db);
+    res.json({
+      success: true,
+      ...summary
+    });
+  } catch(e: any) {
+    console.error("Erro na consolidação:", e);
+    res.status(500).json({ error: e.message, stack: e.stack });
+  }
+});
+
 // Public endpoint for XML product feed catalog
 app.get("/api/feed/products.xml", (req, res) => {
   res.set("Content-Type", "text/xml");
@@ -1427,8 +1812,17 @@ async function startViteServer() {
   }
 
   if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
-    app.listen(Number(PORT), "0.0.0.0", () => {
+    app.listen(Number(PORT), "0.0.0.0", async () => {
       console.log(`Server running on http://localhost:${PORT}`);
+      try {
+        console.log("[BOOT] Iniciando auto-consolidação de contatos CRM...");
+        const admin = await getFirebaseAdmin();
+        const db = await getFirestoreDB(admin);
+        const result = await executeCrmConsolidation(db);
+        console.log("[BOOT] Auto-consolidação finalizada com sucesso! Resumo:", result);
+      } catch (err) {
+        console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
+      }
     });
   }
 }

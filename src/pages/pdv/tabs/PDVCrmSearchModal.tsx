@@ -3,6 +3,36 @@ import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationC
 import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 
+const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
+  if (!validityStr) return true;
+  const valStr = String(validityStr).trim();
+  let dateObj: Date | null = null;
+  
+  if (valStr.includes('/')) {
+    const parts = valStr.split('/');
+    if (parts.length === 3) {
+      const d = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const y = parseInt(parts[2], 10);
+      dateObj = new Date(y, m, d, 23, 59, 59);
+    }
+  } else if (valStr.includes('-')) {
+    const parts = valStr.split('-');
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        dateObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 23, 59, 59);
+      } else {
+        dateObj = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10), 23, 59, 59);
+      }
+    }
+  }
+  
+  if (dateObj && !isNaN(dateObj.getTime())) {
+    return dateObj.getTime() < Date.now();
+  }
+  return true; // Consider invalid/empty as expired/inactive
+};
+
 export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: any) {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -48,6 +78,59 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       setView('ingresso');
     }
   }, [armario]);
+
+  useEffect(() => {
+    const fetchFullClientAndCheckVoucher = async () => {
+      if (!selectedClient?.id || selectedClient.id === 'reservado_temp') return;
+      
+      let currentClientData = { ...selectedClient };
+      let hasUpdates = false;
+      
+      if (!selectedClient.source || selectedClient.source === 'PDV' || !selectedClient.hasOwnProperty('codigoVoucher')) {
+        try {
+          const qs = await getDocs(query(collection(db, 'crm_contatos')));
+          const matchedDoc = qs.docs.find(d => d.id === selectedClient.id);
+          if (matchedDoc) {
+            const data = matchedDoc.data();
+            currentClientData = {
+              ...currentClientData,
+              codigoVoucher: data.codigoVoucher || '',
+              validadeVoucher: data.validadeVoucher || '',
+              voucherStatus: data.voucherStatus || '',
+              source: 'crm_contatos'
+            };
+            hasUpdates = true;
+          }
+        } catch (e) {
+          console.error("Erro ao buscar detalhes adicionais do CRM no PDV:", e);
+        }
+      }
+
+      if (currentClientData.codigoVoucher && currentClientData.voucherStatus !== 'Utilizado') {
+        const isExpired = checkIsVoucherExpired(currentClientData.validadeVoucher);
+        const expectedStatus = isExpired ? 'Inativo' : 'Ativo';
+        
+        if (currentClientData.voucherStatus !== expectedStatus) {
+          currentClientData.voucherStatus = expectedStatus;
+          hasUpdates = true;
+          try {
+            await updateDoc(doc(db, 'crm_contatos', currentClientData.id), {
+              voucherStatus: expectedStatus
+            });
+            console.log(`[PDV Autocomplete] Auto-update voucherStatus of ${currentClientData.id} to ${expectedStatus}`);
+          } catch (firestoreErr) {
+            console.error("Erro ao gravar novo status do voucher no Firestore:", firestoreErr);
+          }
+        }
+      }
+
+      if (hasUpdates) {
+        setSelectedClient(currentClientData);
+      }
+    };
+
+    fetchFullClientAndCheckVoucher();
+  }, [selectedClient?.id]);
 
   const getValorIngresso = () => {
     let dateStr = new Date().toISOString().split('T')[0];
@@ -514,11 +597,67 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
                 {/* Alerta de Voucher de Consumação */}
                 {selectedClient?.codigoVoucher && (
-                    <div className="bg-[#f22288]/10 border border-[#f22288] p-4 rounded-lg flex flex-col gap-2 my-4">
+                    <div className={(() => {
+                        const expired = checkIsVoucherExpired(selectedClient.validadeVoucher);
+                        const isInactiveOrUtilized = selectedClient.voucherStatus === 'Utilizado' || selectedClient.voucherStatus === 'Inativo' || expired;
+                        if (isInactiveOrUtilized) {
+                           return "bg-red-500/5 border border-red-500/20 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
+                        }
+                        return "bg-[#f22288]/10 border border-[#f22288] p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
+                     })()}>
                        <div className="flex justify-between items-center">
-                          <span className="font-oswald uppercase tracking-widest text-[#f22288] font-bold text-xs">🎁 VOUCHER NOVO DISPONÍVEL!</span>
-                          <span className={"px-2 py-0.5 rounded text-[10px] font-oswald uppercase " + (selectedClient.voucherStatus === 'Utilizado' ? 'bg-red-900/30 text-red-500 border border-red-500/20' : 'bg-green-900/30 text-green-500 border border-green-500/20')}>
-                             {selectedClient.voucherStatus || 'Disponível'}
+                          <span className="font-oswald uppercase tracking-widest text-[#f22288] font-bold text-xs">
+                              {(() => {
+                                 const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
+                                 let expired = false;
+                                 if (parts.length === 3) {
+                                    const d = parseInt(parts[0], 10);
+                                    const m = parseInt(parts[1], 10) - 1;
+                                    const y = parseInt(parts[2], 10);
+                                    const validDate = new Date(y, m, d, 23, 59, 59);
+                                    if (validDate.getTime() < Date.now()) {
+                                       expired = true;
+                                    }
+                                 }
+                                 if (selectedClient.voucherStatus === 'Utilizado') return '❌ VOUCHER JÁ UTILIZADO';
+                                 if (selectedClient.voucherStatus === 'Inativo' || expired) return '⚠️ VOUCHER INATIVO / EXPIRADO';
+                                 return '🎁 VOUCHER NOVO DISPONÍVEL!';
+                              })()}
+                           </span>
+                          <span className={(() => {
+                                 const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
+                                 let expired = false;
+                                 if (parts.length === 3) {
+                                    const d = parseInt(parts[0], 10);
+                                    const m = parseInt(parts[1], 10) - 1;
+                                    const y = parseInt(parts[2], 10);
+                                    const validDate = new Date(y, m, d, 23, 59, 59);
+                                    if (validDate.getTime() < Date.now()) {
+                                       expired = true;
+                                    }
+                                 }
+                                 const isUtilized = selectedClient.voucherStatus === 'Utilizado';
+                                 const isInactive = selectedClient.voucherStatus === 'Inativo' || expired;
+                                 if (isUtilized) return "px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-red-950/50 text-red-500 border border-red-500/30";
+                                 if (isInactive) return "px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-red-950/45 text-red-400 border border-red-500/20";
+                                 return "px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-green-950/50 text-green-400 border border-green-500/30";
+                              })()}>
+                             {(() => {
+                                 const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
+                                 let expired = false;
+                                 if (parts.length === 3) {
+                                    const d = parseInt(parts[0], 10);
+                                    const m = parseInt(parts[1], 10) - 1;
+                                    const y = parseInt(parts[2], 10);
+                                    const validDate = new Date(y, m, d, 23, 59, 59);
+                                    if (validDate.getTime() < Date.now()) {
+                                       expired = true;
+                                    }
+                                 }
+                                 if (selectedClient.voucherStatus === 'Utilizado') return 'Utilizado';
+                                 if (selectedClient.voucherStatus === 'Inativo' || expired) return 'Inativo';
+                                 return 'Ativo';
+                              })()}
                           </span>
                        </div>
                        <p className="font-barlow text-white text-xs sm:text-sm">
@@ -526,7 +665,22 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           Validade de Utilização: <strong className="text-gray-300">{selectedClient.validadeVoucher}</strong>
                        </p>
 
-                       {selectedClient.voucherStatus !== 'Utilizado' && !voucherValidado && (
+                       {(() => {
+                           const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
+                           let expired = false;
+                           if (parts.length === 3) {
+                              const d = parseInt(parts[0], 10);
+                              const m = parseInt(parts[1], 10) - 1;
+                              const y = parseInt(parts[2], 10);
+                              const validDate = new Date(y, m, d, 23, 59, 59);
+                              if (validDate.getTime() < Date.now()) {
+                                 expired = true;
+                              }
+                           }
+                           const isInactiveOrExpired = selectedClient.voucherStatus === 'Inativo' || expired;
+                           const isUtilized = selectedClient.voucherStatus === 'Utilizado';
+                           return !isUtilized && !isInactiveOrExpired && !voucherValidado;
+                        })() && (
                           <div className="mt-2 flex flex-col gap-2 border-t border-dashed border-white/10 pt-2">
                              <label className="font-oswald text-[10px] uppercase text-gray-400 tracking-wider">Digite o código do cliente para validar:</label>
                              <div className="flex gap-2">
@@ -571,7 +725,41 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           </div>
                        )}
 
-                       {voucherValidado && (
+                       {(() => {
+                           const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
+                           let expired = false;
+                           if (parts.length === 3) {
+                              const d = parseInt(parts[0], 10);
+                              const m = parseInt(parts[1], 10) - 1;
+                              const y = parseInt(parts[2], 10);
+                              const validDate = new Date(y, m, d, 23, 59, 59);
+                              if (validDate.getTime() < Date.now()) {
+                                 expired = true;
+                              }
+                           }
+                           const isUtilized = selectedClient.voucherStatus === 'Utilizado';
+                           const isInactive = selectedClient.voucherStatus === 'Inativo' || expired;
+
+                           if (isUtilized) {
+                              return (
+                                 <div className="mt-2 bg-red-500/10 border border-red-500/30 p-3 text-red-500 rounded text-xs font-oswald uppercase font-bold text-center">
+                                    ❌ ESTE VOUCHER DE R$ 30 JÁ FOI UTILIZADO EM OUTRO CADASTRO.
+                                 </div>
+                              );
+                           }
+
+                           if (isInactive) {
+                              return (
+                                 <div className="mt-2 bg-red-500/10 border border-red-500/20 p-3 text-red-400 rounded text-xs font-oswald uppercase font-bold text-center">
+                                    ⚠️ ESTE VOUCHER DE R$ 30 ESTÁ EXPIRADO OU INATIVO E NÃO PODE SER UTILIZADO.
+                                 </div>
+                              );
+                           }
+
+                           return null;
+                        })()}
+
+                        {voucherValidado && (
                           <div className="mt-2 bg-green-500/10 border border-green-500 p-2 text-green-500 rounded text-xs font-oswald uppercase font-bold text-center">
                              ✅ CÓDIGO VALIDADO! CRÉDITO DE R$ 30 ADICIONADO.
                           </div>

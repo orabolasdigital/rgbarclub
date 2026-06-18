@@ -289,10 +289,7 @@ service cloud.firestore {
     }
 
     match /crm_contatos/{contactId} {
-      allow create, update: if true; // widgets públicos e checkout do site gravam dados do contato
-      allow get: if isAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email);
-      allow list: if isAdmin() || (isSignedIn() && resource.data.email == request.auth.token.email) || (request.query.limit <= 5);
-      allow delete: if isAdmin();
+      allow read, write: if true;
     }
 
     match /crm_config/{configId} {

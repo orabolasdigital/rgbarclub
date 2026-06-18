@@ -39,7 +39,86 @@ export function AdminCRMDashboard() {
     setLoading(true);
     try {
       const snap = await getDocs(collection(db, "crm_contatos"));
-      setContacts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as any));
+      
+      // Alinhamento dinâmico em memória para garantir exibição 100% correta dos canais no dashboard
+      items.forEach(c => {
+        const canais: string[] = [];
+        const sfLower = String(c.sourceFile || '').toLowerCase();
+        const assuntoLower = String(c.assuntoWhatsApp || '').toLowerCase();
+        const tagsUpper = (c.tags || []).map((t: string) => String(t).toUpperCase());
+
+        // BKP Sistema (Subject containing 'bkp') -> PDV and BKP tags, PDV channel
+        const isBkpSistema = assuntoLower.includes('bkp sistema') || assuntoLower.includes('bkpsistema') || sfLower.includes('bkp') || tagsUpper.includes('BACKUP') || tagsUpper.includes('BKP');
+        
+        // balcão cadastro (Subject contains 'balcao' or 'balcão') -> PDV and FRQ tags, PDV channel
+        const isBalcaoCadastro = assuntoLower.includes('balcao') || assuntoLower.includes('balcão') || sfLower.includes('pdv') || tagsUpper.includes('BALCÃO') || tagsUpper.includes('BALCAO') || tagsUpper.includes('PDV');
+
+        // site voucher (Subject contains 'voucher' or file suggests voucher) -> Voucher channel, NEW tag
+        const isSiteVoucher = assuntoLower.includes('site voucher') || assuntoLower.includes('site_voucher') || sfLower.includes('voucher') || sfLower.includes('contacts_new') || sfLower.includes('contacts_tsv') || tagsUpper.includes('VOUCHER') || tagsUpper.includes('NEW') || !!c.codigoVoucher;
+
+        // site ingresso (Subject contains 'ingresso' or file/attributes match) -> Ingressos channel, SITE tag
+        const isSiteIngresso = assuntoLower.includes('site ingresso') || assuntoLower.includes('site_ingresso') || sfLower.includes('ingresso') || tagsUpper.includes('SITE') || tagsUpper.includes('INGRESSOS') || tagsUpper.includes('INGRESSO') || !!c.eventoNome;
+
+        // whatsapp (Explicitly from whatsapp files or subject is exactly whatsapp) -> WhatsApp channel, ZAP tag
+        const isExplicitWhatsapp = assuntoLower === 'whatsapp' || sfLower.includes('whatsapp') || (!isBkpSistema && !isBalcaoCadastro && !isSiteVoucher && !isSiteIngresso && tagsUpper.includes('WHATSAPP'));
+
+        const addCanal = (ch: string) => {
+          if (!canais.includes(ch)) {
+            canais.push(ch);
+          }
+        };
+
+        if (isBkpSistema) {
+          addCanal('Balcão (pdv)');
+        } else if (isBalcaoCadastro) {
+          addCanal('Balcão (pdv)');
+        }
+
+        if (isSiteVoucher) {
+          addCanal('Voucher');
+        }
+
+        if (isSiteIngresso) {
+          addCanal('Ingresso');
+        }
+
+        // Support channels
+        let hasLojaSource = sfLower.includes('loja') || tagsUpper.includes('LOJA');
+        let hasLocacaoSource = sfLower.includes('locac') || sfLower.includes('locaç') || tagsUpper.includes('LOC') || tagsUpper.includes('LOCAÇÃO');
+        let hasBarbeariaSource = sfLower.includes('barbe') || tagsUpper.includes('BARBEARIA');
+        let hasMassagemSource = sfLower.includes('massa') || tagsUpper.includes('MASSAGEM');
+
+        if (Array.isArray(c.canais)) {
+          c.canais.forEach((ch: string) => {
+            if (['Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch)) {
+              if (ch === 'Loja') hasLojaSource = true;
+              if (ch === 'Locação') hasLocacaoSource = true;
+              if (ch === 'Barbearia') hasBarbeariaSource = true;
+              if (ch === 'Massagem') hasMassagemSource = true;
+            }
+          });
+        }
+
+        if (hasLojaSource) addCanal('Loja');
+        if (hasLocacaoSource) addCanal('Locação');
+        if (hasBarbeariaSource) addCanal('Barbearia');
+        if (hasMassagemSource) addCanal('Massagem');
+
+        // WhatsApp rules (hierarchical fallback: only assigned if explicit or if the contact has phone but NO other transactional channel)
+        const hasTransactional = canais.some(ch => ['Balcão (pdv)', 'Voucher', 'Ingresso', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch));
+        if (isExplicitWhatsapp || (!hasTransactional && !!c.whatsapp)) {
+          addCanal('WhatsApp');
+        }
+
+        if (canais.length === 0) {
+          addCanal('Todos');
+        }
+        
+        c.canais = canais;
+      });
+
+      setContacts(items);
     } catch (error) {
       console.error(error);
     }

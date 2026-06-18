@@ -82,87 +82,118 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
         };
 
         // Compute implicit tags based on current data
-        let implicit: string[] = ['ATIVO', originCanal.toUpperCase()];
+        let implicit: string[] = [];
         const originUpper = originCanal.toUpperCase();
-        if (originUpper === 'WHATSAPP') implicit.push('ZAP');
-        if (originUpper === 'VOUCHER') implicit.push('NEW');
-        if (originUpper === 'INGRESSOS') implicit.push('SITE');
-        if (originUpper === 'PDV') implicit.push('BALCÃO');
-        if (originUpper === 'LOCAÇÃO' || originUpper === 'LOCACAO') implicit.push('LOC');
-        if (originUpper === 'LOJA') implicit.push('LOJA');
-
-        if (originUpper !== 'WHATSAPP') implicit.push('MEMBRO');
+        
+        let targetCanal = originCanal;
+        if (originUpper === 'WHATSAPP') {
+          implicit.push('ZAP');
+          targetCanal = 'WhatsApp';
+        } else if (originUpper === 'VOUCHER') {
+          implicit.push('NEW');
+          targetCanal = 'Voucher';
+        } else if (originUpper === 'INGRESSOS' || originUpper === 'INGRESSO') {
+          implicit.push('SITE');
+          targetCanal = 'Ingresso';
+        } else if (originUpper === 'PDV' || originUpper === 'BALCÃO' || originUpper === 'BALCAO') {
+          implicit.push('PDV');
+          targetCanal = 'Balcão (pdv)';
+        } else if (originUpper === 'LOCAÇÃO' || originUpper === 'LOCACAO') {
+          implicit.push('LOC');
+          targetCanal = 'Locação';
+        } else if (originUpper === 'LOJA') {
+          implicit.push('LOJA');
+          targetCanal = 'Loja';
+        } else if (originUpper === 'BARBEARIA') {
+          targetCanal = 'Barbearia';
+        } else if (originUpper === 'MASSAGEM') {
+          targetCanal = 'Massagem';
+        }
 
         const docValue = (data.documento || '').trim();
         if (docValue) {
-            if (docValue.length === 14 && docValue.includes('-')) implicit.push('CPF');
-            else implicit.push('PASSAPORTE');
+          implicit.push('CPF');
         }
 
         const ev = (data.eventoNome || '').toUpperCase();
         if (ev) {
-            if (ev.includes('HOT MAN') || ev.includes('STANK GEAR') || ev.includes('HARD PLAY')) implicit.push('FRQ');
-            if (ev.includes('FULL FISTERS') || ev.includes('FISTING NIGHT')) implicit.push('FIST');
-            if (ev.includes('ALL LEATHER')) implicit.push('LEATHER');
-            if (ev.includes('PISS PARTY') || ev.includes('PIG RUSH')) implicit.push('PISS');
-            if (ev.includes('SCAT RAW')) implicit.push('SCAT');
-            if (ev.includes('BLIND CONTROL') || ev.includes('THE HUNTERS')) implicit.push('BDSM');
-            if (ev.includes('TRUCK BEERS')) implicit.push('BEAR');
+          if (ev.includes('HOT MAN') || ev.includes('STANK GEAR') || ev.includes('HARD PLAY')) implicit.push('FRQ');
+          if (ev.includes('FULL FISTERS') || ev.includes('FISTING NIGHT')) implicit.push('FIST');
+          if (ev.includes('ALL LEATHER')) implicit.push('LEATHER');
+          if (ev.includes('PISS PARTY') || ev.includes('PIG RUSH')) implicit.push('PISS');
+          if (ev.includes('SCAT RAW')) implicit.push('SCAT');
+          if (ev.includes('BLIND CONTROL') || ev.includes('THE HUNTERS')) implicit.push('BDSM');
+          if (ev.includes('TRUCK BEERS')) implicit.push('BEAR');
         }
 
-        if (addValue > 0 || (existing && existing.valorTotalGasto! > 0) || (data.tags && data.tags.includes('CLIENTE'))) {
-            implicit.push('CLIENTE');
-        }
+        // Final explicit tags mapping & cleaning
+        const excludedTags = [
+          'CLIENTE', 'VIP', 'NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'BKP',
+          'ATIVO', 'INATIVO', 'BLOCK', 'PASSAPORTE', 'BALCÃO', 'BALCAO', 'NOVO'
+        ];
         
-        if (data.tags && data.tags.includes('NOVO')) {
-            implicit.push('NOVO');
-        }
-        
-        // Final explicit tags
-        const explicitTags = data.tags || [];
+        const sanitizeTagList = (tgList: string[]) => {
+          return tgList
+            .map(t => t.trim().toUpperCase())
+            .filter(t => {
+              if (excludedTags.includes(t)) return false;
+              if (t === 'BALCÃO' || t === 'BALCAO') return false;
+              if (t === 'NOVO') return false;
+              return true;
+            });
+        };
+
+        const cleanedExplicitTags = sanitizeTagList(data.tags || []);
+        const cleanedImplicit = sanitizeTagList(implicit);
 
         if (existing) {
-            // Update
-            const newCanais = Array.from(new Set([...(existing.canais || []), originCanal]));
-            const newTags = Array.from(new Set([...(existing.tags || []), ...explicitTags, ...implicit]));
-            const newTotal = (existing.valorTotalGasto || 0) + addValue;
+          // Update
+          const newCanais = Array.from(new Set([...(existing.canais || []), targetCanal]));
+          const combinedTags = Array.from(new Set([...(existing.tags || []), ...cleanedExplicitTags, ...cleanedImplicit]))
+            .map(t => t.toUpperCase())
+            .filter(t => !excludedTags.includes(t));
             
-            const updates: any = {
-                updatedAt: serverTimestamp(),
-                canais: newCanais,
-                tags: newTags,
-                valorTotalGasto: newTotal,
-                historico: [historicoEntry, ...(existing.historico || [])]
-            };
+          const newTotal = (existing.valorTotalGasto || 0) + addValue;
+          
+          const updates: any = {
+              updatedAt: serverTimestamp(),
+              canais: newCanais.filter(ch => ch !== 'Planilha'),
+              tags: combinedTags,
+              valorTotalGasto: newTotal,
+              historico: [historicoEntry, ...(existing.historico || [])]
+          };
 
-            // Merge fields if empty in existing
-            if (data.nome && !existing.nome) updates.nome = data.nome;
-            if (data.sobrenome && !existing.sobrenome) updates.sobrenome = data.sobrenome;
-            if (data.whatsapp && !existing.whatsapp) updates.whatsapp = data.whatsapp;
-            if (data.email && !existing.email) updates.email = data.email;
-            if (data.documento && !existing.documento) updates.documento = data.documento;
+          // Merge fields if empty in existing
+          if (data.nome && !existing.nome) updates.nome = data.nome;
+          if (data.sobrenome && !existing.sobrenome) updates.sobrenome = data.sobrenome;
+          if (data.whatsapp && !existing.whatsapp) updates.whatsapp = data.whatsapp;
+          if (data.email && !existing.email) updates.email = data.email;
+          if (data.documento && !existing.documento) updates.documento = data.documento;
 
-            await updateDoc(doc(db, 'crm_contatos', existing.id!), updates);
-            return { ...existing, ...updates };
+          await updateDoc(doc(db, 'crm_contatos', existing.id!), updates);
+          return { ...existing, ...updates };
         } else {
-            // Insert
-            const newTags = Array.from(new Set([...explicitTags, ...implicit]));
-            const newContact = {
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-                nome: data.nome || '',
-                sobrenome: data.sobrenome || '',
-                whatsapp: data.whatsapp || '',
-                email: data.email || '',
-                documento: data.documento || '',
-                tags: newTags,
-                canais: [originCanal],
-                valorTotalGasto: addValue,
-                historico: [historicoEntry],
-                status: 'Ativo'
-            };
-            const docRef = await addDoc(collection(db, 'crm_contatos'), newContact);
-            return { id: docRef.id, ...newContact };
+          // Insert
+          const combinedTags = Array.from(new Set([...cleanedExplicitTags, ...cleanedImplicit]))
+            .map(t => t.toUpperCase())
+            .filter(t => !excludedTags.includes(t));
+
+          const newContact = {
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+              nome: data.nome || '',
+              sobrenome: data.sobrenome || '',
+              whatsapp: data.whatsapp || '',
+              email: data.email || '',
+              documento: data.documento || '',
+              tags: combinedTags,
+              canais: [targetCanal],
+              valorTotalGasto: addValue,
+              historico: [historicoEntry],
+              status: 'Ativo'
+          };
+          const docRef = await addDoc(collection(db, 'crm_contatos'), newContact);
+          return { id: docRef.id, ...newContact };
         }
     } catch(e) {
         console.error("Error adding/update CRM contact", e);

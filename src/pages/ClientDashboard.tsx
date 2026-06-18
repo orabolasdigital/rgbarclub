@@ -154,6 +154,15 @@ export function ClientDashboard() {
           const crmDoc = snapCrm.docs[0];
           crmData = { id: crmDoc.id, ...crmDoc.data() };
           addLog(`Contato CRM localizado: ${crmDoc.id}.`);
+          
+          // Ensure they get the 'MEMBRO' tag because they logged in to the client dashboard
+          if (!crmData.tags) crmData.tags = [];
+          if (!crmData.tags.includes('MEMBRO')) {
+            const updatedTags = [...crmData.tags, 'MEMBRO'];
+            await updateDoc(doc(db, "crm_contatos", crmDoc.id), { tags: updatedTags });
+            crmData.tags = updatedTags;
+            addLog(`Adicionada tag MEMBRO ao contato CRM por logar no painel /cliente.`);
+          }
         } else {
           addLog("Nenhum contato CRM localizado. Criando cadastro do cliente no CRM contatos...");
           try {
@@ -163,7 +172,7 @@ export function ClientDashboard() {
               sobrenome: names.slice(1).join(" ") || "",
               email: emailStr.toLowerCase().trim(),
               whatsapp: profileData.whatsapp || "",
-              tags: ['Membro site', 'ATIVO'],
+              tags: ['MEMBRO'],
               status: 'Ativo'
             };
             const created = await addOrUpdateCRMContact(contactObj, 'Membro', 'Cadastro automático de contato via Área de Clientes');
