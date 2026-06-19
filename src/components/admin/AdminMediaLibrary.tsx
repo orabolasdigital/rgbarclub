@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { storage, db } from '../../lib/firebase';
 import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, query, orderBy } from 'firebase/firestore';
+import { AdminHeader } from './ui/AdminHeader';
 
 interface MediaFile {
   id: string;
@@ -313,16 +314,8 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 relative">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div>
-           <div className="flex items-center gap-4 mb-4">
-             <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-             <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Mídias</h2>
-           </div>
-           <p className="font-barlow text-sm text-gray-400">Pastas da aplicação, imagens e repositório visual.</p>
-        </div>
-        
-        <div className="flex gap-4 items-center flex-wrap">
+      <AdminHeader title="Drive de Mídias" onBack={onBack}>
+         <div className="flex gap-4 items-center flex-wrap">
            <button 
               onClick={() => {
                  const f = prompt("Adicionar Nova Pasta:");
@@ -333,18 +326,18 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
                     setCurrentFolder(f.trim());
                  }
               }}
-              className="bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/30 text-white px-4 py-3 h-12 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded"
-              title="Criar Pasta"
+              className="bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/30 text-white px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded-none"
+              title="Nova Pasta"
            >
              <i className="ph ph-folder-plus text-lg"></i> Nova Pasta
            </button>
            
            {selectedIds.length > 0 && (
              <>
-               <button onClick={handleBulkFolderMove} className="bg-white/10 hover:bg-white/20 text-white px-4 py-3 h-12 text-sm uppercase font-oswald flex items-center gap-2 transition-colors border border-white/20 rounded">
+               <button onClick={handleBulkFolderMove} className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors border border-white/20 rounded-none">
                  <i className="ph ph-folder"></i> Mover ({selectedIds.length})
                </button>
-               <button onClick={handleBulkDelete} className="bg-red-500/20 hover:bg-red-500 text-white px-4 py-3 h-12 text-sm uppercase font-oswald flex items-center gap-2 transition-colors border border-red-500/20 rounded">
+               <button onClick={handleBulkDelete} className="bg-red-500/20 hover:bg-red-500 text-white px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors border border-red-500/20 rounded-none">
                  <i className="ph ph-trash"></i> Apagar ({selectedIds.length})
                </button>
              </>
@@ -353,7 +346,7 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
            <button 
               onClick={handleRecoverLocalImages}
               disabled={uploading}
-              className="bg-[#594aa1]/20 border border-[#594aa1]/50 hover:bg-[#594aa1] hover:text-white text-[#594aa1] px-4 py-3 h-12 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded"
+              className="bg-[#594aa1]/20 border border-[#594aa1]/50 hover:bg-[#594aa1] hover:text-white text-[#594aa1] px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded-none"
            >
              <i className="ph ph-database"></i> Recuperar Locais
            </button>
@@ -378,16 +371,16 @@ export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
 
            <label 
              htmlFor="media-upload" 
-             className="bg-[#ff4d00] text-black px-6 h-12 font-oswald uppercase tracking-widest hover:bg-white transition-colors cursor-pointer inline-flex items-center gap-2 rounded disabled:bg-gray-700 disabled:cursor-not-allowed"
+             className="bg-[#ff4d00] text-black px-6 py-2 pb-1.5 font-oswald uppercase tracking-widest hover:bg-white transition-colors cursor-pointer inline-flex items-center gap-2 rounded-none disabled:bg-gray-700 disabled:cursor-not-allowed"
            >
              {uploading ? (
                <><i className="ph ph-spinner animate-spin"></i> CARREGANDO...</>
              ) : (
-               <><i className="ph ph-upload-simple text-lg"></i> UPLOAD AQUI</>
+               <><i className="ph ph-upload-simple text-lg"></i> Upload Arquivo</>
              )}
            </label>
         </div>
-      </div>
+      </AdminHeader>
 
       {loading ? (
         <div className="text-center py-12 text-[#ff4d00] font-oswald tracking-widest uppercase animate-pulse">Carregando...</div>

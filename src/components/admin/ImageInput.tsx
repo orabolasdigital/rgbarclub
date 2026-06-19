@@ -106,7 +106,7 @@ export function ImageInput({ value, onChange, folder = 'Raiz', label = 'Imagem' 
   const handleExternalUrl = async () => {
       const url = prompt("Cole a URL da imagem externa:");
       if (!url) return;
-      if (url.includes('firebasestorage.googleapis.com')) {
+      if (url.includes('firebasestorage.googleapis.com') || url.startsWith('https://static.wixstatic.com/media/')) {
           onChange(url);
           return;
       }
@@ -149,16 +149,16 @@ export function ImageInput({ value, onChange, folder = 'Raiz', label = 'Imagem' 
 
              <button type="button" onClick={() => setOpenSelector(true)} disabled={loading}
                className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2 rounded text-sm transition-colors">
-                <ImageIcon className="w-4 h-4" /> Selecionar do Banco
+                <ImageIcon className="w-4 h-4" /> Selecionar do Drive
              </button>
           </div>
        </div>
 
        {openSelector && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4">
+         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4">
            <div className="bg-[#111] border border-white/10 rounded overflow-hidden flex flex-col max-w-4xl w-full max-h-[85vh]">
              <div className="flex items-center justify-between p-4 border-b border-white/10">
-               <h3 className="font-bold text-white">Selecionar Imagem do Banco</h3>
+               <h3 className="font-bold text-white">Selecionar Imagem do Drive</h3>
                <button onClick={() => setOpenSelector(false)} className="text-gray-400 hover:text-white">
                  <X className="w-5 h-5" />
                </button>

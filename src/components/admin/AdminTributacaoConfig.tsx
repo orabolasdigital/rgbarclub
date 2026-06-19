@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Plus, Trash, CheckCircle, FloppyDisk } from '@phosphor-icons/react';
 import { doc, getDoc, setDoc, getDocs, query, collection } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
+import { Button } from '../ui/Button';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
   const [tributacao, setTributacao] = useState<Record<string, any>>({});
@@ -91,43 +94,27 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
   if (loading) return <div className="p-10 text-white font-barlow">Carregando tributação...</div>;
 
   return (
-    <div className="flex flex-col h-full w-full bg-black">
-      <div className="flex flex-col md:flex-row pb-4 justify-between items-start md:items-center border-b border-white/10 mb-6 gap-4">
-        <div>
-           <div className="flex items-center gap-4">
-               <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-               <div>
-                  <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Tributação</h2>
-               </div>
-           </div>
-           <p className="text-gray-400 font-barlow text-sm mt-1">Configure NCM, CFOP, CST para todas as categorias de produtos (PDV, Loja, Serviços, etc).</p>
-        </div>
-        <div className="flex items-center gap-6 text-sm font-barlow">
-           <button onClick={saveConfig} disabled={loading} className={`font-oswald uppercase px-6 py-2 rounded flex items-center gap-2 transition-colors shadow-lg ${isSaved ? 'bg-green-500 text-white' : 'bg-[#ff4d00] text-black hover:bg-white'} disabled:opacity-50`}>
-              {isSaved ? <CheckCircle /> : <FloppyDisk />} 
-              {isSaved ? "Salvo!" : "Salvar Configuração"}
-           </button>
-        </div>
-      </div>
+    <div className="flex flex-col h-full w-full bg-[#050505] min-h-screen">
+      <AdminHeader title="Tributação" onBack={onBack} onSave={saveConfig} saving={loading} />
 
-      <div className="-mx-2 md:mx-0 bg-black/40 border border-white/5 rounded-xl p-4 md:p-6 mt-4 flex-grow custom-scrollbar overflow-x-auto overflow-y-auto max-h-[70vh]">
+      <div className="-mx-2 md:mx-6 bg-black/40 border border-white/5 rounded-xl p-4 md:p-6 mt-4 flex-grow custom-scrollbar overflow-x-auto overflow-y-auto max-h-[70vh]">
         <div className="overflow-x-auto mb-4">
-           <table className="w-full text-left border-collapse min-w-[1200px] font-barlow relative">
-              <thead className="bg-[#111] sticky top-0 z-20 shadow-md">
-                 <tr className="border-b border-white/10 font-oswald uppercase text-[10px] text-gray-400 tracking-widest">
-                     <th className="py-3 px-2 w-[15%] cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cat')}>Categoria <span className={sortConfig?.key === 'cat' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cat' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 w-[60px] text-center cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('exibir')}>Comanda <span className={sortConfig?.key === 'exibir' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'exibir' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ncm')}>NCM <span className={sortConfig?.key === 'ncm' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'ncm' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cest')}>CEST <span className={sortConfig?.key === 'cest' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cest' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cfop')}>CFOP <span className={sortConfig?.key === 'cfop' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cfop' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstIcms')}>CST ICMS <span className={sortConfig?.key === 'cstIcms' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstIcms' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('csosn')}>CSOSN <span className={sortConfig?.key === 'csosn' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'csosn' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstPis')}>CST PIS <span className={sortConfig?.key === 'cstPis' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstPis' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstCofins')}>CST COFINS <span className={sortConfig?.key === 'cstCofins' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstCofins' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-2 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstIpi')}>CST IPI <span className={sortConfig?.key === 'cstIpi' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstIpi' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                 </tr>
-              </thead>
-              <tbody>
+           <Table className="min-w-[1200px]">
+              <Thead className="sticky top-0 z-20 shadow-md">
+                 <Tr className="font-oswald text-[10px] text-gray-400 tracking-widest text-center">
+                     <Th className="w-[15%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cat')}>Categoria <span className={sortConfig?.key === 'cat' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cat' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="w-[60px] text-center cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('exibir')}>Comanda <span className={sortConfig?.key === 'exibir' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'exibir' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ncm')}>NCM <span className={sortConfig?.key === 'ncm' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'ncm' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cest')}>CEST <span className={sortConfig?.key === 'cest' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cest' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cfop')}>CFOP <span className={sortConfig?.key === 'cfop' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cfop' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstIcms')}>CST ICMS <span className={sortConfig?.key === 'cstIcms' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstIcms' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('csosn')}>CSOSN <span className={sortConfig?.key === 'csosn' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'csosn' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstPis')}>CST PIS <span className={sortConfig?.key === 'cstPis' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstPis' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstCofins')}>CST COFINS <span className={sortConfig?.key === 'cstCofins' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstCofins' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstIpi')}>CST IPI <span className={sortConfig?.key === 'cstIpi' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'cstIpi' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 </Tr>
+              </Thead>
+              <Tbody>
                  {(() => {
                     const sortedLayout = [...categoriasMenu].sort((a,b) => {
                         if (!sortConfig) return 0;
@@ -158,34 +145,34 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                        setTributacao(prev => ({...prev, [cat]: {...(prev[cat]||{}), [field]: val}}));
                     };
                     return (
-                    <tr key={idx} className="border-b border-white/5 bg-white/5 hover:bg-white/10">
-                        <td className="p-2 text-[11px]">
+                    <Tr key={idx}>
+                        <Td className="p-2 text-[11px] text-left">
                            <div className="w-full bg-[#111] border border-white/10 p-2 text-[11px] font-bold text-[#ff4d00] uppercase rounded">
                              {cat}
                            </div>
-                        </td>
-                        <td className="p-1 text-center">
+                        </Td>
+                        <Td className="p-1 text-center">
                             <input 
                                type="checkbox" 
                                checked={trb.exibirNaComanda !== 'false'} 
                                onChange={e=>setTrb('exibirNaComanda', e.target.checked ? 'true' : 'false')} 
                                className="w-4 h-4 accent-[#ff4d00] cursor-pointer" 
                             />
-                         </td>
-                         <td className="p-1"><input type="text" value={trb.ncm || ''} onChange={e=>setTrb('ncm', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.cest || ''} onChange={e=>setTrb('cest', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.cfop || ''} onChange={e=>setTrb('cfop', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.cstIcms || ''} onChange={e=>setTrb('cstIcms', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.csosn || ''} onChange={e=>setTrb('csosn', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.cstPis || ''} onChange={e=>setTrb('cstPis', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.cstCofins || ''} onChange={e=>setTrb('cstCofins', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                        <td className="p-1"><input type="text" value={trb.cstIpi || ''} onChange={e=>setTrb('cstIpi', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00]" /></td>
-                    </tr>
+                         </Td>
+                         <Td className="p-1"><input type="text" value={trb.ncm || ''} onChange={e=>setTrb('ncm', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.cest || ''} onChange={e=>setTrb('cest', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.cfop || ''} onChange={e=>setTrb('cfop', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.cstIcms || ''} onChange={e=>setTrb('cstIcms', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.csosn || ''} onChange={e=>setTrb('csosn', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.cstPis || ''} onChange={e=>setTrb('cstPis', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.cstCofins || ''} onChange={e=>setTrb('cstCofins', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-1"><input type="text" value={trb.cstIpi || ''} onChange={e=>setTrb('cstIpi', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                    </Tr>
                  );
                  });
                  })()}
-              </tbody>
-           </table>
+              </Tbody>
+           </Table>
         </div>
       </div>
     </div>

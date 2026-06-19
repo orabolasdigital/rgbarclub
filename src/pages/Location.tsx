@@ -294,12 +294,17 @@ export function LocationPage() {
             </h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {cat.items?.map((item: any) => {
-                  const ItemIcon = ICON_MAP[item.icon] || Star;
+                  const hasEmoji = item.icon && /[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u.test(item.icon);
+                  const ItemIcon = !hasEmoji ? (ICON_MAP[item.icon] || Star) : null;
                   return (
                     <div key={item.id || item.name} className="bg-rg-card border border-rg-orange/20 p-6 md:p-8 flex flex-col hover:border-rg-orange transition-colors group">
                       <div className="flex flex-col items-center md:items-start gap-3 mb-4">
                           <div className="flex items-center gap-3">
-                            <ItemIcon size={32} className="text-rg-orange shrink-0" />
+                            {hasEmoji ? (
+                               <span className="text-3xl shrink-0">{item.icon}</span>
+                            ) : (
+                               ItemIcon && <ItemIcon size={32} className="text-rg-orange shrink-0" />
+                            )}
                             <h3 className="font-oswald text-2xl md:text-3xl font-bold uppercase text-white">{item.name}</h3>
                           </div>
                       </div>

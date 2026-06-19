@@ -34,20 +34,40 @@ interface Event {
 }
 
 import { CheckoutModal } from '../components/CheckoutModal';
+import { Button } from '../components/ui/Button';
 
 // Help parse custom event URLs: /agenda/evento/slug-dia-dd-mm-yyyy
 const parseSlug = (slugStr?: string) => {
   if (!slugStr) return null;
-  const m = slugStr.match(/^(.*?)-((?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?)-(\d{1,2})-(\d{1,2})-(\d{4})$/i);
-  if (m) {
-    const day = m[3].padStart(2, '0');
-    const month = m[4].padStart(2, '0');
-    const year = m[5];
+  
+  // Try matching the new standard format: {titleSlug}{dow}{YYYYMMDD}
+  // e.g. allleathersexta20260619
+  const mNew = slugStr.match(/^(.*?)(segunda|terca|quarta|quinta|sexta|sabado|domingo)?(\d{8})$/i);
+  if (mNew) {
+    const titleSlug = mNew[1];
+    const dateStr = mNew[3]; // e.g. "20260619"
+    const year = dateStr.slice(0, 4);
+    const month = dateStr.slice(4, 6);
+    const day = dateStr.slice(6, 8);
     return {
       date: `${year}-${month}-${day}`,
-      titleSlug: m[1]
+      titleSlug: titleSlug
     };
   }
+
+  // Fallback to match the old format: {titleSlug}-{dow}-{DD}-{MM}-{YYYY}
+  // e.g. all-leather-sexta-19-06-2026
+  const mOld = slugStr.match(/^(.*?)-((?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?)-(\d{1,2})-(\d{1,2})-(\d{4})$/i);
+  if (mOld) {
+    const day = mOld[3].padStart(2, '0');
+    const month = mOld[4].padStart(2, '0');
+    const year = mOld[5];
+    return {
+      date: `${year}-${month}-${day}`,
+      titleSlug: mOld[1]
+    };
+  }
+
   return null;
 };
 
@@ -90,12 +110,12 @@ export function EventDetails() {
           try {
             const { collection, getDocs } = await import('firebase/firestore');
             const snap = await getDocs(collection(db, 'events'));
-            const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const targetClean = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
             
             for (const d of snap.docs) {
               const data = d.data();
-              const normalizedTitle = (data.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-              if (normalizedTitle === normalizedTarget) {
+              const titleClean = (data.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+              if (titleClean === targetClean) {
                 docSnap = d;
                 resolvedId = d.id;
                 break;
@@ -123,7 +143,11 @@ export function EventDetails() {
              notIncludedList: data.notIncludedList || 'Aluguel de Toalha e Chinelo\nBebidas e Combos no Bar\nToys e acessórios na loja',
              structureList: data.structureList || 'Bar e Área Social\nLounge Privê (Escuro)\nArena Sling & Cruz\nCorredor Piss & Gaiolas\nArena Arquibancada\nVestiário (100 Armários)',
              noticesList: data.noticesList || 'As datas podem ser ajustadas conforme pontos facultativos e feriados.\nDependendo da movimentação, o clube pode fechar ou abrir mais cedo.',
-             restrictionsList: data.restrictionsList || 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.'
+             restrictionsList: data.restrictionsList || 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.',
+             ticketBlockTitle: data.ticketBlockTitle || 'Entrada Antecipada',
+             ticketBlockText: data.ticketBlockText || 'Tipo de ingresso',
+             ticketRulesList: data.ticketRulesList || 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
+             ticketAuxText: data.ticketAuxText || ''
            });
         } else {
            setEventConfig({
@@ -131,7 +155,11 @@ export function EventDetails() {
              notIncludedList: 'Aluguel de Toalha e Chinelo\nBebidas e Combos no Bar\nToys e acessórios na loja',
              structureList: 'Bar e Área Social\nLounge Privê (Escuro)\nArena Sling & Cruz\nCorredor Piss & Gaiolas\nArena Arquibancada\nVestiário (100 Armários)',
              noticesList: 'As datas podem ser ajustadas conforme pontos facultativos e feriados.\nDependendo da movimentação, o clube pode fechar ou abrir mais cedo.',
-             restrictionsList: 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.'
+             restrictionsList: 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.',
+             ticketBlockTitle: 'Entrada Antecipada',
+             ticketBlockText: 'Tipo de ingresso',
+             ticketRulesList: 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
+             ticketAuxText: ''
            });
         }
 
@@ -140,13 +168,13 @@ export function EventDetails() {
         if (docSnap && docSnap.exists()) {
           foundEvent = { id: docSnap.id, ...docSnap.data() } as Event;
         } else if (slugInfo) {
-           const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+           const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
            const eventsDbModule = await import('../data/events');
            const EVENTS_DB_MAP = eventsDbModule.EVENTS_DB;
            
            for (const key of Object.keys(EVENTS_DB_MAP)) {
               const wixEv = EVENTS_DB_MAP[key as keyof typeof EVENTS_DB_MAP];
-              const normalizedTitle = (wixEv.name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+              const normalizedTitle = (wixEv.name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
               if (normalizedTitle === normalizedTarget) {
                  foundEvent = {
                     id: wixEv.id,
@@ -374,11 +402,6 @@ export function EventDetails() {
         <div className="relative z-10 w-full max-w-[800px] mx-auto flex flex-col items-center">
           {/* Top Tags */}
           <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-8 w-full justify-center">
-            {activeTag && (
-              <div className="flex items-center gap-3 bg-[#000000]/80 border border-white/10 backdrop-blur-md px-4 py-2 font-oswald text-white text-[11px] md:text-[13px] uppercase tracking-widest shadow-2xl">
-                <span>{Array.isArray(activeTag) ? activeTag.join(', ') : activeTag}</span>
-              </div>
-            )}
             {socialProof > 0 && (
               <div className="flex items-center gap-3 bg-[#000000]/80 border border-white/10 backdrop-blur-md px-4 py-2 font-oswald text-white text-[11px] md:text-[13px] uppercase tracking-widest shadow-2xl">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#39b54a] shadow-[0_0_10px_#39b54a] animate-pulse"></span>
@@ -412,9 +435,16 @@ export function EventDetails() {
             <span className="text-[#ff4d00] font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
           </p>
 
-          <button onClick={scrollToCheckout} className="w-full max-w-[400px] flex justify-center items-center gap-3 border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black font-oswald py-5 uppercase tracking-widest transition-all shadow-[0_0_40px_rgba(255,77,0,0.5)] text-lg group">
-             <i className="ph ph-ticket text-xl group-hover:rotate-12 transition-transform"></i> COMPRAR AGORA
-          </button>
+          <Button 
+            onClick={scrollToCheckout}
+            variant="outline"
+            fullWidth
+            size="lg"
+            className="max-w-[400px] border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black py-5 text-lg"
+            icon={<i className="ph ph-ticket text-xl group-hover:rotate-12 transition-transform"></i>}
+          >
+             COMPRAR AGORA
+          </Button>
         </div>
       </section>
 
@@ -456,14 +486,18 @@ export function EventDetails() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8 h-full">
             
             <div className="flex flex-col gap-2 w-full md:w-3/5">
-              <span className="font-barlow text-gray-400 italic text-sm text-center md:text-left">Tipo de ingresso</span>
-              <h2 className="font-oswald text-2xl md:text-4xl text-[#ff4d00] font-bold uppercase tracking-wide text-center md:text-left">Entrada Antecipada</h2>
+              <span className="font-barlow text-gray-400 italic text-sm text-center md:text-left">{eventConfig?.ticketBlockText || 'Tipo de ingresso'}</span>
+              <h2 className="font-oswald text-2xl md:text-4xl text-[#ff4d00] font-bold uppercase tracking-wide text-center md:text-left">{eventConfig?.ticketBlockTitle || 'Entrada Antecipada'}</h2>
               <ul className="text-gray-400 font-barlow text-xs md:text-sm mt-1 md:mt-3 flex flex-col gap-1 md:gap-1.5 italic w-full text-center md:text-left">
-                <li>• Compra antecipada com desconto</li>
-                <li>• Ingresso não é reembolsável</li>
-                <li>• Válido por até 7 dias após a data do evento</li>
-                <li>• Uso pessoal e intransferível</li>
+                {eventConfig?.ticketRulesList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((rule: string, rIdx: number) => (
+                  <li key={rIdx}>• {rule}</li>
+                ))}
               </ul>
+              {eventConfig?.ticketAuxText && (
+                <p className="text-gray-500 font-barlow text-[11px] md:text-xs mt-2 italic text-center md:text-left">
+                  {eventConfig.ticketAuxText}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col items-center md:items-end justify-center w-full md:w-2/5 gap-3 border-t border-[#ff4d00]/30 pt-6 md:border-t-0 md:pt-0 mt-4 md:mt-0">
@@ -473,13 +507,16 @@ export function EventDetails() {
                   <span className="font-barlow text-gray-400 text-xs md:text-lg pb-0.5 md:pb-1">+ taxa R$ {(Number(event.priceAdvance || 0) * (adminFee / 100)).toFixed(2).replace('.', ',')}</span>
                </div>
                
-               <button 
-                 className={`w-full font-barlow font-bold tracking-widest py-4 text-xl transition-all duration-300 border border-transparent bg-[#ff4d00] text-black hover:bg-black hover:text-[#ff4d00] hover:border-[#ff4d00] whitespace-nowrap uppercase shadow-lg`}
+               <Button 
+                 variant="primary"
+                 fullWidth
+                 size="lg"
+                 className="py-4 text-xl shadow-lg"
                  disabled={checkoutLoading}
                  onClick={handleCheckout}
                >
                  {checkoutLoading ? 'Processando...' : 'COMPRAR AGORA'}
-               </button>
+               </Button>
             </div>
           </div>
         </div>

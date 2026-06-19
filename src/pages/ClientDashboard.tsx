@@ -24,6 +24,13 @@ import {
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useWhatsApp } from "../hooks/useWhatsApp";
 import { addOrUpdateCRMContact, calculateAndSyncPoints } from "../utils/crm";
+import { Button } from "../components/ui/Button";
+import { Input, Select } from "../components/ui/Input";
+import { Tabs } from "../components/ui/Tabs";
+import { Modal } from "../components/ui/Modal";
+import { Table, Thead, Tbody, Tr, Th, Td } from "../components/ui/Table";
+import { Badge } from "../components/ui/Badge";
+import { Card } from "../components/ui/Card";
 
 export function ClientDashboard() {
   const navigate = useNavigate();
@@ -688,27 +695,30 @@ export function ClientDashboard() {
               <p className="font-barlow text-gray-400 mb-6 text-sm">
                 Digite seu e-mail para iniciar ou acessar sua conta.
               </p>
-              <input
+              <Input
                 type="email"
                 required
                 id="input-login-email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value.trim())}
                 placeholder="seu@email.com"
-                className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none text-center font-barlow text-lg mb-4 rounded"
+                className="mb-4"
+                inputClassName="text-center font-barlow text-lg"
               />
-              <button
+              <Button
                 disabled={loginLoading}
                 type="submit"
                 id="btn-login-advance"
-                className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2 rounded cursor-pointer"
+                variant="primary"
+                fullWidth
+                size="lg"
               >
                 {loginLoading ? (
                   <i className="ph ph-spinner animate-spin text-2xl"></i>
                 ) : (
                   "Avançar"
                 )}
-              </button>
+              </Button>
             </form>
           )}
 
@@ -723,29 +733,33 @@ export function ClientDashboard() {
                 Se for seu primeiro acesso, digite uma nova senha para
                 cadastrá-la.
               </p>
-              <input
+              <Input
                 type="password"
                 required
                 id="input-login-password"
                 value={loginCode}
                 onChange={(e) => setLoginCode(e.target.value)}
                 placeholder="******"
-                className="w-full bg-black border border-[#ff4d00]/50 p-4 text-[#ff4d00] focus:border-[#ff4d00] outline-none text-center font-alfa text-2xl tracking-[0.2em] mb-4 rounded"
+                className="mb-4"
+                inputClassName="text-center font-alfa text-2xl tracking-[0.2em] text-[#ff4d00]"
               />
-              <button
+              <Button
                 disabled={loginLoading}
                 type="submit"
                 id="btn-login-authenticate"
-                className="w-full bg-[#ff4d00] text-black px-6 py-4 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors flex justify-center items-center gap-2 mb-4 rounded cursor-pointer"
+                variant="primary"
+                fullWidth
+                size="lg"
+                className="mb-4"
               >
                 {loginLoading ? (
                   <i className="ph ph-spinner animate-spin text-2xl"></i>
                 ) : (
                   "Entrar na Conta"
                 )}
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
                 id="btn-reset-password"
                 onClick={async () => {
@@ -770,22 +784,28 @@ export function ClientDashboard() {
                     alert("Erro ao enviar e-mail de recuperação: " + e.message);
                   }
                 }}
-                className="text-gray-400 hover:text-white text-xs font-barlow underline mb-4 block w-full mt-2 cursor-pointer"
+                variant="ghost"
+                fullWidth
+                size="sm"
+                className="mb-4 mt-2 underline !text-gray-400 hover:!text-white"
               >
                 Esqueceu a senha? Clique aqui para recuperar.
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
                 id="btn-change-email"
                 onClick={() => {
                   addLog("Retornando ao passo anterior de e-mail.");
                   setLoginStep("email");
                 }}
-                className="mt-4 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-sm underline block w-full cursor-pointer"
+                variant="ghost"
+                fullWidth
+                size="sm"
+                className="mt-4 underline"
               >
                 Trocar e-mail informado
-              </button>
+              </Button>
             </form>
           )}
 
@@ -799,21 +819,25 @@ export function ClientDashboard() {
           </div>
 
           {/* Autenticação Google */}
-          <button
+          <Button
             type="button"
             id="btn-google-auth"
             disabled={loginLoading}
             onClick={handleLogin}
-            className="w-full py-4 border border-white/20 bg-black/60 text-white rounded hover:bg-white hover:text-black transition-all flex items-center justify-center gap-3 font-oswald text-sm uppercase tracking-widest cursor-pointer"
+            variant="secondary"
+            fullWidth
+            size="lg"
+            icon={
+              <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
+                <path
+                  fill="currentColor"
+                  d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.578-7.859-8s3.53-8 7.859-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.983 0-.74-.08-1.302-.178-1.854H12.24Z"
+                />
+              </svg>
+            }
           >
-            <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
-              <path
-                fill="currentColor"
-                d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.578-7.859-8s3.53-8 7.859-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.983 0-.74-.08-1.302-.178-1.854H12.24Z"
-              />
-            </svg>
             {loginLoading ? "Conectando..." : "Entrar com o Google"}
-          </button>
+          </Button>
 
           {/* Painel do Diagnóstico */}
           <div className="w-full border border-[#ff4d00]/30 mt-8 rounded bg-black/40 text-left overflow-hidden">
@@ -989,51 +1013,28 @@ export function ClientDashboard() {
               </p>
             </div>
           </div>
-          <button
+          <Button
             onClick={handleLogout}
-            className="border border-white/20 px-6 py-2 font-oswald uppercase tracking-widest hover:bg-white/10 transition-colors flex items-center gap-2"
+            variant="outline"
+            icon={<i className="ph ph-sign-out"></i>}
           >
-            <i className="ph ph-sign-out"></i> Sair
-          </button>
+            Sair
+          </Button>
         </div>
 
-        <div className="flex gap-4 mb-8 border-b border-white/10 pb-4 overflow-x-auto scroller custom-scrollbar">
-          <button
-            onClick={() => setActiveTab("profile")}
-            className={`font-oswald font-bold uppercase tracking-widest px-4 py-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === "profile" ? "text-[#ff4d00] border-b-2 border-[#ff4d00]" : "text-gray-400 hover:text-white"}`}
-          >
-            <i className="ph ph-user"></i> Cadastro
-          </button>
-          <button
-            onClick={() => setActiveTab("tickets")}
-            className={`font-oswald font-bold uppercase tracking-widest px-4 py-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === "tickets" ? "text-[#ff4d00] border-b-2 border-[#ff4d00]" : "text-gray-400 hover:text-white"}`}
-          >
-            <i className="ph ph-ticket"></i> Ingressos
-          </button>
-          <button
-            onClick={() => setActiveTab("purchases")}
-            className={`font-oswald font-bold uppercase tracking-widest px-4 py-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === "purchases" ? "text-[#ff4d00] border-b-2 border-[#ff4d00]" : "text-gray-400 hover:text-white"}`}
-          >
-            <i className="ph ph-shopping-bag"></i> Compras
-          </button>
-          <button
-            onClick={() => setActiveTab("reservations")}
-            className={`font-oswald font-bold uppercase tracking-widest px-4 py-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === "reservations" ? "text-[#ff4d00] border-b-2 border-[#ff4d00]" : "text-gray-400 hover:text-white"}`}
-          >
-            <i className="ph ph-calendar-check"></i> Reservas
-          </button>
-          <button
-            onClick={() => setActiveTab("consumption")}
-            className={`font-oswald font-bold uppercase tracking-widest px-4 py-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === "consumption" ? "text-[#ff4d00] border-b-2 border-[#ff4d00]" : "text-gray-400 hover:text-white"}`}
-          >
-            <i className="ph ph-beer-stein"></i> Consumo
-          </button>
-          <button
-            onClick={() => setActiveTab("loyalty")}
-            className={`font-oswald font-bold uppercase tracking-widest px-4 py-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === "loyalty" ? "text-[#ff4d00] border-b-2 border-[#ff4d00]" : "text-gray-400 hover:text-white"}`}
-          >
-            <i className="ph-fill ph-star"></i> Fidelidade
-          </button>
+        <div className="mb-8 border-b border-white/10 pb-4 overflow-x-auto scroller custom-scrollbar">
+          <Tabs
+            activeTab={activeTab}
+            onChange={(id) => setActiveTab(id as any)}
+            tabs={[
+              { id: "loyalty", label: "FIDELIDADE", icon: <i className="ph-fill ph-star"></i> },
+              { id: "tickets", label: "INGRESSOS", icon: <i className="ph ph-ticket"></i> },
+              { id: "purchases", label: "COMPRAS", icon: <i className="ph ph-shopping-bag"></i> },
+              { id: "reservations", label: "RESERVAS", icon: <i className="ph ph-calendar-check"></i> },
+              { id: "consumption", label: "CONSUMO", icon: <i className="ph ph-beer-stein"></i> },
+              { id: "profile", label: "CADASTRO", icon: <i className="ph ph-user"></i> }
+            ]}
+          />
         </div>
 
         {activeTab === "profile" && (
@@ -1045,93 +1046,66 @@ export function ClientDashboard() {
               onSubmit={handleSaveProfile}
               className="grid grid-cols-1 md:grid-cols-2 gap-6"
             >
-              <div>
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                  Nome
-                </label>
-                <input
-                  type="text"
-                  value={profileData.firstName}
-                  onChange={(e) =>
-                    setProfileData({
-                      ...profileData,
-                      firstName: e.target.value,
-                    })
-                  }
-                  className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                  Sobrenome
-                </label>
-                <input
-                  type="text"
-                  value={profileData.lastName}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, lastName: e.target.value })
-                  }
-                  className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                  WhatsApp
-                </label>
-                <input
-                  type="tel"
-                  value={profileData.whatsapp}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, whatsapp: e.target.value })
-                  }
-                  className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                  E-mail (Apenas leitura)
-                </label>
-                <input
-                  type="email"
-                  value={user.email}
-                  disabled
-                  className="w-full bg-black/50 border border-white/10 p-3 text-gray-500 outline-none cursor-not-allowed"
-                />
-              </div>
-              <div>
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                  CPF
-                </label>
-                <input
-                  type="text"
-                  value={profileData.cpf}
-                  onChange={(e) => {
-                    let val = e.target.value.replace(/\D/g, "");
-                    if (val.length > 3)
-                      val = val.substring(0, 3) + "." + val.substring(3);
-                    if (val.length > 7)
-                      val = val.substring(0, 7) + "." + val.substring(7);
-                    if (val.length > 11)
-                      val = val.substring(0, 11) + "-" + val.substring(11, 13);
-                    setProfileData({ ...profileData, cpf: val });
-                  }}
-                  className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none"
-                  maxLength={14}
-                />
-              </div>
+              <Input
+                label="Nome"
+                type="text"
+                value={profileData.firstName}
+                onChange={(e) =>
+                  setProfileData({
+                    ...profileData,
+                    firstName: e.target.value,
+                  })
+                }
+                required
+              />
+              <Input
+                label="Sobrenome"
+                type="text"
+                value={profileData.lastName}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, lastName: e.target.value })
+                }
+                required
+              />
+              <Input
+                label="WhatsApp"
+                type="tel"
+                value={profileData.whatsapp}
+                onChange={(e) =>
+                  setProfileData({ ...profileData, whatsapp: e.target.value })
+                }
+              />
+              <Input
+                label="E-mail (Apenas leitura)"
+                type="email"
+                value={user.email || ""}
+                disabled
+                className="opacity-50"
+              />
+              <Input
+                label="CPF"
+                type="text"
+                value={profileData.cpf}
+                onChange={(e) => {
+                  let val = e.target.value.replace(/\D/g, "");
+                  if (val.length > 3)
+                    val = val.substring(0, 3) + "." + val.substring(3);
+                  if (val.length > 7)
+                    val = val.substring(0, 7) + "." + val.substring(7);
+                  if (val.length > 11)
+                    val = val.substring(0, 11) + "-" + val.substring(11, 13);
+                  setProfileData({ ...profileData, cpf: val });
+                }}
+                maxLength={14}
+              />
               <div className="md:col-span-2">
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                  Endereço Completo
-                </label>
-                <input
+                <Input
+                  label="Endereço Completo"
                   type="text"
                   value={profileData.address}
                   onChange={(e) =>
                     setProfileData({ ...profileData, address: e.target.value })
                   }
-                  className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none"
                 />
               </div>
               <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6 border border-white/10 p-6 bg-black/50 mt-2">
@@ -1147,10 +1121,8 @@ export function ClientDashboard() {
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                    Cartão de Crédito
-                  </label>
-                  <input
+                  <Input
+                    label="Cartão de Crédito"
                     type="text"
                     value={profileData.cardNumber}
                     onChange={(e) => {
@@ -1167,7 +1139,7 @@ export function ClientDashboard() {
                         ? "Cartão salvo seguro"
                         : "0000 0000 0000 0000"
                     }
-                    className={`w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-mono tracking-widest ${profileData.cardNumber && profileData.cardNumber.includes("final") ? "text-green-500 bg-white/5 cursor-not-allowed" : ""}`}
+                    inputClassName={`font-mono tracking-widest ${profileData.cardNumber && profileData.cardNumber.includes("final") ? "text-green-500 bg-white/5 cursor-not-allowed" : ""}`}
                     disabled={profileData.cardNumber.includes("final")}
                   />
                   {profileData.cardNumber &&
@@ -1202,13 +1174,15 @@ export function ClientDashboard() {
               </div>
 
               <div className="md:col-span-2 mt-4">
-                <button
-                  disabled={saving}
+                <Button
                   type="submit"
-                  className="bg-[#ff4d00] text-black px-8 py-3 font-alfa uppercase tracking-widest hover:bg-white transition-colors disabled:opacity-50"
+                  disabled={saving}
+                  variant="primary"
+                  size="lg"
+                  className="px-8"
                 >
                   {saving ? "Salvando..." : "Salvar Alterações"}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -1248,11 +1222,9 @@ export function ClientDashboard() {
                       </p>
                     </div>
                     <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                      <span className={`font-mono px-3 py-1 text-sm tracking-widest border border-white/20 whitespace-nowrap uppercase ${
-                        t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"
-                      }`}>
+                      <Badge variant={t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "success" : "warning"}>
                         {t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "Confirmado" : "Aguardando"}
-                      </span>
+                      </Badge>
                       <div className="bg-white p-2 rounded inline-block mt-2">
                         <img 
                           src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${t.codigoIngresso || t.id}`} 
@@ -1333,11 +1305,9 @@ export function ClientDashboard() {
                       <span className="font-mono text-rg-orange font-bold text-sm">
                         R$ {Number(p.totalAmount || p.total || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                       </span>
-                      <span className={`font-mono px-3 py-1 text-xs tracking-widest border border-white/20 whitespace-nowrap uppercase ${
-                        p.status === "approved" || p.status === "confirmed" ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"
-                      }`}>
+                      <Badge variant={p.status === "approved" || p.status === "confirmed" ? "success" : "warning"}>
                         {p.status === "approved" || p.status === "confirmed" ? "Aprovado" : "Aguardando"}
-                      </span>
+                      </Badge>
                     </div>
                   </div>
                 ))}
@@ -1455,27 +1425,29 @@ export function ClientDashboard() {
                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
                           Escolha o Tema do Sábado:
                         </label>
-                        <select
+                        <Select
                           id="reward-event"
-                          className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-oswald uppercase tracking-widest"
-                        >
-                          <option value="">Selecione uma festa...</option>
-                          {vipEvents.map((evt) => (
-                            <option key={`${evt.id}-${evt.date}`} value={evt.date}>
-                              {evt.emoji} {evt.title} ({evt.formattedDate})
-                            </option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: "", label: "Selecione uma festa..." },
+                            ...vipEvents.map((evt) => ({
+                              value: evt.date,
+                              label: `${evt.emoji} ${evt.title} (${evt.formattedDate})`
+                            }))
+                          ]}
+                        />
                       </div>
                     </div>
                     <div className="mt-6">
-                      <button
+                      <Button
                         onClick={handleResgateVip}
-                        className="w-full bg-green-600 text-white px-8 py-4 font-alfa uppercase tracking-widest hover:bg-green-500 transition-colors flex items-center justify-center gap-3"
+                        variant="primary"
+                        fullWidth
+                        size="lg"
+                        className="!bg-green-600 hover:!bg-green-500 !text-white"
+                        icon={<i className="ph-fill ph-whatsapp logo text-xl"></i>}
                       >
-                        <i className="ph-fill ph-whatsapp logo text-xl"></i>{" "}
                         Resgatar Voucher
-                      </button>
+                      </Button>
                       <p className="text-xs text-gray-500 font-barlow text-center mt-4">
                         *Ao gerar e resgatar, 100 pontos serão deduzidos. Pontos
                         extras continuam na conta!
@@ -1527,9 +1499,9 @@ export function ClientDashboard() {
                               Para: <strong>{v.eventTitle || "Festa"}</strong> ({v.formattedDate})
                             </p>
                           </div>
-                          <span className={`px-3 py-1 ${statusBadge} text-[10px] font-oswald uppercase tracking-widest border`}>
+                          <Badge variant={v.status === "Ativo" || v.status === "approved" ? "success" : v.status === "Utilizado" ? "secondary" : "danger"}>
                             {v.status || "Ativo"}
-                          </span>
+                          </Badge>
                         </div>
                       );
                     })

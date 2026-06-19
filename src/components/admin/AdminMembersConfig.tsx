@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { IconSelector } from './IconSelector';
+import { Tabs } from '../ui/Tabs';
+import { AdminVoucherTab } from './AdminVoucherTab';
+import { AdminTagsTab } from './AdminTagsTab';
+import { AdminHeader } from './ui/AdminHeader';
 
 const internalLinks = [
   { value: '', label: 'Sem link (Vazio)' },
@@ -22,6 +26,8 @@ const internalLinks = [
 ];
 
 export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
+  const [activeTab, setActiveTab] = useState<'membros' | 'voucher' | 'tags'>('membros');
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   
@@ -94,25 +100,29 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
   ];
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const snap = await getDoc(doc(db, 'settings', 'members_config'));
-        if (snap.exists()) {
-          setConfig(snap.data());
-        } else {
-          setConfig({ title: 'Benefícios para quem é membro ou frequentador do clube', blocks: defaultBlocks });
-        }
-      } catch (e) {
-        console.error(e);
-        alert('Erro ao carregar dados');
-      } finally {
-        setLoading(false);
-      }
+    if (activeTab === 'membros') {
+      loadData();
     }
-    loadData();
-  }, []);
+  }, [activeTab]);
 
-  const handleSave = async () => {
+  async function loadData() {
+    setLoading(true);
+    try {
+      const snap = await getDoc(doc(db, 'settings', 'members_config'));
+      if (snap.exists()) {
+        setConfig(snap.data());
+      } else {
+        setConfig({ title: 'Benefícios para quem é membro ou frequentador do clube', blocks: defaultBlocks });
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSaving(true);
     try {
       await setDoc(doc(db, 'settings', 'members_config'), config);
@@ -157,36 +167,39 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
     });
   };
 
-  if (loading) return <div className="text-white p-8 animate-pulse text-center font-oswald uppercase tracking-widest text-[#ff4d00]">Carregando configurações...</div>;
-
   return (
-    <div className="bg-[#050505] p-6 lg:p-8 rounded border border-white/10 w-full mb-8">
-      <div className="flex justify-between items-center mb-8 border-b border-white/10 pb-4">
-        <div className="flex items-center gap-4">
-          {onBack && (
-            <button
-               onClick={onBack}
-               className="w-10 h-10 bg-white/5 hover:bg-white/10 text-white flex items-center justify-center rounded-full transition-colors"
-            >
-               <i className="ph ph-arrow-left text-xl"></i>
-            </button>
-          )}
-          <div>
-             <h2 className="font-alfa text-2xl text-[#ff4d00] uppercase">Módulos da Página Membros</h2>
-             <p className="font-barlow text-gray-400 text-sm mt-1">Configure os textos e os blocos de benefícios da página.</p>
-          </div>
-        </div>
-        <button 
-          onClick={handleSave}
-          disabled={saving}
-          className="bg-[#ff4d00] hover:bg-white text-black hover:text-[#ff4d00] font-oswald flex items-center gap-2 px-6 py-2 uppercase tracking-widest transition-colors font-bold disabled:opacity-50"
-        >
-          {saving ? <i className="ph ph-spinner animate-spin"></i> : <i className="ph ph-floppy-disk text-[20px]"></i>}
-          {saving ? 'Salvando...' : 'Salvar Alterações'}
-        </button>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader 
+        title="Membros" 
+        onBack={onBack} 
+        onSave={activeTab === 'membros' ? () => handleSave() : undefined}
+        saving={saving}
+      />
+
+      <div className="p-6 md:p-10">
+
+      <div className="mb-6">
+        <Tabs
+          activeTab={activeTab}
+          onChange={(tab) => setActiveTab(tab as any)}
+          tabs={[
+            { id: 'membros', label: 'MEMBROS' },
+            { id: 'voucher', label: 'VOUCHER' },
+            { id: 'tags', label: 'TAGS' }
+          ]}
+        />
       </div>
 
+      {activeTab === 'voucher' && <AdminVoucherTab />}
+      
+      {activeTab === 'tags' && <AdminTagsTab />}
+
+      {activeTab === 'membros' && (
       <div className="flex flex-col gap-8">
+         {loading ? (
+             <div className="text-white p-8 animate-pulse text-center font-oswald uppercase tracking-widest text-[#ff4d00]">Carregando configurações...</div>
+         ) : (
+           <>
          <div className="bg-[#111] p-6 rounded border border-white/10">
             <h3 className="font-oswald text-[#ff4d00] text-xl uppercase tracking-widest mb-4">Título da Seção</h3>
             <div className="flex flex-col gap-2">
@@ -299,6 +312,10 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
                )}
             </div>
          </div>
+         </>
+         )}
+      </div>
+      )}
       </div>
     </div>
   );

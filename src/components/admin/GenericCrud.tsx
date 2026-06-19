@@ -3,6 +3,8 @@ import { collection, query, getDocs, doc, setDoc, deleteDoc, orderBy, addDoc } f
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../../lib/firebase';
 import { CustomWysiwyg } from './CustomWysiwyg';
+import { Button } from '../ui/Button';
+import { Input, Textarea, Select } from '../ui/Input';
 
 export interface CrudField {
   name: string;
@@ -18,7 +20,7 @@ export interface CrudSchema {
   fields: CrudField[];
 }
 
-export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: () => void }) {
+export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: CrudSchema, onBack?: () => void, hideHeader?: boolean }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState<any | null>(null);
@@ -206,26 +208,20 @@ export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: ()
              <div key={field.name} className="flex flex-col gap-2">
                 <label className="font-oswald text-gray-400 uppercase tracking-widest text-sm">{field.label} {field.required && '*'}</label>
                 {field.type === 'textarea' ? (
-                  <textarea 
+                  <Textarea 
                     value={formData[field.name] || ''} 
                     onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
                     required={field.required}
-                    className="bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none min-h-[150px]"
                   />
                 ) : field.type === 'richtext' ? (
                   <CustomWysiwyg value={formData[field.name] || ''} onChange={val => setFormData({ ...formData, [field.name]: val })} />
                 ) : field.type === 'select' ? (
-                  <select
+                  <Select
                     value={formData[field.name] || ''} 
                     onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
                     required={field.required}
-                    className="bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none"
-                  >
-                    <option value="">Selecione...</option>
-                    {field.options?.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                  </select>
+                    options={field.options || []}
+                  />
                 ) : field.type === 'image' ? (
                   <div className="flex flex-col gap-3">
                      {formData[field.name] && (
@@ -244,7 +240,7 @@ export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: ()
                        />
                        <label 
                          htmlFor={`upload-${field.name}`} 
-                         className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold cursor-pointer"
+                         className="inline-flex items-center justify-center tracking-widest uppercase transition-all duration-300 font-oswald cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 text-sm gap-2"
                        >
                          {uploadingImage[field.name] ? (
                            <><i className="ph ph-spinner animate-spin"></i> Convertendo e Enviando...</>
@@ -253,34 +249,33 @@ export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: ()
                          )}
                        </label>
                        {/* Optional text input fallback for manual URL pasting */}
-                       <input 
+                       <Input 
                          type="text" 
                          placeholder="Ou insira a URL..."
                          value={formData[field.name] || ''} 
                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
-                         className="flex-1 bg-black border border-white/20 p-2 text-white text-xs font-barlow focus:border-[#ff4d00] outline-none"
+                         className="flex-1"
                        />
                      </div>
                   </div>
                 ) : (
-                  <input 
+                  <Input 
                     type={field.type}
                     value={formData[field.name] || ''} 
                     onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
                     required={field.required}
                     step={field.type === 'number' ? '0.01' : undefined}
-                    className="bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none"
                   />
                 )}
              </div>
            ))}
            <div className="flex gap-4 mt-4">
-              <button disabled={saving} type="submit" className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold disabled:opacity-50">
+              <Button disabled={saving} type="submit" variant="primary">
                  {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-              <button disabled={saving} type="button" onClick={() => setEditingItem(null)} className="border-2 border-white/50 text-white/50 bg-black hover:bg-white hover:text-black transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold disabled:opacity-50">
+              </Button>
+              <Button disabled={saving} type="button" onClick={() => setEditingItem(null)} variant="secondary">
                  Cancelar
-              </button>
+              </Button>
            </div>
         </form>
       </div>
@@ -309,8 +304,12 @@ export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: ()
     <div className="w-full">
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-4 border-b border-white/10 gap-4">
         <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl md:text-3xl text-white uppercase tracking-wide">{schema.title}</h2>
+           {onBack && (
+             <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+           )}
+           {!hideHeader && (
+             <h2 className="font-oswald text-3xl md:text-3xl text-white uppercase tracking-wide">{schema.title}</h2>
+           )}
         </div>
         <div className="flex items-center gap-4">
            {items.length > 0 && (
@@ -341,12 +340,12 @@ export function GenericCrud({ schema, onBack }: { schema: CrudSchema, onBack: ()
                   )}
                </div>
                <div className="flex items-center gap-3 w-full md:w-auto">
-                  <button onClick={() => handleEdit(item)} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold flex-1 md:flex-none">
+                  <Button onClick={() => handleEdit(item)} variant="outline" className="flex-1 md:flex-none">
                      Editar
-                  </button>
-                  <button onClick={() => handleDelete(item.id)} className="border-2 border-red-500 text-red-500 bg-black hover:bg-red-500 hover:text-white transition-colors px-4 py-2 flex items-center justify-center gap-2 font-barlow tracking-widest text-sm uppercase font-bold flex-1 md:flex-none">
+                  </Button>
+                  <Button onClick={() => handleDelete(item.id)} variant="danger" className="flex-1 md:flex-none">
                      Excluir
-                  </button>
+                  </Button>
                </div>
             </div>
           ))}

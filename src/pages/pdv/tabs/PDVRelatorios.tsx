@@ -7,6 +7,8 @@ import {
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
+import { Tabs } from '../../../components/ui/Tabs';
+import { AdminHeader } from '../../../components/admin/ui/AdminHeader';
 import { 
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, 
   Tooltip, Legend, ResponsiveContainer 
@@ -152,13 +154,18 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   };
 
   const renderDashboard = () => {
+    // BRAND NEW DESIGN WITH REAL-TIME PERIOD FILTER CALENDAR INDICATORS
     const m = calcMetrics(getFilteredComandas(dataInicio, dataFim));
 
     return (
        <div className="flex flex-col gap-6">
           <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
-             <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
-             <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <div className="flex flex-row flex-nowrap items-center whitespace-nowrap gap-2">
+                <span className="font-oswald text-xs uppercase text-gray-400">Período:</span>
+                <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white text-sm focus:border-[#ff4d00] outline-none" style={{ colorScheme: 'dark' }} />
+                <span className="text-gray-500">até</span>
+                <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white text-sm focus:border-[#ff4d00] outline-none" style={{ colorScheme: 'dark' }} />
+             </div>
              <div className="ml-auto flex gap-2">
                  <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
                  <button onClick={() => {
@@ -251,9 +258,14 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
     return (
        <div className="flex flex-col gap-6 w-full font-barlow text-sm text-gray-300">
+        {/* PERIOD DESIGN CONVERTED APPROVED */}
           <div className="bg-[#111] p-4 rounded border border-white/10 flex items-center gap-4 flex-wrap">
-             <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
-             <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+             <div className="flex flex-row flex-nowrap items-center whitespace-nowrap gap-2">
+                <span className="font-oswald text-xs uppercase text-gray-400">Período:</span>
+                <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white text-sm focus:border-[#ff4d00] outline-none" style={{ colorScheme: 'dark' }} />
+                <span className="text-gray-500">até</span>
+                <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white text-sm focus:border-[#ff4d00] outline-none" style={{ colorScheme: 'dark' }} />
+             </div>
              <div className="ml-auto flex gap-2">
                  <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
              </div>
@@ -613,8 +625,13 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
      return (
          <div className="flex flex-col gap-6">
             <div className="flex gap-4 items-center bg-[#111] p-4 rounded border border-white/10 flex-wrap">
-                 <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
-                 <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white" />
+                 <div className="flex items-center gap-2">
+
+                 <span className="font-oswald text-xs uppercase text-gray-400">Período:</span>
+                 <input type="date" value={dataInicio} onChange={e=>setDataInicio(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white text-sm focus:border-[#ff4d00] outline-none" style={{ colorScheme: 'dark' }} />
+                 <span className="text-gray-500">até</span>
+                 <input type="date" value={dataFim} onChange={e=>setDataFim(e.target.value)} className="bg-black border border-white/20 p-2 rounded text-white text-sm focus:border-[#ff4d00]" style={{ colorScheme: 'dark' }} />
+                  </div>
                  <div className="ml-auto flex gap-2">
                      <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
                      <button onClick={() => {
@@ -945,37 +962,22 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
-      <div className="flex justify-between items-center bg-black p-6 rounded border border-white/10 shadow-md shrink-0">
-        <div>
-          <div className="flex items-center gap-4 mb-2">
-             {onBack && (
-               <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-             )}
-             <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Relatórios</h2>
-          </div>
-          <p className="font-barlow text-gray-400 text-sm">Dashboard de fechamentos diários, comparativos financeiros, relatórios para o contador e exportações consolidadas.</p>
-        </div>
-      </div>
+      <AdminHeader title="Relatórios" onBack={onBack} />
 
-      <div className="flex flex-col gap-6 min-h-[600px]">
-         <div className="flex gap-2 bg-black border border-white/10 rounded overflow-x-auto p-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-            {reportTypes.map((r: any) => {
-               const Icon = r.icon;
-               return (
-                  <button 
-                     key={r.id}
-                     onClick={() => setActiveReport(r.id)}
-                     className={`flex flex-col items-center justify-center gap-2 px-6 py-4 rounded transition-all font-oswald uppercase tracking-widest text-[11px] font-bold shrink-0 min-w-[140px]
-                        ${activeReport === r.id 
-                           ? 'bg-rg-orange text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]' 
-                           : 'bg-[#111] text-gray-400 hover:text-white hover:bg-white/10'
-                     }`}
-                  >
-                     <Icon size={24} weight={activeReport === r.id ? 'fill' : 'regular'} />
-                     {r.label}
-                  </button>
-               );
-            })}
+      <div className="flex flex-col min-h-[600px] shrink-0 custom-scrollbar pb-2">
+         <div className="mb-6">
+           <Tabs 
+              activeTab={activeReport} 
+              onChange={(val) => setActiveReport(val as any)} 
+              tabs={[
+                { id: 'dashboard', label: 'FINANCEIRO' },
+                { id: 'ranking', label: 'RANKING' },
+                { id: 'vendas', label: 'VENDAS' },
+                { id: 'fechamento', label: 'FECHAMENTO' },
+                { id: 'faturamento', label: 'FATURAMENTO' },
+                { id: 'divergencias', label: 'DIVERGÊNCIAS' }
+              ]}
+           />
          </div>
          
          <div className="w-full bg-black border border-white/5 shadow-lg rounded p-6 overflow-hidden min-h-[500px]">

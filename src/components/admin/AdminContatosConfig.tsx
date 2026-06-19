@@ -2,9 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { collection, getDocs, updateDoc, doc, addDoc, serverTimestamp, deleteDoc, writeBatch } from 'firebase/firestore';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Tabs } from '../ui/Tabs';
+import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
+import { Badge } from '../ui/Badge';
 import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../utils/crm';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+import { AdminHeader } from './ui/AdminHeader';
 
 const BAD_TAGS_BLOCKLIST = ['NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'DASHBOARD'];
 const ALLOWED_TAG_KEYS = [
@@ -78,7 +83,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA'];
+  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD'];
   
   const TAB_COLORS: Record<string, string> = {
     'TODOS': '#9ca3af', // neutro
@@ -270,7 +275,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         }
 
         if (canais.length === 0) {
-          addCanal('Todos');
+          addCanal('TODOS');
         }
         
         c.canais = canais;
@@ -582,14 +587,14 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           
           if (!contactData.nome && !contactData.whatsapp && !contactData.email) continue;
           
-          let originCanal = activeTab !== 'Todos' && activeTab !== 'Dashboard' ? activeTab : 'Planilha';
+          let originCanal = activeTab !== 'TODOS' ? activeTab : 'Planilha';
           const lowerFileName = fileName.toLowerCase();
-          if (lowerFileName.includes('whatsapp')) originCanal = 'WhatsApp';
-          else if (lowerFileName.includes('voucher')) originCanal = 'Voucher';
-          else if (lowerFileName.includes('ingresso')) originCanal = 'Ingressos';
-          else if (lowerFileName.includes('pdv')) originCanal = 'PDV';
-          else if (lowerFileName.includes('loja')) originCanal = 'Loja';
-          else if (lowerFileName.includes('locac')) originCanal = 'Locação';
+          if (lowerFileName.includes('whatsapp')) originCanal = 'WHATSAPP';
+          else if (lowerFileName.includes('voucher')) originCanal = 'VOUCHERS';
+          else if (lowerFileName.includes('ingresso')) originCanal = 'INGRESSOS';
+          else if (lowerFileName.includes('pdv')) originCanal = 'BALCÃO PDV';
+          else if (lowerFileName.includes('loja')) originCanal = 'LOJA';
+          else if (lowerFileName.includes('locac')) originCanal = 'LOCAÇÃO';
           const explicitCanal = getRowValue(row, ['canal', 'canal original', 'channel', 'origem']);
           if (explicitCanal) originCanal = explicitCanal;
           contactData.canais!.push(originCanal);
@@ -788,9 +793,10 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const exportData = () => {
      let dataToExport = contacts;
-     if (exportSelectedTabs.length > 0 && !exportSelectedTabs.includes('Todos')) {
+     if (exportSelectedTabs.length > 0 && !exportSelectedTabs.includes('TODOS')) {
         dataToExport = contacts.filter(c => {
-           return exportSelectedTabs.some(tab => (c.canais || []).includes(tab));
+           const normalizedCanais = (c.canais || []).map((ch: string) => ch.toUpperCase());
+           return exportSelectedTabs.some(tab => normalizedCanais.includes(tab));
         });
      }
      
@@ -833,194 +839,214 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       )}
 
       {/* HEADER */}
-      <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4 shrink-0">
-        <div className="flex items-center gap-4">
-          <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-          <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-            Cadastros
-          </h2>
-        </div>
-        
-        <div className="flex gap-2">
-           <button onClick={handleNovoContato} className="flex items-center px-4 py-2 rounded bg-transparent border border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black font-oswald text-sm uppercase tracking-widest transition-colors">
-             <i className="ph ph-plus-circle text-xl mr-2"></i> Adicionar
-           </button>
-           <input type="file" accept=".csv, .xlsx" className="hidden" ref={fileInputRef} onChange={handleImport} />
-           <button onClick={() => fileInputRef.current?.click()} className="flex items-center px-4 py-2 rounded bg-transparent border border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black font-oswald text-sm uppercase tracking-widest transition-colors">
-             <i className="ph ph-upload-simple text-xl mr-2"></i> {isImporting ? 'Importando...' : 'Importar'}
-           </button>
-           <button onClick={handleConsolidarCRM} disabled={isConsolidating} className="flex items-center px-4 py-2 rounded bg-[#ff4d00]/90 border border-[#ff4d00] text-black hover:bg-transparent hover:text-rg-orange font-oswald text-sm uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(255,77,0,0.3)]">
-             <i className="ph ph-arrows-merge text-xl mr-2"></i> {isConsolidating ? 'Consolidando...' : 'Consolidar Base'}
-           </button>
-           
-           {/* TAGS FILTER DROPDOWN */}
-           <div className="relative">
-              <button 
-                onClick={() => { setShowTagDropdown(!showTagDropdown); setShowExportDropdown(false); }} 
-                className={`flex items-center px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest transition-colors ${filterTag ? 'bg-rg-orange text-black border-rg-orange' : 'bg-transparent border border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black'}`}
-              >
-                <i className="ph ph-funnel text-xl mr-2"></i> {filterTag || 'Filtrar Tag'}
-              </button>
-              
-              {showTagDropdown && (
-                 <div className="absolute top-full right-0 mt-2 w-[250px] bg-[#111] border border-white/10 rounded shadow-xl z-50 animate-in fade-in slide-in-from-top-2 p-4">
-                    <div className="flex justify-between items-center mb-4">
-                       <span className="font-oswald text-white uppercase tracking-widest text-sm">Filtrar por Tag</span>
-                       <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
-                    </div>
+      <AdminHeader title="Cadastros" onBack={onBack} />
+         
+        <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10">
+           {/* ROW 1: ACTIONS & SEARCH BAR */}
+           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* ACTION BUTTONS (1. Adicionar, 2. Importar, 3. Exportar, 4. Filtrar Tag, 5. Consolidar Base) */}
+              <div className="flex flex-wrap items-center gap-2">
+                 <Button onClick={handleNovoContato} variant="outline" icon={<i className="ph ph-plus-circle text-xl text-[#ff4d00]"></i>}>
+                    Adicionar
+                 </Button>
 
-                    <div className="space-y-1 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
-                       <button 
-                          onClick={() => { setFilterTag(''); setShowTagDropdown(false); }}
-                          className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${!filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
-                       >
-                          Todas as Tags
-                       </button>
-                       {tagOptions.map(tag => (
-                          <button 
-                             key={tag}
-                             onClick={() => { setFilterTag(tag); setShowTagDropdown(false); }}
-                             className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${filterTag === tag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
-                          >
-                             {tag}
-                          </button>
-                       ))}
-                    </div>
+                 <input type="file" accept=".csv, .xlsx" className="hidden" ref={fileInputRef} onChange={handleImport} />
+                 
+                 <Button onClick={() => fileInputRef.current?.click()} variant="outline" icon={<i className="ph ph-upload-simple text-xl text-[#ff4d00]"></i>}>
+                    {isImporting ? 'Importando...' : 'Importar'}
+                 </Button>
+
+                 {/* EXPORT DROPDOWN */}
+                 <div className="relative">
+                    <Button
+                      variant="outline"
+                      icon={<i className="ph ph-download-simple text-xl text-[#ff4d00]"></i>}
+                      onClick={() => { setShowExportDropdown(!showExportDropdown); setShowTagDropdown(false); }} 
+                    >
+                      Exportar
+                    </Button>
+
+                    {showExportDropdown && (
+                      <div className="absolute top-full left-0 mt-2 w-[280px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                        <div className="flex justify-between items-center mb-4">
+                             <span className="font-oswald text-white uppercase tracking-widest text-sm">Abas para Exportar</span>
+                             <button onClick={() => setShowExportDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
+                        </div>
+                        
+                        <div className="flex flex-col gap-2 mb-4">
+                          <label className="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white transition-colors">
+                            <input 
+                              type="checkbox" 
+                              className="accent-[#ff4d00]"
+                              checked={exportSelectedTabs.length === TABS.length}
+                              onChange={(e) => {
+                                if (e.target.checked) setExportSelectedTabs([...TABS]);
+                                else setExportSelectedTabs([]);
+                              }}
+                            />
+                            <span className="font-barlow text-sm">Selecionar Todas</span>
+                          </label>
+                          <div className="h-px bg-white/10 my-1 w-full"></div>
+                          {TABS.map(tab => {
+                             let label = tab;
+                             if (tab === 'VOUCHERS') label = 'VOUCHER';
+                             if (tab === 'INGRESSOS') label = 'INGRESSO';
+                             if (tab === 'LOJA') label = 'Loja';
+                             return (
+                             <label key={tab} className="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white transition-colors">
+                               <input 
+                                 type="checkbox"
+                                 className="accent-[#ff4d00]"
+                                 checked={exportSelectedTabs.includes(tab)}
+                                 onChange={(e) => {
+                                   if (e.target.checked) setExportSelectedTabs([...exportSelectedTabs, tab]);
+                                   else setExportSelectedTabs(exportSelectedTabs.filter(t => t !== tab));
+                                 }}
+                               />
+                               <span className="font-barlow text-sm">{label}</span>
+                             </label>
+                             );
+                          })}
+                        </div>
+
+                        <button 
+                          disabled={exportSelectedTabs.length === 0}
+                          onClick={() => { exportData(); setShowExportDropdown(false); setExportSelectedTabs([]); }} 
+                          className="w-full bg-[#ff4d00] hover:bg-orange-600 text-black p-2 font-oswald uppercase tracking-widest text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Exportar Selecionadas
+                        </button>
+                      </div>
+                    )}
                  </div>
-              )}
+
+                 {/* TAGS FILTER DROPDOWN */}
+                 <div className="relative">
+                    <Button
+                      variant={filterTag ? "primary" : "outline"}
+                      icon={<i className="ph ph-funnel text-xl text-[#ff4d00]"></i>}
+                      onClick={() => { setShowTagDropdown(!showTagDropdown); setShowExportDropdown(false); }} 
+                    >
+                      {filterTag || 'Filtrar Tag'}
+                    </Button>
+                    
+                    {showTagDropdown && (
+                       <div className="absolute top-full left-0 mt-2 w-[250px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                          <div className="flex justify-between items-center mb-4">
+                             <span className="font-oswald text-white uppercase tracking-widest text-sm">Filtrar por Tag</span>
+                             <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
+                          </div>
+
+                          <div className="space-y-1 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                             <button 
+                                onClick={() => { setFilterTag(''); setShowTagDropdown(false); }}
+                                className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${!filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                             >
+                                Todas as Tags
+                             </button>
+                             {tagOptions.map(tag => (
+                                <button 
+                                   key={tag}
+                                   onClick={() => { setFilterTag(tag); setShowTagDropdown(false); }}
+                                   className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${filterTag === tag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                                >
+                                   {tag}
+                                </button>
+                             ))}
+                          </div>
+                       </div>
+                    )}
+                 </div>
+
+                 
+              </div>
+
+              {/* SEARCH BAR */}
+              <div className="w-full lg:w-80">
+                 <Input 
+                    type="text" 
+                    placeholder="Buscar por Nome, WhatsApp..." 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    inputClassName="focus:border-[#ff4d00]"
+                 />
+              </div>
            </div>
 
-           {/* EXPORT DROPDOWN */}
-           <div className="relative">
-              <button 
-                onClick={() => { setShowExportDropdown(!showExportDropdown); setShowTagDropdown(false); }} 
-                className="flex items-center px-4 py-2 rounded bg-transparent border border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black font-oswald text-sm uppercase tracking-widest transition-colors"
-              >
-                <i className="ph ph-download-simple text-xl mr-2"></i> Exportar
-              </button>
-
-              {showExportDropdown && (
-                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#111] border border-white/10 rounded shadow-xl z-50 animate-in fade-in slide-in-from-top-2 p-4">
-                  <div className="flex justify-between items-center mb-4">
-                       <span className="font-oswald text-white uppercase tracking-widest text-sm">Abas para Exportar</span>
-                       <button onClick={() => setShowExportDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
-                  </div>
-                  
-                  <div className="flex flex-col gap-2 mb-4">
-                    <label className="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white transition-colors">
-                      <input 
-                        type="checkbox" 
-                        className="accent-rg-orange"
-                        checked={exportSelectedTabs.length === TABS.length}
-                        onChange={(e) => {
-                          if (e.target.checked) setExportSelectedTabs([...TABS]);
-                          else setExportSelectedTabs([]);
-                        }}
-                      />
-                      <span className="font-barlow text-sm">Selecionar Todas</span>
-                    </label>
-                    <div className="h-px bg-white/10 my-1 w-full"></div>
-                    {TABS.map(tab => (
-                       <label key={tab} className="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white transition-colors">
-                         <input 
-                           type="checkbox"
-                           className="accent-rg-orange"
-                           checked={exportSelectedTabs.includes(tab)}
-                           onChange={(e) => {
-                             if (e.target.checked) setExportSelectedTabs([...exportSelectedTabs, tab]);
-                             else setExportSelectedTabs(exportSelectedTabs.filter(t => t !== tab));
-                           }}
-                         />
-                         <span className="font-barlow text-sm">{tab}</span>
-                       </label>
-                    ))}
-                  </div>
-
+           {/* ROW 2: SINGLE-LINE DATE PERIOD & TOTALS COUNTER */}
+           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-white/10">
+              {/* DATE PERIOD SELECTOR */}
+              <div className="flex flex-wrap items-center gap-2">
+                <i className="ph ph-calendar text-[#ff4d00] text-xl"></i>
+                <span className="font-oswald text-xs uppercase text-gray-400 tracking-wider">Período:</span>
+                <Input 
+                   type="date" 
+                   fullWidth={false}
+                   value={startDate}
+                   onChange={(e) => setStartDate(e.target.value)}
+                   inputClassName="min-w-[130px] !py-1.5 focus:border-[#ff4d00]"
+                   style={{ colorScheme: 'dark' }}
+                />
+                <span className="text-gray-400 text-sm">até</span>
+                <Input 
+                   type="date" 
+                   fullWidth={false}
+                   value={endDate}
+                   onChange={(e) => setEndDate(e.target.value)}
+                   inputClassName="min-w-[130px] !py-1.5 focus:border-[#ff4d00]"
+                   style={{ colorScheme: 'dark' }}
+                />
+                
+                {(startDate || endDate) && (
                   <button 
-                    disabled={exportSelectedTabs.length === 0}
-                    onClick={() => { exportData(); setShowExportDropdown(false); setExportSelectedTabs([]); }} 
-                    className="w-full bg-rg-orange hover:bg-orange-500 text-black p-2 font-oswald uppercase tracking-widest text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={() => { setStartDate(''); setEndDate(''); }} 
+                    className="text-xs font-oswald text-[#ff4d00] hover:text-white transition-colors underline uppercase tracking-wider ml-1"
                   >
-                    Exportar Selecionadas
+                    Limpar
                   </button>
+                )}
+              </div>
+
+              {/* TOTAL COUNTER */}
+              <div className="flex items-center gap-3">
+                <div className="px-4 py-1.5 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded">
+                  <p className="font-oswald text-[10px] uppercase text-gray-400 tracking-widest">Exibindo nesta aba</p>
+                  <p className="font-oswald text-xl text-[#ff4d00] font-bold tracking-tight mt-0.5">
+                    {filteredContacts.length} {filteredContacts.length === 1 ? 'contato' : 'contatos'}
+                  </p>
                 </div>
-              )}
+              </div>
            </div>
         </div>
-      </div>
 
       {/* TABS */}
-      <div className="flex overflow-x-auto gap-2 mb-6 shrink-0 custom-scrollbar pb-2">
-         {TABS.map(tab => (
-            <button
-               key={tab}
-               onClick={() => setActiveTab(tab)}
-               className={`px-6 py-3 font-barlow font-bold uppercase tracking-widest text-sm border-b-2 whitespace-nowrap transition-colors`}
-               style={{
-                  borderColor: activeTab === tab ? '#ff4d00' : 'transparent',
-                  color: activeTab === tab ? '#ff4d00' : '#9ca3af',
-                  backgroundColor: activeTab === tab ? '#ff4d0015' : 'transparent'
-               }}
-            >
-               {tab}
-            </button>
-         ))}
+      <div className="mb-6 shrink-0 custom-scrollbar pb-2">
+         <Tabs 
+            activeTab={activeTab} 
+            onChange={setActiveTab as any} 
+            tabs={TABS.map(tab => {
+              let label = tab;
+              if (tab === 'VOUCHERS') label = 'VOUCHER';
+              if (tab === 'INGRESSOS') label = 'INGRESSO';
+              if (tab === 'LOJA') label = 'Loja';
+              return { id: tab, label: label };
+            })}
+         />
       </div>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col min-h-0">
-         {/* FILTERS, SEARCH & DATE PERIOD */}
-         <div className="flex flex-col lg:flex-row gap-4 mb-6 shrink-0 items-stretch lg:items-center bg-white/5 p-4 rounded border border-white/10">
-            {/* SEARCH BAR */}
-            <div className="relative flex-1 max-w-sm">
-               <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-               <input 
-                  type="text" 
-                  placeholder="Buscar por Nome, WhatsApp, E-mail, Documento..." 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-black border border-white/20 pl-10 pr-4 py-2 text-white text-sm font-barlow focus:border-rg-orange outline-none rounded"
-               />
-            </div>
-
-            {/* DATE PERIOD SELECTOR */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-oswald text-xs uppercase text-gray-400 tracking-wider">Período:</span>
-              <input 
-                 type="date" 
-                 value={startDate}
-                 onChange={(e) => setStartDate(e.target.value)}
-                 className="bg-black border border-white/20 text-white text-sm px-3 py-1.5 focus:border-rg-orange outline-none rounded font-barlow cursor-pointer min-w-[130px]"
-              />
-              <span className="text-gray-400 text-sm">até</span>
-              <input 
-                 type="date" 
-                 value={endDate}
-                 onChange={(e) => setEndDate(e.target.value)}
-                 className="bg-black border border-white/20 text-white text-sm px-3 py-1.5 focus:border-rg-orange outline-none rounded font-barlow cursor-pointer min-w-[130px]"
-              />
-              
-              {(startDate || endDate) && (
-                <button 
-                  onClick={() => { setStartDate(''); setEndDate(''); }}
-                  className="text-xs font-oswald text-[#ff4d00] hover:text-white transition-colors underline uppercase tracking-wider ml-1"
-                >
-                  Limpar
-                </button>
-              )}
-            </div>
-
-            {/* TOTAL COUNTER */}
-            <div className="lg:ml-auto flex items-center gap-3">
-              <div className="px-4 py-1.5 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded">
-                <p className="font-oswald text-[10px] uppercase text-gray-400 tracking-widest">Exibindo nesta aba</p>
-                <p className="font-oswald text-xl text-[#ff4d00] font-bold tracking-tight mt-0.5">
-                  {filteredContacts.length} {filteredContacts.length === 1 ? 'contato' : 'contatos'}
-                </p>
-              </div>
-            </div>
+      {activeTab === 'DASHBOARD' && (
+         <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] border border-white/10 rounded bg-[#050505] animate-in fade-in slide-in-from-bottom-2">
+            <i className="ph-fill ph-chart-bar text-6xl text-[#ff4d00]/50 mb-4"></i>
+            <h3 className="font-oswald text-2xl uppercase tracking-widest text-[#ff4d00]">Dashboard em breve</h3>
+            <p className="font-barlow text-gray-400 mt-2">Visão geral dos cadastros e métricas operacionais.</p>
          </div>
+      )}
 
+      {activeTab !== 'DASHBOARD' && (
+      <div className="flex-1 flex flex-col min-h-0">
+         {/* FILTERS, CRM BUTTONS, SEARCH & DATE PERIOD */}
+         
       {/* BATCH EDIT TOOLBAR */}
       {selectedIds.length > 0 && (
          <div className="flex items-center justify-between bg-rg-orange/20 border border-rg-orange/30 p-4 rounded mb-6 animate-in slide-in-from-top-2 fade-in">
@@ -1092,111 +1118,111 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       )}
 
       {/* TABLE */}
-      <div className="flex-1 overflow-auto overflow-y-auto max-h-[70vh] bg-black border border-white/10 rounded pb-32">
-        <table className="w-full text-left border-collapse whitespace-nowrap relative">
-           <thead className="bg-[#111] sticky top-0 z-20 shadow-md">
-              <tr className="border-b border-white/10 font-oswald text-xs uppercase tracking-widest text-gray-400">
-                 <th className="p-4 w-10 sticky top-0 bg-[#111] z-10">
+      <div className="flex-1 flex flex-col min-h-0 bg-black rounded pb-32">
+        <Table className="max-h-[70vh] overflow-y-auto whitespace-nowrap relative">
+           <Thead className="sticky top-0 z-20 shadow-md">
+              <Tr className="text-xs uppercase tracking-widest text-gray-400">
+                 <Th className="w-10 sticky top-0 bg-[#111] z-10">
                    <input type="checkbox" className="accent-rg-orange" checked={selectedIds.length === filteredContacts.length && filteredContacts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? filteredContacts.map(c => c.id!) : [])} />
-                 </th>
-                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                 <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                 <th className="p-4 sticky top-0 bg-[#111] z-10">
-                   {activeTab === 'WhatsApp' ? 'Assunto' :
-                    activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? 'Evento' :
-                    activeTab === 'Loja' ? 'Produto' :
-                    activeTab === 'Locação' ? 'Tipo de Locação' : 'Documento (CPF/Pass)'}
-                 </th>
-                 <th className="p-4 sticky top-0 bg-[#111] z-10">
-                   {activeTab === 'Voucher' ? 'Código Voucher' : 
-                    activeTab === 'Locação' ? 'Data Agendamento' :
-                    activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? 'Data Evento' : 'Tags'}
-                 </th>
-                 {['Todos', 'Loja'].includes(activeTab) && <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalGasto')}>Total Gasto <span className={sortConfig?.key === 'totalGasto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>}
-                 {activeTab === 'Todos' && <th className="p-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>}
-                 <th className="p-4 text-right sticky top-0 bg-[#111] z-10">Ações</th>
-              </tr>
-           </thead>
-           <tbody>
+                 </Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="sticky top-0 bg-[#111] z-10">
+                   {activeTab === 'WHATSAPP' ? 'Assunto' :
+                    activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? 'Evento' :
+                    activeTab === 'LOJA' ? 'Produto' :
+                    activeTab === 'LOCAÇÃO' ? 'Tipo de Locação' : 'Documento (CPF/Pass)'}
+                 </Th>
+                 <Th className="sticky top-0 bg-[#111] z-10">
+                   {activeTab === 'VOUCHERS' ? 'Código Voucher' : 
+                    activeTab === 'LOCAÇÃO' ? 'Data Agendamento' :
+                    activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? 'Data Evento' : 'Tags'}
+                 </Th>
+                 {['TODOS', 'LOJA'].includes(activeTab) && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalGasto')}>Total Gasto <span className={sortConfig?.key === 'totalGasto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
+                 {activeTab === 'TODOS' && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
+                 <Th className="text-right sticky top-0 bg-[#111] z-10">Ações</Th>
+              </Tr>
+           </Thead>
+           <Tbody>
               {loading ? (
-                <tr><td colSpan={10} className="text-center p-8 uppercase font-oswald text-rg-orange animate-pulse">Carregando contatos...</td></tr>
+                <Tr><Td colSpan={10} className="text-center p-8 uppercase font-oswald text-rg-orange animate-pulse">Carregando contatos...</Td></Tr>
               ) : filteredContacts.length === 0 ? (
-                <tr><td colSpan={10} className="text-center p-8 text-gray-500 font-oswald uppercase">Nenhum cadastro encontrado.</td></tr>
+                <Tr><Td colSpan={10} className="text-center p-8 text-gray-500 font-oswald uppercase">Nenhum cadastro encontrado.</Td></Tr>
               ) : (
                 filteredContacts.map(c => (
-                  <tr key={c.id} className={`border-b border-white/5 transition-colors text-sm font-barlow text-gray-300 group ${selectedIds.includes(c.id!) ? 'bg-rg-orange/10' : 'hover:bg-white/5'}`}>
-                    <td className="p-4" onClick={(e) => e.stopPropagation()}>
+                  <Tr key={c.id} className={`transition-colors text-sm font-barlow text-gray-300 group ${selectedIds.includes(c.id!) ? 'bg-rg-orange/10' : ''}`}>
+                    <Td onClick={(e) => e.stopPropagation()}>
                        <input type="checkbox" className="accent-rg-orange" checked={selectedIds.includes(c.id!)} onChange={(e) => {
                           if (e.target.checked) setSelectedIds([...selectedIds, c.id!]);
                           else setSelectedIds(selectedIds.filter(id => id !== c.id!));
                        }} />
-                    </td>
-                    <td className="p-4" onClick={() => setSelectedContact(c)}>
+                    </Td>
+                    <Td onClick={() => setSelectedContact(c)}>
                        <span className="cursor-pointer">{formatDate(c.updatedAt || c.createdAt)}</span>
-                    </td>
+                    </Td>
                     
                     {/* Nome (Editable) */}
-                    <td className="p-4" onDoubleClick={() => handleEditStart(c, 'nome', c.nome)}>
+                    <Td onDoubleClick={() => handleEditStart(c, 'nome', c.nome)}>
                        {editingCell?.id === c.id && editingCell?.field === 'nome' ? (
                           <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} onKeyDown={(e) => e.key === 'Enter' && handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
                        ) : ( <span className="text-white font-bold cursor-pointer hover:underline" onClick={() => setSelectedContact(c)}>{c.nome || '-'}</span> )}
-                    </td>
+                    </Td>
                     
                     {/* Sobrenome (Editable) */}
-                    <td className="p-4" onDoubleClick={() => handleEditStart(c, 'sobrenome', c.sobrenome || '')}>
+                    <Td onDoubleClick={() => handleEditStart(c, 'sobrenome', c.sobrenome || '')}>
                        {editingCell?.id === c.id && editingCell?.field === 'sobrenome' ? (
                           <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} onKeyDown={(e) => e.key === 'Enter' && handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
                        ) : ( c.sobrenome || '-' )}
-                    </td>
+                    </Td>
 
                     {/* WhatsApp */}
-                    <td className="p-4" onDoubleClick={() => handleEditStart(c, 'whatsapp', c.whatsapp || '')}>
+                    <Td onDoubleClick={() => handleEditStart(c, 'whatsapp', c.whatsapp || '')}>
                        {editingCell?.id === c.id && editingCell?.field === 'whatsapp' ? (
                           <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
                        ) : ( c.whatsapp || '-' )}
-                    </td>
+                    </Td>
 
                     {/* E-mail */}
-                    <td className="p-4" onDoubleClick={() => handleEditStart(c, 'email', c.email || '')}>
+                    <Td onDoubleClick={() => handleEditStart(c, 'email', c.email || '')}>
                        {editingCell?.id === c.id && editingCell?.field === 'email' ? (
                           <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
                        ) : ( c.email || '-' )}
-                    </td>
+                    </Td>
 
                     {/* Context Column 1 */}
-                    <td className="p-4 text-gray-400">
-                       {activeTab === 'WhatsApp' ? c.assuntoWhatsApp || '-' :
-                        activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? c.eventoNome || '-' :
-                        activeTab === 'Loja' ? c.produtoComprado || '-' :
-                        activeTab === 'Locação' ? c.tipoAgendamento || '-' : 
+                    <Td className="text-gray-400">
+                       {activeTab === 'WHATSAPP' ? c.assuntoWhatsApp || '-' :
+                        activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? c.eventoNome || '-' :
+                        activeTab === 'LOJA' ? c.produtoComprado || '-' :
+                        activeTab === 'LOCAÇÃO' ? c.tipoAgendamento || '-' : 
                         c.documento || '-'}
-                    </td>
+                    </Td>
 
                     {/* Context Column 2 */}
-                    <td className="p-4">
-                       {activeTab === 'Voucher' ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded">{c.codigoVoucher || '-'}</span> :
-                        activeTab === 'Locação' ? c.dataAgendamento || '-' :
-                        activeTab === 'Ingresso' || activeTab === 'Balcão (pdv)' ? c.eventoData || '-' :
+                    <Td>
+                       {activeTab === 'VOUCHERS' ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded">{c.codigoVoucher || '-'}</span> :
+                        activeTab === 'LOCAÇÃO' ? c.dataAgendamento || '-' :
+                        activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? c.eventoData || '-' :
                         (
                           <div className="flex gap-1 flex-wrap max-w-[200px]">
                             {(c.tags || []).map((t: string) => (
-                              <span key={t} className="px-1.5 py-0.5 text-[9px] font-oswald uppercase tracking-widest rounded bg-white/10 text-white border border-white/20">{t}</span>
+                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'} size="sm">{t}</Badge>
                             ))}
                           </div>
                         )}
-                    </td>
+                    </Td>
 
-                    {['Todos', 'Loja'].includes(activeTab) && (
-                       <td className="p-4 text-emerald-400 font-bold font-oswald tracking-widest">
+                    {['TODOS', 'LOJA'].includes(activeTab) && (
+                       <Td className="text-emerald-400 font-bold font-oswald tracking-widest">
                          R$ {(c.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
-                       </td>
+                       </Td>
                     )}
 
-                    {activeTab === 'Todos' && (
-                       <td className="p-4">
+                    {activeTab === 'TODOS' && (
+                       <Td>
                           <div className="flex gap-1 flex-wrap max-w-[200px]">
                             {(c.canais || []).map((canal: string) => {
                               let rTag = '';
@@ -1214,20 +1240,20 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                               );
                             })}
                           </div>
-                       </td>
+                       </Td>
                     )}
 
-                    <td className="p-4 text-right">
+                    <Td className="text-right">
                        <button onClick={() => handleDelete(c.id!)} className="text-gray-500 hover:text-red-500 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
                          <i className="ph ph-trash text-lg"></i>
                        </button>
-                    </td>
+                    </Td>
 
-                  </tr>
+                  </Tr>
                 ))
               )}
-           </tbody>
-        </table>
+           </Tbody>
+        </Table>
       </div>
 
       {/* POPUP / SIDEBAR */}
@@ -1418,9 +1444,8 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           </div>
         </>
       )}
-
       </div>
-
+      )}
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { db, storage } from '../../lib/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { AdminFooterFields } from './AdminFooterFields';
 import { IconSelector } from './IconSelector';
+import { ImageInput } from './ImageInput';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
@@ -175,14 +177,17 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
         const snap = await getDoc(doc(db, 'settings', 'home_config'));
         if (snap.exists()) {
           const data = snap.data();
-          if (!data.radarWeeklySchedule && data.radarScheduleData) {
+          if (!data.radarWeeklySchedule && Array.isArray(data.radarScheduleData)) {
               const migratedSchedule: Record<number, any[]> = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
-              const oldBars = data.radarScheduleData.map((b: any) => ({
-                 start_time: b.time.replace('h', ':00'),
-                 end_time: (parseFloat(b.val) + 1).toString().padStart(2, '0') + ':00',
-                 vibe: b.vibe,
-                 pct: b.pct
-              }));
+              const oldBars = data.radarScheduleData.map((b: any) => {
+                 const timeStr = typeof b?.time === 'string' ? b.time : '';
+                 return {
+                   start_time: timeStr.replace('h', ':00'),
+                   end_time: (parseFloat(b?.val) + 1).toString().padStart(2, '0') + ':00',
+                   vibe: b?.vibe || '',
+                   pct: b?.pct || 0
+                 };
+              });
               [0,1,2,3,4,5,6].forEach(d => migratedSchedule[d] = [...oldBars]);
               data.radarWeeklySchedule = migratedSchedule;
           }
@@ -201,11 +206,39 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
           if (!data.carouselTitle) data.carouselTitle = 'PRÓXIMOS EVENTOS';
           if (!data.carouselSubtitle) data.carouselSubtitle = 'GARANTA SEU INGRESSO ANTECIPADO';
           
-          // Ensure all days exist if the schedule was loaded but some days are missing
+          // Ensure all days exist and map any string keys from Firestore to numeric keys safely
           if (data.radarWeeklySchedule) {
-            for (let i=0; i<=6; i++) {
-               if (!data.radarWeeklySchedule[i]) data.radarWeeklySchedule[i] = [];
-            }
+            const normalizedSchedule: Record<number, any[]> = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+            Object.keys(data.radarWeeklySchedule).forEach(k => {
+               const dayNum = parseInt(k, 10);
+               if (!isNaN(dayNum) && dayNum >= 0 && dayNum <= 6) {
+                  normalizedSchedule[dayNum] = Array.isArray(data.radarWeeklySchedule[k]) ? data.radarWeeklySchedule[k] : [];
+               }
+            });
+            data.radarWeeklySchedule = normalizedSchedule;
+          } else {
+            data.radarWeeklySchedule = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+          }
+
+          if (data.radarClosedDays) {
+            const normalizedClosed: Record<number, boolean> = { 0: false, 1: true, 2: true, 3: false, 4: false, 5: false, 6: false };
+            Object.keys(data.radarClosedDays).forEach(k => {
+               const dayNum = parseInt(k, 10);
+               if (!isNaN(dayNum) && dayNum >= 0 && dayNum <= 6) {
+                  normalizedClosed[dayNum] = !!data.radarClosedDays[k];
+               }
+            });
+            data.radarClosedDays = normalizedClosed;
+          } else {
+            data.radarClosedDays = { 0: false, 1: true, 2: true, 3: false, 4: false, 5: false, 6: false };
+          }
+
+          // Ensure arrays/objects are safe to prevent any mapping crash
+          if (!data.linksGrid) {
+            data.linksGrid = [];
+          }
+          if (!data.operationDays) {
+            data.operationDays = [];
           }
 
           const fallbackCommunities = [
@@ -349,15 +382,12 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Página Inicial
-           </h2>
-        </div>
-      </div>
-      <p className="font-barlow text-gray-400 mb-8 max-w-2xl">Aqui você edita os módulos da home. Os eventos são puxados direto do seu cadastro de agenda!</p>
+      <AdminHeader title="Página Inicial" onBack={onBack} onSave={undefined} saving={saving}>
+          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-8 py-3 !bg-[#ff4d00] !text-black !font-bold ml-auto shadow-[0_0_15px_rgba(255,77,0,0.4)] hover:shadow-[0_0_25px_rgba(255,77,0,0.8)] transition-all">
+             {saving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
+          </Button>
+      </AdminHeader>
+      <p className="font-barlow text-gray-400 mb-8 max-w-2xl mt-4">Aqui você edita os módulos da home. Os eventos são puxados direto do seu cadastro de agenda!</p>
 
       <form onSubmit={handleSave} className="space-y-8">
 
@@ -594,8 +624,8 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
          </section>
 
          <section className="border border-white/10 p-6 bg-black">
-            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Grid de Links</h3>
-            <p className="text-sm font-barlow text-gray-400 mb-4">Modifique o título, o link e o ícone outline (imagem). Máximo de 20 blocos permitidos.</p>
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Links em Destaque</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-4">Ícones rápidos disponíveis na HomePage do Clube. Máximo de 20 blocos permitidos.</p>
             
             <div className="flex gap-4 mb-6">
                 <div className="flex-1">
@@ -650,11 +680,11 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                           <option value="/politicas">Políticas do Clube</option>
                        </select>
                      </div>
-                     <div className="w-40 shrink-0">
-                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
-                       <IconSelector value={(l as any).icon || 'info'} onChange={(val) => {
+                     <div className="flex-1 min-w-[200px]">
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone ou Imagem</label>
+                       <ImageInput value={(l as any).icon || ''} onChange={(val) => {
                            const n = [...formData.linksGrid]; (n[i] as any).icon = val; setFormData({...formData, linksGrid: n});
-                       }} />
+                       }} folder="Home" label="Ícone" />
                      </div>
                      <div className="pt-5">
                        <button type="button" onClick={() => {
@@ -697,78 +727,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
             </div>
          </section>
 
-         <section className="border border-white/10 p-6 bg-black">
-            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">LINKS ADICIONAIS</h3>
-            <div className="mb-4">
-                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título da Seção</label>
-                 <input type="text" value={formData.communitiesTitle} onChange={e => setFormData({...formData, communitiesTitle: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none mb-3" placeholder="ex: LINKS ADICIONAIS" />
-            </div>
-            <div className="space-y-4">
-               {formData.communities.map((c, i) => (
-                  <div key={i} className="flex flex-col gap-2 border border-white/5 bg-[#080808] p-3 relative">
-                     <button type="button" onClick={() => {
-                         const n = formData.communities.filter((_, idx) => idx !== i); setFormData({...formData, communities: n});
-                     }} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 flex items-center justify-center rounded-sm text-xs z-10"><i className="ph ph-x"></i></button>
-                     <div className="flex gap-2 flex-wrap md:flex-nowrap items-start w-full">
-                         <div className="flex-1 min-w-[150px]"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Nome/Título</label><input type="text" value={c.title} onChange={e => {
-                             const n = [...formData.communities]; n[i].title = e.target.value; setFormData({...formData, communities: n});
-                         }} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Ex: [RG] AGENDA" /></div>
-                         <div className="flex-1 min-w-[150px]"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Link Clicável</label><input type="text" value={c.link} onChange={e => {
-                             const n = [...formData.communities]; n[i].link = e.target.value; setFormData({...formData, communities: n});
-                         }} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Link Convite" /></div>
-                         <div className="w-40 shrink-0">
-                           <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
-                           <IconSelector value={(c as any).icon || 'users'} onChange={(val) => {
-                               const n = [...formData.communities]; (n[i] as any).icon = val; setFormData({...formData, communities: n});
-                           }} />
-                         </div>
-                     </div>
-                  </div>
-               ))}
-               <button type="button" onClick={() => setFormData({...formData, communities: [...formData.communities, {title: 'NOVO LINK', link: '#', icon: 'info', desc: ''} as any]})} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Link Adicional</button>
-            </div>
-         </section>
 
-         <section className="border border-white/10 p-6 bg-black">
-            <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">NA MÍDIA</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-               <div>
-                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título da Seção</label>
-                 <input type="text" value={(formData as any).mediaTitle || 'NA MÍDIA'} onChange={e => setFormData({...formData, mediaTitle: e.target.value} as any)} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
-               </div>
-               <div>
-                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Tag para Mídias Internas (Blog)</label>
-                 <input type="text" value={(formData as any).internalMediaTag || 'GUIA RG'} onChange={e => setFormData({...formData, internalMediaTag: e.target.value} as any)} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="Ex: GUIA RG" />
-               </div>
-            </div>
-            
-            <div className="mb-6 flex items-center gap-3 bg-[#0A0A0A] border border-white/10 p-4">
-               <input 
-                 type="checkbox" 
-                 id="useInternalGuidesInMedia" 
-                 checked={formData.useInternalGuidesInMedia !== false} // default to true if undefined
-                 onChange={e => setFormData({ ...formData, useInternalGuidesInMedia: e.target.checked })} 
-                 className="w-5 h-5 accent-[#ff4d00]" 
-               />
-               <label htmlFor="useInternalGuidesInMedia" className="font-oswald text-white uppercase text-sm cursor-pointer">PUXAR DO FEED DE GUIAS INTERNOS (BLOG)</label>
-            </div>
-
-            <div className="space-y-4">
-               <h4 className="font-oswald text-gray-300 uppercase tracking-widest mb-3">Links Externos (Textos / Vídeos)</h4>
-               {formData.mediaLinks.map((ml, i) => (
-                  <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-2 border border-white/5 p-3 relative bg-[#080808]">
-                     <button type="button" onClick={() => setFormData({...formData, mediaLinks: formData.mediaLinks.filter((_, idx)=>idx!==i)})} className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 flex items-center justify-center rounded-sm text-xs z-10"><i className="ph ph-x"></i></button>
-                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Título Matéria / Vídeo</label><input type="text" value={ml.title} onChange={e => { const n=[...formData.mediaLinks]; n[i].title=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="Título" /></div>
-                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">URL (Link)</label><input type="text" value={ml.url} onChange={e => { const n=[...formData.mediaLinks]; n[i].url=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="URL da Matéria/Vídeo" /></div>
-                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Nome Portal</label><input type="text" value={ml.portal} onChange={e => { const n=[...formData.mediaLinks]; n[i].portal=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="ex: G1, YouTube" /></div>
-                     <div><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">URL Imagem Capa</label><input type="text" value={ml.img} onChange={e => { const n=[...formData.mediaLinks]; n[i].img=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00]" placeholder="URL Imagem" /></div>
-                     <div className="md:col-span-2"><label className="block font-oswald text-gray-500 text-[10px] uppercase mb-1">Resumo (opcional)</label><textarea rows={2} value={(ml as any).desc || ''} onChange={e => { const n=[...formData.mediaLinks]; (n[i] as any).desc=e.target.value; setFormData({...formData, mediaLinks:n})}} className="w-full bg-black border border-white/10 p-2 text-sm text-white outline-none focus:border-[#ff4d00] resize-none" placeholder="3 linhas de texto..."></textarea></div>
-                  </div>
-               ))}
-               <button type="button" onClick={() => setFormData({...formData, mediaLinks: [...formData.mediaLinks, {title: '', url: '#', img: '', portal: '', desc: ''} as any]})} className="text-[#ff4d00] text-sm font-oswald uppercase mt-2 hover:text-white">+ Adicionar Link Externo</button>
-            </div>
-         </section>
 
          <AdminFooterFields formData={formData} setFormData={setFormData} handleImageUpload={handleImageUpload} uploadingImage={uploadingImage} />
 

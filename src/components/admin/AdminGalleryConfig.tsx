@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, storage } from '../../lib/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { ImageInput } from './ImageInput';
+import { AdminHeader } from './ui/AdminHeader';
 
 export interface GalleryItem {
   image: string; // The thumbnail/image to display
@@ -208,8 +209,8 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
     setLoading(false);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSaving(true);
     try {
       await setDoc(doc(db, 'settings', 'gallery_config'), { categories, locationBanner });
@@ -314,21 +315,15 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
   if (loading) return <div className="text-white font-oswald uppercase tracking-widest text-center py-10">Carregando Galeria...</div>;
 
   return (
-    <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-white">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <div>
-            <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Página Galeria</h2>
-            <p className="text-gray-400 font-barlow text-sm mt-1">Gerencie as fotos, vídeos e categorias da página Galeria.</p>
-           </div>
-        </div>
-          <button type="button" onClick={addCategory} className="bg-[#ff4d00] text-black font-oswald uppercase text-xs px-4 py-3 hover:bg-white transition-colors flex items-center gap-2 font-bold shrink-0">
-            <i className="ph ph-plus"></i> NOVA CATEGORIA
-          </button>
-      </div>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader title="Galeria" onBack={onBack} onSave={() => handleSave()} saving={saving}>
+        <button type="button" onClick={addCategory} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-oswald uppercase tracking-widest text-sm font-bold flex items-center gap-2">
+          <i className="ph ph-plus"></i> NOVA CATEGORIA
+        </button>
+      </AdminHeader>
 
-      <form onSubmit={handleSave} className="space-y-12">
+      <div className="p-6 md:p-10">
+        <form onSubmit={handleSave} className="space-y-12">
          {/* Banner Locação Config */}
          <div className="border border-rg-orange/50 bg-[#111] p-6 lg:p-8 rounded-md shadow-[0_0_15px_rgba(255,77,0,0.1)]">
              <div className="flex items-center gap-3 mb-6 border-b border-rg-orange/20 pb-4">
@@ -461,10 +456,11 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
              </div>
          ))}
 
-         <button type="submit" disabled={saving} className="w-full bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold uppercase tracking-widest py-5 hover:bg-white transition-colors disabled:opacity-50 mt-8 flex justify-center items-center gap-3">
-           {saving ? <><i className="ph ph-spinner animate-spin text-xl"></i> SALVANDO...</> : <><i className="ph ph-floppy-disk text-xl"></i> SALVAR GALERIA DE FOTOS</>}
+         <button type="submit" disabled={saving} className="hidden">
+
          </button>
       </form>
+      </div>
     </div>
   );
 }

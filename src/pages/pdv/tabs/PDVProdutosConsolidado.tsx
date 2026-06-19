@@ -161,13 +161,20 @@ export function PDVProdutosConsolidado({
   readOnlyAddDelete = false, 
   fixedGroup = null,
   hideHeader = false,
-  onBack
+  onBack,
+  groupScope,
+  title
 }: { 
   readOnlyAddDelete?: boolean, 
   fixedGroup?: string | null,
   hideHeader?: boolean,
-  onBack?: () => void
+  onBack?: () => void,
+  groupScope?: string,
+  title?: string
 }) {
+  const resolvedGroup = fixedGroup || (groupScope === "bar" ? "/cardápio" : groupScope === "loja" ? "/loja" : groupScope);
+  const resolvedTitle = title || (resolvedGroup ? (resolvedGroup === "/cardápio" ? "Produtos Bar" : resolvedGroup === "/loja" ? "Produtos Loja" : resolvedGroup.replace('/', '')) : "Produtos");
+
   const [produtos, setProdutos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState('');
@@ -247,9 +254,9 @@ export function PDVProdutosConsolidado({
     const codigoHex = nextNum.toString().padStart(4, '0');
 
     let defaultCat = '';
-    if (fixedGroup === '/toys') {
+    if (resolvedGroup === '/toys') {
       defaultCat = 'toys';
-    } else if (fixedGroup === '/loja') {
+    } else if (resolvedGroup === '/loja') {
       defaultCat = 'camisetas';
     } else {
       defaultCat = categoriasMenu.length > 0 ? categoriasMenu[0] : '';
@@ -261,7 +268,7 @@ export function PDVProdutosConsolidado({
       nome: '',
       descricao: '',
       categoria: defaultCat,
-      grupo: fixedGroup ? `${fixedGroup}, PDV` : '/cardápio, PDV',
+      grupo: resolvedGroup ? `${resolvedGroup}, PDV` : '/cardápio, PDV',
       custo: 0,
       venda: 0,
       estoqueAtual: 0,
@@ -472,9 +479,9 @@ export function PDVProdutosConsolidado({
 
   const searchWords = busca.toLowerCase().split(' ').filter(v => v);
   let filteredProd = produtos.filter(p => {
-    if (fixedGroup && fixedGroup !== '/cardápio') {
-      const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim());
-      if (!assignedGroups.includes(fixedGroup)) {
+    if (resolvedGroup) {
+      const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim().toLowerCase());
+      if (!assignedGroups.includes(resolvedGroup.toLowerCase())) {
         return false;
       }
     }
@@ -530,39 +537,56 @@ export function PDVProdutosConsolidado({
           {!hideHeader && (
           <div>
             <div className="flex items-center gap-4 mb-2">
-               {fixedGroup && <button onClick={onBack || (() => window.location.reload())} className="btn-admin-secondary font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>}
-               <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">{fixedGroup ? fixedGroup.replace('/', '') : 'Produtos'}</h2>
+               {resolvedGroup && <button onClick={onBack || (() => window.location.reload())} className="btn-admin-secondary font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>}
+               <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">{resolvedTitle}</h2>
             </div>
-            <p className="text-gray-400 text-sm">{fixedGroup ? `Gerencie o catálogo de ${fixedGroup.replace('/', '')}` : 'Banco consolidado e mestre para todo o ecossistema.'}</p>
+            <p className="text-gray-400 text-sm">{resolvedGroup ? `Gerencie o catálogo de ${resolvedTitle}` : 'Banco consolidado e mestre para todo o ecossistema.'}</p>
           </div>
           )}
-          <div className={`flex flex-wrap gap-4 items-center justify-end ${hideHeader ? 'w-full' : ''}`}>
-               {!readOnlyAddDelete && (
-                 <>
-                   <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 bg-black text-[#ff4d00] border-2 border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
-                      <UploadSimple /> Importar CSV
-                   </button>
-                   <input type="file" accept=".csv" ref={fileInputRef} onChange={importCSV} className="hidden" />
-                 </>
-               )}
-               <button onClick={exportCSV} className="flex items-center gap-2 bg-black text-[#ff4d00] border-2 border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
-                  <DownloadSimple /> Exportar CSV
-               </button>
-               {!readOnlyAddDelete && (
-                 <button onClick={handleAddField} className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border-2 border-[#ff4d00] px-4 py-2 font-barlow font-bold uppercase text-sm transition-colors tracking-widest">
-                    <Plus /> Nova Linha
-                 </button>
-               )}
-               <button 
-                 onClick={saveAll} 
-                 disabled={saving} 
-                 className={`flex items-center gap-2 px-4 py-2 font-barlow font-bold tracking-widest uppercase text-sm transition-colors border-2 shadow-lg ${isSaved ? 'border-green-500 text-green-500 bg-black hover:bg-green-500 hover:text-black' : 'border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black bg-black'} disabled:opacity-50`}
-               >
-                  {isSaved ? <CheckCircle /> : <FloppyDisk />} 
-                  {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
-               </button>
-          </div>
        </div>
+
+        {/* BOTOES DE AÇÃO PADRÃO CADASTRO */}
+        <div className="flex flex-wrap gap-4 items-center justify-between mt-2 pt-2 border-t border-white/5 w-full">
+          <div className="flex flex-wrap gap-2">
+             {!readOnlyAddDelete && (
+               <>
+                 <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer">
+                    <UploadSimple /> Importar CSV
+                 </button>
+                 <input type="file" accept=".csv" ref={fileInputRef} onChange={importCSV} className="hidden" />
+               </>
+             )}
+             <button onClick={exportCSV} className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer">
+                <DownloadSimple /> Exportar CSV
+             </button>
+             {!readOnlyAddDelete && (
+               <button title="Adicionar Nova Linha" onClick={handleAddField} className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer">
+                  <Plus /> Novo Item
+               </button>
+             )}
+          </div>
+          <div>
+             <button 
+               onClick={saveAll} 
+               disabled={saving} 
+               className={`flex items-center gap-2 px-8 py-2.5 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${isSaved ? 'text-black bg-green-500' : 'text-black bg-[#ff4d00] hover:bg-white'} disabled:opacity-50`}
+             >
+                {isSaved ? <CheckCircle className="text-sm" /> : saving ? <i className="ph ph-spinner animate-spin text-sm"></i> : <FloppyDisk className="text-sm" />} 
+                {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
+             </button>
+          </div>
+        </div>
+
+        <div className="relative mb-2">
+           <input 
+             type="text" 
+             placeholder="Pesquisar por código, nome, categoria, tributação..." 
+             value={busca} 
+             onChange={(e) => setBusca(e.target.value)}
+             className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-[#ff4d00] font-barlow text-sm"
+           />
+           <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+        </div>
 
        {selectedIds.length > 0 && (
           <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded p-4 mb-4 flex items-center justify-between">
@@ -626,16 +650,7 @@ export function PDVProdutosConsolidado({
           </div>
        )}
 
-       <div className="relative mb-4">
-          <input 
-            type="text" 
-            placeholder="Pesquisar por código, nome, categoria, tributação..." 
-            value={busca} 
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full bg-[#111] border border-white/20 p-3 pl-10 rounded outline-none text-white focus:border-[#ff4d00]"
-          />
-          <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
-       </div>
+
 
        {loading ? (
           <div className="p-10 text-center animate-pulse">Carregando dados...</div>
@@ -750,8 +765,16 @@ export function PDVProdutosConsolidado({
                                    handleChangeRow(p.id, 'image', val);
                                    handleChangeRow(p.id, 'images', val ? [val] : []);
                                  }} 
-                                 className="w-full min-w-[120px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
+                                 className="w-full min-w-[100px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
                                  placeholder="URL..." 
+                               />
+                               <input 
+                                 type="text" 
+                                 value={p.emoji || ''} 
+                                 onChange={e => handleChangeRow(p.id, 'emoji', e.target.value)} 
+                                 className="w-10 text-center bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-lg" 
+                                 placeholder="😊" 
+                                 title="Emoji"
                                />
                              </div>
                          </td>
@@ -1067,6 +1090,34 @@ export function PDVProdutosConsolidado({
            </div>
         </div>
        )}
+
+       {/* BOTOES DE AÇÃO PADRÃO CADASTRO */}
+       <div className="hidden">
+            {!readOnlyAddDelete && (
+              <>
+                <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 bg-black text-gray-400 border border-gray-600 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase md:text-sm text-xs transition-colors tracking-widest">
+                   <UploadSimple /> Importar CSV
+                </button>
+                <input type="file" accept=".csv" ref={fileInputRef} onChange={importCSV} className="hidden" />
+              </>
+            )}
+            <button onClick={exportCSV} className="flex items-center gap-2 bg-black text-gray-400 border border-gray-600 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase md:text-sm text-xs transition-colors tracking-widest">
+               <DownloadSimple /> Exportar CSV
+            </button>
+            {!readOnlyAddDelete && (
+              <button title="Adicionar Nova Linha" onClick={handleAddField} className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase md:text-sm text-xs transition-colors tracking-widest">
+                 <Plus /> Nova Linha
+              </button>
+            )}
+            <button 
+              onClick={saveAll} 
+              disabled={saving} 
+              className={`flex items-center gap-2 px-8 py-3 font-oswald font-bold tracking-widest uppercase md:text-sm text-xs transition-colors shadow-lg ${isSaved ? 'text-black bg-green-500' : 'text-black bg-[#ff4d00] hover:bg-white'} disabled:opacity-50`}
+            >
+               {isSaved ? <CheckCircle className="text-xl" /> : saving ? <i className="ph ph-spinner animate-spin text-xl"></i> : <FloppyDisk className="text-xl" />} 
+               {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
+            </button>
+       </div>
 
        {/* MODAL DE EXCLUSÃO DE PRODUTO PDV */}
        {deletingProductId !== null && (

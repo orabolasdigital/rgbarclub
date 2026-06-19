@@ -4,6 +4,9 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, CaretUp, CaretDown } from '@phosphor-icons/react';
 import { DEFAULT_DRINKS_DATA, DEFAULT_COMBOS_DATA } from '../../data/defaultCombos';
+import { EmojiSelector } from './ui/EmojiSelector';
+import { ImageInput } from './ImageInput';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
   const [drinks, setDrinks] = useState<any[]>([]);
@@ -104,23 +107,11 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Configuração: Combos e Drinks
-           </h2>
-        </div>
-        <div className="flex gap-4">
-          <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-3 border-rg-orange text-rg-orange hover:bg-rg-orange/10">
-            Restaurar Padrão
-          </Button>
-          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-8 py-3 !bg-rg-orange !text-black !font-bold">
-            <FloppyDisk size={20} />
-            {saving ? 'Salvando...' : 'Salvar Alterações'}
-          </Button>
-        </div>
-      </div>
+      <AdminHeader title="Configuração: Combos e Drinks" onBack={onBack} onSave={handleSave} saving={saving}>
+        <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="h-[42px] px-6 border-rg-orange text-rg-orange hover:bg-rg-orange/10 font-oswald uppercase tracking-widest text-sm rounded">
+          Restaurar Padrão
+        </Button>
+      </AdminHeader>
 
       {message && (
         <div className={`p-4 mb-6 text-sm font-bold rounded ${message.includes('Erro') ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}>
@@ -173,10 +164,22 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
                   <textarea value={item.desc || ''} onChange={(e) => updateItem(idx, 'desc', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm h-20" />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">URL da Imagem</label>
-                  <input type="text" value={item.img || ''} onChange={(e) => updateItem(idx, 'img', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
-                  {item.img && <img src={item.img} alt="Preview" className="mt-2 h-16 w-auto object-cover rounded border border-white/20" />}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <ImageInput 
+                      label="URL da Imagem" 
+                      value={item.img || ''} 
+                      onChange={(val) => updateItem(idx, 'img', val)} 
+                      folder="Produtos"
+                    />
+                  </div>
+                  <div>
+                    <EmojiSelector 
+                      label="Emoji (Opcional)" 
+                      value={item.emoji || ''} 
+                      onChange={(val) => updateItem(idx, 'emoji', val)} 
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

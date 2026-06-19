@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc, collection, getDocs, updateDoc } from 'firebase/firestore';
+import { Tabs } from '../ui/Tabs';
+import { Button } from '../ui/Button';
+import { AdminHeader } from './ui/AdminHeader';
 
 const PREDEFINED_TAGS: Record<string, string> = {
   'MEMBRO': 'Aplicada automaticamente para toda pessoa que se cadastrar pelo site ou manualmente pelo PDV. Habilita a pessoa a participar da pontuação de compras online para futuramente trocar pontos por VIP.',
@@ -28,7 +31,7 @@ const PREDEFINED_TAGS: Record<string, string> = {
 };
 
 export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<'voucher' | 'mensagens' | 'tags' | 'configuracoes'>('voucher');
+  const [activeTab, setActiveTab] = useState<'mensagens' | 'configuracoes'>('mensagens');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -216,61 +219,39 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
   if (loading) return <div className="p-4 text-white uppercase font-oswald tracking-widest text-[#ff4d00] animate-pulse">Carregando configurações...</div>;
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-500 bg-[#0A0A0A] border border-white/10 p-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Configurações Gerais
-           </h2>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader 
+        title="Mensagens" 
+        onBack={onBack} 
+        onSave={handleSaveWhatsapp} 
+        saving={saving} 
+      />
+
+      <div className="p-6 md:p-10 space-y-6">
+        {message && (
+          <div className="p-4 bg-green-500/10 border border-green-500/20 text-green-400 font-oswald text-xs uppercase tracking-widest rounded">
+            {message}
+          </div>
+        )}
+
+        {/* TABS */}
+        <div className="mb-8 border-b border-white/10 pb-2 custom-scrollbar">
+           <Tabs 
+              activeTab={activeTab} 
+              onChange={(id) => setActiveTab(id as any)} 
+              tabs={[
+                 { id: 'mensagens', label: 'MENSAGENS' },
+                 { id: 'configuracoes', label: 'CONFIGURAÇÕES' }
+              ]}
+           />
         </div>
-        {message && <div className="text-emerald-400 font-oswald tracking-widest uppercase text-sm">{message}</div>}
-      </div>
 
-      {/* TABS */}
-      <div className="flex overflow-x-auto gap-2 mb-8 border-b border-white/10 pb-2 custom-scrollbar">
-         <button onClick={() => setActiveTab('voucher')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'voucher' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
-            VOUCHER
-         </button>
-         <button onClick={() => setActiveTab('mensagens')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'mensagens' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
-            MENSAGENS
-         </button>
-         <button onClick={() => setActiveTab('tags')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'tags' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
-            TAGS
-         </button>
-         <button onClick={() => setActiveTab('configuracoes')} className={`px-6 py-2 font-barlow font-bold uppercase tracking-widest text-sm transition-colors border-b-2 ${activeTab === 'configuracoes' ? 'border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10' : 'border-transparent text-gray-500 hover:text-[#ff4d00]'}`}>
-            CONFIGURAÇÕES
-         </button>
-      </div>
+        <div className="space-y-6">
 
-      <div className="space-y-6">
-         {/* --- ABA VOUCHER --- */}
-         {activeTab === 'voucher' && (
-            <div className="space-y-6 animate-in slide-in-from-bottom-2 fade-in">
-              <p className="text-gray-400 font-barlow text-sm mb-4">Ajuste os textos visíveis na tela de voucher.</p>
-              <div>
-                <label className="block text-sm font-oswald text-gray-400 uppercase mb-2">Título na Página</label>
-                <input type="text" value={voucherConfig.title} onChange={(e) => setVoucherConfig({...voucherConfig, title: e.target.value})} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-oswald text-gray-400 uppercase mb-2">Descrição Curta</label>
-                <input type="text" value={voucherConfig.description} onChange={(e) => setVoucherConfig({...voucherConfig, description: e.target.value})} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-oswald text-gray-400 uppercase mb-2">Valor/Texto Destaque</label>
-                <input type="text" value={voucherConfig.valueText} onChange={(e) => setVoucherConfig({...voucherConfig, valueText: e.target.value})} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-3 outline-none" />
-              </div>
-              <div className="pt-4">
-                <button onClick={handleSaveVoucher} disabled={saving} className="bg-[#ff4d00] text-white px-8 py-3 font-oswald uppercase tracking-widest hover:bg-white hover:text-black transition-colors">
-                  {saving ? 'Salvando...' : 'Salvar Voucher'}
-                </button>
-              </div>
-            </div>
-         )}
 
          {/* --- ABA WHATSAPP --- */}
          {activeTab === 'mensagens' && (
-            <div className="space-y-8 animate-in slide-in-from-bottom-2 fade-in">
+            <div className="space-y-8">
               <p className="text-sm font-barlow text-gray-400">Edite as mensagens prontas enviadas pelo botão do WhatsApp de cada seção.</p>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -316,11 +297,7 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-white/10">
-                <button onClick={handleSaveWhatsapp} disabled={saving} className="bg-[#ff4d00] text-black px-8 py-3 font-oswald uppercase tracking-widest hover:bg-white transition-colors">
-                  {saving ? 'Salvando...' : 'Salvar Mensagens WhatsApp'}
-                </button>
-              </div>
+
             </div>
          )}
 
@@ -390,7 +367,7 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
 
          {/* --- ABA CONFIGURAÇÕES --- */}
          {activeTab === 'configuracoes' && (
-            <div className="space-y-6 animate-in slide-in-from-bottom-2 fade-in max-w-2xl">
+            <div className="space-y-6 max-w-2xl">
               <p className="text-gray-400 font-barlow text-sm mb-4">Configuração geral de WhatsApp do site.</p>
               <div>
                 <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-2">Número Central do WhatsApp</label>
@@ -404,12 +381,10 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
                 />
               </div>
               <div className="pt-4 border-t border-white/10">
-                <button onClick={handleSaveWhatsapp} disabled={saving} className="bg-[#ff4d00] text-black px-8 py-3 font-oswald uppercase tracking-widest hover:bg-white transition-colors">
-                  {saving ? 'Salvando...' : 'Salvar Número'}
-                </button>
               </div>
             </div>
          )}
+      </div>
       </div>
     </div>
   );

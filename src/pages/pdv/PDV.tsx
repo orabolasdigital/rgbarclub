@@ -148,84 +148,65 @@ export function PDV() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-[#050505] text-white overflow-hidden font-barlow relative z-[99999] fixed top-0 left-0 right-0 bottom-0">
-      {/* SIDEBAR LATERAL MENU */}
-      <aside className={`${isMenuOpen ? 'w-64' : 'w-20'} transition-all duration-300 bg-black border-r border-white/10 flex flex-col pt-4 overflow-y-auto`}>
-        <div className="px-4 mb-6 flex flex-col items-center">
-           <div className={`flex w-full ${isMenuOpen ? 'justify-between' : 'justify-center'} items-center mb-4`}>
-             {isMenuOpen && (
-                <Link to="/painel" className="flex items-center gap-2 text-gray-400 hover:text-[#ff4d00] text-sm font-oswald uppercase group">
-                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 duration-200" /> Sair
-                </Link>
-             )}
-             {!isMenuOpen && (
-                <Link to="/painel" className="text-gray-400 hover:text-[#ff4d00]" title="Sair do PDV">
-                   <ArrowLeft className="w-5 h-5" />
-                </Link>
-             )}
-             <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-gray-400 hover:text-white transition-colors" title="Alternar Menu">
-                {isMenuOpen ? <CaretLeft size={24} weight="bold" /> : <List size={24} weight="bold" />}
-             </button>
-           </div>
-           
-           {isMenuOpen && (
-             <div className="w-full">
-               <h1 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-[#ff4d00] uppercase tracking-widest text-glow leading-none">
-                 PDV
-               </h1>
-               <p className="font-oswald text-xs uppercase text-gray-400 mt-1 tracking-widest">
+    <div className="flex flex-col h-screen w-full bg-black text-white overflow-hidden font-barlow relative z-[99999] fixed top-0 left-0 right-0 bottom-0">
+      
+      {/* HEADER PADRÃO CADASTROS */}
+      <div className="flex-none bg-[#050505] p-6 lg:p-8 border-b border-white/10 w-full animate-in fade-in slide-in-from-top-2">
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-4">
+            <Link to="/painel" className="w-10 h-10 bg-white/5 hover:bg-white/10 text-white flex items-center justify-center rounded-full transition-colors">
+               <ArrowLeft className="text-xl" />
+            </Link>
+            <div>
+               <h2 className="font-oswald md:font-alfa text-2xl text-[#ff4d00] uppercase tracking-widest leading-none">
+                 BALCÃO / PDV
+               </h2>
+               <p className="font-barlow text-gray-400 text-sm mt-1">
                  {caixaAberto ? (
-                   <span className="text-[#ff4d00] font-bold tracking-widest">● CAIXA ABERTO</span>
+                   <span className="text-[#ff4d00] font-bold">● CAIXA ABERTO</span>
                  ) : (
-                   <span className="text-[#ff4d00] font-bold tracking-widest">● CAIXA FECHADO</span>
+                   <span className="text-red-500 font-bold">● CAIXA FECHADO</span>
                  )}
                </p>
-             </div>
-           )}
-           {!isMenuOpen && (
-               <div className="mt-4" title={caixaAberto ? "CAIXA ABERTO" : "CAIXA FECHADO"}>
-                  <div className={`w-3 h-3 rounded-full ${caixaAberto ? 'bg-green-500' : 'bg-red-500'}`}></div>
-               </div>
-           )}
+            </div>
+          </div>
+          <button 
+             onClick={(e) => { e.stopPropagation(); window.open('/pdv/espelho', '_blank'); }}
+             className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+             title="Abrir em nova aba"
+          >
+             <ArrowSquareOut size={20} /> ESPELHO WEB
+          </button>
         </div>
 
-        <nav className="flex-1 px-3 space-y-2 flex flex-col items-center">
-          {tabs.map(tab => {
-            const IconComponent = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <div key={tab.id} className="w-full relative flex items-center">
-                <button
-                  onClick={() => setActiveTab(tab.id)}
-                  title={!isMenuOpen ? tab.label : ''}
-                  className={`w-full flex items-center ${isMenuOpen ? 'gap-3 px-3 py-3' : 'justify-center p-3'} rounded text-sm uppercase tracking-wider font-oswald transition-colors ${
-                    isActive 
-                      ? 'bg-[#ff4d00]/10 border border-rg-orange/30 text-[#ff4d00] font-bold' 
-                      : 'text-gray-400 hover:bg-white/5 hover:text-white border border-transparent'
-                  }`}
-                >
-                  <IconComponent size={24} weight={isActive ? "fill" : "regular"} className={`${isActive ? 'text-[#ff4d00]' : ''} shrink-0`} />
-                  {isMenuOpen && <span className="flex-1 text-left">{tab.label}</span>}
-                </button>
-                {tab.id === 'espelhamento' && isMenuOpen && (
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); window.open('/pdv/espelho', '_blank'); }}
-                    className="absolute right-3 text-gray-400 hover:text-[#ff4d00] p-1 rounded hover:bg-white/5 transition-colors"
-                    title="Abrir em nova aba"
+        <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
+          <div className="flex gap-2 min-w-max">
+            {tabs.map(tab => {
+               const isActive = activeTab === tab.id;
+               const IconComponent = tab.icon;
+               return (
+                  <button
+                     key={tab.id}
+                     onClick={() => setActiveTab(tab.id)}
+                     className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
+                       isActive 
+                         ? 'border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5' 
+                         : 'text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent'
+                     }`}
                   >
-                    <ArrowSquareOut size={20} />
+                     <IconComponent size={20} className="hidden md:block" weight={isActive ? "fill" : "regular"} />
+                     {tab.label}
                   </button>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-      </aside>
+               );
+            })}
+          </div>
+        </div>
+      </div>
 
       {/* ÁREA PRINCIPAL */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#0A0A0A]">
+      <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0A0A]">
         {/* Dynamic content rendering based on active tab */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-8">
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}

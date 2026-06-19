@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Tabs } from '../ui/Tabs';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
+  const [activeTab, setActiveTab] = useState('Credenciais');
   const [formData, setFormData] = useState({
     publicKey: '',
     accessToken: '',
@@ -49,8 +52,8 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSaving(true);
     try {
       const res = await fetch('/api/admin/config/mercadopago', {
@@ -78,15 +81,24 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full relative">
-      <div className="flex flex-col md:flex-row justify-between mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl md:text-3xl text-white uppercase tracking-wide">Pagamento e Módulos</h2>
-        </div>
-      </div>
+      <AdminHeader title="Pagamento" onBack={onBack} onSave={isSuporte ? handleSave : undefined} saving={saving} />
 
-      <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8">
-        {isSuporte && (
+      <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 mt-6">
+        
+        {/* Tabs */}
+        <div className="shrink-0 custom-scrollbar pb-2 mb-6">
+           <Tabs 
+              activeTab={activeTab} 
+              onChange={(val) => setActiveTab(val)} 
+              tabs={[
+                { id: 'Credenciais', label: 'CREDENCIAIS & TAXAS' },
+                { id: 'Split', label: 'SPLIT AUTOMÁTICO' },
+                ...(isSuporte ? [{ id: 'Módulos', label: 'HABILITAÇÃO DE MÓDULOS' }] : [])
+              ]}
+           />
+        </div>
+
+        {isSuporte && activeTab === 'Credenciais' && (
           <div className="mb-8">
              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-2">Status Atual</h3>
              {loading ? (
@@ -114,7 +126,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
         )}
 
         <form onSubmit={handleSave} className={`flex flex-col gap-6 ${isSuporte ? 'border-t border-white/10 pt-8' : ''}`}>
-           {isSuporte && (
+           {isSuporte && activeTab === 'Credenciais' && (
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                <div className="md:col-span-2 flex justify-between items-end border-b border-white/10 pb-2">
                   <h4 className="font-oswald text-lg uppercase tracking-widest text-white">Credenciais da Conta e Taxas</h4>
@@ -184,8 +196,12 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                      Essa taxa (ex: 3) é somada ao valor no momento do checkout e cobre seus custos com cartões/PIX.
                   </p>
                </div>
+             </div>
+           )}
 
-               <div className="md:col-span-2 mt-6">
+           {isSuporte && activeTab === 'Split' && (
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <div className="md:col-span-2 mt-2">
                   <h4 className="font-oswald text-lg uppercase tracking-widest text-white mb-4 border-b border-white/10 pb-2 flex items-center gap-2">
                      Split Automático de Pagamento 
                      <span className="bg-[#ff4d00]/20 text-white text-xs font-oswald px-2 py-1 rounded">Opcional</span>
@@ -276,7 +292,8 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
            )}
 
            {/* Módulos Contratados */}
-           <div className="grid grid-cols-1 gap-6 mb-8 mt-4 pt-4 border-t border-white/10">
+           {isSuporte && activeTab === 'Módulos' && (
+           <div className="grid grid-cols-1 gap-6 mb-8 mt-2">
               <div className="flex justify-between items-end border-b border-white/10 pb-2">
                  <h4 className="font-oswald text-lg uppercase tracking-widest text-white">Módulos Contratados</h4>
               </div>
@@ -368,14 +385,8 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
 
               </div>
            </div>
-           
-           {isSuporte && (
-             <div className="flex justify-start mt-6 pt-4">
-               <button disabled={saving} className="bg-[#ff4d00] text-black px-8 py-3 font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-colors disabled:opacity-50 flex items-center gap-2">
-                  {saving ? "Salvando..." : <><i className="ph ph-floppy-disk"></i> Salvar Configurações Gerais</>}
-               </button>
-             </div>
            )}
+           
         </form>
       </div>
     </div>

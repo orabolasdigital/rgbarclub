@@ -4,6 +4,8 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, CaretUp, CaretDown } from '@phosphor-icons/react';
 
+import { AdminHeader } from './ui/AdminHeader';
+
 const DEFAULT_PRODUCTS = [
   {
     id: 'prod1',
@@ -112,23 +114,11 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Loja (Produtos)
-           </h2>
-        </div>
-        <div className="flex gap-4">
-          <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-3 border-rg-orange text-rg-orange hover:bg-rg-orange/10">
-            Restaurar Padrão
-          </Button>
-          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-8 py-3 !bg-rg-orange !text-black !font-bold">
-            <FloppyDisk size={20} />
-            {saving ? 'Salvando...' : 'Salvar Alterações'}
-          </Button>
-        </div>
-      </div>
+      <AdminHeader title="Produtos Loja" onBack={onBack} onSave={handleSave} saving={saving}>
+        <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-2 border-rg-orange text-rg-orange hover:bg-rg-orange/10 rounded-none font-oswald uppercase tracking-widest text-sm transition-colors">
+          Restaurar Padrão
+        </Button>
+      </AdminHeader>
 
       {message && (
         <div className={`p-4 mb-6 text-sm font-bold rounded ${message.includes('Erro') ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}>

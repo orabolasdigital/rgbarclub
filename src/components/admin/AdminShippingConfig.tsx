@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
+import { Tabs } from '../ui/Tabs';
+import { AdminHeader } from './ui/AdminHeader';
 import { FloppyDisk, Plus, Trash, Copy } from '@phosphor-icons/react';
 
 const INITIAL_RATES = [
@@ -38,11 +40,16 @@ const INITIAL_RATES = [
 ];
 
 export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
+  const [activeTab, setActiveTab] = useState('Frete');
   const [shipping, setShipping] = useState({
     discount5kmEnabled: true,
     discount5kmValue: 5,
     free10kmEnabled: true,
     showSobConsulta: true,
+    globalPacEnabled: true,
+    globalSedexEnabled: true,
+    globalSedex10Enabled: true,
+    globalIntlEnabled: true,
     rates: INITIAL_RATES
   });
   
@@ -98,6 +105,10 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
              discount5kmValue: data.shipping.discount5kmValue ?? 5,
              free10kmEnabled: data.shipping.free10kmEnabled ?? true,
              showSobConsulta: data.shipping.showSobConsulta ?? true,
+             globalPacEnabled: data.shipping.globalPacEnabled ?? true,
+             globalSedexEnabled: data.shipping.globalSedexEnabled ?? true,
+             globalSedex10Enabled: data.shipping.globalSedex10Enabled ?? true,
+             globalIntlEnabled: data.shipping.globalIntlEnabled ?? true,
              rates: cleanRates
           });
         }
@@ -146,7 +157,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
      setShipping({ ...shipping, rates: shipping.rates.filter(r => r.id !== id) });
   };
 
-  const addRate = () => {
+  const handleAddRate = () => {
      const id = Math.random().toString(36).substring(7);
      setShipping({ 
         ...shipping, 
@@ -172,20 +183,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Frete
-           </h2>
-        </div>
-        <div>
-          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-8 py-3 !bg-rg-orange !text-black !font-bold">
-            <FloppyDisk size={20} />
-            {saving ? 'Salvando...' : 'Salvar Alterações'}
-          </Button>
-        </div>
-      </div>
+      <AdminHeader title="Frete" onBack={onBack} onSave={handleSave} saving={saving} />
 
       {message && (
         <div className={`p-4 mb-6 text-sm font-bold rounded ${message.includes('Erro') ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'}`}>
@@ -193,13 +191,26 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
         </div>
       )}
 
+      {/* Tabs */}
+      <div className="shrink-0 custom-scrollbar pb-2 mb-6">
+         <Tabs 
+            activeTab={activeTab} 
+            onChange={(val) => setActiveTab(val)} 
+            tabs={[
+              { id: 'Frete', label: 'FRETE (REGIONAL E ESTADUAL)' },
+              { id: 'Configurações', label: 'CONFIGURAÇÕES (DESCONTOS E REGRAS)' }
+            ]}
+         />
+      </div>
+
+      {activeTab === 'Configurações' && (
       <div className="bg-[#050505] p-6 border border-white/10 mb-8 space-y-6">
         <h3 className="font-oswald text-xl text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2">Regras Base & Arredondamento</h3>
         <p className="text-gray-400 font-barlow text-sm mb-4">Nota: Todos os valores serão salvos sempre arredondados para baixo e sem casas decimais (Ex: R$ 11,34 vira R$ 11,00). O CEP de origem padrão é 04018-000 e o cálculo via CEP/distância tem prioridade.</p>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-[#111111] p-4 border border-white/10 rounded">
-            <label className="block text-sm font-oswald text-white uppercase mb-2 text-white">Aplicar desconto local até 5 km?</label>
+            <label className="block text-sm font-oswald text-white uppercase mb-2">Aplicar desconto local até 5 km?</label>
             <div className="flex items-center gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="radio" checked={shipping.discount5kmEnabled} onChange={() => setShipping({...shipping, discount5kmEnabled: true})} className="accent-rg-orange" />
@@ -223,7 +234,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
           </div>
 
           <div className="bg-[#111111] p-4 border border-white/10 rounded">
-            <label className="block text-sm font-oswald text-white uppercase mb-2 text-white">Aplicar frete grátis até 10 km?</label>
+            <label className="block text-sm font-oswald text-white uppercase mb-2">Aplicar frete grátis até 10 km?</label>
             <div className="flex items-center gap-4 mt-2 mb-3">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="radio" checked={shipping.free10kmEnabled} onChange={() => setShipping({...shipping, free10kmEnabled: true})} className="accent-rg-orange" />
@@ -238,7 +249,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
           </div>
           
           <div className="bg-[#111111] p-4 border border-white/10 rounded">
-            <label className="block text-sm font-oswald text-white uppercase mb-2 text-white">Exibir modalidades sob consulta no checkout?</label>
+            <label className="block text-sm font-oswald text-white uppercase mb-2">Exibir modalidades sob consulta no checkout?</label>
             <div className="flex items-center gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="radio" checked={shipping.showSobConsulta} onChange={() => setShipping({...shipping, showSobConsulta: true})} className="accent-rg-orange" />
@@ -251,9 +262,44 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
             </div>
             <p className="text-xs text-gray-500 mt-3 font-barlow">Se NÃO, modalidades com o prazo configurado estritamente como "sob consulta" serão ocultadas no checkout do cliente.</p>
           </div>
-        </div>
 
-        <h3 className="font-oswald text-xl text-white uppercase tracking-wider mb-4 mt-8 border-b border-white/10 pb-2">Tabela de Modalidades</h3>
+          <div className="bg-[#111111] p-4 border border-white/10 rounded">
+            <label className="block text-sm font-oswald text-white uppercase mb-2">Ativar / Desativar Modalidades Globais</label>
+            <div className="flex flex-col gap-3 mt-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={shipping.globalPacEnabled} onChange={(e) => setShipping({...shipping, globalPacEnabled: e.target.checked})} className="accent-rg-orange" />
+                <span className="text-gray-300 font-barlow text-sm">Ativar Encomenda Normal (PAC) Site Todo</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={shipping.globalSedexEnabled} onChange={(e) => setShipping({...shipping, globalSedexEnabled: e.target.checked})} className="accent-rg-orange" />
+                <span className="text-gray-300 font-barlow text-sm">Ativar Entrega Expressa (Sedex) Site Todo</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={shipping.globalSedex10Enabled} onChange={(e) => setShipping({...shipping, globalSedex10Enabled: e.target.checked})} className="accent-rg-orange" />
+                <span className="text-gray-300 font-barlow text-sm">Ativar Expressa Super Rápida (Sedex 10) Site Todo</span>
+              </label>
+            </div>
+            <p className="text-xs text-gray-500 mt-3 font-barlow">Se desativado aqui, a modalidade não aparecerá na loja indepentemente do que estiver configurado para a região.</p>
+          </div>
+        </div>
+      </div>
+      )}
+
+      {activeTab === 'Frete' && (
+      <div>
+        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-4 mt-2 border-b border-white/10 pb-2">
+           <h3 className="font-oswald text-xl text-white uppercase tracking-wider">
+              Tabela de Modalidades
+           </h3>
+           <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setShipping({...shipping, rates: INITIAL_RATES})} className="flex items-center gap-2 px-3 py-1 bg-transparent hover:bg-white/10 border border-white/20 hover:border-white text-xs text-white">
+                 Resetar Padrão
+              </Button>
+              <Button onClick={handleAddRate} className="flex items-center gap-2 px-4 py-2 !bg-[#ff4d00] !text-black !font-bold text-xs">
+                 <Plus size={16} /> Nova Região
+              </Button>
+           </div>
+        </div>
         
         <div className="overflow-x-auto overflow-y-auto max-h-[70vh] border border-white/10 rounded">
            <table className="w-full min-w-[1200px] text-left text-sm text-gray-300 font-barlow relative">
@@ -369,7 +415,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
            </table>
            <div className="p-3 bg-[#0a0a0a] border-t border-white/10">
               <button 
-                 onClick={addRate} 
+                 onClick={handleAddRate} 
                  className="flex items-center justify-center w-full py-2 gap-2 text-white hover:bg-rg-orange hover:text-black font-oswald uppercase tracking-widest text-xs transition-colors rounded border border-rg-orange/20"
               >
                  <Plus size={16} /> Adicionar Nova Região
@@ -378,6 +424,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
         </div>
 
       </div>
+      )}
     </div>
   );
 }

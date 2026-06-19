@@ -6,6 +6,8 @@ import { isValidEmail, isValidWhatsApp, validateCPF } from '../utils/formValidat
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
 
 export function Checkout() {
   const navigate = useNavigate();
@@ -289,23 +291,21 @@ export function Checkout() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Nome *</label>
-                <input
+                <Input
+                  label="Nome *"
                   type="text"
                   value={firstName}
                   onChange={e => setFirstName(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3.5 text-gray-200 focus:border-[#ff4d00] outline-none text-xs transition-all duration-300"
                   placeholder="Ex: Cristiano"
                   required
                 />
               </div>
               <div>
-                <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Sobrenome *</label>
-                <input
+                <Input
+                  label="Sobrenome *"
                   type="text"
                   value={lastName}
                   onChange={e => setLastName(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3.5 text-gray-200 focus:border-[#ff4d00] outline-none text-xs transition-all duration-300"
                   placeholder="Ex: Silva"
                   required
                 />
@@ -313,12 +313,11 @@ export function Checkout() {
             </div>
 
             <div>
-              <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">E-mail de Contato *</label>
-              <input
+              <Input
+                label="E-mail de Contato *"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl p-3.5 text-gray-200 focus:border-[#ff4d00] outline-none text-xs transition-all duration-300"
                 placeholder="Ex: cristiano@exemplo.com"
                 required
               />
@@ -326,12 +325,11 @@ export function Checkout() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">WhatsApp *</label>
-                <input
+                <Input
+                  label="WhatsApp *"
                   type="tel"
                   value={phone}
                   onChange={e => handlePhoneChange(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3.5 text-gray-200 focus:border-[#ff4d00] outline-none text-xs transition-all duration-300 font-mono"
                   placeholder="(11) 90000-0000"
                   required
                 />
@@ -350,12 +348,11 @@ export function Checkout() {
                    </label>
                  </div>
 
-                 <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Número do Documento *</label>
-                 <input
+                 <Input
+                  label="Número do Documento *"
                   type="text"
                   value={document}
                   onChange={e => handleDocChange(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl p-3.5 text-gray-200 focus:border-[#ff4d00] outline-none text-xs transition-all duration-300 font-mono"
                   placeholder={docType === 'CPF' ? "000.000.000-00" : "Passaporte"}
                   required
                 />
@@ -369,12 +366,14 @@ export function Checkout() {
             </p>
 
             <div className="pt-6 border-t border-white/5 mt-4">
-              <button
+              <Button
                 onClick={handleProceedPayment}
-                className="w-full bg-[#ff4d00] text-black hover:bg-black hover:text-[#ff4d00] border border-transparent hover:border-[#ff4d00] font-oswald font-bold text-xs uppercase tracking-widest py-4.5 rounded-full transition-all duration-300 transform hover:-translate-y-1 cursor-pointer flex justify-center items-center gap-1.5 shadow-[0_4px_25px_rgba(255,77,0,0.3)]"
+                variant="primary"
+                fullWidth={true}
+                className="py-4 shadow-[0_4px_25px_rgba(255,77,0,0.3)]"
               >
                 Avançar para Pagamento
-              </button>
+              </Button>
               
               <Link
                 to="/agenda"

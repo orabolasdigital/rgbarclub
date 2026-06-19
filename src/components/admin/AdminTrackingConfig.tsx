@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
   const [data, setData] = useState({
@@ -35,8 +36,10 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) {
+      e.preventDefault();
+    }
     setSaving(true);
     try {
       await setDoc(doc(db, 'settings', 'tracking'), data);
@@ -52,15 +55,10 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
   const currentDomain = window.location.origin;
 
   return (
-    <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-          <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-          <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Vinculações</h2>
-        </div>
-        <p className="font-barlow text-sm text-gray-400">Integrações de Pixels, Analytics e Catálogos de Loja.</p>
-      </div>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader title="Vinculações" onBack={onBack} onSave={handleSave} saving={saving} />
 
+      <div className="p-6 md:p-10">
       {loading ? (
          <div className="text-center py-12 text-[#ff4d00] font-oswald tracking-widest uppercase animate-pulse">Carregando...</div>
       ) : (
@@ -147,17 +145,9 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
              </div>
           </div>
 
-          <div className="flex justify-end pt-6 border-t border-white/10">
-             <button type="submit" disabled={saving} className="bg-[#ff4d00] text-black px-8 py-4 font-oswald uppercase tracking-widest hover:bg-white transition-colors flex items-center gap-2 rounded hover:shadow-[0_0_15px_rgba(20,184,166,0.6)]">
-                {saving ? (
-                  <><i className="ph ph-spinner animate-spin"></i> SALVANDO...</>
-                ) : (
-                  <><i className="ph ph-floppy-disk"></i> SALVAR CONFIGURAÇÕES</>
-                )}
-             </button>
-          </div>
         </form>
       )}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, storage } from '../../lib/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { ImageInput } from './ImageInput';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
@@ -59,8 +60,8 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
     setLoading(false);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSaving(true);
     try {
       await setDoc(doc(db, 'settings', 'sobre_config'), formData);
@@ -168,17 +169,11 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
   if (loading) return <div className="text-[#ff4d00] font-oswald uppercase tracking-widest text-center py-10">Carregando...</div>;
 
   return (
-    <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-white">
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Página Sobre
-           </h2>
-        </div>
-      </div>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader title="Sobre" onBack={onBack} onSave={() => handleSave()} saving={saving} />
 
-      <form onSubmit={handleSave} className="space-y-10">
+      <div className="p-6 md:p-10">
+        <form onSubmit={handleSave} className="space-y-10">
          
          <section className="border border-white/10 p-6 bg-black">
             <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">Configurações Gerais</h3>
@@ -332,10 +327,11 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
             </div>
          </section>
 
-         <button type="submit" disabled={saving} className="w-full bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold uppercase tracking-widest py-4 hover:bg-white transition-colors disabled:opacity-50 mt-8 flex justify-center items-center gap-2">
-           {saving ? <><i className="ph ph-spinner animate-spin"></i> SALVANDO...</> : <><i className="ph ph-floppy-disk"></i> SALVAR PÁGINA SOBRE</>}
+         <button type="submit" disabled={saving} className="hidden">
+
          </button>
       </form>
+      </div>
     </div>
   );
 }

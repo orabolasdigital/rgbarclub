@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { AutomationsDashboard } from './automations/AutomationsDashboard';
 import { AutomationsSettings } from './automations/AutomationsSettings';
 import { AutomationsFlowEditor } from './automations/AutomationsFlowEditor';
+import { Tabs } from '../ui/Tabs';
+import { AdminHeader } from './ui/AdminHeader';
 
 const TABS = [
-  'Dashboard', 'Notificações', 'Eventos', 'Locação', 'Massagem', 'Barbearia', 'Loja', 'PDV', 
+  'Notificações', 'Eventos', 'Locação', 'Massagem', 'Barbearia', 'Loja', 'PDV', 
   'Membros', 'Modelos', 'Configurações'
 ];
 
@@ -65,7 +67,7 @@ const FLOWS_MOCK: Record<string, FlowItem[]> = {
 };
 
 export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<string>('Dashboard');
+  const [activeTab, setActiveTab] = useState<string>('Notificações');
   const [editingFlow, setEditingFlow] = useState<{id: string, name: string} | null>(null);
 
   if (editingFlow) {
@@ -73,35 +75,21 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-      <div className="flex justify-between items-center mb-6 pb-4 border-b border-white/10">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-4">
-            <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-            <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">Automações</h2>
-          </div>
-          <p className="text-gray-400 font-barlow text-sm mt-2 max-w-3xl">
-            Crie, edite e monitore fluxos automáticos de e-mail e marketing baseados no comportamento do cliente.
-          </p>
-        </div>
-      </div>
+    <div>
+      <AdminHeader title="Automações" onBack={onBack} />
 
       {/* Tabs */}
-      <div className="flex overflow-x-auto gap-1 mb-8 hide-scrollbar bg-[#0A0A0A] p-1 border border-white/10 rounded">
-        {TABS.map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 font-oswald uppercase tracking-widest text-xs whitespace-nowrap transition-colors rounded ${activeTab === tab ? 'bg-rg-orange text-black' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
-          >
-            {tab}
-          </button>
-        ))}
+      <div className="shrink-0 custom-scrollbar pb-2 mb-6">
+         <Tabs 
+            activeTab={activeTab} 
+            onChange={(val) => setActiveTab(val)} 
+            tabs={TABS.map(t => ({ id: t, label: t.toUpperCase() }))}
+         />
       </div>
 
       {/* Content Rendering */}
       <div>
-         {activeTab === 'Dashboard' && <AutomationsDashboard />}
+
          
          {activeTab === 'Configurações' && <AutomationsSettings />}
          
@@ -110,7 +98,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
          )}
 
          {activeTab === 'Modelos' && (
-            <div className="space-y-6 animate-in slide-in-from-bottom-4">
+            <div className="space-y-6">
                <div className="bg-[#0A0A0A] border border-white/10 p-6 flex items-center justify-between">
                   <div>
                     <h3 className="font-oswald uppercase text-white tracking-widest text-xl mb-1">Biblioteca de Modelos</h3>
@@ -158,7 +146,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
 function FlowCategoryList({ category, flows = [], hideTitle = false, onEdit }: { category: string, flows: FlowItem[], hideTitle?: boolean, onEdit: (id: string, name: string) => void }) {
   if (!flows.length) return null;
   return (
-    <div className="animate-in slide-in-from-bottom-4">
+    <div>
        {!hideTitle && <h3 className="font-oswald text-rg-orange uppercase tracking-widest text-xl mb-4 border-b border-white/10 pb-2">{category}</h3>}
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {flows.map(f => (

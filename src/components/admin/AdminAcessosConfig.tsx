@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
+import { Button } from '../ui/Button';
+import { Badge } from '../ui/Badge';
+import { Input } from '../ui/Input';
+import { AdminHeader } from './ui/AdminHeader';
 
 type AccessModule = 'operacoes' | 'servicos' | 'configuracoes' | 'paginas';
 
@@ -272,40 +277,40 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
   const hasConfig = isGlobalAdmin || sessionUser?.accessLevels?.includes('configuracoes');
 
   return (
-    <div className="bg-[#0A0A0A] border border-white/10 p-6 animate-in slide-in-from-bottom-4">
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-          <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-          <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">Acessos</h2>
-        </div>
-      </div>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader title="Acessos" onBack={onBack} />
+
+      <div className="p-6 md:p-10">
 
       {!isEditing ? (
         <>
           <div className="flex justify-between items-center mb-6">
             <h3 className="font-oswald text-white uppercase tracking-widest">Usuários Cadastrados</h3>
             {hasConfig && (
-              <button onClick={() => { setFormData({ name: '', email: '', password: '', role: 'custom', accessLevels: [] }); setEditingId(null); setIsEditing(true); }} className="bg-[#ff4d00] text-black px-4 py-2 font-oswald uppercase tracking-widest text-sm hover:scale-105 transition-transform flex items-center gap-2">
-                <i className="ph ph-plus"></i> Novo Usuário
-              </button>
+              <Button
+                variant="primary"
+                onClick={() => { setFormData({ name: '', email: '', password: '', role: 'custom', accessLevels: [] }); setEditingId(null); setIsEditing(true); }}
+                icon={<i className="ph ph-plus"></i>}
+              >
+                Novo Usuário
+              </Button>
             )}
           </div>
           
           {loading ? (
              <div className="text-center py-10"><i className="ph ph-spinner animate-spin text-3xl text-[#ff4d00]"></i></div>
           ) : (
-            <div className="overflow-x-auto overflow-y-auto max-h-[70vh] rounded border border-white/10">
-               <table className="w-full text-left border-collapse relative">
-                 <thead className="bg-[#111] sticky top-0 z-20 shadow-md">
-                   <tr className="border-b border-white/10 text-xs font-oswald tracking-widest text-gray-500 uppercase">
-                     <th className="py-3 px-4 w-1/4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('name')}>Nome <span className={sortConfig?.key === 'name' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-4 w-1/4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>Login (E-mail) <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     <th className="py-3 px-4 sticky top-0 bg-[#111] z-10">Senha</th>
-                     <th className="py-3 px-4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('role')}>Nível de Acesso <span className={sortConfig?.key === 'role' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'role' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></th>
-                     {hasConfig && <th className="py-3 px-4 text-right sticky top-0 bg-[#111] z-10">Ações</th>}
-                   </tr>
-                 </thead>
-                 <tbody className="text-sm font-barlow text-gray-300">
+            <Table>
+                 <Thead className="sticky top-0 z-20 shadow-md">
+                   <Tr className="text-xs font-oswald tracking-widest text-gray-500 uppercase">
+                     <Th className="w-1/4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('name')}>Nome <span className={sortConfig?.key === 'name' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="w-1/4 cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>Login (E-mail) <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="sticky top-0 bg-[#111] z-10">Senha</Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('role')}>Nível de Acesso <span className={sortConfig?.key === 'role' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'role' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     {hasConfig && <Th className="text-right sticky top-0 bg-[#111] z-10">Ações</Th>}
+                   </Tr>
+                 </Thead>
+                 <Tbody className="text-sm font-barlow text-gray-300">
                     {(() => {
                        let sorted = [...users];
                        if (sortConfig) {
@@ -330,29 +335,29 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                           const displayRole = isSuporte ? "Proprietário" : "Administrador (Total)";
                           
                           return (
-                           <tr key={u.id} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${isSuporte ? 'cursor-pointer' : ''}`} onClick={() => {
+                           <Tr key={u.id} className={`${isSuporte ? 'cursor-pointer' : ''}`} onClick={() => {
                                if (isSuporte) {
                                    window.open('https://wa.me/5511980295452', '_blank');
                                }
                            }}>
-                              <td className="py-4 px-4 font-bold text-white">{displayName}</td>
-                              <td className="py-4 px-4 text-gray-500">{displayEmail || <span className="italic text-gray-600">Não definido</span>}</td>
-                              <td className="py-4 px-4 text-gray-500">{u.password ? '••••••••' : <span className="italic text-gray-600">Não definida</span>}</td>
-                              <td className="py-4 px-4">
+                              <Td className="font-bold text-white">{displayName}</Td>
+                              <Td className="text-gray-500">{displayEmail || <span className="italic text-gray-600">Não definido</span>}</Td>
+                              <Td className="text-gray-500">{u.password ? '••••••••' : <span className="italic text-gray-600">Não definida</span>}</Td>
+                              <Td>
                                  {u.role === 'admin' ? (
-                                    <span className="text-[#ff4d00] uppercase font-oswald text-[10px] tracking-widest border border-[#ff4d00]/30 bg-[#ff4d00]/10 px-2 py-1 rounded">{displayRole}</span>
+                                    <Badge variant="primary" size="sm">{displayRole}</Badge>
                                  ) : (
                                     <div className="flex gap-2 flex-wrap">
                                        {u.accessLevels && u.accessLevels.length > 0 ? u.accessLevels.map(lvl => (
-                                         <span key={lvl} className="text-white uppercase font-oswald text-[10px] tracking-widest border border-white/20 bg-white/5 px-2 py-1 rounded">
+                                         <Badge key={lvl} variant="outline" size="sm">
                                            {modules.find(m => m.id === lvl)?.label}
-                                         </span>
+                                         </Badge>
                                        )) : <span className="text-gray-500 text-xs italic">Sem acessos</span>}
                                     </div>
                                  )}
-                              </td>
+                              </Td>
                               {hasConfig && (
-                                <td className="py-4 px-4 text-right space-x-3">
+                                <Td className="text-right space-x-3">
                                    {!isSuporte && (
                                       <>
                                          <button onClick={(e) => { e.stopPropagation(); editUser(u); }} className="text-blue-500 hover:text-white transition-colors" title="Editar"><i className="ph ph-pencil-simple text-xl"></i></button>
@@ -361,15 +366,14 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                                          )}
                                       </>
                                    )}
-                                </td>
+                                </Td>
                               )}
-                           </tr>
+                           </Tr>
                           );
                        });
                     })()}
-                 </tbody>
-               </table>
-            </div>
+                 </Tbody>
+               </Table>
           )}
         </>
       ) : (
@@ -379,36 +383,33 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
            </button>
            <h3 className="font-oswald text-white uppercase tracking-widest mb-6 border-b border-white/10 pb-2">{editingId ? 'Editar Usuário' : 'Novo Usuário'}</h3>
            
-           <form onSubmit={handleSave} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <form onSubmit={handleSave} className="space-y-6">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div>
-                    <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Nome do Usuário</label>
-                    <input 
+                    <Input 
+                      label="Nome do Usuário"
                       type="text" 
                       required
                       value={formData.name} 
                       onChange={e => setFormData({...formData, name: e.target.value})}
-                      className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow disabled:opacity-50"
                       disabled={formData.role === 'admin' && editingId !== null}
                     />
                  </div>
                  <div>
-                    <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Login (E-mail)</label>
-                    <input 
+                    <Input 
+                      label="Login (E-mail)"
                       type="email" 
                       value={formData.email} 
                       onChange={e => setFormData({...formData, email: e.target.value})}
-                      className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow"
                       placeholder="Deixe em branco para definir depois"
                     />
                  </div>
                  <div>
-                    <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Senha de Acesso</label>
-                    <input 
+                    <Input 
+                      label="Senha de Acesso"
                       type="text" 
                       value={formData.password} 
                       onChange={e => setFormData({...formData, password: e.target.value})}
-                      className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow"
                       placeholder="Deixe em branco para definir depois"
                     />
                  </div>
@@ -446,13 +447,14 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
               )}
 
               <div className="flex justify-end pt-6 border-t border-white/5">
-                  <button type="submit" className="bg-[#ff4d00] text-black px-8 py-3 font-oswald font-bold uppercase tracking-widest text-sm hover:scale-105 transition-transform flex items-center gap-2">
-                     <i className="ph-fill ph-check-circle text-lg"></i> Salvar Acessos
-                  </button>
+                  <Button type="submit" variant="primary" icon={<i className="ph-fill ph-check-circle text-lg"></i>}>
+                     Salvar Acessos
+                  </Button>
               </div>
            </form>
         </div>
       )}
+      </div>
     </div>
   );
 }

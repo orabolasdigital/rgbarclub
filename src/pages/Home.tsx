@@ -198,6 +198,12 @@ export function Home() {
 
   const renderIcon = (item: any, className: string) => {
       let ic = getAutoIcon(item);
+      if (ic && (ic.startsWith('http') || ic.startsWith('data:'))) {
+          // Extrai apenas as classes de tamanho para ajustar a imagem (ex: text-[50px] vira h-[50px])
+          // Como className tem "text-[42px] md:text-[50px]", vamos usar w-12 h-12 md:w-16 md:h-16 ou similar,
+          // Ou simplesmente deixar a imagem se ajustar com object-contain
+          return <img src={ic} alt={item.title} className={`${className.replace(/text-\S+/g, '')} w-[42px] h-[42px] md:w-[50px] md:h-[50px] object-contain`} />;
+      }
       if (ic === 'pig') {
           return (
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
@@ -253,6 +259,9 @@ export function Home() {
 
   function getAutoIcon(item: any) {
       if (item.icon) {
+          if (item.icon.startsWith('http') || item.icon.startsWith('data:')) {
+              return item.icon;
+          }
           const map: Record<string, string> = {
               'info': 'info',
               'book': 'book',
@@ -439,15 +448,17 @@ export function Home() {
                        e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
                    }}
                 >
-                    <img id="imgEvento" src={undefined} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-70 brightness-[0.6] md:opacity-100 md:brightness-[0.7] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    <img id="imgEvento" src={undefined} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-50 brightness-[0.35] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
                     
+                    <div className="absolute inset-0 bg-black/55 pointer-events-none"></div>
+
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
-                         <img id="imgEventoReveal" src={undefined} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.5] brightness-110" />
-                         <div className="absolute inset-0 opacity-40 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
+                         <img id="imgEventoReveal" src={undefined} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
+                         <div className="absolute inset-0 opacity-45 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
                     </div>
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/90 to-transparent md:bg-none pointer-events-none opacity-100"></div>
-                     <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent to-[#080808] pointer-events-none z-10"></div>
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/60 to-[#080808] md:hidden pointer-events-none"></div>
+                    <div className="hidden md:block absolute top-0 bottom-0 right-0 w-48 bg-gradient-to-r from-transparent via-[#080808]/40 to-[#080808] pointer-events-none z-10"></div>
                 </div>
                 
                 {/* Conteudo */}

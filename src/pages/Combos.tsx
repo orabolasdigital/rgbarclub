@@ -158,6 +158,7 @@ export function Combos() {
                 id: p.id,
                 nome: p.nome,
                 img: p.imagem,
+                emoji: p.emoji || '',
                 preco: `R$ ${Number(p.venda || 0).toFixed(2).replace('.', ',')}`,
                 desc: p.descricao,
                 rating: p.rating || 5,
@@ -270,7 +271,7 @@ export function Combos() {
 
         return (
             <article className="bg-[#050505] border border-rg-orange/20 hover:border-rg-orange hover:shadow-[0_0_20px_rgba(255,77,0,0.2)] hover:-translate-y-1 transition-all duration-300 group flex flex-col w-full h-full">
-                <div className="relative w-full aspect-square overflow-hidden bg-[#111111] border-b border-rg-orange/20">
+                <div className="relative w-full aspect-square overflow-hidden bg-[#111111] border-b border-rg-orange/20 flex flex-col items-center justify-center">
                     {item.bestseller && (
                         <div 
                             className="absolute top-2 left-2 md:top-3 md:left-3 bg-black/80 backdrop-blur-md border border-[#ff4d00]/30 font-oswald text-[#ff4d00] text-[9px] md:text-[11px] px-2 py-0.5 md:px-3 md:py-1 flex items-center gap-1 uppercase tracking-widest z-10"
@@ -278,11 +279,15 @@ export function Combos() {
                             <Fire weight="fill" /> {item.tagLabel || 'Mais Pedido'}
                         </div>
                     )}
-                    <img 
-                        src={item.img} 
-                        alt={item.nome} 
-                        className="w-full h-full object-cover object-top filter contrast-[1.1] brightness-[0.9] group-hover:brightness-[1.1] transition-all duration-500" 
-                    />
+                    {item.emoji ? (
+                        <span className="text-6xl md:text-8xl filter brightness-[0.9] group-hover:brightness-[1.1] group-hover:scale-110 transition-all duration-500 z-0 relative z-0">{item.emoji}</span>
+                    ) : (
+                        <img 
+                            src={item.img} 
+                            alt={item.nome} 
+                            className="w-full h-full object-cover object-top filter contrast-[1.1] brightness-[0.9] group-hover:brightness-[1.1] transition-all duration-500" 
+                        />
+                    )}
                 </div>
                 <div className="p-3 md:p-6 flex-1 flex flex-col justify-between">
                     <div>

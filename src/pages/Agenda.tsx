@@ -310,9 +310,11 @@ export function Agenda() {
             const weekDays = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
             const d = new Date(currentYear, currentMonth, day);
             const dow = weekDays[d.getDay()];
-            const dateSlug = `${pad(day)}-${pad(currentMonth+1)}-${currentYear}`;
-            const evTitleSlug = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-            const slug = `${evTitleSlug}-${dow}-${dateSlug}`;
+            const yearStr = currentYear.toString();
+            const monthStr = pad(currentMonth+1);
+            const dayStr = pad(day);
+            const cleanTitle = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+            const slug = `${cleanTitle}${dow}${yearStr}${monthStr}${dayStr}`;
             navigate(`/agenda/evento/${slug}`);
         }
     };

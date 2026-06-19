@@ -39,6 +39,7 @@ import { AdminContatosConfig } from "../components/admin/AdminContatosConfig";
 import { AdminTrackingConfig } from "../components/admin/AdminTrackingConfig";
 import { AdminPageBanners } from "../components/admin/AdminPageBanners";
 import { AdminMembersConfig } from "../components/admin/AdminMembersConfig";
+import { AdminGuiasConfig } from "../components/admin/AdminGuiasConfig";
 
 const SCHEMAS: Record<string, CrudSchema> = {
   events: {
@@ -235,6 +236,7 @@ const SCHEMAS: Record<string, CrudSchema> = {
 import { PDVProdutosConsolidado } from "./pdv/tabs/PDVProdutosConsolidado";
 import { PDVRelatorios } from "./pdv/tabs/PDVRelatorios";
 import { AdminAcessosConfig } from "../components/admin/AdminAcessosConfig";
+import { AdminPageVisibility } from "../components/admin/AdminPageVisibility";
 
 export function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -600,10 +602,14 @@ export function AdminDashboard() {
           <AdminTrackingConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "pageBanners" ? (
           <AdminPageBanners onBack={() => setActiveTab(null)} />
+        ) : activeTab === "guidesConfig" ? (
+          <AdminGuiasConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "crm" ? (
           <AdminContatosConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "acessos" ? (
           <AdminAcessosConfig onBack={() => setActiveTab(null)} />
+        ) : activeTab === "exibicao" ? (
+          <AdminPageVisibility onBack={() => setActiveTab(null)} />
         ) : activeTab === "tributacaoConfig" ? (
           <AdminTributacaoConfig onBack={() => setActiveTab(null)} />
         ) : activeTab ? (
@@ -621,7 +627,7 @@ export function AdminDashboard() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
                   onClick={modules?.pdv || sessionStorage.getItem("adminUsername") === "orabolasdigital" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
-                  title="PDV"
+                  title="BALCÃO PDV"
                   icon="monitor"
                   color="#ff4d00"
                   description="Controle de entrada, comandas, armários, bar e fechamentos."
@@ -646,10 +652,10 @@ export function AdminDashboard() {
               </div>
             </div>
 
-            {/* FLUXOS */}
-            <div>
+            {/* SERVIÇOS */}
+            <div className="mt-12">
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
-                Fluxos
+                Serviços
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
@@ -661,7 +667,7 @@ export function AdminDashboard() {
                 />
                 <AdminCard
                   onClick={() => setActiveTab("locationConfig")}
-                  title="LOCAÇÃO"
+                  title="LOCAÇÕES"
                   icon="map-pin"
                   color="#ff4d00"
                   description="Configuração de reservas, parcerias e gravação."
@@ -683,7 +689,7 @@ export function AdminDashboard() {
                 <AdminCard
                   onClick={() => setActiveTab("massageConfig")}
                   title="MASSAGEM"
-                  icon="sparkle"
+                  icon="hand-palm"
                   color="#ff4d00"
                   description="Configuração de reservas de massagem e relaxamento."
                 />
@@ -697,10 +703,10 @@ export function AdminDashboard() {
               </div>
             </div>
 
-            {/* CONFIGURAÇÕES */}
+            {/* FLUXOS */}
             <div className="mt-12">
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
-                Configurações
+                Fluxos
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
@@ -725,13 +731,6 @@ export function AdminDashboard() {
                   description="Configure banners no topo/final das 15 páginas."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("mercadopago")}
-                  title="PAGAMENTO"
-                  icon="credit-card"
-                  color="#ff4d00"
-                  description="Configurar chaves do Mercado Pago e Taxas."
-                />
-                <AdminCard
                   onClick={() => setActiveTab("shippingConfig")}
                   title="FRETE"
                   icon="truck"
@@ -739,11 +738,18 @@ export function AdminDashboard() {
                   description="Configure Correios e Entrega no local."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("acessos")}
-                  title="ACESSOS"
-                  icon="users-three"
+                  onClick={() => setActiveTab("mercadopago")}
+                  title="PAGAMENTO"
+                  icon="credit-card"
                   color="#ff4d00"
-                  description="Gerenciar logins, senhas e níveis de permissão."
+                  description="Configurar chaves do Mercado Pago e Taxas."
+                />
+                <AdminCard
+                  onClick={() => setActiveTab("tributacaoConfig")}
+                  title="TRIBUTAÇÃO"
+                  icon="receipt"
+                  color="#ff4d00"
+                  description="Regras fiscais e exibição para todas categorias."
                 />
                 <AdminCard
                   onClick={() => setActiveTab("trackingConfig")}
@@ -753,18 +759,18 @@ export function AdminDashboard() {
                   description="Google Analytics, Meta, TikTok e Catálogos XML."
                 />
                 <AdminCard
+                  onClick={() => setActiveTab("acessos")}
+                  title="ACESSOS"
+                  icon="users-three"
+                  color="#ff4d00"
+                  description="Gerenciar logins, senhas e níveis de permissão."
+                />
+                <AdminCard
                   onClick={() => setActiveTab("media")}
                   title="DRIVE"
                   icon="hard-drives"
                   color="#ff4d00"
                   description="Banco de Imagens, Vídeos e Arquivos."
-                />
-                <AdminCard
-                  onClick={() => setActiveTab("tributacaoConfig")}
-                  title="TRIBUTAÇÃO"
-                  icon="receipt"
-                  color="#ff4d00"
-                  description="Regras fiscais e exibição para todas categorias."
                 />
               </div>
             </div>
@@ -797,15 +803,8 @@ export function AdminDashboard() {
                   description="Gerencie Categorias, Fotos e Mídias."
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("eventDetailsConfig")}
-                  title="AGENDA"
-                  icon="calendar-star"
-                  color="#ff4d00"
-                  description="Avisos, Estrutura e Restrições de eventos."
-                />
-                <AdminCard
-                  onClick={() => setActiveTab("guides")}
-                  title="BLOG"
+                  onClick={() => setActiveTab("guidesConfig")}
+                  title="GUIAS"
                   icon="article"
                   color="#ff4d00"
                   description="Publique e edite conteúdos do blog."
@@ -818,37 +817,33 @@ export function AdminDashboard() {
                   description="Adicione ou remova regras do clube."
                 />
                 <AdminCard
+                  onClick={() => setActiveTab("membersConfig")}
+                  title="MEMBROS"
+                  icon="users-three"
+                  color="#ff4d00"
+                  description="Configurar área de benefícios e acessos."
+                />
+                <AdminCard
                   onClick={() => setActiveTab("compras")}
-                  title="POLÍTICAS"
+                  title="POLÍTICA"
                   icon="ticket"
                   color="#ff4d00"
                   description="Configurar textos da página de compras e reservas."
                 />
                 <AdminCard
                   onClick={() => setActiveTab("termos")}
-                  title="TERMOS"
+                  title="PRIVACIDADE"
                   icon="file-text"
                   color="#ff4d00"
                   description="Alterar e corrigir os textos legais."
                 />
-
-                <div className="bg-[#0A0A0A] rounded-lg border border-white/5 hover:border-[#ff4d00]/50 p-6 flex flex-col justify-start transition-colors group cursor-pointer" onClick={() => setActiveTab("membersConfig")}>
-                  <div className="flex items-start gap-4 h-full">
-                    <div className="w-12 h-12 bg-[#ff4d00]/10 text-[#ff4d00] flex items-center justify-center rounded-sm shrink-0 border border-[#ff4d00]/20">
-                      <i className="ph ph-plus-circle text-2xl"></i>
-                    </div>
-                    <div>
-                      <h3 className="font-oswald md:font-alfa font-bold text-lg uppercase tracking-tight text-[#ff4d00] mb-1 group-hover:text-[#ff4d00] transition-colors">
-                        Membros
-                      </h3>
-                      <div
-                        className="font-barlow text-sm text-gray-500 hover:text-[#ff4d00] leading-tight"
-                      >
-                        Configurar área de benefícios e acessos.
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <AdminCard
+                  onClick={() => setActiveTab("exibicao")}
+                  title="EXIBIÇÃO"
+                  icon="eye"
+                  color="#ff4d00"
+                  description="Ligar ou desligar o acesso público às páginas."
+                />
               </div>
             </div>
           </div>

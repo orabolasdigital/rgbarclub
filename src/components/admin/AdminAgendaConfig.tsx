@@ -3,13 +3,20 @@ import { collection, query, getDocs, doc, setDoc, deleteDoc } from 'firebase/fir
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../../lib/firebase';
 import { CaretLeft, Plus, Trash, PencilSimple, Image as ImageIcon, X, CalendarBlank, UploadSimple } from '@phosphor-icons/react';
+import { Tabs } from '../ui/Tabs';
+import { AdminEventDetailsConfig } from './AdminEventDetailsConfig';
+import { AdminHeader } from './ui/AdminHeader';
+import { EmojiSelector } from './ui/EmojiSelector';
 
 import { seedAgendaEvents } from './seedAgenda';
 
 export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
+  const [activeTab, setActiveTab] = useState<'Eventos' | 'Informações'>('Eventos');
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [detailsSaveFunc, setDetailsSaveFunc] = useState<(() => Promise<void>) | null>(null);
+  const [detailsSaving, setDetailsSaving] = useState(false);
 
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -41,8 +48,10 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
   });
 
   useEffect(() => {
-    fetchEvents();
-  }, []);
+    if (activeTab === 'Eventos') {
+      fetchEvents();
+    }
+  }, [activeTab]);
 
   const fetchEvents = async () => {
     setLoading(true);
@@ -77,8 +86,10 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     setFormData((prev: any) => ({ ...prev, [name]: value }));
   };
 
-  const handleSave = async (e: any) => {
-    e.preventDefault();
+  const handleSave = async (e?: any) => {
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault();
+    }
     try {
       const id = editingId || Math.random().toString(36).substring(2, 10);
       await setDoc(doc(db, 'events', id), formData);
@@ -296,15 +307,48 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     }, 100);
   };
 
+  const handleUnifiedSave = async () => {
+    if (activeTab === 'Eventos') {
+      await handleSave();
+    } else if (activeTab === 'Informações') {
+      if (detailsSaveFunc) {
+        await detailsSaveFunc();
+      }
+    }
+  };
+
   return (
     <div>
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">Gerenciar Eventos</h2>
-        </div>
+      <AdminHeader 
+        title="Eventos" 
+        onBack={onBack} 
+        onSave={handleUnifiedSave}
+        saving={activeTab === 'Eventos' ? uploadingImage : detailsSaving}
+      />
+
+      <div className="mb-6">
+        <Tabs
+          activeTab={activeTab}
+          onChange={(tab) => setActiveTab(tab as any)}
+          tabs={[
+            { id: 'Eventos', label: 'Eventos' },
+            { id: 'Informações', label: 'Informações' }
+          ]}
+        />
       </div>
 
+      {activeTab === 'Informações' && (
+        <div className="mt-8">
+          <AdminEventDetailsConfig 
+            onBack={onBack} 
+            onRegisterSave={(fn) => setDetailsSaveFunc(() => fn)}
+            onRegisterSaving={(s) => setDetailsSaving(s)}
+          />
+        </div>
+      )}
+
+      {activeTab === 'Eventos' && (
+        <div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-1 border border-white/10 p-4 bg-[#0a0a0a]">
           <div className="flex justify-between items-center mb-4 border-b border-white/10 pb-4">
@@ -342,9 +386,14 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
         </div>
 
         <form id="event-form-area" onSubmit={handleSave} className="lg:col-span-2 border border-[#ff4d00]/20 p-6 md:p-8 bg-black flex flex-col gap-6 shadow-[0_0_30px_rgba(255,77,0,0.05)] relative overflow-hidden">
-           <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wide border-b border-white/10 pb-4 flex items-center gap-3">
-             {editingId ? <><PencilSimple className="text-[#ff4d00]" /> Editar Evento</> : <><Plus className="text-[#ff4d00]" /> Criar Novo Evento</>}
-           </h3>
+           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+              <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wide flex items-center gap-3">
+                {editingId ? <><PencilSimple className="text-[#ff4d00]" /> Editar Evento</> : <><Plus className="text-[#ff4d00]" /> Criar Novo Evento</>}
+              </h3>
+              <button type="submit" disabled={uploadingImage} className="px-6 py-2 bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-all text-sm disabled:opacity-50">
+                 {editingId ? 'Salvar Edições' : 'Cadastrar e Publicar'}
+              </button>
+           </div>
 
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
              <div className="md:col-span-2">
@@ -352,8 +401,11 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                <input id="event-title-input" name="title" value={formData.title} onChange={handleChange} required className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-oswald md:font-alfa font-bold text-xl" placeholder="EX: BDSM NIGHT" />
              </div>
              <div>
-               <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2">Emoji da Festa</label>
-               <input name="emoji" value={formData.emoji} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-xl text-center focus:border-[#ff4d00] outline-none" placeholder="🔥" />
+               <EmojiSelector 
+                 label="Emoji da Festa" 
+                 value={formData.emoji} 
+                 onChange={(val) => setFormData({...formData, emoji: val})} 
+               />
              </div>
            </div>
 
@@ -506,13 +558,13 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
              </div>
            </div>
 
-           <button type="submit" disabled={uploadingImage} className="w-full bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold py-6 mt-4 text-2xl uppercase tracking-widest hover:bg-white transition-all shadow-[0_0_20px_rgba(255,77,0,0.4)] disabled:opacity-50">
-              {editingId ? 'Salvar Edições do Evento' : 'Cadastrar e Publicar Evento'}
-           </button>
+
         </form>
       </div>
 
       {renderCalendarModal()}
+      </div>
+      )}
     </div>
   );
 }

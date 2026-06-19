@@ -78,9 +78,11 @@ export function initHomeLogic() {
       const day = dateObj.getDate();
       const month = dateObj.getMonth();
       const year = dateObj.getFullYear();
-      const dateSlug = `${pad(day)}-${pad(month+1)}-${year}`;
-      const evTitleSlug = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const slug = `${evTitleSlug}-${dow}-${dateSlug}`;
+      const yearStr = year.toString();
+      const monthStr = pad(month+1);
+      const dayStr = pad(day);
+      const cleanTitle = ev.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+      const slug = `${cleanTitle}${dow}${yearStr}${monthStr}${dayStr}`;
       return `/agenda/evento/${slug}`;
   };
 

@@ -3,6 +3,8 @@ import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, PencilSimple } from '@phosphor-icons/react';
+import { AdminHeader } from './ui/AdminHeader';
+import { EmojiSelector } from './ui/EmojiSelector';
 
 const DEFAULT_CATEGORIES = [
   {
@@ -195,19 +197,7 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="bg-[#0a0a0a] p-6 lg:p-10 text-white min-h-screen">
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <div>
-             <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Configuração de Locações</h2>
-             <p className="text-gray-400 font-barlow mt-1 text-sm">Configure os textos e modalidades de reserva do clube.</p>
-           </div>
-        </div>
-        <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-rg-orange text-black font-oswald uppercase tracking-widest transition-colors hover:bg-white hover:text-black rounded-none">
-          <FloppyDisk size={20} />
-          {saving ? 'Salvando...' : 'Salvar Alterações'}
-        </Button>
-      </div>
+      <AdminHeader title="Locações" onBack={onBack} onSave={handleSave} saving={saving} />
 
       <div className="space-y-8">
         {/* Categories Config */}
@@ -247,8 +237,11 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" value={item.name} onChange={(e) => updateItem(cIndex, iIndex, 'name', e.target.value)} />
                          </div>
                          <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
-                            <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: VideoCamera, UsersThree, Handshake" value={item.icon} onChange={(e) => updateItem(cIndex, iIndex, 'icon', e.target.value)} />
+                            <EmojiSelector 
+                              label="Ícone / Emoji" 
+                              value={item.icon} 
+                              onChange={(val) => updateItem(cIndex, iIndex, 'icon', val)}
+                            />
                          </div>
                        </div>
 

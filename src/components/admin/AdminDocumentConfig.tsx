@@ -3,6 +3,7 @@ import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { CustomWysiwyg } from './CustomWysiwyg';
+import { AdminHeader } from './ui/AdminHeader';
 import { Plus, Trash, FloppyDisk, CaretUp, CaretDown, CheckSquareOffset } from '@phosphor-icons/react';
 
 export function AdminDocumentConfig({ 
@@ -91,18 +92,7 @@ export function AdminDocumentConfig({
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
-             Configuração: {title}
-           </h2>
-        </div>
-        <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-rg-orange text-black font-oswald uppercase tracking-widest transition-colors hover:bg-white hover:text-black rounded-none">
-          <FloppyDisk size={20} />
-          {saving ? 'Salvando...' : 'Salvar Alterações'}
-        </Button>
-      </div>
+      <AdminHeader title={title} onBack={onBack} onSave={handleSave} saving={saving} />
 
       {message && (
         <div className="mb-6 p-4 rounded-md bg-rg-black border border-white/20 text-white font-bold">

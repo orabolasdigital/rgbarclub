@@ -4,6 +4,8 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -292,23 +294,44 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
               <div className="space-y-4 animate-fadeIn text-left">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Primeiro Nome *</label>
-                    <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-all duration-300" placeholder="Seu nome" />
+                    <Input
+                      label="Primeiro Nome *"
+                      type="text"
+                      value={firstName}
+                      onChange={e => setFirstName(e.target.value)}
+                      placeholder="Seu nome"
+                    />
                   </div>
                   <div>
-                    <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Sobrenome *</label>
-                    <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-all duration-300" placeholder="Seu sobrenome" />
+                    <Input
+                      label="Sobrenome *"
+                      type="text"
+                      value={lastName}
+                      onChange={e => setLastName(e.target.value)}
+                      placeholder="Seu sobrenome"
+                    />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">E-mail *</label>
-                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-all duration-300" placeholder="seu@email.com" />
+                  <Input
+                    label="E-mail *"
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                  />
                 </div>
 
                 <div>
-                   <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Whatsapp (Com DDD) *</label>
-                   <input type="tel" value={phone} onChange={e => handlePhoneChange(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-all duration-300 font-mono" placeholder="(11) 90000-0000" />
+                   <Input
+                     label="Whatsapp (Com DDD) *"
+                     type="tel"
+                     value={phone}
+                     onChange={e => handlePhoneChange(e.target.value)}
+                     placeholder="(11) 90000-0000"
+                     inputClassName="font-mono"
+                   />
                 </div>
 
                 <div>
@@ -324,8 +347,14 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                      </label>
                    </div>
 
-                   <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Número do Documento *</label>
-                   <input type="text" value={document} onChange={e => handleDocChange(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-all duration-300 font-mono" placeholder={docType === 'CPF' ? "000.000.000-00" : "Código do Passaporte"} />
+                   <Input
+                     label="Número do Documento *"
+                     type="text"
+                     value={document}
+                     onChange={e => handleDocChange(e.target.value)}
+                     placeholder={docType === 'CPF' ? "000.000.000-00" : "Código do Passaporte"}
+                     inputClassName="font-mono"
+                   />
                 </div>
 
                 <div className="pt-6 mt-5">
@@ -334,9 +363,16 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     <span className="text-2xl text-[#ff4d00] font-bold font-oswald">R$ {amount.toFixed(2).replace('.', ',')}</span>
                   </div>
 
-                  <button onClick={handleNextStep} className="w-full bg-[#ff4d00] text-black hover:bg-[#e64600] font-oswald font-bold text-sm uppercase tracking-widest py-4 transition-all duration-300 flex justify-center items-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(255,77,0,0.25)]">
-                    CONTINUAR <i className="ph ph-arrow-right"></i>
-                  </button>
+                  <Button
+                    onClick={handleNextStep}
+                    variant="primary"
+                    fullWidth
+                    size="lg"
+                    className="shadow-[0_4px_20px_rgba(255,77,0,0.25)]"
+                    icon={<i className="ph ph-arrow-right"></i>}
+                  >
+                    CONTINUAR
+                  </Button>
                 </div>
               </div>
             )}
@@ -391,9 +427,16 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                 </label>
 
                 <div className="pt-4">
-                  <button onClick={handleNextStep} className="w-full bg-[#ff4d00] text-black hover:bg-[#e64600] font-oswald font-bold text-sm uppercase tracking-widest py-4 transition-all duration-300 flex justify-center items-center gap-2 cursor-pointer shadow-[0_4px_25px_rgba(255,77,0,0.35)]">
-                    IR PARA PAGAMENTO <i className="ph ph-arrow-right"></i>
-                  </button>
+                  <Button
+                    onClick={handleNextStep}
+                    variant="primary"
+                    fullWidth
+                    size="lg"
+                    className="shadow-[0_4px_25px_rgba(255,77,0,0.35)]"
+                    icon={<i className="ph ph-arrow-right"></i>}
+                  >
+                    IR PARA PAGAMENTO
+                  </Button>
                 </div>
               </div>
             )}

@@ -11,6 +11,7 @@ import {
   WhatsappLogo
 } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
@@ -305,46 +306,51 @@ export function Toys() {
             </p>
           </div>
           
-          <button 
-            onClick={() => setIsSidebarOpen(true)} 
-            className="relative flex items-center gap-2 border border-rg-orange/50 hover:bg-rg-orange/10 px-5 py-2.5 text-rg-orange font-oswald transition-colors uppercase tracking-widest text-sm cursor-pointer"
+          <Button 
+            onClick={() => setIsSidebarOpen(true)}
+            variant="outline"
+            className="relative border-rg-orange/50 hover:bg-rg-orange/10 text-rg-orange"
+            icon={<ShoppingCart size={22} />}
           >
-             <ShoppingCart size={22} />
-             <span>Minha Seleção</span>
+             Minha Seleção
              {cart.length > 0 && (
                <span className="absolute -top-2 -right-2 bg-[#ff4d00] text-black text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold">
                  {cart.reduce((a, c) => a + c.quantity, 0)}
                </span>
              )}
-          </button>
+          </Button>
         </div>
 
         {/* Categories Pills Filters (Same styled Loja Category view) */}
         <div className="flex flex-wrap gap-2 mb-8 border-b border-white/5 pb-6">
-          <button 
-            onClick={() => setActiveCategory('all')} 
-            className={`px-4 py-2 text-xs md:text-sm font-oswald uppercase tracking-widest border transition-colors cursor-pointer ${activeCategory === 'all' ? 'border-[#ff4d00] bg-[#ff4d00] text-black font-bold' : 'border-white/10 text-gray-400 hover:border-white/40'}`}
+          <Button 
+            onClick={() => setActiveCategory('all')}
+            variant={activeCategory === 'all' ? 'primary' : 'outline'}
+            size="sm"
           >
             Todos os Itens
-          </button>
-          <button 
-            onClick={() => setActiveCategory('dominacao')} 
-            className={`px-4 py-2 text-xs md:text-sm font-oswald uppercase tracking-widest border transition-colors cursor-pointer ${activeCategory === 'dominacao' ? 'border-[#ff4d00] bg-[#ff4d00] text-black font-bold' : 'border-white/10 text-gray-400 hover:border-white/40'}`}
+          </Button>
+          <Button 
+            onClick={() => setActiveCategory('dominacao')}
+            variant={activeCategory === 'dominacao' ? 'primary' : 'outline'}
+            size="sm"
           >
             Dominação e Submissão
-          </button>
-          <button 
-            onClick={() => setActiveCategory('brinquedos')} 
-            className={`px-4 py-2 text-xs md:text-sm font-oswald uppercase tracking-widest border transition-colors cursor-pointer ${activeCategory === 'brinquedos' ? 'border-[#ff4d00] bg-[#ff4d00] text-black font-bold' : 'border-white/10 text-gray-400 hover:border-white/40'}`}
+          </Button>
+          <Button 
+            onClick={() => setActiveCategory('brinquedos')}
+            variant={activeCategory === 'brinquedos' ? 'primary' : 'outline'}
+            size="sm"
           >
             Brinquedos Eróticos
-          </button>
-          <button 
-            onClick={() => setActiveCategory('vestuario')} 
-            className={`px-4 py-2 text-xs md:text-sm font-oswald uppercase tracking-widest border transition-colors cursor-pointer ${activeCategory === 'vestuario' ? 'border-[#ff4d00] bg-[#ff4d00] text-black font-bold' : 'border-white/10 text-gray-400 hover:border-white/40'}`}
+          </Button>
+          <Button 
+            onClick={() => setActiveCategory('vestuario')}
+            variant={activeCategory === 'vestuario' ? 'primary' : 'outline'}
+            size="sm"
           >
             Vestuário Fetichista
-          </button>
+          </Button>
         </div>
 
         {/* BANNER BAZAR LEATHER */}
@@ -373,12 +379,15 @@ export function Toys() {
                   </span>
                 </div>
 
-                <button 
+                <Button 
                   onClick={() => handleAddToCart(item)}
-                  className="w-full mt-4 py-2.5 md:py-3 font-oswald uppercase tracking-widest text-[11px] md:text-sm transition-all flex items-center justify-center gap-2 border-2 bg-transparent border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black cursor-pointer font-bold"
+                  variant="outline"
+                  fullWidth
+                  className="mt-4 border-2 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black"
+                  icon={<Plus size={16} />}
                 >
-                  <Plus size={16} /> Solicitar Item
-                </button>
+                  Solicitar Item
+                </Button>
               </div>
             </div>
           ))}
@@ -469,16 +478,15 @@ export function Toys() {
 
                   {/* Submission form on checkout */}
                   <form onSubmit={handleConsultationSubmit} className="flex flex-col gap-3 font-barlow">
-                    <input 
-                      type="text" 
-                      required 
-                      value={userName} 
-                      onChange={e => setUserName(e.target.value)} 
-                      placeholder="Seu Nome Completo" 
-                      className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm"
+                    <Input
+                      type="text"
+                      required
+                      value={userName}
+                      onChange={(e: any) => setUserName(e.target.value)}
+                      placeholder="Seu Nome Completo"
                     />
-                    <Button type="submit" variant="primary" className="w-full py-3.5 tracking-widest text-sm flex items-center justify-center gap-2 font-bold cursor-pointer">
-                      <WhatsappLogo size={20} weight="fill" /> Consultar Reserva
+                    <Button type="submit" variant="primary" fullWidth className="py-3.5" icon={<WhatsappLogo size={20} weight="fill" />}>
+                      Consultar Reserva
                     </Button>
                   </form>
                </div>

@@ -260,41 +260,41 @@ const executeCrmConsolidation = async (db: any) => {
 
     // Apply Channels & Tags logic based on source
     if (isBkpSistema || isBalcaoCadastro) {
-      if (!finalCanais.includes('Balcão (pdv)')) finalCanais.push('Balcão (pdv)');
+      if (!finalCanais.includes('BALCÃO PDV')) finalCanais.push('BALCÃO PDV');
       if (!finalTags.includes('PDV')) finalTags.push('PDV');
     }
 
     if (isSiteVoucher) {
-      if (!finalCanais.includes('Voucher')) finalCanais.push('Voucher');
+      if (!finalCanais.includes('VOUCHERS')) finalCanais.push('VOUCHERS');
       if (!finalTags.includes('NEW')) finalTags.push('NEW');
     }
 
     if (isSiteIngresso) {
-      if (!finalCanais.includes('Ingresso')) finalCanais.push('Ingresso');
+      if (!finalCanais.includes('INGRESSOS')) finalCanais.push('INGRESSOS');
       if (!finalTags.includes('SITE')) finalTags.push('SITE');
     }
 
     if (isLocacao) {
-      if (!finalCanais.includes('Locação')) finalCanais.push('Locação');
+      if (!finalCanais.includes('LOCAÇÃO')) finalCanais.push('LOCAÇÃO');
       if (!finalTags.includes('LOC')) finalTags.push('LOC');
     }
 
     if (isLoja) {
-      if (!finalCanais.includes('Loja')) finalCanais.push('Loja');
+      if (!finalCanais.includes('LOJA')) finalCanais.push('LOJA');
       if (!finalTags.includes('LOJA')) finalTags.push('LOJA');
     }
 
     if (isBarbearia) {
-      if (!finalCanais.includes('Barbearia')) finalCanais.push('Barbearia');
+      if (!finalCanais.includes('BARBEARIA')) finalCanais.push('BARBEARIA');
     }
 
     if (isMassagem) {
-      if (!finalCanais.includes('Massagem')) finalCanais.push('Massagem');
+      if (!finalCanais.includes('MASSAGEM')) finalCanais.push('MASSAGEM');
     }
 
-    const hasTransactional = finalCanais.some(ch => ['Balcão (pdv)', 'Voucher', 'Ingresso', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch));
+    const hasTransactional = finalCanais.some(ch => ['BALCÃO PDV', 'VOUCHERS', 'INGRESSOS', 'LOJA', 'LOCAÇÃO', 'BARBEARIA', 'MASSAGEM'].includes(ch));
     if (isExplicitWhatsapp || (!hasTransactional && !!sanitizePhone(c.whatsapp))) {
-      if (!finalCanais.includes('WhatsApp')) finalCanais.push('WhatsApp');
+      if (!finalCanais.includes('WHATSAPP')) finalCanais.push('WHATSAPP');
       if (!finalTags.includes('ZAP')) finalTags.push('ZAP');
     }
 
@@ -327,7 +327,7 @@ const executeCrmConsolidation = async (db: any) => {
     });
 
     if (finalCanais.length === 0) {
-      finalCanais.push('Todos');
+      finalCanais.push('TODOS');
     }
 
     c.tags = finalTags;

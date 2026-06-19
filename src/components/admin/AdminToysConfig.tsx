@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { PDVProdutosConsolidado } from '../../pages/pdv/tabs/PDVProdutosConsolidado';
+import { AdminHeader } from './ui/AdminHeader';
 
 export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }: { onBack: () => void, isStore?: boolean, hideHeader?: boolean }) {
   const DOC_ID = isStore ? 'store-config' : 'toys-config';
-  const title = isStore ? 'PRODUTOS' : 'Toys (Acessórios)';
+  const title = isStore ? 'Produtos Loja' : 'Toys (Acessórios)';
   const description = isStore ? 'Ative e desative a página da loja no site oficial.' : 'Gerencie o acervo de acessórios e ative/desative a página.';
 
   const [active, setActive] = useState<boolean>(true);
@@ -35,8 +36,12 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
   const handleSaveConfig = async () => {
     setSaving(true);
     try {
-      await setDoc(doc(db, 'system_settings', DOC_ID), { active }, { merge: true });
-      alert('Configuração de Toys salva com sucesso!');
+      if (!isStore) {
+        await setDoc(doc(db, 'system_settings', DOC_ID), { active }, { merge: true });
+        alert('Configuração de Toys salva com sucesso!');
+      } else {
+        alert('Configurações salvas!');
+      }
     } catch (error) {
       console.error(error);
       alert('Erro ao salvar.');
@@ -50,31 +55,19 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
   return (
     <div className="flex flex-col h-full w-full">
       {!hideHeader && (
-        <div className="flex flex-col md:flex-row pb-4 justify-between items-start md:items-center border-b border-white/10 mb-6 gap-4">
-          <div>
-             <div className="flex items-center gap-4">
-                 <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-                 <div>
-                    <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">{title}</h2>
-                 </div>
-             </div>
-             <p className="text-gray-400 font-barlow text-sm mt-1">{description}</p>
-          </div>
-          <div className="flex items-center gap-6 bg-[#0a0a0a] border border-white/10 p-3 text-sm font-barlow">
-             <div className="flex items-center gap-2">
-                <label className="text-white uppercase tracking-widest font-oswald text-xs">Página Ativada no Site:</label>
-                <button 
-                   onClick={() => setActive(!active)}
-                   className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${active ? 'bg-[#ff4d00]' : 'bg-gray-600'}`}
-                >
-                    <div className={`w-4 h-4 bg-white rounded-full transition-transform ${active ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                </button>
-             </div>
-             <button onClick={handleSaveConfig} disabled={saving} className="btn-primary py-2 px-4 shadow-[0_0_15px_rgba(255,77,0,0.3)]">
-                {saving ? 'Salvando...' : 'Salvar Configuração'}
-             </button>
-          </div>
-        </div>
+        <AdminHeader title={title} onBack={onBack} onSave={!isStore ? handleSaveConfig : undefined} saving={saving}>
+             {!isStore && (
+              <div className="flex items-center gap-2 mr-4">
+                 <label className="text-white uppercase tracking-widest font-oswald text-xs">Página Ativada no Site:</label>
+                 <button 
+                    onClick={() => setActive(!active)}
+                    className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${active ? 'bg-[#ff4d00]' : 'bg-gray-600'}`}
+                 >
+                     <div className={`w-4 h-4 bg-white rounded-full transition-transform ${active ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                 </button>
+              </div>
+             )}
+        </AdminHeader>
       )}
       
       {hideHeader && (
@@ -84,18 +77,22 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
                <p className="text-gray-400">{description}</p>
             </div>
             <div className="flex items-center gap-6">
-               <div className="flex items-center gap-2">
-                  <label className="text-white uppercase tracking-widest font-oswald text-xs">Página Ativada no Site:</label>
-                  <button 
-                     onClick={() => setActive(!active)}
-                     className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${active ? 'bg-[#ff4d00]' : 'bg-gray-600'}`}
-                  >
-                      <div className={`w-4 h-4 bg-white rounded-full transition-transform ${active ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                  </button>
-               </div>
-               <button onClick={handleSaveConfig} disabled={saving} className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] hover:bg-white hover:text-black hover:border-white font-oswald uppercase text-xs tracking-widest py-2 px-4 transition-colors">
-                  {saving ? 'Salvando...' : 'Salvar'}
-               </button>
+               {!isStore && (
+                <div className="flex items-center gap-2">
+                   <label className="text-white uppercase tracking-widest font-oswald text-xs">Página Ativada no Site:</label>
+                   <button 
+                      onClick={() => setActive(!active)}
+                      className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${active ? 'bg-[#ff4d00]' : 'bg-gray-600'}`}
+                   >
+                       <div className={`w-4 h-4 bg-white rounded-full transition-transform ${active ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                   </button>
+                </div>
+               )}
+               {!isStore && (
+                <button onClick={handleSaveConfig} disabled={saving} className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] hover:bg-white hover:text-black hover:border-white font-oswald uppercase text-xs tracking-widest py-2 px-4 transition-colors">
+                   {saving ? 'Salvando...' : 'Salvar'}
+                </button>
+               )}
             </div>
          </div>
       )}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { AdminHeader } from './ui/AdminHeader';
 
 interface PageBannerConfig {
   enabled: boolean;
@@ -11,27 +12,27 @@ interface PageBannerConfig {
   borderColor: string;
   buttonText: string;
   buttonLink: string;
-  position: 'top' | 'bottom';
+  position: 'top' | 'middle' | 'bottom';
 }
 
 const PAGES_LIST = [
-  { key: 'inicio', name: 'Início (Home) - Apenas posição final/bottom' },
+  { key: 'inicio', name: 'Início' },
+  { key: 'sobre', name: 'Sobre' },
   { key: 'galeria', name: 'Galeria' },
   { key: 'agenda', name: 'Agenda' },
   { key: 'locacao', name: 'Locação' },
-  { key: 'massagem', name: 'Massagem' },
-  { key: 'barbearia', name: 'Barbearia' },
-  { key: 'guias', name: 'Guias (Blog)' },
+  { key: 'guias', name: 'Guias' },
   { key: 'regras', name: 'Regras' },
   { key: 'cardapio', name: 'Cardápio' },
   { key: 'loja', name: 'Loja' },
-  { key: 'toys', name: 'Toys' },
-  { key: 'combos', name: 'Combos' },
+  { key: 'massagem', name: 'Massagem' },
+  { key: 'barbearia', name: 'Barbearia' },
   { key: 'voucher', name: 'Voucher' },
-  { key: 'membros', name: 'Membros' },
-  { key: 'sobre', name: 'Sobre' },
-  { key: 'privacidade', name: 'Termos e Privacidade' },
-  { key: 'politicas', name: 'Políticas de Compras / Reservas' }
+  { key: 'combos', name: 'Combo' },
+  { key: 'toys', name: 'Toy' },
+  { key: 'membros', name: 'Membro' },
+  { key: 'politicas', name: 'Políticas' },
+  { key: 'privacidade', name: 'Privacidade' }
 ];
 
 const SUGGESTED_LINKS = [
@@ -192,51 +193,40 @@ export function AdminPageBanners({ onBack }: { onBack: () => void }) {
   const currentBanner = banners[selectedPageKey] || DEFAULT_BANNER;
 
   return (
-    <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 rounded-lg max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <div>
-             <h2 className="text-2xl md:text-3xl font-oswald text-[#ff4d00] uppercase font-bold tracking-wide">
-               Banners de Promoção
-             </h2>
-             <p className="text-gray-400 font-barlow text-sm mt-1">
-               Configure banners de chamada/propaganda personalizáveis para o Topo ou Rodapé de cada página pública.
-             </p>
-           </div>
-        </div>
-      </div>
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader title="Banners" onBack={onBack} onSave={handleSave} saving={saving} />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-        {/* Sidebar Selector */}
-        <div className="md:col-span-1 flex flex-col gap-2 border-r border-white/5 pr-4">
-          <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald mb-2">Páginas</label>
-          {PAGES_LIST.map(p => {
-            const isSelected = selectedPageKey === p.key;
-            const isEnabled = banners[p.key]?.enabled;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setSelectedPageKey(p.key)}
-                className={`text-left px-3 py-2.5 font-barlow text-sm transition-all flex items-center justify-between ${
-                  isSelected 
-                    ? 'bg-[#ff4d00]/10 text-[#ff4d00] border-l-2 border-[#ff4d00] font-medium' 
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <span className="truncate">{p.key.toUpperCase()}</span>
-                {isEnabled && (
-                  <span className="w-1.5 h-1.5 bg-green-500 rounded-full" title="Banner Ativo"></span>
-                )}
-              </button>
-            );
-          })}
+      <div className="p-6 md:p-10">
+        
+        {/* Upper Tabs Selector */}
+        <div className="mb-8 border-b border-white/10 pb-2 overflow-x-auto scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent">
+          <div className="flex gap-2 min-w-max pb-1">
+            {PAGES_LIST.map(p => {
+              const isSelected = selectedPageKey === p.key;
+              const isEnabled = banners[p.key]?.enabled;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setSelectedPageKey(p.key)}
+                  className={`px-4 py-2.5 font-oswald text-xs uppercase tracking-widest transition-all duration-200 border-b-2 flex items-center gap-1.5 cursor-pointer ${
+                    isSelected 
+                      ? 'border-[#ff4d00] text-[#ff4d00] font-medium bg-[#ff4d00]/5' 
+                      : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <span className="truncate">{p.name}</span>
+                  {isEnabled && (
+                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full" title="Banner Ativo"></span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Form Body */}
-        <div className="md:col-span-3 space-y-6">
+        <div className="space-y-6 max-w-4xl mx-auto">
           <h3 className="font-oswald text-lg font-bold text-white uppercase border-b border-white/5 pb-2">
             Ajustar Banner: {selectedPageKey.toUpperCase()}
           </h3>
@@ -401,7 +391,18 @@ export function AdminPageBanners({ onBack }: { onBack: () => void }) {
                           : 'border-white/10 text-gray-400 hover:text-white'
                       }`}
                     >
-                      Topo da Página (Antes de tudo)
+                      Topo (Antes de tudo)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFieldChange(selectedPageKey, 'position', 'middle')}
+                      className={`flex-1 py-3 font-oswald text-xs uppercase tracking-widest font-bold border transition-colors ${
+                        currentBanner.position === 'middle'
+                          ? 'bg-[#ff4d00]/10 border-[#ff4d00] text-[#ff4d00]'
+                          : 'border-white/10 text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      Meio da Página
                     </button>
                     <button
                       type="button"
@@ -412,7 +413,7 @@ export function AdminPageBanners({ onBack }: { onBack: () => void }) {
                           : 'border-white/10 text-gray-400 hover:text-white'
                       }`}
                     >
-                      Final da Página (Antes do Footer)
+                      Final (Antes do Footer)
                     </button>
                   </div>
                 </div>
@@ -426,17 +427,6 @@ export function AdminPageBanners({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
-          {/* Action Trigger */}
-          <div className="pt-6 border-t border-white/15 flex justify-end">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleSave}
-              className="bg-[#ff4d00] text-black font-oswald font-bold px-10 py-4 hover:bg-white tracking-widest uppercase transition-colors shrink-0 flex items-center gap-2 border border-transparent disabled:opacity-50"
-            >
-              <i className="ph ph-floppy-disk"></i> {saving ? 'SALVANDO...' : 'SALVAR CONFIGURAÇÃO'}
-            </button>
-          </div>
         </div>
       </div>
     </div>

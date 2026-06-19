@@ -3,6 +3,7 @@ import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, Sparkle, Drop, Star } from '@phosphor-icons/react';
+import { AdminHeader } from './ui/AdminHeader';
 
 const DEFAULT_CATEGORIES = [
   {
@@ -81,9 +82,8 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     try {
       await setDoc(doc(db, 'site-content', DOC_ID), {
-        active,
         categories
-      });
+      }, { merge: true });
       alert('Configurações de Massagem salvas com sucesso!');
     } catch (error) {
       console.error(error);
@@ -152,39 +152,10 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
   if (loading) return <div className="p-8 text-white">Carregando...</div>;
 
   return (
-    <div className="bg-[#0a0a0a] p-6 lg:p-10 text-white min-h-screen">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-4 border-b border-white/10 gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
-           <div>
-              <h2 className="font-oswald text-3xl uppercase tracking-widest text-white">Configuração de Massagem</h2>
-              <p className="text-gray-400 font-barlow mt-1 text-sm">Configure os textos e modalidades de massagem do clube.</p>
-           </div>
-        </div>
-        <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
-          <div className="flex items-center gap-2 bg-[#111] px-4 py-2 border border-white/10">
-            <span className="text-sm font-oswald text-gray-400 uppercase">Status da Página:</span>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input 
-                type="checkbox" 
-                checked={active} 
-                onChange={(e) => setActive(e.target.checked)} 
-                className="sr-only peer" 
-              />
-              <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#ff4d00]"></div>
-              <span className="ml-2 text-xs font-oswald uppercase tracking-wider text-white">
-                {active ? 'ATIVA' : 'INATIVA'}
-              </span>
-            </label>
-          </div>
-          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-[#ff4d00] text-black font-oswald uppercase tracking-widest transition-colors hover:bg-white hover:text-black rounded-none">
-            <FloppyDisk size={20} />
-            {saving ? 'Salvando...' : 'Salvar Alterações'}
-          </Button>
-        </div>
-      </div>
-
-      <div className="space-y-8">
+    <div className="bg-[#050505] min-h-screen">
+      <AdminHeader title="Configuração de Massagem" onBack={onBack} onSave={handleSave} saving={saving} />
+      
+      <div className="p-6 md:p-10 space-y-8">
         <div className="bg-[#111] p-6 border border-white/5 shadow-md">
           <div className="flex justify-between items-center pb-4 mb-6 border-b border-white/10">
             <h3 className="text-xl font-oswald uppercase text-white">Categorias e Serviços</h3>
