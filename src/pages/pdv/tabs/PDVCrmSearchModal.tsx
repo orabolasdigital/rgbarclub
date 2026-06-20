@@ -4,7 +4,7 @@ import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc } fro
 import { db } from '../../../lib/firebase';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
-  if (!validityStr) return true;
+  if (!validityStr || validityStr.trim() === '') return false;
   const valStr = String(validityStr).trim();
   let dateObj: Date | null = null;
   
@@ -31,6 +31,11 @@ const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
     return dateObj.getTime() < Date.now();
   }
   return true; // Consider invalid/empty as expired/inactive
+};
+
+const cleanClientName = (name: string | undefined | null): string => {
+  if (!name) return '';
+  return name.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF])/g, '').trim();
 };
 
 export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: any) {
@@ -64,7 +69,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     if (armario && armario.status === 'reservado') {
       const emailRes = armario.clienteEmail || '';
       const whatsappRes = armario.clienteWhatsapp || '';
-      const clientName = armario.clienteNome || 'Cliente Reservado';
+      const clientName = cleanClientName(armario.clienteNome) || 'Cliente Reservado';
 
       setSelectedClient({
         id: armario.clienteId || 'reservado_temp',
@@ -95,7 +100,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
             currentClientData = {
               ...currentClientData,
               codigoVoucher: data.codigoVoucher || '',
-              validadeVoucher: data.validadeVoucher || '',
+              validadeVoucher: data.validadeVoucher || data.validade || '',
               voucherStatus: data.voucherStatus || '',
               source: 'crm_contatos'
             };
@@ -223,7 +228,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
              documento: data.documento || data.cpf || '',
              tags: data.tags || [],
               codigoVoucher: data.codigoVoucher || '',
-              validadeVoucher: data.validadeVoucher || '',
+              validadeVoucher: data.validadeVoucher || data.validade || '',
               voucherStatus: data.voucherStatus || '',
               source: 'crm_contatos'
           };
@@ -267,7 +272,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                    existing.documento = item.documento || existing.documento;
                    existing.tags = Array.from(new Set([...(existing.tags || []), ...(item.tags || [])]));
                    (existing as any).codigoVoucher = (item as any).codigoVoucher || '';
-                   (existing as any).validadeVoucher = (item as any).validadeVoucher || '';
+                   (existing as any).validadeVoucher = (item as any).validadeVoucher || (item as any).validade || '';
                    (existing as any).voucherStatus = (item as any).voucherStatus || '';
                    existing.source = 'crm_contatos';
                 }
@@ -437,19 +442,69 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         }
     }
 
-    await openLockerForClient(selectedClient.id, selectedClient.name, selectedClient.whatsapp || '', selectedClient.email || '');
+    await openLockerForClient(selectedClient.id, cleanClientName(selectedClient.name), selectedClient.whatsapp || '', selectedClient.email || '');
   };
 
   const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '') => {
     const valorEntrada = getValorIngresso();
+    
+    let targetArmarioId = armario.id;
+    let targetArmarioNumero = armario.numero;
+
+    if (tipoIngresso === 'site') {
+       // Buscar armário automático elegível livre
+       try {
+          const armSnap = await getDocs(collection(db, 'pdv_armarios'));
+          const listArmarios = armSnap.docs.map(d => ({ id: d.id, ...d.data() as any }));
+          
+          const elegiveis = listArmarios.filter(p => {
+             if (p.status !== 'disponivel') return false;
+             
+             const catLower = (p.categoria || '').toLowerCase();
+             const nomeLower = (p.nome || '').toLowerCase();
+             
+             // Categoria ARMÁRIO (com ou sem acênto)
+             const isCatOk = catLower === 'armário' || catLower === 'armario';
+             if (!isCatOk) return false;
+             
+             // Numeração 11 até 70
+             const num = parseInt(p.numero || p.nome || '', 10);
+             const isNumberOk = !isNaN(num) && num >= 11 && num <= 70;
+             if (!isNumberOk) return false;
+             
+             // Nunca utilizar: Armário Fumante, Armário Grande, Armário Extra
+             const forbiddenWords = ['fumante', 'grande', 'extra'];
+             const isNameOk = !forbiddenWords.some(w => nomeLower.includes(w) || catLower.includes(w));
+             if (!isNameOk) return false;
+             
+             return true;
+          });
+
+          if (elegiveis.length === 0) {
+             alert('ATENÇÃO: Não há armários livres disponíveis na categoria ARMÁRIO (do número 11 ao 70) para associar a esta entrada online do site.');
+             return;
+          }
+
+          // Seleciona o primeiro livre desta regra
+          const escolhido = elegiveis[0];
+          targetArmarioId = escolhido.id;
+          targetArmarioNumero = escolhido.numero;
+
+       } catch (err) {
+          console.error("Erro ao selecionar armário automático para site:", err);
+          alert("Erro operacional ao selecionar armário automático elegível.");
+          return;
+       }
+    }
+
     const comandaRef = doc(collection(db, 'comandas'));
     await setDoc(comandaRef, {
        clienteId,
        clienteNome,
        clienteWhatsapp,
        clienteEmail,
-       armarioId: armario.id,
-       armarioNumero: armario.numero,
+       armarioId: targetArmarioId,
+       armarioNumero: targetArmarioNumero,
        ingresso: {
           tipo: tipoIngresso,
           subTipo: tipoIngresso === 'vip' ? subTipoVip : tipoIngresso === 'promo' ? subTipoPromo : null,
@@ -459,16 +514,31 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        status: 'aberta',
        horaEntrada: new Date().toISOString(),
        itens: [],
-        creditoVoucher: voucherValidado ? 30 : 0,
-        codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
+       creditoVoucher: voucherValidado ? 30 : 0,
+       codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
     });
 
-    await updateDoc(doc(db, 'pdv_armarios', armario.id), {
+    await updateDoc(doc(db, 'pdv_armarios', targetArmarioId), {
        status: 'ocupado',
        clienteNome,
        comandaAtualId: comandaRef.id,
        horaEntrada: new Date().toISOString()
     });
+
+    // Se o armario selecionado automaticamente for diferente do armario clicado originally,
+    // garantimos devolver o original como disponivel
+    if (targetArmarioId !== armario.id) {
+       try {
+          await updateDoc(doc(db, 'pdv_armarios', armario.id), {
+             status: 'disponivel',
+             clienteNome: null,
+             comandaAtualId: null,
+             horaEntrada: null
+          });
+       } catch (e) {
+          console.error("Erro ao liberar armário original clicado:", e);
+       }
+    }
 
     if (voucherValidado && clienteId && clienteId.length > 5) { // Ensure it's a real document ID
        try {
@@ -534,7 +604,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                         {searchResults.map(res => (
                            <button onClick={() => handleSelectClient(res)} key={res.id} className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white/5 p-4 rounded hover:bg-white/10 hover:border-rg-orange border border-transparent transition-all text-left gap-2">
                               <div>
-                                <h4 className="font-oswald md:font-alfa font-bold text-lg text-white">{res.name}</h4>
+                                <h4 className="font-oswald md:font-alfa font-bold text-lg text-white">{cleanClientName(res.name)}</h4>
                                 <div className="flex gap-4 font-barlow text-sm text-gray-400 mt-1">
                                    {res.whatsapp && <span className="flex items-center gap-1"><WhatsappLogo /> {res.whatsapp}</span>}
                                    {res.email && <span className="flex items-center gap-1"><EnvelopeSimple /> {res.email}</span>}
@@ -583,7 +653,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
-                  <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald md:font-alfa font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
+                  <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
                </div>
             </form>
           )}
@@ -592,7 +662,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
              <div className="space-y-6">
                 <div className="bg-white/5 p-4 rounded border border-white/10">
                    <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
-                   <p className="font-oswald md:font-alfa font-bold text-white text-xl">{selectedClient?.name}</p>
+                   <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
                 </div>
 
                 {/* Alerta de Voucher de Consumação */}
@@ -603,10 +673,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                         if (isInactiveOrUtilized) {
                            return "bg-red-500/5 border border-red-500/20 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
                         }
-                        return "bg-[#f22288]/10 border border-[#f22288] p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
+                        return "bg-rg-orange/10 border border-rg-orange/50 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
                      })()}>
                        <div className="flex justify-between items-center">
-                          <span className="font-oswald uppercase tracking-widest text-[#f22288] font-bold text-xs">
+                          <span className="font-oswald uppercase tracking-widest text-rg-orange font-bold text-xs">
                               {(() => {
                                  const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
                                  let expired = false;
@@ -661,7 +731,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           </span>
                        </div>
                        <p className="font-barlow text-white text-xs sm:text-sm">
-                          Código do Voucher: <strong className="font-mono text-[#f22288]">{selectedClient.codigoVoucher}</strong><br />
+                          Código do Voucher: <strong className="font-mono text-rg-orange">{selectedClient.codigoVoucher}</strong><br />
                           Validade de Utilização: <strong className="text-gray-300">{selectedClient.validadeVoucher}</strong>
                        </p>
 
@@ -689,7 +759,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                    placeholder="Digite o código"
                                    value={inputCodigoVoucher}
                                    onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
-                                   className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-[#f22288] outline-none"
+                                   className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-rg-orange outline-none"
                                 />
                                 <button
                                    type="button"
@@ -716,7 +786,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                          setVoucherError('Código incorreto!');
                                       }
                                    }}
-                                   className="bg-gradient-to-r from-[#f22288] to-[#ff4d00]/90 text-white px-4 py-2 font-oswald uppercase tracking-widest text-[#fff] text-[10px] rounded hover:opacity-90 transition-all font-bold"
+                                   className="bg-rg-orange hover:bg-white text-black px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transitions-all font-bold"
                                 >
                                    Validar
                                 </button>
@@ -776,7 +846,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'balcao' ? 'bg-rg-orange/20 border-rg-orange text-rg-orange' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Storefront size={32} weight={tipoIngresso === 'balcao' ? 'fill' : 'regular'} />
-                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">Balcão</span>
+                       <span className="font-oswald font-bold text-sm uppercase">Balcão</span>
                      </button>
                      <button
                        type="button"
@@ -784,7 +854,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'site' ? 'bg-blue-500/20 border-blue-500 text-blue-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Globe size={32} weight={tipoIngresso === 'site' ? 'fill' : 'regular'} />
-                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">Site</span>
+                       <span className="font-oswald font-bold text-sm uppercase">Site</span>
                      </button>
                      <button
                        type="button"
@@ -792,7 +862,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'vip' ? 'bg-purple-500/20 border-purple-500 text-purple-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Star size={32} weight={tipoIngresso === 'vip' ? 'fill' : 'regular'} />
-                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">VIP</span>
+                       <span className="font-oswald font-bold text-sm uppercase">VIP</span>
                      </button>
                      <button
                        type="button"
@@ -800,7 +870,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'promo' ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Tag size={32} weight={tipoIngresso === 'promo' ? 'fill' : 'regular'} />
-                       <span className="font-oswald md:font-alfa font-bold text-sm uppercase">Promo</span>
+                       <span className="font-oswald font-bold text-sm uppercase">Promo</span>
                      </button>
                    </div>
                 </div>
@@ -890,7 +960,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
                 <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Trocar Cliente</button>
-                  <button onClick={handleConfirmarEntrada} className="flex-1 bg-rg-orange text-black font-oswald md:font-alfa font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors flex items-center justify-center gap-2">
+                  <button onClick={handleConfirmarEntrada} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors flex items-center justify-center gap-2">
                     <Ticket size={24} weight="fill" /> Confirmar e Abrir
                   </button>
                </div>

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { PDVProdutosConsolidado } from '../../pages/pdv/tabs/PDVProdutosConsolidado';
 import { AdminHeader } from './ui/AdminHeader';
+import { MagnifyingGlass, Plus, DownloadSimple, UploadSimple, FloppyDisk, Funnel } from '@phosphor-icons/react';
 
 export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }: { onBack: () => void, isStore?: boolean, hideHeader?: boolean }) {
   const DOC_ID = isStore ? 'store-config' : 'toys-config';
@@ -11,7 +12,23 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
 
   const [active, setActive] = useState<boolean>(true);
   const [loading, setLoading] = useState(true);
+  const [configSaving, setConfigSaving] = useState(false);
+
+  // Lifted search & actions states
+  const [busca, setBusca] = useState('');
+  const [filterTag, setFilterTag] = useState('');
+  const [categorias, setCategorias] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [showTagDropdown, setShowTagDropdown] = useState(false);
+
+  const consolidadoRef = useRef<any>(null);
+
+  const handleStateChange = (state: { saving: boolean; isSaved: boolean; categoriasMenu: string[] }) => {
+    setSaving(state.saving);
+    setIsSaved(state.isSaved);
+    setCategorias(state.categoriasMenu || []);
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -34,7 +51,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
   }, []);
 
   const handleSaveConfig = async () => {
-    setSaving(true);
+    setConfigSaving(true);
     try {
       if (!isStore) {
         await setDoc(doc(db, 'system_settings', DOC_ID), { active }, { merge: true });
@@ -46,7 +63,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
       console.error(error);
       alert('Erro ao salvar.');
     } finally {
-      setSaving(false);
+      setConfigSaving(false);
     }
   };
 
@@ -55,26 +72,26 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
   return (
     <div className="flex flex-col h-full w-full">
       {!hideHeader && (
-        <AdminHeader title={title} onBack={onBack} onSave={!isStore ? handleSaveConfig : undefined} saving={saving}>
+        <AdminHeader title={title} onBack={onBack} onSave={!isStore ? handleSaveConfig : undefined} saving={configSaving}>
              {!isStore && (
               <div className="flex items-center gap-2 mr-4">
-                 <label className="text-white uppercase tracking-widest font-oswald text-xs">Página Ativada no Site:</label>
-                 <button 
-                    onClick={() => setActive(!active)}
-                    className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${active ? 'bg-[#ff4d00]' : 'bg-gray-600'}`}
-                 >
-                     <div className={`w-4 h-4 bg-white rounded-full transition-transform ${active ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                 </button>
+                  <label className="text-white uppercase tracking-widest font-oswald text-xs">Página Ativada no Site:</label>
+                  <button 
+                     onClick={() => setActive(!active)}
+                     className={`w-12 h-6 rounded-full p-1 transition-colors flex items-center ${active ? 'bg-[#ff4d00]' : 'bg-gray-600'}`}
+                  >
+                      <div className={`w-4 h-4 bg-white rounded-full transition-transform ${active ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                  </button>
               </div>
              )}
-        </AdminHeader>
+         </AdminHeader>
       )}
       
       {hideHeader && (
-         <div className="flex items-center justify-between gap-6 bg-[#0a0a0a] border border-white/10 p-4 mb-4 rounded text-sm font-barlow">
+         <div className="flex items-center justify-between gap-6 bg-[#0a0a0a] border border-white/10 p-4 mb-4 rounded text-sm font-barlow shrink-0">
             <div className="flex flex-col">
                <h3 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-lg">{title}</h3>
-               <p className="text-gray-400">{description}</p>
+               <p className="text-gray-400 text-xs">{description}</p>
             </div>
             <div className="flex items-center gap-6">
                {!isStore && (
@@ -89,15 +106,113 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
                 </div>
                )}
                {!isStore && (
-                <button onClick={handleSaveConfig} disabled={saving} className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] hover:bg-white hover:text-black hover:border-white font-oswald uppercase text-xs tracking-widest py-2 px-4 transition-colors">
-                   {saving ? 'Salvando...' : 'Salvar'}
+                <button onClick={handleSaveConfig} disabled={configSaving} className="bg-black border border-[#ff4d00]/50 text-[#ff4d00] hover:bg-white hover:text-black hover:border-white font-oswald uppercase text-xs tracking-widest py-2 px-4 transition-colors font-bold cursor-pointer">
+                   {configSaving ? 'Salvando...' : 'Salvar'}
                 </button>
                )}
             </div>
          </div>
       )}
-      <div className="-mx-2 md:mx-0 flex-grow bg-black/40 border border-white/5 rounded-xl p-2 md:p-6 mt-4">
-        <PDVProdutosConsolidado readOnlyAddDelete={false} fixedGroup={isStore ? '/loja' : '/toys'} onBack={() => {}} hideHeader={true} />
+
+      {/* ACTIONS BAR */}
+      <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10 mt-2">
+         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* SEARCH BAR (Buscar) */}
+            <div className="w-full lg:w-80 relative">
+               <input 
+                  type="text" 
+                  placeholder="Buscar por código, nome, categoria..." 
+                  value={busca} 
+                  onChange={(e) => setBusca(e.target.value)}
+                  className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-[#ff4d00] font-barlow text-sm"
+               />
+               <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+            </div>
+
+            {/* ACTION BUTTONS (Novo Item | Importar | Exportar | Filtrar Tag | Salvar Alterações) */}
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+               <button 
+                  onClick={() => consolidadoRef.current?.handleAddField()} 
+                  className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold animate-pulse hover:animate-none"
+               >
+                  <Plus size={16} /> Novo Item
+               </button>
+
+               <button 
+                  onClick={() => consolidadoRef.current?.triggerFileInput()} 
+                  className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
+               >
+                  <UploadSimple size={16} /> Importar CSV
+               </button>
+
+               <button 
+                  onClick={() => consolidadoRef.current?.exportCSV()} 
+                  className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
+               >
+                  <DownloadSimple size={16} /> Exportar CSV
+               </button>
+
+               {/* TAGS FILTER DROPDOWN */}
+               <div className="relative">
+                  <button
+                     onClick={() => setShowTagDropdown(!showTagDropdown)}
+                     className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00] border-[#ff4d00]' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
+                  >
+                     <Funnel size={16} /> {filterTag || 'Filtrar Tag'}
+                  </button>
+                  
+                  {showTagDropdown && (
+                     <div className="absolute top-full right-0 mt-2 w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                        <div className="flex justify-between items-center mb-4">
+                           <span className="font-oswald text-white uppercase tracking-widest text-xs">Filtrar por Categoria</span>
+                           <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
+                        </div>
+
+                        <div className="space-y-1 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar">
+                           <button 
+                              onClick={() => { setFilterTag(''); setShowTagDropdown(false); }}
+                              className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                           >
+                              Todas
+                           </button>
+                           {categorias.map(tag => (
+                              <button 
+                                 key={tag}
+                                 onClick={() => { setFilterTag(tag); setShowTagDropdown(false); }}
+                                 className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterTag === tag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                              >
+                                 {tag}
+                              </button>
+                           ))}
+                        </div>
+                     </div>
+                  )}
+               </div>
+
+               {/* SALVAR BASE */}
+               <button 
+                  onClick={() => consolidadoRef.current?.saveAll()} 
+                  disabled={saving} 
+                  className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${isSaved ? 'text-white bg-green-600 font-bold' : 'text-black bg-[#ff4d00] hover:bg-white font-bold'} disabled:opacity-50`}
+               >
+                  <FloppyDisk size={16} /> {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
+               </button>
+            </div>
+         </div>
+      </div>
+      
+      <div className="-mx-2 md:mx-0 flex-grow bg-black/40 border border-white/5 rounded-xl p-2 md:p-6 mt-2 overflow-x-auto custom-scrollbar">
+         <PDVProdutosConsolidado 
+            ref={consolidadoRef}
+            readOnlyAddDelete={false} 
+            fixedGroup={isStore ? '/loja' : '/toys'} 
+            onBack={() => {}} 
+            hideHeader={true} 
+            hideActionsInternal={true}
+            externalBusca={busca}
+            externalFilterTag={filterTag}
+            onStateChange={handleStateChange}
+         />
       </div>
     </div>
   );

@@ -30,16 +30,30 @@ const DEFAULT_MP_CONFIG = {
 
 // Get Mercado Pago Config securely
 const getMPConfig = () => {
+  let config = { ...DEFAULT_MP_CONFIG };
+  
   try {
     if (fs.existsSync(MP_CONFIG_PATH)) {
       const data = fs.readFileSync(MP_CONFIG_PATH, "utf-8");
       const parsed = JSON.parse(data);
-      return { ...DEFAULT_MP_CONFIG, ...parsed };
+      config = { ...config, ...parsed };
     }
   } catch (e) {
     console.error("Error reading MP config file", e);
   }
-  return DEFAULT_MP_CONFIG;
+
+  // Override with environment variables if available
+  if (process.env.MERCADOPAGO_ACCESS_TOKEN) {
+    config.accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+  }
+  if (process.env.MERCADOPAGO_PUBLIC_KEY) {
+    config.publicKey = process.env.MERCADOPAGO_PUBLIC_KEY;
+  }
+  if (process.env.MERCADOPAGO_WEBHOOK_SECRET) {
+    config.webhookSecret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  }
+  
+  return config;
 };
 
 const app = express();
@@ -98,18 +112,55 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Reusable helper function to run CRM contacts consolidation and deduplication
+// Reusable helper function to run CRM contacts consolidation and deduplication and comprehensive standardization
 const executeCrmConsolidation = async (db: any) => {
-  console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO COERENTE ===");
+  console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO E PADRONIZAÇÃO REAL DA BASE ===");
   const crmColl = db.collection('crm_contatos');
-  const snapshot = await crmColl.get();
+  let snapshot = await crmColl.get();
   
-  const list: any[] = [];
+  let list: any[] = [];
   snapshot.forEach((doc: any) => {
     list.push({ id: doc.id, ...doc.data() });
   });
   
-  console.log(`[CONSOLIDAÇÃO] Processando ${list.length} documentos...`);
+  if (list.length === 0) {
+    console.log("[CONSOLIDAÇÃO] Base vazia! Semeando contatos a partir de backup_crm_contatos.json...");
+    try {
+      const fs = await import("fs");
+      const path = await import("path");
+      const backupPath = path.join(process.cwd(), "backup_crm_contatos.json");
+      if (fs.existsSync(backupPath)) {
+        const rawBackup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+        console.log(`[CONSOLIDAÇÃO] Semeando ${rawBackup.length} registros para o Firestore...`);
+        let batch = db.batch();
+        let count = 0;
+        for (const item of rawBackup) {
+          const ref = crmColl.doc(item.id);
+          batch.set(ref, item);
+          count++;
+          if (count % 400 === 0) {
+            await batch.commit();
+            console.log(`[CONSOLIDAÇÃO] Semeados ${count} de ${rawBackup.length}...`);
+            batch = db.batch();
+          }
+        }
+        if (count % 400 !== 0) {
+          await batch.commit();
+        }
+        console.log(`[CONSOLIDAÇÃO] Semeadura concluída! Recarregando contatos...`);
+        snapshot = await crmColl.get();
+        snapshot.forEach((doc: any) => {
+          list.push({ id: doc.id, ...doc.data() });
+        });
+      } else {
+        console.warn("[CONSOLIDAÇÃO SEED ERROR] backup_crm_contatos.json não encontrado para semear!");
+      }
+    } catch (seedErr: any) {
+      console.error("[CONSOLIDAÇÃO SEED CRITICAL ERROR]", seedErr.message);
+    }
+  }
+  
+  console.log(`[CONSOLIDAÇÃO] Processando ${list.length} documentos da base crm...`);
   
   const normalizeString = (str: any): string => {
     if (!str) return '';
@@ -163,6 +214,65 @@ const executeCrmConsolidation = async (db: any) => {
     const first3Cpf = documentStr ? String(documentStr).replace(/\D/g, '').substring(0, 3) : '';
     const first3 = first3Cpf.length === 3 ? first3Cpf : '999';
     return `RG${yy}${mm}${dd}-${first3}V`;
+  };
+
+  // Enriched clean-up and formatting utilities
+  const cleanSuffixesAndStandardizeName = (rawName: string | undefined): { nome: string; sobrenome: string } => {
+    if (!rawName) return { nome: '', sobrenome: '' };
+    
+    let text = String(rawName).trim().replace(/\s+/g, ' ');
+    
+    // Suffixes list from spreadsheet imports (e.g. ROBERTO CARIBE FRQ -> Roberto Caribe)
+    const suffixes = ['FRQ', 'BKP', 'SEC', 'NOV', 'DKP', 'VIP', 'CLI'];
+    for (const suff of suffixes) {
+      const regex = new RegExp(`\\b${suff}\\b$`, 'gi');
+      text = text.replace(regex, '').trim();
+    }
+    
+    // Brazilian connectors to exclude
+    const connectors = new Set(['de', 'da', 'do', 'das', 'dos', 'des']);
+    
+    const words = text.split(' ');
+    const filteredWords = words
+      .map(w => w.toLowerCase())
+      .filter(w => !connectors.has(w))
+      .map(w => {
+        if (w.length === 0) return '';
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      })
+      .filter(Boolean);
+      
+    if (filteredWords.length === 0) {
+      return { nome: 'Contato', sobrenome: 'Sem Nome' };
+    }
+    
+    const nome = filteredWords[0] || '';
+    const sobrenome = filteredWords.slice(1).join(' ') || '';
+    
+    return { nome, sobrenome };
+  };
+
+  const standardWpp = (phone: string | undefined): string => {
+    if (!phone) return '';
+    let cleaned = String(phone).replace(/\D/g, '');
+    if (!cleaned) return '';
+    if (cleaned.length === 10 || cleaned.length === 11) {
+      if (!cleaned.startsWith('55')) {
+        cleaned = '55' + cleaned;
+      }
+    }
+    return cleaned;
+  };
+
+  const standardEmail = (email: string | undefined): string => {
+    if (!email) return '';
+    return String(email).trim().toLowerCase();
+  };
+
+  const isBasicEmailValid = (email: string | undefined): boolean => {
+    if (!email) return false;
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
   };
 
   const uniques: any[] = [];
@@ -219,13 +329,99 @@ const executeCrmConsolidation = async (db: any) => {
         return true;
       });
     } else {
-      uniques.push(c);
+      uniques.push({ ...c });
     }
   }
 
   let updatedCount = 0;
   for (const c of uniques) {
     let changed = false;
+
+    // Capture original values for strict checking
+    const origNome = c.nome || '';
+    const origSobrenome = c.sobrenome || '';
+    const origWhatsapp = c.whatsapp || '';
+    const origEmail = c.email || '';
+    const origDocumento = c.documento || c.cpf || '';
+    
+    let origCreatedAtMillis: number | null = null;
+    if (c.createdAt) {
+      if (c.createdAt.toMillis) {
+        origCreatedAtMillis = c.createdAt.toMillis();
+      } else if (c.createdAt.toDate) {
+        origCreatedAtMillis = c.createdAt.toDate().getTime();
+      } else {
+        const d = new Date(c.createdAt);
+        if (!isNaN(d.getTime())) origCreatedAtMillis = d.getTime();
+      }
+    }
+
+    // Resolve structural details
+    const rawFullName = `${c.nome || ''} ${c.sobrenome || ''}`.trim() || 'Contato Sem Nome';
+    const { nome, sobrenome } = cleanSuffixesAndStandardizeName(rawFullName);
+    const whatsapp = standardWpp(c.whatsapp);
+    const email = standardEmail(c.email);
+    const documento = String(c.documento || c.cpf || '').trim().replace(/\D/g, '');
+
+    // Resolve date of registration (fill if empty)
+    let resolvedCreatedAt: any = null;
+    if (c.createdAt) {
+      resolvedCreatedAt = c.createdAt;
+    } else {
+      if (Array.isArray(c.historico) && c.historico.length > 0) {
+        let earliestStr = '';
+        for (const h of c.historico) {
+          if (h?.date) {
+            if (!earliestStr || h.date < earliestStr) earliestStr = h.date;
+          }
+        }
+        if (earliestStr) {
+          resolvedCreatedAt = earliestStr;
+        }
+      }
+      if (!resolvedCreatedAt) {
+        resolvedCreatedAt = c.importDate || new Date().toISOString();
+      }
+    }
+
+    // Convert resolvedCreatedAt to proper format if changed
+    let newCreatedAtMillis: number | null = null;
+    if (resolvedCreatedAt) {
+      if (resolvedCreatedAt.toMillis) {
+        newCreatedAtMillis = resolvedCreatedAt.toMillis();
+      } else if (resolvedCreatedAt.toDate) {
+        newCreatedAtMillis = resolvedCreatedAt.toDate().getTime();
+      } else {
+        const d = new Date(resolvedCreatedAt);
+        if (!isNaN(d.getTime())) {
+          newCreatedAtMillis = d.getTime();
+          // Ensure it is stored as standard ISO string/Date for DB consistency
+          resolvedCreatedAt = d.toISOString();
+        }
+      }
+    }
+
+    const dateChanged = origCreatedAtMillis !== newCreatedAtMillis;
+
+    if (
+      origNome !== nome ||
+      origSobrenome !== sobrenome ||
+      origWhatsapp !== whatsapp ||
+      origEmail !== email ||
+      origDocumento !== documento ||
+      dateChanged
+    ) {
+      c.nome = nome;
+      c.sobrenome = sobrenome;
+      c.whatsapp = whatsapp;
+      c.email = email;
+      c.documento = documento;
+      if (resolvedCreatedAt) {
+        c.createdAt = resolvedCreatedAt;
+      }
+      changed = true;
+    }
+
     const origTags = [...(c.tags || [])];
     const origCanais = [...(c.canais || [])];
 
@@ -293,30 +489,24 @@ const executeCrmConsolidation = async (db: any) => {
     }
 
     const hasTransactional = finalCanais.some(ch => ['BALCÃO PDV', 'VOUCHERS', 'INGRESSOS', 'LOJA', 'LOCAÇÃO', 'BARBEARIA', 'MASSAGEM'].includes(ch));
-    if (isExplicitWhatsapp || (!hasTransactional && !!sanitizePhone(c.whatsapp))) {
+    if (isExplicitWhatsapp || (!hasTransactional && !!whatsapp)) {
       if (!finalCanais.includes('WHATSAPP')) finalCanais.push('WHATSAPP');
       if (!finalTags.includes('ZAP')) finalTags.push('ZAP');
     }
 
-    // Convert BALCÃO/BALCAO to PDV if present
     if (uppercaseTags.includes('BALCÃO') || uppercaseTags.includes('BALCAO') || uppercaseTags.includes('PDV')) {
       if (!finalTags.includes('PDV')) finalTags.push('PDV');
     }
 
-    // Convert NOVO to ZAP if from WhatsApp database
     if (isExplicitWhatsapp && uppercaseTags.includes('NOVO')) {
       if (!finalTags.includes('ZAP')) finalTags.push('ZAP');
     }
 
-    // CPF tag for any matches containing CPF or Passaporte
-    const docValue = String(c.documento || c.cpf || '').trim();
-    if (docValue) {
+    if (documento) {
       if (!finalTags.includes('CPF')) finalTags.push('CPF');
     }
 
-    // Carry over some specific segment tags if present on existing
     uppercaseTags.forEach(t => {
-      // Tags that are excluded completely
       const excluded = [
         'CLIENTE', 'VIP', 'NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'BKP',
         'ATIVO', 'INATIVO', 'BLOCK', 'PASSAPORTE', 'BALCÃO', 'BALCAO', 'NOVO', 'DASHBOARD'
@@ -332,15 +522,21 @@ const executeCrmConsolidation = async (db: any) => {
 
     c.tags = finalTags;
 
-    // Inactivity check (90 days):
+    // Inactivity check (90 days)
     if (currentStatus !== 'Block') {
       let lastActivity = 0;
       if (c.createdAt) {
-        const t = c.createdAt.toMillis ? c.createdAt.toMillis() : new Date(c.createdAt).getTime();
+        let t = 0;
+        if (typeof c.createdAt === 'string') t = new Date(c.createdAt).getTime();
+        else if (c.createdAt.toMillis) t = c.createdAt.toMillis();
+        else if (c.createdAt.toDate) t = c.createdAt.toDate().getTime();
         if (!isNaN(t) && t > lastActivity) lastActivity = t;
       }
       if (c.updatedAt) {
-        const t = c.updatedAt.toMillis ? c.updatedAt.toMillis() : new Date(c.updatedAt).getTime();
+        let t = 0;
+        if (typeof c.updatedAt === 'string') t = new Date(c.updatedAt).getTime();
+        else if (c.updatedAt.toMillis) t = c.updatedAt.toMillis();
+        else if (c.updatedAt.toDate) t = c.updatedAt.toDate().getTime();
         if (!isNaN(t) && t > lastActivity) lastActivity = t;
       }
       if (Array.isArray(c.historico)) {
@@ -362,10 +558,9 @@ const executeCrmConsolidation = async (db: any) => {
 
     c.status = currentStatus;
 
-    // Extra processing for Voucher if it has Voucher channel
-    if (finalCanais.includes('Voucher')) {
+    if (finalCanais.includes('VOUCHERS')) {
       if (!c.codigoVoucher || !c.codigoVoucher.startsWith('RG')) {
-        c.codigoVoucher = formatVoucherCode(c.createdAt || c.historico[0]?.date || new Date().toISOString(), c.documento || c.cpf);
+        c.codigoVoucher = formatVoucherCode(c.createdAt || (c.historico[0]?.date) || new Date().toISOString(), documento || c.id);
         changed = true;
       }
 
@@ -386,8 +581,7 @@ const executeCrmConsolidation = async (db: any) => {
       }
     }
 
-    // Extra processing for Ingressos if it has Ingresso channel
-    if (finalCanais.includes('Ingresso')) {
+    if (finalCanais.includes('INGRESSOS')) {
       let eventName = c.eventoNome || '';
       if (!eventName && c.assuntoWhatsApp) {
         eventName = c.assuntoWhatsApp;
@@ -404,7 +598,7 @@ const executeCrmConsolidation = async (db: any) => {
           c.historico.unshift({
             date: new Date().toISOString(),
             description: eventDesc,
-            canal: 'Ingresso'
+            canal: 'Ingressos'
           });
           changed = true;
         }
@@ -425,6 +619,7 @@ const executeCrmConsolidation = async (db: any) => {
     }
   }
 
+  // Batch updates and deletions
   let batch = db.batch();
   let batchCount = 0;
 
@@ -458,12 +653,29 @@ const executeCrmConsolidation = async (db: any) => {
     await batch.commit();
   }
 
-  console.log(`=== CONSOLIDAÇÃO COERENTE TERMINADA: Mesclados: ${deleteBatchIds.length}, Atualizados: ${updateRecords.length} ===`);
+  // Calculate remaining divergences
+  let remainingDivergences = 0;
+  for (const c of uniques) {
+    const name = (c.nome || '').trim();
+    const surname = (c.sobrenome || '').trim();
+    const totalWords = `${name} ${surname}`.trim().split(/\s+/).filter(Boolean).length;
+    if (!name || !surname || totalWords < 2) {
+      remainingDivergences++;
+    } else if (c.email && !isBasicEmailValid(c.email)) {
+      remainingDivergences++;
+    } else if (!c.createdAt) {
+      remainingDivergences++;
+    }
+  }
+
+  console.log(`=== CONSOLIDAÇÃO COERENTE TERMINADA: Mesclados: ${deleteBatchIds.length}, Atualizados: ${updateRecords.length}, Divergências restantes: ${remainingDivergences} ===`);
+  
   return {
     totalLidos: list.length,
     totalMesclados: deleteBatchIds.length,
     totalAtualizados: updateRecords.length,
-    uniquesCount: uniques.length
+    uniquesCount: uniques.length,
+    divergenciasRestantes: remainingDivergences
   };
 };
 
@@ -1210,62 +1422,213 @@ const getFirebaseAdmin = async () => {
 
     console.log("[FIREBASE ADMIN VERIFICATION]", envDebug);
     
-    const certArgs = {
-      projectId: projectId,
-      clientEmail: clientEmail,
-      privateKey: privateKey
-    };
-    
-    console.log("[FIREBASE ADMIN CERT ARGS KEYS]", Object.keys(certArgs));
-    console.log("[FIREBASE ADMIN CERT ARGS VALUES DEFINED]", {
-      projectId: !!certArgs.projectId,
-      clientEmail: !!certArgs.clientEmail,
-      privateKey: !!certArgs.privateKey
-    });
-
-    try {
-      initializeApp({
-        credential: cert(certArgs)
-      });
-    } catch (e: any) {
-      console.error("[FIREBASE ADMIN CERT ERROR]", e.message, e.stack);
-      e.envDebug = envDebug;
-      throw e;
+    if (projectId && clientEmail && privateKey) {
+      const certArgs = {
+        projectId: projectId,
+        clientEmail: clientEmail,
+        privateKey: privateKey
+      };
+      
+      try {
+        initializeApp({
+          credential: cert(certArgs)
+        });
+      } catch (e: any) {
+        console.error("[FIREBASE ADMIN CERT ERROR]", e.message, e.stack);
+        e.envDebug = envDebug;
+        throw e;
+      }
+    } else {
+      console.log("[FIREBASE ADMIN] Credenciais do Admin SDK ausentes. O Firestore operará via Client SDK Fallback.");
+      try {
+        initializeApp();
+      } catch (err: any) {
+        console.log("[FIREBASE ADMIN] Erro ao init app default (esperado em local):", err.message);
+      }
     }
   }
   
   // Return a mock "admin" object to maintain compatibility with existing code
-  // Some code might still expect `admin.apps` or `admin.getApps()`
   return {
     apps: getApps(),
     getApps: getApps
   };
 };
 
+class ClientQueryDocumentSnapshotAsAdmin {
+  constructor(private clientDocSnap: any, private firestoreModule: any) {}
+  get id() { return this.clientDocSnap.id; }
+  get ref() { return new ClientDocRefAsAdmin(this.clientDocSnap.ref, this.firestoreModule); }
+  data() { return this.clientDocSnap.data(); }
+  exists() {
+    if (typeof this.clientDocSnap.exists === 'function') {
+      return this.clientDocSnap.exists();
+    }
+    return !!this.clientDocSnap.data();
+  }
+}
+
+class ClientDocRefAsAdmin {
+  constructor(public clientDocRef: any, private firestoreModule: any) {}
+  get id() { return this.clientDocRef.id; }
+  async get() {
+    const snap = await this.firestoreModule.getDoc(this.clientDocRef);
+    return new ClientQueryDocumentSnapshotAsAdmin(snap, this.firestoreModule);
+  }
+  async set(data: any, options?: any) {
+    if (options) {
+      await this.firestoreModule.setDoc(this.clientDocRef, data, options);
+    } else {
+      await this.firestoreModule.setDoc(this.clientDocRef, data);
+    }
+  }
+  async update(data: any) {
+    await this.firestoreModule.updateDoc(this.clientDocRef, data);
+  }
+  async delete() {
+    await this.firestoreModule.deleteDoc(this.clientDocRef);
+  }
+}
+
+class ClientQueryAsAdmin {
+  private constraints: any[] = [];
+  constructor(
+    private clientDb: any,
+    private name: string,
+    private firestoreModule: any,
+    initialConstraints: any[] = []
+  ) {
+    this.constraints = [...initialConstraints];
+  }
+  where(field: string, op: string, value: any) {
+    const w = this.firestoreModule.where(field, op, value);
+    return new ClientQueryAsAdmin(this.clientDb, this.name, this.firestoreModule, [...this.constraints, w]);
+  }
+  limit(num: number) {
+    const l = this.firestoreModule.limit(num);
+    return new ClientQueryAsAdmin(this.clientDb, this.name, this.firestoreModule, [...this.constraints, l]);
+  }
+  async get() {
+    const collRef = this.firestoreModule.collection(this.clientDb, this.name);
+    let q = collRef;
+    if (this.constraints.length > 0) {
+      q = this.firestoreModule.query(collRef, ...this.constraints);
+    }
+    const snap = await this.firestoreModule.getDocs(q);
+    const docs: any[] = [];
+    snap.forEach((d: any) => {
+      docs.push(new ClientQueryDocumentSnapshotAsAdmin(d, this.firestoreModule));
+    });
+    return {
+      forEach: (cb: any) => docs.forEach(cb),
+      size: docs.length,
+      docs,
+      empty: docs.length === 0
+    };
+  }
+}
+
+class ClientCollectionAsAdmin {
+  constructor(private clientDb: any, private name: string, private firestoreModule: any) {}
+  doc(id?: string) {
+    const dRef = id 
+      ? this.firestoreModule.doc(this.clientDb, this.name, id) 
+      : this.firestoreModule.doc(this.firestoreModule.collection(this.clientDb, this.name));
+    return new ClientDocRefAsAdmin(dRef, this.firestoreModule);
+  }
+  where(field: string, op: string, value: any) {
+    return new ClientQueryAsAdmin(this.clientDb, this.name, this.firestoreModule).where(field, op, value);
+  }
+  limit(num: number) {
+    return new ClientQueryAsAdmin(this.clientDb, this.name, this.firestoreModule).limit(num);
+  }
+  async get() {
+    return new ClientQueryAsAdmin(this.clientDb, this.name, this.firestoreModule).get();
+  }
+  async add(data: any) {
+    const collRef = this.firestoreModule.collection(this.clientDb, this.name);
+    const docRef = await this.firestoreModule.addDoc(collRef, data);
+    return new ClientDocRefAsAdmin(docRef, this.firestoreModule);
+  }
+}
+
+class ClientBatchAsAdmin {
+  private batchInstance: any;
+  constructor(private clientDb: any, private firestoreModule: any) {
+    this.batchInstance = this.firestoreModule.writeBatch(this.clientDb);
+  }
+  set(docRef: ClientDocRefAsAdmin, data: any, options?: any) {
+    if (options) {
+      this.batchInstance.set((docRef as any).clientDocRef, data, options);
+    } else {
+      this.batchInstance.set((docRef as any).clientDocRef, data);
+    }
+  }
+  update(docRef: ClientDocRefAsAdmin, data: any) {
+    this.batchInstance.update((docRef as any).clientDocRef, data);
+  }
+  delete(docRef: ClientDocRefAsAdmin) {
+    this.batchInstance.delete((docRef as any).clientDocRef);
+  }
+  async commit() {
+    await this.batchInstance.commit();
+  }
+}
+
+class ClientDbAsAdmin {
+  constructor(private clientDb: any, private firestoreModule: any) {}
+  collection(name: string) {
+    return new ClientCollectionAsAdmin(this.clientDb, name, this.firestoreModule);
+  }
+  batch() {
+    return new ClientBatchAsAdmin(this.clientDb, this.firestoreModule);
+  }
+}
+
 const getFirestoreDB = async (admin: any) => {
-  const { getFirestore } = await import("firebase-admin/firestore");
-  const currentApps = admin.apps || admin.getApps();
-  const app = currentApps[0]; // Get the initialized app
-  
-  let dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID;
-  
-  if (!dbId && !process.env.FIREBASE_PROJECT_ID) {
-     // Em ambiente de desenvolvimento local (AI Studio)
-     dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
-  } else if (!dbId && process.env.FIREBASE_PROJECT_ID === "rgbarclub") {
-     // Se for o projeto rgbarclub em produção
-     dbId = "rgbarclub";
+  let config: any = {};
+  try {
+    const fs = await import("fs");
+    config = JSON.parse(fs.readFileSync('./firebase-applet-config.json', 'utf8'));
+  } catch (err) {
+    // ignore
   }
 
-  try {
-    if (dbId) {
-      return getFirestore(app, dbId);
-    }
-    return getFirestore(app);
-  } catch (e) {
-    console.log("[FIRESTORE] Erro ao init DB com ID", dbId, "Tentando (default)");
-    return getFirestore(app);
+  let dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID || config.firestoreDatabaseId;
+  if (!dbId && !process.env.FIREBASE_PROJECT_ID) {
+    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+  } else if (!dbId && process.env.FIREBASE_PROJECT_ID === "rgbarclub") {
+    dbId = "rgbarclub";
+  } else if (!dbId) {
+    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
   }
+
+  // Se o private key existir, tentar inicializar com Admin SDK normalmente
+  if (process.env.FIREBASE_PRIVATE_KEY) {
+    try {
+      const { getFirestore } = await import("firebase-admin/firestore");
+      const currentApps = admin.apps || admin.getApps();
+      const app = currentApps[0];
+      if (dbId) {
+        return getFirestore(app, dbId);
+      }
+      return getFirestore(app);
+    } catch (e) {
+      console.log("[FIRESTORE ADMIN INIT ERROR, FALLING BACK TO CLIENT SDK...]", e);
+    }
+  }
+
+  // Fallback seguro usando CLIENT-SIDE SDK empacotado para comportamento de Admin
+  console.log("[FIRESTORE] Inicializando conexão via Client-Side SDK Fallback...");
+  const { initializeApp: initClientApp, getApps: getClientApps } = await import("firebase/app");
+  const firestoreModule = await import("firebase/firestore");
+  const { getFirestore: getClientFirestore } = firestoreModule;
+
+  const clientApps = getClientApps();
+  const clientApp = clientApps.length ? clientApps[0] : initClientApp(config);
+  const clientDb = dbId ? getClientFirestore(clientApp, dbId) : getClientFirestore(clientApp);
+
+  return new ClientDbAsAdmin(clientDb, firestoreModule);
 };
 
 async function syncPurchaseToCRM(

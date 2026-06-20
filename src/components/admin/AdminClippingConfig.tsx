@@ -49,7 +49,7 @@ export function AdminClippingConfig() {
     setFormData({
       mediaLinks: [
         ...formData.mediaLinks,
-        { title: '', url: '', portal: '', img: '', desc: '' }
+        { title: '', url: '', portal: '', img: '', desc: '', status: 'Ativo' }
       ]
     });
   };
@@ -80,6 +80,7 @@ export function AdminClippingConfig() {
               <th className="p-3 border-r border-white/10 w-16 text-center">Imagem</th>
               <th className="p-3 border-r border-white/10 min-w-[180px]">URL da Imagem</th>
               <th className="p-3 border-r border-white/10 min-w-[200px]">Resumo</th>
+              <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
               <th className="p-4 text-center w-12"></th>
             </tr>
           </thead>
@@ -152,6 +153,16 @@ export function AdminClippingConfig() {
                       placeholder="Breve texto sobre a matéria..."
                       className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 focus:bg-white/5 transition-colors"
                     />
+                  </td>
+                  <td className="p-1 border-r border-white/10 text-center">
+                    <select 
+                      value={ml.status || 'Ativo'} 
+                      onChange={e => handleChange(i, 'status', e.target.value)}
+                      className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] mx-auto block"
+                    >
+                      <option value="Ativo">🟢 Ativo</option>
+                      <option value="Inativo">🔴 Inativo</option>
+                    </select>
                   </td>
                   <td className="p-2 text-center">
                     <button 

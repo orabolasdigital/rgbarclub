@@ -50,6 +50,8 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
     globalSedexEnabled: true,
     globalSedex10Enabled: true,
     globalIntlEnabled: true,
+    originZipCode: '',
+    originAddress: '',
     rates: INITIAL_RATES
   });
   
@@ -109,6 +111,8 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
              globalSedexEnabled: data.shipping.globalSedexEnabled ?? true,
              globalSedex10Enabled: data.shipping.globalSedex10Enabled ?? true,
              globalIntlEnabled: data.shipping.globalIntlEnabled ?? true,
+             originZipCode: data.shipping.originZipCode ?? '',
+             originAddress: data.shipping.originAddress ?? '',
              rates: cleanRates
           });
         }
@@ -197,7 +201,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
             activeTab={activeTab} 
             onChange={(val) => setActiveTab(val)} 
             tabs={[
-              { id: 'Frete', label: 'FRETE (REGIONAL E ESTADUAL)' },
+              { id: 'Frete', label: 'FRETE' },
               { id: 'Configurações', label: 'CONFIGURAÇÕES (DESCONTOS E REGRAS)' }
             ]}
          />
@@ -206,9 +210,35 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
       {activeTab === 'Configurações' && (
       <div className="bg-[#050505] p-6 border border-white/10 mb-8 space-y-6">
         <h3 className="font-oswald text-xl text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2">Regras Base & Arredondamento</h3>
-        <p className="text-gray-400 font-barlow text-sm mb-4">Nota: Todos os valores serão salvos sempre arredondados para baixo e sem casas decimais (Ex: R$ 11,34 vira R$ 11,00). O CEP de origem padrão é 04018-000 e o cálculo via CEP/distância tem prioridade.</p>
+        <p className="text-gray-400 font-barlow text-sm mb-4">Nota: Todos os valores serão salvos sempre arredondados para baixo e sem casas decimais (Ex: R$ 11,34 vira R$ 11,00). O CEP de origem padrão é {shipping.originZipCode || "04018-000"} e o cálculo via CEP/distância tem prioridade.</p>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Origem de Referência */}
+          <div className="bg-[#111111] p-4 border border-white/10 rounded col-span-1 md:col-span-2 space-y-4">
+            <h4 className="font-oswald text-sm text-white uppercase tracking-widest border-b border-white/5 pb-2">Endereço de Origem (Referência para cálculos)</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-oswald text-gray-400 uppercase mb-2">CEP Origem (Apenas números)</label>
+                <input 
+                  type="text" 
+                  value={shipping.originZipCode || ''} 
+                  onChange={e => setShipping({...shipping, originZipCode: e.target.value})} 
+                  placeholder="Ex: 04018000" 
+                  className="w-full bg-black border border-white/20 p-2.5 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm rounded"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-oswald text-gray-400 uppercase mb-2">Endereço Origem</label>
+                <input 
+                  type="text" 
+                  value={shipping.originAddress || ''} 
+                  onChange={e => setShipping({...shipping, originAddress: e.target.value})} 
+                  placeholder="Ex: Av. Paulista, 1000 - São Paulo, SP" 
+                  className="w-full bg-black border border-white/20 p-2.5 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm rounded"
+                />
+              </div>
+            </div>
+          </div>
           <div className="bg-[#111111] p-4 border border-white/10 rounded">
             <label className="block text-sm font-oswald text-white uppercase mb-2">Aplicar desconto local até 5 km?</label>
             <div className="flex items-center gap-4 mt-2">

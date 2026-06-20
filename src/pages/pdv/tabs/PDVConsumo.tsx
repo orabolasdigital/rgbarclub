@@ -179,7 +179,19 @@ export function PDVConsumo({
         const originalCats = Array.from(new Set(list.map((x) => x.category))).filter(Boolean) as string[];
 
         // User requested order:
-        const orderedAllowedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"];
+        const orderedAllowedCats = [
+           "Cerveja", "Cervejas", 
+           "Refrigerante", "Refrigerantes", 
+           "Drinks", 
+           "Doses", "Dose", 
+           "Coquetéis", "Coquetel", "Coqueteis", 
+           "Águas", "Água", "Agua", "Aguas", 
+           "Energéticos", "Energético", "Energeticos", "Energetico", 
+           "Autorais", "Autoral", 
+           "Combos", "Combo", 
+           "Serviços", "Serviço", "Servicos", "Servico", 
+           "Toys", "Toy"
+         ];
         
         let activeTabs: string[] = [];
         orderedAllowedCats.forEach(cat => {
@@ -433,7 +445,15 @@ export function PDVConsumo({
                 grouped[cat].push(p);
               });
 
-              return Object.entries(grouped).map(([catName, catsProducts]) => {
+              const sortedEntries = Object.entries(grouped).sort(([catA], [catB]) => {
+                let idxA = categories.indexOf(catA);
+                let idxB = categories.indexOf(catB);
+                if (idxA === -1) idxA = 999;
+                if (idxB === -1) idxB = 999;
+                return idxA - idxB;
+              });
+
+              return sortedEntries.map(([catName, catsProducts]) => {
                 const cleanCatName = (catName || '').trim().toUpperCase();
                 const catNameColor = "#ff4d00";
                 return (
@@ -804,7 +824,7 @@ export function PDVConsumo({
             </div>
             <button
               onClick={() => setActiveTab("fechamento")}
-              className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-lg uppercase py-4 rounded hover:bg-white transition-colors mt-2"
+              className="w-full bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-4 rounded hover:bg-white transition-colors mt-2"
             >
               Fechar Comanda
             </button>

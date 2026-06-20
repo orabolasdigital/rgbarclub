@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle } from '@phosphor-icons/react';
 import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
@@ -157,21 +157,29 @@ const LOJA_DEFAULT_CATALOG = [
 
 const CATEGORIAS_PADRAO = Object.keys(GRUPOS_MAP);
 
-export function PDVProdutosConsolidado({ 
+export const PDVProdutosConsolidado = forwardRef(({ 
   readOnlyAddDelete = false, 
   fixedGroup = null,
   hideHeader = false,
   onBack,
   groupScope,
-  title
+  title,
+  hideActionsInternal = false,
+  externalBusca,
+  externalFilterTag,
+  onStateChange
 }: { 
   readOnlyAddDelete?: boolean, 
   fixedGroup?: string | null,
   hideHeader?: boolean,
   onBack?: () => void,
   groupScope?: string,
-  title?: string
-}) {
+  title?: string,
+  hideActionsInternal?: boolean,
+  externalBusca?: string,
+  externalFilterTag?: string,
+  onStateChange?: (state: { saving: boolean, isSaved: boolean, categoriasMenu: string[] }) => void
+}, ref) => {
   const resolvedGroup = fixedGroup || (groupScope === "bar" ? "/cardápio" : groupScope === "loja" ? "/loja" : groupScope);
   const resolvedTitle = title || (resolvedGroup ? (resolvedGroup === "/cardápio" ? "Produtos Bar" : resolvedGroup === "/loja" ? "Produtos Loja" : resolvedGroup.replace('/', '')) : "Produtos");
 
@@ -189,6 +197,19 @@ export function PDVProdutosConsolidado({
   const [tributacaoSettings, setTributacaoSettings] = useState<any>({});
   const [categoriasMenu, setCategoriasMenu] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useImperativeHandle(ref, () => ({
+    saveAll,
+    handleAddField,
+    exportCSV,
+    triggerFileInput: () => fileInputRef.current?.click()
+  }));
+
+  useEffect(() => {
+    if (onStateChange) {
+      onStateChange({ saving, isSaved, categoriasMenu });
+    }
+  }, [saving, isSaved, categoriasMenu, onStateChange]);
 
   useEffect(() => {
     fetchProdutos();
@@ -477,13 +498,19 @@ export function PDVProdutosConsolidado({
     return (((venda - custo) / custo) * 100).toFixed(2);
   };
 
-  const searchWords = busca.toLowerCase().split(' ').filter(v => v);
+  const finalBusca = externalBusca !== undefined ? externalBusca : busca;
+  const finalFilterTag = externalFilterTag !== undefined ? externalFilterTag : '';
+
+  const searchWords = finalBusca.toLowerCase().split(' ').filter(v => v);
   let filteredProd = produtos.filter(p => {
     if (resolvedGroup) {
       const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim().toLowerCase());
       if (!assignedGroups.includes(resolvedGroup.toLowerCase())) {
         return false;
       }
+    }
+    if (finalFilterTag && (p.categoria || '').trim().toLowerCase() !== finalFilterTag.trim().toLowerCase()) {
+      return false;
     }
     if (searchWords.length === 0) return true;
     const txts = [
@@ -546,6 +573,7 @@ export function PDVProdutosConsolidado({
        </div>
 
         {/* BOTOES DE AÇÃO PADRÃO CADASTRO */}
+        {!hideActionsInternal && (
         <div className="flex flex-wrap gap-4 items-center justify-between mt-2 pt-2 border-t border-white/5 w-full">
           <div className="flex flex-wrap gap-2">
              {!readOnlyAddDelete && (
@@ -576,7 +604,9 @@ export function PDVProdutosConsolidado({
              </button>
           </div>
         </div>
+        )}
 
+        {!hideActionsInternal && (
         <div className="relative mb-2">
            <input 
              type="text" 
@@ -587,6 +617,7 @@ export function PDVProdutosConsolidado({
            />
            <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
         </div>
+        )}
 
        {selectedIds.length > 0 && (
           <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded p-4 mb-4 flex items-center justify-between">
@@ -1138,4 +1169,4 @@ export function PDVProdutosConsolidado({
 
     </div>
   );
-}
+});

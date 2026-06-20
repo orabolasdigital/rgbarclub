@@ -183,7 +183,7 @@ export function PDVFechamento({
   const [checkoutStep, setCheckoutStep] = useState<
     "initial" | "payment_method" | "discount" | "ready"
   >("initial");
-  const [askDiscount, setAskDiscount] = useState<boolean | null>(null);
+  const [askDiscount, setAskDiscount] = useState<boolean | null>(false);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
 
   const [clientPoints, setClientPoints] = useState<number>(0);
@@ -241,7 +241,7 @@ export function PDVFechamento({
       loadComanda(activeComandaId);
       setCheckoutStep("initial");
       setFormaPgto("");
-      setAskDiscount(null);
+      setAskDiscount(false);
       setDesconto(0);
       setCheckedItems({});
     } else {
@@ -337,9 +337,22 @@ export function PDVFechamento({
           desconto: descSafe,
           totalPago: finalLiquido,
           horaSaida: new Date().toISOString(),
+          clienteWhatsapp: whatsappMsg || comanda.clienteWhatsapp, // ensure comanda itself is synced too
         },
         { merge: true },
       );
+
+      // Rule: Se whatsappMsg foi alterado, atualizar o cadastro do cliente no CRM
+      if (whatsappMsg && comanda.clienteId && comanda.clienteId.length > 5 && whatsappMsg !== comanda.clienteWhatsapp) {
+         try {
+            await updateDoc(doc(db, "crm_contatos", comanda.clienteId), {
+               whatsapp: whatsappMsg
+            });
+            console.log("Cadastro do cliente atualizado de forma reativa com o novo WhatsApp:", whatsappMsg);
+         } catch (eOnCRM) {
+            console.error("Erro ao tentar atualizar cadastro do cliente no CRM:", eOnCRM);
+         }
+      }
 
       if (comanda.armarioId || comanda.armarioNumero) {
         const targetArmarioStr = String(
@@ -859,7 +872,7 @@ export function PDVFechamento({
               <button
                 onClick={() => setCheckoutStep("payment_method")}
                 disabled={!(comanda?.itens ? comanda.itens.every((_: any, idx: number) => checkedItems[idx]) : true)}
-                className={`w-full font-oswald md:font-alfa font-bold text-2xl uppercase py-6 rounded tracking-widest transition-colors ${
+                className={`w-full font-oswald font-bold text-2xl uppercase py-6 rounded tracking-widest transition-colors ${
                   !(comanda?.itens ? comanda.itens.every((_: any, idx: number) => checkedItems[idx]) : true)
                     ? "bg-white/10 text-white/30 cursor-not-allowed"
                     : "bg-rg-orange text-black hover:bg-white shadow-[0_0_20px_rgba(255,77,0,0.3)]"
@@ -913,7 +926,9 @@ export function PDVFechamento({
                       key={String(pg)}
                       onClick={() => {
                         setFormaPgto(String(pg));
-                        setCheckoutStep("discount");
+                        setAskDiscount(false);
+                        setDesconto(0);
+                        setCheckoutStep("ready");
                       }}
                       className={`bg-black border p-4 rounded flex flex-col items-center justify-center gap-2 transition-colors ${formaPgto === String(pg) ? activeColor : "border-white/10 text-white hover:border-gray-300"}`}
                     >
@@ -984,7 +999,7 @@ export function PDVFechamento({
                   />
                   <button
                     onClick={() => setCheckoutStep("ready")}
-                    className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+                    className="w-full bg-rg-orange text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
                   >
                     Confirmar Desconto
                   </button>
@@ -1036,6 +1051,48 @@ export function PDVFechamento({
                     {formaPgto}
                   </span>
                 </div>
+
+                <div className="mb-4 pb-4 border-b border-white/10">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-barlow text-gray-400">
+                      Aplicar desconto?
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAskDiscount(false);
+                          setDesconto(0);
+                        }}
+                        className={`px-3 py-1 rounded font-oswald text-[11px] uppercase tracking-wider border transition-colors ${!askDiscount ? "bg-red-500/20 text-red-400 border-red-500/50" : "bg-transparent border-white/15 text-gray-400 font-normal hover:bg-white/5"}`}
+                      >
+                        Não
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAskDiscount(true)}
+                        className={`px-3 py-1 rounded font-oswald text-[11px] uppercase tracking-wider border transition-colors ${askDiscount ? "bg-green-500/20 text-green-400 border-green-500/50" : "bg-transparent border-white/15 text-gray-400 font-normal hover:bg-white/5"}`}
+                      >
+                        Sim
+                      </button>
+                    </div>
+                  </div>
+
+                  {askDiscount && (
+                    <div className="mt-2 flex gap-3 items-center justify-end">
+                      <span className="text-xs text-gray-400 font-barlow">Valor Desconto (R$):</span>
+                      <input
+                        type="number"
+                        value={desconto === 0 ? "" : desconto}
+                        onChange={(e) => setDesconto(Math.max(0, Number(e.target.value) || 0))}
+                        className="bg-black border border-white/20 px-3 py-1.5 font-oswald text-sm text-white outline-none rounded focus:border-rg-orange max-w-[120px] text-right"
+                        placeholder="0,00"
+                        min="0"
+                      />
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex justify-between items-center">
                   <span className="font-oswald md:font-alfa font-bold text-xl text-white">
                     Total a Pagar:
@@ -1050,15 +1107,14 @@ export function PDVFechamento({
                 <button
                   className="border border-white/20 text-white hover:bg-white/5 px-6 rounded font-oswald uppercase text-sm w-32"
                   onClick={() => {
-                    setCheckoutStep("discount");
-                    setAskDiscount(null);
+                    setCheckoutStep("payment_method");
                   }}
                 >
                   Voltar
                 </button>
                 <button
                   onClick={handleFinalizar}
-                  className="flex-1 bg-green-500 text-black font-oswald md:font-alfa font-bold text-xl uppercase py-5 rounded hover:bg-white transition-colors shadow-[0_0_20px_rgba(34,197,94,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 bg-green-500 text-black font-oswald font-bold text-xl uppercase py-5 rounded hover:bg-white transition-colors shadow-[0_0_20px_rgba(34,197,94,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={loading || !formaPgto}
                 >
                   {loading ? "Processando..." : "PAGAR E FINALIZAR"}
@@ -1108,7 +1164,7 @@ export function PDVFechamento({
                 setFinished(false);
                 setActiveTab("entrada");
               }}
-              className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+              className="w-full bg-rg-orange text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
             >
               Fechar
             </button>

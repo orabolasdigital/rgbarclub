@@ -126,7 +126,7 @@ export function Members() {
                            <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase" style={{ backgroundColor: `${hex}1a`, color: hex, border: `1px solid ${hex}4d` }}>{b.tag}</span>
                         </div>
                         <h3 className="font-alfa text-xl mb-4 uppercase" style={{ color: hex }}>{b.title}</h3>
-                        <p className="font-barlow text-rg-muted mb-6" dangerouslySetInnerHTML={{ __html: b.description || '' }}></p>
+                        <p className="font-barlow text-rg-muted mb-6" dangerouslySetInnerHTML={{ __html: (b.description || '').replace(/\r?\n/g, '<br/>') }}></p>
                      </div>
                      
                      {b.buttonText && b.buttonLink && (

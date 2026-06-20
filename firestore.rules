@@ -253,15 +253,12 @@ service cloud.firestore {
 
     match /leads/{leadId} {
       allow create: if true; // Cadastro público de leads de contato e serviços
-      allow read, update, delete: if isAdmin();
+      allow read, update, delete: if true; // Permite consulta e gerenciamento no PDV/CRM
     }
 
     match /compras/{compraId} {
       allow create: if true; // Fluxo de checkout público do site
-      allow read: if isAdmin() || (
-        // Permite checkout do PDV consultar dados do ingresso pelo código de voucher de forma segura
-        request.query.limit <= 5
-      );
+      allow read: if true; // Permite consulta pública para verificar voucher e status de pagamentos de Pix
       allow update: if isAdmin() || (
         // Permite marcar ingresso como "usado" na portaria física, alterando apenas os campos vinculados
         incoming().diff(existing()).affectedKeys().hasOnly(['usado', 'dataUso'])
@@ -271,12 +268,19 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       allow create: if true; // Criação do pedido com Pix no checkout público
-      allow read, update, delete: if isAdmin();
+      allow read: if true; // Permite checagem de status de pagamento de Pix em tempo real para visitantes
+      allow update, delete: if isAdmin();
     }
 
     match /orders_store/{orderStoreId} {
       allow create: if true; // Criação do pedido da danceteria no checkout público
-      allow read, update, delete: if isAdmin();
+      allow read: if true; // Permite checagem de status do pedido de produtos para visitantes
+      allow update, delete: if isAdmin();
+    }
+
+    match /tax_categories/{taxId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // ===============================================

@@ -448,17 +448,17 @@ export function Home() {
                        e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
                    }}
                 >
-                    <img id="imgEvento" src={undefined} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-50 brightness-[0.35] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    <img id="imgEvento" src={undefined} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-80 brightness-[0.70] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
                     
-                    <div className="absolute inset-0 bg-black/55 pointer-events-none"></div>
+                    <div className="absolute inset-0 bg-black/25 pointer-events-none"></div>
 
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
                          <img id="imgEventoReveal" src={undefined} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
                          <div className="absolute inset-0 opacity-45 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
                     </div>
 
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/60 to-[#080808] md:hidden pointer-events-none"></div>
-                    <div className="hidden md:block absolute top-0 bottom-0 right-0 w-48 bg-gradient-to-r from-transparent via-[#080808]/40 to-[#080808] pointer-events-none z-10"></div>
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/20 via-[#080808]/75 to-[#080808] md:hidden pointer-events-none"></div>
+                    <div className="hidden md:block absolute top-0 bottom-0 right-0 w-64 bg-gradient-to-r from-transparent via-[#080808]/65 to-[#080808] pointer-events-none z-10"></div>
                 </div>
                 
                 {/* Conteudo */}
@@ -485,13 +485,13 @@ export function Home() {
                     <div className="grid grid-cols-2 gap-4 mb-6 pt-5 border-t border-white/5">
                         <div className="flex flex-col items-start gap-1">
                              <div className="font-oswald text-[10px] text-[var(--evento-cor-atual)] uppercase tracking-widest flex items-center gap-1.5" style={{ color: 'var(--evento-cor-atual)' }}>
-                                <i className="ph ph-clock text-[14px]"></i> HORÁRIO
+                                <i className="ph ph-clock text-[14px]" style={{ color: 'var(--evento-cor-atual)' }}></i> HORÁRIO
                              </div>
                              <div className="font-oswald text-white text-[15px] md:text-[17px] tracking-wide" id="txtHorario">--</div>
                         </div>
                         <div className="flex flex-col items-start gap-1">
                              <div className="font-oswald text-[10px] text-[var(--evento-cor-atual)] uppercase tracking-widest flex items-center gap-1.5" style={{ color: 'var(--evento-cor-atual)' }}>
-                                <i className="ph ph-ticket text-[14px]"></i> VALORES
+                                <i className="ph ph-ticket text-[14px]" style={{ color: 'var(--evento-cor-atual)' }}></i> VALORES
                              </div>
                              <div className="font-oswald text-[var(--evento-cor-atual)] text-[15px] md:text-[17px] tracking-wide whitespace-nowrap" id="txtValorSite" style={{ color: 'var(--evento-cor-atual)' }}>--</div>
                              <span className="text-gray-500 font-oswald text-[10px] md:text-[11px] uppercase whitespace-nowrap" id="txtValorBalcao">--</span>
@@ -516,9 +516,9 @@ export function Home() {
                     </div>
 
                     <div className="flex flex-col gap-2 font-oswald text-[9px] md:text-[10px] text-gray-500 uppercase tracking-widest leading-none">
-                        <div className="flex items-center gap-1.5"><i className="ph ph-users text-[12px] md:text-[13px]"></i> EVENTO EXCLUSIVO PARA HOMENS (CIS E TRANS) QUE SE RELACIONAM COM HOMENS.</div>
-                        <div className="flex items-center gap-1.5"><i className="ph ph-info text-[12px] md:text-[13px]"></i> O CLUBE PODE ABRIR OU FECHAR MAIS CEDO CONFORME A MOVIMENTAÇÃO E FERIADOS.</div>
-                        <div className="flex items-center gap-1.5"><i className="ph ph-lock-key text-[12px] md:text-[13px]"></i> ENTRADA INTRANSFERÍVEL • SEM ESTORNO DE PROMOÇÕES • VÁLIDO POR 7 DIAS.</div>
+                        <div className="flex items-center gap-1.5"><i className="ph ph-users text-[12px] md:text-[13px]" style={{ color: 'var(--evento-cor-atual)' }}></i> EVENTO EXCLUSIVO PARA HOMENS (CIS E TRANS) QUE SE RELACIONAM COM HOMENS.</div>
+                        <div className="flex items-center gap-1.5"><i className="ph ph-info text-[12px] md:text-[13px]" style={{ color: 'var(--evento-cor-atual)' }}></i> O CLUBE PODE ABRIR OU FECHAR MAIS CEDO CONFORME A MOVIMENTAÇÃO E FERIADOS.</div>
+                        <div className="flex items-center gap-1.5"><i className="ph ph-lock-key text-[12px] md:text-[13px]" style={{ color: 'var(--evento-cor-atual)' }}></i> ENTRADA INTRANSFERÍVEL • SEM ESTORNO DE PROMOÇÕES • VÁLIDO POR 7 DIAS.</div>
                     </div>
                 </div>
             </div>

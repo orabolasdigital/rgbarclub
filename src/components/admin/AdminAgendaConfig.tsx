@@ -213,7 +213,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
               <div className="flex justify-between items-center bg-[#111] border border-white/10 p-3 mb-4 shrink-0">
                  <button type="button" onClick={prevMonth} className="px-4 py-2 bg-black hover:bg-[#ff4d00] hover:text-black transition text-white font-oswald text-xl">&lt;</button>
                  <h4 className="font-oswald md:font-alfa font-bold tracking-widest text-[#ff4d00] uppercase text-xl">{monthNames[month]} {year}</h4>
-                 <button type="button" onClick={nextMonth} className="px-4 py-2 bg-black hover:bg-[#ff4d00] hover:text-black transition text-white font-oswald md:font-alfa font-bold text-xl">&gt;</button>
+                 <button type="button" onClick={nextMonth} className="px-4 py-2 bg-black hover:bg-[#ff4d00]/10 hover:text-[#ff4d00] transition text-white font-oswald font-bold text-xl">&gt;</button>
               </div>
               <div className="grid grid-cols-7 gap-2 text-center mb-2 shrink-0">
                  {weekDays.map((w, idx) => <div key={idx} className={`text-sm font-oswald tracking-widest ${idx === parseInt(formData.dayOfWeek) ? 'text-[#ff4d00] font-bold' : 'text-gray-500'}`}>{w}</div>)}
@@ -267,7 +267,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
             </div>
           </div>
           
-          <button type="button" onClick={() => setShowCalendarModal(false)} className="w-full bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold py-4 uppercase tracking-widest text-lg mt-8 hover:bg-white transition-colors shrink-0">
+          <button type="button" onClick={() => setShowCalendarModal(false)} className="w-full bg-[#ff4d00] text-black font-oswald font-bold py-4 uppercase tracking-widest text-lg mt-8 hover:bg-white transition-colors shrink-0">
             Confirmar Datas e Fechar Calendário
           </button>
         </div>
@@ -390,7 +390,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
               <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wide flex items-center gap-3">
                 {editingId ? <><PencilSimple className="text-[#ff4d00]" /> Editar Evento</> : <><Plus className="text-[#ff4d00]" /> Criar Novo Evento</>}
               </h3>
-              <button type="submit" disabled={uploadingImage} className="px-6 py-2 bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold uppercase tracking-widest hover:bg-white transition-all text-sm disabled:opacity-50">
+              <button type="submit" disabled={uploadingImage} className="px-6 py-2 bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest hover:bg-white transition-all text-sm disabled:opacity-50">
                  {editingId ? 'Salvar Edições' : 'Cadastrar e Publicar'}
               </button>
            </div>
@@ -398,7 +398,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
              <div className="md:col-span-2">
                <label className="block text-[11px] font-bold uppercase tracking-widest text-[#ff4d00] mb-2">Nome do Evento *</label>
-               <input id="event-title-input" name="title" value={formData.title} onChange={handleChange} required className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-oswald md:font-alfa font-bold text-xl" placeholder="EX: BDSM NIGHT" />
+               <input id="event-title-input" name="title" value={formData.title} onChange={handleChange} required className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-oswald font-bold text-xl" placeholder="EX: BDSM NIGHT" />
              </div>
              <div>
                <EmojiSelector 
@@ -440,7 +440,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
              </div>
 
              <div className="flex items-end">
-                <button type="button" onClick={() => setShowCalendarModal(true)} className="w-full bg-[#ff4d00] hover:bg-white text-black font-oswald md:font-alfa font-bold py-3 px-4 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
+                <button type="button" onClick={() => setShowCalendarModal(true)} className="w-full bg-[#ff4d00] hover:bg-white text-black font-oswald font-bold py-3 px-4 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors">
                   <CalendarBlank size={20} /> Escolher Datas
                 </button>
              </div>
@@ -519,7 +519,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
              <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
                <input name="imageUrl" value={formData.imageUrl} onChange={handleChange} className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00] font-barlow text-sm" placeholder="Cole o link da imagem (URL) ou faça upload ao lado..." />
                
-               <label className="shrink-0 bg-[#ff4d00] text-black font-oswald md:font-alfa font-bold whitespace-nowrap px-6 py-3 flex items-center justify-center cursor-pointer hover:bg-white transition shadow-lg w-full md:w-auto mt-2 md:mt-0">
+               <label className="shrink-0 bg-[#ff4d00] text-black font-oswald font-bold whitespace-nowrap px-6 py-3 flex items-center justify-center cursor-pointer hover:bg-white transition shadow-lg w-full md:w-auto mt-2 md:mt-0">
                  <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} disabled={uploadingImage} />
                  {uploadingImage ? (
                     <span className="flex items-center gap-2 px-4"><span className="animate-spin text-lg">↻</span> ENVIANDO...</span>

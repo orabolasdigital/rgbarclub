@@ -3,8 +3,11 @@ import { getAuth } from 'firebase/auth';
 import { initializeFirestore, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
+// @ts-ignore
+import appletConfig from "../../firebase-applet-config.json";
+
 // Configuração do Firebase do cliente (rgbarclub)
-const firebaseConfig = {
+let firebaseConfig = {
   apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
   authDomain: "rgbarclub.firebaseapp.com",
   projectId: "rgbarclub",
@@ -14,8 +17,23 @@ const firebaseConfig = {
   measurementId: "G-5MN6Q706MV"
 };
 
+let dbId = "rgbarclub";
+
+if (appletConfig && appletConfig.projectId) {
+  firebaseConfig = {
+    apiKey: appletConfig.apiKey,
+    authDomain: appletConfig.authDomain,
+    projectId: appletConfig.projectId,
+    storageBucket: appletConfig.storageBucket,
+    messagingSenderId: appletConfig.messagingSenderId,
+    appId: appletConfig.appId,
+    measurementId: appletConfig.measurementId || ""
+  };
+  dbId = appletConfig.firestoreDatabaseId || "";
+}
+
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, "rgbarclub");
+export const db = dbId ? getFirestore(app, dbId) : getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

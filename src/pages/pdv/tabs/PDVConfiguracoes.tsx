@@ -266,7 +266,21 @@ export function PDVConfiguracoes() {
                               <tr key={idx} className="border-b border-white/5 bg-white/5 hover:bg-white/10">
                                   <td className="p-2"><input type="text" value={arm.nome || ''} onChange={e => { const n = [...armarios]; n[idx].nome = e.target.value; setArmarios(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="Nome" /></td>
                                   <td className="p-2"><input type="number" value={arm.quantidade || ''} onChange={e => { const n = [...armarios]; n[idx].quantidade = Number(e.target.value); setArmarios(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm text-center rounded outline-none focus:border-[#ff4d00]" /></td>
-                                  <td className="p-2"><input type="text" value={arm.icone || ''} onChange={e => { const n = [...armarios]; n[idx].icone = e.target.value; setArmarios(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="Archive" /></td>
+                                  <td className="p-2">
+                                      <select 
+                                         value={arm.icone || 'Archive'} 
+                                         onChange={e => { const n = [...armarios]; n[idx].icone = e.target.value; setArmarios(n); }} 
+                                         className="w-full bg-[#111] border border-white/20 p-2 text-sm text-white rounded outline-none focus:border-[#ff4d00]"
+                                      >
+                                         <option value="Archive">📦 Armário (Archive)</option>
+                                         <option value="Lock">🔒 Cabine Especial (Lock)</option>
+                                         <option value="Door">🚪 Cabine Padrão (Door)</option>
+                                         <option value="User">👤 Individual (User)</option>
+                                         <option value="Users">👥 Coletivo (Users)</option>
+                                         <option value="Storefront">🏪 PDV Entrada (Storefront)</option>
+                                         <option value="Beer">🍺 Consumo Bar (Beer)</option>
+                                      </select>
+                                   </td>
                                   <td className="p-2 flex items-center justify-center"><input type="color" value={arm.cor || '#06b6d4'} onChange={e => { const n = [...armarios]; n[idx].cor = e.target.value; setArmarios(n); }} className="h-9 p-0.5 bg-[#111] border border-white/20 rounded cursor-pointer block" style={{ width: '40px' }} /></td>
                                   <td className="p-2 text-center"><button onClick={() => { const n = [...armarios]; n.splice(idx,1); setArmarios(n); }} className="text-red-500 hover:text-red-400 p-2"><Trash size={20} /></button></td>
                               </tr>
@@ -319,7 +333,20 @@ export function PDVConfiguracoes() {
                            {pagamentos.map((pgto, idx) => (
                               <tr key={idx} className="border-b border-white/5 bg-white/5 hover:bg-white/10">
                                   <td className="p-2"><input type="text" value={pgto.categoria || ''} onChange={e => { const n = [...pagamentos]; n[idx].categoria = e.target.value; setPagamentos(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="Categoria" /></td>
-                                  <td className="p-2"><input type="text" value={pgto.icone || ''} onChange={e => { const n = [...pagamentos]; n[idx].icone = e.target.value; setPagamentos(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="CreditCard" /></td>
+                                  <td className="p-2">
+                                      <select 
+                                         value={pgto.icone || 'CreditCard'} 
+                                         onChange={e => { const n = [...pagamentos]; n[idx].icone = e.target.value; setPagamentos(n); }} 
+                                         className="w-full bg-[#111] border border-white/20 p-2 text-sm text-white rounded outline-none focus:border-[#ff4d00]"
+                                      >
+                                         <option value="CreditCard">💳 Cartão de Crédito/Débito (CreditCard)</option>
+                                         <option value="Money">💵 Dinheiro (Money)</option>
+                                         <option value="QrCode">📱 Pix / QR Code (QrCode)</option>
+                                         <option value="Bank">🏦 Doc/Ted/Transf (Bank)</option>
+                                         <option value="Tag">🏷️ Voucher / Cupom (Tag)</option>
+                                         <option value="Check">✅ Cortesia / Autorizado (Check)</option>
+                                      </select>
+                                   </td>
                                   <td className="p-2 flex justify-center items-center"><input type="color" value={pgto.cor || '#06b6d4'} onChange={e => { const n = [...pagamentos]; n[idx].cor = e.target.value; setPagamentos(n); }} className="h-9 p-0.5 bg-[#111] border border-white/20 rounded cursor-pointer block" style={{ width: '40px' }} /></td>
                                   <td className="p-2 text-center"><button onClick={() => { const n = [...pagamentos]; n.splice(idx,1); setPagamentos(n); }} className="text-red-500 hover:text-red-400 p-2"><Trash size={20} /></button></td>
                               </tr>

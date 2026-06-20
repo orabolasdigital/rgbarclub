@@ -248,13 +248,13 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
 
                         <div className="flex flex-col gap-2 md:col-span-2">
                             <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest flex items-center gap-2">Descrição (HTML Simples suportado)
-                               <span className="text-gray-500 text-[10px] ml-auto">Use &lt;strong className="text-white"&gt; para destaque ou &lt;br/&gt; para pular linha.</span>
+                               <span className="text-gray-500 text-[10px] ml-auto">Use &lt;strong className="text-white"&gt; para destaque. O Enter pula linha automaticamente.</span>
                             </label>
                             <textarea 
                                 value={b.description || ''} 
                                 onChange={e => updateBlock(i, 'description', e.target.value)} 
                                 className="bg-[#111] border border-white/20 p-2.5 rounded text-white outline-none focus:border-white w-full h-24 font-mono text-xs" 
-                                placeholder="Pode conter tags..."
+                                placeholder="Digite o texto aqui. Use enter para quebras de linha..."
                             />
                         </div>
 

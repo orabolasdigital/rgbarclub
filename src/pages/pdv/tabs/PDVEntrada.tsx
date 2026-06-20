@@ -127,8 +127,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
 
   const addArmarioExtra = async () => {
     const todosExtras = armarios.filter(a => a.categoria === 'Extra');
-    const todosNums = armarios.map(a => parseInt(a.numero));
-    const maxNum = Math.max(0, ...todosNums);
+    const todosNums = todosExtras.map(a => parseInt(a.numero));
+    const maxNum = todosNums.length > 0 ? Math.max(...todosNums) : Math.max(0, ...armarios.map(a => parseInt(a.numero)));
     const novoNum = (maxNum + 1).toString().padStart(3, '0');
     
     const novo = {
@@ -140,9 +140,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
     };
     
     setLoading(true);
-    const { setDoc, doc: d } = await import('firebase/firestore');
-    await setDoc(d(db, 'pdv_armarios', novoNum), novo);
-    await fetchArmarios();
+    try {
+      await setDoc(doc(db, 'pdv_armarios', novoNum), novo);
+      await fetchArmarios();
+    } catch (error) {
+      console.error("Erro ao criar armário extra:", error);
+      setLoading(false);
+    }
   };
 
   const filteredArmarios = filtroCat === 'Todos' ? armarios : armarios.filter(a => a.categoria === filtroCat);
@@ -171,35 +175,37 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 pb-2 font-oswald uppercase tracking-widest text-sm">
-         <button onClick={() => setFiltroCat('Todos')} className={`px-4 py-2 whitespace-nowrap rounded border ${filtroCat === 'Todos' ? 'bg-rg-orange text-black border-rg-orange' : 'bg-black text-gray-400 border-white/10 hover:border-white/30'}`}>
-            Todos ({armarios.length})
-         </button>
-         {categorias.map(c => {
-            const inCat = armarios.filter(a => a.categoria === c);
-            const nums = inCat.map(a => parseInt(a.numero)).sort((a,b)=>a-b);
-            let rangeStr = '';
-            if (nums.length > 0) {
-               rangeStr = ` [${nums[0].toString().padStart(3,'0')}-${nums[nums.length-1].toString().padStart(3,'0')}]`;
-            }
-            const activeClass = filtroCat === c ? `bg-rg-orange text-black border-rg-orange` : `bg-black text-gray-400 border-white/10 hover:border-white/30`;
-
-            return (
-               <button key={c} onClick={() => setFiltroCat(c)} className={`px-4 py-2 whitespace-nowrap rounded border transition-all ${activeClass}`}>
-                  {c} ({inCat.length}){rangeStr}
-               </button>
-            )
-         })}
-         
-         {filtroCat === 'Extra' && (
-           <button onClick={addArmarioExtra} className="px-4 py-2 whitespace-nowrap rounded border bg-[#ff4d00]/20 text-[#ff4d00] border-purple-500 hover:bg-[#ff4d00] hover:text-white transition-colors flex items-center gap-2">
-             <Plus size={16} /> ADICIONAR EXTRA
-           </button>
-         )}
+      <div className="border-b border-white/10 mb-6 shrink-0 overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
+        <div className="flex gap-2 min-w-max">
+          {[
+            { id: 'Todos', label: 'Todos' },
+            { id: 'Fumante', label: 'Fumante' },
+            { id: 'Armário', label: 'Armários' },
+            { id: 'Grande', label: 'Grande' },
+            { id: 'Extra', label: 'Extra' }
+          ].map(tab => {
+             const isActive = filtroCat === tab.id;
+             const inCat = tab.id === 'Todos' ? armarios : armarios.filter(a => a.categoria === tab.id);
+             const count = inCat.length;
+             return (
+                <button
+                   key={tab.id}
+                   onClick={() => setFiltroCat(tab.id)}
+                   className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
+                     isActive 
+                       ? 'border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5' 
+                       : 'text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent'
+                   }`}
+                >
+                   {tab.label} ({count})
+                </button>
+             );
+          })}
+        </div>
       </div>
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center text-rg-orange font-oswald md:font-alfa font-bold animate-pulse">Carregando Armários...</div>
+        <div className="flex-1 flex items-center justify-center text-rg-orange font-oswald font-bold animate-pulse">Carregando Armários...</div>
       ) : (
         <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12 gap-3">
           {filteredArmarios.map(arm => {
@@ -237,6 +243,17 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
               </button>
             )
           })}
+
+          {(filtroCat === 'Extra' || filtroCat === 'Todos') && (
+             <button 
+                onClick={addArmarioExtra}
+                className="aspect-square rounded border-2 border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-black relative"
+                title="Adicionar Armário Extra"
+             >
+                <Plus size={32} weight="bold" className="mb-2" />
+                <span className="font-oswald tracking-widest text-xs uppercase">Novo Extra</span>
+             </button>
+          )}
         </div>
       )}
 

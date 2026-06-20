@@ -17,7 +17,8 @@ import {
   Ticket,
   ShoppingCart,
   Desktop,
-  ArrowSquareOut
+  ArrowSquareOut,
+  CornersOut
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 
@@ -170,13 +171,31 @@ export function PDV() {
                </p>
             </div>
           </div>
-          <button 
-             onClick={(e) => { e.stopPropagation(); window.open('/pdv/espelho', '_blank'); }}
-             className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
-             title="Abrir em nova aba"
-          >
-             <ArrowSquareOut size={20} /> ESPELHO WEB
-          </button>
+          <div className="flex gap-2">
+             <button 
+                onClick={(e) => { e.stopPropagation(); window.open('/pdv/espelho', '_blank'); }}
+                className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+                title="Abrir Exibição Espelhada"
+             >
+                <ArrowSquareOut size={20} /> ESPELHAR
+             </button>
+             <button 
+                onClick={(e) => { 
+                   e.stopPropagation();
+                   if (!document.fullscreenElement) {
+                      document.documentElement.requestFullscreen().catch((err) => {
+                         console.error(`Erro ao alternar tela cheia: ${err.message}`);
+                      });
+                   } else {
+                      document.exitFullscreen();
+                   }
+                }}
+                className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+                title="Alternar Tela Cheia"
+             >
+                <CornersOut size={20} /> TELA CHEIA
+             </button>
+          </div>
         </div>
 
         <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">

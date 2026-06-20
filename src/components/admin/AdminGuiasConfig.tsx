@@ -16,12 +16,14 @@ export function AdminGuiasConfig({ onBack }: { onBack: () => void }) {
       { name: "title", label: "Título do Guia", type: "text", required: true },
       { name: "excerpt", label: "Resumo Curto", type: "textarea" },
       { name: "imageUrl", label: "Imagem de Capa (WebP)", type: "image" },
-      {
-        name: "content",
-        label: "Conteúdo (Visual)",
-        type: "richtext",
-        required: true,
-      },
+      { name: "content", label: "Conteúdo (Visual)", type: "richtext", required: true },
+      { name: "links", label: "Links", type: "textarea" },
+      { name: "buttons", label: "Botões", type: "textarea" },
+      { name: "html", label: "HTML Customizado", type: "textarea" },
+      { name: "seo", label: "Configuração SEO (Meta Desc, Title, etc)", type: "textarea" },
+      { name: "keywords", label: "Palavras-chave", type: "text" },
+      { name: "hashtags", label: "Hashtags (#)", type: "text" },
+      { name: "relatedPosts", label: "Posts Relacionados (IDs separados por vírgula)", type: "text" }
     ],
   };
 

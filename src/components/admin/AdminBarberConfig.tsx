@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
-import { Plus, Trash, FloppyDisk, Scissors, Star, CheckCircle } from '@phosphor-icons/react';
+import { Plus, Trash, FloppyDisk, Scissors, Star, CheckCircle, MagnifyingGlass, Funnel } from '@phosphor-icons/react';
 import { AdminHeader } from './ui/AdminHeader';
 
 const DEFAULT_CATEGORIES = [
@@ -54,6 +54,11 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [active, setActive] = useState<boolean>(false);
+
+  // Search & Filter state
+  const [busca, setBusca] = useState('');
+  const [filterCategory, setFilterCategory] = useState('');
+  const [showTagDropdown, setShowTagDropdown] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -148,90 +153,179 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
     setCategories(updated);
   };
 
+  // Search/Filter computation
+  const filteredCategories = categories.filter(cat => {
+    if (filterCategory && cat.id !== filterCategory) return false;
+    return true;
+  }).map(cat => {
+    if (!busca) return cat;
+    const searchLower = busca.toLowerCase();
+    const filteredItems = cat.items.filter((item: any) => 
+       (item.name || '').toLowerCase().includes(searchLower) ||
+       (item.valor || '').toLowerCase().includes(searchLower) ||
+       (item.incluso || []).some((inc: string) => inc.toLowerCase().includes(searchLower))
+    );
+    return { ...cat, items: filteredItems };
+  }).filter(cat => cat.items.length > 0 || !busca);
+
   if (loading) return <div className="p-8 text-white">Carregando...</div>;
+
+  const activeCategoryName = categories.find(c => c.id === filterCategory)?.name;
 
   return (
     <div className="bg-[#050505] min-h-screen">
       <AdminHeader title="Configuração de Barbearia" onBack={onBack} onSave={handleSave} saving={saving} />
 
-      <div className="p-6 md:p-10 space-y-8">
-        <div className="bg-[#111] p-6 border border-white/5 shadow-md">
-          <div className="flex justify-between items-center pb-4 mb-6 border-b border-white/10">
-            <h3 className="text-xl font-oswald uppercase text-white">Categorias e Serviços</h3>
-            <button onClick={addCategory} className="flex items-center gap-2 text-[#fff] bg-[#222] hover:bg-[#333] px-3 py-1.5 font-barlow text-sm transition-colors border border-white/10">
-              <Plus weight="bold" /> Nova Categoria
-            </button>
-          </div>
-
-          <div className="space-y-12">
-            {categories.map((cat, cIndex) => (
-              <div key={cat.id} className="border border-[#ff4d00]/30 bg-black/50 p-6 relative">
-                <div className="flex items-center gap-4 mb-6">
+      <div className="p-6 md:p-10 space-y-6">
+         {/* ACTIONS HEADER BAR */}
+         <div className="flex flex-col gap-4 bg-white/5 p-4 rounded border border-white/10 shrink-0">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+               {/* SEARCH BAR (Buscar) */}
+               <div className="w-full lg:w-80 relative">
                   <input 
-                    type="text"
-                    className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-[#ff4d00] px-1 py-1 w-full max-w-md"
-                    value={cat.name}
-                    onChange={(e) => updateCategoryName(cIndex, e.target.value)}
+                     type="text" 
+                     placeholder="Buscar serviços, preços..." 
+                     value={busca} 
+                     onChange={(e) => setBusca(e.target.value)}
+                     className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-[#ff4d00] font-barlow text-sm"
                   />
-                  <button onClick={() => removeCategory(cIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
-                    <Trash size={20} />
+                  <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+               </div>
+
+               {/* REPOSITIONED ACTIONS: Adicionar | Filtrar Tag | Salvar */}
+               <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                  <button onClick={addCategory} className="flex items-center gap-2 bg-black text-[#ff4d00] border border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold">
+                     <Plus size={16} /> Nova Categoria
                   </button>
-                </div>
 
-                <div className="space-y-6">
-                  {cat.items.map((item: any, iIndex: number) => (
-                    <div key={item.id} className="bg-[#111] border border-white/10 p-5 pl-4 ml-4 relative">
-                       <button onClick={() => removeItem(cIndex, iIndex)} className="absolute top-4 right-4 text-gray-500 hover:text-red-500 transition-colors">
-                          <Trash size={18} />
-                       </button>
+                  <div className="relative">
+                     <button
+                        onClick={() => setShowTagDropdown(!showTagDropdown)}
+                        className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterCategory ? 'bg-[#ff4d00]/20 text-[#ff4d00] border-[#ff4d00]' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
+                     >
+                        <Funnel size={16} /> {activeCategoryName || 'Filtrar Categoria'}
+                     </button>
+                     
+                     {showTagDropdown && (
+                        <div className="absolute top-full right-0 mt-2 w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                           <div className="flex justify-between items-center mb-4">
+                              <span className="font-oswald text-white uppercase tracking-widest text-xs">Categorias</span>
+                              <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
+                           </div>
 
-                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" value={item.name} onChange={(e) => updateItem(cIndex, iIndex, 'name', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Scissors, Star, CheckCircle, Info" value={item.icon || 'Scissors'} onChange={(e) => updateItem(cIndex, iIndex, 'icon', e.target.value)} />
-                          </div>
-                       </div>
+                           <div className="space-y-1 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar">
+                              <button 
+                                 onClick={() => { setFilterCategory(''); setShowTagDropdown(false); }}
+                                 className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterCategory ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                              >
+                                 Todas
+                              </button>
+                              {categories.map(cat => (
+                                 <button 
+                                    key={cat.id}
+                                    onClick={() => { setFilterCategory(cat.id); setShowTagDropdown(false); }}
+                                    className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterCategory === cat.id ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                                 >
+                                    {cat.name}
+                                 </button>
+                              ))}
+                           </div>
+                        </div>
+                     )}
+                  </div>
 
-                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: R$ 60,00" value={item.valor} onChange={(e) => updateItem(cIndex, iIndex, 'valor', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: 40 minutos" value={item.duracao} onChange={(e) => updateItem(cIndex, iIndex, 'duracao', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Atendimento Individual" value={item.capacidade} onChange={(e) => updateItem(cIndex, iIndex, 'capacidade', e.target.value)} />
-                          </div>
-                       </div>
-
-                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
-                             <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.incluso || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'incluso', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
-                             <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.regras || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'regras', e.target.value)} />
-                          </div>
-                       </div>
-                    </div>
-                  ))}
-
-                  <button onClick={() => addItem(cIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4">
-                    <Plus weight="bold" /> Adicionar Serviço
+                  <button 
+                     onClick={handleSave} 
+                     disabled={saving} 
+                     className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${saving ? 'opacity-50' : 'text-black bg-[#ff4d00] hover:bg-white'}`}
+                  >
+                     <FloppyDisk size={16} /> {saving ? 'Salvando...' : 'Salvar Alterações'}
                   </button>
+               </div>
+            </div>
+         </div>
+
+         {/* CONTENT LIST */}
+         <div className="bg-[#111] p-6 border border-white/5 shadow-md">
+           <div className="space-y-12">
+             {filteredCategories.map((cat, cIndex) => {
+               // Must find original index in categories state to update correctly
+               const originalIndex = categories.findIndex(c => c.id === cat.id);
+               return (
+                 <div key={cat.id} className="border border-[#ff4d00]/30 bg-black/50 p-6 relative">
+                   <div className="flex items-center gap-4 mb-6">
+                     <input 
+                       type="text"
+                       className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-[#ff4d00] px-1 py-1 w-full max-w-md font-bold"
+                       value={cat.name}
+                       onChange={(e) => updateCategoryName(originalIndex, e.target.value)}
+                     />
+                     <button onClick={() => removeCategory(originalIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
+                       <Trash size={20} />
+                     </button>
+                   </div>
+
+                   <div className="space-y-6">
+                     {cat.items.map((item: any, iIndex: number) => (
+                       <div key={item.id} className="bg-[#111] border border-white/10 p-5 pl-4 ml-4 relative">
+                          <button onClick={() => removeItem(originalIndex, iIndex)} className="absolute top-4 right-4 text-gray-500 hover:text-red-500 transition-colors">
+                             <Trash size={18} />
+                          </button>
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
+                                <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" value={item.name} onChange={(e) => updateItem(originalIndex, iIndex, 'name', e.target.value)} />
+                             </div>
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
+                                <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Scissors, Star, CheckCircle, Info" value={item.icon || 'Scissors'} onChange={(e) => updateItem(originalIndex, iIndex, 'icon', e.target.value)} />
+                             </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
+                                <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: R$ 60,00" value={item.valor} onChange={(e) => updateItem(originalIndex, iIndex, 'valor', e.target.value)} />
+                             </div>
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
+                                <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: 40 minutos" value={item.duracao} onChange={(e) => updateItem(originalIndex, iIndex, 'duracao', e.target.value)} />
+                             </div>
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
+                                <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Atendimento Individual" value={item.capacidade} onChange={(e) => updateItem(originalIndex, iIndex, 'capacidade', e.target.value)} />
+                             </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
+                                <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.incluso || []).join('\n')} onChange={(e) => updateArrayField(originalIndex, iIndex, 'incluso', e.target.value)} />
+                             </div>
+                             <div className="flex flex-col gap-2">
+                                <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
+                                <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.regras || []).join('\n')} onChange={(e) => updateArrayField(originalIndex, iIndex, 'regras', e.target.value)} />
+                             </div>
+                          </div>
+                       </div>
+                     ))}
+
+                     <button onClick={() => addItem(originalIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 font-bold">
+                       <Plus weight="bold" /> Adicionar Serviço
+                     </button>
+                   </div>
+                 </div>
+               );
+             })}
+             
+             {filteredCategories.length === 0 && (
+                <div className="p-12 text-center text-gray-500 font-barlow">
+                   Nenhum serviço ou categoria encontrado com a pesquisa "{busca}".
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+             )}
+           </div>
+         </div>
       </div>
     </div>
   );

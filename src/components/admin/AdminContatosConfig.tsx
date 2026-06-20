@@ -10,6 +10,7 @@ import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../u
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { AdminHeader } from './ui/AdminHeader';
+import { AdminAuditoriaPane } from './AdminAuditoriaPane';
 
 const BAD_TAGS_BLOCKLIST = ['NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'DASHBOARD'];
 const ALLOWED_TAG_KEYS = [
@@ -83,7 +84,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD'];
+  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD', 'AUDITORIA'];
   
   const TAB_COLORS: Record<string, string> = {
     'TODOS': '#9ca3af', // neutro
@@ -206,7 +207,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
       // Alinhamento dinâmico em memória para garantir exibição 100% correta nas abas de acordo com a origem
       items.forEach(c => {
-        const canais: string[] = [];
+        const originalCanais: string[] = Array.isArray(c.canais) ? [...c.canais] : [];
+        const inferredCanais: string[] = [];
+        
         const sfLower = String(c.sourceFile || '').toLowerCase();
         const assuntoLower = String(c.assuntoWhatsApp || '').toLowerCase();
         const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
@@ -226,24 +229,24 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         // whatsapp (Explicitly from whatsapp files or subject is exactly whatsapp) -> WhatsApp channel, ZAP tag
         const isExplicitWhatsapp = assuntoLower === 'whatsapp' || sfLower.includes('whatsapp') || (!isBkpSistema && !isBalcaoCadastro && !isSiteVoucher && !isSiteIngresso && tagsUpper.includes('WHATSAPP'));
 
-        const addCanal = (ch: string) => {
-          if (!canais.includes(ch)) {
-            canais.push(ch);
+        const addInferredCanal = (ch: string) => {
+          if (!inferredCanais.includes(ch)) {
+            inferredCanais.push(ch);
           }
         };
 
         if (isBkpSistema) {
-          addCanal('PDV');
+          addInferredCanal('PDV');
         } else if (isBalcaoCadastro) {
-          addCanal('PDV');
+          addInferredCanal('PDV');
         }
 
         if (isSiteVoucher) {
-          addCanal('Voucher');
+          addInferredCanal('Voucher');
         }
 
         if (isSiteIngresso) {
-          addCanal('Ingressos');
+          addInferredCanal('Ingressos');
         }
 
         // Support channels
@@ -252,33 +255,46 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         let hasBarbeariaSource = sfLower.includes('barbe') || tagsUpper.includes('BARBEARIA');
         let hasMassagemSource = sfLower.includes('massa') || tagsUpper.includes('MASSAGEM');
 
-        if (Array.isArray(c.canais)) {
-          c.canais.forEach((ch: string) => {
-            if (['Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch)) {
-              if (ch === 'Loja') hasLojaSource = true;
-              if (ch === 'Locação') hasLocacaoSource = true;
-              if (ch === 'Barbearia') hasBarbeariaSource = true;
-              if (ch === 'Massagem') hasMassagemSource = true;
-            }
-          });
+        if (originalCanais.some(ch => ['Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch))) {
+            const hasOrigLoja = originalCanais.includes('Loja');
+            const hasOrigLocacao = originalCanais.includes('Locação');
+            const hasOrigBarbearia = originalCanais.includes('Barbearia');
+            const hasOrigMassagem = originalCanais.includes('Massagem');
+            if (hasOrigLoja) hasLojaSource = true;
+            if (hasOrigLocacao) hasLocacaoSource = true;
+            if (hasOrigBarbearia) hasBarbeariaSource = true;
+            if (hasOrigMassagem) hasMassagemSource = true;
         }
 
-        if (hasLojaSource) addCanal('Loja');
-        if (hasLocacaoSource) addCanal('Locação');
-        if (hasBarbeariaSource) addCanal('Barbearia');
-        if (hasMassagemSource) addCanal('Massagem');
+        if (hasLojaSource) addInferredCanal('Loja');
+        if (hasLocacaoSource) addInferredCanal('Locação');
+        if (hasBarbeariaSource) addInferredCanal('Barbearia');
+        if (hasMassagemSource) addInferredCanal('Massagem');
 
-        // WhatsApp rules (hierarchical fallback: only assigned if explicit or if the contact has phone but NO other transactional channel)
-        const hasTransactional = canais.some(ch => ['PDV', 'Voucher', 'Ingressos', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch));
+        // WhatsApp rules
+        const hasTransactional = originalCanais.some(ch => ['PDV', 'Voucher', 'Ingressos', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch)) || 
+                                 inferredCanais.some(ch => ['PDV', 'Voucher', 'Ingressos', 'Loja', 'Locação', 'Barbearia', 'Massagem'].includes(ch));
+        
         if (isExplicitWhatsapp || (!hasTransactional && !!c.whatsapp)) {
-          addCanal('WhatsApp');
+          addInferredCanal('WhatsApp');
         }
 
-        if (canais.length === 0) {
-          addCanal('TODOS');
+        // Aplicar a lógica: Usar canais persistidos; inferência apenas como fallback (adicionar apenas se não estiver presente)
+        let finalCanais = [...originalCanais];
+        
+        // Se a lista final de canais estiver vazia, ou só tiver "TODOS", ou necessitar ser preenchida:
+        // A instrução diz "A inferência deve complementar, não substituir."
+        inferredCanais.forEach(ch => {
+           if (!finalCanais.includes(ch)) {
+               finalCanais.push(ch);
+           }
+        });
+
+        if (finalCanais.length === 0) {
+          finalCanais.push('TODOS');
         }
         
-        c.canais = canais;
+        c.canais = finalCanais;
       });
 
       // Sort by updatedAt desc
@@ -842,10 +858,21 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       <AdminHeader title="Cadastros" onBack={onBack} />
          
         <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10">
-           {/* ROW 1: ACTIONS & SEARCH BAR */}
+           {/* ROW 1: SEARCH BAR & ACTIONS */}
            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* SEARCH BAR */}
+              <div className="w-full lg:w-80">
+                 <Input 
+                    type="text" 
+                    placeholder="Buscar por Nome, WhatsApp..." 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    inputClassName="focus:border-[#ff4d00]"
+                 />
+              </div>
+
               {/* ACTION BUTTONS (1. Adicionar, 2. Importar, 3. Exportar, 4. Filtrar Tag, 5. Consolidar Base) */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                  <Button onClick={handleNovoContato} variant="outline" icon={<i className="ph ph-plus-circle text-xl text-[#ff4d00]"></i>}>
                     Adicionar
                  </Button>
@@ -867,7 +894,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     </Button>
 
                     {showExportDropdown && (
-                      <div className="absolute top-full left-0 mt-2 w-[280px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                      <div className="absolute top-full right-0 mt-2 w-[280px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
                         <div className="flex justify-between items-center mb-4">
                              <span className="font-oswald text-white uppercase tracking-widest text-sm">Abas para Exportar</span>
                              <button onClick={() => setShowExportDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
@@ -931,7 +958,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     </Button>
                     
                     {showTagDropdown && (
-                       <div className="absolute top-full left-0 mt-2 w-[250px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                       <div className="absolute top-full right-0 mt-2 w-[250px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
                           <div className="flex justify-between items-center mb-4">
                              <span className="font-oswald text-white uppercase tracking-widest text-sm">Filtrar por Tag</span>
                              <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
@@ -961,16 +988,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  
               </div>
 
-              {/* SEARCH BAR */}
-              <div className="w-full lg:w-80">
-                 <Input 
-                    type="text" 
-                    placeholder="Buscar por Nome, WhatsApp..." 
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    inputClassName="focus:border-[#ff4d00]"
-                 />
-              </div>
            </div>
 
            {/* ROW 2: SINGLE-LINE DATE PERIOD & TOTALS COUNTER */}
@@ -1043,7 +1060,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
          </div>
       )}
 
-      {activeTab !== 'DASHBOARD' && (
+      {activeTab === 'AUDITORIA' && (
+         <AdminAuditoriaPane contacts={contacts} refreshContacts={fetchContacts} />
+      )}
+
+      {activeTab !== 'DASHBOARD' && activeTab !== 'AUDITORIA' && (
       <div className="flex-1 flex flex-col min-h-0">
          {/* FILTERS, CRM BUTTONS, SEARCH & DATE PERIOD */}
          

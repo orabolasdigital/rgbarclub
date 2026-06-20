@@ -32,6 +32,97 @@ const normalize = (str: string | undefined) => {
   return str.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W/g, "");
 };
 
+// Standardization logic for Name and Surname
+export function standardizeNameAndSurname(fullName: string | undefined): { nome: string; sobrenome: string } {
+  if (!fullName) return { nome: '', sobrenome: '' };
+  
+  // Replace multiple spaces and trim
+  const trimmed = fullName.trim().replace(/\s+/g, ' ');
+  
+  // Brazilian connectors to exclude
+  const connectors = new Set(['de', 'da', 'do', 'das', 'dos', 'des']);
+  
+  // Split into words
+  const words = trimmed.split(' ');
+  
+  // Filter out connectors and apply capitalisation (first char upper, rest lower)
+  const filteredWords = words
+    .map(w => w.toLowerCase())
+    .filter(w => !connectors.has(w))
+    .map(w => {
+      if (w.length === 0) return '';
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .filter(Boolean);
+    
+  if (filteredWords.length === 0) {
+    return { nome: '', sobrenome: '' };
+  }
+  
+  // Examples:
+  // "CARLOS DOS SANTOS" -> nome: "Carlos", sobrenome: "Santos"
+  // "JOAO DA SILVA" -> nome: "Joao", sobrenome: "Silva"
+  // "MARIA APARECIDA" -> nome: "Maria", sobrenome: "Aparecida"
+  const nome = filteredWords[0] || '';
+  const sobrenome = filteredWords.slice(1).join(' ') || '';
+  
+  return { nome, sobrenome };
+}
+
+// Standardization logic for Phone / WhatsApp
+export function standardizeWhatsApp(phone: string | undefined): string {
+  if (!phone) return '';
+  // Keep only numbers
+  let cleaned = phone.replace(/\D/g, '');
+  if (!cleaned) return '';
+  
+  // If Brazilian format and no DGI (10 or 11 digits), prepend '55'
+  if (cleaned.length === 10 || cleaned.length === 11) {
+    if (!cleaned.startsWith('55')) {
+      cleaned = '55' + cleaned;
+    }
+  }
+  return cleaned;
+}
+
+// Standardization logic for Email
+export function standardizeEmail(email: string | undefined): string {
+  if (!email) return '';
+  return email.trim().toLowerCase();
+}
+
+// Validate basic email structure
+export function isBasicEmailValid(email: string | undefined): boolean {
+  if (!email) return false;
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(email);
+}
+
+// Helper to fully standardize a CRM Contact state
+export function standardizeContactData(contact: Partial<CRMContact>): Partial<CRMContact> {
+  let nomeCompleto = '';
+  if (contact.nome) {
+    nomeCompleto += contact.nome;
+  }
+  if (contact.sobrenome) {
+    nomeCompleto += ' ' + contact.sobrenome;
+  }
+  
+  const { nome, sobrenome } = standardizeNameAndSurname(nomeCompleto || contact.nome);
+  const whatsapp = standardizeWhatsApp(contact.whatsapp);
+  const email = standardizeEmail(contact.email);
+  const documento = contact.documento ? contact.documento.trim().replace(/\D/g, '') : '';
+  
+  return {
+    ...contact,
+    nome,
+    sobrenome,
+    whatsapp,
+    email,
+    documento
+  };
+}
+
 export const findContactDuplicate = async (contact: Partial<CRMContact>): Promise<CRMContact | null> => {
   try {
     const q = query(collection(db, 'crm_contatos'));
@@ -72,6 +163,14 @@ export const findContactDuplicate = async (contact: Partial<CRMContact>): Promis
 
 export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCanal: string, historyDesc: string, addValue: number = 0) => {
     try {
+        // Standardize Name, Sobrenome, WhatsApp, Email, Documento
+        const standardized = standardizeContactData(data);
+        data.nome = standardized.nome;
+        data.sobrenome = standardized.sobrenome;
+        data.whatsapp = standardized.whatsapp;
+        data.email = standardized.email;
+        data.documento = standardized.documento;
+
         const existing = await findContactDuplicate(data);
         const agora = new Date().toISOString();
         

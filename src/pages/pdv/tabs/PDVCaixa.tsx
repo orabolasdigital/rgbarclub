@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass } from '@phosphor-icons/react';
+import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, ArrowLeft, ArrowRight, CheckCircle, FloppyDisk, DownloadSimple, Article, Phone } from '@phosphor-icons/react';
 import { collection, query, getDocs, doc, setDoc, addDoc, where } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
+
+const cleanNameText = (val: string) => {
+  if (!val) return '';
+  return val.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF])/g, '').trim();
+};
 
 export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa }: any) {
   const [valorInicial, setValorInicial] = useState('');
@@ -27,6 +32,24 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   const [tempoFaltante, setTempoFaltante] = useState('');
   const [alertaEvento, setAlertaEvento] = useState('');
   const [showRelatorio, setShowRelatorio] = useState(false);
+
+  // Novos states para o fluxo passo a passo de abertura obrigatorio
+  const [stepAbertura, setStepAbertura] = useState<'responsavel' | 'evento' | 'valor_inicial' | 'estoque'>('responsavel');
+  const [savingEstoqueId, setSavingEstoqueId] = useState<string | null>(null);
+  const [recentCaixas, setRecentCaixas] = useState<any[]>([]);
+  const [filterLowStockOnly, setFilterLowStockOnly] = useState(true);
+  const [searchStockTerm, setSearchStockTerm] = useState('');
+
+  // Sincronizar ultimos caixas fechados para download
+  useEffect(() => {
+     if (!caixaAberto) {
+        getDocs(collection(db, 'caixas_fechados')).then(snap => {
+           const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+           list.sort((a: any, b: any) => new Date(b.dataFechamento || 0).getTime() - new Date(a.dataFechamento || 0).getTime());
+           setRecentCaixas(list.slice(0, 10));
+        }).catch(err => console.error("Erro ao carregar historico de caixas", err));
+     }
+  }, [caixaAberto]);
 
   useEffect(() => {
      const now = new Date();
@@ -137,7 +160,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     fetchDados();
   }, []);
 
-  const handleConfirmaAbertura = () => {
+  const handleConfirmaAbertura = async () => {
     if (!funcionario || funcionario === 'novo') {
       alert("Selecione o funcionário responsável pela abertura.");
       return;
@@ -155,8 +178,85 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
        alert("Valor inválido");
        return;
     }
+
+    // SALVAR ESTOQUES DE FORMA AUTOMÁTICA
+    const { doc, updateDoc } = await import('firebase/firestore');
+    for (const p of produtosDB) {
+       const inp = document.getElementById(`est-${p.id}`) as HTMLInputElement;
+       if (inp) {
+          const valNum = parseInt(inp.value || '0');
+          if (valNum !== p.estoqueAtual) {
+             try {
+                await updateDoc(doc(db, 'pdv_produtos', p.id), { estoqueAtual: Number(valNum) });
+                console.log(`Estoque de ${p.nome} autoverificado e salvo como ${valNum}`);
+             } catch (eOnEstoque) {
+                console.error(`Erro ao salvar estoque para ${p.nome}:`, eOnEstoque);
+             }
+          }
+       }
+    }
+
+    // RESERVA AUTOMATICA DE ARMARIOS
+    try {
+        const evt = eventos.find((e: any) => e.id === eventoSelecionado);
+        if (evt) {
+            const qsArm = await getDocs(collection(db, 'pdv_armarios'));
+            const armariosDisponiveis = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}))
+              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 11 && parseInt(a.numero) <= 70);
+            
+            // Randomizar armariosDisponiveis
+            armariosDisponiveis.sort(() => Math.random() - 0.5);
+
+            const qCompras = query(collection(db, 'compras'));
+            const snapCompras = await getDocs(qCompras);
+            
+            let alocadosCount = 0;
+            const evtDateBR = dataEdicaoEvento.split('-').reverse().join('/');
+            
+            for (const compDoc of snapCompras.docs) {
+               if (armariosDisponiveis.length === 0) break;
+               const c = compDoc.data();
+               const matchEvent = String(c.eventId) === String(eventoSelecionado) || String(c.eventoId) === String(eventoSelecionado) || String(c.nomeEvento).includes(evt.title);
+               const matchDate = c.dateStr === evtDateBR || c.dateStr === dataEdicaoEvento || c.eventDate === evtDateBR || c.eventDate === dataEdicaoEvento || c.date === evtDateBR || c.date === dataEdicaoEvento;
+               const isApproved = ['aprovado', 'approved', 'confirmed'].includes(c.statusPagamento || c.status);
+               
+               if (matchEvent && matchDate && isApproved && !c.usado && !c.armarioAlocado) {
+                  const armAlocado = armariosDisponiveis.pop();
+                  if (armAlocado) {
+                      await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), {
+                         status: 'reservado',
+                         clienteNome: c.nome || c.customerName || c.clienteNome || 'Comprador Online',
+                         clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                         clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                         codigoSite: c.codigoIngresso || compDoc.id
+                      });
+                      await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
+                      alocadosCount++;
+                  }
+               }
+            }
+            console.log(`Reservados ${alocadosCount} armários automaticamente para compras online.`);
+        }
+    } catch(errA) {
+       console.error("Erro na alocação automatica de armarios:", errA);
+    }
+
     const evt = eventos.find((e: any) => e.id === eventoSelecionado);
     onAbrirCaixa(val, funcionario, { ...evt, date: dataEdicaoEvento });
+  };
+
+  const handleUpdateEstoque = async (prodId: string, novoEstoqueVal: number) => {
+     setSavingEstoqueId(prodId);
+     try {
+        const { doc, updateDoc } = await import('firebase/firestore');
+        await updateDoc(doc(db, 'pdv_produtos', prodId), { estoqueAtual: Number(novoEstoqueVal) });
+        setProdutosDB(prev => prev.map(p => p.id === prodId ? { ...p, estoqueAtual: Number(novoEstoqueVal) } : p));
+     } catch (err) {
+        console.error("Erro ao salvar produto estoque:", err);
+        alert("Erro ao salvar o estoque");
+     } finally {
+        setSavingEstoqueId(null);
+     }
   };
 
   const getWeekDay = (dateStr: string) => {
@@ -274,143 +374,436 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       </div>
 
       {!caixaAberto ? (
-        <div className="bg-black/50 border border-white/10 p-8 rounded max-w-xl mx-auto w-full mt-4 shadow-lg">
-           <h3 className="font-oswald md:font-alfa font-bold text-2xl text-rg-orange uppercase mb-6 text-center">Abertura de Caixa</h3>
-           
-           <div className="mb-6">
-              <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Responsável *</label>
-              <div className="grid grid-cols-3 gap-3">
-                 {funcionarios.map(f => {
-                   const mNome = f.name || f.nome || 'Desconhecido';
-                   return (
-                     <button 
-                        key={f.id}
-                        onClick={() => setFuncionario(mNome)}
-                        className={`border p-4 rounded font-oswald uppercase tracking-widest transition-colors text-sm ${funcionario === mNome ? 'border-rg-orange bg-rg-orange/10 text-rg-orange' : 'border-white/20 text-white hover:bg-white/5 hover:border-gray-300'}`}
-                     >
-                       {mNome}
-                     </button>
-                   );
+        <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full mt-4">
+           {/* Assistente de Passos de Abertura */}
+           <div className="bg-black/50 border border-white/10 p-6 rounded shadow-lg">
+              <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
+                 {[
+                    { key: 'responsavel', label: '1. Responsável', emoji: '👤' },
+                    { key: 'evento', label: '2. Evento', emoji: '📅' },
+                    { key: 'valor_inicial', label: '3. Valor Inicial', emoji: '💵' },
+                    { key: 'estoque', label: '4. Estoque', emoji: '📦' }
+                 ].map((stepItem, idx) => {
+                    const isPassed = ['responsavel', 'evento', 'valor_inicial', 'estoque'].indexOf(stepAbertura) >= idx;
+                    const isCurrent = stepAbertura === stepItem.key;
+                    return (
+                       <div key={stepItem.key} className="flex flex-col items-center gap-1 shrink-0">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-oswald text-xs font-bold transition-all ${isCurrent ? 'bg-rg-orange text-black font-extrabold ring-4 ring-rg-orange/20 scale-110' : isPassed ? 'bg-green-500 text-black' : 'bg-[#0f0f0f] border border-white/20 text-gray-400'}`}>
+                             {isPassed && !isCurrent ? '✓' : idx + 1}
+                          </div>
+                          <span className={`text-[10px] md:text-xs font-oswald uppercase tracking-wider ${isCurrent ? 'text-rg-orange font-bold' : isPassed ? 'text-green-500' : 'text-gray-500'}`}>
+                             {stepItem.label.split('. ')[1]}
+                          </span>
+                       </div>
+                    );
                  })}
               </div>
-           </div>
 
-           <div className="mb-6 border-t border-white/10 pt-6 mt-6">
-              <h4 className="font-oswald uppercase text-rg-orange tracking-widest text-sm mb-4 flex items-center gap-2">
-                 Data de hoje - {new Date(dataAberturaBase + 'T12:00:00').toLocaleDateString('pt-BR')}
-              </h4>
-               
-              <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Selecione o Dia da Semana para Filtrar Eventos *</label>
-              <div className="grid grid-cols-5 gap-2 mb-6">
-                 {[
-                   { id: 3, label: 'Qua' },
-                   { id: 4, label: 'Qui' },
-                   { id: 5, label: 'Sex' },
-                   { id: 6, label: 'Sáb' },
-                   { id: 0, label: 'Dom' }
-                 ].map(d => (
-                    <button
-                       key={d.id}
-                       onClick={() => { setDiaSemanaSelecionado(d.id); setEventoSelecionado(''); }}
-                       className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-rg-orange text-black border-rg-orange' : 'bg-[#0a0a0a] text-white border-white/20 hover:border-gray-400'}`}
-                    >
-                       {d.label}
-                    </button>
-                 ))}
-              </div>
+              {/* PASSO 1 - RESPONSÁVEL */}
+              {stepAbertura === 'responsavel' && (
+                 <div className="animate-fadeIn">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                       <span>👤</span> Escolha o Responsável pelo Caixa
+                    </h3>
+                    <p className="font-barlow text-gray-400 text-sm mb-6">Selecione o operador responsável pelo turno atual.</p>
 
-               <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
-                  {!eventoSelecionado ? (
-                     <div className="space-y-4">
-                        <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                          {eventosDoDia.map(evt => {
-                             let datesStr = evtDayStr;
-                             if (evt.selectedDates && Array.isArray(evt.selectedDates) && evt.selectedDates.length > 0) {
-                                 const matchingDates = evt.selectedDates.filter((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado).sort();
-                                 if (matchingDates.length > 0) {
-                                     datesStr = matchingDates.map(d => d.split('-').reverse().join('/')).join(', ');
-                                 }
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                       {funcionarios.map(f => {
+                         const mNome = cleanNameText(f.name || f.nome || 'Desconhecido');
+                         return (
+                           <button 
+                              key={f.id}
+                              onClick={() => setFuncionario(mNome)}
+                              className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-rg-orange bg-rg-orange/15 text-rg-orange font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500'}`}
+                           >
+                              
+                              <span>{mNome}</span>
+                           </button>
+                         );
+                       })}
+                    </div>
+
+                    <div className="flex justify-end gap-3 mt-8 border-t border-white/10 pt-4">
+                       <button
+                          onClick={() => {
+                             if (!funcionario) {
+                                alert("Por favor, selecione o responsável!");
+                                return;
                              }
-                             return (
-                             <button 
-                               key={evt.id} 
-                               onClick={() => { setEventoSelecionado(evt.id); setDataEdicaoEvento(''); }}
-                               className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-rg-orange bg-rg-orange/10 text-rg-orange' : 'border-white/20 text-white hover:bg-white/5 hover:border-gray-300'}`}
+                             setStepAbertura('evento');
+                          }}
+                          className="bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                       >
+                          Continuar <ArrowRight size={16} />
+                       </button>
+                    </div>
+                 </div>
+              )}
+
+              {/* PASSO 2 - EVENTO */}
+              {stepAbertura === 'evento' && (
+                 <div className="animate-fadeIn">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                       <span>📅</span> Selecione o Evento do Turno
+                    </h3>
+                    <p className="font-barlow text-gray-400 text-sm mb-6">Defina o evento e a edição/data correspondente para realizar as vendas.</p>
+
+                    <div className="mb-6">
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Filtrar por dia da semana</label>
+                       <div className="grid grid-cols-5 gap-2 mb-6">
+                          {[
+                            { id: 3, label: 'Qua' },
+                            { id: 4, label: 'Qui' },
+                            { id: 5, label: 'Sex' },
+                            { id: 6, label: 'Sáb' },
+                            { id: 0, label: 'Dom' }
+                          ].map(d => (
+                             <button
+                                key={d.id}
+                                onClick={() => { setDiaSemanaSelecionado(d.id); setEventoSelecionado(''); }}
+                                className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-rg-orange text-black border-rg-orange font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
                              >
-                                <span className="font-oswald uppercase tracking-widest text-lg">{evt.emoji || '📅'} {evt.title}</span>
-                                <span className="font-barlow text-sm text-gray-400">{datesStr} ( {evtDayStr} )</span>
-                                {(evt.priceAdvance || evt.priceDoor) && (
-                                  <div className="flex gap-4 mt-2 text-xs font-barlow text-gray-400">
-                                    {evt.priceAdvance && <span>Antecipado: R$ {Number(evt.priceAdvance).toFixed(2).replace('.',',')}</span>}
-                                    {evt.priceDoor && <span>Portaria: R$ {Number(evt.priceDoor).toFixed(2).replace('.',',')}</span>}
-                                  </div>
-                                )}
-                                {evt.promo && <span className="mt-1 text-xs font-barlow text-green-500 bg-green-500/10 px-2 py-1 rounded">{evt.promo}</span>}
+                                {d.label}
                              </button>
-                             );
-                          })}
-                          {eventosDoDia.length === 0 && (
-                             <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento semanal cadastrado para {evtDayStr}.</p>
-                          )}
-                       </div>
-                    </div>
-                 ) : (
-                    <div className="flex flex-col gap-4">
-                       <div className="bg-[#0a0a0a] p-4 border border-rg-orange rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
-                          <div className="flex gap-3 text-rg-orange items-start">
-                            <CalendarBlank size={24} className="mt-1 shrink-0" />
-                            <div className="flex flex-col items-start text-left">
-                               <p className="font-oswald uppercase tracking-widest leading-none mb-1">{eventos.find(e => e.id === eventoSelecionado)?.title}</p>
-                               <p className="font-barlow text-sm opacity-80 mb-1">({evtDayStr})</p>
-                            </div>
-                          </div>
-                          <button onClick={(e) => { e.stopPropagation(); setEventoSelecionado(''); }} className="bg-white/5 px-3 py-2 rounded text-xs font-oswald uppercase text-gray-400 hover:text-white transition-colors border border-white/10 shrink-0">Trocar</button>
+                          ))}
                        </div>
 
-                       <div className="mt-2">
-                          <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-3">Qual a edição / data do evento? *</label>
-                          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                              {upcomingDatesForSelectedEvent.map((d: string) => {
-                                const [y, m, day] = d.split('-');
-                                const isSel = dataEdicaoEvento === d;
-                                const isPast = d < dataAberturaBase;
-                                return (
-                                   <button 
-                                      key={d}
-                                      onClick={() => { if (!isPast) setDataEdicaoEvento(d) }}
-                                      className={`p-3 rounded border font-oswald md:font-alfa font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-rg-orange text-black border-rg-orange' : 'bg-black text-white border-white/20 hover:border-rg-orange'}`}
-                                      disabled={isPast}
-                                   >
-                                      {day}/{m}
-                                   </button>
-                                );
-                             })}
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
+                       {!eventoSelecionado ? (
+                          <div className="space-y-4">
+                             <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                               {eventosDoDia.map(evt => {
+                                  let datesStr = evtDayStr;
+                                  if (evt.selectedDates && Array.isArray(evt.selectedDates) && evt.selectedDates.length > 0) {
+                                      const matchingDates = evt.selectedDates.filter((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado).sort();
+                                      if (matchingDates.length > 0) {
+                                          datesStr = matchingDates.map(d => d.split('-').reverse().join('/')).join(', ');
+                                      }
+                                  }
+                                  return (
+                                  <button 
+                                    key={evt.id} 
+                                    onClick={() => { setEventoSelecionado(evt.id); setDataEdicaoEvento(''); }}
+                                    className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-rg-orange bg-rg-orange/10 text-rg-orange' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
+                                  >
+                                     <span className="font-oswald uppercase tracking-widest text-lg">{evt.emoji || '📅'} {evt.title}</span>
+                                     <span className="font-barlow text-sm text-gray-400">{datesStr} ( {evtDayStr} )</span>
+                                  </button>
+                                  );
+                               })}
+                               {eventosDoDia.length === 0 && (
+                                  <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento semanal cadastrado para {evtDayStr}.</p>
+                               )}
+                             </div>
                           </div>
+                       ) : (
+                          <div className="flex flex-col gap-4">
+                             <div className="bg-[#0a0a0a] p-4 border border-rg-orange rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
+                                <div className="flex gap-3 text-rg-orange items-start">
+                                  <CalendarBlank size={24} className="mt-1 shrink-0" />
+                                  <div className="flex flex-col items-start text-left">
+                                     <p className="font-oswald uppercase tracking-widest leading-none mb-1 text-base">{eventos.find(e => e.id === eventoSelecionado)?.title}</p>
+                                     <p className="font-barlow text-sm opacity-80 mb-1">({evtDayStr})</p>
+                                  </div>
+                                </div>
+                                <button onClick={(e) => { e.stopPropagation(); setEventoSelecionado(''); }} className="bg-white/5 px-3 py-2 rounded text-xs font-oswald uppercase text-gray-400 hover:text-white transition-colors border border-white/10 shrink-0">Trocar</button>
+                             </div>
+
+                             <div className="mt-2">
+                                <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-3">Qual a edição / data do evento? *</label>
+                                <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
+                                   {upcomingDatesForSelectedEvent.map((d: string) => {
+                                     const [y, m, day] = d.split('-');
+                                     const isSel = dataEdicaoEvento === d;
+                                     const isPast = d < dataAberturaBase;
+                                     return (
+                                        <button 
+                                           key={d}
+                                           onClick={() => { if (!isPast) setDataEdicaoEvento(d) }}
+                                           className={`p-3 rounded border font-oswald font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-rg-orange text-black border-rg-orange font-extrabold shadow-sm' : 'bg-black text-white border-white/10 hover:border-rg-orange'}`}
+                                           disabled={isPast}
+                                        >
+                                           {day}/{m}
+                                        </button>
+                                     );
+                                  })}
+                                </div>
+                             </div>
+                          </div>
+                       )}
+                    </div>
+
+                    <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                       <button
+                          onClick={() => setStepAbertura('responsavel')}
+                          className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                       >
+                          <ArrowLeft size={16} /> Voltar
+                       </button>
+                       <button
+                          onClick={() => {
+                             if (!eventoSelecionado) {
+                                alert("Selecione o evento!");
+                                return;
+                             }
+                             if (!dataEdicaoEvento) {
+                                alert("Selecione a data do evento!");
+                                return;
+                             }
+                             setStepAbertura('valor_inicial');
+                          }}
+                          className="bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                       >
+                          Continuar <ArrowRight size={16} />
+                       </button>
+                    </div>
+                 </div>
+              )}
+
+              {/* PASSO 3 - VALOR INICIAL */}
+              {stepAbertura === 'valor_inicial' && (
+                 <div className="animate-fadeIn">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                       <span>💵</span> Defina o Saldo Inicial em Caixa
+                    </h3>
+                    <p className="font-barlow text-gray-400 text-sm mb-6">Com quanto em dinheiro (troco inicial) o caixa está iniciando as operações de hoje?</p>
+
+                    <div className="mb-6 bg-black/35 p-6 rounded border border-white/5">
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Dinheiro de Abertura *</label>
+                       <div className="relative">
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-barlow text-lg">R$</span>
+                          <input 
+                            type="number" 
+                            value={valorInicial}
+                            onChange={e => setValorInicial(e.target.value)}
+                            placeholder="0,00"
+                            className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-2xl focus:border-rg-orange outline-none transition-colors"
+                          />
                        </div>
                     </div>
-                 )}
+
+                    <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                       <button
+                          onClick={() => setStepAbertura('evento')}
+                          className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                       >
+                          <ArrowLeft size={16} /> Voltar
+                       </button>
+                       <button
+                          onClick={() => {
+                             const parsed = parseFloat(valorInicial || '0');
+                             if (isNaN(parsed) || parsed < 0) {
+                                alert("Por favor, digite um valor monetário válido para o troco inicial.");
+                                return;
+                             }
+                             setStepAbertura('estoque');
+                          }}
+                          className="bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                       >
+                          Continuar <ArrowRight size={16} />
+                       </button>
+                    </div>
+                 </div>
+              )}
+
+              {/* PASSO 4 - ESTOQUE & CONFIRMAR */}
+              {stepAbertura === 'estoque' && (
+                 <div className="animate-fadeIn">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                       <span>📦</span> Verificação de Estoque Mínimo
+                    </h3>
+                    <p className="font-barlow text-gray-400 text-sm mb-4">
+                       Antes de abrir o caixa, verifique os produtos críticos ou abaixo do estoque mínimo e atualize seu estoque rapidamente se necessário!
+                    </p>
+
+                    {/* Alerta de Produtos Críticos */}
+                    {(() => {
+                       const criticos = produtosDB.filter(p => (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0));
+                       if (criticos.length > 0) {
+                          return (
+                             <div className="bg-red-500/10 border border-red-500/30 p-4 rounded text-red-500 text-sm font-oswald flex items-start gap-3 mb-6 animate-pulse">
+                                <Warning size={20} className="shrink-0 mt-0.5" />
+                                <div>
+                                   <p className="font-bold uppercase tracking-wide">ATENÇÃO: {criticos.length} PRODUTOS ABAIXO DO ESTOQUE MÍNIMO!</p>
+                                   <p className="font-barlow text-gray-300 text-xs mt-1">Sugerimos reabastecer as geladeiras ou atualizar as quantidades abaixo para evitar furos de consumo durante o evento.</p>
+                                </div>
+                             </div>
+                          );
+                       }
+                       return (
+                          <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-green-500 text-sm font-oswald flex items-start gap-3 mb-6">
+                             <CheckCircle size={20} className="shrink-0 mt-0.5" />
+                             <div>
+                                <p className="font-bold uppercase tracking-wide">ESTOQUE PARCIALMENTE SEGURO!</p>
+                                <p className="font-barlow text-gray-300 text-xs mt-1">Nenhum produto está abaixo do limite mínimo recomendado no momento.</p>
+                             </div>
+                          </div>
+                       );
+                    })()}
+
+                    {/* Barra de Busca e Filtro de Estoque */}
+                    <div className="flex gap-3 mb-4">
+                       <div className="relative flex-1">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                             <MagnifyingGlass size={16} />
+                          </span>
+                          <input 
+                             type="text"
+                             value={searchStockTerm}
+                             onChange={e => setSearchStockTerm(e.target.value)}
+                             placeholder="Pesquisar produto no estoque..."
+                             className="w-full bg-black/40 border border-white/10 pl-9 pr-3 py-2 rounded text-xs text-white outline-none focus:border-rg-orange"
+                          />
+                       </div>
+                       <button
+                          type="button"
+                          onClick={() => setFilterLowStockOnly(!filterLowStockOnly)}
+                          className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border ${filterLowStockOnly ? 'bg-rg-orange/20 border-rg-orange text-rg-orange' : 'bg-black/20 border-white/10 text-gray-400 hover:border-white/30'}`}
+                       >
+                          {filterLowStockOnly ? '⚠️ Abaixo do Mínimo' : '📦 Todos os Produtos'}
+                       </button>
+                    </div>
+
+                    <div className="max-h-[250px] overflow-y-auto pr-2 custom-scrollbar border border-white/5 rounded bg-black/30">
+                       <table className="w-full text-left border-collapse">
+                          <thead>
+                             <tr className="border-b border-white/10 bg-black/50 text-[10px] uppercase font-oswald text-gray-400 tracking-wider">
+                                <th className="p-3">Nome</th>
+                                <th className="p-3 text-center">Mín</th>
+                                <th className="p-3 text-center">Atual</th>
+                                <th className="p-3 text-right">Ação Rápida</th>
+                             </tr>
+                          </thead>
+                          <tbody>
+                             {(() => {
+                                const listFiltered = produtosDB.filter(p => {
+                                   const matchesSearch = p.nome?.toLowerCase().includes(searchStockTerm.toLowerCase());
+                                   const isLow = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
+                                   if (filterLowStockOnly) {
+                                      return matchesSearch && (isLow || (p.estoqueAtual || 0) === 0);
+                                   }
+                                   return matchesSearch;
+                                });
+                                
+                                if (listFiltered.length === 0) {
+                                   return (
+                                      <tr>
+                                         <td colSpan={4} className="p-6 text-center text-xs font-barlow text-gray-500">Nenhum produto para gerenciar nesta visualização.</td>
+                                      </tr>
+                                   );
+                                }
+
+                                return listFiltered.map(p => {
+                                   const isCrit = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
+                                   return (
+                                      <tr key={p.id} className="border-b border-white/5 hover:bg-white/[0.02] text-xs transition-colors">
+                                         <td className="p-3">
+                                            <p className="font-oswald text-white font-medium">{p.nome}</p>
+                                            <p className="text-[10px] text-gray-500 font-barlow capitalize">{p.categoria || 'Geral'}</p>
+                                         </td>
+                                         <td className="p-3 text-center font-mono text-gray-400">
+                                            {p.estoqueMinimo || 0}
+                                         </td>
+                                         <td className="p-3 text-center font-mono font-bold">
+                                            <span className={`${isCrit ? 'text-red-500 bg-red-500/5 px-2 py-0.5 rounded border border-red-500/20' : 'text-green-500'}`}>
+                                               {p.estoqueAtual || 0}
+                                            </span>
+                                         </td>
+                                         <td className="p-3 text-right">
+                                            <div className="flex items-center justify-end gap-2">
+                                               <input 
+                                                  type="number" 
+                                                  disabled={savingEstoqueId === p.id}
+                                                  defaultValue={p.estoqueAtual || 0}
+                                                  id={`est-${p.id}`}
+                                                  className="w-20 bg-black border border-white/10 rounded px-3 py-1.5 text-center font-mono text-white text-sm focus:border-[#ff4d00]"
+                                               />
+                                               <button
+                                                  type="button"
+                                                  title="Salvar quantidade estoque"
+                                                  disabled={savingEstoqueId === p.id}
+                                                  onClick={() => {
+                                                     const inp = document.getElementById(`est-${p.id}`) as HTMLInputElement;
+                                                     if (inp) {
+                                                        const valNum = parseInt(inp.value || '0');
+                                                        handleUpdateEstoque(p.id, valNum);
+                                                     }
+                                                  }}
+                                                  className="hidden p-1 px-2 border border-white/10 rounded hover:border-rg-orange bg-[#0a0a0a] text-gray-400 hover:text-rg-orange transition-colors items-center justify-center gap-1 shrink-0"
+                                               >
+                                                  {savingEstoqueId === p.id ? (
+                                                     <span className="text-[9px] font-barlow">...</span>
+                                                  ) : (
+                                                     <>
+                                                        <FloppyDisk size={12} />
+                                                        <span className="text-[10px] font-oswald uppercase tracking-wider">Salvar</span>
+                                                     </>
+                                                  )}
+                                               </button>
+                                            </div>
+                                         </td>
+                                      </tr>
+                                   );
+                                });
+                             })()}
+                          </tbody>
+                       </table>
+                    </div>
+
+                    <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                       <button
+                          onClick={() => setStepAbertura('valor_inicial')}
+                          className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                       >
+                          <ArrowLeft size={16} /> Voltar
+                       </button>
+                       <button 
+                         onClick={handleConfirmaAbertura}
+                         className="bg-rg-orange text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
+                       >
+                         <Wallet size={18} /> Abrir Caixa com Sucesso
+                       </button>
+                    </div>
+                 </div>
+              )}
            </div>
 
-           <div className="mb-6">
-              <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Dinheiro no Caixa *</label>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-barlow">R$</span>
-                 <input 
-                   type="number" 
-                   value={valorInicial}
-                   onChange={e => setValorInicial(e.target.value)}
-                   placeholder="0.00"
-                   className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-xl focus:border-rg-orange outline-none transition-colors"
-                 />
+           {/* Painel Histórico / Recuperação de Fechamento de Caixa */}
+           {recentCaixas.length > 0 && (
+              <div className="bg-black/40 border border-white/10 p-6 rounded shadow-md mt-4">
+                 <h3 className="font-oswald uppercase tracking-widest text-sm text-gray-300 mb-4 border-b border-white/5 pb-2 flex items-center gap-2">
+                    <Article size={18} className="text-rg-orange" /> Recuperação de Fechamentos de Caixa Recentes
+                 </h3>
+                 <p className="font-barlow text-gray-400 text-xs mb-4">Caso alguma impressão automática tenha falhado, faça o download dos relatórios de caixa a qualquer momento abaixo:</p>
+                 
+                 <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
+                    {recentCaixas.map((c: any) => (
+                       <div key={c.id} className="flex justify-between items-center bg-black/60 p-3 rounded border border-white/5 hover:border-white/10 transition-colors">
+                          <div className="text-left">
+                             <p className="font-oswald text-xs uppercase text-white font-semibold leading-none">{c.evento} - {new Date(c.dataFechamento).toLocaleDateString('pt-BR')}</p>
+                             <p className="font-barlow text-[10px] text-gray-500 mt-1">Fechado por {c.funcionarioFechamento || 'Equipe'} • Faturam: <span className="text-green-500 font-bold">R$ {Number(c.faturamentoLiquido || 0).toFixed(2).replace('.', ',')}</span></p>
+                          </div>
+                          <div className="flex gap-2">
+                             <button
+                                onClick={() => generateFechamentoPDF(c)}
+                                className="bg-rg-orange/15 hover:bg-rg-orange/25 text-rg-orange text-[10px] font-oswald uppercase p-1.5 px-2.5 rounded flex items-center gap-1 border border-rg-orange/20 transition-all font-medium"
+                                title="Baixar PDF de Fechamento"
+                             >
+                                <DownloadSimple size={12} /> PDF
+                             </button>
+                             <button
+                                onClick={() => generateFechamentoExcel(c)}
+                                className="bg-[#0f0f0f] border border-white/15 text-white text-[10px] font-oswald uppercase p-1.5 px-2.5 rounded flex items-center gap-1 hover:bg-white hover:text-black transition-all"
+                                title="Baixar Planilha Excel de Fechamento"
+                             >
+                                <DownloadSimple size={12} /> PLANILHA
+                             </button>
+                          </div>
+                       </div>
+                    ))}
+                 </div>
               </div>
-           </div>
-           
-           <button 
-             onClick={handleConfirmaAbertura}
-             className="w-full bg-rg-orange text-black font-oswald md:font-alfa font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors flex items-center justify-center gap-3"
-           >
-             <Wallet size={24} /> Abrir Caixa
-           </button>
+           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -533,7 +926,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                    setShowRelatorio(true);
                  }}
                  disabled={comandasAbertas.length > 0}
-                 className="w-full bg-red-600 text-white font-oswald md:font-alfa font-bold text-2xl uppercase py-6 rounded hover:bg-red-500 transition-colors flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                 className="w-full bg-red-600 text-white font-oswald font-bold text-2xl uppercase py-6 rounded hover:bg-red-500 transition-colors flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                >
                   Ver Relatório e Fechar
                </button>

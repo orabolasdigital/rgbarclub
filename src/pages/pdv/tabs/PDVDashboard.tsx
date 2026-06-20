@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Wallet, Users, Receipt, Wine, Monitor, TrendUp, Clock, Flag, Target, Ticket } from '@phosphor-icons/react';
+import { Wallet, Users, Receipt, Wine, Monitor, TrendUp, Clock, Flag, Target, Ticket, FolderNotchOpen, DownloadSimple, WhatsappLogo, Check, WarningCircle, ShieldWarning } from '@phosphor-icons/react';
 import { getDocs, query, collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
 
 export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
   const [tempoDecorrido, setTempoDecorrido] = useState('00:00:00');
@@ -22,6 +24,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
      // Month/Period historical aggregation
      faturamentoPeriodoHist: 0,
      clientesPeriodoHist: 0,
+
+     // NOVOS KPIs DO CRM/MES
+     totalClientesMes: 0,
+     novosClientesMes: 0,
+
+     // ESTOQUE
+     produtosAbaixoMinimo: [] as any[],
+     produtosZerados: [] as any[],
   });
 
   useEffect(() => {
@@ -72,6 +82,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
   useEffect(() => {
      const fetchData = async () => {
          try {
+            const now = new Date();
+
             // Load config
             let curMetaValor = 40000;
             let curMetaPeriodo = 'Mensal';
@@ -96,6 +108,47 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
                   clientesPeriodoHist += Number(cx.comandasFechadas || cx.qtComandas || 0);
                }
             });
+
+            // 1. NOVOS CLIENTES DO MÊS VIGENTE (CRIADOS NO CRM VIGENTE)
+            const crmSnap = await getDocs(collection(db, 'crm_contatos'));
+            let novosClientesMes = 0;
+            crmSnap.docs.forEach(d => {
+               const dataCrm = d.data();
+               const cAt = dataCrm.createdAt;
+               if (cAt) {
+                  let dateCrm: Date;
+                  if (typeof cAt.toDate === 'function') {
+                     dateCrm = cAt.toDate();
+                  } else {
+                     dateCrm = new Date(cAt);
+                  }
+                  if (dateCrm.getMonth() === now.getMonth() && dateCrm.getFullYear() === now.getFullYear()) {
+                     novosClientesMes++;
+                  }
+               }
+            });
+
+            // 2. TOTAL DE CLIENTES DO MÊS (CLIENTES DISTINTOS NAS COMANDAS NO MÊS VIGENTE)
+            const comandasMesSnap = await getDocs(collection(db, 'comandas'));
+            const distinctClientesMes = new Set<string>();
+            comandasMesSnap.docs.forEach(d => {
+               const c = d.data();
+               const hEntrada = c.horaEntrada;
+               if (hEntrada) {
+                  const dateCom = new Date(hEntrada);
+                  if (dateCom.getMonth() === now.getMonth() && dateCom.getFullYear() === now.getFullYear()) {
+                     const ident = c.clienteNome || c.clienteWhatsapp || c.clienteEmail || d.id;
+                     distinctClientesMes.add(ident);
+                  }
+               }
+            });
+            const totalClientesMes = distinctClientesMes.size;
+
+            // 3. PRODUTOS DO ESTOQUE (Zinados e Abaixo do Mínimo)
+            const prodPDVSnap = await getDocs(collection(db, 'pdv_produtos'));
+            const listProds = prodPDVSnap.docs.map(d => ({ id: d.id, ...d.data() as any }));
+            const produtosZerados = listProds.filter(p => (p.estoqueAtual || 0) <= 0);
+            const produtosAbaixoMinimo = listProds.filter(p => !produtosZerados.some(pz => pz.id === p.id) && (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0));
 
             // If caixa is open, fetch current shift active and paid comandas
             let faturamentoTurno = 0;
@@ -167,21 +220,119 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
                clientesPeriodoHist,
                topClientes,
                topProdutos,
-               topIngressos
+               topIngressos,
+               totalClientesMes,
+               novosClientesMes,
+               produtosZerados,
+               produtosAbaixoMinimo,
             });
          } catch(e) {
             console.error(e);
          }
-     };
+      };
 
-     fetchData();
-  }, [caixaAberto, horaAbertura]);
+      fetchData();
+   }, [caixaAberto, horaAbertura]);
 
-  const faturamentoTotalPeriodo = metrics.faturamentoPeriodoHist + (caixaAberto ? metrics.faturamentoTurno : 0);
+   const faturamentoTotalPeriodo = metrics.faturamentoPeriodoHist + (caixaAberto ? metrics.faturamentoTurno : 0);
   const progressoMeta = systemConfig.metaValor > 0 ? (faturamentoTotalPeriodo / systemConfig.metaValor) * 100 : 0;
   const progressoNormalizado = Math.min(100, Math.max(0, progressoMeta));
   
   const faltamParaMeta = systemConfig.metaValor - faturamentoTotalPeriodo;
+
+  const handleDownloadPDFReposicao = async () => {
+     try {
+        // static import used
+        // static jspdf-autotable used
+        const doc = new jsPDF() as any;
+        const pw = doc.internal.pageSize.getWidth();
+        
+        // Estilo RG
+        doc.setFillColor(10, 10, 10); // Preto RG
+        doc.rect(0, 0, pw, 35, 'F');
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(18);
+        doc.text("RG BAR CLUB", 14, 15);
+        
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.text("LISTA DE REPOSICAO DIÁRIA DE ESTOQUE", 14, 25);
+        doc.text(`Data: ${new Date().toLocaleString('pt-BR')}`, pw - 14, 25, { align: 'right' });
+        
+        let y = 45;
+        
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.text("Itens para Aquisição / Reposição Recomendada:", 14, y);
+        y += 8;
+        
+        const reporItems = [...metrics.produtosZerados, ...metrics.produtosAbaixoMinimo].map(p => {
+           const max = p.estoqueMaximo || (p.estoqueMinimo * 2) || 12;
+           const atual = p.estoqueAtual || 0;
+           const repor = Math.max(0, max - atual);
+           return [
+              p.nome || 'Produto sem nome',
+              p.categoria || 'Geral',
+              atual.toString(),
+              (p.estoqueMinimo || 0).toString(),
+              repor.toString() + ' u'
+           ];
+        });
+        
+        if (reporItems.length === 0) {
+           doc.setFont("helvetica", "italic");
+           doc.setFontSize(10);
+           doc.text("Parabéns! Todo o estoque está em dia e em níveis seguros de armazenamento.", 14, y + 5);
+        } else {
+           (doc as any).autoTable({
+              startY: y,
+              head: [['Produto', 'Categoria', 'Estoque Atual', 'Estoque Mínmo', 'Quant. Recomendada']],
+              body: reporItems,
+              theme: 'striped',
+              headStyles: { fillColor: [255, 77, 0] }, // RG Orange
+              styles: { fontSize: 10, cellPadding: 3 }
+           });
+        }
+        
+        doc.save(`Lista_Reposicao_RG_${new Date().toISOString().slice(0, 10)}.pdf`);
+     } catch (err) {
+        console.error("Erro ao gerar PDF de reposicão", err);
+     }
+  };
+
+  const handleShareWhatsAppReposicao = () => {
+     const today = new Date().toLocaleDateString('pt-BR');
+     let msg = `*🚀 RG BAR CLUB - REPOSIÇÃO DE ESTOQUE*\n📅 data: ${today}\n\n`;
+     
+     if (metrics.produtosZerados.length > 0) {
+        msg += `❌ *PRODUTOS ZERADOS (REPOSIÇÃO URGENTE):*\n`;
+        metrics.produtosZerados.forEach(p => {
+           const max = p.estoqueMaximo || (p.estoqueMinimo * 2) || 12;
+           const repor = Math.max(0, max - (p.estoqueAtual || 0));
+           msg += `- *${p.nome}* | Repor: *${repor} u* (Estoque: 0)\n`;
+        });
+        msg += `\n`;
+     }
+     
+     if (metrics.produtosAbaixoMinimo.length > 0) {
+        msg += `⚠️ *PRODUTOS ABAIXO DO MÍNIMO:*\n`;
+        metrics.produtosAbaixoMinimo.forEach(p => {
+           const max = p.estoqueMaximo || (p.estoqueMinimo * 2) || 12;
+           const repor = Math.max(0, max - (p.estoqueAtual || 0));
+           msg += `- *${p.nome}* | Repor: *${repor} u* (Estoque: ${p.estoqueAtual} | Mín: ${p.estoqueMinimo})\n`;
+        });
+     }
+     
+     if (metrics.produtosZerados.length === 0 && metrics.produtosAbaixoMinimo.length === 0) {
+        msg += `✅ Estoque 100% abastecido e operacional no RG Bar Club!`;
+     }
+     
+     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+     window.open(url, '_blank');
+  };
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2">
@@ -227,7 +378,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
          
          <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 relative border border-white/10">
             <div 
-               className={`h-full transition-all duration-1000 ${progressoNormalizado >= 100 ? 'bg-green-500' : 'bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]'}`}
+               className={`h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]`}
                style={{ width: `${progressoNormalizado}%` }}
             ></div>
          </div>
@@ -249,7 +400,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
           <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white relative z-10">R$ {faturamentoTotalPeriodo.toFixed(2).replace('.', ',')}</h3>
         </div>
 
-        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-blue-500/50 transition-colors relative overflow-hidden">
+        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-[#ff4d00]/40 transition-colors relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-5"><Users size={80} /></div>
           <div className="flex items-center gap-3 text-[#ff4d00] relative z-10">
              <Users size={24} weight="duotone" />
@@ -258,7 +409,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
           <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white relative z-10">{metrics.clientesPeriodoHist + metrics.clientesAtivos}</h3>
         </div>
 
-        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-yellow-500/50 transition-colors relative overflow-hidden">
+        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-[#ff4d00]/40 transition-colors relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-5"><TrendUp size={80} /></div>
           <div className="flex items-center gap-3 text-[#ff4d00] relative z-10">
             <TrendUp size={24} weight="duotone" />
@@ -271,7 +422,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
           </h3>
         </div>
 
-        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-green-500/50 transition-colors relative overflow-hidden">
+        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-[#ff4d00]/40 transition-colors relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-5"><Receipt size={80} /></div>
           <div className="flex items-center gap-3 text-[#ff4d00] relative z-10">
             <Receipt size={24} weight="duotone" />
@@ -281,6 +432,141 @@ export function PDVDashboard({ caixaAberto, horaAbertura }: any) {
         </div>
       </div>
       
+      {/* SEÇÃO NOVOS CARDS CRM (MÉTRICAS DO MÊS) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-[#ff4d00]/40 transition-colors relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4 opacity-5"><Users size={80} /></div>
+          <div className="flex items-center gap-3 text-[#ff4d00] relative z-10">
+            <Users size={24} />
+            <p className="font-oswald text-xs uppercase tracking-widest text-gray-400">Clientes Atendidos no Mês (Distintos)</p>
+          </div>
+          <h3 className="font-oswald md:font-alfa font-bold text-3xl text-white relative z-10 mb-1">
+            {metrics.totalClientesMes}
+          </h3>
+          <p className="text-xs text-gray-400 font-barlow">Clientes únicos que consumiram ou transacionaram no mês vigente.</p>
+        </div>
+
+        <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-center gap-2 hover:border-white/20 transition-colors relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4 opacity-5"><Users size={80} /></div>
+          <div className="flex items-center gap-3 text-[#ff4d00] relative z-10">
+            <Users size={24} />
+            <p className="font-oswald text-xs uppercase tracking-widest text-gray-400">Novos Clientes Cadastrados (Mês Vigente)</p>
+          </div>
+          <h3 className="font-oswald md:font-alfa font-bold text-3xl text-white relative z-10 mb-1">
+            +{metrics.novosClientesMes}
+          </h3>
+          <p className="text-xs text-gray-400 font-barlow">Novos contatos inseridos no CRM durante o mês corrente.</p>
+        </div>
+      </div>
+
+      {/* PAINEL VISUAL DE REPOSIÇÃO DIÁRIA E CONTROLE DE ESTOQUE */}
+      <div className="bg-black border border-white/10 rounded p-6 flex flex-col gap-6">
+         <div className="flex justify-between items-center border-b border-white/10 pb-4 flex-wrap gap-4">
+            <div>
+               <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2">
+                  <ShieldWarning size={26} className="text-[#ff4d00]" /> Painel de Reposição Diária
+               </h3>
+               <p className="font-barlow text-gray-400 text-sm">Controle de reabastecimento inteligente com base em estoque mínimo e máximo.</p>
+            </div>
+            
+            <div className="flex items-center gap-3">
+               <button 
+                  onClick={handleDownloadPDFReposicao}
+                  className="bg-[#ff4d00] hover:bg-black hover:text-[#ff4d00] border border-[#ff4d00] text-black font-oswald font-bold px-4 py-2 rounded text-sm uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer"
+               >
+                  <DownloadSimple size={18} /> Baixar PDF
+               </button>
+               <button 
+                  onClick={handleShareWhatsAppReposicao}
+                  className="bg-black hover:bg-[#ff4d00]/10 border border-[#ff4d00] text-[#ff4d00] px-4 py-2 rounded text-sm font-oswald font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer"
+               >
+                  <WhatsappLogo size={18} /> WhatsApp
+               </button>
+            </div>
+         </div>
+
+         {/* LISTAS LADO A LADO: ABSOLUTAMENTE ZERADOS VS ABAIXO DO MÍNIMO */}
+         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            {/* PRODUTOS ZERADOS */}
+            <div className="bg-black border border-[#ff4d00]/30 rounded p-5 flex flex-col gap-4">
+               <div className="flex justify-between items-center">
+                  <h4 className="font-oswald text-[#ff4d00] uppercase font-bold tracking-wider flex items-center gap-2">
+                     🚫 Zerados ou Esgotados ({metrics.produtosZerados.length})
+                  </h4>
+                  {metrics.produtosZerados.length > 0 && (
+                     <span className="bg-[#ff4d00]/10 text-[#ff4d00] text-[10px] uppercase font-bold px-2 py-0.5 rounded">Crítico</span>
+                  )}
+               </div>
+               
+               {metrics.produtosZerados.length === 0 ? (
+                  <div className="flex items-center gap-2 text-gray-500 font-barlow text-sm py-4">
+                     <Check size={18} className="text-gray-400" />
+                     Nenhum produto está zerado no estoque.
+                  </div>
+               ) : (
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                     {metrics.produtosZerados.map((p, idx) => {
+                        const max = p.estoqueMaximo || (p.estoqueMinimo * 2) || 12;
+                        const repor = Math.max(0, max - (p.estoqueAtual || 0));
+                        return (
+                           <div key={idx} className="bg-white/5 border border-white/5 p-3 rounded flex justify-between items-center">
+                              <div>
+                                 <p className="font-barlow text-white text-sm font-bold">{p.nome}</p>
+                                 <p className="font-oswald text-[10px] text-gray-400 uppercase tracking-widest">{p.categoria || 'Sem Categoria'}</p>
+                              </div>
+                              <div className="text-right">
+                                 <span className="text-xs font-barlow text-gray-400">Estoque: 0</span>
+                                 <p className="font-oswald text-xs text-[#ff4d00] font-bold uppercase tracking-wider">Repor {repor} u</p>
+                              </div>
+                           </div>
+                        );
+                     })}
+                  </div>
+               )}
+            </div>
+
+            {/* PRODUTOS ABAIXO DO MÍNIMO */}
+            <div className="bg-black border border-white/10 hover:border-[#ff4d00]/30 rounded p-5 flex flex-col gap-4">
+               <div className="flex justify-between items-center">
+                  <h4 className="font-oswald text-[#ff4d00] uppercase font-bold tracking-wider flex items-center gap-2">
+                     ⚠️ Abaixo do Mínimo ({metrics.produtosAbaixoMinimo.length})
+                  </h4>
+                  {metrics.produtosAbaixoMinimo.length > 0 && (
+                     <span className="bg-[#ff4d00]/10 text-[#ff4d00] text-[10px] uppercase font-bold px-2 py-0.5 rounded">Atenção</span>
+                  )}
+               </div>
+               
+               {metrics.produtosAbaixoMinimo.length === 0 ? (
+                  <div className="flex items-center gap-2 text-gray-500 font-barlow text-sm py-4">
+                     <Check size={18} className="text-gray-400" />
+                     Nenhum produto abaixo do nível mínimo.
+                  </div>
+               ) : (
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                     {metrics.produtosAbaixoMinimo.map((p, idx) => {
+                        const max = p.estoqueMaximo || (p.estoqueMinimo * 2) || 12;
+                        const repor = Math.max(0, max - (p.estoqueAtual || 0));
+                        return (
+                           <div key={idx} className="bg-white/5 border border-white/5 p-3 rounded flex justify-between items-center">
+                              <div>
+                                 <p className="font-barlow text-white text-sm font-bold">{p.nome}</p>
+                                 <p className="font-oswald text-[10px] text-gray-400 uppercase tracking-widest">{p.categoria || 'Sem Categoria'}</p>
+                              </div>
+                              <div className="text-right">
+                                 <span className="text-xs font-barlow text-gray-400">Atual: {p.estoqueAtual} | Mín: {p.estoqueMinimo}</span>
+                                 <p className="font-oswald text-xs text-[#ff4d00] font-bold uppercase tracking-wider">Repor {repor} u</p>
+                              </div>
+                           </div>
+                        );
+                     })}
+                  </div>
+               )}
+            </div>
+
+         </div>
+      </div>
+
       {!caixaAberto ? (
         <div className="flex-1 bg-black rounded p-6 border border-white/5 flex flex-col items-center justify-center text-gray-500 min-h-[300px]">
            <Monitor size={64} className="mb-4 opacity-50" />

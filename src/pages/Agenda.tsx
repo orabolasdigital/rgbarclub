@@ -108,6 +108,21 @@ export function Agenda() {
     const oldMatch = filteredEvents.find(e => e.date === dStr);
     if (oldMatch) return oldMatch;
 
+    // Fallback for missing explicit selectedDates (semanal / mensal)
+    const recurrenceMatch = filteredEvents.find(e => {
+        if (!Array.isArray(e.selectedDates) || e.selectedDates.length === 0) {
+            if (e.frequencyType === 'semanal') {
+                return String(e.dayOfWeek) === String(dayOfWeek);
+            }
+            if (e.frequencyType === 'mensal') {
+                const weekArr = Array.isArray(e.weekOfMonth) ? e.weekOfMonth : [String(e.weekOfMonth)];
+                return String(e.dayOfWeek) === String(dayOfWeek) && weekArr.includes(String(weekOfMonth));
+            }
+        }
+        return false;
+    });
+    if (recurrenceMatch) return recurrenceMatch;
+
     return null;
   };
 

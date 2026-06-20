@@ -361,14 +361,14 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                 <option value="month">Por Mês</option>
              </select>
              <div className="ml-auto flex gap-2">
-                 <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
-                 <button onClick={() => {
-                     let csv="PERIODO;QTD COMANDAS;FATURAMENTO\n";
-                     aggrList.forEach((s: any) => csv+=`${s.periodo};${s.count};${s.fat}\n`);
-                     const blob = new Blob([csv], {type: 'text/csv'});
-                     const url = window.URL.createObjectURL(blob);
-                     const a = document.createElement('a'); a.href = url; a.download = 'faturamento.csv'; a.click();
-                 }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
+                <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
+                <button onClick={() => {
+                    let csv="PERIODO;QTD COMANDAS;FATURAMENTO\n";
+                    aggrList.forEach((s: any) => csv+=`${s.periodo};${s.count};${s.fat}\n`);
+                    const blob = new Blob([csv], {type: 'text/csv'});
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a'); a.href = url; a.download = 'faturamento.csv'; a.click();
+                }} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FileCsv size={18} /> CSV</button>
              </div>
           </div>
           <div className="bg-[#111] p-4 rounded border border-white/10 overflow-x-auto overflow-y-auto max-h-[70vh]">
@@ -793,7 +793,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                <option value="cliente">Por Cliente</option>
             </select>
             <div className="ml-auto flex gap-2">
-               <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
+               <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
                <button onClick={() => {
                    let csv="REFERENCIA;QTD;VALOR\n";
                    sorted.forEach((s: any) => csv+=`${s[0]};${s[1].qty};${s[1].total}\n`);
@@ -906,7 +906,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
                <option value={30}>Top 30</option>
             </select>
             <div className="ml-auto flex gap-2">
-               <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> PDF</button>
+               <button onClick={() => window.print()} className="bg-white/10 hover:bg-white/20 text-white font-oswald p-2 rounded flex items-center gap-2"><FilePdf size={18} /> IMPRIMIR TELA</button>
                <button onClick={() => {
                    let csv="RANKING;NOME;VALOR\n";
                    sorted.forEach((s: any, i) => csv+=`${i+1};${s[0]};${s[1]}\n`);

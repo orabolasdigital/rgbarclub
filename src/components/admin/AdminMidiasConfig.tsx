@@ -122,7 +122,7 @@ export function AdminMidiasConfig() {
       ...formData,
       links: [
         ...formData.links,
-        { title: '', url: '', img: '', platform: '' }
+        { title: '', url: '', img: '', platform: '', status: 'Ativo' }
       ]
     });
   };
@@ -162,17 +162,18 @@ export function AdminMidiasConfig() {
           <thead>
             <tr className="border-b border-white/10 bg-[#0A0A0A] font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">
               <th className="p-3 border-r border-white/10 min-w-[200px]">Título</th>
-              <th className="p-3 border-r border-white/10 min-w-[250px]">Link (Festa / Vídeo)</th>
-              <th className="p-3 border-r border-white/10 w-16 text-center">Preview</th>
-              <th className="p-3 border-r border-white/10 min-w-[220px]">Thumbnail (URL da Imagem)</th>
+              <th className="p-3 border-r border-white/10 min-w-[250px]">Link</th>
+              <th className="p-3 border-r border-white/10 min-w-[150px]">Plataforma</th>
+              <th className="p-3 border-r border-white/10 min-w-[250px]">Thumbnail (URL + Imagem)</th>
+              <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
               <th className="p-2 text-center w-12"></th>
             </tr>
           </thead>
           <tbody>
             {formData.links.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-gray-500 font-barlow">
-                  Nenhuma mídia cadastrada ainda. Clique em "+ Adicionar Mídia" para criar uma.
+                <td colSpan={6} className="p-8 text-center text-gray-500 font-barlow">
+                   Nenhuma mídia cadastrada ainda. Clique em "+ Adicionar Mídia" para criar uma.
                 </td>
               </tr>
             ) : (
@@ -196,29 +197,52 @@ export function AdminMidiasConfig() {
                       className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono"
                     />
                   </td>
-                  <td className="p-1 border-r border-white/10 text-center items-center justify-center">
-                    {ml.img ? (
-                      <img 
-                        src={ml.img} 
-                        alt="Preview" 
-                        referrerPolicy="no-referrer"
-                        className="w-8 h-8 object-cover rounded-sm border border-white/20 mx-auto"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <span className="text-[10px] text-gray-600">S/I</span>
-                    )}
+                  <td className="p-1 border-r border-white/10">
+                    <select 
+                      value={ml.platform || ''} 
+                      onChange={e => handleChange(i, 'platform', e.target.value)}
+                      className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
+                    >
+                      <option value="">Selecione...</option>
+                      <option value="XVIDEOS">XVideos</option>
+                      <option value="INSTAGRAM">Instagram</option>
+                      <option value="TWITTER / X">Twitter/X</option>
+                      <option value="OUTRO">Outro</option>
+                    </select>
                   </td>
                   <td className="p-1 border-r border-white/10">
-                    <input 
-                      type="text" 
-                      value={ml.img || ''} 
-                      onChange={e => handleChange(i, 'img', e.target.value)} 
-                      placeholder="URL da imagem (jpg, webp, png)"
-                      className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono"
-                    />
+                    <div className="flex items-center gap-2">
+                      {ml.img ? (
+                        <img 
+                          src={ml.img} 
+                          alt="Preview" 
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 object-cover rounded-sm border border-white/20 shrink-0"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <span className="text-[10px] text-gray-600 shrink-0">S/I</span>
+                      )}
+                      <input 
+                        type="text" 
+                        value={ml.img || ''} 
+                        onChange={e => handleChange(i, 'img', e.target.value)} 
+                        placeholder="URL da imagem (jpg, webp, png)"
+                        className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono flex-1"
+                      />
+                    </div>
+                  </td>
+                  <td className="p-1 border-r border-white/10 text-center">
+                    <select 
+                      value={ml.status || 'Ativo'} 
+                      onChange={e => handleChange(i, 'status', e.target.value)}
+                      className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] mx-auto block"
+                    >
+                      <option value="Ativo">🟢 Ativo</option>
+                      <option value="Inativo">🔴 Inativo</option>
+                    </select>
                   </td>
                   <td className="p-2 text-center">
                     <button 

@@ -85,7 +85,8 @@ export function AdminGruposConfig() {
             <tr className="border-b border-white/10 bg-[#0A0A0A] font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">
               <th className="p-3 border-r border-white/10 min-w-[200px]">Nome</th>
               <th className="p-3 border-r border-white/10 min-w-[250px]">Link</th>
-              <th className="p-3 border-r border-white/10 min-w-[120px]">Ícone</th>
+              <th className="p-3 border-r border-white/10 min-w-[150px]">Tipo/Plataforma</th>
+              <th className="p-3 border-r border-white/10 min-w-[180px]">Ícone</th>
               <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
               <th className="p-2 text-center w-12"></th>
             </tr>
@@ -93,7 +94,7 @@ export function AdminGruposConfig() {
           <tbody>
             {formData.communities.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-gray-500 font-barlow">
+                <td colSpan={6} className="p-8 text-center text-gray-500 font-barlow">
                   Nenhum grupo ou comunidade configurado. Clique em "+ Adicionar Grupo" para criar um.
                 </td>
               </tr>
@@ -120,17 +121,51 @@ export function AdminGruposConfig() {
                   </td>
                   <td className="p-1 border-r border-white/10">
                     <select 
-                      value={c.icon || 'whatsapp'} 
-                      onChange={e => handleChange(i, 'icon', e.target.value)}
-                      className="w-full bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00]"
+                      value={c.platform || c.icon || 'whatsapp'} 
+                      onChange={e => {
+                        handleChange(i, 'platform', e.target.value);
+                        if (['whatsapp', 'telegram', 'instagram', 'twitter', 'facebook', 'users'].includes(e.target.value)) {
+                           handleChange(i, 'icon', e.target.value);
+                        }
+                      }}
+                      className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
                     >
-                      <option value="whatsapp">💬 WhatsApp</option>
-                      <option value="telegram">✈️ Telegram</option>
-                      <option value="instagram">📸 Instagram</option>
-                      <option value="twitter">🐦 Twitter / X</option>
-                      <option value="facebook">👥 Facebook</option>
-                      <option value="users">👥 Link Geral</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="telegram">Telegram</option>
+                      <option value="instagram">Instagram</option>
+                      <option value="twitter">Twitter / X</option>
+                      <option value="facebook">Facebook</option>
+                      <option value="comunidade">Comunidade Geral</option>
+                      <option value="site">Site/Portal</option>
                     </select>
+                  </td>
+                  <td className="p-1 border-r border-white/10">
+                    <div className="flex items-center gap-2 px-2">
+                      <span className="text-xl text-[#ff4d00] font-bold shrink-0">
+                        {c.icon === 'whatsapp' && <i className="ph ph-whatsapp-logo"></i>}
+                        {c.icon === 'telegram' && <i className="ph ph-paper-plane"></i>}
+                        {c.icon === 'instagram' && <i className="ph ph-instagram-logo"></i>}
+                        {c.icon === 'twitter' && <i className="ph ph-twitter-logo"></i>}
+                        {c.icon === 'facebook' && <i className="ph ph-facebook-logo"></i>}
+                        {c.icon === 'calendar' && <i className="ph ph-calendar-blank"></i>}
+                        {c.icon === 'chat' && <i className="ph ph-chat-circle-dots"></i>}
+                        {c.icon === 'users' && <i className="ph ph-users-three"></i>}
+                      </span>
+                      <select 
+                        value={c.icon || 'whatsapp'} 
+                        onChange={e => handleChange(i, 'icon', e.target.value)}
+                        className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] flex-1"
+                      >
+                        <option value="whatsapp">💬 WhatsApp</option>
+                        <option value="telegram">✈️ Telegram</option>
+                        <option value="instagram">📸 Instagram</option>
+                        <option value="twitter">🐦 Twitter / X</option>
+                        <option value="facebook">👤 Facebook</option>
+                        <option value="calendar">🗓️ Agenda</option>
+                        <option value="chat">💬 Chat</option>
+                        <option value="users">👥 Link Geral</option>
+                      </select>
+                    </div>
                   </td>
                   <td className="p-1 border-r border-white/10 text-center">
                     <select 

@@ -332,7 +332,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                           const isSuporte = u.name.toLowerCase() === 'suporte';
                           const displayName = isSuporte ? "SUPORTE" : u.name;
                           const displayEmail = isSuporte ? "ORABOLAS DIGITAL" : u.email;
-                          const displayRole = isSuporte ? "Proprietário" : "Administrador (Total)";
+                          const displayRole = isSuporte ? "Desenvolvedor" : "Administrador (Total)";
                           
                           return (
                            <Tr key={u.id} className={`${isSuporte ? 'cursor-pointer' : ''}`} onClick={() => {

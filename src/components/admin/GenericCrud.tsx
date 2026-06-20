@@ -27,6 +27,75 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
   const [formData, setFormData] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<{ [key: string]: boolean }>({});
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleImportCSV = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n');
+        if (lines.length <= 1) {
+          alert('CSV vazio ou inválido.');
+          return;
+        }
+
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        const newItems: any[] = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          const values = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+          const item: any = {};
+          
+          schema.fields.forEach((f, idx) => {
+             const colIdx = headers.indexOf(f.label);
+             if (colIdx !== -1 && values[colIdx] !== undefined) {
+                item[f.name] = values[colIdx];
+             } else if (values[idx] !== undefined) {
+                item[f.name] = values[idx];
+             }
+          });
+
+          if (!item.title && item.name) {
+             item.title = item.name;
+          }
+
+          if (item.title) {
+             item.createdAt = Date.now();
+             item.createdBy = 'admin'; 
+             item.authorId = 'admin';
+             const slug = item.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+             item.slug = slug;
+             newItems.push(item);
+          }
+        }
+
+        if (newItems.length === 0) {
+          alert('Nenhum texto válido com título encontrado para importar.');
+          return;
+        }
+
+        for (const item of newItems) {
+           const docId = Math.random().toString(36).substring(2, 15);
+           await setDoc(doc(db, schema.collectionName, docId), item, { merge: true });
+        }
+
+        alert(`${newItems.length} textos importados com sucesso!`);
+        fetchItems();
+      } catch (err) {
+        console.error(err);
+        alert('Erro ao importar arquivo CSV.');
+      }
+    };
+    reader.readAsText(file);
+    if (event.target) event.target.value = '';
+  };
 
   useEffect(() => {
     fetchItems();
@@ -312,14 +381,32 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
            )}
         </div>
         <div className="flex items-center gap-4">
-           {items.length > 0 && (
+           {items.length > 0 && schema.collectionName !== 'guides' && (
              <button onClick={exportToCSV} className="btn-admin-secondary">
                 <i className="ph ph-download-simple text-lg"></i> Exportar CSV
              </button>
            )}
-           <button onClick={handleAddNew} className="btn-admin-secondary">
-              <i className="ph ph-plus-circle text-lg"></i> Adicionar Novo
-           </button>
+           {schema.collectionName === 'guides' ? (
+              <>
+                 <input 
+                   type="file" 
+                   accept=".csv" 
+                   ref={fileInputRef} 
+                   className="hidden" 
+                   onChange={handleImportCSV} 
+                 />
+                 <button onClick={() => fileInputRef.current?.click()} className="btn-admin-secondary">
+                    <i className="ph ph-upload-simple text-lg"></i> Importar Texto
+                 </button>
+                 <button onClick={handleAddNew} className="btn-admin-secondary">
+                    <i className="ph ph-plus-circle text-lg"></i> Novo Texto
+                 </button>
+              </>
+           ) : (
+              <button onClick={handleAddNew} className="btn-admin-secondary">
+                 <i className="ph ph-plus-circle text-lg"></i> Adicionar Novo
+              </button>
+           )}
         </div>
       </div>
 

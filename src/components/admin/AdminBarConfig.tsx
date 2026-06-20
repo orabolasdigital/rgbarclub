@@ -1,41 +1,144 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { PDVProdutosConsolidado } from '../../pages/pdv/tabs/PDVProdutosConsolidado';
 import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
+import { MagnifyingGlass, Plus, DownloadSimple, UploadSimple, FloppyDisk, Funnel } from '@phosphor-icons/react';
 
 export function AdminBarConfig({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<'todos' | 'cardapio' | 'combos' | 'toys'>('todos');
+  const [busca, setBusca] = useState('');
+  const [filterTag, setFilterTag] = useState('');
+  const [categorias, setCategorias] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [showTagDropdown, setShowTagDropdown] = useState(false);
+
+  const consolidadoRef = useRef<any>(null);
+
+  const handleStateChange = (state: { saving: boolean; isSaved: boolean; categoriasMenu: string[] }) => {
+    setSaving(state.saving);
+    setIsSaved(state.isSaved);
+    setCategorias(state.categoriasMenu || []);
+  };
 
   return (
     <div className="flex flex-col h-full w-full">
       <AdminHeader title="Produtos Bar" onBack={onBack} />
 
+      {/* ACTIONS BAR */}
+      <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10">
+         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* SEARCH BAR (Buscar) */}
+            <div className="w-full lg:w-80 relative">
+               <input 
+                  type="text" 
+                  placeholder="Buscar por código, nome, categoria..." 
+                  value={busca} 
+                  onChange={(e) => setBusca(e.target.value)}
+                  className="w-full bg-[#111] border border-white/10 p-3 p-l-10 p-y-2 rounded outline-none text-white focus:border-[#ff4d00] font-barlow text-sm pl-10"
+               />
+               <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+            </div>
+
+            {/* ACTION BUTTONS (Novo Item | Importar | Exportar | Filtrar Tag | Salvar Alterações) */}
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+               <button 
+                  onClick={() => consolidadoRef.current?.handleAddField()} 
+                  className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
+               >
+                  <Plus size={16} /> Novo Item
+               </button>
+
+               <button 
+                  onClick={() => consolidadoRef.current?.triggerFileInput()} 
+                  className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer"
+               >
+                  <UploadSimple size={16} /> Importar CSV
+               </button>
+
+               <button 
+                  onClick={() => consolidadoRef.current?.exportCSV()} 
+                  className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer"
+               >
+                  <DownloadSimple size={16} /> Exportar CSV
+               </button>
+
+               {/* TAGS FILTER DROPDOWN */}
+               <div className="relative">
+                  <button
+                     onClick={() => setShowTagDropdown(!showTagDropdown)}
+                     className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer ${filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00] border-[#ff4d00]' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
+                  >
+                     <Funnel size={16} /> {filterTag || 'Filtrar Tag'}
+                  </button>
+                  
+                  {showTagDropdown && (
+                     <div className="absolute top-full right-0 mt-2 w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                        <div className="flex justify-between items-center mb-4">
+                           <span className="font-oswald text-white uppercase tracking-widest text-xs">Filtrar por Categoria</span>
+                           <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
+                        </div>
+
+                        <div className="space-y-1 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar">
+                           <button 
+                              onClick={() => { setFilterTag(''); setShowTagDropdown(false); }}
+                              className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                           >
+                              Todas
+                           </button>
+                           {categorias.map(tag => (
+                              <button 
+                                 key={tag}
+                                 onClick={() => { setFilterTag(tag); setShowTagDropdown(false); }}
+                                 className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterTag === tag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                              >
+                                 {tag}
+                              </button>
+                           ))}
+                        </div>
+                     </div>
+                  )}
+               </div>
+
+               {/* SALVAR */}
+               <button 
+                  onClick={() => consolidadoRef.current?.saveAll()} 
+                  disabled={saving} 
+                  className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${isSaved ? 'text-white bg-green-600' : 'text-black bg-[#ff4d00] hover:bg-white'} disabled:opacity-50`}
+               >
+                  <FloppyDisk size={16} /> {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
+               </button>
+            </div>
+         </div>
+      </div>
+
       <div className="mb-6 shrink-0 custom-scrollbar pb-2">
          <Tabs 
             activeTab={activeTab} 
-            onChange={(val) => setActiveTab(val as any)} 
+            onChange={(val) => {
+               setActiveTab(val as any);
+            }} 
             tabs={[
-              { id: 'todos', label: 'TODOS' },
-              { id: 'cardapio', label: 'CARDÁPIO' },
-              { id: 'combos', label: 'COMBOS E AUTORAIS' },
-              { id: 'toys', label: 'TOYS E VESTUÁRIO' }
+               { id: 'todos', label: 'TODOS' },
+               { id: 'cardapio', label: 'CARDÁPIO' },
+               { id: 'combos', label: 'COMBOS E AUTORAIS' },
+               { id: 'toys', label: 'TOYS E VESTUÁRIO' }
             ]}
          />
       </div>
       
       <div className="-mx-2 md:mx-0 overflow-x-auto flex-grow bg-black/40 border border-white/5 rounded-xl p-4 md:p-6 custom-scrollbar min-h-0">
-          {activeTab === 'todos' && (
-             <PDVProdutosConsolidado readOnlyAddDelete={false} fixedGroup={null} onBack={() => {}} hideHeader={true} />
-          )}
-          {activeTab === 'cardapio' && (
-             <PDVProdutosConsolidado readOnlyAddDelete={false} fixedGroup="/cardápio" onBack={() => {}} hideHeader={true} />
-          )}
-          {activeTab === 'combos' && (
-             <PDVProdutosConsolidado readOnlyAddDelete={false} fixedGroup="/combos" onBack={() => {}} hideHeader={true} />
-          )}
-          {activeTab === 'toys' && (
-             <PDVProdutosConsolidado readOnlyAddDelete={false} fixedGroup="/toys" onBack={() => {}} hideHeader={true} />
-          )}
+         <PDVProdutosConsolidado 
+            ref={consolidadoRef}
+            readOnlyAddDelete={false} 
+            fixedGroup={activeTab === 'todos' ? null : activeTab === 'cardapio' ? '/cardápio' : activeTab === 'combos' ? '/combos' : '/toys'} 
+            onBack={() => {}} 
+            hideHeader={true}
+            hideActionsInternal={true}
+            externalBusca={busca}
+            externalFilterTag={filterTag}
+            onStateChange={handleStateChange}
+         />
       </div>
     </div>
   );
