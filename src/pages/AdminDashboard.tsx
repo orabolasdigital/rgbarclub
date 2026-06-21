@@ -297,65 +297,40 @@ export function AdminDashboard() {
       let userFound = false;
       const lowerUsername = username.trim().toLowerCase();
 
-      // Ensure that default system users are registered in the db so they can log in immediately
-      const qCheck = query(collection(db, "admin_users"));
-      const snapCheck = await getDocs(qCheck);
-      let foundSuporte = false;
-      let foundAnderson = false;
-      let foundMarcelo = false;
-      let foundFreela = false;
-
-      snapCheck.forEach((doc) => {
-        const u = doc.data();
-        const normalName = (u.name || '').toLowerCase();
-        if (normalName.includes('suporte')) foundSuporte = true;
-        if (normalName.includes('anderson')) foundAnderson = true;
-        if (normalName.includes('marcelo')) foundMarcelo = true;
-        if (normalName.includes('freela')) foundFreela = true;
-      });
-
-      if (!foundSuporte) {
-        await setDoc(doc(db, "admin_users", "default_suporte"), {
-          name: "Suporte",
-          email: "orabolasdigital",
-          password: "2000&Trinta5",
-          role: "admin",
-          accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"]
-        });
-      }
-      if (!foundAnderson) {
-        await setDoc(doc(db, "admin_users", "default_anderson"), {
-          name: "ANDERSON",
-          email: "anderson@rgbarclub.com.br",
-          password: "anderson",
-          role: "admin",
-          accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"]
-        });
-      }
-      if (!foundMarcelo) {
-        await setDoc(doc(db, "admin_users", "default_marcelo"), {
-          name: "MARCELO",
-          email: "marcelo@rgbarclub.com.br",
-          password: "marcelo",
-          role: "admin",
-          accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"]
-        });
-      }
-      if (!foundFreela) {
-        await setDoc(doc(db, "admin_users", "default_freela"), {
-          name: "FREELA",
-          email: "freela@rgbarclub.com.br",
-          password: "freela",
-          role: "admin",
-          accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"]
-        });
-      }
-
-      // Default system login requested by user
+      // Immediately allow hardcoded system login to prevent Firebase lockouts
       if (lowerUsername === "orabolasdigital" && password === "2000&Trinta5") {
         userFound = true;
       } else {
-        // Fetch again to get newly seeded users if needed (or simply search the current local check)
+        // Only try Firebase if not using the root fallback account
+        const qCheck = query(collection(db, "admin_users"));
+        const snapCheck = await getDocs(qCheck);
+        let foundSuporte = false;
+        let foundAnderson = false;
+        let foundMarcelo = false;
+        let foundFreela = false;
+
+        snapCheck.forEach((doc) => {
+          const u = doc.data();
+          const normalName = (u.name || '').toLowerCase();
+          if (normalName.includes('suporte')) foundSuporte = true;
+          if (normalName.includes('anderson')) foundAnderson = true;
+          if (normalName.includes('marcelo')) foundMarcelo = true;
+          if (normalName.includes('freela')) foundFreela = true;
+        });
+
+        if (!foundSuporte) {
+          await setDoc(doc(db, "admin_users", "default_suporte"), { name: "Suporte", email: "orabolasdigital", password: "2000&Trinta5", role: "admin", accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"] });
+        }
+        if (!foundAnderson) {
+          await setDoc(doc(db, "admin_users", "default_anderson"), { name: "ANDERSON", email: "anderson@rgbarclub.com.br", password: "anderson", role: "admin", accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"] });
+        }
+        if (!foundMarcelo) {
+          await setDoc(doc(db, "admin_users", "default_marcelo"), { name: "MARCELO", email: "marcelo@rgbarclub.com.br", password: "marcelo", role: "admin", accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"] });
+        }
+        if (!foundFreela) {
+          await setDoc(doc(db, "admin_users", "default_freela"), { name: "FREELA", email: "freela@rgbarclub.com.br", password: "freela", role: "admin", accessLevels: ["operacoes", "servicos", "configuracoes", "paginas"] });
+        }
+
         const activeDocs = (!foundSuporte || !foundAnderson || !foundMarcelo || !foundFreela) 
           ? await getDocs(query(collection(db, "admin_users")))
           : snapCheck;
@@ -364,10 +339,7 @@ export function AdminDashboard() {
           const data = doc.data();
           const emailMatches = data.email && data.email.toLowerCase() === lowerUsername;
           const nameMatches = data.name && data.name.toLowerCase() === lowerUsername;
-          if (
-            (emailMatches || nameMatches) &&
-            data.password === password
-          ) {
+          if ((emailMatches || nameMatches) && data.password === password) {
             userFound = true;
           }
         });

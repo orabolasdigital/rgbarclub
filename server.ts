@@ -946,7 +946,7 @@ app.get("/api/admin/crm-contatos", async (req, res) => {
       page,
       pageSize,
       totalPages,
-      backendProjectId: admin.app().options.projectId
+      backendProjectId: admin.getApps()[0]?.options?.projectId || "fallback-client"
     });
   } catch(e: any) {
     console.error("Erro no /api/admin/crm-contatos:", e);
