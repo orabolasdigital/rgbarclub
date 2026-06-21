@@ -1,48 +1,52 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, getFirestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+// @ts-ignore
+import appletConfig from '../../firebase-applet-config.json';
 
 // @ts-ignore
-import appletConfig from "../../firebase-applet-config.json";
+const isProduction = import.meta.env.PROD || import.meta.env.VITE_VERCEL_ENV === "production" || window.location.hostname.includes("rgbarclub") || window.location.hostname.includes("vercel.app");
 
 // Configuração ORIGINAL de Produção do Cliente (rgbarclub)
 let firebaseConfig = {
-  apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
-  authDomain: "rgbarclub.firebaseapp.com",
-  projectId: "rgbarclub",
-  storageBucket: "rgbarclub.firebasestorage.app",
-  messagingSenderId: "714023951034",
-  appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
-  measurementId: "G-5MN6Q706MV"
+  // @ts-ignore
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+  // @ts-ignore
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "rgbarclub.firebaseapp.com",
+  // @ts-ignore
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "rgbarclub",
+  // @ts-ignore
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "rgbarclub.firebasestorage.app",
+  // @ts-ignore
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "714023951034",
+  // @ts-ignore
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:714023951034:web:90fd7f32d3fc148f0dc083",
+  // @ts-ignore
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-5MN6Q706MV"
 };
 
 let dbId = "";
 
-// Overriding sandbox config dynamically based on current host context
-const isSandboxMode = typeof window !== "undefined" && (
-  window.location.hostname.includes("run.app") ||
-  window.location.hostname.includes("localhost") ||
-  window.location.hostname.includes("127.0.0.1")
-);
+// if (!isProduction && appletConfig && appletConfig.projectId && appletConfig.projectId !== "rgbarclub") {
+//   firebaseConfig = {
+//     apiKey: appletConfig.apiKey,
+//     authDomain: appletConfig.authDomain,
+//     projectId: appletConfig.projectId,
+//     storageBucket: appletConfig.storageBucket,
+//     messagingSenderId: appletConfig.messagingSenderId,
+//     appId: appletConfig.appId,
+//     // @ts-ignore
+//     measurementId: appletConfig.measurementId || ""
+//   };
+//   // @ts-ignore
+//   dbId = appletConfig.firestoreDatabaseId || "";
+// }
 
-if (isSandboxMode && appletConfig && appletConfig.projectId) {
-  firebaseConfig = {
-    apiKey: appletConfig.apiKey,
-    authDomain: appletConfig.authDomain,
-    projectId: appletConfig.projectId,
-    storageBucket: appletConfig.storageBucket,
-    messagingSenderId: appletConfig.messagingSenderId,
-    appId: appletConfig.appId,
-    // @ts-ignore
-    measurementId: appletConfig.measurementId || ""
-  };
-  // @ts-ignore
-  dbId = appletConfig.firestoreDatabaseId || "";
-}
+console.log("🔥 [Firebase Client] Project:", firebaseConfig.projectId, "| DB_ID:", dbId);
 
 const app = initializeApp(firebaseConfig);
-export const db = dbId ? getFirestore(app, dbId) : getFirestore(app);
+export const db = dbId ? initializeFirestore(app, {}, dbId) : getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

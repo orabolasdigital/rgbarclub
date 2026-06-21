@@ -36,15 +36,6 @@ export function Agenda() {
           ...doc.data()
         }));
 
-        if (fetched.length === 0) {
-            const { seedAgendaEvents } = await import('../components/admin/seedAgenda');
-            await seedAgendaEvents();
-            const newSnap = await getDocs(q);
-            fetched = newSnap.docs.map(doc => ({
-              id: doc.id,
-              ...doc.data()
-            }));
-        }
         localStorage.setItem('RAW_EVENTS', JSON.stringify(fetched));
         setFirebaseEvents(fetched);
       } catch (e) {

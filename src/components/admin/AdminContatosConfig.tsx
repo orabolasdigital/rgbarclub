@@ -199,29 +199,13 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const fetchContacts = async () => {
     setLoading(true);
     try {
-      const qs = await getDocs(collection(db, 'crm_contatos'));
-      const items: CRMContact[] = [];
-      qs.forEach(d => {
-        items.push({ id: d.id, ...d.data() } as CRMContact);
-      });
-
-      // Inclui a base de leads para que a aba Todos mostre a base completa sem descartar nada
-      const qsLeads = await getDocs(collection(db, 'leads'));
-      qsLeads.forEach(d => {
-         const ld = d.data();
-         items.push({
-            id: d.id,
-            nome: ld.name || '',
-            email: ld.email || '',
-            whatsapp: ld.whatsapp || '',
-            documento: ld.cpf || ld.documento || '',
-            createdAt: ld.createdAt || serverTimestamp(),
-            updatedAt: ld.updatedAt || serverTimestamp(),
-            canais: ['Planilha'], // Assuming as base for leads
-            tags: ld.tags || ['LEAD'],
-            status: ld.status || 'Ativo'
-         } as CRMContact)
-      });
+      console.log("[CRM_TRACE_00] Initializing load Contacts via backend");
+      const res = await fetch('/api/admin/crm-contatos?page=1&pageSize=400');
+      if (!res.ok) throw new Error("Falha ao buscar base do CRM.");
+      const jsonStr = await res.json();
+      
+      const items: CRMContact[] = jsonStr.data || [];
+      console.log("[CRM_TRACE_01] Endpoint returned =", items.length, "Total on backend =", jsonStr.total);
 
       // Alinhamento dinâmico em memória para garantir exibição 100% correta nas abas de acordo com a origem
       items.forEach(c => {
@@ -386,17 +370,32 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     return false;
   };
 
+  const applyTextSearch = (c: CRMContact, term: string) => {
+    return !!(
+      (String(c.nome || '').toLowerCase().includes(term)) || 
+      (String(c.sobrenome || '').toLowerCase().includes(term)) ||
+      (String(c.whatsapp || '').toLowerCase().includes(term)) ||
+      (String(c.email || '').toLowerCase().includes(term)) ||
+      (String(c.documento || '').toLowerCase().includes(term)) ||
+      (c.tags && c.tags.map(t => String(t).toLowerCase()).join(' ').includes(term)) ||
+      (c.canais && c.canais.map(ch => String(ch).toLowerCase()).join(' ').includes(term))
+    );
+  };
+
   const filteredContacts = contacts.filter(c => {
+    // Regra OBRIGATÓRIA: Se a aba for Todos, aplica apenas busca textual. Não filtrar por tag, data ou canais.
+    if (activeTab === 'todos' || activeTab === 'Todos' || activeTab === 'TODOS') {
+       if (searchTerm) {
+          return applyTextSearch(c, searchTerm.toLowerCase());
+       }
+       return true;
+    }
+
     let matchTab = matchTabLogic(c, activeTab);
     
     let matchSearch = true;
     if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      matchSearch = !!((c.nome?.toLowerCase().includes(term)) || 
-                       (c.sobrenome?.toLowerCase().includes(term)) ||
-                       (c.whatsapp?.toLowerCase().includes(term)) ||
-                       (c.email?.toLowerCase().includes(term)) ||
-                       (c.documento?.toLowerCase().includes(term)));
+      matchSearch = applyTextSearch(c, searchTerm.toLowerCase());
     }
 
     let matchFilterTag = true;
@@ -565,10 +564,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
            const wsname = wb.SheetNames[0];
            const ws = wb.Sheets[wsname];
            rows = XLSX.utils.sheet_to_json(ws);
-        }
-
-        if (rows.length === 0) {
-          throw new Error("Nenhum dado válido encontrado. Verifique o formato do arquivo.");
         }
 
         let created = 0, updated = 0, ignored = 0;
@@ -856,16 +851,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
      }));
 
      const ws = XLSX.utils.json_to_sheet(rows);
-     const csvOutput = XLSX.utils.sheet_to_csv(ws);
-     const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvOutput], { type: "text/csv;charset=utf-8;" });
-     const link = document.createElement("a");
-     const url = URL.createObjectURL(blob);
-     link.setAttribute("href", url);
-     link.setAttribute("download", `Cadastros_CRM_${new Date().getTime()}.csv`);
-     link.style.visibility = 'hidden';
-     document.body.appendChild(link);
-     link.click();
-     document.body.removeChild(link);
+     const wb = XLSX.utils.book_new();
+     XLSX.utils.book_append_sheet(wb, ws, "Contatos");
+     XLSX.writeFile(wb, `Cadastros_CRM_${new Date().getTime()}.xlsx`);
   };
 
   const formatDate = (ts: any) => {
