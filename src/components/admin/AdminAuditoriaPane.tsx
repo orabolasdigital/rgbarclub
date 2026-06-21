@@ -22,6 +22,14 @@ interface FileData {
   headers: string[];
   rows: string[][];
   mapping: Record<string, number>;
+  stats?: {
+    totalRawLines: number;
+    validLines: number;
+    emptyLines: number;
+    columnsCount: number;
+    delimiter: string;
+    status: 'Pendente' | 'Carregado' | 'Divergente' | 'Erro';
+  };
 }
 
 export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoriaPaneProps) {
@@ -113,18 +121,37 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
   };
 
   const parseFile = (type: FileType, filename: string, text: string) => {
-    const firstLine = text.split('\n')[0] || '';
+    const allLines = text.split('\n');
+    const totalRawLines = allLines.length;
+
+    const firstLine = allLines[0] || '';
     let delim = ',';
     if (firstLine.includes(';')) delim = ';';
     else if (firstLine.includes('\t')) delim = '\t';
     else if (firstLine.includes('|')) delim = '|';
 
-    const lines = text.split('\n').filter(l => l.trim().length > 0);
-    const parsedHeaders = lines[0].split(delim).map(h => h.trim().replace(/^"|"$/g, ''));
+    const nonEmptyLines = allLines.filter(l => l.trim().length > 0);
+    const emptyLines = totalRawLines - nonEmptyLines.length;
+    const parsedHeaders = nonEmptyLines[0] ? nonEmptyLines[0].split(delim).map(h => h.trim().replace(/^"|"$/g, '')) : [];
     
-    const parsedRows = lines.slice(1).map(line => {
+    const parsedRows = nonEmptyLines.slice(1).map(line => {
       return line.split(delim).map(cell => cell.trim().replace(/^"|"$/g, ''));
     });
+
+    const validLines = parsedRows.length;
+    const columnsCount = parsedHeaders.length;
+
+    const expectedMap: Record<FileType, number> = {
+      whatsapp: 1501,
+      voucher: 453,
+      ingressos: 824,
+      pdv: 7242
+    };
+
+    const expected = expectedMap[type];
+    const diff = Math.abs(validLines - expected);
+    const isDivergent = diff > expected * 0.2;
+    let status: 'Carregado' | 'Divergente' = isDivergent ? 'Divergente' : 'Carregado';
 
     const newMapping: Record<string, number> = {};
     const fields = ['Cadastro', 'Nome', 'Sobrenome', 'WhatsApp', 'Email', 'Assunto', 'Classificacao', 'CPF', 'Voucher', 'Validade', 'Evento', 'Valor', 'Data da ultima visita', 'telefone', 'nomeCompleto', 'documento', 'observacoes', 'data_cadastro'];
@@ -142,8 +169,16 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         rawText: text,
         headers: parsedHeaders,
         rows: parsedRows,
-        mapping: newMapping
-      }
+        mapping: newMapping,
+        stats: {
+          totalRawLines,
+          validLines,
+          emptyLines,
+          columnsCount,
+          delimiter: delim,
+          status
+        }
+      } as FileData
     }));
   };
 
@@ -453,28 +488,47 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
   const renderFileSlot = (title: string, type: FileType, expectedCount: string) => {
     const fd = files[type];
+
+    let statusBadge = <span className="text-gray-500 bg-gray-500/10 px-2 py-1 text-xs rounded-full font-bold">Pendente</span>;
+    if (fd && fd.stats) {
+      if (fd.stats.status === 'Carregado') statusBadge = <span className="text-emerald-400 bg-emerald-400/10 px-2 py-1 text-xs rounded-full font-bold">Carregado</span>;
+      if (fd.stats.status === 'Divergente') statusBadge = <span className="text-amber-400 bg-amber-400/10 px-2 py-1 text-xs rounded-full font-bold border border-amber-400/20">Divergente</span>;
+      if (fd.stats.status === 'Erro') statusBadge = <span className="text-red-400 bg-red-400/10 px-2 py-1 text-xs rounded-full font-bold">Erro</span>;
+    }
+
     return (
-      <div className="bg-[#1a1828]/50 border border-white/5 rounded-lg p-5 flex flex-col gap-3">
-        <div className="flex justify-between items-center">
-           <h4 className="font-bold text-white text-md">{title}</h4>
-           {fd ? (
-             <span className="text-emerald-400 bg-emerald-400/10 px-2 py-1 text-xs rounded-full font-bold">Carregado</span>
-           ) : (
-             <span className="text-gray-500 bg-gray-500/10 px-2 py-1 text-xs rounded-full font-bold">Pendente</span>
-           )}
+      <div className={`bg-[#1a1828]/50 border ${fd?.stats?.status === 'Divergente' ? 'border-amber-400/30' : 'border-white/5'} rounded-lg p-5 flex flex-col gap-3 transition-colors relative`}>
+        <div className="flex justify-between items-start">
+           <div>
+             <h4 className="font-bold text-white text-md">{title}</h4>
+             <p className="text-xs text-gray-500 mt-1">Esperado: ~{expectedCount}</p>
+           </div>
+           {statusBadge}
         </div>
-        <p className="text-xs text-gray-400 mb-2">Qtd. esperada ~{expectedCount}</p>
         
-        {fd ? (
-          <div className="text-sm">
-            <p className="text-emerald-300 font-mono text-xs">{fd.filename}</p>
-            <p className="text-gray-400 text-xs mt-1">{fd.rows.length} linhas detectadas</p>
-            <button onClick={() => removeFile(type)} className="text-[#ff4d00] text-xs hover:underline mt-2 inline-block">Remover arquivo</button>
+        {fd?.stats?.status === 'Divergente' && (
+           <p className="text-xs text-amber-400/90 font-medium bg-amber-400/10 p-2 rounded leading-relaxed border border-amber-400/20">
+             ⚠️ Quantidade diferente da esperada. Verifique se o arquivo correto foi selecionado.
+           </p>
+        )}
+        
+        {fd?.stats ? (
+          <div className="text-sm mt-2 flex flex-col gap-2">
+            <div className="bg-black/40 rounded p-3 text-xs border border-white/5 space-y-1">
+               <div className="flex justify-between"><span className="text-gray-400">Total bruto:</span> <span className="text-white font-mono">{fd.stats.totalRawLines}</span></div>
+               <div className="flex justify-between"><span className="text-gray-400">Linhas válidas:</span> <span className="text-emerald-400 font-mono font-bold">{fd.stats.validLines}</span></div>
+               <div className="flex justify-between"><span className="text-gray-400">Linhas ignoradas:</span> <span className="text-gray-500 font-mono">{fd.stats.emptyLines}</span></div>
+               <div className="flex justify-between"><span className="text-gray-400">Colunas det.:</span> <span className="text-gray-300 font-mono">{fd.stats.columnsCount}</span></div>
+               <div className="flex justify-between"><span className="text-gray-400">Delimitador:</span> <span className="text-blue-400 font-mono bg-blue-400/10 px-1 rounded">"{fd.stats.delimiter === '\t' ? 'TAB' : fd.stats.delimiter}"</span></div>
+            </div>
+            
+            <p className="text-emerald-300 font-mono text-[10px] truncate max-w-full" title={fd.filename}>{fd.filename}</p>
+            <button onClick={() => removeFile(type)} className="text-[#ff4d00] text-xs hover:underline mt-1 self-start">Remover arquivo</button>
           </div>
         ) : (
-          <div className="mt-auto">
+          <div className="mt-auto pt-4">
              <input type="file" id={`file-${type}`} accept=".csv,.txt,.tsv" className="hidden" onChange={(e) => handleFileUpload(type, e)} />
-             <button onClick={() => document.getElementById(`file-${type}`)?.click()} className="bg-white/5 hover:bg-white/10 text-white w-full py-2 rounded text-xs uppercase tracking-wider font-bold transition-colors">
+             <button onClick={() => document.getElementById(`file-${type}`)?.click()} className="bg-white/5 hover:bg-white/10 text-white w-full py-2.5 rounded text-[11px] uppercase tracking-widest font-bold transition-colors">
                Selecionar Arquivo
              </button>
           </div>
@@ -518,6 +572,22 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                  {renderFileSlot('Base Ingressos', 'ingressos', '824')}
                  {renderFileSlot('Base PDV', 'pdv', '7.242')}
               </div>
+
+              {Object.values(files).every(f => f !== null) && (
+                 <div className="mt-4 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded p-4">
+                    <h5 className="text-[#ff4d00] font-bold text-sm uppercase mb-2">Resumo Geral de Carga</h5>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
+                       <div><span className="text-gray-400 block mb-1">WhatsApp</span><span className="text-white">{files.whatsapp?.stats?.validLines || 0} linhas</span></div>
+                       <div><span className="text-gray-400 block mb-1">Voucher</span><span className="text-white">{files.voucher?.stats?.validLines || 0} linhas</span></div>
+                       <div><span className="text-gray-400 block mb-1">Ingressos</span><span className="text-white">{files.ingressos?.stats?.validLines || 0} linhas</span></div>
+                       <div><span className="text-gray-400 block mb-1">PDV</span><span className="text-white">{files.pdv?.stats?.validLines || 0} linhas</span></div>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-[#ff4d00]/20 flex gap-6 text-sm font-mono">
+                       <div>Total bruto: <span className="text-white">{Object.values(files).reduce((acc, f: any) => acc + (f?.stats?.totalRawLines || 0), 0)}</span></div>
+                       <div>Total válido: <span className="text-emerald-400 font-bold">{Object.values(files).reduce((acc, f: any) => acc + (f?.stats?.validLines || 0), 0)}</span></div>
+                    </div>
+                 </div>
+              )}
 
               {Object.values(files).some(f => f !== null) && (
                 <div className="mt-8">
