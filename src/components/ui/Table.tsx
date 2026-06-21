@@ -22,9 +22,9 @@ export function Tbody({ children, className = '' }: { children: React.ReactNode,
   return <tbody className={className}>{children}</tbody>;
 }
 
-export function Tr({ children, className = '' }: { children: React.ReactNode, className?: string }) {
+export function Tr({ children, className = '', ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
-    <tr className={`border-b border-white/5 bg-[#050505] hover:bg-white/5 transition-colors ${className}`}>
+    <tr className={`border-b border-white/5 bg-[#050505] hover:bg-white/5 transition-colors ${className}`} {...props}>
       {children}
     </tr>
   );

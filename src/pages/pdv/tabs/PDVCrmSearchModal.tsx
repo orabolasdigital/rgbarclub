@@ -245,47 +245,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  (item.documento && item.documento.includes(t));
        });
 
-       const uniqueResults: any[] = [];
-       for (const item of filtered) {
-          const itemPhone = normalizePhone(item.whatsapp);
-          const itemEmail = normalizeEmail(item.email);
-          const itemCpf = normalizePhone(item.cpf);
-
-          let isDup = false;
-          for (const existing of uniqueResults) {
-             const extPhone = normalizePhone(existing.whatsapp);
-             const extEmail = normalizeEmail(existing.email);
-             const extCpf = normalizePhone(existing.cpf);
-
-             const matchPhone = itemPhone && extPhone && itemPhone === extPhone;
-             const matchEmail = itemEmail && extEmail && itemEmail === extEmail;
-             const matchCpf = itemCpf && extCpf && itemCpf === extCpf;
-
-             if (matchPhone || matchEmail || matchCpf) {
-                isDup = true;
-                if (item.source === 'crm_contatos' && existing.source === 'leads') {
-                   existing.id = item.id;
-                   existing.name = item.name;
-                   existing.whatsapp = item.whatsapp || existing.whatsapp;
-                   existing.email = item.email || existing.email;
-                   existing.cpf = item.cpf || existing.cpf;
-                   existing.documento = item.documento || existing.documento;
-                   existing.tags = Array.from(new Set([...(existing.tags || []), ...(item.tags || [])]));
-                   (existing as any).codigoVoucher = (item as any).codigoVoucher || '';
-                   (existing as any).validadeVoucher = (item as any).validadeVoucher || (item as any).validade || '';
-                   (existing as any).voucherStatus = (item as any).voucherStatus || '';
-                   existing.source = 'crm_contatos';
-                }
-                break;
-             }
-          }
-
-          if (!isDup) {
-             uniqueResults.push(item);
-          }
-       }
-
-       setSearchResults(uniqueResults);
+       // Removing the explicit "higienization" that deduplicates results.
+       // The user requested NO valid contacts to be discarded.
+       setSearchResults(filtered);
     } catch(err) {
        console.error("Erro na busca de clientes no PDV:", err);
     }

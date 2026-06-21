@@ -233,7 +233,7 @@ export function Combos() {
                     {[1, 2, 3, 4, 5].map((star) => (
                         <Star 
                             key={star} 
-                            weight={(hoveredStar || 0) >= star ? "fill" : "regular"} 
+                            weight={(hoveredStar || 5) >= star ? "fill" : "regular"} 
                             onMouseEnter={() => setHoveredStar(star)}
                             onClick={() => submitRating(id, star)}
                             className="hover:scale-125 transition-transform"
@@ -363,45 +363,7 @@ export function Combos() {
                     </div>
                 </section>
 
-                {/* BANNER CLIENTE NOVO */}
-                <section className="w-full mb-16 md:mb-24 mt-8">
-                  <div 
-                    className="relative group overflow-hidden border border-rg-orange/20 bg-gradient-to-b from-[#151515] to-[#0a0a0a] hover:border-rg-orange/60 transition-all duration-700 cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:shadow-[0_0_60px_rgba(255,77,0,0.15)] flex flex-col items-center justify-center p-6 md:p-8 min-h-[140px]"
-                    onClick={() => window.location.href = '/novo'}
-                  >
-                    <img src="https://static.wixstatic.com/media/02c8e0_315abb343fa74b1dae3922ea8364d6af~mv2.png" alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-700 grayscale-[0.5]" />
-                    <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-rg-orange/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-rg-orange/10 via-[#111]/10 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-1000 scale-150 group-hover:scale-100 pointer-events-none"></div>
-
-                    <div className="relative z-10 flex flex-col lg:flex-row items-center gap-6 lg:gap-12 w-full max-w-6xl justify-between">
-
-                      <div className="flex-grow flex flex-col text-center lg:text-left gap-3 md:gap-4">
-                         <div className="flex items-center justify-center lg:justify-start gap-4">
-                           <div className="flex-shrink-0 relative">
-                              <div className="absolute inset-0 bg-rg-orange/20 blur-xl rounded-full scale-150 group-hover:bg-rg-orange/40 transition-colors duration-700"></div>
-                              <Ticket 
-                                size={44} 
-                                weight="duotone" 
-                                className="relative text-rg-orange drop-shadow-[0_0_10px_rgba(255,77,0,0.6)] group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-700 ease-out" 
-                              />
-                           </div>
-                           <h2 className="text-2xl md:text-3xl font-oswald uppercase text-rg-orange drop-shadow-lg tracking-wider transition-colors duration-500 leading-tight" style={{ textShadow: '0 4px 10px rgba(0,0,0,0.8)' }}>
-                              GANHE R$ 30 DE CONSUMAÇÃO
-                           </h2>
-                         </div>
-                         <p className="text-xs md:text-sm text-gray-300 font-barlow leading-relaxed uppercase tracking-widest max-w-3xl">
-                            Primeira vez no RG Bar Club? Faça seu cadastro no site e garanta um voucher de R$ 30 para gastar no bar (Válido: Qua, Qui, Sex e Dom). Entre no clima com vantagem.
-                         </p>
-                      </div>
-
-                      <div className="flex-shrink-0 origin-center group-hover:scale-105 transition-transform duration-500 mt-4 lg:mt-0">
-                         <button className="pointer-events-none bg-red-600 text-white font-oswald font-medium px-6 py-4 md:px-10 md:py-5 text-sm md:text-lg tracking-widest shadow-[0_0_30px_rgba(255,0,0,0.4)] rounded-none transition-all uppercase whitespace-nowrap group-hover:bg-[#ff4d00] group-hover:shadow-[0_0_30px_rgba(255,77,0,0.6)]">
-                            RESGATAR VOUCHER
-                         </button>
-                      </div>
-                    </div>
-                  </div>
-                </section>
+                <PromoBannerRenderer page="combos" position="bottom" />
 
                 {/* COMBOS */}
                 <section className="mb-16 md:mb-24">
@@ -419,45 +381,6 @@ export function Combos() {
                     </div>
                 </section>
 
-                {/* BANNER MENU COMPLETO */}
-                <section className="w-full mb-16 md:mb-24 mt-8">
-                  <div 
-                    className="relative group overflow-hidden border border-rg-orange/20 bg-gradient-to-b from-[#151515] to-[#0a0a0a] hover:border-rg-orange/60 transition-all duration-700 cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:shadow-[0_0_60px_rgba(255,77,0,0.15)] flex flex-col items-center justify-center p-6 md:p-8 min-h-[140px]"
-                    onClick={() => window.location.href = '/menu'}
-                  >
-                    <img src="https://static.wixstatic.com/media/02c8e0_2fb0db76e43c4895a48a66a2f3b5aa6e~mv2.png" alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-30 transition-opacity duration-700 grayscale-[0.8]" />
-                    <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-rg-orange/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-rg-orange/10 via-[#111]/10 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-1000 scale-150 group-hover:scale-100 pointer-events-none"></div>
-
-                    <div className="relative z-10 flex flex-col lg:flex-row items-center gap-6 lg:gap-12 w-full max-w-6xl justify-between">
-
-                      <div className="flex-grow flex flex-col text-center lg:text-left gap-3 md:gap-4">
-                         <div className="flex items-center justify-center lg:justify-start gap-4">
-                           <div className="flex-shrink-0 relative">
-                              <div className="absolute inset-0 bg-rg-orange/20 blur-xl rounded-full scale-150 group-hover:bg-rg-orange/40 transition-colors duration-700"></div>
-                              <BookOpen 
-                                size={44} 
-                                weight="duotone" 
-                                className="relative text-rg-orange drop-shadow-[0_0_10px_rgba(255,77,0,0.6)] group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-700 ease-out" 
-                              />
-                           </div>
-                           <h2 className="text-2xl md:text-3xl font-oswald uppercase text-rg-orange drop-shadow-lg tracking-wider transition-colors duration-500" style={{ textShadow: '0 4px 10px rgba(0,0,0,0.8)' }}>
-                              CARDÁPIO COMPLETO
-                           </h2>
-                         </div>
-                         <p className="text-xs md:text-sm text-gray-300 font-barlow leading-relaxed uppercase tracking-widest max-w-3xl">
-                            Descubra todas as nossas opções de cervejas, doses, não alcoólicos e porções. Acesse o menu completo do RG Bar Club e saiba tudo o que servimos para acompanhar a sua noite.
-                         </p>
-                      </div>
-
-                      <div className="flex-shrink-0 origin-center group-hover:scale-105 transition-transform duration-500 mt-4 lg:mt-0">
-                         <button className="pointer-events-none bg-red-600 text-white font-oswald font-medium px-6 py-4 md:px-10 md:py-5 text-sm md:text-lg tracking-widest shadow-[0_0_30px_rgba(255,0,0,0.4)] rounded-none transition-all uppercase whitespace-nowrap group-hover:bg-[#ff4d00] group-hover:shadow-[0_0_30px_rgba(255,77,0,0.6)] flex items-center gap-2">
-                            ACESSAR MENU <ArrowRight weight="bold" />
-                         </button>
-                      </div>
-                    </div>
-                  </div>
-                </section>
                 <PromoBannerRenderer page="combos" position="bottom" />
             </main>
 

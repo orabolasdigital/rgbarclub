@@ -203,7 +203,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
   return (
     <div className="flex-1 flex flex-col gap-6 p-6 rounded-lg bg-[#0e0c1a] border border-white/5 text-white animate-in fade-in duration-300" id="admin-auditoria-panel">
       {/* 3D Giant Emoji Cover Banner */}
-      <div className="flex flex-col md:flex-row items-center gap-6 justify-between bg-gradient-to-br from-[#1b1736] to-[#0e0c1a] rounded-lg p-6 border border-white/10 shadow-[0_4px_20px_rgba(89,74,161,0.15)]">
+      <div className="flex flex-col md:flex-row items-center gap-6 justify-between bg-[#0e0c1a] rounded-lg p-6 border border-[#f22288]/20 shadow-[0_4px_20px_rgba(242,34,136,0.15)]">
         <div className="flex items-center gap-4">
           <span className="text-5xl select-none" role="img" aria-label="Auditoria">🔍</span>
           <div>
@@ -219,7 +219,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         <button
           disabled={isProcessing || contacts.length === 0}
           onClick={handleAutoStandardize}
-          className="relative px-6 py-3 font-sans font-bold bg-gradient-to-r from-[#f22288] to-[#ff4d00] hover:from-[#ff4d00]/95 hover:to-[#f22288]/95 select-none text-white rounded-md cursor-pointer transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm uppercase tracking-wider flex items-center gap-2 shadow-[0_4px_15px_rgba(242,34,136,0.3)] hover:scale-[1.02]"
+          className="relative px-6 py-3 font-sans font-bold bg-[#f22288] hover:bg-[#f22288]/80 select-none text-white rounded-md cursor-pointer transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm uppercase tracking-wider flex items-center gap-2 shadow-[0_4px_15px_rgba(255,77,0,0.3)] hover:scale-[1.02]"
         >
           {isProcessing ? (
             <>
@@ -235,7 +235,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       </div>
 
       {statusMessage && (
-        <div className="bg-[#f22288]/10 border border-[#f22288]/30 px-4 py-3 rounded text-sm text-gray-200 font-barlow animate-bounce flex items-center gap-2 select-none">
+        <div className="bg-[#f22288]/10 border border-[#f22288]/30 px-4 py-3 rounded text-sm text-white font-barlow animate-bounce flex items-center gap-2 select-none">
           <span className="text-base">✨</span>
           {statusMessage}
         </div>
@@ -245,7 +245,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div 
           onClick={() => setActiveSubTab('SUMMARY')}
-          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'SUMMARY' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'SUMMARY' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(255,77,0,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
         >
           <div className="flex justify-between items-center">
             <span className="text-2xl select-none" role="img" aria-label="Registros">📊</span>
@@ -259,7 +259,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
         <div 
           onClick={() => setActiveSubTab('NOMES')}
-          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'NOMES' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'NOMES' ? 'bg-[#0e0c1a] border-[#f22288] shadow-[0_0_15px_rgba(255,77,0,0.1)]' : 'bg-[#0e0c1a]/50 border-white/5 hover:border-white/20'}`}
         >
           <div className="flex justify-between items-center">
             <span className="text-2xl select-none" role="img" aria-label="Nomes">👤</span>
@@ -275,7 +275,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
         <div 
           onClick={() => setActiveSubTab('WHATSAPP')}
-          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'WHATSAPP' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'WHATSAPP' ? 'bg-[#0e0c1a] border-[#f22288] shadow-[0_0_15px_rgba(255,77,0,0.1)]' : 'bg-[#0e0c1a]/50 border-white/5 hover:border-white/20'}`}
         >
           <div className="flex justify-between items-center">
             <span className="text-2xl select-none" role="img" aria-label="WhatsApp">📱</span>
@@ -291,7 +291,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
         <div 
           onClick={() => setActiveSubTab('EMAIL')}
-          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'EMAIL' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'EMAIL' ? 'bg-[#0e0c1a] border-[#f22288] shadow-[0_0_15px_rgba(255,77,0,0.1)]' : 'bg-[#0e0c1a]/50 border-white/5 hover:border-white/20'}`}
         >
           <div className="flex justify-between items-center">
             <span className="text-2xl select-none" role="img" aria-label="Email">✉️</span>
@@ -309,7 +309,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
         <div 
           onClick={() => setActiveSubTab('DATAS')}
-          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'DATAS' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'DATAS' ? 'bg-[#0e0c1a] border-[#f22288] shadow-[0_0_15px_rgba(255,77,0,0.1)]' : 'bg-[#0e0c1a]/50 border-white/5 hover:border-white/20'}`}
         >
           <div className="flex justify-between items-center">
             <span className="text-2xl select-none" role="img" aria-label="Datas">📅</span>
@@ -325,7 +325,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       </div>
 
       {/* Report Tables Section */}
-      <div className="flex-1 bg-[#141226]/60 border border-white/5 p-5 rounded-lg flex flex-col min-h-[400px]">
+      <div className="flex-1 bg-[#0e0c1a]/60 border border-white/5 p-5 rounded-lg flex flex-col min-h-[400px]">
         {/* Sub-tab Info Title */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
           <h3 className="font-sans font-bold text-lg text-white flex items-center gap-2 select-none">
@@ -363,7 +363,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                       <li className="flex justify-between border-b border-white/5 pb-1">
                         <span>Contatos sem duplicidade de Whats:</span>
                         <strong className="text-emerald-400">
-                          {auditReport.total - (Object.values(auditReport.duplicatedWhatsApp).reduce((acc, curr) => acc + curr.length, 0))}
+                          {auditReport.total - Number(Object.values(auditReport.duplicatedWhatsApp).reduce((acc: number, curr: any) => acc + (curr?.length || 0), 0))}
                         </strong>
                       </li>
                     </ul>
@@ -397,7 +397,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                 </div>
               </div>
 
-              <div className="bg-[#1b1736]/20 p-4 border border-[#594aa1]/30 rounded-lg flex items-start gap-3">
+              <div className="bg-[#0e0c1a]/40 p-4 border border-[#f22288]/30 rounded-lg flex items-start gap-3">
                 <span className="text-2xl select-none">💡</span>
                 <div className="font-barlow text-xs text-gray-300">
                   <h4 className="font-sans font-bold text-[#f22288] mb-1 uppercase tracking-wider select-none">Dica Importante</h4>
@@ -447,24 +447,27 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
               {Object.keys(auditReport.duplicatedWhatsApp).length === 0 ? (
                 <p className="text-emerald-400 text-sm font-barlow text-center py-8 select-none">✨ Nenhum celular duplicado encontrado na base ativa!</p>
               ) : (
-                Object.entries(auditReport.duplicatedWhatsApp).map(([phone, list], idx) => (
-                  <div key={phone + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="font-mono text-sm font-bold text-[#f22288]">📱 WhatsApp: {phone}</span>
-                      <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold font-mono px-2 py-0.5 rounded uppercase select-none">
-                        {list.length} Contatos Compartilham
-                      </span>
+                Object.entries(auditReport.duplicatedWhatsApp).map(([phone, list], idx) => {
+                  const itemsList = list as any[];
+                  return (
+                    <div key={phone + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="font-mono text-sm font-bold text-[#f22288]">📱 WhatsApp: {phone}</span>
+                        <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold font-mono px-2 py-0.5 rounded uppercase select-none">
+                          {itemsList.length} Contatos Compartilham
+                        </span>
+                      </div>
+                      <div className="space-y-1 pl-4 border-l border-[#f22288]/40">
+                        {itemsList.map((c, subI) => (
+                          <p key={c.id || subI} className="text-xs font-barlow text-gray-300">
+                            - <strong className="text-white">{c.nome} {c.sobrenome || ''}</strong> ({c.email || 'sem e-mail'}) 
+                            <span className="text-gray-500 ml-2">[{ (c.canais || []).join(', ') }]</span>
+                          </p>
+                        ))}
+                      </div>
                     </div>
-                    <div className="space-y-1 pl-4 border-l border-[#f22288]/40">
-                      {list.map((c, subI) => (
-                        <p key={c.id || subI} className="text-xs font-barlow text-gray-300">
-                          - <strong className="text-white">{c.nome} {c.sobrenome || ''}</strong> ({c.email || 'sem e-mail'}) 
-                          <span className="text-gray-500 ml-2">[{ (c.canais || []).join(', ') }]</span>
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
@@ -478,25 +481,28 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                   {/* Duplicated block */}
                   {Object.keys(auditReport.duplicatedEmail).length > 0 && (
                     <div className="space-y-4">
-                      <h4 className="font-sans font-bold text-sm text-[#ff4d00] uppercase tracking-wider select-none">Emails Repetidos</h4>
-                      {Object.entries(auditReport.duplicatedEmail).map(([email, list], idx) => (
-                        <div key={email + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
-                          <div className="flex justify-between items-center mb-2">
-                            <span className="font-mono text-sm font-bold text-[#ff4d00]">✉️ Email: {email}</span>
-                            <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold font-mono px-2 py-0.5 rounded uppercase select-none">
-                              {list.length} Contatos Compartilham
-                            </span>
+                      <h4 className="font-sans font-bold text-sm text-[#f22288] uppercase tracking-wider select-none">Emails Repetidos</h4>
+                      {Object.entries(auditReport.duplicatedEmail).map(([email, list], idx) => {
+                        const itemsList = list as any[];
+                        return (
+                          <div key={email + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
+                            <div className="flex justify-between items-center mb-2">
+                              <span className="font-mono text-sm font-bold text-[#f22288]">✉️ Email: {email}</span>
+                              <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold font-mono px-2 py-0.5 rounded uppercase select-none">
+                                {itemsList.length} Contatos Compartilham
+                              </span>
+                            </div>
+                            <div className="space-y-1 pl-4 border-l border-[#f22288]/40">
+                              {itemsList.map((c, subI) => (
+                                <p key={c.id || subI} className="text-xs font-barlow text-gray-300">
+                                  - <strong className="text-white">{c.nome} {c.sobrenome || ''}</strong> ({c.whatsapp || 'sem whats'})
+                                  <span className="text-gray-500 ml-2">[{ (c.canais || []).join(', ') }]</span>
+                                </p>
+                              ))}
+                            </div>
                           </div>
-                          <div className="space-y-1 pl-4 border-l border-[#ff4d00]/40">
-                            {list.map((c, subI) => (
-                              <p key={c.id || subI} className="text-xs font-barlow text-gray-300">
-                                - <strong className="text-white">{c.nome} {c.sobrenome || ''}</strong> ({c.whatsapp || 'sem whats'})
-                                <span className="text-gray-500 ml-2">[{ (c.canais || []).join(', ') }]</span>
-                              </p>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
 

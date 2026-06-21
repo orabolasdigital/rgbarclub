@@ -213,9 +213,7 @@ service cloud.firestore {
 
     match /settings/{settingId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
-      allow update: if isAdmin() && isValidId(settingId) && isValidSetting(incoming());
-      allow delete: if isAdmin() && isValidId(settingId);
+      allow write: if isAdmin();
     }
 
     match /system_settings/{settingId} {

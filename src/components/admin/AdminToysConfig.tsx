@@ -118,7 +118,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
       <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10 mt-2">
          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* SEARCH BAR (Buscar) */}
-            <div className="w-full lg:w-80 relative">
+            <div className="w-full lg:w-80 relative shrink-0">
                <input 
                   type="text" 
                   placeholder="Buscar por código, nome, categoria..." 
@@ -130,39 +130,39 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
             </div>
 
             {/* ACTION BUTTONS (Novo Item | Importar | Exportar | Filtrar Tag | Salvar Alterações) */}
-            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end w-full">
                <button 
                   onClick={() => consolidadoRef.current?.handleAddField()} 
-                  className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold animate-pulse hover:animate-none"
+                  className="flex-1 lg:flex-none justify-center items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold animate-pulse hover:animate-none flex whitespace-nowrap"
                >
                   <Plus size={16} /> Novo Item
                </button>
 
                <button 
                   onClick={() => consolidadoRef.current?.triggerFileInput()} 
-                  className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
+                  className="flex-1 lg:flex-none justify-center items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold flex whitespace-nowrap"
                >
                   <UploadSimple size={16} /> Importar CSV
                </button>
 
                <button 
                   onClick={() => consolidadoRef.current?.exportCSV()} 
-                  className="flex items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
+                  className="flex-1 lg:flex-none justify-center items-center gap-2 bg-[#111] text-gray-400 border border-white/10 hover:text-white hover:border-white px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold flex whitespace-nowrap"
                >
                   <DownloadSimple size={16} /> Exportar CSV
                </button>
 
                {/* TAGS FILTER DROPDOWN */}
-               <div className="relative">
+               <div className="relative flex-1 lg:flex-none">
                   <button
                      onClick={() => setShowTagDropdown(!showTagDropdown)}
-                     className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00] border-[#ff4d00]' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
+                     className={`flex w-full justify-center items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold whitespace-nowrap ${filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00] border-[#ff4d00]' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
                   >
                      <Funnel size={16} /> {filterTag || 'Filtrar Tag'}
                   </button>
                   
                   {showTagDropdown && (
-                     <div className="absolute top-full right-0 mt-2 w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                     <div className="absolute top-full left-0 right-0 lg:left-auto lg:right-0 mt-2 w-full lg:w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
                         <div className="flex justify-between items-center mb-4">
                            <span className="font-oswald text-white uppercase tracking-widest text-xs">Filtrar por Categoria</span>
                            <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
@@ -193,7 +193,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
                <button 
                   onClick={() => consolidadoRef.current?.saveAll()} 
                   disabled={saving} 
-                  className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${isSaved ? 'text-white bg-green-600 font-bold' : 'text-black bg-[#ff4d00] hover:bg-white font-bold'} disabled:opacity-50`}
+                  className={`w-full lg:w-auto flex justify-center items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer whitespace-nowrap mt-2 lg:mt-0 ${isSaved ? 'text-white bg-green-600 font-bold' : 'text-black bg-[#ff4d00] hover:bg-white font-bold'} disabled:opacity-50`}
                >
                   <FloppyDisk size={16} /> {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
                </button>

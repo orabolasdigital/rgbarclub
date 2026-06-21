@@ -57,12 +57,8 @@ export function Rules() {
           blocks.map((block) => {
             const IconComponent = (PhosphorIcons as any)[block.icon] || PhosphorIcons.Info;
             return (
-              <motion.article 
+              <article 
                 key={block.id}
-                initial="hidden" 
-                whileInView="visible" 
-                viewport={{ once: true, margin: "-50px" }} 
-                variants={fadeUpVariant} 
                 className="bg-rg-card border border-white/10 hover:border-rg-orange/50 shadow-inner hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] transition-all duration-300 p-8 flex flex-col gap-6 rounded-md"
               >
                   <div className="flex flex-row items-center gap-3 border-b border-white/10 pb-4 w-full justify-start">
@@ -86,7 +82,7 @@ export function Rules() {
                       </Button>
                     </div>
                   )}
-              </motion.article>
+              </article>
             );
           })
         )}

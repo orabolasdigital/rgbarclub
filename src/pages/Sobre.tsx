@@ -91,41 +91,29 @@ const ImpactPhrase = ({ text }: { text: string }) => {
   return (
     <div className="relative w-full py-20 md:py-32 border-y border-white/10 flex items-center justify-center px-4 overflow-hidden">
        {/* Background animado que se move */}
-       <motion.div 
-         animate={{ 
-           backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'],
-         }}
-         transition={{ 
-           duration: 15, 
-           ease: "linear", 
-           repeat: Infinity 
-         }}
+       <div
          className="absolute inset-0 opacity-20"
          style={{
            backgroundImage: 'radial-gradient(circle at center, #ff4d00 0%, transparent 50%), radial-gradient(circle at 100% 100%, #1a0800 0%, transparent 50%)',
            backgroundSize: '200% 200%'
          }}
        />
-       <motion.div 
-         initial={{ opacity: 0, y: 50, scale: 0.9 }}
-         whileInView={{ opacity: 1, y: 0, scale: 1 }}
-         viewport={{ once: true, margin: "-100px" }}
-         transition={{ duration: 1, type: "spring", bounce: 0.4 }}
+       <div
          className="text-center max-w-5xl mx-auto relative z-10 flex flex-col items-center gap-2"
        >
-          <motion.h2 
+          <h2 
             className="font-alfa font-bold text-3xl md:text-5xl lg:text-6xl text-white tracking-tighter drop-shadow-[0_0_15px_rgba(255,77,0,0.3)] cursor-default transition-all duration-500"
           >
              {parts[0]}
-          </motion.h2>
+          </h2>
           {parts.length > 1 && (
-            <motion.h2 
+            <h2 
               className="font-alfa font-bold text-3xl md:text-5xl lg:text-6xl text-[#ff4d00] tracking-tighter title-glow-hover cursor-default transition-all duration-500 mt-2"
             >
                {parts[1]}
-            </motion.h2>
+            </h2>
           )}
-       </motion.div>
+       </div>
     </div>
   );
 };
@@ -224,57 +212,42 @@ export function Sobre() {
         <div className="pt-10 md:pt-20"></div>
 
         {/* LOGO TITLE - INSPIRADO NO DESIGN */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="w-full flex justify-center mb-10 mt-10 md:mt-0"
         >
             <h1 className="font-alfa text-4xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
                 RG BAR CLUB
                 <span className="text-white mt-1">{count} ANOS</span>
             </h1>
-        </motion.div>
+        </div>
 
         {/* INTRO TEXTS */}
         <div className="w-full max-w-[900px] mx-auto px-4 md:px-8 mb-24 md:mb-32 text-center flex flex-col gap-6">
-            <motion.p 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
+            <p
               className="font-oswald text-gray-200 text-lg md:text-xl font-light tracking-wide uppercase leading-relaxed"
             >
                 {config.introText1}
-            </motion.p>
-            <motion.p 
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
+            </p>
+            <p
               className="font-barlow text-gray-400 text-base md:text-lg italic"
             >
                 {config.introText2}
-            </motion.p>
+            </p>
         </div>
 
         {/* HISTÓRIA (IMAGEM ESQUERDA, TEXTO DIREITA) */}
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 mb-24 md:mb-32">
             <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 items-center">
-                <motion.div 
-                   initial={{ opacity: 0, x: -30 }}
-                   whileInView={{ opacity: 1, x: 0 }}
-                   viewport={{ once: true }}
+                <div
                    className="w-full lg:w-1/2 p-2 border border-white/10 bg-black"
                 >
                     <div className="relative aspect-[4/3] overflow-hidden group">
                        <img src={config.historyImage} alt="História do RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
                        <div className="absolute inset-0 bg-black/30 group-hover:bg-transparent transition-colors duration-500"></div>
                     </div>
-                </motion.div>
+                </div>
                 
-                <motion.div 
-                   initial={{ opacity: 0, x: 30 }}
-                   whileInView={{ opacity: 1, x: 0 }}
-                   viewport={{ once: true }}
+                <div
                    className="w-full lg:w-1/2 flex flex-col text-left"
                 >
                     <div className="flex items-center gap-3 mb-6">
@@ -284,17 +257,14 @@ export function Sobre() {
                     <p className="font-barlow text-gray-300 text-base md:text-lg leading-relaxed text-justify">
                         {formatText(config.historyText)}
                     </p>
-                </motion.div>
+                </div>
             </div>
         </div>
 
         {/* DISCRETO (TEXTO ESQUERDA, IMAGEM DIREITA) */}
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 mb-24 md:mb-32">
             <div className="flex flex-col-reverse lg:flex-row gap-10 lg:gap-16 items-center">
-                <motion.div 
-                   initial={{ opacity: 0, x: -30 }}
-                   whileInView={{ opacity: 1, x: 0 }}
-                   viewport={{ once: true }}
+                <div
                    className="w-full lg:w-1/2 flex flex-col text-left"
                 >
                     <div className="flex items-center gap-3 mb-6">
@@ -304,27 +274,21 @@ export function Sobre() {
                     <p className="font-barlow text-gray-300 text-base md:text-lg leading-relaxed text-justify">
                         {formatText(config.discreteText)}
                     </p>
-                </motion.div>
+                </div>
 
-                <motion.div 
-                   initial={{ opacity: 0, x: 30 }}
-                   whileInView={{ opacity: 1, x: 0 }}
-                   viewport={{ once: true }}
+                <div
                    className="w-full lg:w-1/2 p-2 border border-[#ff4d00]/30 bg-black"
                 >
                     <div className="relative aspect-[4/3] overflow-hidden group">
                        <img src={config.discreteImage} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
                        <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
                     </div>
-                </motion.div>
+                </div>
             </div>
         </div>
 
         {/* COMUNIDADE E LEGADO */}
-        <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+        <div
             className="w-full max-w-[900px] mx-auto px-4 md:px-8 mb-24 md:mb-32 text-center"
         >
             <div className="flex justify-center items-center gap-3 mb-8">
@@ -334,7 +298,7 @@ export function Sobre() {
             <p className="font-barlow text-gray-300 text-base md:text-lg leading-relaxed text-center sm:text-justify max-w-[800px] mx-auto">
                 {formatText(config.legacyText)}
             </p>
-        </motion.div>
+        </div>
 
         {/* FRASE DE IMPACTO */}
         {config.impactPhrase && (
@@ -358,12 +322,8 @@ export function Sobre() {
                 <div className="relative group w-full flex justify-center">
                     <div className="flex xl:grid xl:grid-cols-3 gap-8 md:gap-12 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start xl:justify-center w-[100vw] xl:w-full px-4 md:px-0 ml-[calc(-50vw+50%)] xl:ml-0" id="teamScroll">
                        {config.team.map((member, idx) => (
-                          <motion.div 
+                          <div 
                              key={idx}
-                             initial={{ opacity: 0, scale: 0.9 }}
-                             whileInView={{ opacity: 1, scale: 1 }}
-                             viewport={{ once: true }}
-                             transition={{ delay: idx * 0.15 }}
                              className="flex flex-col items-center min-w-[280px] w-[280px] md:min-w-[300px] shrink-0 snap-center pb-8"
                           >
                              <div className="w-56 h-56 md:w-64 md:h-64 rounded-sm overflow-hidden mb-6 border-4 border-[#111] group relative">
@@ -382,7 +342,7 @@ export function Sobre() {
                              <p className="font-barlow text-gray-400 text-sm leading-relaxed text-center">
                                  {member.description}
                              </p>
-                          </motion.div>
+                          </div>
                        ))}
                     </div>
                 </div>

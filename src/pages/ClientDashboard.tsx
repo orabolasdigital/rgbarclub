@@ -1526,13 +1526,13 @@ export function ClientDashboard() {
                       Qualquer dia de funcionamento
                     </h4>
                     <p className="font-barlow text-gray-400 text-sm">
-                      A cada 6 ingressos online comprados vale{" "}
-                      <strong className="text-[#ff4d00] text-lg">
-                        10 pontos
-                      </strong>
-                      . A cada compra na loja:{" "}
+                      A cada ingresso online comprado ganhe{" "}
                       <strong className="text-[#ff4d00] text-lg">
                         20 pontos
+                      </strong>
+                      . A cada compra na loja oficial:{" "}
+                      <strong className="text-[#ff4d00] text-lg">
+                        10 pontos
                       </strong>
                       . A cada ingresso PDV:{" "}
                       <strong className="text-[#ff4d00] text-lg">

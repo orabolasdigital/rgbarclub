@@ -28,6 +28,10 @@ export function Loja() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('cartToggled', { detail: isSidebarOpen }));
+  }, [isSidebarOpen]);
+
   const fetchData = async () => {
     try {
       const [productsSnap, shippingSnap] = await Promise.all([
@@ -317,7 +321,7 @@ export function Loja() {
       <PromoBannerRenderer page="loja" position="bottom" />
 
       {/* FLYOUT CART MENU */}
-      <div className={`fixed inset-0 z-50 transition-all duration-300 ${isSidebarOpen ? 'visible' : 'invisible'}`}>
+      <div className={`fixed inset-0 z-[1000] transition-all duration-300 ${isSidebarOpen ? 'visible' : 'invisible'}`}>
          {/* Backdrop */}
          <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setIsSidebarOpen(false)}/>
          

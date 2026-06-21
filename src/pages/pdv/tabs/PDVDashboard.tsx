@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Wallet, Users, Receipt, Wine, Monitor, TrendUp, Clock, Flag, Target, Ticket, FolderNotchOpen, DownloadSimple, WhatsappLogo, Check, WarningCircle, ShieldWarning } from '@phosphor-icons/react';
+import { Wallet, Users, Receipt, Wine, Monitor, TrendUp, Clock, Flag, Target, Ticket, DownloadSimple, WhatsappLogo, Check, WarningCircle, ShieldWarning } from '@phosphor-icons/react';
 import { getDocs, query, collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { jsPDF } from 'jspdf';

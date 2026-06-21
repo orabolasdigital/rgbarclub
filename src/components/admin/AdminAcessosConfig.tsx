@@ -345,11 +345,11 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                               <Td className="text-gray-500">{u.password ? '••••••••' : <span className="italic text-gray-600">Não definida</span>}</Td>
                               <Td>
                                  {u.role === 'admin' ? (
-                                    <Badge variant="primary" size="sm">{displayRole}</Badge>
+                                    <Badge variant="primary">{displayRole}</Badge>
                                  ) : (
                                     <div className="flex gap-2 flex-wrap">
                                        {u.accessLevels && u.accessLevels.length > 0 ? u.accessLevels.map(lvl => (
-                                         <Badge key={lvl} variant="outline" size="sm">
+                                         <Badge key={lvl} variant="outline">
                                            {modules.find(m => m.id === lvl)?.label}
                                          </Badge>
                                        )) : <span className="text-gray-500 text-xs italic">Sem acessos</span>}

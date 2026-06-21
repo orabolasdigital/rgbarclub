@@ -6,7 +6,7 @@ import { getStorage } from 'firebase/storage';
 // @ts-ignore
 import appletConfig from "../../firebase-applet-config.json";
 
-// Configuração do Firebase do cliente (rgbarclub)
+// Configuração ORIGINAL de Produção do Cliente (rgbarclub)
 let firebaseConfig = {
   apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
   authDomain: "rgbarclub.firebaseapp.com",
@@ -17,9 +17,16 @@ let firebaseConfig = {
   measurementId: "G-5MN6Q706MV"
 };
 
-let dbId = "rgbarclub";
+let dbId = "";
 
-if (appletConfig && appletConfig.projectId) {
+// Overriding sandbox config dynamically based on current host context
+const isSandboxMode = typeof window !== "undefined" && (
+  window.location.hostname.includes("run.app") ||
+  window.location.hostname.includes("localhost") ||
+  window.location.hostname.includes("127.0.0.1")
+);
+
+if (isSandboxMode && appletConfig && appletConfig.projectId) {
   firebaseConfig = {
     apiKey: appletConfig.apiKey,
     authDomain: appletConfig.authDomain,
@@ -27,8 +34,10 @@ if (appletConfig && appletConfig.projectId) {
     storageBucket: appletConfig.storageBucket,
     messagingSenderId: appletConfig.messagingSenderId,
     appId: appletConfig.appId,
+    // @ts-ignore
     measurementId: appletConfig.measurementId || ""
   };
+  // @ts-ignore
   dbId = appletConfig.firestoreDatabaseId || "";
 }
 

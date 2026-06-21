@@ -202,15 +202,39 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
            <>
          <div className="bg-[#111] p-6 rounded border border-white/10">
             <h3 className="font-oswald text-[#ff4d00] text-xl uppercase tracking-widest mb-4">Título da Seção</h3>
-            <div className="flex flex-col gap-2">
-               <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Título Principal</label>
-               <input 
-                  type="text" 
-                  value={config.title || ''} 
-                  onChange={(e) => setConfig({ ...config, title: e.target.value })} 
-                  className="bg-black border border-white/20 p-3 rounded text-white outline-none focus:border-[#ff4d00]" 
-                  placeholder="Benefícios para quem é membro..."
-               />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <div className="flex flex-col gap-2">
+                  <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Título Principal</label>
+                  <input 
+                     type="text" 
+                     value={config.title || ''} 
+                     onChange={(e) => setConfig({ ...config, title: e.target.value })} 
+                     className="bg-black border border-white/20 p-3 rounded text-white outline-none focus:border-[#ff4d00]" 
+                     placeholder="Benefícios"
+                  />
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Subtítulo (Opcional)</label>
+                  <input 
+                     type="text" 
+                     value={config.subtitle || ''} 
+                     onChange={(e) => setConfig({ ...config, subtitle: e.target.value })} 
+                     className="bg-black border border-white/20 p-3 rounded text-white outline-none focus:border-[#ff4d00]" 
+                     placeholder="para quem é membro e frequentador"
+                  />
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-xs font-oswald text-gray-400 uppercase tracking-widest">Ícone Principal</label>
+                  <select 
+                     value={config.icon || 'star'} 
+                     onChange={(e) => setConfig({ ...config, icon: e.target.value })} 
+                     className="bg-black border border-white/20 p-3 rounded text-white outline-none focus:border-[#ff4d00]" 
+                  >
+                     <option value="star">Estrela</option>
+                     <option value="crown">Coroa</option>
+                     <option value="ticket">Ticket</option>
+                  </select>
+               </div>
             </div>
          </div>
 

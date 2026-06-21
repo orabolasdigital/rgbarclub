@@ -6,6 +6,7 @@ import { AdminFooterFields } from './AdminFooterFields';
 import { IconSelector } from './IconSelector';
 import { ImageInput } from './ImageInput';
 import { AdminHeader } from './ui/AdminHeader';
+import { Button } from '../ui/Button';
 
 export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);

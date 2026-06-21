@@ -161,12 +161,14 @@ export function Footer() {
             </div>
         </div>
 
-        <div className="copyright">
-            <p>TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2024</p>
-            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-3 flex gap-2 items-center justify-center text-[8px] uppercase font-oswald tracking-widest opacity-20 hover:opacity-100 transition-all duration-300 group grayscale hover:grayscale-0">
-               <span className="text-white group-hover:text-[#FFB800] transition-colors">DESENVOLVIDO E GERENCIADO POR</span>
-               <img src="https://static.wixstatic.com/media/02c8e0_c854629dfb254da99b483fbb44330349~mv2.png/v1/fill/w_320,h_100,al_c,q_90/orabolasdigital-logo-sem-fundo.png" alt="Orabolas Digital" className="h-[14px] object-contain group-hover:brightness-110" />
-               <span className="text-white group-hover:text-[#FFB800] transition-colors">@orabolasdigital</span>
+        <div className="copyright text-center py-6">
+            <p className="font-barlow text-gray-400 text-sm">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2024</p>
+            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex flex-col md:flex-row gap-2 items-center justify-center text-[10px] md:text-[11px] uppercase font-oswald tracking-widest opacity-30 hover:opacity-100 transition-all duration-500 group grayscale hover:grayscale-0">
+               <span className="text-white group-hover:text-[#FFB800] transition-colors">DESENVOLVIDO E GERENCIADO POR:</span>
+               <div className="flex items-center gap-2">
+                   <img src="https://static.wixstatic.com/media/02c8e0_c854629dfb254da99b483fbb44330349~mv2.png/v1/fill/w_320,h_100,al_c,q_90/orabolasdigital-logo-sem-fundo.png" alt="Logo Orabolas" className="h-[16px] object-contain group-hover:brightness-110" />
+                   <span className="text-white group-hover:text-[#FFB800] transition-colors font-bold">Orabolas Digital</span>
+               </div>
             </a>
         </div>
     </footer>

@@ -66,6 +66,7 @@ export function WhatsAppWidget() {
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
   
   const [step, setStep] = useState<ChatStep>('INIT');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -84,9 +85,14 @@ export function WhatsAppWidget() {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
+    const handleCartToggle = (e: any) => setIsCartOpen(e.detail);
     handleResize();
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('cartToggled', handleCartToggle);
+    return () => {
+       window.removeEventListener('resize', handleResize);
+       window.removeEventListener('cartToggled', handleCartToggle);
+    };
   }, []);
 
   const scrollToBottom = () => {
@@ -269,7 +275,7 @@ export function WhatsAppWidget() {
   // Mobile fixed bar
   if (isMobile && !isOpen) {
     return (
-      <div className="fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center mt-[-60px]">
+      <div className={`fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center mt-[-60px] transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#25D366] to-transparent bg-[length:200%_100%] animate-[gradient_2s_linear_infinite]"></div>
          <div className="px-4 w-full mt-2">
            <button 
@@ -284,7 +290,7 @@ export function WhatsAppWidget() {
   }
 
   return (
-    <>
+    <div className={`transition-transform duration-300 ${isCartOpen && !isMobile ? '-translate-x-[400px]' : ''}`}>
       <AnimatePresence>
         {!isOpen && !isMobile && (
           <motion.button
@@ -436,6 +442,6 @@ export function WhatsAppWidget() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 }

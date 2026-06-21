@@ -208,38 +208,48 @@ export function Voucher() {
       <div className="w-full max-w-7xl mx-auto px-4 md:px-8 relative z-10">
         <PromoBannerRenderer page="voucher" position="top" />
         
-        {/* Layout De Colunas: Texto na esquerda, formulário na direita */}
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 items-center justify-between">
+        {/* Layout Centralizado (1 única coluna) */}
+        <div className="flex flex-col items-center justify-center max-w-4xl mx-auto gap-8 text-center pt-8">
           
-          {/* LADO ESQUERDO: Texto e Título */}
-          <div className="w-full lg:w-1/2 flex flex-col gap-6 text-left">
-            <div className="flex items-center gap-3 text-[#ff4d00]">
-              <Ticket size={40} weight="duotone" />
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-oswald uppercase tracking-wide leading-none" style={{ textShadow: '0 0 10px rgba(255,77,0,0.3)' }}>
-                {config.title}
-              </h1>
-            </div>
-            
-            <p className="font-oswald font-normal tracking-widest text-[#ff4d00]/80 text-lg uppercase">
-              {config.description}
-            </p>
-            
-            <div className="px-4 py-2 border border-[#ff4d00]/30 bg-[#ff4d00]/10 text-[#ff4d00] font-barlow text-sm uppercase tracking-widest inline-block text-center font-bold self-start rounded-sm">
+          {/* TÍTULO E FRASE IMPACTO ESTILO 'SOBRE' */}
+          <div className="relative w-full py-12 md:py-20 flex flex-col items-center justify-center px-4 overflow-hidden border-b border-white/5">
+             <div
+               className="absolute inset-0 opacity-20"
+               style={{
+                 backgroundImage: 'radial-gradient(circle at center, #ff4d00 0%, transparent 50%), radial-gradient(circle at 100% 100%, #1a0800 0%, transparent 50%)',
+                 backgroundSize: '200% 200%'
+               }}
+             />
+             <div className="relative z-10 flex flex-col items-center gap-4">
+               <div className="flex justify-center mb-2">
+                 <Ticket size={48} className="text-[#ff4d00]" weight="duotone" />
+               </div>
+               <h1 className="font-alfa text-4xl md:text-5xl lg:text-6xl text-white tracking-widest uppercase drop-shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+                  {config.title}
+               </h1>
+               <h2 className="font-oswald font-medium tracking-widest text-[#ff4d00] text-xl md:text-2xl uppercase mt-2">
+                  {config.description}
+               </h2>
+             </div>
+          </div>
+          
+          <div className="flex flex-col items-center gap-6 mt-4">
+            <div className="px-6 py-3 border border-[#ff4d00]/30 bg-[#ff4d00]/10 text-[#ff4d00] font-barlow text-sm md:text-base uppercase tracking-widest inline-block text-center font-bold rounded-sm">
               {config.valueText}
             </div>
             
-            <p className="font-barlow text-gray-300 text-base md:text-lg leading-relaxed">
+            <p className="font-barlow text-gray-300 text-base md:text-lg leading-relaxed max-w-2xl mx-auto">
               {config.introText}
             </p>
           </div>
 
-          {/* LADO DIREITO: Form */}
-          <div className="w-full lg:w-1/2 bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-6 md:p-10 rounded-sm shadow-2xl">
+          {/* FORMULÁRIO */}
+          <div className="w-full max-w-2xl bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-6 md:p-10 rounded-sm shadow-2xl mt-4">
             <h2 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-6 border-b border-white/10 pb-4 text-center">
               Preencha para resgatar
             </h2>
             
-            <form onSubmit={handleSubmit} className="w-full flex flex-col gap-6">
+            <form onSubmit={handleSubmit} className="w-full flex flex-col gap-6 text-left">
                {errorMsg && (
                  <div className="bg-red-500/10 border border-red-500 text-red-500 p-4 font-oswald text-sm tracking-wide text-center uppercase">
                    {errorMsg}
@@ -249,22 +259,22 @@ export function Voucher() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Primeiro Nome *</label>
-                   <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="Seu nome" />
+                   <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="Seu nome" />
                  </div>
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Sobrenome *</label>
-                   <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="Seu sobrenome" />
+                   <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="Seu sobrenome" />
                  </div>
                </div>
 
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">E-mail *</label>
-                   <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="seu@email.com" />
+                   <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="seu@email.com" />
                  </div>
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">WhatsApp (com DDD) *</label>
-                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg" placeholder="(11) 90000-0000" />
+                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="(11) 90000-0000" />
                  </div>
                </div>
                
@@ -282,7 +292,7 @@ export function Voucher() {
                        </label>
                      </div>
                    </div>
-                   <input type="text" name="document" value={formData.document} onChange={handleInputChange} required className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-lg mt-1" placeholder={docType === 'CPF' ? '000.000.000-00' : 'A000000'} />
+                   <input type="text" name="document" value={formData.document} onChange={handleInputChange} required className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base mt-1" placeholder={docType === 'CPF' ? '000.000.000-00' : 'A000000'} />
                </div>
 
                <div className="pt-4 w-full flex flex-col items-center">

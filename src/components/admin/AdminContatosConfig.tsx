@@ -205,6 +205,24 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         items.push({ id: d.id, ...d.data() } as CRMContact);
       });
 
+      // Inclui a base de leads para que a aba Todos mostre a base completa sem descartar nada
+      const qsLeads = await getDocs(collection(db, 'leads'));
+      qsLeads.forEach(d => {
+         const ld = d.data();
+         items.push({
+            id: d.id,
+            nome: ld.name || '',
+            email: ld.email || '',
+            whatsapp: ld.whatsapp || '',
+            documento: ld.cpf || ld.documento || '',
+            createdAt: ld.createdAt || serverTimestamp(),
+            updatedAt: ld.updatedAt || serverTimestamp(),
+            canais: ['Planilha'], // Assuming as base for leads
+            tags: ld.tags || ['LEAD'],
+            status: ld.status || 'Ativo'
+         } as CRMContact)
+      });
+
       // Alinhamento dinâmico em memória para garantir exibição 100% correta nas abas de acordo com a origem
       items.forEach(c => {
         const originalCanais: string[] = Array.isArray(c.canais) ? [...c.canais] : [];
@@ -595,13 +613,15 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
              classificacao: getRowValue(row, ['classificacao', 'classificação', 'classification', 'nivel', 'tipo']) || undefined,
              codigoVoucher: getRowValue(row, ['codigo', 'código', 'codigo voucher', 'codigo_voucher', 'voucher', 'cupom', 'code', 'codigo do voucher']) || undefined,
              validadeVoucher: getRowValue(row, ['validade', 'validade voucher', 'vencimento', 'validade do voucher']) || undefined,
-             eventoNome: getRowValue(row, ['evento', 'nome do evento', 'event', 'ticket', 'ingresso']) || undefined,
+             eventoNome: getRowValue(row, ['evento', 'nome do evento', 'event', 'ingresso']) || undefined,
              eventoData: getRowValue(row, ['data', 'date', 'data do evento', 'data_evento', 'registro', 'data de cadastro']) || undefined,
+             instagram: getRowValue(row, ['instagram', 'insta', 'ig', '@']) || undefined,
+             comoNosConheceu: getRowValue(row, ['como', 'como nos conheceu', 'conheceu', 'origem do cliente', 'how did you find us', 'onde conheceu']) || undefined,
              tags: getRowValue(row, ['tags', 'tag']) ? getRowValue(row, ['tags', 'tag']).split(',').map(s=>s.trim()).filter(Boolean) : [],
              canais: []
           };
           
-          if (!contactData.nome && !contactData.whatsapp && !contactData.email) continue;
+          if (!contactData.nome && !contactData.whatsapp && !contactData.email && !contactData.documento) continue;
           
           let originCanal = activeTab !== 'TODOS' ? activeTab : 'Planilha';
           const lowerFileName = fileName.toLowerCase();
@@ -1230,7 +1250,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         (
                           <div className="flex gap-1 flex-wrap max-w-[200px]">
                             {(c.tags || []).map((t: string) => (
-                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'} size="sm">{t}</Badge>
+                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'}>{t}</Badge>
                             ))}
                           </div>
                         )}
@@ -1281,14 +1301,28 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       {selectedContact && (
         <>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity" onClick={() => setSelectedContact(null)}></div>
-          <div className="fixed top-0 right-0 h-full w-[500px] z-50 bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 overflow-y-auto flex flex-col gap-6">
+          <div id="contact-print-area" className="fixed top-0 right-0 h-full w-[500px] z-50 bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 overflow-y-auto flex flex-col gap-6">
             <div className="flex justify-between items-center border-b border-white/10 pb-4">
               <h3 className="font-oswald text-2xl text-white uppercase tracking-wider flex items-center gap-2">
                  <i className="ph ph-user-circle text-rg-orange"></i> Perfil Completo
               </h3>
-              <button onClick={() => setSelectedContact(null)} className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest">
-                FECHAR <i className="ph ph-x"></i>
-              </button>
+              <div className="flex gap-2 print:hidden">
+                <button onClick={() => {
+                  const printContent = document.getElementById('contact-print-area');
+                  if (printContent) {
+                    const originalBody = document.body.innerHTML;
+                    document.body.innerHTML = printContent.innerHTML;
+                    window.print();
+                    document.body.innerHTML = originalBody;
+                    window.location.reload();
+                  }
+                }} className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest">
+                  IMPRIMIR <i className="ph ph-printer"></i>
+                </button>
+                <button onClick={() => setSelectedContact(null)} className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest">
+                  FECHAR <i className="ph ph-x"></i>
+                </button>
+              </div>
             </div>
 
             {/* Status & Highlights */}
@@ -1335,6 +1369,14 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                   <div className="col-span-2">
                     <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">E-mail</label>
                     <input type="email" value={selectedContact.email || ''} onChange={(e) => handleEditStart(selectedContact, 'email', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Instagram (@)</label>
+                    <input type="text" value={selectedContact.instagram || ''} onChange={(e) => handleEditStart(selectedContact, 'instagram', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Como nos conheceu</label>
+                    <input type="text" value={selectedContact.comoNosConheceu || ''} onChange={(e) => handleEditStart(selectedContact, 'comoNosConheceu', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Documento (CPF/Pass)</label>

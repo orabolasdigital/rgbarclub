@@ -108,6 +108,12 @@ export function Toys() {
   const [generatedCode, setGeneratedCode] = useState('');
   const [whatsappText, setWhatsappText] = useState('');
 
+  const activeCategories = Array.from(new Set(toysList.map(i => i.category))).filter(Boolean) as string[];
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('cartToggled', { detail: isSidebarOpen }));
+  }, [isSidebarOpen]);
+
   useEffect(() => {
     const fetchSettingsAndToys = async () => {
       try {
@@ -327,30 +333,21 @@ export function Toys() {
             onClick={() => setActiveCategory('all')}
             variant={activeCategory === 'all' ? 'primary' : 'outline'}
             size="sm"
+            className="uppercase tracking-widest font-oswald text-xs"
           >
             Todos os Itens
           </Button>
-          <Button 
-            onClick={() => setActiveCategory('dominacao')}
-            variant={activeCategory === 'dominacao' ? 'primary' : 'outline'}
-            size="sm"
-          >
-            Dominação e Submissão
-          </Button>
-          <Button 
-            onClick={() => setActiveCategory('brinquedos')}
-            variant={activeCategory === 'brinquedos' ? 'primary' : 'outline'}
-            size="sm"
-          >
-            Brinquedos Eróticos
-          </Button>
-          <Button 
-            onClick={() => setActiveCategory('vestuario')}
-            variant={activeCategory === 'vestuario' ? 'primary' : 'outline'}
-            size="sm"
-          >
-            Vestuário Fetichista
-          </Button>
+          {activeCategories.map(cat => (
+             <Button 
+               key={cat}
+               onClick={() => setActiveCategory(cat)}
+               variant={activeCategory === cat ? 'primary' : 'outline'}
+               size="sm"
+               className="capitalize tracking-widest font-oswald text-xs"
+             >
+               {cat}
+             </Button>
+          ))}
         </div>
 
         {/* BANNER BAZAR LEATHER */}

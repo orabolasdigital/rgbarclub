@@ -253,39 +253,6 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
 
          <section className="border border-white/10 p-6 bg-black">
             <div className="flex justify-between items-center mb-4">
-                <h3 className="font-oswald md:font-alfa font-bold text-xl uppercase tracking-widest text-[#ff4d00]">Os Espaços</h3>
-                <button type="button" onClick={addSpace} className="bg-[#ff4d00] text-black font-oswald uppercase text-xs px-4 py-2 hover:bg-white transition-colors">
-                    + Add Espaço
-                </button>
-            </div>
-            <div className="mb-4">
-                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Seção de Espaços</label>
-                <input type="text" value={formData.spacesTitle} onChange={e => setFormData({...formData, spacesTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none mb-4" />
-            </div>
-            <div className="space-y-6">
-               {formData.spaces.map((space, idx) => (
-                 <div key={idx} className="bg-[#0A0A0A] border border-white/5 p-4 relative">
-                   <button type="button" onClick={() => removeSpace(idx)} className="absolute top-2 right-2 text-red-500 hover:text-red-400"><i className="ph ph-trash"></i></button>
-                   <div className="space-y-4 pt-2">
-                      <div>
-                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Nome do Espaço</label>
-                         <input type="text" value={space.name} onChange={e => updateSpace(idx, 'name', e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none text-sm" />
-                      </div>
-                      <div>
-                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs mb-2">Descrição</label>
-                         <textarea value={space.description} onChange={e => updateSpace(idx, 'description', e.target.value)} className="w-full h-24 bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
-                      </div>
-                      <div>
-                         <ImageInput value={space.image} onChange={url => updateSpace(idx, 'image', url)} folder="Sobre" label="Imagem do Espaço" />
-                      </div>
-                   </div>
-                 </div>
-               ))}
-            </div>
-         </section>
-
-         <section className="border border-white/10 p-6 bg-black">
-            <div className="flex justify-between items-center mb-4">
                 <h3 className="font-oswald md:font-alfa font-bold text-xl uppercase tracking-widest text-[#ff4d00]">Equipe</h3>
                 <button type="button" onClick={addTeam} className="bg-[#ff4d00] text-black font-oswald uppercase text-xs px-4 py-2 hover:bg-white transition-colors">
                     + Add Membro

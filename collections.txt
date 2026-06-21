@@ -1,0 +1,246 @@
+src/components/TrackingInjector.tsx:        const docRef = doc(db, 'settings', 'tracking');
+src/components/admin/AdminPageBanners.tsx:        const docRef = doc(db, 'settings', 'page_banners');
+src/components/admin/AdminPageBanners.tsx:      await setDoc(doc(db, 'settings', 'page_banners'), finalBanners);
+src/components/admin/AdminGalleryConfig.tsx:      const docRef = doc(db, 'settings', 'gallery_config');
+src/components/admin/AdminGalleryConfig.tsx:      await setDoc(doc(db, 'settings', 'gallery_config'), { categories, locationBanner });
+src/components/admin/AdminTrackingConfig.tsx:      const docRef = doc(db, 'settings', 'tracking');
+src/components/admin/AdminTrackingConfig.tsx:      await setDoc(doc(db, 'settings', 'tracking'), payload);
+src/components/admin/seedAgenda.ts:    await setDoc(doc(db, 'events', id), { ...ev, estimatedAudience: estAudience });
+src/components/admin/GenericCrud.tsx:      await addDoc(collection(db, 'media'), {
+src/components/admin/AdminMediaLibrary.tsx:      const q = query(collection(db, 'drive_files'), orderBy('createdAt', 'desc'));
+src/components/admin/AdminMediaLibrary.tsx:             await addDoc(collection(db, 'drive_files'), {
+src/components/admin/AdminMediaLibrary.tsx:         await addDoc(collection(db, 'drive_files'), {
+src/components/admin/AdminMediaLibrary.tsx:        await updateDoc(doc(db, 'drive_files', replacingId), {
+src/components/admin/AdminMediaLibrary.tsx:      await deleteDoc(doc(db, 'drive_files', id));
+src/components/admin/AdminMediaLibrary.tsx:          await deleteDoc(doc(db, 'drive_files', id));
+src/components/admin/AdminMediaLibrary.tsx:        await updateDoc(doc(db, 'drive_files', id), { folder: targetFolder });
+src/components/admin/AdminMediaLibrary.tsx:      await updateDoc(doc(db, 'drive_files', id), { name: newName });
+src/components/admin/AdminShippingConfig.tsx:      const docRef = doc(db, 'system_settings', 'store_shipping');
+src/components/admin/AdminShippingConfig.tsx:      await setDoc(doc(db, 'system_settings', 'store_shipping'), { shipping: savedShipping });
+src/components/admin/AdminTagsTab.tsx:      const tagsRef = doc(db, 'crm_config', 'settings');
+src/components/admin/AdminTagsTab.tsx:      const contactsSnap = await getDocs(collection(db, 'crm_contatos'));
+src/components/admin/AdminTagsTab.tsx:         setDoc(doc(db, 'crm_config', 'settings'), { tags: mergedArray }, { merge: true }).catch(e => console.error(e));
+src/components/admin/AdminTagsTab.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminTagsTab.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminTagsTab.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminTagsTab.tsx:      const qs = await getDocs(collection(db, 'crm_contatos'));
+src/components/admin/AdminTagsTab.tsx:            await updateDoc(doc(db, 'crm_contatos', d.id), { tags: updatedTags });
+src/components/admin/AdminLocationConfig.tsx:        const docRef = doc(db, 'site-content', DOC_ID);
+src/components/admin/AdminLocationConfig.tsx:      await setDoc(doc(db, 'site-content', DOC_ID), {
+src/components/admin/AdminPageVisibility.tsx:      const docRef = doc(db, 'system_settings', 'page_visibility');
+src/components/admin/AdminPageVisibility.tsx:      await setDoc(doc(db, 'system_settings', 'page_visibility'), visibility);
+src/components/admin/automations/AutomationsFlowEditor.tsx:      const d = await getDoc(doc(db, 'crm_config', 'settings'));
+src/components/admin/AdminMembersConfig.tsx:      const snap = await getDoc(doc(db, 'settings', 'members_config'));
+src/components/admin/AdminMembersConfig.tsx:      await setDoc(doc(db, 'settings', 'members_config'), config);
+src/components/admin/AdminToysConfig.tsx:        const docRef = doc(db, 'system_settings', DOC_ID);
+src/components/admin/AdminToysConfig.tsx:        await setDoc(doc(db, 'system_settings', DOC_ID), { active }, { merge: true });
+src/components/admin/AdminMidiasConfig.tsx:      const snap = await getDoc(doc(db, 'settings', 'midias_config'));
+src/components/admin/AdminMidiasConfig.tsx:      await setDoc(doc(db, 'settings', 'midias_config'), formData, { merge: true });
+src/components/admin/AdminTributacaoConfig.tsx:      const docRefCheck = await getDoc(doc(db, 'system_settings', 'pdv'));
+src/components/admin/AdminTributacaoConfig.tsx:      const prodSnap = await getDocs(query(collection(db, 'products')));
+src/components/admin/AdminTributacaoConfig.tsx:        await setDoc(doc(db, 'system_settings', 'pdv'), { tributacao: mergedTrib, categorias: combinedCats }, { merge: true });
+src/components/admin/AdminTributacaoConfig.tsx:      await setDoc(doc(db, 'system_settings', 'pdv'), {
+src/components/admin/AdminContatosConfig.tsx:         await addDoc(collection(db, 'crm_contatos'), {
+src/components/admin/AdminContatosConfig.tsx:         await addDoc(collection(db, 'crm_contatos'), {
+src/components/admin/AdminContatosConfig.tsx:         await addDoc(collection(db, 'crm_contatos'), {
+src/components/admin/AdminContatosConfig.tsx:      const d = await getDoc(doc(db, 'crm_config', 'settings'));
+src/components/admin/AdminContatosConfig.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminContatosConfig.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminContatosConfig.tsx:      const qs = await getDocs(collection(db, 'crm_contatos'));
+src/components/admin/AdminContatosConfig.tsx:      await updateDoc(doc(db, 'crm_contatos', c.id!), { [editingCell.field]: editValue, updatedAt: serverTimestamp() });
+src/components/admin/AdminContatosConfig.tsx:      await updateDoc(doc(db, 'crm_contatos', cId), { tags: newTags });
+src/components/admin/AdminContatosConfig.tsx:      await deleteDoc(doc(db, 'crm_contatos', id));
+src/components/admin/AdminContatosConfig.tsx:        const qs = await getDocs(collection(db, 'crm_contatos'));
+src/components/admin/AdminContatosConfig.tsx:                    batch.update(doc(db, 'crm_contatos', existing.id), cleanDocument(updates));
+src/components/admin/AdminContatosConfig.tsx:             const newRef = doc(collection(db, 'crm_contatos'));
+src/components/admin/AdminContatosConfig.tsx:       const docRef = await addDoc(collection(db, 'crm_contatos'), novoData);
+src/components/admin/AdminContatosConfig.tsx:      const settingsSnap = await getDoc(doc(db, 'crm_config', 'settings'));
+src/components/admin/AdminContatosConfig.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { 
+src/components/admin/AdminContatosConfig.tsx:          await updateDoc(doc(db, 'crm_contatos', contact.id!), { tags: updatedTags });
+src/components/admin/AdminContatosConfig.tsx:                             await updateDoc(doc(db, 'crm_contatos', id), { tags: newTags });
+src/components/admin/AdminContatosConfig.tsx:                         await updateDoc(doc(db, 'crm_contatos', id), { status: newStatus });
+src/components/admin/AdminContatosConfig.tsx:                        try { await deleteDoc(doc(db, 'crm_contatos', id)); } catch(e){}
+src/components/admin/AdminContatosConfig.tsx:                        await updateDoc(doc(db, 'crm_contatos', selectedContact.id!), { 
+src/components/admin/AdminAcessosConfig.tsx:      const snap = await getDocs(collection(db, 'admin_users'));
+src/components/admin/AdminAcessosConfig.tsx:            await deleteDoc(doc(db, 'admin_users', u.id));
+src/components/admin/AdminAcessosConfig.tsx:            await deleteDoc(doc(db, 'admin_users', u.id));
+src/components/admin/AdminAcessosConfig.tsx:        const docRef = await addDoc(collection(db, 'admin_users'), {
+src/components/admin/AdminAcessosConfig.tsx:        const docRef = await addDoc(collection(db, 'admin_users'), {
+src/components/admin/AdminAcessosConfig.tsx:        const docRef = await addDoc(collection(db, 'admin_users'), {
+src/components/admin/AdminAcessosConfig.tsx:        const docRef = await addDoc(collection(db, 'admin_users'), {
+src/components/admin/AdminAcessosConfig.tsx:                  await updateDoc(doc(db, 'admin_users', u.id), { email: 'orabolasdigital', password: '2000&Trinta5', role: 'admin' });
+src/components/admin/AdminAcessosConfig.tsx:                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'anderson' });
+src/components/admin/AdminAcessosConfig.tsx:                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'marcelo' });
+src/components/admin/AdminAcessosConfig.tsx:                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'freela' });
+src/components/admin/AdminAcessosConfig.tsx:            await deleteDoc(doc(db, 'admin_users', u.id));
+src/components/admin/AdminAcessosConfig.tsx:         await updateDoc(doc(db, 'admin_users', editingId), formData);
+src/components/admin/AdminAcessosConfig.tsx:         await addDoc(collection(db, 'admin_users'), { ...formData, createdAt: serverTimestamp() });
+src/components/admin/AdminAcessosConfig.tsx:      await deleteDoc(doc(db, 'admin_users', id));
+src/components/admin/ImageInput.tsx:      const q = query(collection(db, 'drive_files'), orderBy('createdAt', 'desc'));
+src/components/admin/ImageInput.tsx:      await addDoc(collection(db, 'drive_files'), {
+src/components/admin/AdminVoucherConfig.tsx:      const vcRef = doc(db, 'system_settings', 'voucher_config');
+src/components/admin/AdminVoucherConfig.tsx:      const wppRef = doc(db, 'system_settings', 'whatsapp_config');
+src/components/admin/AdminVoucherConfig.tsx:      const tagsRef = doc(db, 'crm_config', 'settings');
+src/components/admin/AdminVoucherConfig.tsx:      const contactsSnap = await getDocs(collection(db, 'crm_contatos'));
+src/components/admin/AdminVoucherConfig.tsx:         setDoc(doc(db, 'crm_config', 'settings'), { tags: mergedArray }, { merge: true }).catch(e => console.error(e));
+src/components/admin/AdminVoucherConfig.tsx:      await setDoc(doc(db, 'system_settings', 'voucher_config'), {
+src/components/admin/AdminVoucherConfig.tsx:      await setDoc(doc(db, 'system_settings', 'whatsapp_config'), whatsappConfig, { merge: true });
+src/components/admin/AdminVoucherConfig.tsx:      await setDoc(doc(db, 'system_settings', 'voucher_config'), {
+src/components/admin/AdminVoucherConfig.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminVoucherConfig.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminVoucherConfig.tsx:      await setDoc(doc(db, 'crm_config', 'settings'), { tags: newTags }, { merge: true });
+src/components/admin/AdminVoucherConfig.tsx:      const qs = await getDocs(collection(db, 'crm_contatos'));
+src/components/admin/AdminVoucherConfig.tsx:            await updateDoc(doc(db, 'crm_contatos', d.id), { tags: updatedTags });
+src/components/admin/AdminBarberConfig.tsx:        const docRef = doc(db, 'site-content', DOC_ID);
+src/components/admin/AdminBarberConfig.tsx:      await setDoc(doc(db, 'site-content', DOC_ID), {
+src/components/admin/AdminClippingConfig.tsx:      const snap = await getDoc(doc(db, 'settings', 'home_config'));
+src/components/admin/AdminClippingConfig.tsx:      await setDoc(doc(db, 'settings', 'home_config'), {
+src/components/admin/AdminMassageConfig.tsx:        const docRef = doc(db, 'site-content', DOC_ID);
+src/components/admin/AdminMassageConfig.tsx:      await setDoc(doc(db, 'site-content', DOC_ID), {
+src/components/admin/AdminGruposConfig.tsx:      const snap = await getDoc(doc(db, 'settings', 'home_config'));
+src/components/admin/AdminGruposConfig.tsx:      await setDoc(doc(db, 'settings', 'home_config'), {
+src/components/admin/AdminSobreConfig.tsx:      const docRef = doc(db, 'settings', 'sobre_config');
+src/components/admin/AdminSobreConfig.tsx:      await setDoc(doc(db, 'settings', 'sobre_config'), formData);
+src/components/admin/AdminStoreConfig.tsx:      const docRef = doc(db, 'system_settings', 'store_products');
+src/components/admin/AdminStoreConfig.tsx:      await setDoc(doc(db, 'system_settings', 'store_products'), { products });
+src/components/admin/AdminAgendaConfig.tsx:      const q = query(collection(db, 'events'));
+src/components/admin/AdminAgendaConfig.tsx:      await setDoc(doc(db, 'events', id), formData);
+src/components/admin/AdminAgendaConfig.tsx:      await deleteDoc(doc(db, 'events', id));
+src/components/admin/AdminCombosConfig.tsx:      const docRef = doc(db, 'system_settings', 'combos');
+src/components/admin/AdminCombosConfig.tsx:      await setDoc(doc(db, 'system_settings', 'combos'), { drinks, combos });
+src/components/admin/AdminVoucherTab.tsx:      const vcRef = doc(db, 'system_settings', 'voucher_config');
+src/components/admin/AdminVoucherTab.tsx:      await setDoc(doc(db, 'system_settings', 'voucher_config'), voucherConfig, { merge: true });
+src/components/admin/AdminHomeConfig.tsx:        const snap = await getDoc(doc(db, 'settings', 'home_config'));
+src/components/admin/AdminHomeConfig.tsx:      await setDoc(doc(db, 'settings', 'home_config'), formData);
+src/components/admin/AdminEventDetailsConfig.tsx:        const snap = await getDoc(doc(db, 'settings', 'event_details'));
+src/components/admin/AdminEventDetailsConfig.tsx:      await setDoc(doc(db, 'settings', 'event_details'), formData);
+src/components/admin/AdminDocumentConfig.tsx:      const docRef = doc(db, 'system_settings', documentId);
+src/components/admin/AdminDocumentConfig.tsx:      await setDoc(doc(db, 'system_settings', documentId), { blocks });
+src/components/admin/AdminMenuConfig.tsx:      const docRef = doc(db, 'system_settings', 'menu');
+src/components/admin/AdminMenuConfig.tsx:      await setDoc(doc(db, 'system_settings', 'menu'), { categories });
+src/components/admin/AdminAuditoriaPane.tsx:        const contactRef = doc(db, 'crm_contatos', contact.id);
+src/components/layout/Footer.tsx:        const snap = await getDoc(doc(db, 'settings', 'home_config'));
+src/components/PromoBannerRenderer.tsx:        const docRef = doc(db, 'settings', 'page_banners');
+src/pages/Agenda.tsx:        const q = query(collection(db, 'events'));
+src/pages/Policies.tsx:        const docRef = doc(db, 'system_settings', 'policies');
+src/pages/pdv/tabs/PDVConsumo.tsx:     updateDoc(doc(db, 'crm_contatos', clientVoucher.id), {
+src/pages/pdv/tabs/PDVEntrada.tsx:    const confRef = await getDoc(doc(db, 'system_settings', 'pdv'));
+src/pages/pdv/tabs/PDVEntrada.tsx:    const snap = await getDocs(collection(db, 'pdv_armarios'));
+src/pages/pdv/tabs/PDVEntrada.tsx:           await setDoc(doc(db, 'pdv_armarios', numStr), arm);
+src/pages/pdv/tabs/PDVEntrada.tsx:    await setDoc(doc(db, 'pdv_armarios', novoNum), novo);
+src/pages/pdv/tabs/PDVEntrada.tsx:      await deleteDoc(d(db, 'pdv_armarios', id));
+src/pages/pdv/tabs/PDVEntrada.tsx:      await setDoc(doc(db, 'pdv_armarios', novoNum), novo);
+src/pages/pdv/tabs/PDVRelatorios.tsx:        getDocs(collection(db, 'comandas')),
+src/pages/pdv/tabs/PDVRelatorios.tsx:        getDocs(collection(db, 'caixas_fechados')),
+src/pages/pdv/tabs/PDVRelatorios.tsx:        getDocs(collection(db, 'pdv_produtos')),
+src/pages/pdv/tabs/PDVRelatorios.tsx:        getDocs(collection(db, 'leads')),
+src/pages/pdv/tabs/PDVRelatorios.tsx:        getDocs(collection(db, 'events'))
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:      const dbConfig = await getDoc(doc(db, 'system_settings', 'pdv'));
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:      const taxSnap = await getDocs(collection(db, 'tax_categories'));
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:      const snap = await getDocs(collection(db, 'pdv_produtos'));
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:      await deleteDoc(doc(db, 'pdv_produtos', deletingProductId));
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:      await setDoc(doc(db, 'system_settings', 'pdv'), {
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:        await setDoc(doc(db, 'pdv_produtos', idToSave), dataToSave, { merge: true });
+src/pages/pdv/tabs/PDVProdutosConsolidado.tsx:                               setDoc(doc(db, 'pdv_produtos', id), { deletedPlaceholder: true }); 
+src/pages/pdv/tabs/PDVEspelhamento.tsx:    const unsub = onSnapshot(collection(db, 'pdv_armarios'), (snap) => {
+src/pages/pdv/tabs/PDVEspelhamento.tsx:         const q = query(collection(db, 'comandas'), where('status', 'in', ['aberta', 'reservado']));
+src/pages/pdv/tabs/PDVEspelhamento.tsx:    const unsub = onSnapshot(doc(db, 'comandas', activeComandaId), (docSnap) => {
+src/pages/pdv/tabs/PDVCaixa.tsx:        getDocs(collection(db, 'caixas_fechados')).then(snap => {
+src/pages/pdv/tabs/PDVCaixa.tsx:      const q1 = query(collection(db, 'comandas'), where('status', '==', 'aberta'));
+src/pages/pdv/tabs/PDVCaixa.tsx:      const q2 = query(collection(db, 'comandas'), where('status', '==', 'reservado'));
+src/pages/pdv/tabs/PDVCaixa.tsx:      const q3 = query(collection(db, 'comandas'), where('status', '==', 'paga'));
+src/pages/pdv/tabs/PDVCaixa.tsx:        const snapF = await getDocs(query(collection(db, 'admin_users')));
+src/pages/pdv/tabs/PDVCaixa.tsx:        const snapE = await getDocs(query(collection(db, 'events')));
+src/pages/pdv/tabs/PDVCaixa.tsx:        const snapP = await getDocs(query(collection(db, 'pdv_produtos')));
+src/pages/pdv/tabs/PDVCaixa.tsx:                await updateDoc(doc(db, 'pdv_produtos', p.id), { estoqueAtual: Number(valNum) });
+src/pages/pdv/tabs/PDVCaixa.tsx:            const qsArm = await getDocs(collection(db, 'pdv_armarios'));
+src/pages/pdv/tabs/PDVCaixa.tsx:            const qCompras = query(collection(db, 'compras'));
+src/pages/pdv/tabs/PDVCaixa.tsx:                      await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), {
+src/pages/pdv/tabs/PDVCaixa.tsx:        await updateDoc(doc(db, 'pdv_produtos', prodId), { estoqueAtual: Number(novoEstoqueVal) });
+src/pages/pdv/tabs/PDVCaixa.tsx:                          await addDoc(collection(db, 'caixas_fechados'), relatorio);
+src/pages/pdv/tabs/PDVDashboard.tsx:            const sysDoc = await getDoc(doc(db, 'system_settings', 'pdv'));
+src/pages/pdv/tabs/PDVDashboard.tsx:            const cxSnap = await getDocs(collection(db, 'caixas_fechados'));
+src/pages/pdv/tabs/PDVDashboard.tsx:            const crmSnap = await getDocs(collection(db, 'crm_contatos'));
+src/pages/pdv/tabs/PDVDashboard.tsx:            const comandasMesSnap = await getDocs(collection(db, 'comandas'));
+src/pages/pdv/tabs/PDVDashboard.tsx:            const prodPDVSnap = await getDocs(collection(db, 'pdv_produtos'));
+src/pages/pdv/tabs/PDVDashboard.tsx:               const qs = await getDocs(collection(db, 'comandas'));
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:      const docRef = await getDoc(doc(db, 'system_settings', 'pdv'));
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:      const eventsSnap = await getDocs(query(collection(db, 'events')));
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:      const prodSnap = await getDocs(query(collection(db, 'pdv_produtos')));
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:      const docRefCheck = await getDoc(doc(db, 'system_settings', 'pdv'));
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:        await setDoc(doc(db, 'system_settings', 'pdv'), { tributacao: mergedTrib, categorias: combinedCats }, { merge: true });
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:      await setDoc(doc(db, 'system_settings', 'pdv'), {
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:            await setDoc(doc(db, 'events', evt.id), { priceDoor: evt.priceDoor, priceAdvance: evt.priceAdvance }, { merge: true });
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:                           const snap = await getDocs(collection(db, 'pdv_armarios'));
+src/pages/pdv/tabs/PDVConfiguracoes.tsx:                               await setDoc(doc(db, 'pdv_armarios', numStr), { numero: numStr, categoria: conf.nome, icone: conf.icone || '', cor: conf.cor || '#ff4d00', status: 'livre', clienteNome: '', comandaAtualId: '' });
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:          const qs = await getDocs(query(collection(db, 'crm_contatos')));
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:            await updateDoc(doc(db, 'crm_contatos', currentClientData.id), {
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:          getDocs(collection(db, 'leads')),
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:          getDocs(collection(db, 'crm_contatos'))
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:    const newLeadRef = doc(collection(db, 'leads'));
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:        const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', codigoSite.trim()));
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:        await updateDoc(doc(db, 'compras', compraRef.id), {
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:          const armSnap = await getDocs(collection(db, 'pdv_armarios'));
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:    const comandaRef = doc(collection(db, 'comandas'));
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:    await updateDoc(doc(db, 'pdv_armarios', targetArmarioId), {
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:          await updateDoc(doc(db, 'pdv_armarios', armario.id), {
+src/pages/pdv/tabs/PDVCrmSearchModal.tsx:           await updateDoc(doc(db, 'crm_contatos', clienteId), {
+src/pages/pdv/tabs/PDVDrive.tsx:      const q = query(collection(db, 'drive_files'), orderBy('createdAt', 'desc'));
+src/pages/pdv/tabs/PDVDrive.tsx:               await addDoc(collection(db, 'drive_files'), newDoc);
+src/pages/pdv/tabs/PDVDrive.tsx:      await deleteDoc(doc(db, 'drive_files', file.id));
+src/pages/pdv/PDVEspelhoPage.tsx:    const unsub = onSnapshot(doc(db, 'system_settings', 'pdv'), (docSnap) => {
+src/pages/Sobre.tsx:        const docRef = doc(db, 'settings', 'sobre_config');
+src/pages/Voucher.tsx:    getDoc(doc(db, 'system_settings', 'voucher_config')).then(snap => {
+src/pages/Menu.tsx:        const snap = await getDocs(collection(db, 'pdv_produtos'));
+src/pages/Loja.tsx:         getDocs(collection(db, 'pdv_produtos')),
+src/pages/Loja.tsx:         getDoc(doc(db, 'system_settings', 'store_shipping'))
+src/pages/Location.tsx:        const d = await getDoc(doc(db, 'site-content', 'location'));
+src/pages/Location.tsx:       await addDoc(collection(db, 'leads'), {
+src/pages/Rules.tsx:        const docRef = doc(db, 'system_settings', 'rules');
+src/pages/Aprovado.tsx:          const orderDocRef = doc(db, 'orders', externalReference);
+src/pages/Aprovado.tsx:          const storeDocRef = doc(db, 'orders_store', externalReference);
+src/pages/Combos.tsx:            const snap = await getDocs(collection(db, 'pdv_produtos'));
+src/pages/Combos.tsx:                            await updateDoc(doc(db, 'pdv_produtos', existing.id), data);
+src/pages/Combos.tsx:                            const dr = doc(collection(db, 'pdv_produtos'));
+src/pages/Combos.tsx:                            await updateDoc(doc(db, 'pdv_produtos', existing.id), data);
+src/pages/Combos.tsx:                            const dr = doc(collection(db, 'pdv_produtos'));
+src/pages/Combos.tsx:                const prodRef = doc(db, 'pdv_produtos', id);
+src/pages/Privacy.tsx:        const docRef = doc(db, 'system_settings', 'privacy');
+src/pages/Members.tsx:        const snap = await getDoc(doc(db, 'settings', 'home_config'));
+src/pages/Members.tsx:        const membersSnap = await getDoc(doc(db, 'settings', 'members_config'));
+src/pages/Toys.tsx:        const docRef = doc(db, 'system_settings', 'toys-config');
+src/pages/Toys.tsx:        const snap = await getDocs(collection(db, 'pdv_produtos'));
+src/pages/Toys.tsx:                     await setDoc(doc(db, 'pdv_produtos', existing.originalDoc.id), { grupo: '/cardápio, /toys', categoria: 'Toys' }, { merge: true });
+src/pages/Toys.tsx:                 const newRef = doc(collection(db, 'pdv_produtos'));
+src/pages/MassagePage.tsx:        const d = await getDoc(doc(db, 'site-content', 'massage'));
+src/pages/MassagePage.tsx:       await addDoc(collection(db, 'leads'), {
+src/pages/Home.tsx:          const cSnap = await getDoc(doc(db, 'settings', 'home_config'));
+src/pages/Home.tsx:          const snap = await getDocs(collection(db, 'events'));
+src/pages/Home.tsx:                      updateDoc(doc(db, 'events', evt.id as string), { infoFrequencia: val }).catch(console.error);
+src/pages/Home.tsx:              const newSnap = await getDocs(collection(db, 'events'));
+src/pages/Home.tsx:          const gSnap = await getDocs(collection(db, 'guides'));
+src/pages/Gallery.tsx:        const docRef = doc(db, 'settings', 'gallery_config');
+src/pages/Gallery.tsx:          const bannersSnap = await getDoc(doc(db, 'settings', 'page_banners'));
+src/pages/GuideDetails.tsx:            const q = query(collection(db, 'guides'));
+src/pages/Pendente.tsx:      const orderRef = doc(db, 'orders', externalReference);
+src/pages/Pendente.tsx:      const storeRef = doc(db, 'orders_store', externalReference);
+src/pages/BarberPage.tsx:        const d = await getDoc(doc(db, 'site-content', 'barber'));
+src/pages/BarberPage.tsx:       await addDoc(collection(db, 'leads'), {
+src/pages/Guias.tsx:        const q = query(collection(db, 'guides'), orderBy('createdAt', 'desc'));
+src/pages/Guias.tsx:        const homeDoc = await getDoc(doc(db, 'settings', 'home_config'));
+src/pages/Guias.tsx:        const midiasDoc = await getDoc(doc(db, 'settings', 'midias_config'));
+src/pages/EventDetails.tsx:          const docRef = doc(db, 'events', resolvedId);
+src/pages/EventDetails.tsx:            const snap = await getDocs(collection(db, 'events'));
+src/pages/EventDetails.tsx:          getDoc(doc(db, 'settings', 'event_details')).catch(() => null)
+src/pages/EventDetails.tsx:                 const cfgSnap = await getDoc(doc(db, 'settings', 'home_config'));
+src/fix_pdv_config.ts:  const pdvRef = doc(db, 'system_settings', 'pdv');
+src/main.tsx:       const tribRef = doc(db, 'system_settings', 'pdv_config_tributacao');
+src/main.tsx:             const newRef = doc(collection(db, 'pdv_produtos'));
+src/fix_categories.ts:  const snap = await getDocs(collection(db, 'pdv_produtos'));
+src/fix_categories.ts:      const dbDoc = doc(db, 'pdv_produtos', p.id);
+src/fix_categories.ts:      await deleteDoc(doc(db, 'pdv_produtos', id));
+src/migrate_wix_images.ts:                    await addDoc(collection(db, 'drive_files'), {
+src/hooks/useWhatsApp.ts:        const snap = await getDoc(doc(db, 'system_settings', 'whatsapp_config'));
+src/utils/crm.ts:    const q = query(collection(db, 'crm_contatos'));
+src/utils/crm.ts:          await updateDoc(doc(db, 'crm_contatos', existing.id!), updates);
+src/utils/crm.ts:          const docRef = await addDoc(collection(db, 'crm_contatos'), newContact);

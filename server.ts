@@ -30,7 +30,7 @@ const DEFAULT_MP_CONFIG = {
 
 // Get Mercado Pago Config securely
 const getMPConfig = () => {
-  let config = { ...DEFAULT_MP_CONFIG };
+  let config: any = { ...DEFAULT_MP_CONFIG, webhookSecret: "" };
   
   try {
     if (fs.existsSync(MP_CONFIG_PATH)) {
@@ -59,6 +59,11 @@ const getMPConfig = () => {
 const app = express();
 
 export default app;
+
+import { getApps, initializeApp as adminInit, cert } from "firebase-admin/app";
+import { getFirestore as adminFirestore } from "firebase-admin/firestore";
+
+// Not needed
 
 app.get("/api/check-key", (req, res) => {
   res.json({
@@ -1586,21 +1591,31 @@ class ClientDbAsAdmin {
 }
 
 const getFirestoreDB = async (admin: any) => {
-  let config: any = {};
-  try {
-    const fs = await import("fs");
-    config = JSON.parse(fs.readFileSync('./firebase-applet-config.json', 'utf8'));
-  } catch (err) {
-    // ignore
-  }
+  // Configuração ORIGINAL de Produção do Cliente (rgbarclub)
+  const prodConfig = {
+    apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+    authDomain: "rgbarclub.firebaseapp.com",
+    projectId: "rgbarclub",
+    storageBucket: "rgbarclub.firebasestorage.app",
+    messagingSenderId: "714023951034",
+    appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
+    measurementId: "G-5MN6Q706MV"
+  };
 
-  let dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID || config.firestoreDatabaseId;
-  if (!dbId && !process.env.FIREBASE_PROJECT_ID) {
-    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
-  } else if (!dbId && process.env.FIREBASE_PROJECT_ID === "rgbarclub") {
-    dbId = "rgbarclub";
-  } else if (!dbId) {
-    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+  let config: any = prodConfig;
+  let dbId = "";
+
+  // Se houver variável de ambiente definindo outro projeto, respeitamos
+  if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PROJECT_ID !== "rgbarclub") {
+    try {
+      const fs = await import("fs");
+      const appletConfig = JSON.parse(fs.readFileSync('./firebase-applet-config.json', 'utf8'));
+      config = appletConfig;
+      dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID || appletConfig.firestoreDatabaseId || "";
+    } catch (err) {
+      config = prodConfig;
+      dbId = "";
+    }
   }
 
   // Se o private key existir, tentar inicializar com Admin SDK normalmente
@@ -2138,8 +2153,8 @@ app.get("/api/mercadopago/payment/:id", async (req, res) => {
       return res.status(400).json({ error: "Missing payment ID" });
     }
 
-    const { envData } = await getMPConfig();
-    const client = new MercadoPagoConfig({ accessToken: envData.adminAccessToken });
+    const config = getMPConfig();
+    const client = new MercadoPagoConfig({ accessToken: config.accessToken });
     const paymentClient = new Payment(client);
     
     // @ts-ignore

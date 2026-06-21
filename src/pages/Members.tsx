@@ -91,22 +91,24 @@ export function Members() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
-      
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
         <PromoBannerRenderer page="membros" position="top" />
 
-      {/* BENEFÍCIOS */}
-      <section className="w-full mb-24 mt-12 md:mt-24">
-         <div className="flex flex-col items-center gap-3 mb-12 text-center">
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-               <StarFour size={32} weight="fill" className="text-rg-orange" />
-               <h2 className="text-2xl md:text-4xl font-oswald text-rg-orange uppercase mobile-title tracking-widest text-glow">
-                 {membersConfig?.title || 'Benefícios para quem é membro ou frequentador do clube'}
-               </h2>
-            </div>
-         </div>
+      {/* TITLE PADRÃO SOBRE (Reduzido em 35%) */}
+      <div className="w-full flex justify-center mb-10 mt-10 md:mt-16">
+          <h1 className="font-alfa text-2xl md:text-3xl lg:text-4xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
+              {membersConfig?.title || 'Benefícios'}
+              {membersConfig?.subtitle && (
+                  <span className="text-white mt-2 text-lg md:text-xl lg:text-2xl font-oswald tracking-widest">
+                      {membersConfig.subtitle}
+                  </span>
+              )}
+          </h1>
+      </div>
 
-         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full hide-scrollbar" style={{overflowX: 'auto'}}>
+      {/* BENEFÍCIOS */}
+      <section className="w-full mb-24 mt-8">
+         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full hide-scrollbar">
             
             {(membersConfig?.blocks || []).map((b: any, i: number) => {
                // Render helper for colors and icons
@@ -143,31 +145,6 @@ export function Members() {
          </div>
       </section>
       </div>
-
-        {/* COMUNIDADES OFICIAIS IDENTICO A HOME */}
-        <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
-            <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-12 md:mb-16 text-center">{config?.communitiesTitle || 'COMUNIDADES OFICIAIS'}</h2>
-
-            <div className="relative group w-full max-w-[1400px] flex justify-center mt-4">
-                <div className="flex xl:grid xl:grid-cols-3 gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start w-full px-4 md:px-0" id="comunidadesScroll">
-                    {communities.map((c: any, i: number) => {
-                        return (
-                            <div key={i} className="min-w-[280px] md:min-w-[320px] xl:min-w-0 border border-white/10 bg-[#060606] flex flex-col items-center p-7 text-center hover:border-[#ff4d00]/50 transition-all relative h-full snap-center group">
-                                {renderIcon(c, "text-[44px] md:text-[50px] text-[#ff4d00] mb-5 group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)]")}
-                                <h3 className="font-oswald text-xl md:text-2xl text-[#ff4d00] uppercase tracking-widest leading-tight mb-3 text-center">{c.title}</h3>
-                                <div className="font-oswald text-[10px] md:text-[11px] text-[#ff9b0d] border border-[#ff9b0d]/30 px-3 py-1.5 rounded-full uppercase tracking-widest bg-black mb-5 w-fit flex items-center justify-center">
-                                    <span className="w-2 h-2 inline-block bg-[#ff9b0d] rounded-full mr-2 animate-pulse"></span> OFICIAL RG
-                                </div>
-                                <a href={c.link} target="_blank" rel="noreferrer" className="w-full text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] transition-colors text-center py-4 font-oswald text-[14px] md:text-[15px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2 mt-auto">
-                                    ACESSAR
-                                </a>
-                            </div>
-                        )
-                    })}
-                </div>
-            </div>
-        </div>
-        
         <PromoBannerRenderer page="membros" position="bottom" />
     </div>
   );

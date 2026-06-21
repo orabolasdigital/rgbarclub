@@ -105,6 +105,14 @@ export function Menu() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
        
+      {/* Banner Superior Cardápio */}
+      <div className="w-full relative bg-[#0a0a0a]">
+          <div className="w-full h-48 md:h-[300px] overflow-hidden relative">
+             <img src="https://static.wixstatic.com/media/02c8e0_5db20ea4bfff41b38e0f6c2dc28abac9~mv2.jpg" alt="Cardápio" className="w-full h-full object-cover opacity-60" />
+             <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+          </div>
+      </div>
+
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
          <PromoBannerRenderer page="cardapio" position="top" />
             

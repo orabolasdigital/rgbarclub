@@ -109,7 +109,13 @@ export function Gallery() {
         const docRef = doc(db, 'settings', 'gallery_config');
         const docSnap = await getDoc(docRef);
         if (docSnap.exists() && docSnap.data().categories) {
-          setCategories(docSnap.data().categories);
+          // Remover os blocos de mídias que devem ficar apenas em Guias > Mídias
+          const excludeTerms = ["xvideos", "x vídeos", "x videos", "twitter", "instagram", "facebook", "do x", "rg no x", "x e "];
+          const filteredCategories = (docSnap.data().categories as GalleryCategory[]).filter(cat => {
+            const titleLow = cat.title.toLowerCase();
+            return !excludeTerms.some(term => titleLow.includes(term));
+          });
+          setCategories(filteredCategories);
         }
         try {
           const bannersSnap = await getDoc(doc(db, 'settings', 'page_banners'));
@@ -137,16 +143,16 @@ export function Gallery() {
     if (t.includes('recepção')) return <ClipboardText size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('bar')) return <BeerBottle size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('vestiário')) return <ShieldCheck size={32} weight="duotone" className="text-rg-orange" />;
-    if (t.includes('banho') || t.includes('piss') || t.includes('mictório') || t.includes('pis')) return <Drop size={32} weight="duotone" className="text-[#ddbe17]" />;
+    if (t.includes('banho') || t.includes('piss') || t.includes('mictório') || t.includes('pis') || t.includes('corredor') || t.includes('piso')) return <Drop size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('fumódromo')) return <Wind size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('hard')) return <Activity size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('sling')) return <LinkIcon size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('grid') || t.includes('gride') || t.includes('gaiola')) return <GridFour size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('lounge') || t.includes('privê')) return <Armchair size={32} weight="duotone" className="text-rg-orange" />;
     if (t.includes('x vídeos') || t.includes('xvideos') || t.includes('produções')) return <VideoCamera size={32} weight="duotone" className="text-rg-orange" />;
-    if (t.includes('facebook')) return <FacebookLogo size={32} weight="duotone" className="text-blue-500" />;
-    if (t.includes('instagram')) return <InstagramLogo size={32} weight="duotone" className="text-[#E1306C]" />;
-    if (t.includes('twitter') || t.includes(' do x ') || t.includes(' x e ')) return <TwitterLogo size={32} weight="fill" className="text-white" />;
+    if (t.includes('facebook')) return <FacebookLogo size={32} weight="duotone" className="text-rg-orange" />;
+    if (t.includes('instagram')) return <InstagramLogo size={32} weight="duotone" className="text-rg-orange" />;
+    if (t.includes('twitter') || t.includes(' do x ') || t.includes(' x e ')) return <TwitterLogo size={32} weight="fill" className="text-rg-orange" />;
     
     return <Camera size={32} weight="duotone" className="text-rg-orange" />;
   };
