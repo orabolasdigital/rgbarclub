@@ -381,7 +381,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
              if (data.status === 'approved') {
                onClearCart();
              }
-             resolve(true);
+             resolve();
              setTimeout(() => {
                 let routeChosen = "";
                 if (data.status === 'approved') {
@@ -402,31 +402,8 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                 // onClose(); removing this so the modal stays alive to show SuccessDialog
                 
                 if (data.status === 'approved') {
-                  const itemsName = cartItems.map(i => i.name || i.title).join(', ');
-                  let whatsappMsg = wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}\n- Código: {codigo}';
-                  whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
-                    .replace(/{whatsapp}/gi, phone)
-                    .replace(/{email}/gi, email)
-                    .replace(/{itens}/gi, itemsName)
-                    .replace(/{envio}/gi, deliveryData.type === 'pickup' ? 'Retirada na loja' : shippingOption?.name || 'Correios')
-                    .replace(/{prazo}/gi, deliveryData.type === 'pickup' ? 'Imediato' : shippingOption?.estimatedDays ? `${shippingOption.estimatedDays} dias` : '')
-                    .replace(/{codigo}/gi, String(data.id));
-
-                  setSuccessData({
-                    title: 'Pedido Confirmado!',
-                    message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nItens: ${itemsName}\nValor: R$ ${total.toFixed(2).replace('.', ',')}`,
-                    code: String(data.id),
-                    whatsappMessage: whatsappMsg,
-                    eventName: "Itens: " + itemsName,
-                    eventDate: new Date().toLocaleDateString(),
-                    customerName: `${firstName} ${lastName}`,
-                    customerEmail: email,
-                    customerPhone: phone,
-                    paymentId: String(data.id),
-                    totalPaid: total.toFixed(2).replace('.', ','),
-                    instructions: deliveryData.type === 'pickup' ? "Retirada na loja: apresente este código no balcão." : `Entrega via ${shippingOption?.name}: aguarde o envio no endereço cadastrado.`
-                  });
-                  setShowSuccessModal(true);
+                  onClose();
+                  navigate(`/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
                 } else if (data.status === 'rejected') {
                   onClose();
                   navigate(`/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);

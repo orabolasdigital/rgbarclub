@@ -180,7 +180,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
           if (response.ok && data.id) {
              setPaymentStatus(data.status);
-             resolve(true);
+             resolve();
              setTimeout(() => {
                 let routeChosen = "";
                 if (data.status === 'approved') {
@@ -199,30 +199,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                 });
 
                 if (data.status === 'approved') {
-                  const itemsName = itemData.title;
-                  let whatsappMsg = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
-                  whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
-                    .replace(/{whatsapp}/gi, phone)
-                    .replace(/{email}/gi, email)
-                    .replace(/{evento}/gi, itemsName)
-                    .replace(/{data}/gi, new Date().toLocaleDateString())
-                    .replace(/{codigo}/gi, String(data.id));
-
-                  setSuccessData({
-                    title: 'Voucher Emitido!',
-                    message: `Seu pagamento foi confirmado! Agradecemos a preferência e já registramos sua compra no sistema.\n\nEvento/Produto: ${itemData.title}\nValor: R$ ${amount.toFixed(2).replace('.', ',')}`,
-                    code: String(data.id),
-                    whatsappMessage: whatsappMsg,
-                    eventName: itemData.title,
-                    eventDate: new Date().toLocaleDateString(),
-                    customerName: `${firstName} ${lastName}`,
-                    customerEmail: email,
-                    customerPhone: phone,
-                    paymentId: String(data.id),
-                    totalPaid: amount.toFixed(2).replace('.', ','),
-                    instructions: "Apresente este código (ou e-mail recebido) na recepção do clube, junto de um documento oficial com foto. Chegue cedo e respeite as regras da casa!"
-                  });
-                  setShowSuccessModal(true);
+                  window.location.href = `/aprovado?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
                 } else if (data.status === 'rejected') {
                   window.location.href = `/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
                 } else {

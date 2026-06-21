@@ -567,6 +567,10 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
            rows = XLSX.utils.sheet_to_json(ws);
         }
 
+        if (rows.length === 0) {
+          throw new Error("Nenhum dado válido encontrado. Verifique o formato do arquivo.");
+        }
+
         let created = 0, updated = 0, ignored = 0;
         
         // Fetch fresh copy just to be sure
@@ -852,9 +856,16 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
      }));
 
      const ws = XLSX.utils.json_to_sheet(rows);
-     const wb = XLSX.utils.book_new();
-     XLSX.utils.book_append_sheet(wb, ws, "Contatos");
-     XLSX.writeFile(wb, `Cadastros_CRM_${new Date().getTime()}.xlsx`);
+     const csvOutput = XLSX.utils.sheet_to_csv(ws);
+     const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvOutput], { type: "text/csv;charset=utf-8;" });
+     const link = document.createElement("a");
+     const url = URL.createObjectURL(blob);
+     link.setAttribute("href", url);
+     link.setAttribute("download", `Cadastros_CRM_${new Date().getTime()}.csv`);
+     link.style.visibility = 'hidden';
+     document.body.appendChild(link);
+     link.click();
+     document.body.removeChild(link);
   };
 
   const formatDate = (ts: any) => {
