@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
-import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle } from '@phosphor-icons/react';
+import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle, Pencil, Copy } from '@phosphor-icons/react';
 import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 
@@ -167,7 +167,8 @@ export const PDVProdutosConsolidado = forwardRef(({
   hideActionsInternal = false,
   externalBusca,
   externalFilterTag,
-  onStateChange
+  onStateChange,
+  useSidePanelEdit = false
 }: { 
   readOnlyAddDelete?: boolean, 
   fixedGroup?: string | null,
@@ -178,7 +179,8 @@ export const PDVProdutosConsolidado = forwardRef(({
   hideActionsInternal?: boolean,
   externalBusca?: string,
   externalFilterTag?: string,
-  onStateChange?: (state: { saving: boolean, isSaved: boolean, categoriasMenu: string[] }) => void
+  onStateChange?: (state: { saving: boolean, isSaved: boolean, categoriasMenu: string[] }) => void,
+  useSidePanelEdit?: boolean
 }, ref) => {
   const resolvedGroup = fixedGroup || (groupScope === "bar" ? "/cardápio" : groupScope === "loja" ? "/loja" : groupScope);
   const resolvedTitle = title || (resolvedGroup ? (resolvedGroup === "/cardápio" ? "Produtos Bar" : resolvedGroup === "/loja" ? "Produtos Loja" : resolvedGroup.replace('/', '')) : "Produtos");
@@ -197,6 +199,24 @@ export const PDVProdutosConsolidado = forwardRef(({
   const [tributacaoSettings, setTributacaoSettings] = useState<any>({});
   const [categoriasMenu, setCategoriasMenu] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [editingItem, setEditingItem] = useState<any | null>(null);
+
+  const duplicateProduct = (e: React.MouseEvent, p: any) => {
+    e.stopPropagation();
+    const nums = produtos.map(prod => parseInt(prod.codigo || '0', 10)).filter(n => !isNaN(n));
+    const nextNum = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+    const codigoHex = nextNum.toString().padStart(4, '0');
+    
+    const newProduct = {
+      ...p,
+      id: `prod_${Date.now()}`,
+      codigo: codigoHex,
+      nome: p.nome ? `${p.nome} (Cópia)` : '(Cópia)'
+    };
+    
+    setProdutos(prev => [...prev, newProduct]);
+    setIsSaved(false);
+  };
 
   useImperativeHandle(ref, () => ({
     saveAll,
@@ -708,7 +728,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                             }}
                          />
                       </th>
-                      {!readOnlyAddDelete && <th className="p-3 w-20 sticky top-0 bg-[#111] z-10">Ações</th>}
+                      {!useSidePanelEdit && !readOnlyAddDelete && <th className="p-3 w-20 sticky top-0 bg-[#111] z-10">Ações</th>}
                       <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigo')}>
                          Código <span className={sortConfig?.key === 'codigo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'codigo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
@@ -747,12 +767,111 @@ export const PDVProdutosConsolidado = forwardRef(({
                       <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tributacao')}>
                          Tributação <span className={sortConfig?.key === 'tributacao' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'tributacao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
+                      {useSidePanelEdit && <th className="p-3 w-28 sticky top-0 bg-[#111] z-10 text-right pr-6">Ações</th>}
                    </tr>
                 </thead>
                 <tbody className="bg-black divide-y divide-white/5">
                    {filteredProd.map(p => {
                       const lucro = calculateLucro(p.venda || 0, p.custo || 0);
                       const isLowStock = p.estoqueAtual <= p.estoqueMinimo;
+
+                      if (useSidePanelEdit) {
+                         return (
+                         <tr 
+                            key={p.id} 
+                            onClick={() => setEditingItem(p)} 
+                            className="hover:bg-white/5 transition-colors cursor-pointer border-b border-white/5"
+                         >
+                            <td className="p-3 text-center" onClick={e => e.stopPropagation()}>
+                               <input 
+                                  type="checkbox" 
+                                  checked={selectedIds.includes(p.id)}
+                                  onChange={(e) => {
+                                     if (e.target.checked) {
+                                        setSelectedIds(prev => [...prev, p.id]);
+                                     } else {
+                                        setSelectedIds(prev => prev.filter(id => id !== p.id));
+                                     }
+                                  }}
+                                  className="w-4 h-4 accent-[#ff4d00]"
+                               />
+                            </td>
+                            <td className="p-3 text-gray-400 font-mono text-sm">{p.codigo || 'N/A'}</td>
+                            <td className="p-3 font-semibold text-white text-sm max-w-[200px] truncate" title={p.nome}>{p.nome || <span className="italic text-gray-600">Sem nome</span>}</td>
+                            <td className="p-3">
+                               <div className="flex items-center gap-2">
+                                 {(p.imagem || p.image) ? (
+                                   <img 
+                                     src={p.imagem || p.image} 
+                                     alt="" 
+                                     className="w-10 h-10 object-cover rounded border border-white/10 bg-zinc-900" 
+                                     referrerPolicy="no-referrer"
+                                     onError={(e) => { (e.target as any).style.display = 'none'; }} 
+                                   />
+                                 ) : p.emoji ? (
+                                   <span className="text-xl w-10 h-10 flex items-center justify-center bg-white/5 border border-white/10 rounded">{p.emoji}</span>
+                                 ) : (
+                                   <span className="text-xs text-gray-500 italic">Sem imagem</span>
+                                 )}
+                               </div>
+                            </td>
+                            <td className="p-3">
+                              {p.imagemPDV ? (
+                                <img 
+                                  src={p.imagemPDV} 
+                                  alt="" 
+                                  className="w-10 h-10 object-contain rounded border border-white/10 bg-zinc-900" 
+                                  referrerPolicy="no-referrer"
+                                  onError={(e) => { (e.target as any).style.display = 'none'; }} 
+                                />
+                              ) : (
+                                <span className="text-xs text-gray-500 italic">Default</span>
+                              )}
+                            </td>
+                            <td className="p-3 text-gray-400 text-xs max-w-[200px] truncate" title={p.descricao}>{p.descricao || <span className="italic text-gray-600">Sem descrição</span>}</td>
+                            <td className="p-3 uppercase font-bold text-gray-300 font-oswald text-xs">{p.categoria || 'N/A'}</td>
+                            <td className="p-3 text-xs text-gray-400 font-barlow max-w-[150px] truncate" title={p.grupo}>{p.grupo || 'N/A'}</td>
+                            <td className="p-3 text-right text-sm text-gray-300 font-mono">R$ {Number(p.custo || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td className="p-3 text-right text-sm text-rg-orange font-mono font-bold">R$ {Number(p.venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td className="p-3 text-center">
+                               {Number(lucro) > 0 ? (
+                                  <span className="text-green-500 font-bold font-mono text-xs bg-green-500/10 px-2 py-1 rounded">{lucro}%</span>
+                               ) : Number(lucro) < 0 ? (
+                                  <span className="text-red-500 font-mono text-xs bg-red-500/10 px-2 py-1 rounded">{lucro}%</span>
+                               ) : (
+                                  <span className="text-gray-500 font-mono text-xs">0%</span>
+                               )}
+                            </td>
+                            <td className={`p-3 text-center text-sm font-mono ${isLowStock ? 'text-red-400 font-bold bg-red-400/5' : 'text-gray-300'}`}>
+                               {p.estoqueAtual || 0}
+                            </td>
+                            <td className="p-3 text-center text-sm font-mono text-gray-500">
+                               {p.estoqueMinimo || 0}
+                            </td>
+                            <td className="p-3 text-center text-sm font-mono text-gray-500">
+                               {p.estoqueMaximo || 0}
+                            </td>
+                            <td className="p-3">
+                               <div className="flex flex-col gap-1 items-center">
+                                  {p.tributacao ? (
+                                     <span className="text-blue-500 font-oswald text-[10px] uppercase flex items-center gap-1 bg-blue-500/10 px-2 py-0.5 rounded"><LockKeyOpen size={12} /> Custom</span>
+                                  ) : p.categoria ? (
+                                     <span className="text-green-500 font-oswald text-[10px] uppercase flex items-center gap-1 bg-green-500/10 px-2 py-0.5 rounded"><LockKeyOpen size={12} /> Categoria</span>
+                                  ) : (
+                                     <span className="text-red-500 font-oswald text-[10px] uppercase flex items-center gap-1 bg-red-500/10 px-2 py-0.5 rounded"><Warning size={12} /> Pendente</span>
+                                  )}
+                               </div>
+                            </td>
+                            <td className="p-3 text-right" onClick={e => e.stopPropagation()}>
+                               <div className="flex items-center justify-end gap-3 pr-3 text-nowrap flex-nowrap">
+                                  <button onClick={() => setEditingItem(p)} className="text-blue-500 hover:text-white p-1 rounded transition-colors" title="Editar"><Pencil size={18} /></button>
+                                  <button onClick={(e) => duplicateProduct(e, p)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={18} /></button>
+                                  <button onClick={() => handleDelete(p.id)} className="text-rose-500 hover:text-red-400 p-1 rounded transition-colors" title="Excluir"><Trash size={18} /></button>
+                               </div>
+                            </td>
+                         </tr>
+                         );
+                      }
 
                       return (
                       <tr key={p.id} className="hover:bg-white/5 transition-colors">
@@ -1153,6 +1272,347 @@ export const PDVProdutosConsolidado = forwardRef(({
                {saving ? 'Salvando...' : isSaved ? 'Salvo!' : 'Salvar Alterações'}
             </button>
        </div>
+
+       {/* SIDE EDIT PANEL */}
+       {editingItem && (() => {
+          const lucro = calculateLucro(editingItem.venda || 0, editingItem.custo || 0);
+          return (
+          <>
+            <div 
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity animate-fade-in" 
+              onClick={() => setEditingItem(null)}
+            ></div>
+            <div className="fixed top-0 right-0 h-full w-[500px] z-[150] bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 flex flex-col gap-6">
+              <div className="flex justify-between items-center border-b border-white/10 pb-4 shrink-0">
+                <h3 className="font-oswald text-2xl text-white uppercase tracking-wider flex items-center gap-2">
+                   <Pencil className="text-rg-orange" /> Editar Produto
+                </h3>
+                <div className="flex gap-2 shrink-0">
+                  <button 
+                    onClick={() => setEditingItem(null)} 
+                    className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest"
+                  >
+                    FECHAR
+                  </button>
+                  <button 
+                    onClick={async () => {
+                      await saveAll();
+                      setEditingItem(null);
+                    }} 
+                    className="flex items-center gap-2 px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                  >
+                    SALVAR
+                  </button>
+                </div>
+              </div>
+
+              {/* Form Grid */}
+              <div className="space-y-4 flex-1 overflow-y-auto pr-1">
+                <div>
+                  <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Código</label>
+                  <input 
+                    type="text" 
+                    value={editingItem.codigo || ''} 
+                    readOnly 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-gray-500 font-mono rounded select-all outline-none" 
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Nome do Produto</label>
+                  <input 
+                    type="text" 
+                    value={editingItem.nome || ''} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditingItem((prev: any) => ({ ...prev, nome: val }));
+                      handleChangeRow(editingItem.id, 'nome', val);
+                      setIsSaved(false);
+                    }} 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" 
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Descrição</label>
+                  <textarea 
+                    rows={2}
+                    value={editingItem.descricao || ''} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditingItem((prev: any) => ({ ...prev, descricao: val }));
+                      handleChangeRow(editingItem.id, 'descricao', val);
+                      setIsSaved(false);
+                    }} 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded resize-none" 
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Preço de Custo (R$)</label>
+                    <input 
+                      type="number" 
+                      step="0.01"
+                      value={editingItem.custo ?? 0} 
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditingItem((prev: any) => ({ ...prev, custo: val }));
+                        handleChangeRow(editingItem.id, 'custo', val);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Preço de Venda (R$)</label>
+                    <input 
+                      type="number" 
+                      step="0.01"
+                      value={editingItem.venda ?? 0} 
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditingItem((prev: any) => ({ ...prev, venda: val }));
+                        handleChangeRow(editingItem.id, 'venda', val);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Margem de Lucro</label>
+                  <div className="w-full bg-zinc-900 border border-white/5 px-3 py-2 rounded text-sm text-gray-300 font-mono flex items-center justify-between">
+                    <span>Lucro Estimado</span>
+                    {Number(lucro) > 0 ? (
+                      <span className="text-green-500 font-bold bg-green-500/10 px-2 py-0.5 rounded">{lucro}%</span>
+                    ) : Number(lucro) < 0 ? (
+                      <span className="text-red-500 font-bold bg-red-400/5 px-2 py-0.5 rounded">{lucro}%</span>
+                    ) : (
+                      <span className="text-gray-500 font-bold">0%</span>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Categoria</label>
+                  <div className="flex gap-2">
+                    <input 
+                      type="text" 
+                      value={editingItem.categoria || ''} 
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditingItem((prev: any) => ({ ...prev, categoria: val }));
+                        handleChangeRow(editingItem.id, 'categoria', val);
+                        setIsSaved(false);
+                      }} 
+                      list={`panel_cats_${editingItem.id}`}
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white rounded uppercase font-bold text-xs tracking-wider outline-none focus:border-rg-orange" 
+                    />
+                    <datalist id={`panel_cats_${editingItem.id}`}>
+                      {categoriasMenu.map(c => <option key={c} value={c} />)}
+                    </datalist>
+                    {editingItem.categoria?.toLowerCase() === 'combos' && (
+                        <button 
+                          onClick={() => {
+                            setConfigComboId(editingItem.id);
+                            setEditingItem(null);
+                          }} 
+                          className="bg-rg-orange/20 text-rg-orange hover:bg-rg-orange hover:text-black border border-rg-orange/50 px-3 py-2 rounded text-xs uppercase font-bold transition-colors"
+                        >
+                            Configurar
+                        </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Grupo de Exibição</label>
+                  <div className="bg-[#111] border border-white/10 p-3 rounded flex flex-col gap-2">
+                    {['/cardápio', '/combos', '/toys', '/loja'].map(opt => {
+                        const currentGroups = (editingItem.grupo || '').split(',').map((g: string) => g.trim()).filter((g: string) => g && g !== 'PDV');
+                        const isChecked = currentGroups.includes(opt);
+                        return (
+                            <label key={opt} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white/5 p-1 rounded text-white font-barlow">
+                                <input 
+                                    type="checkbox" 
+                                    checked={isChecked}
+                                    onChange={(e) => {
+                                        let newGroups = [...currentGroups];
+                                        if (e.target.checked) {
+                                            newGroups.push(opt);
+                                        } else {
+                                            newGroups = newGroups.filter(g => g !== opt);
+                                        }
+                                        const finalStr = newGroups.join(', ');
+                                        setEditingItem((prev: any) => ({ ...prev, grupo: finalStr }));
+                                        handleChangeRow(editingItem.id, 'grupo', finalStr);
+                                        setIsSaved(false);
+                                    }}
+                                    className="accent-[#ff4d00]"
+                                />
+                                {opt}
+                            </label>
+                        );
+                    })}
+                    <hr className="border-white/10 my-1" />
+                    <label className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white/5 p-1 rounded">
+                        <input 
+                            type="checkbox" 
+                            checked={!editingItem.hideFromPDV}
+                            onChange={(e) => {
+                                const newVal = !e.target.checked;
+                                setEditingItem((prev: any) => ({ ...prev, hideFromPDV: newVal }));
+                                handleChangeRow(editingItem.id, 'hideFromPDV', newVal);
+                                // If they uncheck, also remove PDV from string if it existed
+                                if (!e.target.checked) {
+                                    const cur = (editingItem.grupo || '').split(',').map((g: string) => g.trim()).filter((g: string) => g !== 'PDV');
+                                    handleChangeRow(editingItem.id, 'grupo', cur.join(', '));
+                                }
+                                setIsSaved(false);
+                            }}
+                            className="accent-[#ff4d00]"
+                        />
+                        <span className="text-[#ff4d00] font-barlow font-bold">PDV</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Imagem URL</label>
+                    <input 
+                      type="text" 
+                      value={editingItem.imagem || editingItem.image || ''} 
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditingItem((prev: any) => ({ ...prev, imagem: val, image: val, images: val ? [val] : [] }));
+                        handleChangeRow(editingItem.id, 'imagem', val);
+                        handleChangeRow(editingItem.id, 'image', val);
+                        handleChangeRow(editingItem.id, 'images', val ? [val] : []);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded text-xs" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Emoji</label>
+                    <input 
+                      type="text" 
+                      value={editingItem.emoji || ''} 
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditingItem((prev: any) => ({ ...prev, emoji: val }));
+                        handleChangeRow(editingItem.id, 'emoji', val);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded text-center text-lg" 
+                      placeholder="😊"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Imagem PDV URL</label>
+                  <input 
+                    type="text" 
+                    value={editingItem.imagemPDV || ''} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditingItem((prev: any) => ({ ...prev, imagemPDV: val }));
+                      handleChangeRow(editingItem.id, 'imagemPDV', val);
+                      setIsSaved(false);
+                    }} 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded text-xs" 
+                    placeholder="URL para PDV..."
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Atual</label>
+                    <input 
+                      type="number" 
+                      value={editingItem.estoqueAtual ?? 0} 
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditingItem((prev: any) => ({ ...prev, estoqueAtual: val }));
+                        handleChangeRow(editingItem.id, 'estoqueAtual', val);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Mínimo</label>
+                    <input 
+                      type="number" 
+                      value={editingItem.estoqueMinimo ?? 0} 
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditingItem((prev: any) => ({ ...prev, estoqueMinimo: val }));
+                        handleChangeRow(editingItem.id, 'estoqueMinimo', val);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Máximo</label>
+                    <input 
+                      type="number" 
+                      value={editingItem.estoqueMaximo ?? 0} 
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditingItem((prev: any) => ({ ...prev, estoqueMaximo: val }));
+                        handleChangeRow(editingItem.id, 'estoqueMaximo', val);
+                        setIsSaved(false);
+                      }} 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Tributação (NCM Customizado)</label>
+                  <input 
+                    type="text" 
+                    placeholder="NCM..." 
+                    value={editingItem.tributacao || ''} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditingItem((prev: any) => ({ ...prev, tributacao: val }));
+                      handleChangeRow(editingItem.id, 'tributacao', val);
+                      setIsSaved(false);
+                    }} 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" 
+                  />
+                </div>
+              </div>
+
+              {/* Save / Close Actions */}
+              <div className="flex gap-4 border-t border-white/10 pt-4 mt-auto">
+                <button 
+                  onClick={() => setEditingItem(null)} 
+                  className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm font-bold"
+                >
+                  Fechar
+                </button>
+                <button 
+                  onClick={async () => {
+                    await saveAll();
+                    setEditingItem(null);
+                  }} 
+                  className="flex-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                >
+                  Salvar
+                </button>
+              </div>
+            </div>
+          </>
+          );
+       })()}
 
        {/* MODAL DE EXCLUSÃO DE PRODUTO PDV */}
        {deletingProductId !== null && (

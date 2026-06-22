@@ -84,25 +84,6 @@ export function Home() {
       };
 
       try {
-          const cachedC = localStorage.getItem('HOME_CONFIG');
-          const cachedE = localStorage.getItem('RAW_EVENTS');
-          if (cachedC && cachedE) {
-              const cfg = JSON.parse(cachedC);
-              const dbEvents = JSON.parse(cachedE);
-              const dbGuides = JSON.parse(localStorage.getItem('RAW_GUIDES') || '[]');
-              w.RAW_EVENTS = dbEvents;
-              w.HOME_CONFIG = cfg;
-              w.RAW_GUIDES = dbGuides;
-              setConfig(cfg);
-              setEventsList(dbEvents);
-              setInternalGuides(dbGuides);
-              defineGetEventFunction(cfg);
-              runHomeLogic();
-              setLoading(false);
-          }
-      } catch(e){}
-
-      try {
           // fetch config
           const cSnap = await getDoc(doc(db, 'settings', 'home_config'));
           const cfg = cSnap.exists() ? cSnap.data() : null;
@@ -110,14 +91,7 @@ export function Home() {
 
           // fetch events
           const snap = await getDocs(collection(db, 'events'));
-          let dbEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-          if (dbEvents.length === 0) {
-              const { seedAgendaEvents } = await import('../components/admin/seedAgenda');
-              await seedAgendaEvents();
-              const newSnap = await getDocs(collection(db, 'events'));
-              dbEvents = newSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-          }
+          const dbEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
           // fetch guides for internal blog feed
           const gSnap = await getDocs(collection(db, 'guides'));
@@ -139,19 +113,33 @@ export function Home() {
 
           if (w.appLogicStart) {
               w.appLogicStart();
-          }
-
-          // Force trigger UI updates from config
+          }          // Force trigger UI updates from config
           if (cfg && cfg.radarText) {
               const rTag = document.getElementById('live-status-tag');
               if (rTag && rTag.innerText === 'ESTAMOS NOS PREPARANDO') {
-                  // Wait, updateRadarUI might override this, so let's override PREPARING state title via w.radarStates if we want, or just leave it.
                   w.radarCustomPrepare = cfg.radarText;
                   w.radarCustomMaint = cfg.maintenanceText;
               }
           }
-      } catch (err) {
-          console.error(err);
+      } catch (e) {
+          console.error("Erro ao carregar dados do Firebase no Home, tentando usar cache:", e);
+          try {
+             const cachedC = localStorage.getItem('HOME_CONFIG');
+             const cachedE = localStorage.getItem('RAW_EVENTS');
+             if (cachedC && cachedE) {
+                 const cfg = JSON.parse(cachedC);
+                 const dbEvents = JSON.parse(cachedE);
+                 const dbGuides = JSON.parse(localStorage.getItem('RAW_GUIDES') || '[]');
+                 w.RAW_EVENTS = dbEvents;
+                 w.HOME_CONFIG = cfg;
+                 w.RAW_GUIDES = dbGuides;
+                 setConfig(cfg);
+                 setEventsList(dbEvents);
+                 setInternalGuides(dbGuides);
+                 defineGetEventFunction(cfg);
+                 runHomeLogic();
+             }
+          } catch(err){}
       } finally {
           setLoading(false);
       }

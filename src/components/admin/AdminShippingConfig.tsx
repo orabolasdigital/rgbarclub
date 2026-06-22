@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
-import { FloppyDisk, Plus, Trash, Copy } from '@phosphor-icons/react';
+import { FloppyDisk, Plus, Trash, Copy, Pencil } from '@phosphor-icons/react';
 
 const INITIAL_RATES = [
   { id: '5km', name: 'Até 5 km', ruleType: 'Distância', statusActive: true, pacActive: true, pacValue: 11, pacTime: '2 a 3 dias', sedexActive: true, sedexValue: 13, sedexTime: '1 dia', sedex10Active: true, sedex10Value: 20, sedex10Time: 'até 10h' },
@@ -430,7 +430,8 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                       
                       <td className="px-3 py-3 border-l border-white/5 bg-[#111111]/50 text-center">
                          <div className="flex items-center justify-center gap-2">
-                            <button onClick={(e) => duplicateRate(e, rate)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={18}/></button>
+                            <button onClick={() => setEditingRate({...rate})} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Editar"><Pencil size={18}/></button>
+                             <button onClick={(e) => duplicateRate(e, rate)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={18}/></button>
                             <button onClick={(e) => removeRate(e, rate.id)} className="text-red-500 hover:text-red-400 p-1 rounded transition-colors" title="Excluir"><Trash size={18}/></button>
                          </div>
                       </td>
@@ -457,12 +458,23 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
           <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out] overflow-hidden">
             <div className="p-6 border-b border-white/10 flex items-center justify-between bg-[#0A0A0A] shrink-0">
                <h2 className="font-oswald text-2xl text-white uppercase">Editar Região</h2>
-               <button onClick={() => setEditingRate(null)} className="text-gray-400 hover:text-white transition-colors">
-                  X
-               </button>
+               <div className="flex gap-2">
+                  <button 
+                     onClick={() => setEditingRate(null)} 
+                     className="px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded transition-colors font-oswald text-sm uppercase tracking-widest animate-fade-in"
+                  >
+                     Fechar
+                  </button>
+                  <button 
+                     onClick={saveEditedRate} 
+                     className="px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)] animate-fade-in"
+                  >
+                     Salvar
+                  </button>
+               </div>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6 pb-24">
+            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6 pb-6">
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
                      <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Localização / Ref</label>
@@ -561,13 +573,21 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                )}
             </div>
             
-            <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 mt-auto shrink-0 z-10 w-full absolute bottom-0 shadow-[-10px_-10px_30px_rgba(0,0,0,0.8)]">
-                <Button onClick={saveEditedRate} type="button" variant="primary" className="flex-1">
-                   Aplicar Alterações
-                </Button>
-                <Button type="button" onClick={() => setEditingRate(null)} variant="secondary" className="flex-1">
-                   Voltar
-                </Button>
+            <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 sticky bottom-0 z-10">
+                <button 
+                  type="button" 
+                  onClick={() => setEditingRate(null)} 
+                  className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm font-bold"
+                >
+                   Fechar
+                </button>
+                <button 
+                   type="button" 
+                   onClick={saveEditedRate} 
+                   className="flex-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                >
+                   Salvar
+                </button>
             </div>
           </div>
         </div>

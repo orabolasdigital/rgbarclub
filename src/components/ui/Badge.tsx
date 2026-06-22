@@ -1,13 +1,15 @@
 import React from 'react';
 
-export interface BadgeProps {
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   children: React.ReactNode;
   variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'outline' | 'custom';
   color?: string; // used for custom variant ONLY
   className?: string;
+  size?: string;
+  key?: any;
 }
 
-export function Badge({ children, variant = 'primary', color, className = '' }: BadgeProps) {
+export function Badge({ children, variant = 'primary', color, className = '', ...props }: BadgeProps) {
   const baseClasses = "inline-flex items-center justify-center px-2 py-0.5 text-[10px] font-oswald uppercase tracking-widest rounded-sm";
   
   if (variant === 'custom' && color) {
@@ -19,6 +21,7 @@ export function Badge({ children, variant = 'primary', color, className = '' }: 
           color: color,
           border: `1px solid ${color}40`,
         }}
+        {...props}
       >
         {children}
       </span>
@@ -37,7 +40,7 @@ export function Badge({ children, variant = 'primary', color, className = '' }: 
   };
 
   return (
-    <span className={`${baseClasses} ${variantClasses[variant]} ${className}`}>
+    <span className={`${baseClasses} ${variantClasses[variant]} ${className}`} {...props}>
       {children}
     </span>
   );

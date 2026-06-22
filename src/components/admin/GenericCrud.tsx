@@ -383,9 +383,21 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
           <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]">
             <div className="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0A0A0A] z-10">
                <h2 className="font-oswald text-2xl text-white uppercase">{editingItem.id === 'new' ? 'Adicionar' : 'Editar'} - {schema.title}</h2>
-               <button onClick={() => setEditingItem(null)} className="text-gray-400 hover:text-white transition-colors">
-                  <i className="ph ph-x text-2xl"></i>
-               </button>
+               <div className="flex gap-2">
+                  <button 
+                     onClick={() => setEditingItem(null)} 
+                     className="px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded transition-colors font-oswald text-sm uppercase tracking-widest animate-fade-in"
+                  >
+                     Fechar
+                  </button>
+                  <button 
+                     onClick={() => document.getElementById('generic-crud-form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))}
+                     disabled={saving}
+                     className="px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)] animate-fade-in disabled:opacity-50"
+                  >
+                     Salvar
+                  </button>
+               </div>
             </div>
             
             <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
@@ -458,12 +470,22 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
             </div>
             
             <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 sticky bottom-0 z-10">
-                <Button disabled={saving} onClick={() => document.getElementById('generic-crud-form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))} type="button" variant="primary" className="flex-1">
+                <button 
+                  type="button" 
+                  disabled={saving}
+                  onClick={() => setEditingItem(null)} 
+                  className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald uppercase py-3 rounded transition-colors text-sm"
+                >
+                   Fechar
+                </button>
+                <button 
+                   type="button" 
+                   disabled={saving}
+                   onClick={() => document.getElementById('generic-crud-form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))}
+                   className="flex-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)] disabled:opacity-50"
+                >
                    {saving ? 'Salvando...' : 'Salvar'}
-                </Button>
-                <Button disabled={saving} type="button" onClick={() => setEditingItem(null)} variant="secondary" className="flex-1">
-                   Cancelar
-                </Button>
+                </button>
             </div>
           </div>
         </div>

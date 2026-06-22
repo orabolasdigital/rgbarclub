@@ -9,7 +9,6 @@ import { AdminHeader } from './ui/AdminHeader';
 import { EmojiSelector } from './ui/EmojiSelector';
 import { adminSave, adminDelete, adminDuplicate } from '../../utils/adminApi';
 
-import { seedAgendaEvents } from './seedAgenda';
 
 export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<'Eventos' | 'Informações'>('Eventos');
@@ -59,24 +58,51 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     try {
       const q = query(collection(db, 'events'));
       const snap = await getDocs(q);
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      
-      // Auto-seed se estiver vazio
-      if (docs.length === 0) {
-         console.log('Nenhum evento encontrado. Auto-semeando eventos padrões...');
-         try {
-             await seedAgendaEvents();
-             const newSnap = await getDocs(q);
-             setEvents(newSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-         } catch(e) {
-             console.error('Erro no auto-seed', e);
-             setEvents([]);
-         }
-      } else {
-         setEvents(docs);
+      let docs = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
+
+      const defaultTitles = new Set(
+        docs
+          .filter(e => e.id.startsWith('default-'))
+          .map(e => (e.title || '').trim().toLowerCase())
+      );
+
+      const adminUsername = sessionStorage.getItem("adminUsername") || "";
+      const adminPassword = sessionStorage.getItem("adminPassword") || "";
+      const isAuth = adminUsername && adminPassword;
+
+      let foundDuplicate = false;
+      const cleanDocs: any[] = [];
+
+      for (const d of docs) {
+        if (!d.id.startsWith('default-')) {
+          const lowerTitle = (d.title || '').trim().toLowerCase();
+          const isTruckBeer = lowerTitle === 'truck beer' || lowerTitle === 'truck beers';
+          const matchesDefault = defaultTitles.has(lowerTitle) || (isTruckBeer && defaultTitles.has('truck beers'));
+
+          if (matchesDefault) {
+            if (isAuth) {
+              console.log(`[Deduplicator/UI] Removendo documento duplicado via admin API: ${d.id} (${d.title})`);
+              try {
+                await adminDelete('events', d.id);
+                foundDuplicate = true;
+              } catch (err) {
+                console.error(`Erro ao apagar duplicado ${d.id} via admin API:`, err);
+              }
+            } else {
+              console.log(`[Deduplicator/UI] Filtrando documento duplicado localmente (sem autenticação admin): ${d.id} (${d.title})`);
+            }
+          } else {
+            cleanDocs.push(d);
+          }
+        } else {
+          cleanDocs.push(d);
+        }
       }
+
+      // Se apagamos algum duplicado, usamos a lista limpa local imediatamente para a UI ser ágil e limpa
+      setEvents(cleanDocs);
     } catch (e) {
-      console.error(e);
+      console.error("Erro ao carregar eventos:", e);
     } finally {
       setLoading(false);
     }
@@ -389,18 +415,45 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
           {loading ? <p className="text-gray-500 font-oswald text-center py-8 opacity-50 block animate-pulse">Carregando...</p> : (
             <div className="flex flex-col gap-2 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
               {events.map((ev: any) => (
-                <div key={ev.id} className="p-3 border border-white/5 bg-[#111] flex justify-between items-center hover:border-[#ff4d00]/50 hover:bg-[#ff4d00]/5 transition-colors cursor-pointer group" onClick={() => handleEdit(ev)}>
+                <div key={ev.id} className="p-3 border border-white/5 bg-[#111] flex justify-between items-center hover:border-[#ff4d00]/50 hover:bg-[#ff4d00]/5 transition-colors cursor-pointer group animate-fade-in" onClick={() => handleEdit(ev)}>
                    <div className="flex-1 overflow-hidden">
                       <div className="flex items-center gap-2">
                          <span className="text-xl">{ev.emoji}</span>
                          <h4 className="font-oswald truncate text-white uppercase text-sm tracking-wide group-hover:text-[#ff4d00] transition-colors" style={{color: ev.color}}>{ev.title}</h4>
                       </div>
                       <p className="text-xs text-gray-500 mt-1 uppercase">
-                         {ev.frequencyType === 'especial' ? ev.specificDate : (
-                           ev.frequencyType === 'semanal' ? (Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 ? `${ev.selectedDates.length} Data(s) Selecionada(s)` : `Toda(o) ${getDayName(ev.dayOfWeek)}`) :
-                           Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 ? `${ev.selectedDates.length} Data(s) Selecionada(s)` : `1V/Mês: ${getDayName(ev.dayOfWeek)}`
+                         {ev.frequencyType === 'especial' ? `Data: ${ev.specificDate}` : (
+                           ev.frequencyType === 'semanal' ? (Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 ? `${ev.selectedDates.length} Datas agendadas` : `Toda(o) ${getDayName(ev.dayOfWeek)}`) :
+                           Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 ? `${ev.selectedDates.length} Datas agendadas` : `1V/Mês: ${getDayName(ev.dayOfWeek)}`
                          )}
                       </p>
+
+                      {/* Preview das Datas Agendadas */}
+                      {Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0 && (
+                         <div className="flex flex-wrap gap-1 mt-1.5">
+                            {ev.selectedDates.slice(0, 3).map((d: string) => (
+                               <span key={d} className="text-[9px] bg-white/5 border border-[#ff4d00]/20 px-1 text-white font-mono rounded-[2px]" title="Data do Evento">
+                                  {d.split('-').slice(1).reverse().join('/')}
+                               </span>
+                            ))}
+                            {ev.selectedDates.length > 3 && (
+                               <span className="text-[9px] text-gray-500 font-mono self-center">
+                                  +{ev.selectedDates.length - 3}
+                               </span>
+                            )}
+                         </div>
+                      )}
+
+                      {/* Preview das Tags / Hashtags */}
+                      {(ev.tags || ev.hashtags) && (
+                         <div className="flex flex-wrap gap-1 mt-1.5 opacity-70">
+                            {(ev.tags || ev.hashtags || '').replace(/,/g, ' ').split(' ').filter(Boolean).slice(0, 3).map((t: string, idx: number) => (
+                               <span key={idx} className="text-[9px] text-[#ff4d00] font-mono leading-none lowercase bg-[#ff4d00]/5 border border-[#ff4d00]/10 px-1 py-0.5 rounded-[2px]">
+                                  {t.startsWith('#') ? t : `#${t}`}
+                                </span>
+                            ))}
+                         </div>
+                      )}
                    </div>
                    <div className="flex gap-1">
                      <button onClick={(e) => { e.stopPropagation(); handleDuplicate(ev); }} className="p-2 text-gray-600 hover:text-white hover:bg-white/10 transition-colors ml-2" title="Duplicar Evento">

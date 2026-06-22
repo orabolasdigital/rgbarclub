@@ -37,7 +37,21 @@ export function AdminMidiasConfig() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = JSON.parse(JSON.stringify(formData));
+      const mediaItems = formData.links.map(link => ({
+        title: link.title || '',
+        url: link.url || '',
+        link: link.url || '',
+        platform: link.platform || '',
+        img: link.img || '',
+        status: (link.status || 'Ativo').toLowerCase()
+      }));
+
+      const payload = {
+        title: formData.title,
+        description: formData.description,
+        links: formData.links,
+        mediaItems: mediaItems
+      };
       await setDoc(doc(db, 'settings', 'midias_config'), payload, { merge: true });
       alert('Mídias salvas com sucesso!');
     } catch (e) {

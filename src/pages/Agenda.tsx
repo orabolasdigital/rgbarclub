@@ -23,32 +23,23 @@ export function Agenda() {
   useEffect(() => {
     async function fetchEvents() {
       try {
-        const cached = localStorage.getItem('RAW_EVENTS');
-        if (cached) {
-            setFirebaseEvents(JSON.parse(cached));
-            setLoading(false);
-        }
-
         const q = query(collection(db, 'events'));
         const querySnapshot = await getDocs(q);
-        let fetched = querySnapshot.docs.map(doc => ({
+        const fetched = querySnapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data()
         }));
 
-        if (fetched.length === 0) {
-            const { seedAgendaEvents } = await import('../components/admin/seedAgenda');
-            await seedAgendaEvents();
-            const newSnap = await getDocs(q);
-            fetched = newSnap.docs.map(doc => ({
-              id: doc.id,
-              ...doc.data()
-            }));
-        }
         localStorage.setItem('RAW_EVENTS', JSON.stringify(fetched));
         setFirebaseEvents(fetched);
       } catch (e) {
-        console.error(e);
+        console.error("Erro ao carregar eventos da Agenda:", e);
+        try {
+          const cached = localStorage.getItem('RAW_EVENTS');
+          if (cached) {
+            setFirebaseEvents(JSON.parse(cached));
+          }
+        } catch (err) {}
       } finally {
         setLoading(false);
       }

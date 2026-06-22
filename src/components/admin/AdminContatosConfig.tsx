@@ -1283,12 +1283,12 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       {selectedContact && (
         <>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity" onClick={() => setSelectedContact(null)}></div>
-          <div id="contact-print-area" className="fixed top-0 right-0 h-full w-[500px] z-50 bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 overflow-y-auto flex flex-col gap-6">
-            <div className="flex justify-between items-center border-b border-white/10 pb-4">
+          <div id="contact-print-area" className="fixed top-0 right-0 h-full w-[500px] z-[150] bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 flex flex-col gap-6">
+            <div className="flex justify-between items-center border-b border-white/10 pb-4 shrink-0">
               <h3 className="font-oswald text-2xl text-white uppercase tracking-wider flex items-center gap-2">
                  <i className="ph ph-user-circle text-rg-orange"></i> Perfil Completo
               </h3>
-              <div className="flex gap-2 print:hidden">
+              <div className="flex gap-2 print:hidden items-center">
                 <button onClick={() => {
                   const printContent = document.getElementById('contact-print-area');
                   if (printContent) {
@@ -1298,25 +1298,36 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     document.body.innerHTML = originalBody;
                     window.location.reload();
                   }
-                }} className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest">
+                }} className="flex items-center gap-1.5 px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-xs uppercase tracking-wider">
                   IMPRIMIR <i className="ph ph-printer"></i>
                 </button>
                 <button onClick={() => setSelectedContact(null)} className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest">
-                  FECHAR <i className="ph ph-x"></i>
+                  FECHAR
+                </button>
+                <button 
+                  onClick={() => {
+                    (document.activeElement as HTMLElement)?.blur();
+                    setSelectedContact(null);
+                  }} 
+                  className="flex items-center gap-2 px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                >
+                  SALVAR
                 </button>
               </div>
             </div>
 
-            {/* Status & Highlights */}
-            <div className="flex gap-2 mb-2 items-center">
-               <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 font-bold flex items-center gap-1">
-                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                 {selectedContact.status || 'ATiVO'}
-               </span>
-               <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-rg-orange/20 text-rg-orange border border-rg-orange/30">
-                 Gasto: R$ {(selectedContact.valorTotalGasto||0).toFixed(2).replace('.', ',')}
-               </span>
-            </div>
+            {/* Scrollable body content */}
+            <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-6">
+               {/* Status & Highlights */}
+               <div className="flex gap-2 mb-2 items-center shrink-0">
+                 <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 font-bold flex items-center gap-1">
+                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                   {selectedContact.status || 'ATiVO'}
+                 </span>
+                 <span className="px-2 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-rg-orange/20 text-rg-orange border border-rg-orange/30">
+                   Gasto: R$ {(selectedContact.valorTotalGasto||0).toFixed(2).replace('.', ',')}
+                 </span>
+               </div>
 
             <div className="space-y-4">
                {/* Quick Info Grid */}
@@ -1485,6 +1496,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                       })()}
                   </div>
                </div>
+            </div>
             </div>
           </div>
         </>

@@ -751,6 +751,71 @@ app.post("/api/admin/save", async (req, res) => {
   }
 });
 
+app.get("/api/diagnostico/events", async (req, res) => {
+  try {
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY;
+    
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    let isWrappedClient = (db && db.constructor && db.constructor.name === 'ClientDbAsAdmin');
+    
+    const snap = await db.collection("events").get();
+    const events: any[] = [];
+    snap.forEach((doc: any) => {
+      events.push({ id: doc.id, ...doc.data() });
+    });
+    
+    const cleanup = req.query.cleanup === 'true';
+    const deleted: string[] = [];
+    
+    if (cleanup) {
+      const defaultTitles = new Set(events.filter(e => e.id.startsWith('default-')).map(e => (e.title || '').trim().toLowerCase()));
+      
+      for (const ev of events) {
+        if (!ev.id.startsWith('default-')) {
+          const lowerTitle = (ev.title || '').trim().toLowerCase();
+          const isTruckBeer = lowerTitle === 'truck beer' || lowerTitle === 'truck beers';
+          const matchesDefault = defaultTitles.has(lowerTitle) || (isTruckBeer && defaultTitles.has('truck beers'));
+          
+          if (matchesDefault) {
+            await db.collection("events").doc(ev.id).delete();
+            deleted.push(ev.id);
+          }
+        }
+      }
+    }
+    
+    res.json({
+      success: true,
+      env: {
+        projectIdExists: !!projectId,
+        clientEmailExists: !!clientEmail,
+        privateKeyExists: !!privateKey,
+        privateKeyLength: privateKey?.length || 0,
+        isWrappedClient
+      },
+      total: events.length,
+      cleanupExecuted: cleanup,
+      deletedIds: deleted,
+      events: events.map(e => ({ id: e.id, title: e.title, frequencyType: e.frequencyType, date: e.date || null }))
+    });
+  } catch (e: any) {
+    res.status(500).json({
+      success: false,
+      error: e.message,
+      stack: e.stack,
+      env: {
+        projectIdExists: !!process.env.FIREBASE_PROJECT_ID,
+        clientEmailExists: !!process.env.FIREBASE_CLIENT_EMAIL,
+        privateKeyExists: !!process.env.FIREBASE_PRIVATE_KEY
+      }
+    });
+  }
+});
+
 app.post("/api/admin/delete", async (req, res) => {
   try {
     const { collectionName, docId, adminUsername, adminPassword } = req.body;

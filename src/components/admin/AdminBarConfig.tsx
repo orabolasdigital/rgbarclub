@@ -138,6 +138,7 @@ export function AdminBarConfig({ onBack }: { onBack: () => void }) {
             externalBusca={busca}
             externalFilterTag={filterTag}
             onStateChange={handleStateChange}
+            useSidePanelEdit={true}
          />
       </div>
     </div>

@@ -212,6 +212,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
             externalBusca={busca}
             externalFilterTag={filterTag}
             onStateChange={handleStateChange}
+            useSidePanelEdit={true}
          />
       </div>
     </div>

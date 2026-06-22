@@ -5,7 +5,7 @@
  * Garantir que os métodos de pagamento habilitados/desabilitados sejam mantidos globais.
  */
 
-export const ENABLED_PAYMENT_METHODS = {
+export const ENABLED_PAYMENT_METHODS: any = {
   creditCard: "all" as const,
   debitCard: "all" as const,
   types: {

@@ -363,7 +363,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                       <li className="flex justify-between border-b border-white/5 pb-1">
                         <span>Contatos sem duplicidade de Whats:</span>
                         <strong className="text-emerald-400">
-                          {auditReport.total - (Object.values(auditReport.duplicatedWhatsApp).reduce((acc, curr) => acc + curr.length, 0))}
+                          {auditReport.total - ((Object.values(auditReport.duplicatedWhatsApp) as CRMContact[][]).reduce((acc, curr) => acc + curr.length, 0))}
                         </strong>
                       </li>
                     </ul>
@@ -447,7 +447,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
               {Object.keys(auditReport.duplicatedWhatsApp).length === 0 ? (
                 <p className="text-emerald-400 text-sm font-barlow text-center py-8 select-none">✨ Nenhum celular duplicado encontrado na base ativa!</p>
               ) : (
-                Object.entries(auditReport.duplicatedWhatsApp).map(([phone, list], idx) => (
+                (Object.entries(auditReport.duplicatedWhatsApp) as [string, CRMContact[]][]).map(([phone, list], idx) => (
                   <div key={phone + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
                     <div className="flex justify-between items-center mb-2">
                       <span className="font-mono text-sm font-bold text-[#f22288]">📱 WhatsApp: {phone}</span>
@@ -479,7 +479,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                   {Object.keys(auditReport.duplicatedEmail).length > 0 && (
                     <div className="space-y-4">
                       <h4 className="font-sans font-bold text-sm text-[#ff4d00] uppercase tracking-wider select-none">Emails Repetidos</h4>
-                      {Object.entries(auditReport.duplicatedEmail).map(([email, list], idx) => (
+                      {(Object.entries(auditReport.duplicatedEmail) as [string, CRMContact[]][]).map(([email, list], idx) => (
                         <div key={email + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
                           <div className="flex justify-between items-center mb-2">
                             <span className="font-mono text-sm font-bold text-[#ff4d00]">✉️ Email: {email}</span>

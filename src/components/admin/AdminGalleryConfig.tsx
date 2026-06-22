@@ -46,7 +46,12 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
       if (docSnap.exists()) {
         const data = docSnap.data();
         if (data.categories) {
-           setCategories(data.categories);
+           const excludeTerms = ["xvideos", "x vídeos", "x videos", "twitter", "instagram", "facebook", "do x", "rg no x", "x e "];
+           const filtered = (data.categories as GalleryCategory[]).filter(cat => {
+              const titleLow = cat.title.toLowerCase();
+              return !excludeTerms.some(term => titleLow.includes(term));
+           });
+           setCategories(filtered);
         }
         if (data.locationBanner) {
            setLocationBanner(data.locationBanner);

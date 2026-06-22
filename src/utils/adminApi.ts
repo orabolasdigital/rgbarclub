@@ -34,10 +34,20 @@ export async function adminSave(
       })
     });
 
-    const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || "Erro desconhecido ao salvar");
+      let errMsg = "Erro desconhecido ao salvar";
+      try {
+        const errJson = await res.json();
+        errMsg = errJson.error || errMsg;
+      } catch (e) {
+        try {
+          const text = await res.text();
+          errMsg = text.substring(0, 150) || errMsg;
+        } catch (e2) {}
+      }
+      throw new Error(errMsg);
     }
+    const data = await res.json();
     return data;
   } catch (error: any) {
     console.error(`[adminSave] Erro ao salvar na coleção ${collectionName}:`, error);
@@ -69,10 +79,20 @@ export async function adminDelete(
       })
     });
 
-    const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || "Erro desconhecido ao excluir");
+      let errMsg = "Erro desconhecido ao excluir";
+      try {
+        const errJson = await res.json();
+        errMsg = errJson.error || errMsg;
+      } catch (e) {
+        try {
+          const text = await res.text();
+          errMsg = text.substring(0, 150) || errMsg;
+        } catch (e2) {}
+      }
+      throw new Error(errMsg);
     }
+    const data = await res.json();
     return data;
   } catch (error: any) {
     console.error(`[adminDelete] Erro ao excluir document ${docId} na coleção ${collectionName}:`, error);
@@ -104,10 +124,20 @@ export async function adminDuplicate(
       })
     });
 
-    const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || "Erro desconhecido ao duplicar");
+      let errMsg = "Erro desconhecido ao duplicar";
+      try {
+        const errJson = await res.json();
+        errMsg = errJson.error || errMsg;
+      } catch (e) {
+        try {
+          const text = await res.text();
+          errMsg = text.substring(0, 150) || errMsg;
+        } catch (e2) {}
+      }
+      throw new Error(errMsg);
     }
+    const data = await res.json();
     return data;
   } catch (error: any) {
     console.error(`[adminDuplicate] Erro ao duplicar documento ${docId} na coleção ${collectionName}:`, error);

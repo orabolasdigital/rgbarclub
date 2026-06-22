@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { AdminHeader } from './ui/AdminHeader';
+import { Pencil, Copy, Trash, Plus, Code, Globe, ShieldCheck } from '@phosphor-icons/react';
 
 interface CustomScript {
   id: string;
@@ -126,7 +127,7 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
       // Add
       list.push({
         id: Date.now().toString(),
-        name: setNewScriptName ? newScriptName : 'Script',
+        name: newScriptName,
         code: newScriptCode,
         enabled: true
       });
@@ -163,36 +164,36 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
   };
 
   const renderInputField = (label: string, value: string, placeholder: string, onChange: (val: string) => void) => (
-    <div className="space-y-1">
+    <div className="space-y-1.5 flex flex-col">
       <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest">{label}</label>
       <input
         type="text"
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-black border border-white/10 rounded-sm p-3 text-sm text-white focus:border-[#f22288] outline-none transition-all placeholder:text-gray-600"
+        className="w-full bg-black border border-white/10 rounded-sm p-3 text-sm text-white focus:border-[#ff4d00] outline-none transition-all placeholder:text-gray-600 block"
       />
     </div>
   );
 
   return (
-    <div className="bg-[#050505] min-h-screen text-white">
+    <div className="bg-[#050505] min-h-screen text-white flex flex-col h-full w-full">
       <AdminHeader title="Vinculações" onBack={onBack} onSave={handleSave} saving={saving} />
 
-      <div className="p-6 md:p-10 max-w-7xl mx-auto">
+      <div className="p-4 md:p-6 max-w-7xl mx-auto w-full flex-grow flex flex-col">
         {loading ? (
-          <div className="text-center py-20">
-            <i className="ph ph-spinner animate-spin text-4xl text-[#f22288]"></i>
-            <p className="mt-4 font-mono text-xs text-gray-500">Carregando dados estruturados...</p>
+          <div className="text-center py-20 flex flex-col items-center justify-center flex-grow">
+            <div className="w-10 h-10 border-4 border-t-[#ff4d00] border-white/10 rounded-full animate-spin"></div>
+            <p className="mt-4 font-barlow text-sm text-gray-400 uppercase tracking-wider">Carregando vinculações...</p>
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6 flex-grow flex flex-col">
             {/* Tabs Bar */}
             <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
               {[
                 { id: 'google', label: 'Google' },
                 { id: 'meta', label: 'Meta' },
-                { id: 'twitter', label: 'Twitter' },
+                { id: 'twitter', label: 'Twitter / X' },
                 { id: 'tiktok', label: 'TikTok' },
                 { id: 'scripts', label: 'Scripts Customizados' }
               ].map((tab) => (
@@ -203,10 +204,10 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                     setActiveTab(tab.id as any);
                     setShowAddForm(null);
                   }}
-                  className={`px-5 py-2.5 font-oswald text-xs uppercase tracking-widest transition-all rounded-sm border ${
+                  className={`px-5 py-2.5 font-oswald text-xs uppercase tracking-widest transition-all rounded border ${
                     activeTab === tab.id
-                      ? 'bg-gradient-to-r from-[#f22288] to-[#ff4d00] text-white border-transparent'
-                      : 'bg-transparent text-gray-400 hover:text-white border-white/10 hover:border-white/20'
+                      ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold'
+                      : 'bg-transparent text-gray-400 hover:text-white border-white/5 hover:border-white/10'
                   }`}
                 >
                   {tab.label}
@@ -216,13 +217,13 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
 
             {/* TAB CONTENT: GOOGLE */}
             {activeTab === 'google' && (
-              <div className="space-y-6">
+              <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                 <div>
-                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#f22288]">Google Suite</h3>
+                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00]">Google Suite</h3>
                   <p className="font-barlow text-sm text-gray-400">Gerencie todos os pixels, tags e integrações oficiais do Google.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded">
                   {renderInputField('Google Analytics', data.googleAnalytics, 'Ex: G-123456789', (val) =>
                     setData({ ...data, googleAnalytics: val })
                   )}
@@ -247,23 +248,23 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
 
             {/* TAB CONTENT: META */}
             {activeTab === 'meta' && (
-              <div className="space-y-6">
+              <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                 <div>
-                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#f22288]">Meta Suite</h3>
+                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00]">Meta Suite</h3>
                   <p className="font-barlow text-sm text-gray-400">Controles de pixels, Conversion API e mídias sociais do grupo Meta.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded">
                   {renderInputField('Facebook Pixel ID', data.metaPixel, 'Ex: 123456789012345', (val) =>
                     setData({ ...data, metaPixel: val })
                   )}
                   {renderInputField('Conversions API Token', data.metaConversionsApi || '', 'Ex: EAAC...', (val) =>
                     setData({ ...data, metaConversionsApi: val })
                   )}
-                  {renderInputField('Instagram Handle / Link', data.metaInstagram || '', 'Ex: @orabolasdigital', (val) =>
+                  {renderInputField('Instagram Handle / Link', data.metaInstagram || '', 'Ex: @rgbarclub', (val) =>
                     setData({ ...data, metaInstagram: val })
                   )}
-                  {renderInputField('Threads Username', data.metaThreads || '', 'Ex: @orabolasdigital', (val) =>
+                  {renderInputField('Threads Username', data.metaThreads || '', 'Ex: @rgbarclub', (val) =>
                     setData({ ...data, metaThreads: val })
                   )}
                   <div className="md:col-span-2">
@@ -277,13 +278,13 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
 
             {/* TAB CONTENT: TWITTER */}
             {activeTab === 'twitter' && (
-              <div className="space-y-6">
+              <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                 <div>
-                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#f22288]">Twitter / X Ads</h3>
+                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00]">Twitter / X Ads</h3>
                   <p className="font-barlow text-sm text-gray-400">Monitore conversões e tráfego da rede social Twitter/X.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded">
                   {renderInputField('Twitter Pixel ID', data.twitterPixel, 'Ex: a1b2c', (val) =>
                     setData({ ...data, twitterPixel: val })
                   )}
@@ -296,13 +297,13 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
 
             {/* TAB CONTENT: TIKTOK */}
             {activeTab === 'tiktok' && (
-              <div className="space-y-6">
+              <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                 <div>
-                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#f22288]">TikTok Ads</h3>
+                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00]">TikTok Ads</h3>
                   <p className="font-barlow text-sm text-gray-400">Implemente pixels de conversão de campanhas de Ads do TikTok.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#0a0a0a] p-6 border border-white/5 rounded">
                   {renderInputField('TikTok Pixel ID', data.tiktokPixel, 'Ex: CD12345ABCD...', (val) =>
                     setData({ ...data, tiktokPixel: val })
                   )}
@@ -315,38 +316,38 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
 
             {/* TAB CONTENT: SCRIPTS CUSTOMIZADOS */}
             {activeTab === 'scripts' && (
-              <div className="space-y-8">
+              <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                 <div>
-                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#f22288]">Scripts Customizados</h3>
-                  <p className="font-barlow text-sm text-gray-400">
-                    Insira tags HTML inteiras (exemplo: <code className="text-yellow-500 font-mono text-xs">&lt;script&gt;...&lt;/script&gt;</code>) no HEAD ou fim de BODY.
+                  <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00]">Scripts Customizados</h3>
+                  <p className="font-barlow text-sm text-gray-400 font-medium">
+                     Insira tags HTML completas (Ex: <code className="text-[#ff4d00] font-mono font-bold text-xs">&lt;script&gt;...&lt;/script&gt;</code>) no HEAD ou fim do BODY.
                   </p>
                 </div>
 
                 {showAddForm ? (
-                  <div className="bg-[#111] p-6 border border-white/10 rounded-sm space-y-4">
+                  <div className="bg-[#111] p-6 border border-white/10 rounded space-y-4">
                     <h4 className="font-oswald text-sm uppercase tracking-widest text-white">
                       {showAddForm.editingId ? 'Editar Script' : 'Adicionar Novo Script'} ({showAddForm.type === 'head' ? 'HEAD' : 'BODY'})
                     </h4>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Nome do Script</label>
+                    <div className="space-y-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest">Nome do Script</label>
                         <input
                           type="text"
                           value={newScriptName}
                           onChange={(e) => setNewScriptName(e.target.value)}
                           placeholder="Ex: Chat de Suporte / Pixel do Pinterest"
-                          className="w-full bg-black border border-white/10 rounded-sm p-3 text-sm text-white focus:border-[#f22288] outline-none"
+                          className="w-full bg-black border border-white/10 rounded p-3 text-sm text-white focus:border-[#ff4d00] outline-none"
                         />
                       </div>
-                      <div>
-                        <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Código HTML/JS</label>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest">Código HTML/JS</label>
                         <textarea
-                          rows={10}
+                          rows={8}
                           value={newScriptCode}
                           onChange={(e) => setNewScriptCode(e.target.value)}
                           placeholder="<script> ... </script>"
-                          className="w-full bg-black border border-white/10 rounded-sm p-3 font-mono text-xs text-yellow-500 focus:border-[#f22288] outline-none"
+                          className="w-full bg-black border border-white/10 rounded p-3 font-mono text-xs text-[#ff4d00] focus:border-[#ff4d00] outline-none"
                         />
                       </div>
                     </div>
@@ -354,7 +355,7 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                       <button
                         type="button"
                         onClick={() => handleAddOrEditScript(showAddForm.type)}
-                        className="px-4 py-2 bg-gradient-to-r from-[#f22288] to-[#ff4d00] text-white rounded-sm font-oswald text-xs uppercase tracking-widest"
+                        className="px-4 py-2 bg-[#ff4d00] text-black font-bold uppercase font-oswald text-xs tracking-widest rounded"
                       >
                         {showAddForm.editingId ? 'Salvar Script' : 'Inserir Script'}
                       </button>
@@ -365,22 +366,22 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                           setNewScriptName('');
                           setNewScriptCode('');
                         }}
-                        className="px-4 py-2 border border-white/10 text-white hover:bg-white/5 rounded-sm font-oswald text-xs uppercase tracking-widest"
+                        className="px-4 py-2 border border-white/10 text-white hover:bg-white/5 rounded font-oswald text-xs uppercase tracking-widest transition-colors"
                       >
                         Cancelar
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* BLOCO HEAD */}
-                    <div className="bg-[#0a0a0a] p-6 border border-white/5 rounded-sm space-y-4">
+                    <div className="bg-[#0a0a0a] p-6 border border-white/5 rounded space-y-4">
                       <div className="flex justify-between items-center border-b border-white/10 pb-2">
-                        <h4 className="font-oswald text-sm uppercase tracking-widest text-[#f22288]">Scripts HEAD</h4>
+                        <h4 className="font-oswald text-sm uppercase tracking-widest text-[#ff4d00]">Scripts HEAD</h4>
                         <button
                           type="button"
                           onClick={() => setShowAddForm({ type: 'head' })}
-                          className="px-3 py-1 bg-[#ff4d00]/20 hover:bg-[#ff4d00]/40 text-white rounded-sm font-oswald text-[10px] uppercase tracking-widest transition-all"
+                          className="px-3 py-1 border border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 text-[#ff4d00] rounded font-oswald text-[10px] uppercase tracking-widest transition-all"
                         >
                           + Adicionar HEAD
                         </button>
@@ -397,7 +398,7 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                                   type="checkbox"
                                   checked={script.enabled}
                                   onChange={() => handleToggleScript('head', script.id)}
-                                  className="accent-[#f22288] h-4 w-4 shrink-0"
+                                  className="accent-[#ff4d00] h-4 w-4 shrink-0 cursor-pointer"
                                 />
                                 <div>
                                   <p className="text-sm font-medium text-white">{script.name}</p>
@@ -408,18 +409,18 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                                 <button
                                   type="button"
                                   onClick={() => startEditScript('head', script)}
-                                  className="text-gray-400 hover:text-white"
+                                  className="text-gray-400 hover:text-white p-1"
                                   title="Editar"
                                 >
-                                  <i className="ph ph-pencil-simple text-base"></i>
+                                  <Pencil size={15} />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteScript('head', script.id)}
-                                  className="text-rose-500 hover:text-rose-300"
+                                  className="text-red-500 hover:text-red-400 p-1"
                                   title="Excluir"
                                 >
-                                  <i className="ph ph-trash text-base"></i>
+                                  <Trash size={15} />
                                 </button>
                               </div>
                             </div>
@@ -429,13 +430,13 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                     </div>
 
                     {/* BLOCO BODY */}
-                    <div className="bg-[#0a0a0a] p-6 border border-white/5 rounded-sm space-y-4">
+                    <div className="bg-[#0a0a0a] p-6 border border-white/5 rounded space-y-4">
                       <div className="flex justify-between items-center border-b border-white/10 pb-2">
-                        <h4 className="font-oswald text-sm uppercase tracking-widest text-[#f22288]">Scripts BODY</h4>
+                        <h4 className="font-oswald text-sm uppercase tracking-widest text-[#ff4d00]">Scripts BODY</h4>
                         <button
                           type="button"
                           onClick={() => setShowAddForm({ type: 'body' })}
-                          className="px-3 py-1 bg-[#ff4d00]/20 hover:bg-[#ff4d00]/40 text-white rounded-sm font-oswald text-[10px] uppercase tracking-widest transition-all"
+                          className="px-3 py-1 border border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 text-[#ff4d00] rounded font-oswald text-[10px] uppercase tracking-widest transition-all"
                         >
                           + Adicionar BODY
                         </button>
@@ -452,7 +453,7 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                                   type="checkbox"
                                   checked={script.enabled}
                                   onChange={() => handleToggleScript('body', script.id)}
-                                  className="accent-[#f22288] h-4 w-4 shrink-0"
+                                  className="accent-[#ff4d00] h-4 w-4 shrink-0 cursor-pointer"
                                 />
                                 <div>
                                   <p className="text-sm font-medium text-white">{script.name}</p>
@@ -463,18 +464,18 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                                 <button
                                   type="button"
                                   onClick={() => startEditScript('body', script)}
-                                  className="text-gray-400 hover:text-white"
+                                  className="text-gray-400 hover:text-white p-1"
                                   title="Editar"
                                 >
-                                  <i className="ph ph-pencil-simple text-base"></i>
+                                  <Pencil size={15} />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteScript('body', script.id)}
-                                  className="text-rose-500 hover:text-rose-300"
+                                  className="text-red-500 hover:text-red-400 p-1"
                                   title="Excluir"
                                 >
-                                  <i className="ph ph-trash text-base"></i>
+                                  <Trash size={15} />
                                 </button>
                               </div>
                             </div>
@@ -488,24 +489,24 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
             )}
 
             {/* Catálogo Feed Info Section always visible in any tab as a handy block at footer */}
-            <div className="mt-8 p-6 bg-[#0a0a0a] border border-white/5 rounded-sm">
-              <h4 className="font-oswald text-[#f22288] uppercase tracking-widest mb-2 flex items-center gap-2">
-                <i className="ph ph-shopping-cart"></i> XML Feed URL para Anúncios & Catálogo
+            <div className="mt-8 p-6 bg-[#0a0a0a] border border-white/5 rounded">
+              <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest mb-2 flex items-center gap-2">
+                 <Code size={18} /> XML Feed URL para Anúncios & Catálogo
               </h4>
               <p className="text-sm font-barlow text-gray-400 mb-4">
                 Use este link para sincronizar seus produtos com ferramentas de anúncios e catálogos (Meta Ads, Google Commerce Manager, TikTok Shop).
               </p>
-              <div className="flex bg-black border border-white/10 p-3 items-center justify-between rounded-sm">
-                <code className="text-xs text-[#f22288] break-all">{currentDomain}/api/feed/products.xml</code>
+              <div className="flex bg-black border border-white/10 p-3 items-center justify-between rounded">
+                <code className="text-xs text-gray-300 break-all">{currentDomain}/api/feed/products.xml</code>
                 <button
                   type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(`${currentDomain}/api/feed/products.xml`);
                     alert('URL do Feed Copiada!');
                   }}
-                  className="ml-4 text-white hover:text-[#f22288] shrink-0 transition-all font-oswald text-xs flex items-center gap-2"
+                  className="ml-4 text-white hover:text-[#ff4d00] shrink-0 transition-all font-oswald text-xs flex items-center gap-2 cursor-pointer font-bold uppercase tracking-wider"
                 >
-                  <i className="ph ph-copy text-lg"></i> Copiar URL
+                  <Copy size={16} /> Copiar URL
                 </button>
               </div>
             </div>
