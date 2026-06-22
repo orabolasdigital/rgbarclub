@@ -44,13 +44,35 @@ export function Pendente() {
     }
   };
 
-  // Função para checar o status atualizado no Firestore
+  // Função para checar o status atualizado no Firestore (através do nosso backend seguro)
   const checkStatus = async (isManual = false) => {
     if (!externalReference) return;
     if (isManual) setChecking(true);
 
     try {
-      // 1. Checar se é evento (orders)
+      // 1. Prioridade: Chamar o endpoint seguro de fallback do nosso backend
+      const response = await fetch(`/api/mercadopago/status?external_reference=${externalReference}`);
+      if (response.ok) {
+        const data = await response.json();
+        const currentStatus = data.status;
+
+        if (currentStatus === 'approved') {
+          setStatus('approved');
+          setChecking(false);
+          navigate(`/aprovado?external_reference=${externalReference}&status=approved`);
+          return;
+        } else if (currentStatus === 'rejected' || currentStatus === 'failed') {
+          setStatus('rejected');
+          setChecking(false);
+          navigate(`/falhou?external_reference=${externalReference}`);
+          return;
+        }
+      } else {
+        console.warn("Retorno de status não-OK da API, tentando Firestore como fallback...");
+      }
+
+      // 2. Fallback: Checar Firestore localmente caso o backend tenha problemas ou timeouts de conexão
+      // 2.1. Checar se é evento (orders)
       const orderRef = doc(db, 'orders', externalReference);
       const orderSnap = await getDoc(orderRef);
       
@@ -69,7 +91,7 @@ export function Pendente() {
         }
       }
 
-      // 2. Checar se é produto (orders_store)
+      // 2.2. Checar se é produto (orders_store)
       const storeRef = doc(db, 'orders_store', externalReference);
       const storeSnap = await getDoc(storeRef);
 
@@ -96,7 +118,7 @@ export function Pendente() {
     }
   };
 
-  // Polling automático no primeiro minuto de processamento
+  // Polling automático no primeiro período de processamento (polling leve e estendido)
   useEffect(() => {
     if (!externalReference) return;
 
@@ -104,14 +126,14 @@ export function Pendente() {
 
     const interval = setInterval(() => {
       setAttempts(prev => {
-        if (prev >= 20) { 
+        if (prev >= 60) { // Estende limite para até ~4 minutos (60 tentativas * 4 segundos)
           clearInterval(interval);
           return prev;
         }
         checkStatus();
         return prev + 1;
       });
-    }, 3000);
+    }, 4000);
 
     return () => clearInterval(interval);
   }, [externalReference]);
