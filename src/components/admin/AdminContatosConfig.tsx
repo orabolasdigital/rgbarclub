@@ -199,13 +199,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const fetchContacts = async () => {
     setLoading(true);
     try {
-      console.log("[CRM_TRACE_00] Initializing load Contacts via backend");
-      const res = await fetch('/api/admin/crm-contatos?page=1&pageSize=400');
-      if (!res.ok) throw new Error("Falha ao buscar base do CRM.");
-      const jsonStr = await res.json();
-      
-      const items: CRMContact[] = jsonStr.data || [];
-      console.log("[CRM_TRACE_01] Endpoint returned =", items.length, "Total on backend =", jsonStr.total);
+      const qs = await getDocs(collection(db, 'crm_contatos'));
+      const items: CRMContact[] = [];
+      qs.forEach(d => {
+        items.push({ id: d.id, ...d.data() } as CRMContact);
+      });
 
       // Alinhamento dinâmico em memória para garantir exibição 100% correta nas abas de acordo com a origem
       items.forEach(c => {
@@ -370,32 +368,17 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     return false;
   };
 
-  const applyTextSearch = (c: CRMContact, term: string) => {
-    return !!(
-      (String(c.nome || '').toLowerCase().includes(term)) || 
-      (String(c.sobrenome || '').toLowerCase().includes(term)) ||
-      (String(c.whatsapp || '').toLowerCase().includes(term)) ||
-      (String(c.email || '').toLowerCase().includes(term)) ||
-      (String(c.documento || '').toLowerCase().includes(term)) ||
-      (c.tags && c.tags.map(t => String(t).toLowerCase()).join(' ').includes(term)) ||
-      (c.canais && c.canais.map(ch => String(ch).toLowerCase()).join(' ').includes(term))
-    );
-  };
-
   const filteredContacts = contacts.filter(c => {
-    // Regra OBRIGATÓRIA: Se a aba for Todos, aplica apenas busca textual. Não filtrar por tag, data ou canais.
-    if (activeTab === 'todos' || activeTab === 'Todos' || activeTab === 'TODOS') {
-       if (searchTerm) {
-          return applyTextSearch(c, searchTerm.toLowerCase());
-       }
-       return true;
-    }
-
     let matchTab = matchTabLogic(c, activeTab);
     
     let matchSearch = true;
     if (searchTerm) {
-      matchSearch = applyTextSearch(c, searchTerm.toLowerCase());
+      const term = searchTerm.toLowerCase();
+      matchSearch = !!((c.nome?.toLowerCase().includes(term)) || 
+                       (c.sobrenome?.toLowerCase().includes(term)) ||
+                       (c.whatsapp?.toLowerCase().includes(term)) ||
+                       (c.email?.toLowerCase().includes(term)) ||
+                       (c.documento?.toLowerCase().includes(term)));
     }
 
     let matchFilterTag = true;
@@ -620,7 +603,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
              canais: []
           };
           
-          if (!contactData.nome && !contactData.whatsapp && !contactData.email && !contactData.documento) continue;
+          if (!contactData.nome && !contactData.whatsapp && !contactData.email) continue;
           
           let originCanal = activeTab !== 'TODOS' ? activeTab : 'Planilha';
           const lowerFileName = fileName.toLowerCase();
@@ -1249,7 +1232,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         (
                           <div className="flex gap-1 flex-wrap max-w-[200px]">
                             {(c.tags || []).map((t: string) => (
-                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'}>{t}</Badge>
+                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'} size="sm">{t}</Badge>
                             ))}
                           </div>
                         )}

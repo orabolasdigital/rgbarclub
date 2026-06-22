@@ -363,7 +363,7 @@ export function Combos() {
                     </div>
                 </section>
 
-                <PromoBannerRenderer page="combos" position="bottom" />
+                <PromoBannerRenderer page="combos" position="middle" />
 
                 {/* COMBOS */}
                 <section className="mb-16 md:mb-24">

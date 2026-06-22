@@ -31,16 +31,6 @@ export function Pendente() {
             if (txData.qr_code && !qrCode) setQrCode(txData.qr_code);
             if (txData.qr_code_base64 && !qrCodeBase64) setQrCodeBase64(txData.qr_code_base64);
           }
-          if (data && data.status) {
-             if (data.status === 'approved') {
-               // Trigger webhook on backend manually to ensure DB is updated
-               fetch('/api/mercadopago/webhook', {
-                 method: 'POST',
-                 headers: { 'Content-Type': 'application/json' },
-                 body: JSON.stringify({ action: 'payment.updated', data: { id: paymentId } })
-               }).then(() => checkStatus(true));
-             }
-          }
         })
         .catch(console.error);
     }
@@ -54,38 +44,12 @@ export function Pendente() {
     }
   };
 
-  // Função para checar o status atualizado
+  // Função para checar o status atualizado no Firestore
   const checkStatus = async (isManual = false) => {
-    if (!externalReference && !paymentId) return;
+    if (!externalReference) return;
     if (isManual) setChecking(true);
 
     try {
-      if (paymentId) {
-         // Also verify directly from MP
-         const r = await fetch(`/api/mercadopago/payment/${paymentId}`);
-         const data = await r.json();
-         if (data && data.status) {
-           if (data.status === 'approved') {
-             await fetch('/api/mercadopago/webhook', {
-               method: 'POST',
-               headers: { 'Content-Type': 'application/json' },
-               body: JSON.stringify({ action: 'payment.updated', data: { id: paymentId } })
-             });
-             setStatus('approved');
-             setChecking(false);
-             navigate(`/aprovado?external_reference=${externalReference}&status=approved&payment_id=${paymentId}`);
-             return;
-           } else if (data.status === 'rejected' || data.status === 'cancelled') {
-             setStatus('rejected');
-             setChecking(false);
-             navigate(`/falhou?external_reference=${externalReference}`);
-             return;
-           }
-         }
-      }
-
-      if (!externalReference) return;
-
       // 1. Checar se é evento (orders)
       const orderRef = doc(db, 'orders', externalReference);
       const orderSnap = await getDoc(orderRef);

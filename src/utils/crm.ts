@@ -377,17 +377,35 @@ export const calculateAndSyncPoints = async (
     // 4. Calculate earned points:
     let earnedPoints = 0;
 
-    // Rule A: cada ingresso comprado online = 20 pontos
+    // Rule A: cada ingresso comprado online vale 20 pontos para todos os eventos menos os de sábado
     const approvedTickets = ticketsList.filter(t => t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.statusPagamento === "aprovado");
-    earnedPoints += approvedTickets.length * 20;
+    approvedTickets.forEach(t => {
+      const title = (t.ingresso?.eventoNome || t.eventoId || "").toLowerCase();
+      const isSaturday = title.includes("sábado") || title.includes("sabado") || title.includes("saturday") || title.includes("sat-");
+      
+      let dateIsSaturday = false;
+      const dateStr = t.dataFesta || t.eventDate || t.ingresso?.dataFesta || t.date;
+      if (dateStr) {
+        try {
+          const d = new Date(dateStr);
+          if (!isNaN(d.getTime()) && d.getDay() === 6) {
+            dateIsSaturday = true;
+          }
+        } catch (e) {}
+      }
+      
+      if (!isSaturday && !dateIsSaturday) {
+        earnedPoints += 20;
+      }
+    });
 
-    // Rule B: cada compra na loja = 10 pontos
+    // Rule B: cada compra na loja vale 15 pontos
     const approvedProducts = productsList.filter(p => p.status === "approved" || p.status === "confirmed" || p.status === "success");
-    earnedPoints += approvedProducts.length * 10;
+    earnedPoints += approvedProducts.length * 15;
 
-    // Rule C: cada ingresso comprado no pdv = 5 pontos
+    // Rule C: cada ingresso comprado no pdv (cadastro manual na tela do pdv sem validação site) vale 10 pontos para todos os dias
     const pdvComandas = comandasList.filter(c => c.ingresso?.tipo !== "site");
-    earnedPoints += pdvComandas.length * 5;
+    earnedPoints += pdvComandas.length * 10;
 
     // 5. Subtract redeemed vouchers (vouchers cost 100 points each)
     let crmDoc: any = null;

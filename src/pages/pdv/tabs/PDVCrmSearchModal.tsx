@@ -40,45 +40,10 @@ const cleanClientName = (name: string | undefined | null): string => {
 
 export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: any) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [allContacts, setAllContacts] = useState<any[]>([]);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [view, setView] = useState<'search' | 'new' | 'ingresso'>('search');
   const [selectedClient, setSelectedClient] = useState<any>(null);
-
-  useEffect(() => {
-    const loadAllContacts = async () => {
-      try {
-         setIsSearching(true);
-         const res = await fetch('/api/admin/crm-contatos?page=1&pageSize=50');
-         if (!res.ok) throw new Error("Falha ao buscar base PDV");
-         const jsonStr = await res.json();
-         const data = jsonStr.data || [];
-
-         const formatted = data.map((d: any) => ({
-             id: d.id,
-             name: `${d.nome || ''} ${d.sobrenome || ''}`.trim() || 'Sem Nome',
-             whatsapp: d.whatsapp || '',
-             email: d.email || '',
-             cpf: d.documento || '',
-             documento: d.documento || '',
-             tags: d.tags || [],
-             codigoVoucher: d.codigoVoucher || '',
-             validadeVoucher: d.validadeVoucher || d.validade || '',
-             voucherStatus: d.voucherStatus || '',
-             source: d.source || 'crm_contatos'
-         }));
-
-         setAllContacts(formatted);
-         setSearchResults(formatted);
-      } catch (e) {
-         console.error("Erro ao carregar base no PDV", e);
-      } finally {
-         setIsSearching(false);
-      }
-    };
-    loadAllContacts();
-  }, []);
 
   // New Client Form
   const [nome, setNome] = useState('');
@@ -216,54 +181,129 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   const handleSearch = async (e: any) => {
     e.preventDefault();
-    const t = searchTerm.trim().toLowerCase();
-    
-    if (!t) {
-        setSearchResults(allContacts.slice(0, 50));
-        return;
-    }
-
-    if (t.length < 3) return;
+    if (!searchTerm.trim()) return;
     
     setIsSearching(true);
-    try {
-      const res = await fetch(`/api/admin/crm-contatos?page=1&pageSize=50&search=${encodeURIComponent(t)}`);
-      if (!res.ok) throw new Error("Erro na busca remota");
-      const jsonStr = await res.json();
-      const data = jsonStr.data || [];
+    setSearchResults([]);
+    
+    const normalizePhone = (str: string | undefined): string => {
+      if (!str) return '';
+      return str.replace(/\D/g, '');
+    };
 
-      const formatted = data.map((d: any) => ({
+    const normalizeEmail = (str: string | undefined): string => {
+      if (!str) return '';
+      return str.toLowerCase().trim();
+    };
+    
+    try {
+       const [qsLeads, qsCrm] = await Promise.all([
+          getDocs(collection(db, 'leads')),
+          getDocs(collection(db, 'crm_contatos'))
+       ]);
+
+       const leadsList = qsLeads.docs.map(d => {
+          const data = d.data();
+          return {
              id: d.id,
-             name: `${d.nome || ''} ${d.sobrenome || ''}`.trim() || 'Sem Nome',
-             whatsapp: d.whatsapp || '',
-             email: d.email || '',
-             cpf: d.documento || '',
-             documento: d.documento || '',
-             tags: d.tags || [],
-             codigoVoucher: d.codigoVoucher || '',
-             validadeVoucher: d.validadeVoucher || d.validade || '',
-             voucherStatus: d.voucherStatus || '',
-             source: d.source || 'crm_contatos'
-      }));
-      setSearchResults(formatted);
+             name: data.name || '',
+             whatsapp: data.whatsapp || '',
+             email: data.email || '',
+             cpf: data.cpf || data.documento || '',
+             documento: data.documento || data.cpf || '',
+             tags: data.tags || [],
+             source: 'leads'
+          };
+       });
+
+       const crmList = qsCrm.docs.map(d => {
+          const data = d.data();
+          const fullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim() || 'Sem Nome';
+          return {
+             id: d.id,
+             name: fullName,
+             whatsapp: data.whatsapp || '',
+             email: data.email || '',
+             cpf: data.documento || data.cpf || '',
+             documento: data.documento || data.cpf || '',
+             tags: data.tags || [],
+              codigoVoucher: data.codigoVoucher || '',
+              validadeVoucher: data.validadeVoucher || data.validade || '',
+              voucherStatus: data.voucherStatus || '',
+              source: 'crm_contatos'
+          };
+       });
+
+       const combined = [...leadsList, ...crmList];
+       const t = searchTerm.toLowerCase().trim();
+
+       const filtered = combined.filter((item) => {
+          return (item.name.toLowerCase().includes(t)) ||
+                 (item.whatsapp && item.whatsapp.includes(t)) ||
+                 (item.email && item.email.toLowerCase().includes(t)) ||
+                 (item.cpf && item.cpf.includes(t)) ||
+                 (item.documento && item.documento.includes(t));
+       });
+
+       const uniqueResults: any[] = [];
+       for (const item of filtered) {
+          const itemPhone = normalizePhone(item.whatsapp);
+          const itemEmail = normalizeEmail(item.email);
+          const itemCpf = normalizePhone(item.cpf);
+
+          let isDup = false;
+          for (const existing of uniqueResults) {
+             const extPhone = normalizePhone(existing.whatsapp);
+             const extEmail = normalizeEmail(existing.email);
+             const extCpf = normalizePhone(existing.cpf);
+
+             const matchPhone = itemPhone && extPhone && itemPhone === extPhone;
+             const matchEmail = itemEmail && extEmail && itemEmail === extEmail;
+             const matchCpf = itemCpf && extCpf && itemCpf === extCpf;
+
+             if (matchPhone || matchEmail || matchCpf) {
+                isDup = true;
+                if (item.source === 'crm_contatos' && existing.source === 'leads') {
+                   existing.id = item.id;
+                   existing.name = item.name;
+                   existing.whatsapp = item.whatsapp || existing.whatsapp;
+                   existing.email = item.email || existing.email;
+                   existing.cpf = item.cpf || existing.cpf;
+                   existing.documento = item.documento || existing.documento;
+                   existing.tags = Array.from(new Set([...(existing.tags || []), ...(item.tags || [])]));
+                   (existing as any).codigoVoucher = (item as any).codigoVoucher || '';
+                   (existing as any).validadeVoucher = (item as any).validadeVoucher || (item as any).validade || '';
+                   (existing as any).voucherStatus = (item as any).voucherStatus || '';
+                   existing.source = 'crm_contatos';
+                }
+                break;
+             }
+          }
+
+          if (!isDup) {
+             uniqueResults.push(item);
+          }
+       }
+
+       setSearchResults(uniqueResults);
     } catch(err) {
-      console.error(err);
-      // Fallback para filtro local caso endpoint falhe
-      const filtered = allContacts.filter((item) => {
-         return (String(item.name || '').toLowerCase().includes(t)) ||
-                (String(item.whatsapp || '').toLowerCase().includes(t)) ||
-                (String(item.email || '').toLowerCase().includes(t)) ||
-                (String(item.cpf || '').toLowerCase().includes(t)) ||
-                (String(item.documento || '').toLowerCase().includes(t));
-      });
-      setSearchResults(filtered);
-    } finally {
-      setIsSearching(false);
+       console.error("Erro na busca de clientes no PDV:", err);
     }
+    setIsSearching(false);
   };
 
   const handleSelectClient = async (cli: any) => {
-    // The user explicitly requested to NOT block any functional contact selection.
+    if (!cli.name || (!cli.whatsapp && !cli.email)) {
+       alert("Cliente precisa ter Nome e (WhatsApp ou E-mail).");
+       const parts = (cli.name || '').split(' ');
+       setNome(parts[0] || '');
+       setSobrenome(parts.slice(1).join(' ') || '');
+       setWhatsapp(cli.whatsapp || '');
+       setEmail(cli.email || '');
+       setCpf(cli.cpf || '');
+       setView('new');
+       return;
+    }
     setSelectedClient(cli);
     setView('ingresso');
   };

@@ -1,11 +1,12 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { db } from '../../lib/firebase';
-import { collection, getDocs, doc, writeBatch, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { 
   CRMContact, 
   standardizeNameAndSurname, 
   standardizeWhatsApp, 
-  standardizeEmail 
+  standardizeEmail, 
+  isBasicEmailValid 
 } from '../../utils/crm';
 
 interface AdminAuditoriaPaneProps {
@@ -13,460 +14,174 @@ interface AdminAuditoriaPaneProps {
   refreshContacts: () => Promise<void>;
 }
 
-type FileType = 'whatsapp' | 'voucher' | 'ingressos' | 'pdv';
-
-interface FileData {
-  type: FileType;
-  filename: string;
-  rawText: string;
-  headers: string[];
-  rows: string[][];
-  mapping: Record<string, number>;
-  stats?: {
-    totalRawLines: number;
-    validLines: number;
-    emptyLines: number;
-    columnsCount: number;
-    delimiter: string;
-    status: 'Pendente' | 'Carregado' | 'Divergente' | 'Erro';
-  };
-}
-
 export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoriaPaneProps) {
-  const [step, setStep] = useState<number>(1);
-  const [files, setFiles] = useState<Record<FileType, FileData | null>>({
-    whatsapp: null,
-    voucher: null,
-    ingressos: null,
-    pdv: null
-  });
-
-  const [sanitizedData, setSanitizedData] = useState<any[]>([]);
-  const [mergedData, setMergedData] = useState<any[]>([]);
-  const [savingProgress, setSavingProgress] = useState(0);
-  const [saveStatus, setSaveStatus] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  
-  const [reportMetrics, setReportMetrics] = useState<any>({});
+  const [activeSubTab, setActiveSubTab] = useState<'NOMES' | 'WHATSAPP' | 'EMAIL' | 'DATAS' | 'SUMMARY'>('SUMMARY');
+  const [statusMessage, setStatusMessage] = useState('');
 
-  // ====== LÓGICA: LIMPAR BASE ======
-  const [confirmClear, setConfirmClear] = useState('');
-  const [isClearing, setIsClearing] = useState(false);
-  const [clearReport, setClearReport] = useState<string>('');
+  // 1. Audit / Divergences Calculations
+  const auditReport = useMemo(() => {
+    const report = {
+      total: contacts.length,
+      incompleteNames: [] as CRMContact[],
+      duplicatedWhatsApp: {} as Record<string, CRMContact[]>,
+      duplicatedEmail: {} as Record<string, CRMContact[]>,
+      missingDates: [] as CRMContact[],
+      invalidEmails: [] as CRMContact[],
+      totalDivergences: 0
+    };
 
-  const handleClearBase = async () => {
-    if (confirmClear !== 'CONFIRMAR LIMPEZA CRM') {
-      alert('Texto de confirmação incorreto.');
-      return;
-    }
-    
-    const confirm2 = window.confirm("ATENÇÃO: Essa ação vai APAGAR TODOS os contatos da coleção crm_contatos, leads, e outras coleções de importação. Eventos, orders, pdv, etc estão seguros. Confirma?");
-    if (!confirm2) return;
+    // Helper map to track phone and email counts for duplicates
+    const phoneGroups: Record<string, CRMContact[]> = {};
+    const emailGroups: Record<string, CRMContact[]> = {};
 
-    setIsClearing(true);
-    let report = [];
-    try {
-      const collectionsToClear = ['crm_contatos', 'leads', 'crm_imports', 'crm_temp', 'crm_auditoria', 'crm_staging'];
-      
-      for (const colName of collectionsToClear) {
-        const snap = await getDocs(collection(db, colName));
-        if (snap.size > 0) {
-          let batch = writeBatch(db);
-          let count = 0;
-          let batchesCommitted = 0;
+    contacts.forEach(c => {
+      // Name validation:
+      const name = (c.nome || '').trim();
+      const surname = (c.sobrenome || '').trim();
+      const totalWords = `${name} ${surname}`.trim().split(/\s+/).filter(Boolean).length;
+      if (!name || !surname || totalWords < 2) {
+        report.incompleteNames.push(c);
+      }
 
-          for (const d of snap.docs) {
-            batch.delete(doc(db, colName, d.id));
-            count++;
-            if (count >= 400) {
-              await batch.commit();
-              batch = writeBatch(db);
-              count = 0;
-              batchesCommitted++;
-            }
-          }
-          if (count > 0) {
-            await batch.commit();
-          }
-          report.push(`${colName}: ${snap.size} docs removidos.`);
-        } else {
-          report.push(`${colName}: Vazia.`);
+      // WhatsApp normalization and duplicate tracking
+      if (c.whatsapp) {
+        const stdWpp = standardizeWhatsApp(c.whatsapp);
+        if (stdWpp) {
+          if (!phoneGroups[stdWpp]) phoneGroups[stdWpp] = [];
+          phoneGroups[stdWpp].push(c);
         }
       }
-      
-      const finalReport = "Base CRM limpa. Coleções preservadas: orders, compras, vouchers, pdv, eventos, events, admin_users, produtos.\n\n" + report.join('\n');
-      setClearReport(finalReport);
-      alert('Base CRM limpa. Nenhum contato será usado até uma nova importação.');
-      setConfirmClear('');
-      await refreshContacts();
-    } catch (e: any) {
-      console.error(e);
-      alert("Erro ao limpar base: " + e.message);
-    } finally {
-      setIsClearing(false);
-    }
-  };
 
-  // ====== PASSO 1: IMPORTAR ARQUIVO ======
-  const handleFileUpload = (type: FileType, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+      // Email normalization and duplicate tracking
+      if (c.email) {
+        const stdEmail = standardizeEmail(c.email);
+        if (stdEmail) {
+          if (!emailGroups[stdEmail]) emailGroups[stdEmail] = [];
+          emailGroups[stdEmail].push(c);
 
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const text = evt.target?.result as string;
-      parseFile(type, file.name, text);
-    };
-    reader.readAsText(file);
-  };
-
-  const parseFile = (type: FileType, filename: string, text: string) => {
-    const allLines = text.split('\n');
-    const totalRawLines = allLines.length;
-
-    const firstLine = allLines[0] || '';
-    let delim = ',';
-    if (firstLine.includes(';')) delim = ';';
-    else if (firstLine.includes('\t')) delim = '\t';
-    else if (firstLine.includes('|')) delim = '|';
-
-    const nonEmptyLines = allLines.filter(l => l.trim().length > 0);
-    const emptyLines = totalRawLines - nonEmptyLines.length;
-    const parsedHeaders = nonEmptyLines[0] ? nonEmptyLines[0].split(delim).map(h => h.trim().replace(/^"|"$/g, '')) : [];
-    
-    const parsedRows = nonEmptyLines.slice(1).map(line => {
-      return line.split(delim).map(cell => cell.trim().replace(/^"|"$/g, ''));
-    });
-
-    const validLines = parsedRows.length;
-    const columnsCount = parsedHeaders.length;
-
-    const expectedMap: Record<FileType, number> = {
-      whatsapp: 1501,
-      voucher: 453,
-      ingressos: 824,
-      pdv: 7242
-    };
-
-    const expected = expectedMap[type];
-    const diff = Math.abs(validLines - expected);
-    const isDivergent = diff > expected * 0.2;
-    let status: 'Carregado' | 'Divergente' = isDivergent ? 'Divergente' : 'Carregado';
-
-    const newMapping: Record<string, number> = {};
-    const fields = ['Cadastro', 'Nome', 'Sobrenome', 'WhatsApp', 'Email', 'Assunto', 'Classificacao', 'CPF', 'Voucher', 'Validade', 'Evento', 'Valor', 'Data da ultima visita', 'telefone', 'nomeCompleto', 'documento', 'observacoes', 'data_cadastro'];
-    
-    fields.forEach(f => {
-      const idx = parsedHeaders.findIndex(h => h.toLowerCase() === f.toLowerCase() || h.toLowerCase().includes(f.toLowerCase()));
-      if (idx !== -1) newMapping[f] = idx;
-    });
-
-    setFiles(prev => ({
-      ...prev,
-      [type]: {
-        type,
-        filename,
-        rawText: text,
-        headers: parsedHeaders,
-        rows: parsedRows,
-        mapping: newMapping,
-        stats: {
-          totalRawLines,
-          validLines,
-          emptyLines,
-          columnsCount,
-          delimiter: delim,
-          status
-        }
-      } as FileData
-    }));
-  };
-
-  const removeFile = (type: FileType) => {
-    setFiles(prev => ({ ...prev, [type]: null }));
-  };
-
-  // ====== PASSO 3: HIGIENIZAR ======
-  const validateCpf = (cpf: string) => {
-    const clean = cpf.replace(/\D/g, '');
-    return clean.length === 11;
-  };
-
-  const handleSanitize = () => {
-    const allSanitized: any[] = [];
-    const metrics: any = {
-       lidasWhatsApp: 0,
-       lidasVoucher: 0,
-       lidasIngressos: 0,
-       lidasPDV: 0,
-       emailsInvalidos: 0,
-       cpfsInvalidos: 0,
-       whatsappsInvalidos: 0
-    };
-
-    const processFile = (type: FileType) => {
-      const fd = files[type];
-      if (!fd) return;
-
-      if (type === 'whatsapp') metrics.lidasWhatsApp = fd.rows.length;
-      if (type === 'voucher') metrics.lidasVoucher = fd.rows.length;
-      if (type === 'ingressos') metrics.lidasIngressos = fd.rows.length;
-      if (type === 'pdv') metrics.lidasPDV = fd.rows.length;
-
-      fd.rows.forEach(row => {
-        const val = (fields: string[]) => {
-          for (const f of fields) {
-            const idx = fd.mapping[f] !== undefined ? fd.mapping[f] : fd.headers.findIndex(h => h.toLowerCase().includes(f.toLowerCase()));
-            if (idx !== -1 && row[idx]) return row[idx].trim();
+          // Invalid structure check
+          if (!isBasicEmailValid(stdEmail)) {
+            report.invalidEmails.push(c);
           }
-          return '';
-        };
-
-        let rawName = val(['nome', 'nomecompleto']);
-        let rawSurname = val(['sobrenome']);
-        const originalFullName = `${rawName} ${rawSurname}`.trim();
-        const { nome, sobrenome } = standardizeNameAndSurname(originalFullName);
-        
-        const rawWpp = val(['whatsapp', 'telefone']);
-        const whatsapp = standardizeWhatsApp(rawWpp);
-        const wppValido = !!whatsapp && whatsapp.length >= 12; // Basic check
-        if (rawWpp && !wppValido) metrics.whatsappsInvalidos++;
-
-        const rawEmail = val(['email']);
-        const email = standardizeEmail(rawEmail);
-        const emailValido = !!email && email.includes('@');
-        if (rawEmail && !emailValido) metrics.emailsInvalidos++;
-
-        const rawDoc = val(['cpf', 'documento']);
-        const documento = rawDoc.replace(/\D/g, '');
-        const cpfValido = validateCpf(documento);
-        if (rawDoc && !cpfValido) metrics.cpfsInvalidos++;
-
-        let rawDate = val(['cadastro', 'data_cadastro', 'datacadastro']);
-        let createdAt = new Date().toISOString();
-        let dataAusente = false;
-        if (rawDate) {
-           // Handle DD/MM/YYYY
-           if (rawDate.includes('/')) {
-              const parts = rawDate.split(' ')[0].split('/');
-              if (parts.length === 3) {
-                 rawDate = `${parts[2]}-${parts[1]}-${parts[0]}T12:00:00Z`;
-              }
-           }
-           const d = new Date(rawDate);
-           if (!isNaN(d.getTime())) {
-             createdAt = d.toISOString();
-           } else {
-             dataAusente = true;
-           }
-        } else {
-          dataAusente = true;
         }
-
-        const tagsRaw = val(['classificacao', 'tags', 'observacoes']);
-        const tags = tagsRaw.split(/[,;\/]/).map(t => t.trim().toUpperCase()).filter(Boolean);
-
-        const baseContact: any = {
-           nome: nome,
-           sobrenome: sobrenome,
-           whatsapp,
-           email,
-           documento,
-           whatsappValido: wppValido,
-           emailValido: emailValido,
-           cpfValido: cpfValido,
-           dataCadastroAusente: dataAusente,
-           createdAt,
-           sourceType: type,
-           tags: tags,
-           totalGasto: 0,
-           historico: []
-        };
-
-        if (type === 'whatsapp') {
-           baseContact.canais = ['WhatsApp'];
-           baseContact.tags.push('ZAP');
-           baseContact.assunto = val(['assunto']);
-        } else if (type === 'voucher') {
-           baseContact.canais = ['Voucher'];
-           baseContact.tags.push('NEW');
-           baseContact.voucher = val(['voucher']) || '';
-           baseContact.validadeVoucher = val(['validade']) || '';
-           baseContact.status = baseContact.voucher ? 'Ativo' : 'Ativo';
-        } else if (type === 'ingressos') {
-           baseContact.canais = ['Ingressos'];
-           const eventoName = val(['evento']);
-           const evtVal = parseFloat(val(['valor']).replace(',', '.')) || 0;
-           baseContact.totalGasto = evtVal;
-           if (eventoName) {
-             baseContact.historico.push({
-                tipo: 'Evento',
-                evento: eventoName,
-                valor: evtVal,
-                data: val(['data da ultima visita']) || createdAt
-             });
-             const upperEvt = eventoName.toUpperCase();
-             if (upperEvt.includes('HOT MEN') || upperEvt.includes('STANK') || upperEvt.includes('NOVATOS') || upperEvt.includes('RED')) baseContact.tags.push('FRQ');
-             if (upperEvt.includes('FISTER') || upperEvt.includes('FISTING')) baseContact.tags.push('FIST');
-             if (upperEvt.includes('BLIND') || upperEvt.includes('HARD PLAY')) baseContact.tags.push('BDSM');
-             if (upperEvt.includes('LEATHER') || upperEvt.includes('HUNTER')) baseContact.tags.push('LEATHER');
-             if (upperEvt.includes('TRUCK BEER')) baseContact.tags.push('BEAR');
-             if (upperEvt.includes('PISS')) baseContact.tags.push('PISS');
-             if (upperEvt.includes('PIG')) baseContact.tags.push('PIG');
-             if (upperEvt.includes('SCAT')) baseContact.tags.push('SCAT');
-           }
-        } else if (type === 'pdv') {
-           baseContact.canais = ['PDV'];
-           const upperObs = tagsRaw.toUpperCase();
-           if (upperObs.includes('BALCÃO CADASTRO')) baseContact.tags.push('PDV');
-           if (upperObs.includes('BKP SISTEMA')) baseContact.tags.push('BKP');
-           if (upperObs.includes('WHATSAPP')) baseContact.tags.push('ZAP');
-           if (upperObs.includes('SITE VOUCHER')) baseContact.tags.push('NEW');
-           if (upperObs.includes('SITE CADASTRO')) baseContact.tags.push('MEMBROS');
-        }
-
-        allSanitized.push(baseContact);
-      });
-    };
-
-    if (files.whatsapp) processFile('whatsapp');
-    if (files.voucher) processFile('voucher');
-    if (files.ingressos) processFile('ingressos');
-    if (files.pdv) processFile('pdv');
-
-    setReportMetrics(metrics);
-    setSanitizedData(allSanitized);
-    setStep(5);
-  };
-
-  // ====== PASSO 5: MESCLAR ======
-  const handleMerge = () => {
-    const groups: any[][] = [];
-    
-    for (const c of sanitizedData) {
-      let foundGroup = -1;
-      for (let i = 0; i < groups.length; i++) {
-        const group = groups[i];
-        for (const gc of group) {
-           if (
-              (c.whatsapp && gc.whatsapp === c.whatsapp) ||
-              (c.documento && gc.documento === c.documento) ||
-              (c.email && gc.email === c.email)
-           ) {
-              foundGroup = i;
-              break;
-           }
-        }
-        if (foundGroup !== -1) break;
       }
-      
-      if (foundGroup !== -1) {
-        groups[foundGroup].push(c);
-      } else {
-        groups.push([c]);
+
+      // Missing Dates check
+      if (!c.createdAt) {
+        report.missingDates.push(c);
       }
-    }
-
-    const finalMerged: any[] = [];
-    let evitadas = 0;
-
-    groups.forEach(group => {
-       if (group.length === 1) {
-          const c = group[0];
-          c.nome = c.nome || 'Contato Sem Nome';
-          finalMerged.push(c);
-       } else {
-          evitadas += (group.length - 1);
-          group.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-          
-          const main = { ...group[0] };
-          main.historico = [...(main.historico || [])];
-          main.tags = new Set(main.tags);
-          main.canais = new Set(main.canais);
-
-          for (let i = 1; i < group.length; i++) {
-             const old = group[i];
-             if (old.totalGasto) main.totalGasto = (main.totalGasto || 0) + old.totalGasto;
-             
-             (old.tags || []).forEach((t: string) => main.tags.add(t));
-             (old.canais || []).forEach((c: string) => main.canais.add(c));
-             if (old.historico && old.historico.length > 0) {
-               main.historico.push(...old.historico);
-             }
-
-             main.historico.push({
-                tipo: 'Registro Mesclado',
-                nomeAntigo: old.nome,
-                sobrenomeAntigo: old.sobrenome,
-                dataAntiga: old.createdAt,
-                origem: old.sourceType
-             });
-
-             if (!main.email && old.email) { main.email = old.email; main.emailValido = old.emailValido; }
-             if (!main.documento && old.documento) { main.documento = old.documento; main.cpfValido = old.cpfValido; }
-             if (!main.whatsapp && old.whatsapp) { main.whatsapp = old.whatsapp; main.whatsappValido = old.whatsappValido; }
-             if (!main.voucher && old.voucher) { main.voucher = old.voucher; main.validadeVoucher = old.validadeVoucher; }
-          }
-
-          main.tags = Array.from(main.tags);
-          main.canais = Array.from(main.canais);
-          main.nome = main.nome || 'Contato Sem Nome';
-          finalMerged.push(main);
-       }
     });
 
-    let wppCount = 0, voucherCount = 0, ingressosCount = 0, pdvCount = 0;
-    
-    finalMerged.forEach(c => {
-       if (c.canais.includes('WhatsApp')) wppCount++;
-       if (c.canais.includes('Voucher')) voucherCount++;
-       if (c.canais.includes('Ingressos')) ingressosCount++;
-       if (c.canais.includes('PDV')) pdvCount++;
+    // Filter duplicates
+    Object.entries(phoneGroups).forEach(([phone, list]) => {
+      if (list.length > 1) {
+        report.duplicatedWhatsApp[phone] = list;
+      }
     });
 
-    setReportMetrics(prev => ({
-       ...prev,
-       consolidados: finalMerged.length,
-       evitadas,
-       wppCount,
-       voucherCount,
-       ingressosCount,
-       pdvCount
-    }));
+    Object.entries(emailGroups).forEach(([email, list]) => {
+      if (list.length > 1) {
+        report.duplicatedEmail[email] = list;
+      }
+    });
 
-    setMergedData(finalMerged);
-    setStep(6);
-  };
+    // Sum total warnings
+    report.totalDivergences = 
+      report.incompleteNames.length +
+      Object.keys(report.duplicatedWhatsApp).length +
+      Object.keys(report.duplicatedEmail).length +
+      report.missingDates.length +
+      report.invalidEmails.length;
 
-  // ====== PASSO 7: GRAVAR ======
-  const handleSaveToDB = async () => {
+    return report;
+  }, [contacts]);
+
+  // 2. Perform Automatic Database-wide Standardization
+  const handleAutoStandardize = async () => {
+    if (contacts.length === 0) return;
+    const confirm = window.confirm(
+      `Deseja iniciar a padronização automática de todos os ${contacts.length} contatos?\n\nEste processo irá:\n- Corrigir e capitalizar nomes e sobrenomes de forma limpa.\n- Remover conectores (de, da, do, des, dos).\n- Formatar e padronizar WhatsApp para formato nacional.\n- Colocar e-mails em caixa baixa.\n- Resolver datas de cadastro com base no histórico.\n\nNenhum contato será apagado.`
+    );
+    if (!confirm) return;
+
     setIsProcessing(true);
-    setSavingProgress(0);
-    setSaveStatus('Iniciando gravação...');
-    
+    setStatusMessage('Iniciando processamento...');
+
     try {
       let batch = writeBatch(db);
       let count = 0;
-      let totalSaved = 0;
-      
-      for (const item of mergedData) {
-        const docRef = doc(collection(db, 'crm_contatos'));
-        batch.set(docRef, {
-           ...item,
-           sourceType: undefined,
-           createdAt: item.createdAt ? new Date(item.createdAt) : serverTimestamp(),
-           updatedAt: serverTimestamp()
-        });
+      let updatedCount = 0;
+
+      for (const contact of contacts) {
+        if (!contact.id) continue;
+
+        // Standardize Name & Surname
+        let originalFullName = `${contact.nome || ''} ${contact.sobrenome || ''}`.trim();
+        if (!originalFullName) {
+          originalFullName = 'Contato Sem Nome';
+        }
+        const { nome, sobrenome } = standardizeNameAndSurname(originalFullName);
+
+        // Standardize WhatsApp
+        const whatsapp = standardizeWhatsApp(contact.whatsapp);
+
+        // Standardize Email
+        const email = standardizeEmail(contact.email);
+
+        // Standardize Documento
+        const documento = contact.documento ? contact.documento.trim().replace(/\D/g, '') : '';
+
+        // Resolve CreatedAt Date
+        let resolvedCreatedAt = contact.createdAt || null;
+        if (!resolvedCreatedAt) {
+          // Look in history
+          if (contact.historico && contact.historico.length > 0) {
+            let earliestStr = '';
+            for (const h of contact.historico) {
+              if (h.date) {
+                if (!earliestStr || h.date < earliestStr) {
+                  earliestStr = h.date;
+                }
+              }
+            }
+            if (earliestStr) {
+              resolvedCreatedAt = new Date(earliestStr);
+            }
+          }
+          // If still null, try alternative fields or use imports fallback date
+          if (!resolvedCreatedAt) {
+            resolvedCreatedAt = contact.importDate ? new Date(contact.importDate) : new Date();
+          }
+        }
+
+        // Prepare updates block
+        const updates: Record<string, any> = {
+          nome,
+          sobrenome,
+          whatsapp,
+          email,
+          documento,
+          updatedAt: serverTimestamp()
+        };
+
+        if (resolvedCreatedAt) {
+          updates.createdAt = resolvedCreatedAt;
+        }
+
+        // Apply to Firestore update batch
+        const contactRef = doc(db, 'crm_contatos', contact.id);
+        batch.update(contactRef, updates);
 
         count++;
-        totalSaved++;
+        updatedCount++;
 
+        // Commit in chunks of 300 to bypass Firestore limits safely
         if (count >= 300) {
-          setSaveStatus(`Gravando ${totalSaved} de ${mergedData.length}...`);
+          setStatusMessage(`Processando lote: ${updatedCount} contatos atualizados...`);
           await batch.commit();
           batch = writeBatch(db);
           count = 0;
-          setSavingProgress(Math.floor((totalSaved / mergedData.length) * 100));
         }
       }
 
@@ -474,333 +189,390 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         await batch.commit();
       }
 
-      setSavingProgress(100);
-      setSaveStatus('Concluído!');
-      setStep(8);
+      setStatusMessage(`Sucesso! Todos os ${updatedCount} contatos da base foram perfeitamente padronizados.`);
       await refreshContacts();
-    } catch(e: any) {
-      console.error(e);
-      alert("Erro ao gravar: " + e.message);
+      setTimeout(() => setStatusMessage(''), 5000);
+    } catch (error: any) {
+      console.error('Error standardizing data:', error);
+      alert('Erro durante a padronização da base: ' + (error.message || String(error)));
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const renderFileSlot = (title: string, type: FileType, expectedCount: string) => {
-    const fd = files[type];
-
-    let statusBadge = <span className="text-gray-500 bg-gray-500/10 px-2 py-1 text-xs rounded-full font-bold">Pendente</span>;
-    if (fd && fd.stats) {
-      if (fd.stats.status === 'Carregado') statusBadge = <span className="text-emerald-400 bg-emerald-400/10 px-2 py-1 text-xs rounded-full font-bold">Carregado</span>;
-      if (fd.stats.status === 'Divergente') statusBadge = <span className="text-amber-400 bg-amber-400/10 px-2 py-1 text-xs rounded-full font-bold border border-amber-400/20">Divergente</span>;
-      if (fd.stats.status === 'Erro') statusBadge = <span className="text-red-400 bg-red-400/10 px-2 py-1 text-xs rounded-full font-bold">Erro</span>;
-    }
-
-    return (
-      <div className={`bg-[#1a1828]/50 border ${fd?.stats?.status === 'Divergente' ? 'border-amber-400/30' : 'border-white/5'} rounded-lg p-5 flex flex-col gap-3 transition-colors relative`}>
-        <div className="flex justify-between items-start">
-           <div>
-             <h4 className="font-bold text-white text-md">{title}</h4>
-             <p className="text-xs text-gray-500 mt-1">Esperado: ~{expectedCount}</p>
-           </div>
-           {statusBadge}
-        </div>
-        
-        {fd?.stats?.status === 'Divergente' && (
-           <p className="text-xs text-amber-400/90 font-medium bg-amber-400/10 p-2 rounded leading-relaxed border border-amber-400/20">
-             ⚠️ Quantidade diferente da esperada. Verifique se o arquivo correto foi selecionado.
-           </p>
-        )}
-        
-        {fd?.stats ? (
-          <div className="text-sm mt-2 flex flex-col gap-2">
-            <div className="bg-black/40 rounded p-3 text-xs border border-white/5 space-y-1">
-               <div className="flex justify-between"><span className="text-gray-400">Total bruto:</span> <span className="text-white font-mono">{fd.stats.totalRawLines}</span></div>
-               <div className="flex justify-between"><span className="text-gray-400">Linhas válidas:</span> <span className="text-emerald-400 font-mono font-bold">{fd.stats.validLines}</span></div>
-               <div className="flex justify-between"><span className="text-gray-400">Linhas ignoradas:</span> <span className="text-gray-500 font-mono">{fd.stats.emptyLines}</span></div>
-               <div className="flex justify-between"><span className="text-gray-400">Colunas det.:</span> <span className="text-gray-300 font-mono">{fd.stats.columnsCount}</span></div>
-               <div className="flex justify-between"><span className="text-gray-400">Delimitador:</span> <span className="text-blue-400 font-mono bg-blue-400/10 px-1 rounded">"{fd.stats.delimiter === '\t' ? 'TAB' : fd.stats.delimiter}"</span></div>
-            </div>
-            
-            <p className="text-emerald-300 font-mono text-[10px] truncate max-w-full" title={fd.filename}>{fd.filename}</p>
-            <button onClick={() => removeFile(type)} className="text-[#ff4d00] text-xs hover:underline mt-1 self-start">Remover arquivo</button>
-          </div>
-        ) : (
-          <div className="mt-auto pt-4">
-             <input type="file" id={`file-${type}`} accept=".csv,.txt,.tsv" className="hidden" onChange={(e) => handleFileUpload(type, e)} />
-             <button onClick={() => document.getElementById(`file-${type}`)?.click()} className="bg-white/5 hover:bg-white/10 text-white w-full py-2.5 rounded text-[11px] uppercase tracking-widest font-bold transition-colors">
-               Selecionar Arquivo
-             </button>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   return (
-    <div className="flex-1 flex flex-col gap-6 p-6 rounded-lg bg-[#050505] border border-white/5 text-white animate-in fade-in duration-300">
-      <div className="flex flex-col md:flex-row items-start md:items-center gap-6 justify-between bg-black rounded-lg p-6 border border-[#ff4d00]/30 shadow-lg">
+    <div className="flex-1 flex flex-col gap-6 p-6 rounded-lg bg-[#0e0c1a] border border-white/5 text-white animate-in fade-in duration-300" id="admin-auditoria-panel">
+      {/* 3D Giant Emoji Cover Banner */}
+      <div className="flex flex-col md:flex-row items-center gap-6 justify-between bg-gradient-to-br from-[#1b1736] to-[#0e0c1a] rounded-lg p-6 border border-white/10 shadow-[0_4px_20px_rgba(89,74,161,0.15)]">
         <div className="flex items-center gap-4">
-          <span className="text-5xl select-none" role="img" aria-label="Auditoria">🛡️</span>
+          <span className="text-5xl select-none" role="img" aria-label="Auditoria">🔍</span>
           <div>
             <h2 className="font-sans font-extrabold text-2xl tracking-tight text-white flex items-center gap-2">
-              Auditoria de Dados & Reimportação Oficial
+              Auditoria de Dados <span className="text-xs bg-[#f22288]/20 text-[#f22288] border border-[#f22288]/40 px-2 py-0.5 rounded font-mono font-bold">V1.0</span>
             </h2>
-            <p className="font-sans text-sm text-gray-400 mt-1 max-w-xl">
-              Assistente mestre para reimportar as 4 bases (WhatsApp, Voucher, Ingressos, PDV) de forma simultânea.
+            <p className="font-barlow text-sm text-gray-400 mt-1 max-w-xl">
+              Monitore a consistência de contatos do CRM. Identifique instantaneamente telefones duplicados, e-mails incorretos, nomes sem sobrenome e datas nulas. Corrija tudo em lote com um único clique.
             </p>
           </div>
         </div>
+
+        <button
+          disabled={isProcessing || contacts.length === 0}
+          onClick={handleAutoStandardize}
+          className="relative px-6 py-3 font-sans font-bold bg-gradient-to-r from-[#f22288] to-[#ff4d00] hover:from-[#ff4d00]/95 hover:to-[#f22288]/95 select-none text-white rounded-md cursor-pointer transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm uppercase tracking-wider flex items-center gap-2 shadow-[0_4px_15px_rgba(242,34,136,0.3)] hover:scale-[1.02]"
+        >
+          {isProcessing ? (
+            <>
+              <span className="animate-spin text-sm">🔄</span>
+              Processando...
+            </>
+          ) : (
+            <>
+              🚀 Aplicar Padronização Automática
+            </>
+          )}
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* WIZARD PANEL */}
-        <div className="lg:col-span-2 bg-[#111111] p-6 rounded-lg border border-white/5 shadow-md flex flex-col gap-6 relative">
-          <div className="flex justify-between items-center border-b border-white/10 pb-4">
-             <h3 className="text-xl font-bold font-sans text-white">Fluxo de Importação Controlada</h3>
-             <span className="text-[#ff4d00] font-mono text-sm px-3 py-1 bg-[#ff4d00]/10 rounded border border-[#ff4d00]/20">Etapa {step}</span>
+      {statusMessage && (
+        <div className="bg-[#f22288]/10 border border-[#f22288]/30 px-4 py-3 rounded text-sm text-gray-200 font-barlow animate-bounce flex items-center gap-2 select-none">
+          <span className="text-base">✨</span>
+          {statusMessage}
+        </div>
+      )}
+
+      {/* Analytics Bento Grid Card Indicators */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div 
+          onClick={() => setActiveSubTab('SUMMARY')}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'SUMMARY' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+        >
+          <div className="flex justify-between items-center">
+            <span className="text-2xl select-none" role="img" aria-label="Registros">📊</span>
+            <span className="font-sans font-bold text-xs text-gray-400 group-hover:text-white transition-colors">GERAL</span>
           </div>
+          <div className="mt-4">
+            <h4 className="font-barlow text-xs text-gray-400 uppercase tracking-wider">Total Analisado</h4>
+            <p className="font-sans font-extrabold text-2xl text-white mt-1">{auditReport.total}</p>
+          </div>
+        </div>
 
-          {(step === 1 || step === 2) && (
-            <div className="flex flex-col gap-4 animate-in fade-in">
-              <h4 className="text-lg font-bold text-white">Etapas 1 e 2 — Mapeamento de Arquivos e Prévia</h4>
-              <p className="text-sm text-gray-400 mb-4">Adicione os 4 arquivos originais. Não é necessário carregar todos se não quiser, mas para o recomeço oficial, insira os disponíveis.</p>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 {renderFileSlot('Base WhatsApp', 'whatsapp', '1.501')}
-                 {renderFileSlot('Base Voucher', 'voucher', '453')}
-                 {renderFileSlot('Base Ingressos', 'ingressos', '824')}
-                 {renderFileSlot('Base PDV', 'pdv', '7.242')}
-              </div>
+        <div 
+          onClick={() => setActiveSubTab('NOMES')}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'NOMES' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+        >
+          <div className="flex justify-between items-center">
+            <span className="text-2xl select-none" role="img" aria-label="Nomes">👤</span>
+            <span className={`font-sans font-bold text-xs px-2 py-0.5 rounded ${auditReport.incompleteNames.length > 0 ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+              {auditReport.incompleteNames.length > 0 ? 'ALERTA' : 'OK'}
+            </span>
+          </div>
+          <div className="mt-4">
+            <h4 className="font-barlow text-xs text-gray-400 uppercase tracking-wider">Nome Incompleto</h4>
+            <p className="font-sans font-extrabold text-2xl text-amber-400 mt-1">{auditReport.incompleteNames.length}</p>
+          </div>
+        </div>
 
-              {Object.values(files).every(f => f !== null) && (
-                 <div className="mt-4 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded p-4">
-                    <h5 className="text-[#ff4d00] font-bold text-sm uppercase mb-2">Resumo Geral de Carga</h5>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
-                       <div><span className="text-gray-400 block mb-1">WhatsApp</span><span className="text-white">{files.whatsapp?.stats?.validLines || 0} linhas</span></div>
-                       <div><span className="text-gray-400 block mb-1">Voucher</span><span className="text-white">{files.voucher?.stats?.validLines || 0} linhas</span></div>
-                       <div><span className="text-gray-400 block mb-1">Ingressos</span><span className="text-white">{files.ingressos?.stats?.validLines || 0} linhas</span></div>
-                       <div><span className="text-gray-400 block mb-1">PDV</span><span className="text-white">{files.pdv?.stats?.validLines || 0} linhas</span></div>
-                    </div>
-                    <div className="mt-4 pt-3 border-t border-[#ff4d00]/20 flex gap-6 text-sm font-mono">
-                       <div>Total bruto: <span className="text-white">{Object.values(files).reduce((acc, f: any) => acc + (f?.stats?.totalRawLines || 0), 0)}</span></div>
-                       <div>Total válido: <span className="text-emerald-400 font-bold">{Object.values(files).reduce((acc, f: any) => acc + (f?.stats?.validLines || 0), 0)}</span></div>
-                    </div>
-                 </div>
-              )}
+        <div 
+          onClick={() => setActiveSubTab('WHATSAPP')}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'WHATSAPP' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+        >
+          <div className="flex justify-between items-center">
+            <span className="text-2xl select-none" role="img" aria-label="WhatsApp">📱</span>
+            <span className={`font-sans font-bold text-xs px-2 py-0.5 rounded ${Object.keys(auditReport.duplicatedWhatsApp).length > 0 ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+              {Object.keys(auditReport.duplicatedWhatsApp).length > 0 ? 'DUPLICADOS' : 'OK'}
+            </span>
+          </div>
+          <div className="mt-4">
+            <h4 className="font-barlow text-xs text-gray-400 uppercase tracking-wider">Whats Duplicados</h4>
+            <p className="font-sans font-extrabold text-2xl text-amber-400 mt-1">{Object.keys(auditReport.duplicatedWhatsApp).length}</p>
+          </div>
+        </div>
 
-              {Object.values(files).some(f => f !== null) && (
-                <div className="mt-8">
-                  <h4 className="text-md font-bold text-white mb-4">Prévia (10 primeiras linhas de cada)</h4>
-                  {Object.entries(files).map(([t, rawFd]) => { const fd = rawFd as FileData; return fd && (
-                     <div key={t} className="mb-4 bg-black/40 rounded p-4 border border-white/5 overflow-x-auto">
-                        <h5 className="text-xs uppercase font-bold text-emerald-400 mb-2">{t}</h5>
-                        <table className="w-full text-xs text-left">
-                           <thead>
-                             <tr className="text-gray-500 font-mono border-b border-white/10">
-                               {fd.headers.map((h: string, i: number) => <th key={i} className="p-2 whitespace-nowrap">{h}</th>)}
-                             </tr>
-                           </thead>
-                           <tbody className="text-gray-300">
-                             {fd.rows.slice(0, 10).map((r: string[], i: number) => (
-                               <tr key={i} className="border-b border-white/5"><td className="p-2" colSpan={fd.headers.length}>{r.join(' | ')}</td></tr>
-                             ))}
-                           </tbody>
-                        </table>
-                     </div>
-                  );})}
-                  
-                  <div className="flex justify-end mt-4">
-                     <button onClick={() => setStep(3)} className="bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-white font-bold py-2 px-6 rounded uppercase tracking-wider text-sm transition-colors">
-                       Confirmar e Avançar para Higienização
-                     </button>
+        <div 
+          onClick={() => setActiveSubTab('EMAIL')}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'EMAIL' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+        >
+          <div className="flex justify-between items-center">
+            <span className="text-2xl select-none" role="img" aria-label="Email">✉️</span>
+            <span className={`font-sans font-bold text-xs px-2 py-0.5 rounded ${Object.keys(auditReport.duplicatedEmail).length > 0 || auditReport.invalidEmails.length > 0 ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+              {Object.keys(auditReport.duplicatedEmail).length > 0 || auditReport.invalidEmails.length > 0 ? 'ALERTA' : 'OK'}
+            </span>
+          </div>
+          <div className="mt-4">
+            <h4 className="font-barlow text-xs text-gray-400 uppercase tracking-wider">Divergências E-mail</h4>
+            <p className="font-sans font-extrabold text-2xl text-amber-400 mt-1">
+              {Object.keys(auditReport.duplicatedEmail).length + auditReport.invalidEmails.length}
+            </p>
+          </div>
+        </div>
+
+        <div 
+          onClick={() => setActiveSubTab('DATAS')}
+          className={`cursor-pointer group flex flex-col justify-between p-4 rounded-lg border transition-all duration-300 ${activeSubTab === 'DATAS' ? 'bg-[#594aa1]/35 border-[#f22288] shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'bg-[#141226] border-white/5 hover:border-white/20'}`}
+        >
+          <div className="flex justify-between items-center">
+            <span className="text-2xl select-none" role="img" aria-label="Datas">📅</span>
+            <span className={`font-sans font-bold text-xs px-2 py-0.5 rounded ${auditReport.missingDates.length > 0 ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+              {auditReport.missingDates.length > 0 ? 'IMPACTADO' : 'OK'}
+            </span>
+          </div>
+          <div className="mt-4">
+            <h4 className="font-barlow text-xs text-gray-400 uppercase tracking-wider">Data Ausente</h4>
+            <p className="font-sans font-extrabold text-2xl text-amber-400 mt-1">{auditReport.missingDates.length}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Report Tables Section */}
+      <div className="flex-1 bg-[#141226]/60 border border-white/5 p-5 rounded-lg flex flex-col min-h-[400px]">
+        {/* Sub-tab Info Title */}
+        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+          <h3 className="font-sans font-bold text-lg text-white flex items-center gap-2 select-none">
+            {activeSubTab === 'SUMMARY' && <>📊 Diagnóstico Geral de Qualidade</>}
+            {activeSubTab === 'NOMES' && <>👤 Alertas de Nome Incompleto ({auditReport.incompleteNames.length})</>}
+            {activeSubTab === 'WHATSAPP' && <>📱 Telefones Duplicados ({Object.keys(auditReport.duplicatedWhatsApp).length})</>}
+            {activeSubTab === 'EMAIL' && <>✉️ E-mails Duplicados e Inválidos ({Object.keys(auditReport.duplicatedEmail).length + auditReport.invalidEmails.length})</>}
+            {activeSubTab === 'DATAS' && <>📅 Cadastros Sem Data de Registro ({auditReport.missingDates.length})</>}
+          </h3>
+          <span className="text-xs text-gray-400 font-mono tracking-wider">Não excluímos registros. Somente sinalização e padronização.</span>
+        </div>
+
+        {/* Content list body */}
+        <div className="flex-1 overflow-y-auto max-h-[500px] pr-2 custom-scrollbar">
+          {activeSubTab === 'SUMMARY' && (
+            <div className="space-y-6">
+              <div className="p-4 rounded-lg bg-[#ffffff]/5 border border-white/10 flex flex-col gap-4 font-barlow text-gray-300">
+                <p className="text-sm">
+                  A auditoria de dados analisa toda a integridade da base de contatos unificada do ecossistema Orabolas (CRM, WhatsApp, Ingressos, Vouchers, e PDV).
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                  <div className="bg-[#050505]/40 p-4 rounded border border-white/5">
+                    <h5 className="font-sans font-bold text-white text-sm mb-2 select-none">📊 Saúde da Base</h5>
+                    <ul className="space-y-2 text-xs">
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Total de Contatos:</span>
+                        <strong className="text-white">{auditReport.total}</strong>
+                      </li>
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Nome e Sobrenome Corretos:</span>
+                        <strong className="text-emerald-400">
+                          {auditReport.total - auditReport.incompleteNames.length}
+                        </strong>
+                      </li>
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Contatos sem duplicidade de Whats:</span>
+                        <strong className="text-emerald-400">
+                          {auditReport.total - (Object.values(auditReport.duplicatedWhatsApp).reduce((acc, curr) => acc + curr.length, 0))}
+                        </strong>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="bg-[#050505]/40 p-4 rounded border border-white/5">
+                    <h5 className="font-sans font-bold text-white text-sm mb-2 select-none">⚠️ Pendências Encontradas</h5>
+                    <ul className="space-y-2 text-xs">
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Nomes sem Sobrenome:</span>
+                        <strong className="text-amber-400">{auditReport.incompleteNames.length}</strong>
+                      </li>
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Conflitos de WhatsApp Repetido:</span>
+                        <strong className="text-amber-400">{Object.keys(auditReport.duplicatedWhatsApp).length} grupos</strong>
+                      </li>
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Conflitos de E-mail Repetido:</span>
+                        <strong className="text-amber-400">{Object.keys(auditReport.duplicatedEmail).length} grupos</strong>
+                      </li>
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>E-mails con formato inválido:</span>
+                        <strong className="text-amber-400">{auditReport.invalidEmails.length}</strong>
+                      </li>
+                      <li className="flex justify-between border-b border-white/5 pb-1">
+                        <span>Cadastros sem Data:</span>
+                        <strong className="text-amber-400">{auditReport.missingDates.length}</strong>
+                      </li>
+                    </ul>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
 
-          {step === 3 && (
-            <div className="flex flex-col gap-4 animate-in fade-in">
-              <h4 className="text-lg font-bold text-white">Etapas 3 e 4 — Higienização Oculta</h4>
-              <p className="text-sm text-gray-400">O sistema mapeou os campos de cada tabela e irá padronizar nomes, maiúsculas, formatar DDI/DDD telefônico e CPFs. Canais e tags respectivas serão atribuídos automaticamente.</p>
-              
-              <div className="flex justify-start mt-4">
-                <button onClick={handleSanitize} className="bg-[#ff4d00] text-white px-6 py-2 rounded text-sm font-bold uppercase tracking-wider hover:bg-[#ff4d00]/80">
-                  Aplicar Higienização e Unificação
-                </button>
+              <div className="bg-[#1b1736]/20 p-4 border border-[#594aa1]/30 rounded-lg flex items-start gap-3">
+                <span className="text-2xl select-none">💡</span>
+                <div className="font-barlow text-xs text-gray-300">
+                  <h4 className="font-sans font-bold text-[#f22288] mb-1 uppercase tracking-wider select-none">Dica Importante</h4>
+                  Os canais de aquisição sincronizam em tempo real. Novos contatos capturados pelo formulário de WhatsApp, site, PDV ou Voucher já passam pelo filtro de normalização automático do sistema. Use o botão no topo para corrigir registros legados ou importados de planilhas.
+                </div>
               </div>
             </div>
           )}
 
-          {step === 5 && (
-            <div className="flex flex-col gap-4 animate-in fade-in">
-              <h4 className="text-lg font-bold text-white">Etapas 5 e 6 — Mesclagem e Organização</h4>
-              <p className="text-sm text-gray-400">Foram processados {sanitizedData.length} registros individuais.</p>
-              
-              <p className="text-sm text-gray-400 bg-[#ff4d00]/10 p-4 rounded border border-[#ff4d00]/20 text-[#ff4d00]">
-                O sistema fará a mesclagem agora, identificando contatos iguais nas 4 bases (por WhatsApp, Email ou CPF). O contato com a data de cadastro mais recente prevalece como capa principal, enquanto os dados antigos viram histórico.
-              </p>
-
-              <div className="flex justify-start mt-4">
-                <button onClick={handleMerge} className="bg-[#ff4d00] text-white px-6 py-2 rounded text-sm font-bold uppercase tracking-wider hover:bg-[#ff4d00]/80">
-                  Mesclar Bases e Criar Consolidado
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === 6 && (
-            <div className="flex flex-col gap-4 animate-in fade-in">
-              <h4 className="text-lg font-bold text-white">Prévia Base Final Consolidada</h4>
-              <p className="text-sm text-gray-400">Temos agora {mergedData.length} contatos únicos prontos para compor o CRM.</p>
-              
-              <div className="bg-black/40 border border-white/5 rounded overflow-x-auto max-h-[300px]">
-                <table className="w-full text-xs text-left">
-                  <thead className="text-gray-400 font-mono top-0 sticky bg-[#111111] shadow-sm">
-                    <tr>
-                      <th className="p-2 border-b border-white/5">Nome</th>
-                      <th className="p-2 border-b border-white/5">WhatsApp</th>
-                      <th className="p-2 border-b border-white/5">Canais</th>
-                      <th className="p-2 border-b border-white/5">Tags</th>
-                      <th className="p-2 border-b border-white/5">Valor Gasto</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mergedData.slice(0, 50).map((c, i) => (
-                      <tr key={i} className="hover:bg-white/5 border-b border-white/5">
-                        <td className="p-2">{c.nome} {c.sobrenome}</td>
-                        <td className="p-2 font-mono text-gray-300">{c.whatsapp || '-'}</td>
-                        <td className="p-2 text-emerald-400">{(c.canais || []).join(', ')}</td>
-                        <td className="p-2 text-[#ff4d00]/80 font-mono">{(c.tags || []).join(' ')}</td>
-                        <td className="p-2 font-mono">{c.totalGasto ? `R$ ${c.totalGasto}` : '-'}</td>
+          {activeSubTab === 'NOMES' && (
+            <div className="space-y-3">
+              {auditReport.incompleteNames.length === 0 ? (
+                <p className="text-emerald-400 text-sm font-barlow text-center py-8 select-none">✨ Nenhum nome incompleto ou sem sobrenome identificado!</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-gray-400 font-sans uppercase tracking-wider">
+                        <th className="py-2 px-3">Nome Atual</th>
+                        <th className="py-2 px-3">Sobrenome Atual</th>
+                        <th className="py-2 px-3">Canais</th>
+                        <th className="py-2 px-3">Formatado Automático Sugerido</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {mergedData.length > 50 && (
-                  <div className="p-2 text-center text-xs text-gray-500 bg-[#111111]">Mostrando 50 de {mergedData.length}...</div>
-                )}
-              </div>
-
-              <div className="flex justify-end mt-4">
-                <button onClick={() => setStep(7)} className="bg-[#ff4d00] text-white px-6 py-2 rounded text-sm font-bold uppercase tracking-wider hover:bg-[#ff4d00]/80">
-                  Tudo Certo, Avançar
-                </button>
-              </div>
-            </div>
-          )}
-
-          {step === 7 && (
-            <div className="flex flex-col gap-4 animate-in fade-in items-center justify-center py-6">
-              <h4 className="text-lg font-bold text-white">Etapa 9: Gravação Final</h4>
-              <p className="text-sm text-gray-400 text-center max-w-md mb-4">Atenção! Ao clicar, o sistema fará a gravação definitiva da base na coleção \`crm_contatos\`. Certifique-se de que limpou a base anterior, se for o caso.</p>
-              
-              {!isProcessing && (
-                 <button onClick={handleSaveToDB} className="bg-emerald-600 text-white px-8 py-3 rounded text-sm font-bold uppercase tracking-wider hover:bg-emerald-500 shadow-lg">
-                   GRAVAR {mergedData.length} CONTATOS NO FIREBASE
-                 </button>
-              )}
-
-              {isProcessing && (
-                <div className="w-full max-w-md mt-6">
-                   <div className="flex justify-between text-xs text-gray-400 mb-2 font-mono">
-                      <span>Progresso</span>
-                      <span>{savingProgress}%</span>
-                   </div>
-                   <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#ff4d00] transition-all duration-300" style={{width: `${savingProgress}%`}}></div>
-                   </div>
-                   <p className="text-center text-sm mt-3 text-emerald-400 font-bold">{saveStatus}</p>
+                    </thead>
+                    <tbody>
+                      {auditReport.incompleteNames.map((c, i) => {
+                        const original = `${c.nome || ''} ${c.sobrenome || ''}`.trim();
+                        const sdt = standardizeNameAndSurname(original);
+                        return (
+                          <tr key={c.id || i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                            <td className="py-2.5 px-3 font-mono text-gray-200">{c.nome || <span className="text-red-500 italic">Vazio</span>}</td>
+                            <td className="py-2.5 px-3 font-mono text-gray-200">{c.sobrenome || <span className="text-red-500 italic">Vacio</span>}</td>
+                            <td className="py-2.5 px-3 text-gray-400">{(c.canais || []).join(', ')}</td>
+                            <td className="py-2.5 px-3 text-emerald-400 font-bold">{sdt.nome} {sdt.sobrenome}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
           )}
 
-          {step === 8 && (
-            <div className="flex flex-col gap-4 animate-in fade-in items-center justify-center pt-6 pb-2">
-              <span className="text-6xl mb-2">🎉</span>
-              <h4 className="text-2xl font-bold text-white text-center">Base Gravada com Sucesso!</h4>
-              
-              <div className="mt-6 bg-[#050505] border border-[#ff4d00]/30 rounded p-6 w-full max-w-2xl text-left shadow-lg">
-                 <h5 className="text-[#ff4d00] font-bold text-sm uppercase mb-4 tracking-widest border-b border-[#ff4d00]/20 pb-2">Relatório Final da Auditoria</h5>
-                 
-                 <div className="grid grid-cols-2 gap-4 text-xs font-mono">
-                    <div className="text-gray-400">Total Linhas WhatsApp: <span className="text-emerald-400 float-right">{reportMetrics.lidasWhatsApp || 0}</span></div>
-                    <div className="text-gray-400">Total Linhas Voucher: <span className="text-emerald-400 float-right">{reportMetrics.lidasVoucher || 0}</span></div>
-                    <div className="text-gray-400">Total Linhas Ingressos: <span className="text-emerald-400 float-right">{reportMetrics.lidasIngressos || 0}</span></div>
-                    <div className="text-gray-400">Total Linhas PDV: <span className="text-emerald-400 float-right">{reportMetrics.lidasPDV || 0}</span></div>
-                    
-                    <div className="col-span-2 my-2 border-t border-white/5"></div>
-                    
-                    <div className="text-gray-400">Total Consolidado (Base Final): <span className="text-white float-right font-bold bg-[#ff4d00]/20 px-2 py-1 rounded">{reportMetrics.consolidados || 0}</span></div>
-                    <div className="text-gray-400">Duplicidades Evitadas (Mesclados): <span className="text-amber-400 float-right">{reportMetrics.evitadas || 0}</span></div>
-
-                    <div className="col-span-2 my-2 border-t border-white/5"></div>
-
-                    <div className="text-gray-400">CPFs Inválidos Detectados: <span className="text-red-400 float-right">{reportMetrics.cpfsInvalidos || 0}</span></div>
-                    <div className="text-gray-400">E-mails Inválidos Detectados: <span className="text-red-400 float-right">{reportMetrics.emailsInvalidos || 0}</span></div>
-                    <div className="text-gray-400">WhatsApp Inválidos/Intl: <span className="text-amber-400 float-right">{reportMetrics.whatsappsInvalidos || 0}</span></div>
-
-                    <div className="col-span-2 my-2 border-t border-white/5"></div>
-
-                    <div className="text-gray-400">Contatos em WhatsApp (ZAP): <span className="text-emerald-400 float-right">{reportMetrics.wppCount || 0}</span></div>
-                    <div className="text-gray-400">Contatos em Voucher (NEW): <span className="text-emerald-400 float-right">{reportMetrics.voucherCount || 0}</span></div>
-                    <div className="text-gray-400">Contatos em Ingressos (SITE): <span className="text-emerald-400 float-right">{reportMetrics.ingressosCount || 0}</span></div>
-                    <div className="text-gray-400">Contatos em PDV/Balcão: <span className="text-emerald-400 float-right">{reportMetrics.pdvCount || 0}</span></div>
-                 </div>
-              </div>
-              
-              <button onClick={() => {
-                setStep(1); setMergedData([]); setSanitizedData([]); setFiles({ whatsapp: null, voucher: null, ingressos: null, pdv: null }); setReportMetrics({});
-              }} className="mt-8 border border-white/20 text-white px-6 py-2 rounded text-sm font-bold uppercase tracking-wider hover:bg-white/10 transition-all">
-                Realizar Nova Importação
-              </button>
+          {activeSubTab === 'WHATSAPP' && (
+            <div className="space-y-6">
+              {Object.keys(auditReport.duplicatedWhatsApp).length === 0 ? (
+                <p className="text-emerald-400 text-sm font-barlow text-center py-8 select-none">✨ Nenhum celular duplicado encontrado na base ativa!</p>
+              ) : (
+                Object.entries(auditReport.duplicatedWhatsApp).map(([phone, list], idx) => (
+                  <div key={phone + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-mono text-sm font-bold text-[#f22288]">📱 WhatsApp: {phone}</span>
+                      <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold font-mono px-2 py-0.5 rounded uppercase select-none">
+                        {list.length} Contatos Compartilham
+                      </span>
+                    </div>
+                    <div className="space-y-1 pl-4 border-l border-[#f22288]/40">
+                      {list.map((c, subI) => (
+                        <p key={c.id || subI} className="text-xs font-barlow text-gray-300">
+                          - <strong className="text-white">{c.nome} {c.sobrenome || ''}</strong> ({c.email || 'sem e-mail'}) 
+                          <span className="text-gray-500 ml-2">[{ (c.canais || []).join(', ') }]</span>
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           )}
 
+          {activeSubTab === 'EMAIL' && (
+            <div className="space-y-6">
+              {Object.keys(auditReport.duplicatedEmail).length === 0 && auditReport.invalidEmails.length === 0 ? (
+                <p className="text-emerald-400 text-sm font-barlow text-center py-8 select-none">✨ Nenhum e-mail duplicado ou formato inválido identificado!</p>
+              ) : (
+                <>
+                  {/* Duplicated block */}
+                  {Object.keys(auditReport.duplicatedEmail).length > 0 && (
+                    <div className="space-y-4">
+                      <h4 className="font-sans font-bold text-sm text-[#ff4d00] uppercase tracking-wider select-none">Emails Repetidos</h4>
+                      {Object.entries(auditReport.duplicatedEmail).map(([email, list], idx) => (
+                        <div key={email + idx} className="bg-[#050505]/30 border border-white/10 rounded p-4">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="font-mono text-sm font-bold text-[#ff4d00]">✉️ Email: {email}</span>
+                            <span className="text-[10px] bg-amber-500/20 text-amber-500 font-bold font-mono px-2 py-0.5 rounded uppercase select-none">
+                              {list.length} Contatos Compartilham
+                            </span>
+                          </div>
+                          <div className="space-y-1 pl-4 border-l border-[#ff4d00]/40">
+                            {list.map((c, subI) => (
+                              <p key={c.id || subI} className="text-xs font-barlow text-gray-300">
+                                - <strong className="text-white">{c.nome} {c.sobrenome || ''}</strong> ({c.whatsapp || 'sem whats'})
+                                <span className="text-gray-500 ml-2">[{ (c.canais || []).join(', ') }]</span>
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Invalid formats */}
+                  {auditReport.invalidEmails.length > 0 && (
+                    <div className="space-y-4 pt-4 border-t border-white/10">
+                      <h4 className="font-sans font-bold text-sm text-[#f22288] uppercase tracking-wider select-none">Emails com Erro de Estrutura</h4>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="border-b border-white/10 text-gray-400 font-sans uppercase tracking-wider">
+                              <th className="py-2 px-3">Contato</th>
+                              <th className="py-2 px-3">E-mail Regitado</th>
+                              <th className="py-2 px-3">Diagnóstico</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {auditReport.invalidEmails.map((c, i) => (
+                              <tr key={c.id || i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                <td className="py-2 px-3 font-medium text-white">{c.nome} {c.sobrenome || ''}</td>
+                                <td className="py-2 px-3 font-mono text-red-400">{c.email}</td>
+                                <td className="py-2 px-3 text-gray-400 italic">Formato inválido (falta @ ou extensão .com/etc)</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {activeSubTab === 'DATAS' && (
+            <div className="space-y-3">
+              {auditReport.missingDates.length === 0 ? (
+                <p className="text-emerald-400 text-sm font-barlow text-center py-8 select-none">✨ Todos os contatos possuem data de cadastro configurada!</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-gray-400 font-sans uppercase tracking-wider">
+                        <th className="py-2 px-3">Contato</th>
+                        <th className="py-2 px-3">WhatsApp</th>
+                        <th className="py-2 px-3">Email</th>
+                        <th className="py-2 px-3">Canais</th>
+                        <th className="py-2 px-3">Data Recomendada Resolvida</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {auditReport.missingDates.map((c, i) => {
+                        let suggestedDate = 'Data Importação / Now';
+                        if (c.historico && c.historico.length > 0 && c.historico[0].date) {
+                          suggestedDate = new Date(c.historico[0].date).toLocaleDateString();
+                        } else if (c.importDate) {
+                          suggestedDate = new Date(c.importDate).toLocaleDateString();
+                        }
+                        return (
+                          <tr key={c.id || i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                            <td className="py-2.5 px-3 font-medium text-white">{c.nome} {c.sobrenome || ''}</td>
+                            <td className="py-2.5 px-3 font-mono text-gray-300">{c.whatsapp || '-'}</td>
+                            <td className="py-2.5 px-3 font-mono text-gray-300">{c.email || '-'}</td>
+                            <td className="py-2.5 px-3 text-gray-400">{(c.canais || []).join(', ')}</td>
+                            <td className="py-2.5 px-3 text-amber-400 font-bold">{suggestedDate}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-
-        {/* DANGER ZONE PANEL */}
-        <div className="lg:col-span-1 flex flex-col gap-6">
-           <div className="bg-red-950/20 p-6 rounded-lg border border-red-500/30 flex flex-col gap-4">
-              <h3 className="text-lg font-bold font-sans text-red-500 flex items-center gap-2">
-                <span role="img" aria-label="Aviso">⚠️</span> Limpar e Recomeçar
-              </h3>
-              <p className="text-xs text-gray-400 leading-relaxed font-barlow">
-                Apaga as coleções de contatos antigas (crm_contatos, leads, imports, etc.) sem afetar pedidos ou eventos.
-              </p>
-
-              <div className="mt-4 bg-black/60 p-4 border border-red-500/20 rounded flex flex-col gap-3">
-                <label className="text-xs text-gray-400 uppercase font-mono">Digite para confirmar</label>
-                <input 
-                  type="text" 
-                  placeholder="CONFIRMAR LIMPEZA CRM"
-                  className="bg-[#111111] border border-red-500/50 rounded p-2 text-sm text-white font-mono text-center w-full focus:outline-none focus:border-red-500"
-                  value={confirmClear}
-                  onChange={(e) => setConfirmClear(e.target.value)}
-                  disabled={isClearing}
-                />
-                <button 
-                  onClick={handleClearBase}
-                  disabled={isClearing || confirmClear !== 'CONFIRMAR LIMPEZA CRM'}
-                  className="w-full bg-red-600 hover:bg-red-500 disabled:bg-gray-800 disabled:text-gray-500 text-white font-bold py-2 rounded uppercase tracking-wider text-sm transition-colors"
-                >
-                  {isClearing ? 'Limpando Bases...' : 'Limpar Base CRM'}
-                </button>
-              </div>
-           </div>
-           
-           {clearReport && (
-             <div className="bg-black/80 rounded-lg p-4 border border-white/10">
-                <h4 className="text-xs uppercase text-emerald-400 font-bold mb-2">Relatório de Limpeza</h4>
-                <pre className="text-[10px] text-gray-400 font-mono whitespace-pre-wrap">{clearReport}</pre>
-             </div>
-           )}
-        </div>
-
       </div>
     </div>
   );
 }
-

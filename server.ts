@@ -30,7 +30,7 @@ const DEFAULT_MP_CONFIG = {
 
 // Get Mercado Pago Config securely
 const getMPConfig = () => {
-  let config: any = { ...DEFAULT_MP_CONFIG, webhookSecret: "" };
+  let config = { ...DEFAULT_MP_CONFIG };
   
   try {
     if (fs.existsSync(MP_CONFIG_PATH)) {
@@ -59,11 +59,6 @@ const getMPConfig = () => {
 const app = express();
 
 export default app;
-
-import { getApps, initializeApp as adminInit, cert } from "firebase-admin/app";
-import { getFirestore as adminFirestore } from "firebase-admin/firestore";
-
-// Not needed
 
 app.get("/api/check-key", (req, res) => {
   res.json({
@@ -878,126 +873,7 @@ app.get("/api/public/checkout-config", (req, res) => {
 
 
 
-// CRM Endpoint for Admin and PDV Search
-app.get("/api/admin/crm-contatos", async (req, res) => {
-  try {
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-
-    const page = parseInt(req.query.page as string) || 1;
-    const pageSize = parseInt(req.query.pageSize as string) || 50;
-    const search = ((req.query.search as string) || "").toLowerCase().trim();
-
-    // In a real scenario, proper Firestore server-side queries/indexing should be used.
-    // For 400 contacts, retrieving them and doing in-memory search is very fast and acceptable for MVP.
-    const crmSnap = await db.collection('crm_contatos').get();
-    const leadsSnap = await db.collection('leads').get();
-
-    const leadsList = leadsSnap.docs.map((d: any) => {
-      const data = d.data();
-      return {
-          id: d.id,
-          nome: data.name || '',
-          whatsapp: data.whatsapp || '',
-          email: data.email || '',
-          documento: data.documento || data.cpf || '',
-          tags: data.tags || [],
-          canais: ['Planilha'], // Assuming as base for leads
-          source: 'leads',
-          createdAt: data.createdAt ? (data.createdAt.toDate ? data.createdAt.toDate().toISOString() : data.createdAt) : null,
-          status: data.status || 'Ativo'
-      };
-    });
-
-    const crmList = crmSnap.docs.map((d: any) => {
-      const data = d.data();
-      return {
-          id: d.id,
-          ...data,
-          createdAt: data.createdAt ? (data.createdAt.toDate ? data.createdAt.toDate().toISOString() : data.createdAt) : null,
-          updatedAt: data.updatedAt ? (data.updatedAt.toDate ? data.updatedAt.toDate().toISOString() : data.updatedAt) : null,
-          source: 'crm_contatos'
-      };
-    });
-
-    const combined = [...leadsList, ...crmList];
-    let filtered = combined;
-
-    if (search) {
-      filtered = combined.filter((c) => {
-        return (String(c.nome || '').toLowerCase().includes(search)) ||
-               (String(c.sobrenome || '').toLowerCase().includes(search)) ||
-               (String(c.whatsapp || '').toLowerCase().includes(search)) ||
-               (String(c.email || '').toLowerCase().includes(search)) ||
-               (String(c.documento || '').toLowerCase().includes(search));
-      });
-    }
-
-    const total = filtered.length;
-    const totalPages = Math.ceil(total / pageSize);
-    const offset = (page - 1) * pageSize;
-    // se page = 0 ou sem_paginação (opcional), pode retornar tudo, mas vamos seguir paginação
-    const paginated = (pageSize > 0) ? filtered.slice(offset, offset + pageSize) : filtered;
-
-    res.json({
-      success: true,
-      data: paginated,
-      total,
-      page,
-      pageSize,
-      totalPages,
-      backendProjectId: admin.getApps()[0]?.options?.projectId || "fallback-client"
-    });
-  } catch(e: any) {
-    console.error("Erro no /api/admin/crm-contatos:", e);
-    res.status(500).json({ error: e.message });
-  }
-});
-
 // Webhook do Mercado Pago (Notificações)
-app.get("/api/debug-crm", async (req, res) => {
-  try {
-    const { initializeApp: clientInit, getApps: clientGetApps } = await import("firebase/app");
-    const { getFirestore: clientDb, collection, getDocs } = await import("firebase/firestore");
-    
-    let cApp;
-    if (!clientGetApps().length) {
-       cApp = clientInit({
-         apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
-         authDomain: "rgbarclub.firebaseapp.com",
-         projectId: "rgbarclub",
-         storageBucket: "rgbarclub.firebasestorage.app",
-         messagingSenderId: "714023951034",
-         appId: "1:714023951034:web:90fd7f32d3fc148f0dc083"
-       });
-    } else {
-       cApp = clientGetApps()[0];
-    }
-    const db = clientDb(cApp);
-    
-    // Test the specific webhook document mentioned
-    let paymentDocObj = null;
-    try {
-      const { doc, getDoc } = await import("firebase/firestore");
-      // The user wants to know which firestore document receives 'approved'. Often it's 'orders/external_reference'
-      // Or 'vouchers/external_reference'
-      const testRef = doc(db, 'orders', 'test');
-    } catch(e) {}
-
-    const crmSnap = await getDocs(collection(db, 'crm_contatos'));
-    const leadsSnap = await getDocs(collection(db, 'leads'));
-    
-    res.json({
-      dbId: 'default',
-      projectId: "rgbarclub",
-      crm: crmSnap.size,
-      leads: leadsSnap.size
-    });
-  } catch(e: any) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
 app.post("/api/mercadopago/webhook", async (req, res) => {
   try {
     console.log("Recebida notificação Mercado Pago:", req.body);
@@ -1529,17 +1405,19 @@ const getFirebaseAdmin = async () => {
   
   const currentApps = getApps();
   if (!currentApps.length) {
-    const rawProjectId = process.env.FIREBASE_PROJECT_ID || "";
-    // Se for ambiente de sandbox do AI Studio, nós ignoramos para forçar a conexão com os dados reais do rgbarclub via fallback
-    const isSandbox = rawProjectId.includes("ai-studio") || rawProjectId.includes("gen-lang-client");
-    
-    const projectId = isSandbox ? "" : rawProjectId;
-    const clientEmail = isSandbox ? "" : process.env.FIREBASE_CLIENT_EMAIL;
-    const privateKey = isSandbox ? "" : process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
 
     const envDebug = {
       projectIdExists: !!projectId,
-      isSandbox: isSandbox
+      clientEmailExists: !!clientEmail,
+      clientEmailLength: clientEmail?.length || 0,
+      clientEmailType: typeof clientEmail,
+      privateKeyExists: !!privateKey,
+      privateKeyLength: privateKey?.length || 0,
+      privateKeyType: typeof privateKey,
+      privateKeyHasBegin: !!privateKey?.includes("BEGIN PRIVATE KEY")
     };
 
     console.log("[FIREBASE ADMIN VERIFICATION]", envDebug);
@@ -1561,10 +1439,16 @@ const getFirebaseAdmin = async () => {
         throw e;
       }
     } else {
-      console.log("[FIREBASE ADMIN] Credenciais do Admin SDK ausentes ou apontam para Sandbox. O Firestore operará via Client SDK Fallback (rgbarclub forcado).");
+      console.log("[FIREBASE ADMIN] Credenciais do Admin SDK ausentes. O Firestore operará via Client SDK Fallback.");
+      try {
+        initializeApp();
+      } catch (err: any) {
+        console.log("[FIREBASE ADMIN] Erro ao init app default (esperado em local):", err.message);
+      }
     }
   }
   
+  // Return a mock "admin" object to maintain compatibility with existing code
   return {
     apps: getApps(),
     getApps: getApps
@@ -1702,26 +1586,25 @@ class ClientDbAsAdmin {
 }
 
 const getFirestoreDB = async (admin: any) => {
-  const isProduction = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+  let config: any = {};
+  try {
+    const fs = await import("fs");
+    config = JSON.parse(fs.readFileSync('./firebase-applet-config.json', 'utf8'));
+  } catch (err) {
+    // ignore
+  }
 
-  // Configuração ORIGINAL de Produção do Cliente (rgbarclub)
-  let config = {
-    apiKey: process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY || "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
-    authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN || process.env.FIREBASE_AUTH_DOMAIN || "rgbarclub.firebaseapp.com",
-    projectId: process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID || "rgbarclub",
-    storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET || process.env.FIREBASE_STORAGE_BUCKET || "rgbarclub.firebasestorage.app",
-    messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || process.env.FIREBASE_MESSAGING_SENDER_ID || "714023951034",
-    appId: process.env.VITE_FIREBASE_APP_ID || process.env.FIREBASE_APP_ID || "1:714023951034:web:90fd7f32d3fc148f0dc083",
-    measurementId: process.env.VITE_FIREBASE_MEASUREMENT_ID || process.env.FIREBASE_MEASUREMENT_ID || "G-5MN6Q706MV"
-  };
+  let dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID || config.firestoreDatabaseId;
+  if (!dbId && !process.env.FIREBASE_PROJECT_ID) {
+    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+  } else if (!dbId && process.env.FIREBASE_PROJECT_ID === "rgbarclub") {
+    dbId = "rgbarclub";
+  } else if (!dbId) {
+    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+  }
 
-  let dbId = "";
-  let privateKey = process.env.FIREBASE_PRIVATE_KEY;
-
-  const projectId = config.projectId;
-
-  // Se o private key existir e NÃO for sandbox, tentar inicializar com Admin SDK normalmente
-  if (privateKey) {
+  // Se o private key existir, tentar inicializar com Admin SDK normalmente
+  if (process.env.FIREBASE_PRIVATE_KEY) {
     try {
       const { getFirestore } = await import("firebase-admin/firestore");
       const currentApps = admin.apps || admin.getApps();
@@ -2255,8 +2138,8 @@ app.get("/api/mercadopago/payment/:id", async (req, res) => {
       return res.status(400).json({ error: "Missing payment ID" });
     }
 
-    const config = getMPConfig();
-    const client = new MercadoPagoConfig({ accessToken: config.accessToken });
+    const { envData } = await getMPConfig();
+    const client = new MercadoPagoConfig({ accessToken: envData.adminAccessToken });
     const paymentClient = new Payment(client);
     
     // @ts-ignore

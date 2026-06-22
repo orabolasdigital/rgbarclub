@@ -112,6 +112,13 @@ export function Home() {
           const snap = await getDocs(collection(db, 'events'));
           let dbEvents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
+          if (dbEvents.length === 0) {
+              const { seedAgendaEvents } = await import('../components/admin/seedAgenda');
+              await seedAgendaEvents();
+              const newSnap = await getDocs(collection(db, 'events'));
+              dbEvents = newSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          }
+
           // fetch guides for internal blog feed
           const gSnap = await getDocs(collection(db, 'guides'));
           const dbGuides = gSnap.docs.map(d => ({ id: d.id, ...d.data() }));

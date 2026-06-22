@@ -21,8 +21,6 @@
       ]
     },
     "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
     "noEmit": true
-  },
-  "exclude": ["scripts", "node_modules", "dist"]
+  }
 }
