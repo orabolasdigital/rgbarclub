@@ -137,8 +137,9 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     paymentMethods: {
       creditCard: "all",
       debitCard: "all",
-      ticket: "all",
-      bankTransfer: "all",
+      types: {
+        excluded: ["ticket", "bank_transfer"]
+      }
     },
   };
 

@@ -415,7 +415,15 @@ export function Checkout() {
                                  }
                                } 
                              }}
-                             customization={{ paymentMethods: { creditCard: "all", debitCard: "all", ticket: "all", bankTransfer: "all" } }}
+                             customization={{
+                               paymentMethods: {
+                                 creditCard: "all",
+                                 debitCard: "all",
+                                 types: {
+                                   excluded: ["ticket", "bank_transfer"]
+                                 }
+                               }
+                             }}
                              onSubmit={onSubmitPayment}
                              onReady={async () => {
                                console.log("[MP BRICKS] Payment Brick montado", { amount });
