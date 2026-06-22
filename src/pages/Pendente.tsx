@@ -46,25 +46,26 @@ export function Pendente() {
 
   // Função para checar o status atualizado no Firestore (através do nosso backend seguro)
   const checkStatus = async (isManual = false) => {
-    if (!externalReference) return;
+    if (!externalReference && !paymentId) return;
     if (isManual) setChecking(true);
 
     try {
       // 1. Prioridade: Chamar o endpoint seguro de fallback do nosso backend
-      const response = await fetch(`/api/mercadopago/status?external_reference=${externalReference}`);
+      const response = await fetch(`/api/mercadopago/status?external_reference=${externalReference || ''}&payment_id=${paymentId || ''}`);
       if (response.ok) {
         const data = await response.json();
         const currentStatus = data.status;
+        const realRef = data.external_reference || externalReference;
 
         if (currentStatus === 'approved') {
           setStatus('approved');
           setChecking(false);
-          navigate(`/aprovado?external_reference=${externalReference}&status=approved`);
+          navigate(`/aprovado?external_reference=${realRef}&status=approved&payment_id=${paymentId || data.paymentId || ''}`);
           return;
         } else if (currentStatus === 'rejected' || currentStatus === 'failed') {
           setStatus('rejected');
           setChecking(false);
-          navigate(`/falhou?external_reference=${externalReference}`);
+          navigate(`/falhou?external_reference=${realRef}`);
           return;
         }
       } else {
@@ -72,41 +73,43 @@ export function Pendente() {
       }
 
       // 2. Fallback: Checar Firestore localmente caso o backend tenha problemas ou timeouts de conexão
-      // 2.1. Checar se é evento (orders)
-      const orderRef = doc(db, 'orders', externalReference);
-      const orderSnap = await getDoc(orderRef);
-      
-      if (orderSnap.exists()) {
-        const orderData = orderSnap.data();
-        if (orderData.status === 'approved') {
-          setStatus('approved');
-          setChecking(false);
-          navigate(`/aprovado?external_reference=${externalReference}&status=approved`);
-          return;
-        } else if (orderData.status === 'rejected' || orderData.status === 'failed') {
-          setStatus('rejected');
-          setChecking(false);
-          navigate(`/falhou?external_reference=${externalReference}`);
-          return;
+      if (externalReference) {
+        // 2.1. Checar se é evento (orders)
+        const orderRef = doc(db, 'orders', externalReference);
+        const orderSnap = await getDoc(orderRef);
+        
+        if (orderSnap.exists()) {
+          const orderData = orderSnap.data();
+          if (orderData.status === 'approved') {
+            setStatus('approved');
+            setChecking(false);
+            navigate(`/aprovado?external_reference=${externalReference}&status=approved&payment_id=${paymentId || ''}`);
+            return;
+          } else if (orderData.status === 'rejected' || orderData.status === 'failed') {
+            setStatus('rejected');
+            setChecking(false);
+            navigate(`/falhou?external_reference=${externalReference}`);
+            return;
+          }
         }
-      }
 
-      // 2.2. Checar se é produto (orders_store)
-      const storeRef = doc(db, 'orders_store', externalReference);
-      const storeSnap = await getDoc(storeRef);
+        // 2.2. Checar se é produto (orders_store)
+        const storeRef = doc(db, 'orders_store', externalReference);
+        const storeSnap = await getDoc(storeRef);
 
-      if (storeSnap.exists()) {
-        const sData = storeSnap.data();
-        if (sData.status === 'approved') {
-          setStatus('approved');
-          setChecking(false);
-          navigate(`/aprovado?external_reference=${externalReference}&status=approved`);
-          return;
-        } else if (sData.status === 'rejected' || sData.status === 'failed') {
-          setStatus('rejected');
-          setChecking(false);
-          navigate(`/falhou?external_reference=${externalReference}`);
-          return;
+        if (storeSnap.exists()) {
+          const sData = storeSnap.data();
+          if (sData.status === 'approved') {
+            setStatus('approved');
+            setChecking(false);
+            navigate(`/aprovado?external_reference=${externalReference}&status=approved&payment_id=${paymentId || ''}`);
+            return;
+          } else if (sData.status === 'rejected' || sData.status === 'failed') {
+            setStatus('rejected');
+            setChecking(false);
+            navigate(`/falhou?external_reference=${externalReference}`);
+            return;
+          }
         }
       }
     } catch (e) {

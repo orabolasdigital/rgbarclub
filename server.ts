@@ -2161,198 +2161,291 @@ app.get("/api/mercadopago/payment/:id", async (req, res) => {
 // GET Secure Fallback Payment Status
 app.get("/api/mercadopago/status", async (req, res) => {
   try {
-    const { external_reference } = req.query;
-    if (!external_reference || typeof external_reference !== "string") {
-      return res.status(400).json({ error: "Missing or invalid external_reference parameter" });
-    }
+    const queryPaymentId = (req.query.payment_id || req.query.paymentId) as string | undefined;
+    let extRef = req.query.external_reference as string | undefined;
 
-    console.log(`[STATUS CHECK APIS] Iniciando verificação de status para: ${external_reference}`);
+    console.log(`[STATUS CHECK APIS] Chamado status com external_reference: '${extRef}', payment_id: '${queryPaymentId}'`);
 
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
 
-    // 1. Inspecionar coleção "orders" (Ingressos / Eventos)
-    const orderDocRef = db.collection("orders").doc(external_reference);
-    const orderSnap = await orderDocRef.get();
+    let mpPayment: any = null;
+    if (queryPaymentId) {
+      try {
+        const config = getMPConfig();
+        const client = new MercadoPagoConfig({ accessToken: config.accessToken });
+        const paymentClient = new Payment(client);
+        
+        // @ts-ignore
+        mpPayment = await paymentClient.get({ id: queryPaymentId });
+        if (mpPayment && mpPayment.external_reference) {
+          extRef = mpPayment.external_reference;
+          console.log(`[STATUS CHECK APIS] MP retornou external_reference real: '${extRef}'`);
+        }
+      } catch (err: any) {
+        console.warn(`[STATUS CHECK APIS] Falha ao buscar pagamento no MP via id ${queryPaymentId}:`, err.message);
+      }
+    }
+
+    if (!extRef) {
+      extRef = queryPaymentId || "unknown_ref";
+    }
+
+    // 1. Inspecionar coleções
+    let orderDocRef = db.collection("orders").doc(extRef);
+    let orderSnap = await orderDocRef.get();
 
     let foundType = ""; // "evento" ou "produto"
     let dbStatus = "pending";
-    let paymentId: string | null = null;
+    let paymentId: string | null = queryPaymentId || null;
     let orderData: any = null;
 
     if (orderSnap.exists) {
       foundType = "evento";
       orderData = orderSnap.data();
       dbStatus = orderData.status || "pending";
-      paymentId = orderData.paymentId || null;
+      paymentId = orderData.paymentId || paymentId;
     } else {
       // 2. Inspecionar coleção "orders_store" (Produtos / Loja)
-      const storeDocRef = db.collection("orders_store").doc(external_reference);
+      const storeDocRef = db.collection("orders_store").doc(extRef);
       const storeSnap = await storeDocRef.get();
       if (storeSnap.exists) {
         foundType = "produto";
         orderData = storeSnap.data();
         dbStatus = orderData.status || "pending";
-        paymentId = orderData.paymentId || null;
+        paymentId = orderData.paymentId || paymentId;
+      }
+    }
+
+    // Caso o pedido não exista em nenhum lugar do banco do site mas tenhamos dados do MP, recriamos autonomamente!
+    if (!foundType && mpPayment) {
+      console.log(`[STATUS CHECK APIS] Documento '${extRef}' não encontrado no banco. Recriando de forma autônoma...`);
+      const description = mpPayment.description || "";
+      const isStore = description.toLowerCase().includes("loja") || description.toLowerCase().includes("produto") || description.toLowerCase().includes("store");
+      
+      foundType = isStore ? "produto" : "evento";
+      dbStatus = mpPayment.status || "pending";
+      paymentId = String(mpPayment.id);
+
+      const payerInfo = mpPayment.additional_info?.payer || {};
+      const firstName = payerInfo.first_name || "Cliente";
+      const lastName = payerInfo.last_name || "";
+      const email = mpPayment.payer?.email || "";
+      const phone = payerInfo.phone?.number || "";
+      const documentStr = mpPayment.payer?.identification?.number || "00000000000";
+
+      // Gerar código de voucher correspondente
+      const first3 = documentStr.substring(0, 3) || "000";
+      const dtH = new Date(mpPayment.date_created || Date.now());
+      const yy = dtH.getFullYear().toString().substring(2);
+      const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+      const dd = String(dtH.getDate()).padStart(2, '0');
+      const typeIndicator = foundType === "evento" ? "E" : "P";
+      const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
+      const totalVal = Number(mpPayment.transaction_amount || 0);
+
+      orderData = {
+        customerDetails: { firstName, lastName, email, phone, docType: "CPF", document: documentStr },
+        createdAt: mpPayment.date_created || new Date().toISOString(),
+        status: dbStatus,
+        voucherCode: generatedVoucherCode,
+        paymentId: paymentId,
+        total: totalVal
+      };
+
+      if (foundType === "evento") {
+        orderData.items = {
+          title: description || "Ingresso",
+          price: totalVal,
+          quantity: 1
+        };
+        await db.collection("orders").doc(extRef).set(orderData);
+        orderDocRef = db.collection("orders").doc(extRef); // re-vincular
+        
+        // Criar na coleção compras
+        const compraRef = db.collection("compras").doc();
+        await compraRef.set({
+          orderId: extRef,
+          codigoIngresso: generatedVoucherCode,
+          statusPagamento: dbStatus === "approved" ? "approved" : "pendente",
+          paymentId: paymentId,
+          usado: false,
+          clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+          email: email,
+          whatsapp: phone,
+          dataCompra: mpPayment.date_approved || mpPayment.date_created || new Date().toISOString(),
+          ingresso: {
+             valor: totalVal,
+             tipo: 'site',
+             eventoNome: description || "Ingresso",
+             codigoSite: generatedVoucherCode
+          },
+          eventoId: description || "Ingresso",
+          createdAt: new Date().toISOString()
+        });
+        console.log(`[STATUS CHECK APIS] Documento compras associado criado.`);
+      } else {
+        orderData.items = [{
+          title: description || "Produto",
+          price: totalVal,
+          quantity: 1
+        }];
+        orderData.totalAmount = totalVal;
+        await db.collection("orders_store").doc(extRef).set(orderData);
       }
     }
 
     if (!foundType) {
-      return res.status(404).json({ error: "Order not found in Firestore" });
+      return res.status(404).json({ error: "Order not found in Firestore and couldn't be resolved from MP" });
     }
 
     console.log(`[STATUS CHECK APIS] Pedido encontrado do tipo '${foundType}'. Status no DB: ${dbStatus}, paymentId: ${paymentId}`);
 
-    // Se o status já for 'approved', podemos retornar imediatamente
-    if (dbStatus === "approved") {
-      return res.status(200).json({ status: "approved", paymentId });
-    }
+    // Se o status retornado do MP for 'approved' e no DB ainda for 'pending', executamos a rotina completa de aprovação
+    if (mpPayment && mpPayment.status === "approved" && dbStatus !== "approved") {
+      console.log(`[STATUS CHECK APIS] Transação faturada no Mercado Pago como approved! Atualizando Firestore...`);
+      const paymentIdStr = String(mpPayment.id);
+      const updateData = { status: "approved", paymentId: paymentIdStr };
 
-    // Se o status no banco ainda for pendente/outro, mas temos um paymentId, consultamos o Mercado Pago
-    if (paymentId && dbStatus === "pending") {
-      console.log(`[STATUS CHECK APIS] Consultando Mercado Pago para o pagamento ID: ${paymentId}`);
-      const config = getMPConfig();
-      const client = new MercadoPagoConfig({ accessToken: config.accessToken });
-      const paymentClient = new Payment(client);
-      
-      try {
-        // @ts-ignore
-        const mpPayment = await paymentClient.get({ id: paymentId });
-        const mpStatus = mpPayment.status;
+      if (foundType === "evento") {
+        // Atualiza orders
+        await orderDocRef.update(updateData);
+        console.log(`[STATUS CHECK APIS] Doc 'orders/${extRef}' atualizado para approved.`);
 
-        console.log(`[STATUS CHECK APIS] Mercado Pago retornou status: ${mpStatus}`);
-
-        if (mpStatus === "approved") {
-          // Precisamos atualizar o Firestore de forma idêntica ao Webhook para aprovar o pedido
-          const paymentIdStr = String(paymentId);
-          const updateData = { status: "approved", paymentId: paymentIdStr };
-
-          if (foundType === "evento") {
-            // Atualiza orders
-            await orderDocRef.update(updateData);
-            console.log(`[STATUS CHECK APIS] Doc 'orders/${external_reference}' atualizado para approved.`);
-
-            // Atualiza compras
-            let pSnapshot = await db.collection("compras").where("orderId", "==", external_reference).get();
-            for (const doc of pSnapshot.docs) {
-              await doc.ref.update({ statusPagamento: "approved", paymentId: paymentIdStr });
-              console.log(`[STATUS CHECK APIS] Doc 'compras/${doc.id}' atualizado para approved.`);
-            }
-
-            // Sync ao CRM
-            try {
-              const singleItem = Array.isArray(orderData.items) ? orderData.items[0] : orderData.items;
-              const itemTitle = singleItem?.title || "Ingresso";
-              await syncPurchaseToCRM(
-                db,
-                {
-                  firstName: orderData.customerDetails.firstName,
-                  lastName: orderData.customerDetails.lastName,
-                  email: orderData.customerDetails.email,
-                  phone: orderData.customerDetails.phone,
-                  document: orderData.customerDetails.document
-                },
-                "evento",
-                itemTitle,
-                Number(orderData.total || 0),
-                "approved",
-                orderData.voucherCode
-              );
-              console.log(`[STATUS CHECK APIS] CRM sincronizado com sucesso.`);
-            } catch (crmErr) {
-              console.error("[STATUS CHECK APIS] Erro ao sincronizar CRM:", crmErr);
-            }
-
-            // Reservar locker
-            try {
-              await reserveLockerForApprovedTicket(
-                db,
-                {
-                  firstName: orderData.customerDetails.firstName,
-                  lastName: orderData.customerDetails.lastName,
-                  email: orderData.customerDetails.email,
-                  phone: orderData.customerDetails.phone,
-                  document: orderData.customerDetails.document
-                },
-                orderData.voucherCode
-              );
-              console.log(`[STATUS CHECK APIS] Locker reservado.`);
-            } catch (lockErr) {
-              console.error("[STATUS CHECK APIS] Erro ao reservar locker:", lockErr);
-            }
-
-          } else {
-            // Atualiza orders_store
-            const storeDocRef = db.collection("orders_store").doc(external_reference);
-            await storeDocRef.update(updateData);
-            console.log(`[STATUS CHECK APIS] Doc 'orders_store/${external_reference}' atualizado para approved.`);
-
-            // Sync ao CRM loja
-            try {
-              const titles = (orderData.items || []).map((x: any) => `${x.title} (x${x.quantity})`).join(", ") || "Produto";
-              await syncPurchaseToCRM(
-                db,
-                {
-                  firstName: orderData.customerDetails.firstName,
-                  lastName: orderData.customerDetails.lastName,
-                  email: orderData.customerDetails.email,
-                  phone: orderData.customerDetails.phone,
-                  document: orderData.customerDetails.document
-                },
-                "produto",
-                titles,
-                Number(orderData.totalAmount || orderData.total || 0),
-                "approved",
-                ""
-              );
-              console.log(`[STATUS CHECK APIS] CRM Loja sincronizado com sucesso.`);
-            } catch (crmErr) {
-              console.error("[STATUS CHECK APIS] Erro ao sincronizar CRM loja:", crmErr);
-            }
-
-            // Decrementar estoque da loja
-            try {
-              const storeDocRef = db.collection("system_settings").doc("store_products");
-              const storeSnap = await storeDocRef.get();
-              if (storeSnap.exists && storeSnap.data().products) {
-                const dbProducts = storeSnap.data().products;
-                const cartItems = orderData.items || [];
-                const updatedProducts = dbProducts.map((p: any) => {
-                  const boughtQuantity = cartItems
-                    .filter((c: any) => c.id === p.id || c.productId === p.id)
-                    .reduce((sum: number, c: any) => sum + c.quantity, 0);
-                  if (boughtQuantity > 0 && p.stock !== undefined) {
-                    return { ...p, stock: Math.max(0, Number(p.stock) - boughtQuantity) };
-                  }
-                  return p;
-                });
-                await storeDocRef.update({ products: updatedProducts });
-                console.log(`[STATUS CHECK APIS] Estoque decrementado com sucesso.`);
-              }
-            } catch (stockErr) {
-              console.error("[STATUS CHECK APIS] Erro ao atualizar estoque:", stockErr);
-            }
-          }
-
-          return res.status(200).json({ status: "approved", paymentId });
+        // Atualiza compras
+        let pSnapshot = await db.collection("compras").where("orderId", "==", extRef).get();
+        if (pSnapshot.empty) {
+          const voucherCode = orderData.voucherCode || `RG${new Date().getFullYear().toString().substring(2)}${String(new Date().getMonth() + 1).padStart(2, '0')}${String(new Date().getDate()).padStart(2, '0')}-${orderData.customerDetails?.firstName?.substring(0,3).toUpperCase()}E`;
+          await db.collection("compras").doc().set({
+            orderId: extRef,
+            codigoIngresso: voucherCode,
+            statusPagamento: "approved",
+            paymentId: paymentIdStr,
+            usado: false,
+            clienteNome: `${orderData.customerDetails.firstName} ${orderData.customerDetails.lastName}`.toUpperCase(),
+            email: orderData.customerDetails.email,
+            whatsapp: orderData.customerDetails.phone,
+            dataCompra: mpPayment.date_approved || new Date().toISOString(),
+            ingresso: {
+               valor: Number(orderData.total || 0),
+               tipo: 'site',
+               eventoNome: orderData.items?.title || "Ingresso",
+               codigoSite: voucherCode
+            },
+            eventoId: orderData.items?.title || "Ingresso",
+            createdAt: new Date().toISOString()
+          });
+          console.log(`[STATUS CHECK APIS] Doc 'compras' gerado retroativamente.`);
         } else {
-          // Se o Mercado Pago retornar outro status que não approved, podemos atualizá-lo também
-          if (mpStatus && mpStatus !== dbStatus) {
-            if (foundType === "evento") {
-              await orderDocRef.update({ status: mpStatus });
-            } else {
-              const storeDocRef = db.collection("orders_store").doc(external_reference);
-              await storeDocRef.update({ status: mpStatus });
-            }
-            return res.status(200).json({ status: mpStatus, paymentId });
+          for (const doc of pSnapshot.docs) {
+            await doc.ref.update({ statusPagamento: "approved", paymentId: paymentIdStr });
+            console.log(`[STATUS CHECK APIS] Doc 'compras/${doc.id}' atualizado para approved.`);
           }
         }
-      } catch (mpErr: any) {
-        console.error(`[STATUS CHECK APIS] Falha ao ler status do Mercado Pago:`, mpErr);
+
+        // Sync ao CRM
+        try {
+          const singleItem = Array.isArray(orderData.items) ? orderData.items[0] : orderData.items;
+          const itemTitle = singleItem?.title || "Ingresso";
+          await syncPurchaseToCRM(
+            db,
+            {
+              firstName: orderData.customerDetails.firstName,
+              lastName: orderData.customerDetails.lastName,
+              email: orderData.customerDetails.email,
+              phone: orderData.customerDetails.phone,
+              document: orderData.customerDetails.document
+            },
+            "evento",
+            itemTitle,
+            Number(orderData.total || 0),
+            "approved",
+            orderData.voucherCode
+          );
+          console.log(`[STATUS CHECK APIS] CRM sincronizado após aprovação.`);
+        } catch (crmErr: any) {
+          console.error("[STATUS CHECK APIS] Erro ao sincronizar CRM:", crmErr.message);
+        }
+
+        // Reservar locker
+        try {
+          await reserveLockerForApprovedTicket(
+            db,
+            {
+              firstName: orderData.customerDetails.firstName,
+              lastName: orderData.customerDetails.lastName,
+              email: orderData.customerDetails.email,
+              phone: orderData.customerDetails.phone,
+              document: orderData.customerDetails.document
+            },
+            orderData.voucherCode
+          );
+          console.log(`[STATUS CHECK APIS] Locker reservado.`);
+        } catch (lockErr: any) {
+          console.error("[STATUS CHECK APIS] Erro ao reservar locker:", lockErr.message);
+        }
+
+      } else {
+        // Atualiza orders_store
+        const storeDocRef = db.collection("orders_store").doc(extRef);
+        await storeDocRef.update(updateData);
+        console.log(`[STATUS CHECK APIS] Doc 'orders_store/${extRef}' atualizado para approved.`);
+
+        // Sync ao CRM loja
+        try {
+          const titles = (orderData.items || []).map((x: any) => `${x.title} (x${x.quantity})`).join(", ") || "Produto";
+          await syncPurchaseToCRM(
+            db,
+            {
+              firstName: orderData.customerDetails.firstName,
+              lastName: orderData.customerDetails.lastName,
+              email: orderData.customerDetails.email,
+              phone: orderData.customerDetails.phone,
+              document: orderData.customerDetails.document
+            },
+            "produto",
+            titles,
+            Number(orderData.totalAmount || orderData.total || 0),
+            "approved",
+            ""
+          );
+          console.log(`[STATUS CHECK APIS] CRM Loja sincronizado após aprovação.`);
+        } catch (crmErr: any) {
+          console.error("[STATUS CHECK APIS] Erro ao sincronizar CRM loja:", crmErr.message);
+        }
+
+        // Decrementar estoque da loja
+        try {
+          const storeDocRef = db.collection("system_settings").doc("store_products");
+          const storeSnap = await storeDocRef.get();
+          if (storeSnap.exists && storeSnap.data().products) {
+            const dbProducts = storeSnap.data().products;
+            const cartItems = orderData.items || [];
+            const updatedProducts = dbProducts.map((p: any) => {
+              const boughtQuantity = cartItems
+                .filter((c: any) => c.id === p.id || c.productId === p.id)
+                .reduce((sum: number, c: any) => sum + c.quantity, 0);
+              if (boughtQuantity > 0 && p.stock !== undefined) {
+                return { ...p, stock: Math.max(0, Number(p.stock) - boughtQuantity) };
+              }
+              return p;
+            });
+            await storeDocRef.update({ products: updatedProducts });
+            console.log(`[STATUS CHECK APIS] Estoque decrementado com sucesso.`);
+          }
+        } catch (stockErr: any) {
+          console.error("[STATUS CHECK APIS] Erro ao atualizar estoque:", stockErr.message);
+        }
       }
+
+      dbStatus = "approved";
     }
 
-    return res.status(200).json({ status: dbStatus, paymentId });
+    return res.status(200).json({ 
+      status: dbStatus, 
+      paymentId: paymentId, 
+      external_reference: extRef 
+    });
 
   } catch (error: any) {
     console.error("[STATUS CHECK API ERROR]", error);

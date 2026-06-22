@@ -19,7 +19,28 @@ export function Aprovado() {
 
   useEffect(() => {
     async function fetchOrder() {
-      if (!externalReference) {
+      let resolvedRef = externalReference;
+
+      if (!resolvedRef && !paymentId) {
+        setLoading(false);
+        return;
+      }
+
+      // 1. Tentar resolver o external_reference real com o backend status API
+      try {
+        const response = await fetch(`/api/mercadopago/status?external_reference=${externalReference || ''}&payment_id=${paymentId || ''}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.external_reference) {
+            resolvedRef = data.external_reference;
+            console.log("[APROVADO] ID Real do Pedido resolvido:", resolvedRef);
+          }
+        }
+      } catch (err) {
+        console.error("[APROVADO] Erro ao carregar ID resolvido via API:", err);
+      }
+
+      if (!resolvedRef) {
         setLoading(false);
         return;
       }
@@ -29,7 +50,7 @@ export function Aprovado() {
 
       for (let attempt = 0; attempt < maxRetries; attempt++) {
         try {
-          const orderDocRef = doc(db, 'orders', externalReference);
+          const orderDocRef = doc(db, 'orders', resolvedRef);
           const orderSnap = await getDoc(orderDocRef);
 
           if (orderSnap.exists()) {
@@ -39,7 +60,7 @@ export function Aprovado() {
             return;
           }
 
-          const storeDocRef = doc(db, 'orders_store', externalReference);
+          const storeDocRef = doc(db, 'orders_store', resolvedRef);
           const storeSnap = await getDoc(storeDocRef);
 
           if (storeSnap.exists()) {
@@ -61,7 +82,7 @@ export function Aprovado() {
     }
 
     fetchOrder();
-  }, [externalReference]);
+  }, [externalReference, paymentId]);
 
   const voucherCodeStr = order?.voucherCode || paymentId || externalReference || 'Pendente';
   const itemsText = orderType === 'evento' 
