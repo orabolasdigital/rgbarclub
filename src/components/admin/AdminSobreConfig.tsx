@@ -64,7 +64,8 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
     if (e) e.preventDefault();
     setSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'sobre_config'), formData);
+      const payload = JSON.parse(JSON.stringify(formData));
+      await setDoc(doc(db, 'settings', 'sobre_config'), payload);
       alert('Informações da Página Sobre salvas com sucesso!');
     } catch (e) {
       console.error(e);

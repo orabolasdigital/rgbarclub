@@ -172,7 +172,8 @@ export function AdminPageBanners({ onBack }: { onBack: () => void }) {
         finalBanners['inicio'].position = 'bottom';
       }
 
-      await setDoc(doc(db, 'settings', 'page_banners'), finalBanners);
+      const payload = JSON.parse(JSON.stringify(finalBanners));
+      await setDoc(doc(db, 'settings', 'page_banners'), payload);
       alert('Configuração de banners salva com sucesso!');
     } catch (e) {
       console.error(e);

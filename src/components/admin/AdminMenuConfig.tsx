@@ -43,7 +43,8 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     setMessage('');
     try {
-      await setDoc(doc(db, 'system_settings', 'menu'), { categories });
+      const payload = JSON.parse(JSON.stringify({ categories }));
+      await setDoc(doc(db, 'system_settings', 'menu'), payload);
       setMessage('✅ Cardápio salvo com sucesso!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {

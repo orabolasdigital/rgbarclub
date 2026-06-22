@@ -212,9 +212,11 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
            // ensure admin has all access
            formData.accessLevels = ['operacoes', 'servicos', 'configuracoes', 'paginas'];
          }
-         await updateDoc(doc(db, 'admin_users', editingId), formData);
+         const payload = JSON.parse(JSON.stringify(formData));
+         await updateDoc(doc(db, 'admin_users', editingId), payload);
       } else {
-         await addDoc(collection(db, 'admin_users'), { ...formData, createdAt: serverTimestamp() });
+         const payload = JSON.parse(JSON.stringify(formData));
+         await addDoc(collection(db, 'admin_users'), { ...payload, createdAt: serverTimestamp() });
       }
       setIsEditing(false);
       setEditingId(null);

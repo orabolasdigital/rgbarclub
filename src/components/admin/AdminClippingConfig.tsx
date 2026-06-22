@@ -34,8 +34,9 @@ export function AdminClippingConfig() {
     e.preventDefault();
     setSaving(true);
     try {
+      const cleanedMediaLinks = JSON.parse(JSON.stringify(formData.mediaLinks));
       await setDoc(doc(db, 'settings', 'home_config'), {
-        mediaLinks: formData.mediaLinks
+        mediaLinks: cleanedMediaLinks
       }, { merge: true });
       alert('Clipping salvo com sucesso!');
     } catch (e) {

@@ -1,3 +1,6 @@
+/**
+ * FLUXO DE PAGAMENTO ESTÁVEL — NÃO ALTERAR SEM AUTORIZAÇÃO
+ */
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -6,6 +9,7 @@ import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
+import { ENABLED_PAYMENT_METHODS } from '../config/payment';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -134,13 +138,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   };
 
   const customization = {
-    paymentMethods: {
-      creditCard: "all",
-      debitCard: "all",
-      types: {
-        excluded: ["ticket", "bank_transfer"]
-      }
-    },
+    paymentMethods: ENABLED_PAYMENT_METHODS,
   };
 
   const onSubmit = async (

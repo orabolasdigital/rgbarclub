@@ -1,3 +1,6 @@
+/**
+ * FLUXO DE PAGAMENTO ESTÁVEL E WEBHOOK OTIMIZADO — NÃO ALTERAR SEM AUTORIZAÇÃO
+ */
 import express from "express";
 import path from "path";
 import fs from "fs";

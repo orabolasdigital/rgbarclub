@@ -125,7 +125,8 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
     if (e) e.preventDefault();
     setSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'members_config'), config);
+      const payload = JSON.parse(JSON.stringify(config));
+      await setDoc(doc(db, 'settings', 'members_config'), payload);
       alert('Configurações salvas!');
     } catch (e) {
       console.error(e);

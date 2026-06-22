@@ -208,6 +208,31 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
     }
   };
 
+  const handleDuplicate = async (item: any) => {
+    let payload = { ...item };
+    delete payload.id;
+    if (payload.title) {
+       payload.title = `${payload.title} (Cópia)`;
+    } else if (payload.name) {
+       payload.name = `${payload.name} (Cópia)`;
+    }
+    payload.createdAt = Date.now();
+    payload.updatedAt = Date.now();
+    payload.createdBy = 'admin'; 
+    payload.authorId = 'admin';
+    // Clean undefined values
+    payload = JSON.parse(JSON.stringify(payload));
+    
+    try {
+      const docId = generateId();
+      await setDoc(doc(db, schema.collectionName, docId), payload);
+      fetchItems();
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao duplicar.');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -215,7 +240,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
       const isNew = editingItem.id === 'new';
       const docId = isNew ? generateId() : editingItem.id;
       
-      const payload = { ...formData };
+      let payload = { ...formData };
       
       // Ensure numbers are typed as numbers
       schema.fields.forEach(f => {
@@ -247,12 +272,15 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
         payload.updatedAt = Date.now();
       }
 
+      // Clean undefined
+      payload = JSON.parse(JSON.stringify(payload));
+
       await setDoc(doc(db, schema.collectionName, docId), payload, { merge: true });
       setEditingItem(null);
       fetchItems();
     } catch (e) {
       console.error(e);
-      alert('Erro ao salvar.');
+      alert('Erro ao salvar: ' + (e as any).message);
     } finally {
       setSaving(false);
     }
@@ -261,95 +289,6 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
   const generateId = () => {
     return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
   };
-
-  if (editingItem) {
-    return (
-      <div className="w-full">
-        <div className="flex items-center gap-4 mb-8">
-           <button onClick={() => setEditingItem(null)} className="text-gray-400 hover:text-white transition-colors">
-              <i className="ph ph-arrow-left text-2xl"></i>
-           </button>
-           <h2 className="font-oswald text-2xl md:text-3xl text-white uppercase">{editingItem.id === 'new' ? 'Adicionar' : 'Editar'} - {schema.title}</h2>
-        </div>
-        
-        <form onSubmit={handleSave} className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 flex flex-col gap-6">
-           {schema.fields.map(field => (
-             <div key={field.name} className="flex flex-col gap-2">
-                <label className="font-oswald text-gray-400 uppercase tracking-widest text-sm">{field.label} {field.required && '*'}</label>
-                {field.type === 'textarea' ? (
-                  <Textarea 
-                    value={formData[field.name] || ''} 
-                    onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
-                    required={field.required}
-                  />
-                ) : field.type === 'richtext' ? (
-                  <CustomWysiwyg value={formData[field.name] || ''} onChange={val => setFormData({ ...formData, [field.name]: val })} />
-                ) : field.type === 'select' ? (
-                  <Select
-                    value={formData[field.name] || ''} 
-                    onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
-                    required={field.required}
-                    options={field.options || []}
-                  />
-                ) : field.type === 'image' ? (
-                  <div className="flex flex-col gap-3">
-                     {formData[field.name] && (
-                       <div className="w-32 h-32 bg-black border border-white/20 p-1 flex items-center justify-center">
-                          <img src={formData[field.name]} alt="Preview" className="max-w-full max-h-full object-contain" />
-                       </div>
-                     )}
-                     <div className="flex items-center gap-4">
-                       <input 
-                         type="file" 
-                         accept="image/*" 
-                         id={`upload-${field.name}`} 
-                         className="hidden" 
-                         onChange={e => handleImageUpload(e, field.name)} 
-                         disabled={uploadingImage[field.name]} 
-                       />
-                       <label 
-                         htmlFor={`upload-${field.name}`} 
-                         className="inline-flex items-center justify-center tracking-widest uppercase transition-all duration-300 font-oswald cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 text-sm gap-2"
-                       >
-                         {uploadingImage[field.name] ? (
-                           <><i className="ph ph-spinner animate-spin"></i> Convertendo e Enviando...</>
-                         ) : (
-                           <><i className="ph ph-upload-simple"></i> Enviar Imagem (WebP)</>
-                         )}
-                       </label>
-                       {/* Optional text input fallback for manual URL pasting */}
-                       <Input 
-                         type="text" 
-                         placeholder="Ou insira a URL..."
-                         value={formData[field.name] || ''} 
-                         onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
-                         className="flex-1"
-                       />
-                     </div>
-                  </div>
-                ) : (
-                  <Input 
-                    type={field.type}
-                    value={formData[field.name] || ''} 
-                    onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
-                    required={field.required}
-                    step={field.type === 'number' ? '0.01' : undefined}
-                  />
-                )}
-             </div>
-           ))}
-           <div className="flex gap-4 mt-4">
-              <Button disabled={saving} type="submit" variant="primary">
-                 {saving ? 'Salvando...' : 'Salvar'}
-              </Button>
-              <Button disabled={saving} type="button" onClick={() => setEditingItem(null)} variant="secondary">
-                 Cancelar
-              </Button>
-           </div>
-        </form>
-      </div>
-    );
-  }
 
   const exportToCSV = () => {
     if (items.length === 0) return;
@@ -370,7 +309,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full relative">
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-4 border-b border-white/10 gap-4">
         <div className="flex items-center gap-4">
            {onBack && (
@@ -417,7 +356,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {items.map(item => (
-            <div key={item.id} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors">
+             <div key={item.id} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors cursor-pointer" onClick={() => handleEdit(item)}>
                <div className="flex-1">
                   <h3 className="font-oswald md:font-alfa font-bold text-xl text-white uppercase">{item.title || item.name || item.value || 'Item sem título'}</h3>
                   {(item.date || item.category || item.price) && (
@@ -427,15 +366,106 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
                   )}
                </div>
                <div className="flex items-center gap-3 w-full md:w-auto">
-                  <Button onClick={() => handleEdit(item)} variant="outline" className="flex-1 md:flex-none">
-                     Editar
+                  <Button onClick={(e) => { e.stopPropagation(); handleDuplicate(item); }} variant="outline" className="flex-1 md:flex-none" title="Duplicar">
+                     <i className="ph ph-copy text-lg"></i>
                   </Button>
-                  <Button onClick={() => handleDelete(item.id)} variant="danger" className="flex-1 md:flex-none">
-                     Excluir
+                  <Button onClick={(e) => { e.stopPropagation(); handleDelete(item.id); }} variant="danger" className="flex-1 md:flex-none" title="Excluir">
+                     <i className="ph ph-trash text-lg"></i>
                   </Button>
                </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {editingItem && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
+          <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]">
+            <div className="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0A0A0A] z-10">
+               <h2 className="font-oswald text-2xl text-white uppercase">{editingItem.id === 'new' ? 'Adicionar' : 'Editar'} - {schema.title}</h2>
+               <button onClick={() => setEditingItem(null)} className="text-gray-400 hover:text-white transition-colors">
+                  <i className="ph ph-x text-2xl"></i>
+               </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+              <form id="generic-crud-form" onSubmit={handleSave} className="flex flex-col gap-6">
+                 {schema.fields.map(field => (
+                   <div key={field.name} className="flex flex-col gap-2">
+                      <label className="font-oswald text-gray-400 uppercase tracking-widest text-sm">{field.label} {field.required && '*'}</label>
+                      {field.type === 'textarea' ? (
+                        <Textarea 
+                          value={formData[field.name] || ''} 
+                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                          required={field.required}
+                        />
+                      ) : field.type === 'richtext' ? (
+                        <CustomWysiwyg value={formData[field.name] || ''} onChange={val => setFormData({ ...formData, [field.name]: val })} />
+                      ) : field.type === 'select' ? (
+                        <Select
+                          value={formData[field.name] || ''} 
+                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                          required={field.required}
+                          options={field.options || []}
+                        />
+                      ) : field.type === 'image' ? (
+                        <div className="flex flex-col gap-3">
+                           {formData[field.name] && (
+                             <div className="w-32 h-32 bg-black border border-white/20 p-1 flex items-center justify-center">
+                                <img src={formData[field.name]} alt="Preview" className="max-w-full max-h-full object-contain" />
+                             </div>
+                           )}
+                           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                             <input 
+                               type="file" 
+                               accept="image/*" 
+                               id={`upload-${field.name}`} 
+                               className="hidden" 
+                               onChange={e => handleImageUpload(e, field.name)} 
+                               disabled={uploadingImage[field.name]} 
+                             />
+                             <label 
+                               htmlFor={`upload-${field.name}`} 
+                               className="inline-flex items-center justify-center tracking-widest uppercase transition-all duration-300 font-oswald cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 text-sm gap-2"
+                             >
+                               {uploadingImage[field.name] ? (
+                                 <><i className="ph ph-spinner animate-spin"></i> Convertendo e Enviando...</>
+                               ) : (
+                                 <><i className="ph ph-upload-simple"></i> Enviar Imagem (WebP)</>
+                               )}
+                             </label>
+                             <Input 
+                               type="text" 
+                               placeholder="Ou insira a URL..."
+                               value={formData[field.name] || ''} 
+                               onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                               className="flex-1"
+                             />
+                           </div>
+                        </div>
+                      ) : (
+                        <Input 
+                          type={field.type}
+                          value={formData[field.name] || ''} 
+                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                          required={field.required}
+                          step={field.type === 'number' ? '0.01' : undefined}
+                        />
+                      )}
+                   </div>
+                 ))}
+              </form>
+            </div>
+            
+            <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 sticky bottom-0 z-10">
+                <Button disabled={saving} onClick={() => document.getElementById('generic-crud-form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))} type="button" variant="primary" className="flex-1">
+                   {saving ? 'Salvando...' : 'Salvar'}
+                </Button>
+                <Button disabled={saving} type="button" onClick={() => setEditingItem(null)} variant="secondary" className="flex-1">
+                   Cancelar
+                </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

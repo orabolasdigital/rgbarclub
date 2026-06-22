@@ -84,11 +84,13 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
         .map((s) => s.code)
         .join('\n');
 
-      const payload = {
+      const payloadObj = {
         ...data,
         customHeadCode: headCompiled,
         customBodyCode: bodyCompiled
       };
+      
+      const payload = JSON.parse(JSON.stringify(payloadObj));
 
       await setDoc(doc(db, 'settings', 'tracking'), payload);
       alert('Configurações salvas com sucesso!');

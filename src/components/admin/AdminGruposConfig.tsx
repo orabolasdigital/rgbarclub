@@ -43,8 +43,9 @@ export function AdminGruposConfig() {
     e.preventDefault();
     setSaving(true);
     try {
+      const payload = JSON.parse(JSON.stringify(formData.communities));
       await setDoc(doc(db, 'settings', 'home_config'), {
-        communities: formData.communities
+        communities: payload
       }, { merge: true });
       alert('Grupos salvos com sucesso!');
     } catch (e) {

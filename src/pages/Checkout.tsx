@@ -1,3 +1,6 @@
+/**
+ * FLUXO DE PAGAMENTO ESTÁVEL — NÃO ALTERAR SEM AUTORIZAÇÃO
+ */
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -8,6 +11,7 @@ import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { ENABLED_PAYMENT_METHODS } from '../config/payment';
 
 export function Checkout() {
   const navigate = useNavigate();
@@ -416,13 +420,7 @@ export function Checkout() {
                                } 
                              }}
                              customization={{
-                               paymentMethods: {
-                                 creditCard: "all",
-                                 debitCard: "all",
-                                 types: {
-                                   excluded: ["ticket", "bank_transfer"]
-                                 }
-                               }
+                               paymentMethods: ENABLED_PAYMENT_METHODS
                              }}
                              onSubmit={onSubmitPayment}
                              onReady={async () => {

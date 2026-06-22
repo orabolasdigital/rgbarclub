@@ -71,7 +71,8 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     setMessage('');
     try {
-      await setDoc(doc(db, 'system_settings', 'store_products'), { products });
+      const payload = JSON.parse(JSON.stringify({ products }));
+      await setDoc(doc(db, 'system_settings', 'store_products'), payload);
       setMessage('✅ Configuração salva!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {

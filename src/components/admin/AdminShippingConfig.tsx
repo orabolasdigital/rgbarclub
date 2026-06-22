@@ -141,7 +141,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
     };
 
     try {
-      await setDoc(doc(db, 'system_settings', 'store_shipping'), { shipping: savedShipping });
+      await setDoc(doc(db, 'system_settings', 'store_shipping'), { shipping: JSON.parse(JSON.stringify(savedShipping)) });
       setShipping(savedShipping);
       setMessage('✅ Configurações de Frete salvas!');
       setTimeout(() => setMessage(''), 3000);
@@ -152,36 +152,51 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const [editingRate, setEditingRate] = useState<any | null>(null);
+
   const updateRate = (id: string, field: string, value: any) => {
      const newRates = shipping.rates.map(r => r.id === id ? { ...r, [field]: value } : r);
      setShipping({ ...shipping, rates: newRates });
   };
 
-  const removeRate = (id: string) => {
+  const removeRate = (e: React.MouseEvent, id: string) => {
+     e.stopPropagation();
      setShipping({ ...shipping, rates: shipping.rates.filter(r => r.id !== id) });
   };
 
   const handleAddRate = () => {
      const id = Math.random().toString(36).substring(7);
-     setShipping({ 
-        ...shipping, 
-        rates: [...shipping.rates, { 
-            id, name: 'Nova Região', ruleType: 'Estado', statusActive: true, 
-            pacActive: true, pacValue: 0, pacTime: '', 
-            sedexActive: true, sedexValue: 0, sedexTime: '', 
-            sedex10Active: true, sedex10Value: 0, sedex10Time: '',
-            intlActive: false, intlValue: 0, intlTime: ''
-        }]
-     });
+     const newRate = { 
+         id, name: 'Nova Região', ruleType: 'Estado', statusActive: true, 
+         pacActive: true, pacValue: 0, pacTime: '', 
+         sedexActive: true, sedexValue: 0, sedexTime: '', 
+         sedex10Active: true, sedex10Value: 0, sedex10Time: '',
+         intlActive: false, intlValue: 0, intlTime: ''
+     };
+     setEditingRate(newRate);
   };
   
-  const duplicateRate = (rate: any) => {
+  const duplicateRate = (e: React.MouseEvent, rate: any) => {
+      e.stopPropagation();
       const id = Math.random().toString(36).substring(7);
       setShipping({ 
         ...shipping, 
         rates: [...shipping.rates, { ...rate, id, name: rate.name + ' (Cópia)' }]
       });
   }
+
+  const saveEditedRate = () => {
+      if (!editingRate) return;
+      const index = shipping.rates.findIndex(r => r.id === editingRate.id);
+      let newRates = [...shipping.rates];
+      if (index >= 0) {
+          newRates[index] = editingRate;
+      } else {
+          newRates.push(editingRate);
+      }
+      setShipping({ ...shipping, rates: newRates });
+      setEditingRate(null);
+  };
 
   if (loading) return <div className="p-4 text-white">Carregando configurações...</div>;
 
@@ -351,10 +366,10 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                        SEDEX 10 (Ativo | R$ | Prazo) <span className={sortConfig?.key === 'sedex10Value' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sedex10Value' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                    </th>
                    <th className="px-3 py-3 text-center border-l border-white/5 bg-[#111111] sticky top-0 z-10">Ações</th>
-                </tr>
-             </thead>
-             <tbody>
-                {(() => {
+                 </tr>
+              </thead>
+              <tbody>
+                 {(() => {
                    let sortedRates = [...shipping.rates];
                    if (sortConfig) {
                        sortedRates.sort((a, b) => {
@@ -371,62 +386,43 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                        });
                    }
                    return sortedRates.map(rate => (
-                   <tr key={rate.id} className="border-b border-white/5 hover:bg-white/5">
-                      <td className="px-3 py-3 font-bold">
-                        <input type="text" value={rate.name} onChange={e => updateRate(rate.id, 'name', e.target.value)} className="bg-black border border-white/20 px-2 py-1 w-full text-white rounded font-oswald uppercase text-xs" />
-                      </td>
+                   <tr key={rate.id} onClick={() => setEditingRate({...rate})} className="border-b border-white/5 hover:bg-white/5 cursor-pointer">
+                      <td className="px-3 py-3 font-bold font-oswald uppercase">{rate.name}</td>
                       <td className="px-3 py-3 flex gap-2 flex-col">
-                        <select value={rate.ruleType} onChange={e => updateRate(rate.id, 'ruleType', e.target.value)} className="bg-black border border-white/20 px-1 py-1 text-white text-xs rounded">
-                           <option value="Distância">Distância</option>
-                           <option value="Estado">Estado</option>
-                           <option value="Internacional">Internacional</option>
-                           <option value="Manual">Manual</option>
-                        </select>
-                        <select value={rate.statusActive ? 'Ativa' : 'Inativa'} onChange={e => updateRate(rate.id, 'statusActive', e.target.value === 'Ativa')} className={`bg-black border border-white/20 px-1 py-1 text-xs rounded ${rate.statusActive ? 'text-green-400' : 'text-red-400'}`}>
-                           <option value="Ativa">Ativa</option>
-                           <option value="Inativa">Inativa</option>
-                        </select>
+                        <span className="text-white text-xs bg-white/10 px-2 py-1 rounded inline-block w-fit">{rate.ruleType}</span>
+                        <span className={`text-xs ${rate.statusActive ? 'text-green-400' : 'text-red-400'}`}>{rate.statusActive ? 'Ativa' : 'Inativa'}</span>
                       </td>
                       
                       {rate.ruleType === 'Internacional' ? (
                           <td colSpan={3} className="px-3 py-3 border-l border-white/5 bg-[#1a1a1a]/50 text-center">
                              <div className="flex items-center justify-center gap-6">
-                                <label className="flex items-center gap-1 cursor-pointer">
-                                  <input type="checkbox" checked={rate.intlActive} onChange={e => updateRate(rate.id, 'intlActive', e.target.checked)} className="accent-rg-orange" />
-                                  <span className="text-xs uppercase font-oswald text-gray-400">Ativo</span>
-                                </label>
-                                <div className="flex bg-black border border-white/10 rounded items-center"><span className="pl-2 py-1 text-xs text-gray-500 font-bold">R$</span><input type="number" step="1" value={rate.intlValue} onChange={e => updateRate(rate.id, 'intlValue', Number(e.target.value))} className="bg-transparent w-16 px-1 py-1 text-white text-right outline-none" /></div>
-                                <input type="text" value={rate.intlTime} onChange={e => updateRate(rate.id, 'intlTime', e.target.value)} placeholder="Prazo" className="bg-black border border-white/10 w-28 px-2 py-1 text-white text-center text-xs rounded" />
+                                <span className={`text-xs uppercase font-oswald ${rate.intlActive ? 'text-green-400' : 'text-gray-500'}`}>{rate.intlActive ? 'Ativo' : 'Inativo'}</span>
+                                <span className="text-white">R$ {rate.intlValue}</span>
+                                <span className="text-gray-400 text-xs text-center">{rate.intlTime || 'N/A'}</span>
                              </div>
                              <p className="text-xs text-white mt-2 font-oswald uppercase tracking-widest">Modalidade: Envio Internacional</p>
                           </td>
                       ) : (
                          <>
                             <td className="px-3 py-3 border-l border-white/5 bg-[#1a1a1a]/50">
-                               <div className="flex items-center justify-center gap-2">
-                                  <label className="flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" checked={rate.pacActive} onChange={e => updateRate(rate.id, 'pacActive', e.target.checked)} className="accent-rg-orange" />
-                                  </label>
-                                  <div className="flex bg-black border border-white/10 rounded items-center"><span className="pl-2 py-1 text-xs text-gray-500 font-bold">R$</span><input type="number" step="1" value={rate.pacValue} onChange={e => updateRate(rate.id, 'pacValue', Number(e.target.value))} className={`bg-transparent w-14 px-1 py-1 text-white text-right outline-none ${!rate.pacActive && 'opacity-50'}`} disabled={!rate.pacActive} /></div>
-                                  <input type="text" value={rate.pacTime} onChange={e => updateRate(rate.id, 'pacTime', e.target.value)} placeholder="Prazo" className={`bg-black border border-white/10 w-24 px-2 py-1 text-white text-center text-xs rounded ${!rate.pacActive && 'opacity-50'}`} disabled={!rate.pacActive} />
+                               <div className="flex flex-col items-center justify-center gap-1">
+                                  <span className={`text-xs uppercase font-oswald ${rate.pacActive ? 'text-green-400' : 'text-gray-500'}`}>{rate.pacActive ? 'Ativo' : 'Inativo'}</span>
+                                  {rate.pacActive && <span className="text-white">R$ {rate.pacValue}</span>}
+                                  {rate.pacActive && <span className="text-gray-400 text-xs text-center">{rate.pacTime || 'N/A'}</span>}
                                </div>
                             </td>
                             <td className="px-3 py-3 border-l border-white/5 bg-[#1f1f1f]/50">
-                               <div className="flex items-center justify-center gap-2">
-                                  <label className="flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" checked={rate.sedexActive} onChange={e => updateRate(rate.id, 'sedexActive', e.target.checked)} className="accent-rg-orange" />
-                                  </label>
-                                  <div className="flex bg-black border border-white/10 rounded items-center"><span className="pl-2 py-1 text-xs text-gray-500 font-bold">R$</span><input type="number" step="1" value={rate.sedexValue} onChange={e => updateRate(rate.id, 'sedexValue', Number(e.target.value))} className={`bg-transparent w-14 px-1 py-1 text-white text-right outline-none ${!rate.sedexActive && 'opacity-50'}`} disabled={!rate.sedexActive} /></div>
-                                  <input type="text" value={rate.sedexTime} onChange={e => updateRate(rate.id, 'sedexTime', e.target.value)} placeholder="Prazo" className={`bg-black border border-white/10 w-24 px-2 py-1 text-white text-center text-xs rounded ${!rate.sedexActive && 'opacity-50'}`} disabled={!rate.sedexActive} />
+                               <div className="flex flex-col items-center justify-center gap-1">
+                                  <span className={`text-xs uppercase font-oswald ${rate.sedexActive ? 'text-green-400' : 'text-gray-500'}`}>{rate.sedexActive ? 'Ativo' : 'Inativo'}</span>
+                                  {rate.sedexActive && <span className="text-white">R$ {rate.sedexValue}</span>}
+                                  {rate.sedexActive && <span className="text-gray-400 text-xs text-center">{rate.sedexTime || 'N/A'}</span>}
                                </div>
                             </td>
                             <td className="px-3 py-3 border-l border-white/5 bg-[#262626]/50">
-                               <div className="flex items-center justify-center gap-2">
-                                  <label className="flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" checked={rate.sedex10Active} onChange={e => updateRate(rate.id, 'sedex10Active', e.target.checked)} className="accent-rg-orange" />
-                                  </label>
-                                  <div className="flex bg-black border border-white/10 rounded items-center"><span className="pl-2 py-1 text-xs text-gray-500 font-bold">R$</span><input type="number" step="1" value={rate.sedex10Value} onChange={e => updateRate(rate.id, 'sedex10Value', Number(e.target.value))} className={`bg-transparent w-14 px-1 py-1 text-white text-right outline-none ${!rate.sedex10Active && 'opacity-50'}`} disabled={!rate.sedex10Active} /></div>
-                                  <input type="text" value={rate.sedex10Time} onChange={e => updateRate(rate.id, 'sedex10Time', e.target.value)} placeholder="Prazo" className={`bg-black border border-white/10 w-24 px-2 py-1 text-white text-center text-xs rounded ${!rate.sedex10Active && 'opacity-50'}`} disabled={!rate.sedex10Active} />
+                               <div className="flex flex-col items-center justify-center gap-1">
+                                  <span className={`text-xs uppercase font-oswald ${rate.sedex10Active ? 'text-green-400' : 'text-gray-500'}`}>{rate.sedex10Active ? 'Ativo' : 'Inativo'}</span>
+                                  {rate.sedex10Active && <span className="text-white">R$ {rate.sedex10Value}</span>}
+                                  {rate.sedex10Active && <span className="text-gray-400 text-xs text-center">{rate.sedex10Time || 'N/A'}</span>}
                                </div>
                             </td>
                          </>
@@ -434,12 +430,12 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                       
                       <td className="px-3 py-3 border-l border-white/5 bg-[#111111]/50 text-center">
                          <div className="flex items-center justify-center gap-2">
-                            <button onClick={() => duplicateRate(rate)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={18}/></button>
-                            <button onClick={() => removeRate(rate.id)} className="text-red-500 hover:text-red-400 p-1 rounded transition-colors" title="Excluir"><Trash size={18}/></button>
+                            <button onClick={(e) => duplicateRate(e, rate)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={18}/></button>
+                            <button onClick={(e) => removeRate(e, rate.id)} className="text-red-500 hover:text-red-400 p-1 rounded transition-colors" title="Excluir"><Trash size={18}/></button>
                          </div>
                       </td>
                    </tr>
-                ));
+                   ));
                 })()}
              </tbody>
            </table>
@@ -454,6 +450,127 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
         </div>
 
       </div>
+      )}
+
+      {editingRate && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
+          <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out] overflow-hidden">
+            <div className="p-6 border-b border-white/10 flex items-center justify-between bg-[#0A0A0A] shrink-0">
+               <h2 className="font-oswald text-2xl text-white uppercase">Editar Região</h2>
+               <button onClick={() => setEditingRate(null)} className="text-gray-400 hover:text-white transition-colors">
+                  X
+               </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6 pb-24">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Localização / Ref</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" value={editingRate.name} onChange={(e) => setEditingRate({...editingRate, name: e.target.value})} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Tipo de Regra</label>
+                     <select className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" value={editingRate.ruleType} onChange={(e) => setEditingRate({...editingRate, ruleType: e.target.value})}>
+                        <option value="Distância">Distância</option>
+                        <option value="Estado">Estado</option>
+                        <option value="Internacional">Internacional</option>
+                        <option value="Manual">Manual</option>
+                     </select>
+                  </div>
+               </div>
+               
+               <label className="flex items-center gap-2 cursor-pointer w-fit">
+                  <input type="checkbox" checked={editingRate.statusActive} onChange={(e) => setEditingRate({...editingRate, statusActive: e.target.checked})} className="accent-rg-orange" />
+                  <span className="text-white uppercase font-oswald">Região Ativa</span>
+               </label>
+
+               {editingRate.ruleType === 'Internacional' ? (
+                  <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
+                     <h4 className="font-oswald text-[#ff4d00] uppercase">Internacional</h4>
+                     <label className="flex items-center gap-2 cursor-pointer w-fit">
+                        <input type="checkbox" checked={editingRate.intlActive} onChange={(e) => setEditingRate({...editingRate, intlActive: e.target.checked})} className="accent-rg-orange" />
+                        <span className="text-white">Ativar Modalidade</span>
+                     </label>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-2">
+                           <label className="text-xs uppercase text-gray-500">Valor (R$)</label>
+                           <input type="number" step="0.01" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" value={editingRate.intlValue} onChange={(e) => setEditingRate({...editingRate, intlValue: Number(e.target.value)})} />
+                        </div>
+                        <div className="flex flex-col gap-2">
+                           <label className="text-xs uppercase text-gray-500">Prazo</label>
+                           <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" placeholder="Ex: 5 a 10 dias" value={editingRate.intlTime} onChange={(e) => setEditingRate({...editingRate, intlTime: e.target.value})} />
+                        </div>
+                     </div>
+                  </div>
+               ) : (
+                  <div className="space-y-6">
+                     <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
+                        <h4 className="font-oswald text-[#ff4d00] uppercase">PAC</h4>
+                        <label className="flex items-center gap-2 cursor-pointer w-fit">
+                           <input type="checkbox" checked={editingRate.pacActive} onChange={(e) => setEditingRate({...editingRate, pacActive: e.target.checked})} className="accent-rg-orange" />
+                           <span className="text-white">Ativar PAC</span>
+                        </label>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase text-gray-500">Valor (R$)</label>
+                              <input type="number" step="0.01" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" disabled={!editingRate.pacActive} value={editingRate.pacValue} onChange={(e) => setEditingRate({...editingRate, pacValue: Number(e.target.value)})} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase text-gray-500">Prazo</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" disabled={!editingRate.pacActive} placeholder="Ex: Até 5 dias" value={editingRate.pacTime} onChange={(e) => setEditingRate({...editingRate, pacTime: e.target.value})} />
+                           </div>
+                        </div>
+                     </div>
+
+                     <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
+                        <h4 className="font-oswald text-[#ff4d00] uppercase">SEDEX</h4>
+                        <label className="flex items-center gap-2 cursor-pointer w-fit">
+                           <input type="checkbox" checked={editingRate.sedexActive} onChange={(e) => setEditingRate({...editingRate, sedexActive: e.target.checked})} className="accent-rg-orange" />
+                           <span className="text-white">Ativar SEDEX</span>
+                        </label>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase text-gray-500">Valor (R$)</label>
+                              <input type="number" step="0.01" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" disabled={!editingRate.sedexActive} value={editingRate.sedexValue} onChange={(e) => setEditingRate({...editingRate, sedexValue: Number(e.target.value)})} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase text-gray-500">Prazo</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" disabled={!editingRate.sedexActive} placeholder="Ex: 1 dia útil" value={editingRate.sedexTime} onChange={(e) => setEditingRate({...editingRate, sedexTime: e.target.value})} />
+                           </div>
+                        </div>
+                     </div>
+
+                     <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
+                        <h4 className="font-oswald text-[#ff4d00] uppercase">SEDEX 10</h4>
+                        <label className="flex items-center gap-2 cursor-pointer w-fit">
+                           <input type="checkbox" checked={editingRate.sedex10Active} onChange={(e) => setEditingRate({...editingRate, sedex10Active: e.target.checked})} className="accent-rg-orange" />
+                           <span className="text-white">Ativar SEDEX 10</span>
+                        </label>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase text-gray-500">Valor (R$)</label>
+                              <input type="number" step="0.01" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" disabled={!editingRate.sedex10Active} value={editingRate.sedex10Value} onChange={(e) => setEditingRate({...editingRate, sedex10Value: Number(e.target.value)})} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase text-gray-500">Prazo</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-[#ff4d00] outline-none" disabled={!editingRate.sedex10Active} placeholder="Ex: Até 10h" value={editingRate.sedex10Time} onChange={(e) => setEditingRate({...editingRate, sedex10Time: e.target.value})} />
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               )}
+            </div>
+            
+            <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 mt-auto shrink-0 z-10 w-full absolute bottom-0 shadow-[-10px_-10px_30px_rgba(0,0,0,0.8)]">
+                <Button onClick={saveEditedRate} type="button" variant="primary" className="flex-1">
+                   Aplicar Alterações
+                </Button>
+                <Button type="button" onClick={() => setEditingRate(null)} variant="secondary" className="flex-1">
+                   Voltar
+                </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

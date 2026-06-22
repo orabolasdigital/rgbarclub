@@ -143,16 +143,54 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const [editingItem, setEditingItem] = useState<{ cIndex: number; iIndex: number; data: any } | null>(null);
+
   const updateArrayField = (cIndex: number, iIndex: number, field: 'incluso' | 'regras', arrayContent: string) => {
     const updated = [...categories];
     updated[cIndex].items[iIndex][field] = arrayContent.split('\n').filter(Boolean);
     setCategories(updated);
   };
 
+  const duplicateItem = (cIndex: number, iIndex: number, item: any) => {
+    const duplicated = JSON.parse(JSON.stringify(item));
+    duplicated.id = `item-${Date.now()}`;
+    duplicated.name = `${duplicated.name} (Cópia)`;
+    const newCats = [...categories];
+    newCats[cIndex].items.splice(iIndex + 1, 0, duplicated);
+    setCategories(newCats);
+  };
+
+  const handleSaveItemEdit = () => {
+    if (!editingItem) return;
+    const { cIndex, iIndex, data } = editingItem;
+    const newCats = [...categories];
+    if (iIndex >= 0) {
+      newCats[cIndex].items[iIndex] = data;
+    } else {
+      newCats[cIndex].items.push(data);
+    }
+    setCategories(newCats);
+    setEditingItem(null);
+  };
+
+  const addItemToEdit = (cIndex: number) => {
+    const newItem = {
+      id: `item-${Date.now()}`,
+      name: 'Novo Serviço',
+      icon: 'Sparkles',
+      valor: 'R$ 0,00',
+      duracao: '',
+      capacidade: 'Individual',
+      incluso: [],
+      regras: []
+    };
+    setEditingItem({ cIndex, iIndex: -1, data: newItem });
+  };
+
   if (loading) return <div className="p-8 text-white">Carregando...</div>;
 
   return (
-    <div className="bg-[#050505] min-h-screen">
+    <div className="bg-[#050505] min-h-screen relative">
       <AdminHeader title="Configuração de Massagem" onBack={onBack} onSave={handleSave} saving={saving} />
       
       <div className="p-6 md:p-10 space-y-8">
@@ -179,53 +217,27 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
                   </button>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {cat.items.map((item: any, iIndex: number) => (
-                    <div key={item.id} className="bg-[#111] border border-white/10 p-5 pl-4 ml-4 relative">
-                       <button onClick={() => removeItem(cIndex, iIndex)} className="absolute top-4 right-4 text-gray-500 hover:text-red-500 transition-colors">
-                          <Trash size={18} />
-                       </button>
-
-                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" value={item.name} onChange={(e) => updateItem(cIndex, iIndex, 'name', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Sparkles, Drop, Star, Info" value={item.icon || 'Sparkles'} onChange={(e) => updateItem(cIndex, iIndex, 'icon', e.target.value)} />
-                          </div>
+                    <div key={item.id} onClick={() => setEditingItem({ cIndex, iIndex, data: { ...item } })} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors cursor-pointer ml-4">
+                       <div className="flex-1">
+                          <h3 className="font-oswald md:font-alfa font-bold text-xl text-white uppercase">{item.name || 'Sem título'}</h3>
+                          <p className="font-oswald text-gray-500 text-sm tracking-widest uppercase mt-1">
+                             {item.valor && `R$ ${item.valor}`} {item.duracao && `| ${item.duracao}`}
+                          </p>
                        </div>
-
-                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: R$ 150,00" value={item.valor} onChange={(e) => updateItem(cIndex, iIndex, 'valor', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: 1 hora" value={item.duracao} onChange={(e) => updateItem(cIndex, iIndex, 'duracao', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
-                             <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Individual" value={item.capacidade} onChange={(e) => updateItem(cIndex, iIndex, 'capacidade', e.target.value)} />
-                          </div>
-                       </div>
-
-                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
-                             <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.incluso || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'incluso', e.target.value)} />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
-                             <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.regras || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'regras', e.target.value)} />
-                          </div>
+                       <div className="flex items-center gap-3 w-full md:w-auto">
+                          <Button onClick={(e) => { e.stopPropagation(); duplicateItem(cIndex, iIndex, item); }} variant="outline" className="flex-1 md:flex-none" title="Duplicar">
+                             <i className="ph ph-copy text-lg"></i>
+                          </Button>
+                          <Button onClick={(e) => { e.stopPropagation(); removeItem(cIndex, iIndex); }} variant="danger" className="flex-1 md:flex-none" title="Excluir">
+                             <i className="ph ph-trash text-lg"></i>
+                          </Button>
                        </div>
                     </div>
                   ))}
 
-                  <button onClick={() => addItem(cIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4">
+                  <button onClick={() => addItemToEdit(cIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4">
                     <Plus weight="bold" /> Adicionar Serviço
                   </button>
                 </div>
@@ -234,6 +246,61 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       </div>
+
+      {editingItem && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
+          <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]">
+            <div className="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0A0A0A] z-10">
+               <h2 className="font-oswald text-2xl text-white uppercase">{editingItem.iIndex >= 0 ? "Editar Serviço" : "Novo Serviço"}</h2>
+               <button onClick={() => setEditingItem(null)} className="text-gray-400 hover:text-white transition-colors">
+                  <i className="ph ph-x text-2xl"></i>
+               </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6">
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" value={editingItem.data.name} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, name: e.target.value}})} />
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: Sparkles, Drop, Star, Info" value={editingItem.data.icon || 'Sparkles'} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, icon: e.target.value}})} />
+               </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: R$ 150,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: 1 hora" value={editingItem.data.duracao} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, duracao: e.target.value}})} />
+                  </div>
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
+                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-[#ff4d00]" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
+                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-[#ff4d00]" value={(editingItem.data.regras || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, regras: e.target.value.split('\n')}})} />
+               </div>
+            </div>
+            
+            <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 sticky bottom-0 z-10">
+                <Button onClick={handleSaveItemEdit} type="button" variant="primary" className="flex-1">
+                   Aplicar Alterações
+                </Button>
+                <Button type="button" onClick={() => setEditingItem(null)} variant="secondary" className="flex-1">
+                   Cancelar
+                </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

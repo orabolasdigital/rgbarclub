@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, query, getDocs, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../../lib/firebase';
-import { CaretLeft, Plus, Trash, PencilSimple, Image as ImageIcon, X, CalendarBlank, UploadSimple } from '@phosphor-icons/react';
+import { CaretLeft, Plus, Trash, PencilSimple, Image as ImageIcon, X, CalendarBlank, UploadSimple, CopySimple } from '@phosphor-icons/react';
 import { Tabs } from '../ui/Tabs';
 import { AdminEventDetailsConfig } from './AdminEventDetailsConfig';
 import { AdminHeader } from './ui/AdminHeader';
@@ -92,7 +92,13 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     }
     try {
       const id = editingId || Math.random().toString(36).substring(2, 10);
-      await setDoc(doc(db, 'events', id), formData);
+      
+      let payload = { ...formData };
+      delete payload.id;
+      payload.updatedAt = new Date().toISOString();
+      payload = JSON.parse(JSON.stringify(payload)); // remove undefined values
+
+      await setDoc(doc(db, 'events', id), payload);
       setEditingId(null);
       resetForm();
       localStorage.removeItem('RAW_EVENTS');
@@ -100,7 +106,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       alert('Evento salvo!');
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar');
+      alert('Erro ao salvar: ' + (err as any).message);
     }
   };
 
@@ -111,6 +117,24 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       document.getElementById('event-title-input')?.focus();
       document.getElementById('event-form-area')?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
+  };
+
+  const handleDuplicate = async (ev: any) => {
+    let payload = { ...ev };
+    delete payload.id;
+    payload.title = `${payload.title} (Cópia)`;
+    payload.updatedAt = new Date().toISOString();
+    payload = JSON.parse(JSON.stringify(payload));
+
+    try {
+      const newId = Math.random().toString(36).substring(2, 10);
+      await setDoc(doc(db, 'events', newId), payload);
+      localStorage.removeItem('RAW_EVENTS');
+      fetchEvents();
+    } catch (e) {
+      console.error('Erro ao duplicar', e);
+      alert('Erro ao duplicar');
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -375,9 +399,14 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                          )}
                       </p>
                    </div>
-                   <button onClick={(e) => { e.stopPropagation(); handleDelete(ev.id); }} className="p-2 text-gray-600 hover:text-red-500 hover:bg-red-500/10 transition-colors ml-2">
-                     <Trash size={18} />
-                   </button>
+                   <div className="flex gap-1">
+                     <button onClick={(e) => { e.stopPropagation(); handleDuplicate(ev); }} className="p-2 text-gray-600 hover:text-white hover:bg-white/10 transition-colors ml-2" title="Duplicar Evento">
+                       <CopySimple size={18} />
+                     </button>
+                     <button onClick={(e) => { e.stopPropagation(); handleDelete(ev.id); }} className="p-2 text-gray-600 hover:text-red-500 hover:bg-red-500/10 transition-colors" title="Excluir Evento">
+                       <Trash size={18} />
+                     </button>
+                   </div>
                 </div>
               ))}
               {events.length === 0 && <p className="text-gray-500 text-sm italic text-center py-4">Nenhum evento criado</p>}

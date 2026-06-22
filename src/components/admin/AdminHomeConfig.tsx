@@ -302,7 +302,8 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     e.preventDefault();
     setSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'home_config'), formData);
+      const payload = JSON.parse(JSON.stringify(formData));
+      await setDoc(doc(db, 'settings', 'home_config'), payload);
       alert('Configurações salvas da Home. Agora elas serão refletidas na página inicial do site.');
     } catch (e) {
       console.error(e);

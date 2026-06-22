@@ -53,7 +53,8 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     setMessage('');
     try {
-      await setDoc(doc(db, 'system_settings', 'combos'), { drinks, combos });
+      const payload = JSON.parse(JSON.stringify({ drinks, combos }));
+      await setDoc(doc(db, 'system_settings', 'combos'), payload);
       setMessage('✅ Configuração salva com sucesso!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {

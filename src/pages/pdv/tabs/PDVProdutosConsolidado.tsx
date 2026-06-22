@@ -380,10 +380,14 @@ export const PDVProdutosConsolidado = forwardRef(({
       }, { merge: true });
 
       for (const p of produtos) {
-        const dataToSave = { ...p };
+        let dataToSave = { ...p };
         const idToSave = dataToSave.id;
         delete dataToSave.id;
         delete dataToSave._isNew;
+        
+        // Clean undefined values
+        dataToSave = JSON.parse(JSON.stringify(dataToSave));
+        
         await setDoc(doc(db, 'pdv_produtos', idToSave), dataToSave, { merge: true });
       }
       setIsSaved(true);

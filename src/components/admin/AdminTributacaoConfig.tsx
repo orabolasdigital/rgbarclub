@@ -13,6 +13,8 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
   const [isSaved, setIsSaved] = useState(false);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
 
+  const [editingCat, setEditingCat] = useState<string | null>(null);
+
   const requestSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
@@ -77,11 +79,13 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
 
   const saveConfig = async () => {
     setLoading(true);
+    const payload = JSON.parse(JSON.stringify({
+       tributacao: tributacao,
+       categorias: categoriasMenu
+    }));
+
     try {
-      await setDoc(doc(db, 'system_settings', 'pdv'), {
-         tributacao: tributacao,
-         categorias: categoriasMenu
-      }, { merge: true });
+      await setDoc(doc(db, 'system_settings', 'pdv'), payload, { merge: true });
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } catch (e) {
@@ -138,35 +142,30 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                         if (aVal > bVal) return direction === 'asc' ? 1 : -1;
                         return 0;
                     });
-                    
                     return sortedLayout.map((cat, idx) => {
                     const trb = tributacao[cat] || {};
-                    const setTrb = (field: string, val: string) => {
-                       setTributacao(prev => ({...prev, [cat]: {...(prev[cat]||{}), [field]: val}}));
-                    };
                     return (
-                    <Tr key={idx}>
+                    <Tr key={idx} onClick={() => setEditingCat(cat)} className="cursor-pointer hover:bg-white/5 transition-colors">
                         <Td className="p-2 text-[11px] text-left">
                            <div className="w-full bg-[#111] border border-white/10 p-2 text-[11px] font-bold text-[#ff4d00] uppercase rounded">
                              {cat}
                            </div>
                         </Td>
-                        <Td className="p-1 text-center">
-                            <input 
-                               type="checkbox" 
-                               checked={trb.exibirNaComanda !== 'false'} 
-                               onChange={e=>setTrb('exibirNaComanda', e.target.checked ? 'true' : 'false')} 
-                               className="w-4 h-4 accent-[#ff4d00] cursor-pointer" 
-                            />
+                        <Td className="p-1 text-center font-oswald text-[11px] text-gray-400">
+                            {trb.exibirNaComanda !== 'false' ? (
+                               <span className="text-green-400 bg-green-400/10 px-2 py-1 rounded">SIM</span>
+                            ) : (
+                               <span className="text-red-400 bg-red-400/10 px-2 py-1 rounded">NÃO</span>
+                            )}
                          </Td>
-                         <Td className="p-1"><input type="text" value={trb.ncm || ''} onChange={e=>setTrb('ncm', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.cest || ''} onChange={e=>setTrb('cest', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.cfop || ''} onChange={e=>setTrb('cfop', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.cstIcms || ''} onChange={e=>setTrb('cstIcms', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.csosn || ''} onChange={e=>setTrb('csosn', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.cstPis || ''} onChange={e=>setTrb('cstPis', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.cstCofins || ''} onChange={e=>setTrb('cstCofins', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
-                         <Td className="p-1"><input type="text" value={trb.cstIpi || ''} onChange={e=>setTrb('cstIpi', e.target.value)} className="w-full bg-[#111] border border-white/20 p-1 text-[11px] rounded outline-none focus:border-[#ff4d00] text-center" /></Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.ncm || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cest || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cfop || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstIcms || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.csosn || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstPis || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstCofins || 'N/A'}</Td>
+                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstIpi || 'N/A'}</Td>
                     </Tr>
                  );
                  });
@@ -175,6 +174,78 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
            </Table>
         </div>
       </div>
+      
+      {editingCat && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
+          <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]">
+            <div className="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0A0A0A] z-10 shrink-0">
+               <div>
+                  <h2 className="font-oswald text-2xl text-white uppercase">Editar Tributação</h2>
+                  <p className="text-sm font-barlow text-[#ff4d00] uppercase font-bold">{editingCat}</p>
+               </div>
+               <button onClick={() => setEditingCat(null)} className="text-gray-400 hover:text-white transition-colors">
+                  <i className="ph ph-x text-2xl text-white">X</i>
+               </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6 font-barlow">
+               <div className="bg-[#111] p-4 border border-white/10 rounded flex items-center gap-3">
+                  <input 
+                     type="checkbox" 
+                     checked={tributacao[editingCat]?.exibirNaComanda !== 'false'} 
+                     onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), exibirNaComanda: e.target.checked ? 'true' : 'false'}}))} 
+                     className="w-5 h-5 accent-[#ff4d00] cursor-pointer shrink-0" 
+                  />
+                  <div>
+                     <p className="font-oswald uppercase text-white tracking-widest text-sm">Exibir na Comanda Web?</p>
+                     <p className="text-gray-500 text-xs">Se inativo, essa categoria não vai aparecer no cardápio online do cliente.</p>
+                  </div>
+               </div>
+               
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">NCM</label>
+                     <input type="text" value={tributacao[editingCat]?.ncm || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), ncm: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CEST</label>
+                     <input type="text" value={tributacao[editingCat]?.cest || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cest: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CFOP</label>
+                     <input type="text" value={tributacao[editingCat]?.cfop || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cfop: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CST ICMS</label>
+                     <input type="text" value={tributacao[editingCat]?.cstIcms || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstIcms: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CSOSN</label>
+                     <input type="text" value={tributacao[editingCat]?.csosn || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), csosn: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CST PIS</label>
+                     <input type="text" value={tributacao[editingCat]?.cstPis || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstPis: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CST COFINS</label>
+                     <input type="text" value={tributacao[editingCat]?.cstCofins || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstCofins: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-xs uppercase font-oswald text-[#ff4d00] tracking-widest">CST IPI</label>
+                     <input type="text" value={tributacao[editingCat]?.cstIpi || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstIpi: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00]" />
+                  </div>
+               </div>
+            </div>
+            
+            <div className="p-6 border-t border-white/10 bg-[#0A0A0A] flex gap-4 sticky bottom-0 z-10 shrink-0">
+               <Button onClick={() => setEditingCat(null)} type="button" variant="primary" className="flex-1 min-h-[48px]">
+                  Confirmar Alterações
+               </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,6 @@
+/**
+ * FLUXO DE PAGAMENTO ESTÁVEL — NÃO ALTERAR SEM AUTORIZAÇÃO
+ */
 import React, { useState, useEffect } from 'react';
 import { X, MapPinLine, House, IdentificationCard, Truck, ShoppingCart, ArrowRight } from '@phosphor-icons/react';
 import { db } from '../lib/firebase';
@@ -7,6 +10,7 @@ import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName } f
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { useNavigate } from 'react-router-dom';
+import { ENABLED_PAYMENT_METHODS } from '../config/payment';
 
 interface CheckoutProps {
   isOpen: boolean;
@@ -724,13 +728,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                              } 
                            }}
                            customization={{
-                             paymentMethods: {
-                               creditCard: "all",
-                               debitCard: "all",
-                               types: {
-                                 excluded: ["ticket", "bank_transfer"]
-                               }
-                             }
+                             paymentMethods: ENABLED_PAYMENT_METHODS
                            }}
                            onSubmit={onSubmitPayment}
                            onReady={async () => {

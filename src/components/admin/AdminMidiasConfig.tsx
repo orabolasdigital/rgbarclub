@@ -37,7 +37,8 @@ export function AdminMidiasConfig() {
     e.preventDefault();
     setSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'midias_config'), formData, { merge: true });
+      const payload = JSON.parse(JSON.stringify(formData));
+      await setDoc(doc(db, 'settings', 'midias_config'), payload, { merge: true });
       alert('Mídias salvas com sucesso!');
     } catch (e) {
       alert('Erro ao salvar mídias.');
