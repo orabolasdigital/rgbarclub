@@ -683,6 +683,145 @@ const executeCrmConsolidation = async (db: any) => {
   };
 };
 
+const authorizeAdmin = async (db: any, username?: string, password?: string) => {
+  if (!username || !password) {
+    return false;
+  }
+  const lowerUser = username.toLowerCase();
+  
+  // 1. Suporte default check
+  if (lowerUser === "orabolasdigital" && password === "2000&Trinta5") {
+    return { name: "Suporte", role: "admin" };
+  }
+  
+  // 2. Query admin_users
+  try {
+    const snap = await db.collection("admin_users").get();
+    let foundUser: any = null;
+    snap.forEach((doc: any) => {
+      const data = doc.data();
+      const emailMatches = data.email && data.email.toLowerCase() === lowerUser;
+      const nameMatches = data.name && data.name.toLowerCase() === lowerUser;
+      if ((emailMatches || nameMatches) && data.password === password) {
+        foundUser = { id: doc.id, ...data };
+      }
+    });
+    return foundUser;
+  } catch (e) {
+    console.error("Erro ao validar admin_users no backend:", e);
+    return false;
+  }
+};
+
+// endpoints administrativos genéricos e seguros
+app.post("/api/admin/save", async (req, res) => {
+  try {
+    const { collectionName, docId, payload, adminUsername, adminPassword } = req.body;
+    
+    if (!collectionName) {
+      return res.status(400).json({ error: "collectionName é obrigatório" });
+    }
+    
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado: Credenciais inválidas ou Usuário sem permissão" });
+    }
+    
+    console.log(`[ADMIN SAVE] Usuário ${user.name || adminUsername} salvando em ${collectionName}/${docId || 'novo-doc'}`);
+    
+    const cleanPayload = { ...payload };
+    cleanPayload.updatedAt = new Date().toISOString();
+    cleanPayload.updatedBy = user.name || adminUsername;
+    
+    let targetRef;
+    if (docId) {
+      targetRef = db.collection(collectionName).doc(docId);
+      await targetRef.set(cleanPayload, { merge: true });
+    } else {
+      targetRef = await db.collection(collectionName).add(cleanPayload);
+    }
+    
+    res.json({ success: true, id: targetRef.id });
+  } catch (e: any) {
+    console.error("Erro no salvamento administrativo:", e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post("/api/admin/delete", async (req, res) => {
+  try {
+    const { collectionName, docId, adminUsername, adminPassword } = req.body;
+    
+    if (!collectionName || !docId) {
+      return res.status(400).json({ error: "collectionName e docId são obrigatórios" });
+    }
+    
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado: Credenciais inválidas ou Usuário sem permissão" });
+    }
+    
+    console.log(`[ADMIN DELETE] Usuário ${user.name || adminUsername} excluindo ${collectionName}/${docId}`);
+    
+    await db.collection(collectionName).doc(docId).delete();
+    res.json({ success: true });
+  } catch (e: any) {
+    console.error("Erro na exclusão administrativa:", e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post("/api/admin/duplicate", async (req, res) => {
+  try {
+    const { collectionName, docId, adminUsername, adminPassword } = req.body;
+    
+    if (!collectionName || !docId) {
+      return res.status(400).json({ error: "collectionName e docId são obrigatórios" });
+    }
+    
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado: Credenciais inválidas ou Usuário sem permissão" });
+    }
+    
+    console.log(`[ADMIN DUPLICATE] Usuário ${user.name || adminUsername} duplicando ${collectionName}/${docId}`);
+    
+    const originalDoc = await db.collection(collectionName).doc(docId).get();
+    if (!originalDoc.exists) {
+      return res.status(404).json({ error: "Documento original não encontrado" });
+    }
+    
+    const originalData = originalDoc.data();
+    const copyData = { ...originalData };
+    
+    // Modificar título para indicar que é cópia, se for aplicável
+    if (copyData.title) {
+      copyData.title = `${copyData.title} (Cópia)`;
+    } else if (copyData.name) {
+      copyData.name = `${copyData.name} (Cópia)`;
+    }
+    
+    copyData.createdAt = new Date().toISOString();
+    copyData.updatedAt = new Date().toISOString();
+    copyData.updatedBy = user.name || adminUsername;
+    
+    const newDocRef = await db.collection(collectionName).add(copyData);
+    res.json({ success: true, id: newDocRef.id });
+  } catch (e: any) {
+    console.error("Erro na duplicação administrativa:", e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // Endpoint principal para a consolidação e padronização rápida da base crm
 app.post("/api/admin/consolidate-crm", async (req, res) => {
   try {

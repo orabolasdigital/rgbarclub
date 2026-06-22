@@ -7,6 +7,7 @@ import { Tabs } from '../ui/Tabs';
 import { AdminEventDetailsConfig } from './AdminEventDetailsConfig';
 import { AdminHeader } from './ui/AdminHeader';
 import { EmojiSelector } from './ui/EmojiSelector';
+import { adminSave, adminDelete, adminDuplicate } from '../../utils/adminApi';
 
 import { seedAgendaEvents } from './seedAgenda';
 
@@ -95,10 +96,13 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       
       let payload = { ...formData };
       delete payload.id;
-      payload.updatedAt = new Date().toISOString();
       payload = JSON.parse(JSON.stringify(payload)); // remove undefined values
 
-      await setDoc(doc(db, 'events', id), payload);
+      const res = await adminSave('events', id, payload);
+      if (!res.success) {
+        throw new Error(res.error || 'Erro na resposta do backend');
+      }
+
       setEditingId(null);
       resetForm();
       localStorage.removeItem('RAW_EVENTS');
@@ -120,31 +124,30 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
   };
 
   const handleDuplicate = async (ev: any) => {
-    let payload = { ...ev };
-    delete payload.id;
-    payload.title = `${payload.title} (Cópia)`;
-    payload.updatedAt = new Date().toISOString();
-    payload = JSON.parse(JSON.stringify(payload));
-
     try {
-      const newId = Math.random().toString(36).substring(2, 10);
-      await setDoc(doc(db, 'events', newId), payload);
+      const res = await adminDuplicate('events', ev.id);
+      if (!res.success) {
+        throw new Error(res.error || 'Erro ao duplicar via backend');
+      }
       localStorage.removeItem('RAW_EVENTS');
       fetchEvents();
-    } catch (e) {
+    } catch (e: any) {
       console.error('Erro ao duplicar', e);
-      alert('Erro ao duplicar');
+      alert('Erro ao duplicar: ' + e.message);
     }
   };
 
   const handleDelete = async (id: string) => {
-    // window.confirm may be blocked in iframes, so we delete directly or you can add a custom modal.
     try {
-      await deleteDoc(doc(db, 'events', id));
+      const res = await adminDelete('events', id);
+      if (!res.success) {
+        throw new Error(res.error || 'Erro ao deletar via backend');
+      }
       localStorage.removeItem('RAW_EVENTS');
       fetchEvents();
-    } catch (e) {
+    } catch (e: any) {
       console.error('Erro ao excluir', e);
+      alert('Erro ao excluir: ' + e.message);
     }
   };
 

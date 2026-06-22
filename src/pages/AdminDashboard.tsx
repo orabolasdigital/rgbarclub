@@ -377,6 +377,7 @@ export function AdminDashboard() {
         setIsAuthenticated(true);
         sessionStorage.setItem("adminAuth", "true");
         sessionStorage.setItem("adminUsername", username);
+        sessionStorage.setItem("adminPassword", password);
       } else {
         alert("Credenciais inválidas");
       }
@@ -389,6 +390,8 @@ export function AdminDashboard() {
   const handleLogout = () => {
     setIsAuthenticated(false);
     sessionStorage.removeItem("adminAuth");
+    sessionStorage.removeItem("adminUsername");
+    sessionStorage.removeItem("adminPassword");
   };
 
   if (loading) {
