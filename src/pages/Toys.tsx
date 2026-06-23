@@ -97,6 +97,8 @@ export function Toys() {
   const { config } = useWhatsApp();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [userName, setUserName] = useState('');
+  const [userWhatsapp, setUserWhatsapp] = useState('');
+  const [userEmail, setUserEmail] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
   const [toysList, setToysList] = useState<any[]>([]);
@@ -270,10 +272,12 @@ export function Toys() {
         itemsStr += `\n- ${item.name} (${item.quantity}x) (R$ ${item.price.toFixed(2)})`;
     });
 
-    let msg = config.msgAcessorios || "Oi Rick,\nGostaria de consultar os seguintes acessórios:\n\n- Nome: {nome}\n- Itens: {itens}\n- Código do Pedido: *{codigo}*";
+    let msg = config.msgAcessorios || "Oi Rick,\nFiz uma solicitação de reserva de acessórios, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}";
     msg = msg.replace(/{itens}/gi, itemsStr);
     msg = msg.replace(/{nome}/gi, userName);
-    msg = msg.replace(/{codigo}/gi, code);
+    msg = msg.replace(/{whatsapp}/gi, userWhatsapp);
+    msg = msg.replace(/{email}/gi, userEmail);
+    msg = msg.replace(/{codigo}/gi, code); // just in case
 
     setGeneratedCode(code);
     setWhatsappText(msg);
@@ -481,6 +485,20 @@ export function Toys() {
                       value={userName}
                       onChange={(e: any) => setUserName(e.target.value)}
                       placeholder="Seu Nome Completo"
+                    />
+                    <Input
+                      type="text"
+                      required
+                      value={userWhatsapp}
+                      onChange={(e: any) => setUserWhatsapp(e.target.value)}
+                      placeholder="Seu WhatsApp"
+                    />
+                    <Input
+                      type="email"
+                      required
+                      value={userEmail}
+                      onChange={(e: any) => setUserEmail(e.target.value)}
+                      placeholder="Seu E-mail"
                     />
                     <Button type="submit" variant="primary" fullWidth className="py-3.5" icon={<WhatsappLogo size={20} weight="fill" />}>
                       Consultar Reserva

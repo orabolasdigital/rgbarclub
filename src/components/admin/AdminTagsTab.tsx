@@ -1,31 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
-import { doc, getDoc, setDoc, collection, getDocs, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, updateDoc, writeBatch } from 'firebase/firestore';
 import { AdminHeader } from './ui/AdminHeader';
 
 const PREDEFINED_TAGS: Record<string, string> = {
-  'MEMBRO': 'Aplicada automaticamente para toda pessoa que se cadastrar pelo site ou manualmente pelo PDV.',
-  'ZAP': 'Aplicada quando a pessoa entra na base pelo botão/formulário de WhatsApp do site.',
-  'NOVO': 'Aplicada quando a pessoa informa no formulário de WhatsApp que é nova.',
-  'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher.',
-  'SITE': 'Aplicada quando a pessoa compra ingresso pelo site.',
-  'BALCÃO': 'Aplicada quando a pessoa é cadastrada manualmente ou atendida pelo PDV/balcão.',
-  'LOC': 'Aplicada quando a pessoa preenche o formulário da página Locação.',
-  'LOJA': 'Aplicada quando a pessoa compra ou se cadastra pela loja de produtos.',
-  'CLIENTE': 'Aplicada quando a pessoa tem histórico confirmado de compra/visita.',
-  'FRQ': 'Aplicada em eventos HOT MAN, STANK GEAR ou HARD PLAY.',
-  'FIST': 'Aplicada em eventos FULL FISTERS ou FISTING NIGHT.',
-  'LEATHER': 'Aplicada no evento ALL LEATHER.',
-  'PISS': 'Aplicada em eventos PISS PARTY ou PIG RUSH.',
-  'SCAT': 'Aplicada no evento SCAT RAW.',
-  'BDSM': 'Aplicada em eventos BLIND CONTROL ou THE HUNTERS.',
-  'BEAR': 'Aplicada no evento TRUCK BEERS.',
-  'CPF': 'Aplicada quando o cadastro possui CPF como documento principal.',
-  'PASSAPORTE': 'Aplicada quando o cadastro possui passaporte como documento principal.',
-  'ATIVO': 'Aplicada para contatos válidos e aptos a receber comunicações.',
-  'INATIVO': 'Aplicada para contatos sem atividade recente.',
-  'DESCADASTRADO': 'Aplicada quando a pessoa solicita descadastro (opt-out).',
-  'BLOCK': 'Aplicada quando o contato é bloqueado manualmente.'
+  'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher ou primeiro contato via botão WhatsApp.',
+  'MEMBROS': 'Aplicada no resgate de voucher VIP ou clientes que entram pelo botão WhatsApp.',
+  'FRQ': 'Aplicada para eventos Hot Men, Stank Gear e Outros eventos (se tiver tag FEET, usar FRQ).',
+  'FIST': 'Aplicada para eventos Full Fisters e Fisting Night.',
+  'BDSM': 'Aplicada para eventos Blind Control e Hard Play.',
+  'LEATHER': 'Aplicada para eventos All Leather e The Hunters.',
+  'BEAR': 'Aplicada para eventos Truck & Beer.',
+  'PISS': 'Aplicada para eventos Piss Party.',
+  'PIG': 'Aplicada para eventos Pig Rush.',
+  'SCAT': 'Aplicada para eventos Scat Raw.',
+  'LOC': 'Aplicada para formulário de Locação.',
+  'MASS': 'Aplicada para formulário de Massagem.',
+  'BARBER': 'Aplicada para formulário de Barbearia.',
+  'LOJA': 'Aplicada para compras na Loja (compra aprovada).',
+  'TOYS': 'Aplicada para formulário de Toys.',
+  'ZAP': 'Contatos que vieram do botão whatsapp.',
+  'SITE': 'Clientes que compraram ingresso no site, compraram na loja ou agendaram massagem, barbearia e locação.',
+  'BALCÃO': 'Clientes que foram cadastrados no PDV.',
+  'ATIVO': 'Clientes com nome, sobrenome, whatsapp e email. Inativos após 6 meses sem atividade.',
+  'INATIVO': 'Clientes há mais de 6 meses sem movimentação ou sem whatsapp/email.',
+  'BLOCK': 'Clientes classificados no PDV com BLOCK, eles ficam ativos a mesma regra de cliente ativo, mas ficam com um símbolo de alerta.',
+  'OPTOUT': 'Clientes que tiram a seleção para não receber e-mails e mensagens do clube.',
+  'VIP': 'Clientes VIP (limitado a 6 vips por mês, acima disso o PDV deve bloquear).',
+  'BKP': 'Todo cliente que foi importado (clientes atuais).'
 };
 
 export function AdminTagsTab() {
@@ -35,6 +37,7 @@ export function AdminTagsTab() {
   const [editTagInput, setEditTagInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     fetchTags();
@@ -128,11 +131,120 @@ export function AdminTagsTab() {
     }
   };
 
+  const handleRecalculateRules = async () => {
+    if (!window.confirm("Essa ação recalculará as Tags e Status de TODOS os contatos no banco de dados baseado nas regras atuais. Deseja prosseguir?")) return;
+    
+    setIsProcessing(true);
+    setMessage("Processando todos os contatos. Aguarde...");
+
+    try {
+      const qs = await getDocs(collection(db, 'crm_contatos'));
+      let updateCount = 0;
+      
+      const batches: any[] = [];
+      let currentBatch = writeBatch(db);
+      let opCount = 0;
+
+      const allowTags = Object.keys(PREDEFINED_TAGS);
+
+      for (const docSnap of qs.docs) {
+        const data = docSnap.data();
+        let oldTags = (data.tags || []).map((t: string) => t.toUpperCase());
+        let newTags = new Set<string>();
+
+        // Port legacy explicit tags map
+        if (oldTags.includes('NOVO') || oldTags.includes('VOUCHER CLIENTE NOVO')) newTags.add('NEW');
+        if (oldTags.includes('CLIENTE') || oldTags.includes('MEMBRO')) newTags.add('MEMBROS');
+        if (oldTags.includes('BACKUP') || oldTags.includes('BKP')) newTags.add('BKP');
+        
+        // Pass strictly allowed old tags through
+        for (const t of oldTags) {
+           if (allowTags.includes(t)) {
+              newTags.add(t);
+           }
+        }
+
+        // Implicit tag parsing via canais
+        if (data.canais) {
+          data.canais.forEach((ch: string) => {
+            const upper = ch.toUpperCase();
+            if (upper.includes('WHATSAPP')) newTags.add('ZAP');
+            if (upper.includes('VOUCHER')) newTags.add('NEW');
+            if (upper.includes('INGRESSO') || upper.includes('INGRESSOS')) newTags.add('SITE');
+            if (upper.includes('PDV') || upper.includes('BALCÃO') || upper.includes('BALCAO')) newTags.add('BALCÃO');
+            if (upper.includes('LOCAÇÃO') || upper.includes('LOCACAO')) { newTags.add('LOC'); newTags.add('SITE'); }
+            if (upper.includes('LOJA')) { newTags.add('LOJA'); newTags.add('SITE'); }
+            if (upper.includes('BARBEARIA')) { newTags.add('BARBER'); newTags.add('SITE'); }
+            if (upper.includes('MASSAGEM')) { newTags.add('MASS'); newTags.add('SITE'); }
+            if (upper.includes('TOYS')) { newTags.add('TOYS'); newTags.add('SITE'); }
+          });
+        }
+
+        // Implicit tags parsing via events mapping across historico / eventoNome
+        const histJson = JSON.stringify(data.historico || []).toUpperCase() + "||" + (data.eventoNome || "").toUpperCase();
+        if (histJson.includes('HOT MAN') || histJson.includes('STANK GEAR') || histJson.includes('FEET')) newTags.add('FRQ');
+        else if (histJson.includes('FULL FISTERS') || histJson.includes('FISTING NIGHT')) newTags.add('FIST');
+        else if (histJson.includes('BLIND CONTROL') || histJson.includes('HARD PLAY')) newTags.add('BDSM');
+        else if (histJson.includes('ALL LEATHER') || histJson.includes('THE HUNTERS')) newTags.add('LEATHER');
+        else if (histJson.includes('TRUCK BEERS') || histJson.includes('TRUCK & BEER')) newTags.add('BEAR');
+        else if (histJson.includes('PISS PARTY') || histJson.includes('PIG RUSH')) newTags.add('PISS');
+        else if (histJson.includes('SCAT RAW')) newTags.add('SCAT');
+        else if (data.canais && data.canais.some((c: string)=>c.toUpperCase().includes('INGRESSO'))) newTags.add('FRQ');
+
+        const finalTagsArr = Array.from(newTags).filter(t => allowTags.includes(t));
+
+        // Evaluate Status
+        let finalStatus = data.status || 'ATIVO';
+        if (finalStatus === 'Ativo') finalStatus = 'ATIVO';
+        if (finalStatus === 'Inativo') finalStatus = 'INATIVO';
+        
+        let proposedStatus = finalStatus;
+        if (proposedStatus === 'DESCADASTRADO') proposedStatus = 'OPTOUT';
+
+        if (proposedStatus !== 'BLOCK' && proposedStatus !== 'OPTOUT') {
+           const hasRequired = !!(data.nome && data.sobrenome && (data.whatsapp || data.email));
+           proposedStatus = hasRequired ? 'ATIVO' : 'INATIVO';
+        }
+
+        currentBatch.update(docSnap.ref, {
+           tags: finalTagsArr,
+           status: proposedStatus
+        });
+        
+        updateCount++;
+        opCount++;
+
+        if (opCount >= 450) {
+           batches.push(currentBatch);
+           currentBatch = writeBatch(db);
+           opCount = 0;
+        }
+      }
+
+      if (opCount > 0) batches.push(currentBatch);
+      for (const b of batches) await b.commit();
+
+      showNotice(`✅ Sucesso! ${updateCount} contatos higienizados para o padrão definido.`);
+    } catch(err) {
+      console.error(err);
+      alert('Erro generalizado ao processar o banco de dados. Tente novamente.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   if (loading) return <div className="p-4 text-white uppercase font-oswald tracking-widest text-[#ff4d00] animate-pulse">Carregando tags...</div>;
 
   return (
     <div className="space-y-6">
-      <AdminHeader title="Tags" />
+      <div className="flex items-center justify-between">
+         <AdminHeader title="Tags do Sistema" />
+         
+         <button onClick={handleRecalculateRules} disabled={isProcessing} className="bg-red-600 hover:bg-red-500 text-white px-4 py-2 font-oswald uppercase tracking-widest transition-colors font-bold flex items-center gap-2">
+            <i className={isProcessing ? "ph ph-spinner animate-spin" : "ph ph-arrows-clockwise"}></i> 
+            {isProcessing ? "Processando..." : "Higienizar Banco Pelo Novo Padrão"}
+         </button>
+      </div>
       
       <div className="flex items-center justify-between">
          {message && <span className="text-emerald-400 font-oswald text-sm tracking-widest mb-4 block">{message}</span>}

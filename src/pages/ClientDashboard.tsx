@@ -486,7 +486,7 @@ export function ClientDashboard() {
       
       let baseMsg =
         wppConfig?.msgResgateVip ||
-        "Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\n- Nome: {nome}\n- WhatsApp: {whatsapp}\n- E-mail: {email}\n- Código do Voucher: {codigo}\n- Nome da festa: {festa}\n- Data da festa: {data}\n- Código: {codigo}";
+        "Oi Rick,\nResgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nVoucher: {codigo}\n\nEvento: {evento}\nData: {data}";
 
       const displayName = `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim() || (user ? user.email.split("@")[0] : "Cliente");
       baseMsg = baseMsg
@@ -494,6 +494,7 @@ export function ClientDashboard() {
         .replace(/{whatsapp}/gi, profileData.whatsapp || "")
         .replace(/{email}/gi, user ? user.email : "")
         .replace(/{codigo}/gi, voucherCode)
+        .replace(/{evento}/gi, selectedSat.title)
         .replace(/{festa}/gi, selectedSat.title)
         .replace(/{data}/gi, selectedSat.formattedDate);
 

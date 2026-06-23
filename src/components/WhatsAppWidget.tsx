@@ -263,10 +263,13 @@ export function WhatsAppWidget() {
     setIsOpen(false);
     setStep('INIT');
     setMessages([]);
-    let text = wppConfig?.msgGeral || "Oi Rick,\nGostaria de falar sobre {assunto}\n\n- Nome: {nome}";
+    let text = wppConfig?.msgGeral || "Oi Rick,\nVim pelo site!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Assunto: {assunto}\n- Tipo: {classificacao}";
     // Replace custom tags if the user configured them, even if msgGeral is generic
     text = text.replace(/{nome}/gi, formData.name);
+    text = text.replace(/{whatsapp}/gi, formData.phone);
     text = text.replace(/{assunto}/gi, formData.subject);
+    text = text.replace(/{classificacao}/gi, formData.clientStatus);
+    text = text.replace(/{email}/gi, "Não solicitado");
 
     const wppNum = (wppConfig?.centralNumber || '5511925256659').replace(/\D/g, '');
     window.open(`https://wa.me/${wppNum}?text=${encodeURIComponent(text)}`, '_blank');

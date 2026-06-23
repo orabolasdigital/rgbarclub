@@ -394,6 +394,29 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     
     if (tipoIngresso === 'vip') {
+       try {
+         const ag = new Date();
+         const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
+         const qCom = query(collection(db, 'pdv_comandas'), where('clienteId', '==', selectedClient.id));
+         const cSnap = await getDocs(qCom);
+         
+         const vipsThisMonth = cSnap.docs.filter(d => {
+            const data = d.data();
+            const isVip = data.ingresso?.tipo === 'vip';
+            if (!isVip) return false;
+            
+            const he = new Date(data.horaEntrada).getTime();
+            return he >= startOfMonth;
+         }).length;
+         
+         if (vipsThisMonth >= 6) {
+            alert(`ATENÇÃO: Este cliente já utilizou ${vipsThisMonth} VIPs neste mês! O limite é de 6 VIPs mensais. A entrada VIP foi bloqueada.`);
+            return;
+         }
+       } catch (e) {
+         console.error('Erro ao verificar limite de VIPs: ', e);
+       }
+
        if (subTipoVip === 'aniversariante') {
            if (!dataNasc) {
               alert('Informe a data de nascimento.');
@@ -548,6 +571,36 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        } catch (e) {
            console.error("Erro ao atualizar status do voucher", e);
        }
+    }
+
+    try {
+      const { addOrUpdateCRMContact } = await import('../../../utils/crm');
+      const passTags = ['BALCÃO'];
+      if (tipoIngresso === 'vip') passTags.push('VIP');
+
+      let n = clienteNome;
+      let s = '';
+      const np = n.split(' ');
+      if (np.length > 1) {
+          n = np[0];
+          s = np.slice(1).join(' ');
+      }
+
+      await addOrUpdateCRMContact(
+        {
+          nome: n,
+          sobrenome: s,
+          whatsapp: clienteWhatsapp,
+          email: clienteEmail,
+          eventoNome: eventoCaixa?.title || '',
+          tags: passTags
+        },
+        'PDV',
+        `Abertura de armário no PDV (${eventoCaixa?.title || 'Caixa'}). Ingresso: ${tipoIngresso}`,
+        valorEntrada
+      );
+    } catch(err) {
+      console.error("Erro ao registrar no CRM a abertura de armário:", err);
     }
 
     onSuccess({ clienteId, clienteNome, comandaId: comandaRef.id });

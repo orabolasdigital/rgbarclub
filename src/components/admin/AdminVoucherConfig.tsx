@@ -6,28 +6,30 @@ import { Button } from '../ui/Button';
 import { AdminHeader } from './ui/AdminHeader';
 
 const PREDEFINED_TAGS: Record<string, string> = {
-  'MEMBRO': 'Aplicada automaticamente para toda pessoa que se cadastrar pelo site ou manualmente pelo PDV. Habilita a pessoa a participar da pontuação de compras online para futuramente trocar pontos por VIP.',
-  'ZAP': 'Aplicada quando a pessoa entra na base pelo botão/formulário de WhatsApp do site.',
-  'NOVO': 'Aplicada quando a pessoa informa no formulário de WhatsApp que é nova.',
-  'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher.',
-  'SITE': 'Aplicada quando a pessoa compra ingresso pelo site.',
-  'BALCÃO': 'Aplicada quando a pessoa é cadastrada manualmente ou atendida pelo PDV/balcão.',
-  'LOC': 'Aplicada quando a pessoa preenche o formulário da página Locação.',
-  'LOJA': 'Aplicada quando a pessoa compra ou se cadastra pela loja de produtos.',
-  'CLIENTE': 'Aplicada quando a pessoa informa no formulário de WhatsApp que já é cliente ou quando já possui histórico confirmado de compra/visita.',
-  'FRQ': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos HOT MAN, STANK GEAR ou HARD PLAY.',
-  'FIST': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos FULL FISTERS ou FISTING NIGHT.',
-  'LEATHER': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV no evento ALL LEATHER.',
-  'PISS': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos PISS PARTY ou PIG RUSH.',
-  'SCAT': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV no evento SCAT RAW.',
-  'BDSM': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV em eventos BLIND CONTROL ou THE HUNTERS.',
-  'BEAR': 'Aplicada quando a pessoa compra ingresso, se cadastra ou é registrada no PDV no evento TRUCK BEERS.',
-  'CPF': 'Aplicada quando o cadastro possui CPF como documento principal.',
-  'PASSAPORTE': 'Aplicada quando o cadastro possui passaporte como documento principal.',
-  'ATIVO': 'Aplicada para contatos válidos e aptos a receber comunicações e participar dos fluxos normais do CRM.',
-  'INATIVO': 'Aplicada para contatos sem atividade recente ou marcados manualmente como inativos.',
-  'DESCADASTRADO': 'Aplicada quando a pessoa solicita descadastro ou opta por não receber e-mails de marketing.',
-  'BLOCK': 'Aplicada quando o contato é bloqueado manualmente ou impedido de participar de ações/comunicações.'
+  'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher ou primeiro contato via botão WhatsApp.',
+  'MEMBROS': 'Aplicada no resgate de voucher VIP ou clientes que entram pelo botão WhatsApp.',
+  'FRQ': 'Aplicada para eventos Hot Men, Stank Gear e Outros eventos (se tiver tag FEET, usar FRQ).',
+  'FIST': 'Aplicada para eventos Full Fisters e Fisting Night.',
+  'BDSM': 'Aplicada para eventos Blind Control e Hard Play.',
+  'LEATHER': 'Aplicada para eventos All Leather e The Hunters.',
+  'BEAR': 'Aplicada para eventos Truck & Beer.',
+  'PISS': 'Aplicada para eventos Piss Party.',
+  'PIG': 'Aplicada para eventos Pig Rush.',
+  'SCAT': 'Aplicada para eventos Scat Raw.',
+  'LOC': 'Aplicada para formulário de Locação.',
+  'MASS': 'Aplicada para formulário de Massagem.',
+  'BARBER': 'Aplicada para formulário de Barbearia.',
+  'LOJA': 'Aplicada para compras na Loja (compra aprovada).',
+  'TOYS': 'Aplicada para formulário de Toys.',
+  'ZAP': 'Contatos que vieram do botão whatsapp.',
+  'SITE': 'Clientes que compraram ingresso no site, compraram na loja ou agendaram massagem, barbearia e locação.',
+  'BALCÃO': 'Clientes que foram cadastrados no PDV.',
+  'ATIVO': 'Clientes com nome, sobrenome, whatsapp e email. Inativos após 6 meses sem atividade.',
+  'INATIVO': 'Clientes há mais de 6 meses sem movimentação ou sem whatsapp/email.',
+  'BLOCK': 'Clientes classificados no PDV com BLOCK, eles ficam ativos a mesma regra de cliente ativo, mas ficam com um símbolo de alerta.',
+  'OPTOUT': 'Clientes que tiram a seleção para não receber e-mails e mensagens do clube.',
+  'VIP': 'Clientes VIP (limitado a 6 vips por mês, acima disso o PDV deve bloquear).',
+  'BKP': 'Todo cliente que foi importado (clientes atuais).'
 };
 
 export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
@@ -47,15 +49,15 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
   // Tab 2: WhatsApp Messages
   const [whatsappConfig, setWhatsappConfig] = useState({
     centralNumber: '5511925256659',
-    msgVoucher: 'Oi Rick,\nSou *cliente novo* e vou conhecer o clube essa semana\nEmiti meu *voucher de R$30 de consuma*, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Emissão: {geracao}\n- Validade: {validade}\n- CPF: {cpf}\n- Voucher: {codigo}',
+    msgVoucher: 'Oi Rick,\nSou *cliente novo* e vou conhecer o clube essa semana\nEmiti meu *voucher de {valor} de consuma*, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Emissão: {geracao}\n- Validade: {validade}\n- CPF: {cpf}\n- Voucher: {codigo}',
     msgIngresso: 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}',
-    msgLocacao: 'Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}',
+    msgLocacao: 'Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*',
     msgLoja: 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}',
     msgAcessorios: 'Oi Rick,\nFiz uma solicitação de reserva de acessórios, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}',
     msgGeral: 'Oi Rick,\nVim pelo site!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Assunto: {assunto}\n- Tipo: {classificacao}',
-    msgResgateVip: 'Olá, eu resgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nCódigo do Voucher: {codigo}\nNome da festa: {festa}\nData da festa: {data}',
-    msgMassagem: 'Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*',
-    msgBarbearia: 'Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*'
+    msgResgateVip: 'Oi Rick,\nResgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nVoucher: {codigo}\n\nEvento: {evento}\nData: {data}',
+    msgMassagem: 'Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}',
+    msgBarbearia: 'Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*'
   });
 
   // Tab 3: Tags do CRM

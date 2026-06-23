@@ -110,6 +110,7 @@ export function LocationPage() {
   const { config: wppConfig } = useWhatsApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('');
+  const [modalItemVal, setModalItemVal] = useState('');
   const [cooldown, setCooldown] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(true);
   
@@ -154,7 +155,7 @@ export function LocationPage() {
     fetchConfig();
   }, []);
 
-  const openModal = (type: string) => {
+  const openModal = (type: string, valor: string = '') => {
     const lastSubmission = localStorage.getItem('rg_reserva_lock');
     const now = Date.now();
 
@@ -165,6 +166,7 @@ export function LocationPage() {
     }
 
     setModalType(type);
+    setModalItemVal(valor);
     setCooldown(false);
     setModalOpen(true);
   };
@@ -261,13 +263,14 @@ export function LocationPage() {
      }
 
     // WhatsApp Redirect text template
-    let text = wppConfig?.msgLocacao || "Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código da Solicitação: *{codigo}*";
+    let text = wppConfig?.msgLocacao || "Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*";
     text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
     text = text.replace(/{email}/gi, formData.email);
     text = text.replace(/{tipo}/gi, modalType);
     text = text.replace(/{data}/gi, formData.data);
     text = text.replace(/{horario}/gi, formData.hora);
+    text = text.replace(/{valor}/gi, modalItemVal);
     text = text.replace(/{codigo}/gi, code);
     
     setGeneratedCode(code);
@@ -342,7 +345,7 @@ export function LocationPage() {
                       </div>
 
                       <div className="mt-auto">
-                          <Button onClick={() => openModal(item.name)} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">FAZER UMA RESERVA</Button>
+                          <Button onClick={() => openModal(item.name, item.valor || '')} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">FAZER UMA RESERVA</Button>
                       </div>
                     </div>
                   );

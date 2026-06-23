@@ -61,6 +61,7 @@ export default function BarberPage() {
   const { config: wppConfig } = useWhatsApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('');
+  const [modalItemVal, setModalItemVal] = useState('');
   const [cooldown, setCooldown] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(true);
   
@@ -109,7 +110,7 @@ export default function BarberPage() {
     fetchConfig();
   }, []);
 
-  const openModal = (type: string) => {
+  const openModal = (type: string, valor: string = '') => {
     const lastSubmission = localStorage.getItem('rg_barbearia_lock');
     const now = Date.now();
 
@@ -120,6 +121,7 @@ export default function BarberPage() {
     }
 
     setModalType(type);
+    setModalItemVal(valor);
     setCooldown(false);
     setModalOpen(true);
   };
@@ -203,13 +205,14 @@ export default function BarberPage() {
      }
 
     // WhatsApp Redirect text template
-    let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*";
+    let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*";
     text = text.replace(/{nome}/gi, `${nomeF} ${sobrenomeF}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
     text = text.replace(/{email}/gi, emailF);
     text = text.replace(/{tipo}/gi, modalType);
     text = text.replace(/{data}/gi, formData.data);
     text = text.replace(/{horario}/gi, formData.hora);
+    text = text.replace(/{valor}/gi, modalItemVal);
     text = text.replace(/{codigo}/gi, code);
     
     setGeneratedCode(code);
@@ -307,7 +310,7 @@ export default function BarberPage() {
                       </div>
 
                       <div className="mt-auto">
-                          <Button onClick={() => openModal(item.name)} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR HORÁRIO</Button>
+                          <Button onClick={() => openModal(item.name, item.valor || '')} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR HORÁRIO</Button>
                       </div>
                     </div>
                   );

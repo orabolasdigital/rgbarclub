@@ -197,65 +197,89 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           implicit.push('SITE');
           targetCanal = 'Ingresso';
         } else if (originUpper === 'PDV' || originUpper === 'BALCÃO' || originUpper === 'BALCAO') {
-          implicit.push('PDV');
+          implicit.push('BALCÃO');
           targetCanal = 'Balcão (pdv)';
         } else if (originUpper === 'LOCAÇÃO' || originUpper === 'LOCACAO') {
+          implicit.push('SITE');
           implicit.push('LOC');
           targetCanal = 'Locação';
         } else if (originUpper === 'LOJA') {
+          implicit.push('SITE');
           implicit.push('LOJA');
           targetCanal = 'Loja';
         } else if (originUpper === 'BARBEARIA') {
+          implicit.push('SITE');
+          implicit.push('BARBER');
           targetCanal = 'Barbearia';
         } else if (originUpper === 'MASSAGEM') {
+          implicit.push('SITE');
+          implicit.push('MASS');
           targetCanal = 'Massagem';
-        }
-
-        const docValue = (data.documento || '').trim();
-        if (docValue) {
-          implicit.push('CPF');
+        } else if (originUpper === 'TOYS') {
+          implicit.push('TOYS');
+          targetCanal = 'Toys';
         }
 
         const ev = (data.eventoNome || '').toUpperCase();
         if (ev) {
-          if (ev.includes('HOT MAN') || ev.includes('STANK GEAR') || ev.includes('HARD PLAY')) implicit.push('FRQ');
-          if (ev.includes('FULL FISTERS') || ev.includes('FISTING NIGHT')) implicit.push('FIST');
-          if (ev.includes('ALL LEATHER')) implicit.push('LEATHER');
-          if (ev.includes('PISS PARTY') || ev.includes('PIG RUSH')) implicit.push('PISS');
-          if (ev.includes('SCAT RAW')) implicit.push('SCAT');
-          if (ev.includes('BLIND CONTROL') || ev.includes('THE HUNTERS')) implicit.push('BDSM');
-          if (ev.includes('TRUCK BEERS')) implicit.push('BEAR');
+          if (ev.includes('HOT MAN') || ev.includes('STANK GEAR') || ev.includes('FEET')) implicit.push('FRQ');
+          else if (ev.includes('FULL FISTERS') || ev.includes('FISTING NIGHT')) implicit.push('FIST');
+          else if (ev.includes('BLIND CONTROL') || ev.includes('HARD PLAY')) implicit.push('BDSM');
+          else if (ev.includes('ALL LEATHER') || ev.includes('THE HUNTERS')) implicit.push('LEATHER');
+          else if (ev.includes('TRUCK BEERS') || ev.includes('TRUCK & BEER')) implicit.push('BEAR');
+          else if (ev.includes('PISS PARTY')) implicit.push('PISS');
+          else if (ev.includes('PIG RUSH')) implicit.push('PIG');
+          else if (ev.includes('SCAT RAW')) implicit.push('SCAT');
+          else implicit.push('FRQ'); // Outros eventos = FRQ
         }
 
         // Final explicit tags mapping & cleaning
-        const excludedTags = [
-          'CLIENTE', 'VIP', 'NOVA', 'VOUCHER CLIENTE NOVO', 'MEMBRO SITE', 'CLIENTE NOVO', 'BACKUP', 'BKP',
-          'ATIVO', 'INATIVO', 'BLOCK', 'PASSAPORTE', 'BALCÃO', 'BALCAO', 'NOVO'
+        const allowTags = [
+          'NEW', 'MEMBROS', 'FRQ', 'FIST', 'BDSM', 'LEATHER', 'BEAR', 'PISS', 'PIG', 'SCAT', 'LOC', 'MASS', 'BARBER', 'LOJA', 'TOYS', 'ZAP', 'SITE', 'BALCÃO', 'BKP'
         ];
         
+        // Ativo / inativo are statuses, not tags!
         const sanitizeTagList = (tgList: string[]) => {
           return tgList
             .map(t => t.trim().toUpperCase())
-            .filter(t => {
-              if (excludedTags.includes(t)) return false;
-              if (t === 'BALCÃO' || t === 'BALCAO') return false;
-              if (t === 'NOVO') return false;
-              return true;
-            });
+            .filter(t => allowTags.includes(t));
         };
 
-        const cleanedExplicitTags = sanitizeTagList(data.tags || []);
+        // Any explicitly passed tag that maps to the allowed list
+        let explicitlyPassed = (data.tags || []).map(t => t.toUpperCase());
+        if (explicitlyPassed.includes('NOVO') || explicitlyPassed.includes('VOUCHER CLIENTE NOVO')) explicitlyPassed.push('NEW');
+        if (explicitlyPassed.includes('CLIENTE') || explicitlyPassed.includes('MEMBRO')) explicitlyPassed.push('MEMBROS');
+        if (explicitlyPassed.includes('BACKUP')) explicitlyPassed.push('BKP');
+
+        const cleanedExplicitTags = sanitizeTagList(explicitlyPassed);
         const cleanedImplicit = sanitizeTagList(implicit);
+
+        // Status rule validation
+        // ATIVO se tem WhatsApp ou Email AND (Nome e Sobrenome). But user said: "com nome, sobrenome, whatsapp e email (podendo ser só whatsapp ou só email)"
+        // Let's implement function to get status. We recalculate it.
+        const determineStatus = (currentData: any) => {
+           if (currentData.status === 'BLOCK') return 'BLOCK';
+           if (currentData.status === 'OPTOUT' || currentData.status === 'DESCADASTRADO') return 'OPTOUT';
+           const hasRequired = !!(currentData.nome && currentData.sobrenome && (currentData.whatsapp || currentData.email));
+           
+           // Inactivity 6 months? We will just keep it Ativo right now, and a cron can switch to Inativo. Let's just set to 'Ativo' or 'Inativo' based on missing data.
+           // Because we are updating this contact NOW, the activity is recent!
+           if (!hasRequired) return 'INATIVO';
+           return 'ATIVO';
+        };
 
         if (existing) {
           // Update
           const newCanais = Array.from(new Set([...(existing.canais || []), targetCanal]));
           const combinedTags = Array.from(new Set([...(existing.tags || []), ...cleanedExplicitTags, ...cleanedImplicit]))
             .map(t => t.toUpperCase())
-            .filter(t => !excludedTags.includes(t));
+            .filter(t => allowTags.includes(t));
             
           const newTotal = (existing.valorTotalGasto || 0) + addValue;
           
+          let proposedStatus = existing.status || 'ATIVO';
+          if (proposedStatus === 'Ativo') proposedStatus = 'ATIVO';
+
           const updates: any = {
               updatedAt: serverTimestamp(),
               canais: newCanais.filter(ch => ch !== 'Planilha'),
@@ -271,13 +295,25 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           if (data.email && !existing.email) updates.email = data.email;
           if (data.documento && !existing.documento) updates.documento = data.documento;
 
+          const testObj = { ...existing, ...updates };
+          updates.status = determineStatus(testObj);
+
           await updateDoc(doc(db, 'crm_contatos', existing.id!), updates);
-          return { ...existing, ...updates };
+          return { ...testObj, status: updates.status };
         } else {
           // Insert
           const combinedTags = Array.from(new Set([...cleanedExplicitTags, ...cleanedImplicit]))
             .map(t => t.toUpperCase())
-            .filter(t => !excludedTags.includes(t));
+            .filter(t => allowTags.includes(t));
+
+          const testObj = {
+              nome: data.nome || '',
+              sobrenome: data.sobrenome || '',
+              whatsapp: data.whatsapp || '',
+              email: data.email || ''
+          };
+
+          let proposedStatus = determineStatus(testObj);
 
           const newContact = {
               createdAt: serverTimestamp(),
@@ -291,7 +327,7 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
               canais: [targetCanal],
               valorTotalGasto: addValue,
               historico: [historicoEntry],
-              status: 'Ativo'
+              status: proposedStatus
           };
           const docRef = await addDoc(collection(db, 'crm_contatos'), newContact);
           return { id: docRef.id, ...newContact };

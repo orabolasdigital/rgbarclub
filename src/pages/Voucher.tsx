@@ -143,6 +143,7 @@ export function Voucher() {
     txt = txt.replace(/{codigo}/gi, codigo);
     txt = txt.replace(/{geracao}/gi, fD(dtH));
     txt = txt.replace(/{validade}/gi, fD(dtV));
+    txt = txt.replace(/{valor}/gi, config.valueText || 'R$ 30');
 
     try {
       const params = new URLSearchParams();

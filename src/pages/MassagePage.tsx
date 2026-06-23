@@ -62,6 +62,7 @@ export default function MassagePage() {
   const { config: wppConfig } = useWhatsApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('');
+  const [modalItemVal, setModalItemVal] = useState('');
   const [cooldown, setCooldown] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(true);
   
@@ -110,7 +111,7 @@ export default function MassagePage() {
     fetchConfig();
   }, []);
 
-  const openModal = (type: string) => {
+  const openModal = (type: string, valor: string = '') => {
     const lastSubmission = localStorage.getItem('rg_massagem_lock');
     const now = Date.now();
 
@@ -121,6 +122,7 @@ export default function MassagePage() {
     }
 
     setModalType(type);
+    setModalItemVal(valor);
     setCooldown(false);
     setModalOpen(true);
   };
@@ -217,13 +219,14 @@ export default function MassagePage() {
      }
 
     // WhatsApp Redirect text template
-    let text = wppConfig?.msgMassagem || "Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Agendamento: {data}\n- Horario: {horario}\n- Código: *{codigo}*";
+    let text = wppConfig?.msgMassagem || "Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}";
     text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
     text = text.replace(/{email}/gi, formData.email);
     text = text.replace(/{tipo}/gi, modalType);
     text = text.replace(/{data}/gi, formData.data);
     text = text.replace(/{horario}/gi, formData.hora);
+    text = text.replace(/{valor}/gi, modalItemVal);
     text = text.replace(/{codigo}/gi, code);
     
     setGeneratedCode(code);
@@ -321,7 +324,7 @@ export default function MassagePage() {
                       </div>
 
                       <div className="mt-auto">
-                          <Button onClick={() => openModal(item.name)} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR MASSAGEM</Button>
+                          <Button onClick={() => openModal(item.name, item.valor || '')} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR MASSAGEM</Button>
                       </div>
                     </div>
                   );
