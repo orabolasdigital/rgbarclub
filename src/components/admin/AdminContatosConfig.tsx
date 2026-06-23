@@ -85,7 +85,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const adminUser = typeof window !== 'undefined' ? sessionStorage.getItem("adminUsername") : null;
-  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD'];
+  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHER', 'INGRESSOS', 'BILHETERIA', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD'];
   if (adminUser === "orabolasdigital") {
     TABS.push('AUDITORIA');
   }
@@ -93,9 +93,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const TAB_COLORS: Record<string, string> = {
     'TODOS': '#9ca3af', // neutro
     'WHATSAPP': '#22c55e', // verde
-    'VOUCHERS': '#a855f7', // roxo
+    'VOUCHER': '#a855f7', // roxo
     'INGRESSOS': '#3b82f6', // azul
-    'BALCÃO PDV': '#f97316', // laranja
+    'BILHETERIA': '#f97316', // laranja
     'LOJA': '#eab308', // amarelo/dourado
     'LOCAÇÃO': '#e11d48', // rosa / vinho
     'BARBEARIA': '#ff4d00',
@@ -355,10 +355,10 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     const canais = c.canais || [];
     const norm = canais.map(ch => ch.toLowerCase());
     if (tab === 'WHATSAPP') return norm.includes('whatsapp');
-    if (tab === 'VOUCHERS') return norm.includes('voucher') || norm.includes('vouchers');
+    if (tab === 'VOUCHER') return norm.includes('voucher') || norm.includes('vouchers');
     if (tab === 'INGRESSOS') return norm.includes('ingresso') || norm.includes('ingressos');
-    if (tab === 'BALCÃO PDV') {
-      return norm.includes('balcão (pdv)') || norm.includes('pdv') || norm.includes('balcão pdv') || norm.includes('balcao pdv');
+    if (tab === 'BILHETERIA') {
+      return norm.includes('bilheteria') || norm.includes('balcão (pdv)') || norm.includes('pdv') || norm.includes('balcão pdv') || norm.includes('balcao pdv');
     }
     if (tab === 'LOCAÇÃO') {
       const hasLocChannel = norm.includes('locação') || norm.includes('locacao');
@@ -425,7 +425,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
            aVal = aVal?.toMillis ? aVal.toMillis() : 0;
            // @ts-ignore
            bVal = bVal?.toMillis ? bVal.toMillis() : 0;
-       } else if (key === 'totalGasto') {
+       } else if (key === 'valorTotalGasto') {
            aVal = aVal || 0;
            bVal = bVal || 0;
        } else if (typeof aVal === 'string' && typeof bVal === 'string') {
@@ -1049,9 +1049,10 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
             onChange={setActiveTab as any} 
             tabs={TABS.map(tab => {
               let label = tab;
-              if (tab === 'VOUCHERS') label = 'VOUCHER';
-              if (tab === 'INGRESSOS') label = 'INGRESSO';
-              if (tab === 'LOJA') label = 'Loja';
+              if (tab === 'VOUCHER') label = 'VOUCHER';
+              if (tab === 'INGRESSOS') label = 'INGRESSOS';
+              if (tab === 'BILHETERIA') label = 'BILHETERIA';
+              if (tab === 'LOJA') label = 'LOJA';
               return { id: tab, label: label };
             })}
          />
@@ -1152,24 +1153,25 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  <Th className="w-10 sticky top-0 bg-[#111] z-10">
                    <input type="checkbox" className="accent-rg-orange" checked={selectedIds.length === filteredContacts.length && filteredContacts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? filteredContacts.map(c => c.id!) : [])} />
                  </Th>
-                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="sticky top-0 bg-[#111] z-10">Tags do Cliente</Th>
                  <Th className="sticky top-0 bg-[#111] z-10">
                    {activeTab === 'WHATSAPP' ? 'Assunto' :
-                    activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? 'Evento' :
+                    activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? 'Evento' :
                     activeTab === 'LOJA' ? 'Produto' :
                     activeTab === 'LOCAÇÃO' ? 'Tipo de Locação' : 'Documento (CPF/Pass)'}
                  </Th>
                  <Th className="sticky top-0 bg-[#111] z-10">
-                   {activeTab === 'VOUCHERS' ? 'Código Voucher' : 
+                   {activeTab === 'VOUCHER' ? 'Código Voucher' : 
                     activeTab === 'LOCAÇÃO' ? 'Data Agendamento' :
-                    activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? 'Data Evento' : 'Tags'}
+                    activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? 'Data Evento' : '-'}
                  </Th>
-                 {['TODOS', 'LOJA'].includes(activeTab) && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('totalGasto')}>Total Gasto <span className={sortConfig?.key === 'totalGasto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'totalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
-                 {activeTab === 'TODOS' && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
+                 {['TODOS', 'LOJA'].includes(activeTab) && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalGasto')}>Total Gasto <span className={sortConfig?.key === 'valorTotalGasto' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
+                 {activeTab === 'TODOS' && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
                  <Th className="text-right sticky top-0 bg-[#111] z-10">Ações</Th>
               </Tr>
            </Thead>
@@ -1219,10 +1221,23 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                        ) : ( c.email || '-' )}
                     </Td>
 
+                    {/* TAGS (Always shown now) */}
+                    <Td>
+                      <div className="flex gap-1 flex-wrap max-w-[150px]">
+                        {(c.tags || []).length > 0 ? (
+                           (c.tags || []).map((t: string) => (
+                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'} size="sm">{t}</Badge>
+                           ))
+                        ) : (
+                           <span className="text-gray-600">-</span>
+                        )}
+                      </div>
+                    </Td>
+
                     {/* Context Column 1 */}
                     <Td className="text-gray-400">
                        {activeTab === 'WHATSAPP' ? c.assuntoWhatsApp || '-' :
-                        activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? c.eventoNome || '-' :
+                        activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? c.eventoNome || '-' :
                         activeTab === 'LOJA' ? c.produtoComprado || '-' :
                         activeTab === 'LOCAÇÃO' ? c.tipoAgendamento || '-' : 
                         c.documento || '-'}
@@ -1230,16 +1245,10 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
                     {/* Context Column 2 */}
                     <Td>
-                       {activeTab === 'VOUCHERS' ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded">{c.codigoVoucher || '-'}</span> :
+                       {activeTab === 'VOUCHER' ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded">{c.codigoVoucher || '-'}</span> :
                         activeTab === 'LOCAÇÃO' ? c.dataAgendamento || '-' :
-                        activeTab === 'INGRESSOS' || activeTab === 'BALCÃO PDV' ? c.eventoData || '-' :
-                        (
-                          <div className="flex gap-1 flex-wrap max-w-[200px]">
-                            {(c.tags || []).map((t: string) => (
-                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'} size="sm">{t}</Badge>
-                            ))}
-                          </div>
-                        )}
+                        activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? c.eventoData || '-' :
+                        '-'}
                     </Td>
 
                     {['TODOS', 'LOJA'].includes(activeTab) && (
@@ -1304,18 +1313,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                   }
                 }} className="flex items-center gap-1.5 px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-xs uppercase tracking-wider">
                   IMPRIMIR <i className="ph ph-printer"></i>
-                </button>
-                <button onClick={() => setSelectedContact(null)} className="flex items-center gap-2 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest">
-                  FECHAR
-                </button>
-                <button 
-                  onClick={() => {
-                    (document.activeElement as HTMLElement)?.blur();
-                    setSelectedContact(null);
-                  }} 
-                  className="flex items-center gap-2 px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)]"
-                >
-                  SALVAR
                 </button>
               </div>
             </div>
@@ -1501,6 +1498,24 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                   </div>
                </div>
             </div>
+
+            {/* LOWER ACTIONS (BOTTOM STICKY AREA) */}
+            <div className="pt-4 border-t border-white/10 flex justify-end gap-3 shrink-0 print:hidden mt-auto">
+                <button onClick={() => setSelectedContact(null)} className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-gray-300 hover:text-white transition-colors font-oswald text-sm uppercase tracking-widest uppercase">
+                  FECHAR
+                </button>
+                <button 
+                  onClick={() => {
+                    (document.activeElement as HTMLElement)?.blur();
+                    setSelectedContact(null);
+                  }} 
+                  className="flex items-center gap-2 px-6 py-2 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                >
+                  SALVAR CADASTRO
+                </button>
+            </div>
+            {/* END LOWER ACTIONS */}
+
             </div>
           </div>
         </>
