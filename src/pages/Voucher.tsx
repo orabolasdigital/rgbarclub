@@ -398,7 +398,7 @@ export function Voucher() {
       {/* Pop-up Safadinho */}
       {isSafadinhoOpen && (
         <div className="fixed inset-0 z-[120000] bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-[500px] max-h-[90vh] overflow-y-auto hidden-scrollbar bg-[#0a0a0a] border border-[#ff4d00]/50 p-6 sm:p-10 text-center relative flex flex-col items-center shadow-[0_0_40px_rgba(255,77,0,0.15)] rounded-sm">
+          <div className="w-full max-w-[500px] max-h-[90vh] overflow-y-auto hidden-scrollbar bg-[#0a0a0a] border border-[#ff4d00]/50 p-6 sm:p-10 text-center relative flex flex-col items-center shadow-[0_0_40px_rgba(255,77,0,0.15)] rounded-sm global-responsive-modal">
             <button
                onClick={() => setIsSafadinhoOpen(false)}
                className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"

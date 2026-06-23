@@ -258,7 +258,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     <div className="fixed inset-0 z-[110000] flex items-center justify-center p-4 font-barlow">
       <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" onClick={onClose}></div>
       
-      <div className="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-2xl max-h-[75vh] md:max-h-[85vh] overflow-y-auto hidden-scrollbar z-10 text-white">
+      <div className="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-2xl max-h-[75vh] md:max-h-[85vh] overflow-y-auto hidden-scrollbar z-10 text-white global-responsive-modal">
         <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors z-30 bg-white/5 hover:bg-white/10 p-2 rounded-full cursor-pointer">
           <X size={18} />
         </button>

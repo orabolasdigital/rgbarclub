@@ -592,3 +592,53 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
   margin-bottom: 1rem !important;
 }
 
+/* REGRA GLOBAL DE MODAIS E POPUPS DO SISTEMA */
+@layer utilities {
+  .global-responsive-modal-container {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  @media (max-width: 767px) {
+    /* Força os overlays com classe global-responsive-modal a respeitar os limites de tela na versão mobile */
+    .global-responsive-modal {
+      position: fixed !important;
+      top: 15vh !important;
+      bottom: 15vh !important;
+      left: 5vw !important;
+      right: 5vw !important;
+      width: 90vw !important;
+      max-width: 90vw !important;
+      height: 70vh !important;
+      max-height: 70vh !important;
+      margin: 0 !important;
+      padding: 1.25rem !important;
+      border-radius: 12px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow-y: hidden !important; /* we want the card to not scroll, but the inner container to scroll */
+      background-color: #0c0c0c !important; /* Fundo elegante sem tons rosa/magenta/roxo */
+      border: 2px solid rgba(255, 77, 0, 0.4) !important; /* Laranja oficial */
+      box-shadow: 0 0 30px rgba(255, 77, 0, 0.3) !important;
+      z-index: 150000 !important;
+    }
+
+    /* Qualquer container interno que sirva como body ou form deve fazer scroll para preservar botões visíveis */
+    .global-responsive-modal > form,
+    .global-responsive-modal > div:not(.sticky):not(.absolute) {
+      flex-grow: 1 !important;
+      overflow-y: auto !important;
+      padding-bottom: 1rem !important;
+    }
+
+    /* Certificar que botões finais fiquem visíveis e não colados na borda */
+    .global-responsive-modal button[type="submit"],
+    .global-responsive-modal button.btn-principal,
+    .global-responsive-modal .cta-button {
+      flex-shrink: 0 !important;
+    }
+  }
+}
+
+

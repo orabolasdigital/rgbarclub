@@ -614,7 +614,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[999999] flex items-center justify-center p-4">
-       <div className="bg-[#111]/90 border border-white/10 p-8 rounded-lg max-w-2xl w-full shadow-2xl relative">
+       <div className="bg-[#111]/90 border border-white/10 p-8 rounded-lg max-w-2xl w-full shadow-2xl relative global-responsive-modal">
           <button onClick={onClose} className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors">
             <X size={24} />
           </button>

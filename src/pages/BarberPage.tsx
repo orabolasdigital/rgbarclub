@@ -333,7 +333,7 @@ export default function BarberPage() {
              onClick={closeModal}
            ></div>
            
-           <div className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101]">
+           <div className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101] global-responsive-modal">
               <div className="flex items-center justify-between bg-[#111] p-4 border-b border-white/10">
                  <h2 className="font-oswald text-white tracking-widest uppercase">Reserva / Agendamento de Barbearia</h2>
                  <button onClick={closeModal} className="text-white hover:text-[#ff4d00] transition-colors"><X size={24} weight="bold" /></button>

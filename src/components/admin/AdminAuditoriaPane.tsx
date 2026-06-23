@@ -9,6 +9,7 @@ import {
   isBasicEmailValid 
 } from '../../utils/crm';
 import Papa from 'papaparse';
+import * as XLSX from 'xlsx';
 
 interface AdminAuditoriaPaneProps {
   contacts: CRMContact[];
@@ -48,76 +49,76 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
     if (type === 'INGRESSOS') setIngressosFile(file);
     if (type === 'PDV') setPdvFile(file);
 
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        const data = results.data as any[];
-        setParsedData(prev => [...prev.filter(p => p.type !== type), { type, data }]);
-        setLocalPreview({ type, data: data.slice(0, 10) });
-      }
-    });
+    const fileName = file.name.toLowerCase();
+
+    if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const bstr = evt.target?.result;
+          const wb = XLSX.read(bstr, { type: 'binary' });
+          const wsname = wb.SheetNames[0];
+          const ws = wb.Sheets[wsname];
+          const data = XLSX.utils.sheet_to_json(ws);
+          setParsedData(prev => [...prev.filter(p => p.type !== type), { type, data }]);
+          setLocalPreview({ type, data: data.slice(0, 10) });
+        } catch (err) {
+          console.error(err);
+          alert('Erro ao ler arquivo Excel: ' + err);
+        }
+      };
+      reader.readAsBinaryString(file);
+    } else {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          const data = results.data as any[];
+          setParsedData(prev => [...prev.filter(p => p.type !== type), { type, data }]);
+          setLocalPreview({ type, data: data.slice(0, 10) });
+        }
+      });
+    }
   };
 
-  const mapRow = (row: any, type: BaseType): any => {
-    const findValue = (keys: string[]) => {
-      for (const key of Object.keys(row)) {
-        const k = key.toLowerCase().trim();
-        if (keys.some(match => k.includes(match))) {
-          return row[key];
-        }
-      }
-      return '';
+  const cleanAndFormatName = (rawNome: string | undefined, rawSobrenome: string | undefined): { nome: string; sobrenome: string } => {
+    const normWord = (w: string) => {
+      if (!w) return '';
+      const connectors = new Set(['de', 'da', 'do', 'das', 'dos', 'des']);
+      if (connectors.has(w.toLowerCase().trim())) return w.toLowerCase().trim();
+      return w.trim().charAt(0).toUpperCase() + w.trim().slice(1).toLowerCase();
     };
 
-    const rawNome = findValue(['nome', 'first']);
-    const rawSobrenome = findValue(['sobrenome', 'last']);
-    const rawWpp = findValue(['whatsapp', 'telefone', 'celular', 'phone', 'cel']);
-    const rawEmail = findValue(['email', 'e-mail']);
-    const rawCpf = findValue(['cpf', 'documento', 'doc']);
-    const rawData = findValue(['cadastro', 'data_cadastro', 'created', 'data', 'date']);
+    const cleanString = (str: string) => {
+      return (str || '').replace(/\s+/g, ' ').trim();
+    };
 
-    let rawEvento = '', rawValor = 0, rawClassificacao = '', rawVoucher = '', rawValidade = '', rawObs = '';
+    const nStr = cleanString(rawNome || '');
+    const sStr = cleanString(rawSobrenome || '');
 
-    if (type === 'WHATSAPP') {
-        rawClassificacao = findValue(['classificação', 'assunto']);
-    }
-    if (type === 'VOUCHER') {
-        rawVoucher = findValue(['voucher', 'código']);
-        rawValidade = findValue(['validade', 'vencimento']);
-    }
-    if (type === 'INGRESSOS') {
-        rawEvento = findValue(['evento', 'festa', 'ticket']);
-        let v = String(findValue(['valor', 'preço', 'price', 'total']));
-        if(v) {
-            v = v.replace('R$', '').trim();
-            v = v.replace(/\./g, '');
-            v = v.replace(',', '.');
-            rawValor = parseFloat(v) || 0;
-        }
-        rawClassificacao = findValue(['classificação']);
-    }
-    if (type === 'PDV') {
-        rawObs = findValue(['observações', 'obs', 'notas']);
+    if (!nStr) {
+      if (!sStr) return { nome: '', sobrenome: '' };
+      const sParts = sStr.split(' ');
+      const firstWord = normWord(sParts[0]);
+      const remainingWords = sParts.slice(1).map(normWord).join(' ');
+      return { nome: firstWord, sobrenome: remainingWords };
     }
 
-    return { rawNome, rawSobrenome, rawWpp, rawEmail, rawCpf, rawData, rawEvento, rawValor, rawClassificacao, rawVoucher, rawValidade, rawObs, type };
+    const nParts = nStr.split(' ');
+    const firstWord = normWord(nParts[0]);
+    const extraFromName = nParts.slice(1).map(normWord).join(' ');
+    const surnameWords = sStr.split(' ').map(normWord).filter(Boolean).join(' ');
+
+    const mergedSurname = [extraFromName, surnameWords].filter(Boolean).join(' ');
+
+    return { nome: firstWord, sobrenome: mergedSurname };
   };
 
   const executeMappingAndMerge = () => {
     setIsProcessing(true);
-    setStatusMessage('Iniciando mesclagem e higienização global...');
+    setStatusMessage('Iniciando mesclagem e higienização global baseada no PDV...');
 
     setTimeout(() => {
-      const contactsMap = new Map<string, any>();
-      const wppIndex = new Map<string, string>();
-      const cpfIndex = new Map<string, string>();
-      const emailIndex = new Map<string, string>();
-
-      // Start completely clean (discard old DB as requested)
-      // contacts.forEach(...) is removed so the Map starts empty.
-
-
       const repStats = {
         whatsappLido: 0,
         voucherLido: 0,
@@ -134,8 +135,34 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         whatsappInvalidos: 0
       };
 
-      // Ensure stable priorities by processing in order
-      const orderedTypes: BaseType[] = ['WHATSAPP', 'VOUCHER', 'INGRESSOS', 'PDV'];
+      const normalizeStr = (str: string | undefined) => {
+        if (!str) return '';
+        return str.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W/g, "");
+      };
+
+      const parseDateSafe = (dateStr: string): Date => {
+        if (!dateStr) return new Date(0);
+        const dm = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (dm) {
+          return new Date(parseInt(dm[3]), parseInt(dm[2]) - 1, parseInt(dm[1]));
+        }
+        const parsed = new Date(dateStr);
+        if (isNaN(parsed.getTime())) return new Date(0);
+        return parsed;
+      };
+
+      const findValue = (row: any, keys: string[]) => {
+        for (const key of Object.keys(row)) {
+          const k = key.toLowerCase().trim();
+          if (keys.some(match => k === match || k.replace(/\s+/g, '').includes(match.replace(/\s+/g, '')))) {
+            return row[key];
+          }
+        }
+        return '';
+      };
+
+      const parsedLists: any[] = [];
+      const orderedTypes: BaseType[] = ['PDV', 'WHATSAPP', 'VOUCHER', 'INGRESSOS'];
 
       for (const t of orderedTypes) {
         const fileObj = parsedData.find(p => p.type === t);
@@ -147,208 +174,334 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
           if (t === 'INGRESSOS') repStats.ingressosLido++;
           if (t === 'PDV') repStats.pdvLido++;
 
-          const mapped = mapRow(row, t);
+          const rawNome = String(findValue(row, ['nome', 'first', 'first name', 'nome completo', 'customer name', 'nome_completo']) || '').trim();
+          const rawSobrenome = String(findValue(row, ['sobrenome', 'last', 'last name', 'sobrenomes']) || '').trim();
+          
+          if (!rawNome && !rawSobrenome) continue;
 
-          // Standardize Name/Surname
-          let { nome, sobrenome } = standardizeNameAndSurname(`${mapped.rawNome} ${mapped.rawSobrenome}`);
-          if (!nome && mapped.rawNome) nome = mapped.rawNome; // Fallback gringos/weird formatting
+          const { nome, sobrenome } = cleanAndFormatName(rawNome, rawSobrenome);
 
-          // WhatsApp
-          let wpp = standardizeWhatsApp(mapped.rawWpp);
-          let wppValido = true;
-          if (mapped.rawWpp && !wpp) {
-            wpp = mapped.rawWpp.replace(/[^\d+]/g, ''); // International fallback
-            wppValido = false;
+          const rawWpp = String(findValue(row, ['whatsapp', 'telefone', 'celular', 'phone', 'cel', 'phone_number', 'telefone_celular']) || '').trim();
+          let wpp = rawWpp.replace(/\D/g, '');
+          if (wpp && (wpp.length === 10 || wpp.length === 11)) {
+            if (!wpp.startsWith('55')) {
+              wpp = '55' + wpp;
+            }
+          } else if (rawWpp && !wpp) {
+            wpp = rawWpp;
+          }
+
+          if (rawWpp && !standardizeWhatsApp(rawWpp)) {
             repStats.whatsappInvalidos++;
           }
 
-          // Email
-          let email = standardizeEmail(mapped.rawEmail);
-          let emailValido = true;
+          const rawEmail = String(findValue(row, ['email', 'e-mail', 'mail']) || '').trim();
+          const email = rawEmail.toLowerCase();
           if (email && !isBasicEmailValid(email)) {
-            emailValido = false;
-            repStats.emailsInvalidos++;
+             repStats.emailsInvalidos++;
           }
 
-          // CPF
-          let cpf = mapped.rawCpf ? mapped.rawCpf.replace(/\D/g, '') : '';
-          let cpfValido = true;
-          if (cpf && !isCpfValido(cpf)) {
-            cpfValido = false;
-            repStats.cpfsInvalidos++;
+          let rawCpf = String(findValue(row, ['cpf', 'documento', 'doc', 'id']) || '').trim();
+          let cpf = rawCpf.replace(/\D/g, '');
+          if (cpf) {
+            if (!isCpfValido(cpf)) {
+               repStats.cpfsInvalidos++;
+            }
+            if (cpf.length === 11) {
+              cpf = `${cpf.substring(0,3)}.${cpf.substring(3,6)}.${cpf.substring(6,9)}-${cpf.substring(9,11)}`;
+            }
           }
 
-          // Search duplications
-          let matchedId = null;
-          if (wpp && wppIndex.has(wpp)) matchedId = wppIndex.get(wpp)!;
-          else if (cpf && cpfIndex.has(cpf)) matchedId = cpfIndex.get(cpf)!;
-          else if (email && emailIndex.has(email)) matchedId = emailIndex.get(email)!;
+          const rawData = String(findValue(row, ['cadastro', 'data_cadastro', 'created', 'data', 'date', 'data de cadastro', 'data_do_evento', 'data do evento', 'data do voucher']) || '').trim();
 
-          let contactObj: any;
-
-          if (matchedId) {
-            contactObj = contactsMap.get(matchedId);
-            repStats.duplicidadesEvitadas++;
-            if (contactObj.isNew) repStats.mesclados++;
-            else repStats.atualizados++;
-          } else {
-            const newId = `new_${Math.random().toString(36).substr(2, 12)}`;
-            contactObj = {
-              id: newId,
-              isNew: true,
-              nome,
-              sobrenome,
-              whatsapp: wpp,
-              email: email,
-              documento: cpf,
-              canais: [],
-              tags: [],
-              status: 'Ativo',
-              historico: [],
-              valorTotalGasto: 0,
-              dataCadastro: mapped.rawData || new Date().toISOString(),
-              dataCadastroAusente: !mapped.rawData
-            };
-            contactsMap.set(newId, contactObj);
-
-            if (wpp) wppIndex.set(wpp, newId);
-            if (cpf) cpfIndex.set(cpf, newId);
-            if (email) emailIndex.set(email, newId);
-
-            repStats.criados++;
-          }
-
-          // UPDATE FILEDS - Enrich
-          if (!contactObj.nome) contactObj.nome = nome;
-          if (!contactObj.sobrenome) contactObj.sobrenome = sobrenome;
-          if (!contactObj.whatsapp && wpp) contactObj.whatsapp = wpp;
-          if (!contactObj.email && email) contactObj.email = email;
-          if (!contactObj.documento && cpf) contactObj.documento = cpf;
-
-          contactObj.whatsappValido = contactObj.whatsappValido !== false ? wppValido : false;
-          contactObj.emailValido = contactObj.emailValido !== false ? emailValido : false;
-          contactObj.cpfValido = contactObj.cpfValido !== false ? cpfValido : false;
-
-          if (!Array.isArray(contactObj.canais)) contactObj.canais = [];
-          if (!Array.isArray(contactObj.tags)) contactObj.tags = [];
-          if (!Array.isArray(contactObj.historico)) contactObj.historico = [];
-          if (typeof contactObj.valorTotalGasto !== 'number') contactObj.valorTotalGasto = 0;
-
-          const addTag = (tg: string) => { if (tg && !contactObj.tags.includes(tg)) { contactObj.tags.push(tg); repStats.tagsAplicadas++; } };
-          const addCanal = (c: string) => { if (c && !contactObj.canais.includes(c)) { contactObj.canais.push(c); repStats.canaisCorrigidos++; } };
-
-          if (mapped.rawClassificacao) {
-              const classes = mapped.rawClassificacao.split(',').map((c: string) => c.trim().toUpperCase());
-              classes.forEach((c: string) => {
-                  if (['FRQ','FIST','BDSM','LEATHER','BEAR','PISS','PIG','SCAT','VIP'].includes(c)) {
-                      addTag(c);
-                  } else {
-                     // Try partial match to apply rules if any class looks like an event pattern
-                     const title = c.toLowerCase();
-                     if (title.includes('hot men') || title.includes('stank gear') || title.includes('novatos') || title.includes('red room') || title.includes('red night')) addTag('FRQ');
-                     if (title.includes('full fisters') || title.includes('fisting night')) addTag('FIST');
-                     if (title.includes('blind control') || title.includes('hard play')) addTag('BDSM');
-                     if (title.includes('all leather') || title.includes('the hunters')) addTag('LEATHER');
-                     if (title.includes('truck beers')) addTag('BEAR');
-                     if (title.includes('piss party')) addTag('PISS');
-                     if (title.includes('pig rush')) addTag('PIG');
-                     if (title.includes('scat raw')) addTag('SCAT');
-                     if (title.includes('vip')) addTag('VIP');
-                  }
-              });
-          }
+          let assunto = '';
+          let classificacao = '';
+          let codigoVoucher = '';
+          let validadeVoucher = '';
+          let eventoNome = '';
+          let eventoValor = 0;
+          let observacoes = '';
 
           if (t === 'WHATSAPP') {
-              addTag('ZAP');
-              addCanal('WhatsApp');
-              if (!contactObj.origem) contactObj.origem = 'WhatsApp';
+            assunto = String(findValue(row, ['assunto', 'subject', 'assunto whatsapp']) || '').trim();
+            classificacao = String(findValue(row, ['classificação', 'classificacao', 'status', 'tipo']) || '').trim();
+          } else if (t === 'VOUCHER') {
+            codigoVoucher = String(findValue(row, ['voucher', 'código', 'codigo voucher', 'codigo_voucher', 'cupom', 'code', 'codigo do voucher']) || '').trim();
+            validadeVoucher = String(findValue(row, ['validade', 'validade voucher', 'vencimento', 'validade do voucher']) || '').trim();
+          } else if (t === 'INGRESSOS') {
+            eventoNome = String(findValue(row, ['evento', 'festa', 'ticket', 'ingresso', 'nome do evento']) || '').trim();
+            let vStr = String(findValue(row, ['valor', 'preço', 'price', 'total', 'ingresso_valor']) || '').trim();
+            if (vStr) {
+              vStr = vStr.replace('R$', '').trim().replace(/\./g, '').replace(',', '.');
+              eventoValor = parseFloat(vStr) || 0;
+            }
+          } else if (t === 'PDV') {
+             observacoes = String(findValue(row, ['observações', 'observacao', 'obs', 'notas', 'observacoes', 'nota']) || '').trim();
+             let cStr = String(findValue(row, ['consumo', 'valor_total_consumo', 'valor total consumo', 'spend', 'gasto_consumo', 'gasto']) || '').trim();
+             if (cStr) {
+               cStr = cStr.replace('R$', '').trim().replace(/\./g, '').replace(',', '.');
+               eventoValor = parseFloat(cStr) || 0;
+             }
           }
-          else if (t === 'VOUCHER') {
-              addTag('NEW');
-              addCanal('Voucher');
-              if (!contactObj.origem) contactObj.origem = 'Voucher';
-              contactObj.codigoVoucher = mapped.rawVoucher || contactObj.codigoVoucher || `VCH-${Math.floor(Math.random()*100000)}`;
-              contactObj.validadeVoucher = mapped.rawValidade || contactObj.validadeVoucher || '';
-              contactObj.voucherStatus = 'Ativo';
-              if (mapped.rawValidade) {
-                  try {
-                      // DD/MM/YYYY Check
-                      const parts = mapped.rawValidade.split('/');
-                      if (parts.length === 3) {
-                          const d = new Date(parseInt(parts[2]), parseInt(parts[1])-1, parseInt(parts[0]));
-                          if (d.getTime() < Date.now()) {
-                              contactObj.voucherStatus = 'Inativo';
-                          }
-                      }
-                  } catch(e) {}
-              }
-          }
-          else if (t === 'INGRESSOS') {
-              addCanal('Ingressos');
-              if (!contactObj.origem) contactObj.origem = 'Ingressos';
-              if (mapped.rawValor) {
-                  contactObj.valorTotalGasto += mapped.rawValor;
-              }
-              if (mapped.rawEvento) {
-                  contactObj.historico.push({
-                      date: mapped.rawData || new Date().toISOString(),
-                      description: `Compra Evento: ${mapped.rawEvento} (R$ ${mapped.rawValor})`,
-                      canal: 'Ingressos'
-                  });
-                  const title = mapped.rawEvento.toLowerCase();
-                  if (title.includes('hot men')) addTag('FRQ');
-                  if (title.includes('stank gear')) addTag('FRQ');
-                  if (title.includes('novatos')) addTag('FRQ');
-                  if (title.includes('red room')) addTag('FRQ');
-                  if (title.includes('red night')) addTag('FRQ');
-                  if (title.includes('full fisters')) addTag('FIST');
-                  if (title.includes('blind control')) addTag('BDSM');
-                  if (title.includes('all leather')) addTag('LEATHER');
-                  if (title.includes('truck beers')) addTag('BEAR');
-                  if (title.includes('the hunters')) addTag('LEATHER');
-                  if (title.includes('piss party')) addTag('PISS');
-                  if (title.includes('fisting night')) addTag('FIST');
-                  if (title.includes('pig rush')) addTag('PIG');
-                  if (title.includes('scat raw')) addTag('SCAT');
-                  if (title.includes('hard play')) addTag('BDSM');
-              }
-          }
-          else if (t === 'PDV') {
-              addCanal('PDV');
-              if (!contactObj.origem) contactObj.origem = 'PDV';
-              if (mapped.rawObs) {
-                  const obs = mapped.rawObs.toLowerCase();
-                  if (obs.includes('balcão cadastro') || obs.includes('balcao cadastro')) addTag('PDV');
-                  if (obs.includes('bkp sistema')) addTag('BKP');
-                  if (obs.includes('whatsapp')) addTag('ZAP');
-                  if (obs.includes('site voucher')) addTag('NEW');
-                  if (obs.includes('site cadastro')) addTag('MEMBROS');
-              }
-          }
+
+          parsedLists.push({
+            sourceType: t,
+            nome,
+            sobrenome,
+            whatsapp: wpp,
+            email,
+            documento: cpf,
+            dataCadastro: rawData,
+            assunto,
+            classificacao,
+            codigoVoucher,
+            validadeVoucher,
+            eventoNome,
+            eventoValor,
+            observacoes
+          });
         }
       }
 
-      // Prepare final array
-      const finalContactsArr = Array.from(contactsMap.values()).map(c => {
-         if (c.voucherStatus === 'Utilizado') {
-             if (c.tags.includes('NEW')) c.tags = c.tags.filter((t: string) => t !== 'NEW');
-             if (!c.tags.includes('MEMBROS')) {
-                 c.tags.push('MEMBROS');
-                 repStats.tagsAplicadas++;
-             }
-         }
+      parsedLists.sort((a, b) => parseDateSafe(a.dataCadastro).getTime() - parseDateSafe(b.dataCadastro).getTime());
 
-         Object.keys(c).forEach(k => {
-             if (c[k] === undefined) c[k] = '';
-             if (typeof c[k] === 'number' && isNaN(c[k])) c[k] = 0;
-         });
-         return c;
+      const consolidated: any[] = [];
+
+      const getRowImportDescription = (row: any) => {
+        if (row.sourceType === 'PDV') return `Importado via Planilha PDV. Obs: ${row.observacoes || 'Sem obs'}`;
+        if (row.sourceType === 'WHATSAPP') return `Importado via Planilha WhatsApp. Assunto: ${row.assunto || 'Sem assunto'}`;
+        if (row.sourceType === 'VOUCHER') return `Importado via Planilha Voucher. Código: ${row.codigoVoucher}. Validade: ${row.validadeVoucher}`;
+        if (row.sourceType === 'INGRESSOS') return `Compra Ingresso: ${row.eventoNome} (R$ ${row.eventoValor})`;
+        return 'Importado via planilha';
+      };
+
+      for (const row of parsedLists) {
+        let matchedAndMerged = false;
+
+        const nameMatchIndex = consolidated.findIndex(c => 
+          normalizeStr(c.nome) === normalizeStr(row.nome) && 
+          normalizeStr(c.sobrenome) === normalizeStr(row.sobrenome)
+        );
+
+        if (nameMatchIndex !== -1) {
+          const nameMatch = consolidated[nameMatchIndex];
+
+          const w1 = normalizeStr(nameMatch.whatsapp);
+          const w2 = normalizeStr(row.whatsapp);
+          const e1 = normalizeStr(nameMatch.email);
+          const e2 = normalizeStr(row.email);
+
+          if (w1 === w2 && e1 === e2) {
+             repStats.duplicidadesEvitadas++;
+             repStats.mesclados++;
+
+             if (row.whatsapp) nameMatch.whatsapp = row.whatsapp;
+             if (row.email) nameMatch.email = row.email;
+             if (row.documento) nameMatch.documento = row.documento;
+             if (row.dataCadastro) nameMatch.dataCadastro = row.dataCadastro;
+
+             if (!nameMatch.canais.includes(row.sourceType)) nameMatch.canais.push(row.sourceType);
+
+             if (row.sourceType === 'INGRESSOS') {
+                nameMatch.valorTotalGasto = (nameMatch.valorTotalGasto || 0) + row.eventoValor;
+             } else if (row.sourceType === 'PDV') {
+                nameMatch.valorTotalConsumo = (nameMatch.valorTotalConsumo || 0) + row.eventoValor;
+             }
+
+             if (row.assunto) nameMatch.assuntoWhatsApp = row.assunto;
+             if (row.classificacao) nameMatch.classificacao = row.classificacao;
+             if (row.codigoVoucher) nameMatch.codigoVoucher = row.codigoVoucher;
+             if (row.validadeVoucher) nameMatch.validadeVoucher = row.validadeVoucher;
+             if (row.observacoes) nameMatch.observacoes = row.observacoes;
+             
+             if (row.eventoNome) {
+               nameMatch.eventoNome = row.eventoNome;
+               nameMatch.eventoData = row.dataCadastro;
+             }
+
+             nameMatch.historico.push({
+               date: row.dataCadastro || new Date().toISOString(),
+               description: getRowImportDescription(row),
+               canal: row.sourceType
+             });
+
+             matchedAndMerged = true;
+          }
+          else if (w1 === w2 && e1 !== e2) {
+             nameMatch.whatsapp = '';
+          }
+          else if (w1 !== w2 && e1 === e2) {
+             nameMatch.email = '';
+          }
+        }
+
+        if (!matchedAndMerged) {
+          const histItem = {
+            date: row.dataCadastro || new Date().toISOString(),
+            description: getRowImportDescription(row),
+            canal: row.sourceType
+          };
+
+          const newContact: any = {
+            id: `new_${Math.random().toString(36).substr(2, 12)}`,
+            isNew: true,
+            nome: row.nome,
+            sobrenome: row.sobrenome,
+            whatsapp: row.whatsapp,
+            email: row.email,
+            documento: row.documento,
+            canais: [row.sourceType],
+            tags: [],
+            status: 'Ativo',
+            historico: [histItem],
+            valorTotalGasto: row.sourceType === 'INGRESSOS' ? row.eventoValor : 0,
+            valorTotalConsumo: row.sourceType === 'PDV' ? row.eventoValor : 0,
+            dataCadastro: row.dataCadastro || new Date().toISOString()
+          };
+
+          if (row.assunto) newContact.assuntoWhatsApp = row.assunto;
+          if (row.classificacao) newContact.classificacao = row.classificacao;
+          if (row.codigoVoucher) newContact.codigoVoucher = row.codigoVoucher;
+          if (row.validadeVoucher) newContact.validadeVoucher = row.validadeVoucher;
+          if (row.observacoes) newContact.observacoes = row.observacoes;
+          if (row.eventoNome) {
+            newContact.eventoNome = row.eventoNome;
+            newContact.eventoData = row.dataCadastro;
+          }
+
+          consolidated.push(newContact);
+          repStats.criados++;
+        }
+      }
+
+      const finalContactsArr = consolidated.map(c => {
+        const addTag = (tg: string) => { if (tg && !c.tags.includes(tg)) { c.tags.push(tg); repStats.tagsAplicadas++; } };
+        const removeTag = (tg: string) => { c.tags = c.tags.filter((t: string) => t !== tg); };
+
+        const searchInStr = (str: string) => {
+          if (!str) return;
+          const s = str.toLowerCase();
+          if (s.includes('hot men') || s.includes('stank gear') || s.includes('outros') || s.includes('red room') || s.includes('red night') || s.includes('novatos')) addTag('FRQ');
+          if (s.includes('full fisters') || s.includes('fisting night')) addTag('FIST');
+          if (s.includes('blind control') || s.includes('blind bottom') || s.includes('hard play') || s.includes('play hard')) addTag('BDSM');
+          if (s.includes('the hunters') || s.includes('all leather') || s.includes('leather')) addTag('LEATHER');
+          if (s.includes('truck & beers') || s.includes('truck and beers') || s.includes('bear') || s.includes('beers')) addTag('BEAR');
+          if (s.includes('piss party') || s.includes('piss')) addTag('PISS');
+          if (s.includes('pig rush') || s.includes('pig play') || s.includes('pig')) addTag('PIG');
+          if (s.includes('scat raw') || s.includes('scat')) addTag('SCAT');
+          if (s.includes('vip')) addTag('VIP');
+        };
+
+        if (c.classificacao) searchInStr(c.classificacao);
+        if (c.assuntoWhatsApp) searchInStr(c.assuntoWhatsApp);
+        if (c.observacoes) searchInStr(c.observacoes);
+        if (c.eventoNome) searchInStr(c.eventoNome);
+        
+        c.historico.forEach((h: any) => {
+          if (h.description) searchInStr(h.description);
+        });
+
+        if (c.canais.includes('WHATSAPP')) {
+           addTag('ZAP');
+           const sSub = String(c.assuntoWhatsApp || '').toLowerCase();
+           if (sSub.includes('gravar conteudo') || sSub.includes('gravar conteúdo') || sSub.includes('locação do clube') || sSub.includes('locacao do clube')) {
+             addTag('LOC');
+             if (!c.canais.includes('LOCAÇÃO')) c.canais.push('LOCAÇÃO');
+           }
+           const sClass = String(c.classificacao || '').toLowerCase();
+           if (sClass.includes('sou novo') || sClass.includes('novo')) {
+             addTag('NEW');
+           } else {
+             addTag('MEMBRO');
+           }
+        }
+
+        if (c.canais.includes('INGRESSOS')) {
+           addTag('SITE');
+        }
+
+        if (c.canais.includes('VOUCHER')) {
+           addTag('NEW');
+           if (!c.codigoVoucher) {
+              const dt = parseDateSafe(c.dataCadastro);
+              const yy = dt.getFullYear().toString().substring(2);
+              const mm = String(dt.getMonth() + 1).padStart(2, '0');
+              const dd = String(dt.getDate()).padStart(2, '0');
+              const blockStr = c.documento ? c.documento.replace(/\D/g, '').substring(0, 3) : '999';
+              c.codigoVoucher = `RG${yy}${mm}${dd}-${blockStr}V`;
+           }
+           c.voucherStatus = 'Ativo';
+           if (c.validadeVoucher) {
+             const parts = c.validadeVoucher.split('/');
+             if (parts.length === 3) {
+               const vd = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+               if (vd.getTime() < Date.now()) {
+                 c.voucherStatus = 'Inativo';
+               }
+             }
+           }
+        }
+
+        if (c.observacoes) {
+          const obs = c.observacoes.toLowerCase();
+          if (obs.includes('balcão cadastro') || obs.includes('balcao cadastro')) addTag('BALCÃO');
+          if (obs.includes('bkp sistema')) addTag('BKP');
+          if (obs.includes('site cadastro')) addTag('MEMBROS');
+          if (obs.includes('site ingresso')) addTag('SITE');
+          if (obs.includes('site voucher')) addTag('NEW');
+          if (obs.includes('site whatsapp') || obs.includes('site whatsapp')) addTag('ZAP');
+          if (obs.includes('wnatsapp') || obs.includes('whatsapp') || obs.includes('zap')) addTag('ZAP');
+        }
+
+        const hasBlock = c.tags.includes('BLOCK') || (c.status && c.status.toUpperCase() === 'BLOCK');
+        const hasOptout = c.tags.includes('OPTOUT') || c.tags.includes('DESCADASTRADO') || (c.status && c.status.toUpperCase() === 'OPTOUT');
+        const hasBkp = c.tags.includes('BKP') || (c.observacoes && c.observacoes.toLowerCase().includes('bkp'));
+
+        const regDate = parseDateSafe(c.dataCadastro);
+        const dayDiff = Math.ceil(Math.abs(Date.now() - regDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        if (hasBlock) {
+          c.status = 'BLOCK';
+          addTag('BLOCK');
+        } else if (hasOptout) {
+          c.status = 'OPTOUT';
+          addTag('OPTOUT');
+        } else if (hasBkp) {
+          c.status = 'BKP';
+          addTag('BKP');
+        } else {
+          if (dayDiff <= 120) {
+            c.status = 'ATIVO';
+            addTag('ATIVO');
+            removeTag('INATIVO');
+          } else {
+            c.status = 'INATIVO';
+            addTag('INATIVO');
+            removeTag('ATIVO');
+          }
+        }
+
+        const isVoucherUsed = c.voucherStatus === 'Utilizado' || c.tags.includes('UTILIZADO');
+        if (isVoucherUsed) {
+          removeTag('NEW');
+          addTag('MEMBROS');
+        } else if (c.tags.includes('NEW')) {
+          addTag('NEW');
+          removeTag('MEMBROS');
+        }
+
+        Object.keys(c).forEach(k => {
+          if (c[k] === undefined) c[k] = '';
+          if (typeof c[k] === 'number' && isNaN(c[k])) c[k] = 0;
+        });
+
+        return c;
       });
 
       setReport({ stats: repStats, finalContacts: finalContactsArr });
       setStep(3);
       setIsProcessing(false);
-    }, 500); // UI delay for transition
+    }, 600);
   };
 
   const handleSaveToDatabase = async () => {
@@ -361,7 +514,6 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
     try {
       setStatusMessage('Apagando base legada...');
-      // 1. Delete all existing contacts to ensure replacement
       let deleteBatch = writeBatch(db);
       let deleteCount = 0;
       for (const curr of contacts) {
@@ -379,7 +531,6 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       }
 
       setStatusMessage('Gravando nova base padronizada...');
-      // 2. Insert new contacts
       let batch = writeBatch(db);
       let count = 0;
       let totalGravados = 0;
@@ -394,7 +545,6 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         saveData.updatedAt = serverTimestamp();
         if (!saveData.sourceType) saveData.sourceType = 'ImportacaoMassa';
 
-        // Do not use merge: true so it sets exact values
         batch.set(ref, saveData);
         count++;
         totalGravados++;
@@ -424,7 +574,6 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
   return (
     <div className="flex flex-col gap-6 p-6 rounded-lg bg-[#0e0c1a] border border-white/5 text-white animate-in flex-1">
-      {/* SEVERE WARNING BANNER */}
       <div className="bg-red-500/20 border-l-4 border-red-500 p-4 rounded-r flex items-start gap-4">
         <span className="text-3xl select-none" role="img" aria-label="Atenção">☢️</span>
         <div>
@@ -435,7 +584,6 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         </div>
       </div>
 
-      {/* Header Wizard Steps */}
       <div className="flex items-center justify-between border-b border-white/10 pb-4">
         <h2 className="font-sans font-extrabold text-2xl tracking-tight text-white flex items-center gap-2">
           Auditoria & Importador Universal
@@ -456,7 +604,6 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         </div>
       )}
 
-      {/* STEP 1 & 2: Upload Files */}
       {step < 3 && (
         <div className="space-y-6">
           <p className="font-barlow text-gray-400 text-sm max-w-3xl">
@@ -472,7 +619,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                       <h3 className="font-oswald uppercase text-[#ff4d00] font-bold tracking-widest mb-2">{type}</h3>
                       <input 
                         type="file" 
-                        accept=".csv,.txt,.tsv" 
+                        accept=".csv,.txt,.tsv,.xlsx,.xls" 
                         onChange={(e) => handleFileUpload(e, type)}
                         className="text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#1b1736] file:text-gray-300 hover:file:bg-white/10 file:cursor-pointer w-full"
                       />
@@ -517,17 +664,16 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
           <div className="flex justify-end pt-4">
              <button
-               disabled={parsedData.length === 0 || isProcessing}
-               onClick={executeMappingAndMerge}
-               className="bg-[#ff4d00] hover:bg-[#cc3e00] text-white px-8 py-3 rounded font-oswald uppercase tracking-widest font-bold disabled:opacity-50 transition-colors"
+                disabled={parsedData.length === 0 || isProcessing}
+                onClick={executeMappingAndMerge}
+                className="bg-[#ff4d00] hover:bg-[#cc3e00] text-white px-8 py-3 rounded font-oswald uppercase tracking-widest font-bold disabled:opacity-50 transition-colors"
              >
-               Processar Contatos e Visualizar Relatório
+                Processar Contatos e Visualizar Relatório
              </button>
           </div>
         </div>
       )}
 
-      {/* STEP 3 & 4: Relatório Final */}
       {step >= 3 && report && (
         <div className="flex flex-col flex-1 h-full min-h-[500px]">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
