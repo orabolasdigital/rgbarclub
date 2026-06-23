@@ -9,6 +9,6 @@ export const ENABLED_PAYMENT_METHODS: any = {
   creditCard: "all" as const,
   debitCard: "all" as const,
   types: {
-    excluded: ["ticket", "bank_transfer", "atm", "digital_currency"]
+    excluded: ["ticket", "atm", "digital_currency"]
   }
 };

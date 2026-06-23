@@ -21,6 +21,9 @@ interface SuccessDialogProps {
   paymentId?: string;
   totalPaid?: string;
   instructions?: string;
+  creationDate?: string;
+  validityDate?: string;
+  isVoucherSuccess?: boolean;
 }
 
 export function SuccessDialog({ 
@@ -38,7 +41,10 @@ export function SuccessDialog({
   customerPhone,
   paymentId,
   totalPaid,
-  instructions
+  instructions,
+  creationDate,
+  validityDate,
+  isVoucherSuccess
 }: SuccessDialogProps) {
   const { config: wppConfig } = useWhatsApp();
 
@@ -56,7 +62,7 @@ export function SuccessDialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[120000] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[120000] bg-black/95 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
@@ -105,13 +111,32 @@ export function SuccessDialog({
 
             {/* CODE BOX */}
             {code && !pixInfo && (
-              <div className="w-full mb-6 relative flex flex-col items-center">
-                 <p className="font-oswald text-[10px] sm:text-xs text-gray-500 uppercase tracking-[0.2em] mb-1">
-                   CÓDIGO DO VOUCHER
-                 </p>
-                 <h3 className="font-oswald text-3xl sm:text-4xl text-white font-bold tracking-widest">
-                   {code}
-                 </h3>
+              <div className="w-full mb-6 relative flex flex-col items-center gap-4">
+                 <div className="flex flex-col items-center">
+                   <p className="font-oswald text-[10px] sm:text-xs text-gray-500 uppercase tracking-[0.2em] mb-1">
+                     CÓDIGO DO VOUCHER
+                   </p>
+                   <h3 className="font-oswald text-3xl sm:text-4xl text-white font-bold tracking-widest">
+                     {code}
+                   </h3>
+                 </div>
+                 
+                 {(creationDate || validityDate) && (
+                   <div className="w-full max-w-[310px] bg-[#111] border border-white/10 py-3 px-4 flex justify-around text-xs font-oswald tracking-widest rounded gap-4 my-2">
+                     {creationDate && (
+                       <div className="flex flex-col items-center">
+                         <span className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">DATA EMISSÃO</span>
+                         <span className="text-white font-bold text-sm">{creationDate}</span>
+                       </div>
+                     )}
+                     {validityDate && (
+                       <div className="flex flex-col items-center border-l border-white/10 pl-4">
+                         <span className="text-gray-500 text-[9px] uppercase tracking-wider mb-0.5">VÁLIDO ATÉ</span>
+                         <span className="text-[#25D366] font-bold text-sm">{validityDate}</span>
+                       </div>
+                     )}
+                   </div>
+                 )}
               </div>
             )}
 
@@ -176,10 +201,14 @@ export function SuccessDialog({
             {/* WHATSAPP BUTTON */}
             <button
               onClick={handleWhatsAppRedirect}
-              className="w-full bg-black border border-[#39b54a] text-[#39b54a] hover:bg-[#39b54a] hover:text-black transition-all duration-300 font-oswald font-bold uppercase tracking-widest text-xs py-4 flex items-center justify-center gap-3 shadow-[0_0_15px_rgba(57,181,74,0.15)] hover:shadow-[0_0_20px_rgba(57,181,74,0.4)] mb-4 animate-pulse hover:animate-none"
+              className={`w-full transition-all duration-300 font-oswald font-extrabold uppercase tracking-widest text-xs py-4 flex items-center justify-center gap-3 rounded-lg cursor-pointer mb-4
+                ${isVoucherSuccess 
+                  ? 'bg-[#25D366] border border-[#25D366] text-black hover:bg-white hover:text-black shadow-[0_0_20px_rgba(37,211,102,0.4)] font-black text-sm' 
+                  : 'bg-black border border-[#39b54a] text-[#39b54a] hover:bg-[#39b54a] hover:text-black shadow-[0_0_15px_rgba(57,181,74,0.15)] hover:shadow-[0_0_20px_rgba(57,181,74,0.4)] animate-pulse hover:animate-none'
+                }`}
             >
-              <WhatsappLogo size={20} weight="regular" />
-              ENVIAR PARA O WHATSAPP
+              <WhatsappLogo size={20} weight={isVoucherSuccess ? "fill" : "regular"} />
+              {isVoucherSuccess ? 'VALIDAR AGORA' : 'ENVIAR PARA O WHATSAPP'}
             </button>
 
           </motion.div>

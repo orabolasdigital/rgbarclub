@@ -26,6 +26,8 @@ export function Voucher() {
 
   // Success Dialog States
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+  const [successCreationDate, setSuccessCreationDate] = useState('');
+  const [successValidityDate, setSuccessValidityDate] = useState('');
   const [isSafadinhoOpen, setIsSafadinhoOpen] = useState(false);
   const [duplicateUser, setDuplicateUser] = useState<any>(null);
   const [countdownDays, setCountdownDays] = useState<number>(0);
@@ -270,6 +272,8 @@ export function Voucher() {
 
       setGeneratedCode(codigo);
       setWhatsappText(txt);
+      setSuccessCreationDate(fD(dtH));
+      setSuccessValidityDate(fD(dtV));
       setIsSuccessOpen(true);
       setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
 
@@ -277,6 +281,8 @@ export function Voucher() {
       console.error(err);
       setGeneratedCode(codigo);
       setWhatsappText(txt);
+      setSuccessCreationDate(fD(dtH));
+      setSuccessValidityDate(fD(dtV));
       setIsSuccessOpen(true);
       setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
     } finally {
@@ -393,6 +399,9 @@ export function Voucher() {
         message="Seu voucher de consumação foi reservado! Para ativá-lo definitivamente, confirme sua solicitação conosco via WhatsApp."
         code={generatedCode}
         whatsappMessage={whatsappText}
+        creationDate={successCreationDate}
+        validityDate={successValidityDate}
+        isVoucherSuccess={true}
       />
 
       {/* Pop-up Safadinho */}

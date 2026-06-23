@@ -604,20 +604,20 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
     /* Força os overlays com classe global-responsive-modal a respeitar os limites de tela na versão mobile */
     .global-responsive-modal {
       position: fixed !important;
-      top: 15vh !important;
-      bottom: 15vh !important;
-      left: 5vw !important;
-      right: 5vw !important;
-      width: 90vw !important;
-      max-width: 90vw !important;
-      height: 70vh !important;
-      max-height: 70vh !important;
+      top: 76px !important; /* Alinhado ao topo, logo abaixo do cabeçalho */
+      left: 4vw !important;
+      right: 4vw !important;
+      width: 92vw !important;
+      max-width: 92vw !important;
+      bottom: auto !important;
+      height: auto !important;
+      max-height: calc(100vh - 175px) !important; /* Espaço inferior livre de 175px para não colidir com o botão de WhatsApp */
       margin: 0 !important;
       padding: 1.25rem !important;
       border-radius: 12px !important;
       display: flex !important;
       flex-direction: column !important;
-      overflow-y: hidden !important; /* we want the card to not scroll, but the inner container to scroll */
+      overflow-y: auto !important; /* Rolagem vertical unificada para modais simples e complexos */
       background-color: #0c0c0c !important; /* Fundo elegante sem tons rosa/magenta/roxo */
       border: 2px solid rgba(255, 77, 0, 0.4) !important; /* Laranja oficial */
       box-shadow: 0 0 30px rgba(255, 77, 0, 0.3) !important;
