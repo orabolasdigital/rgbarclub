@@ -511,7 +511,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
           {step === 1 && (
             <div className="space-y-4 animate-fadeIn text-left">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Primeiro Nome *</label>
                   <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-colors" placeholder="Ex: Cristiano" />
@@ -553,7 +553,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
             <div className="space-y-4 animate-fadeIn text-left">
               <h3 className="font-oswald font-black text-xs text-gray-300 uppercase tracking-widest flex items-center gap-1.5"><Truck /> Método de Recebimento</h3>
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <button onClick={() => { setDeliveryData({...deliveryData, type: 'pickup'}); setShippingOption(null); }} className={`p-4 border rounded-xl flex flex-col items-center justify-center gap-2 transition-all relative cursor-pointer ${deliveryData.type === 'pickup' ? 'border-[#ff4d00] bg-[#ff4d00]/5 text-[#ff4d00]' : 'border-white/5 hover:border-white/10'}`}>
                   <span className="absolute top-2 right-2 bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] text-black font-oswald text-[9px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">5% OFF</span>
                   <House size={28} />
@@ -568,7 +568,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
               {deliveryData.type === 'delivery' && (
                 <div className="space-y-4 pt-4 border-t border-white/5">
-                  <div className={`grid ${isInternational ? 'grid-cols-2' : 'grid-cols-[1.2fr_2fr]'} gap-4`}>
+                  <div className={`grid grid-cols-1 ${isInternational ? 'md:grid-cols-2' : 'md:grid-cols-[1.2fr_2fr]'} gap-4`}>
                     <div>
                       <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">{isInternational ? 'ZIP Code' : 'CEP *'}</label>
                       <input type="text" maxLength={isInternational ? 20 : 9} placeholder={isInternational ? "ZIP Code" : "00000-000"} value={deliveryData.zipcode} onChange={e => handleZipcodeChange(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white text-xs outline-none focus:border-[#ff4d00]"/>
@@ -588,7 +588,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Bairro</label>
                       <input type="text" value={deliveryData.district} onChange={e => setDeliveryData({...deliveryData, district: e.target.value})} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white text-xs outline-none"/>
@@ -603,7 +603,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-[1fr_2fr] gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-4">
                     <div>
                       <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Número *</label>
                       <input type="text" value={deliveryData.number} onChange={e => setDeliveryData({...deliveryData, number: e.target.value})} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white text-xs outline-none focus:border-[#ff4d00]"/>

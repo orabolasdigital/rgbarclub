@@ -680,7 +680,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
-               <div className="grid grid-cols-2 gap-4">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div>
                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
                     <input type="text" value={nome} onChange={e=>setNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
@@ -690,7 +690,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     <input type="text" value={sobrenome} onChange={e=>setSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                  </div>
                </div>
-               <div className="grid grid-cols-2 gap-4">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div>
                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp</label>
                     <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
@@ -956,7 +956,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                 {tipoIngresso === 'promo' && (
                    <div>
                      <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2 mt-4">Categoria Promo</label>
-                     <div className="grid grid-cols-2 gap-3">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                        {(() => {
                          const timeNode = new Date();
                          const day = timeNode.getDay();

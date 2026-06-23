@@ -352,7 +352,7 @@ export function EventDetails() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden pt-12 md:pt-0">
+    <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden -mt-20 md:mt-0 pt-0 md:pt-0">
       
       {/* Top Header Navigation Element */}
       <div className="absolute top-0 left-0 w-full p-6 z-50 flex justify-between items-center pointer-events-none hidden md:flex">
@@ -362,7 +362,7 @@ export function EventDetails() {
       </div>
 
       {/* Banner Hero */}
-      <section className="relative w-full h-[30vh] md:h-[100vh] min-h-[280px] md:min-h-[600px] flex flex-col items-center justify-center pt-8 md:pt-24 px-4 overflow-hidden shadow-[0_10px_60px_rgba(0,0,0,1)]">
+      <section className="relative w-full h-auto md:h-[100vh] min-h-[400px] md:min-h-[600px] flex flex-col items-center justify-center pt-[92px] pb-12 md:pt-24 md:pb-24 px-4 overflow-hidden shadow-[0_10px_60px_rgba(0,0,0,1)]">
         <style>{`
            .animated-particles {
              background-image: radial-gradient(white 1px, transparent 1px);
@@ -445,7 +445,7 @@ export function EventDetails() {
       </section>
 
       {/* Main Content Sections */}
-      <section className="w-full max-w-[1000px] mx-auto px-4 py-6 md:py-16 flex flex-col gap-6 md:gap-12 relative z-20 mt-[-40px] md:mt-[-180px]">
+      <section className="w-full max-w-[1000px] mx-auto px-4 py-6 md:py-16 flex flex-col gap-6 md:gap-12 relative z-20 mt-6 md:mt-[-180px]">
         
         {/* DETALHES DO EVENTO (Ficha Técnica & Conteúdo do Evento Cadastrado) - REMOVED AS REQUESTED * /}
 

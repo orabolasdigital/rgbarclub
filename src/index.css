@@ -624,6 +624,54 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
       z-index: 150000 !important;
     }
 
+    /* Ocultar barras de rolagem horizontal e vertical em todos os modais */
+    .hidden-scrollbar::-webkit-scrollbar,
+    .global-responsive-modal::-webkit-scrollbar,
+    .global-responsive-modal *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+    .hidden-scrollbar,
+    .global-responsive-modal,
+    .global-responsive-modal * {
+      -ms-overflow-style: none !important;  /* IE and Edge */
+      scrollbar-width: none !important;  /* Firefox */
+    }
+
+    /* Adequação de fontes para ficarem proporcionais ao pop-up em celulares */
+    .global-responsive-modal h1 {
+      font-size: 1.5rem !important;
+      line-height: 1.25 !important;
+      margin-bottom: 0.5rem !important;
+    }
+    .global-responsive-modal h2 {
+      font-size: 1.25rem !important;
+      line-height: 1.2 !important;
+      margin-bottom: 0.5rem !important;
+    }
+    .global-responsive-modal h3 {
+      font-size: 1rem !important;
+      line-height: 1.2 !important;
+      margin-bottom: 0.4rem !important;
+    }
+    .global-responsive-modal p, 
+    .global-responsive-modal li {
+      font-size: 0.75rem !important;
+      line-height: 1.4 !important;
+    }
+    .global-responsive-modal label {
+      font-size: 10px !important;
+      margin-bottom: 0.25rem !important;
+    }
+    .global-responsive-modal input,
+    .global-responsive-modal select,
+    .global-responsive-modal textarea {
+      font-size: 13px !important;
+      padding: 0.5rem 0.75rem !important;
+      height: auto !important;
+    }
+
     /* Qualquer container interno que sirva como body ou form deve fazer scroll para preservar botões visíveis */
     .global-responsive-modal > form,
     .global-responsive-modal > div:not(.sticky):not(.absolute) {
@@ -633,10 +681,13 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
     }
 
     /* Certificar que botões finais fiquem visíveis e não colados na borda */
+    .global-responsive-modal button,
     .global-responsive-modal button[type="submit"],
     .global-responsive-modal button.btn-principal,
     .global-responsive-modal .cta-button {
       flex-shrink: 0 !important;
+      font-size: 12px !important;
+      padding: 0.6rem 1rem !important;
     }
   }
 }
