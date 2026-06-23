@@ -97,10 +97,10 @@ export function Footer() {
   };
 
     return (
-    <footer className="relative pt-1 border-t-0">
+    <footer className="relative pt-1 border-t-0 pb-20 md:pb-0">
         <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] opacity-50 shadow-[0_0_10px_rgba(255,77,0,0.5)]"></div>
-        <div className="footer-top flex flex-col items-center text-center pb-4 md:pb-8 border-b border-white/5 w-full gap-4 md:gap-6">
-            <div className="footer-brand-area flex flex-col items-center gap-4 w-full">
+        <div className="footer-top flex flex-col items-center text-center pb-2 md:pb-8 border-b border-white/5 w-full gap-4 md:gap-6 mt-2 md:mt-0">
+            <div className="footer-brand-area flex flex-col items-center gap-4 w-full pt-4 md:pt-0">
                 <Link to="/" aria-label="Página Inicial">
                     <img src={logoUrl} alt="RG Bar Club Logo" className="footer-logo max-w-[80px]"  />
                 </Link>
@@ -109,7 +109,7 @@ export function Footer() {
                 </p>
             </div>
 
-            <div className="social-icons flex gap-4 justify-center w-full mt-2 flex-wrap">
+            <div className="social-icons flex gap-4 justify-center w-full mt-1 md:mt-2 flex-wrap">
                 {socials.map((s: any, idx: number) => (
                     <a key={idx} href={s.link} target="_blank" rel="noreferrer" className="social-icon" aria-label={s.type}>
                         {renderSocialIcon(s.type)}
@@ -118,7 +118,7 @@ export function Footer() {
             </div>
         </div>
 
-        <div className="w-full max-w-7xl mx-auto flex flex-col md:grid md:grid-cols-5 gap-4 md:gap-6 mb-10 text-center md:text-left pt-4 md:pt-6">
+        <div className="w-full max-w-7xl mx-auto flex flex-col md:grid md:grid-cols-5 gap-4 md:gap-6 mb-8 md:mb-10 text-center md:text-left pt-2 md:pt-6">
             <div className="hidden md:flex flex-col col-institucional">
                 <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-start gap-2 tracking-widest font-bold border-b border-white/5 pb-2 mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> {col1Title}</h4>
                 <ul className="list-none space-y-2">
@@ -133,15 +133,15 @@ export function Footer() {
                 </ul>
             </div>
 
-            <div className="flex flex-col col-politicas justify-center items-center md:items-start text-center md:text-left border-b border-white/5 md:border-none pb-6 md:pb-0">
-                <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> {col3Title}</h4>
+            <div className="flex flex-col col-politicas justify-center items-center md:items-start text-center md:text-left border-b border-white/5 md:border-none pb-4 md:pb-0">
+                <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-3 md:mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> {col3Title}</h4>
                 <ul className="list-none space-y-2">
                     {renderLinks(col3Links)}
                 </ul>
             </div>
 
-            <div className="flex flex-col col-horarios justify-center items-center md:items-start text-center md:text-left border-b border-white/5 md:border-none pb-6 md:pb-0">
-                <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Horários</h4>
+            <div className="flex flex-col col-horarios justify-center items-center md:items-start text-center md:text-left border-b border-white/5 md:border-none pb-4 md:pb-0">
+                <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-3 md:mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Horários</h4>
                 <div className="text-gray-300 leading-relaxed uppercase space-y-1">
                     {hoursText.split('\n').map((line: string, i: number) => <React.Fragment key={i}><span className="block">{line}</span></React.Fragment>)}
                     {hoursWarning && (
@@ -151,7 +151,7 @@ export function Footer() {
             </div>
 
             <div className="flex flex-col col-onde-estamos justify-center items-center md:items-start text-center md:text-left pt-2 md:pt-0">
-                <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Onde Estamos</h4>
+                <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-3 md:mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Onde Estamos</h4>
                 <div className="mb-4">
                     <a href={`mailto:${email}`} className="text-gray-300 hover:text-[#ff4d00] transition-colors lowercase">{email}</a>
                 </div>
@@ -161,14 +161,10 @@ export function Footer() {
             </div>
         </div>
 
-        <div className="copyright text-center py-6">
-            <p className="font-barlow text-gray-400 text-sm">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2024</p>
-            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex flex-col md:flex-row gap-2 items-center justify-center text-[10px] md:text-[11px] uppercase font-oswald tracking-widest opacity-30 hover:opacity-100 transition-all duration-500 group grayscale hover:grayscale-0">
-               <span className="text-white group-hover:text-[#FFB800] transition-colors">DESENVOLVIDO E GERENCIADO POR:</span>
-               <div className="flex items-center gap-2">
-                   <img src="https://static.wixstatic.com/media/02c8e0_c854629dfb254da99b483fbb44330349~mv2.png/v1/fill/w_320,h_100,al_c,q_90/orabolasdigital-logo-sem-fundo.png" alt="Logo Orabolas" className="h-[16px] object-contain group-hover:brightness-110" />
-                   <span className="text-white group-hover:text-[#FFB800] transition-colors font-bold">Orabolas Digital</span>
-               </div>
+        <div className="copyright text-center py-4 md:py-6 flex flex-col items-center">
+            <p className="font-barlow text-gray-500 text-[10px] md:text-sm whitespace-nowrap overflow-hidden text-ellipsis w-full px-2">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2024</p>
+            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex opacity-30 hover:opacity-100 transition-all duration-500 grayscale hover:grayscale-0">
+                   <img src="https://static.wixstatic.com/media/02c8e0_c854629dfb254da99b483fbb44330349~mv2.png/v1/fill/w_320,h_100,al_c,q_90/orabolasdigital-logo-sem-fundo.png" alt="Orabolas Digital" className="h-[20px] object-contain" />
             </a>
         </div>
     </footer>

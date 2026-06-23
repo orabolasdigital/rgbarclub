@@ -275,13 +275,14 @@ export function WhatsAppWidget() {
   // Mobile fixed bar
   if (isMobile && !isOpen) {
     return (
-      <div className={`fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center mt-[-60px] transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
+      <div className={`fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#25D366] to-transparent bg-[length:200%_100%] animate-[gradient_2s_linear_infinite]"></div>
-         <div className="px-4 w-full mt-2">
+         <div className="w-full px-4 mt-2">
            <button 
              onClick={openWhatsAppMobile}
-             className="w-full bg-black border border-white/5 text-[#25D366] font-barlow font-bold text-sm uppercase tracking-[0.1em] py-3 flex items-center justify-center gap-2 rounded-md shadow-[0_0_15px_rgba(37,211,102,0.15)]"
+             className="w-full bg-black text-[#25D366] font-barlow font-bold text-sm uppercase tracking-[0.1em] py-3.5 flex items-center justify-center gap-2 rounded-md shadow-[0_0_15px_rgba(37,211,102,0.15)]"
            >
+             <WhatsappLogo size={22} weight="fill" />
              Falar no WhatsApp
            </button>
          </div>

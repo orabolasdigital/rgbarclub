@@ -84,7 +84,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD', 'AUDITORIA'];
+  const adminUser = typeof window !== 'undefined' ? sessionStorage.getItem("adminUsername") : null;
+  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHERS', 'INGRESSOS', 'BALCÃO PDV', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD'];
+  if (adminUser === "orabolasdigital") {
+    TABS.push('AUDITORIA');
+  }
   
   const TAB_COLORS: Record<string, string> = {
     'TODOS': '#9ca3af', // neutro

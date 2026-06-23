@@ -31,6 +31,9 @@ export function Guias() {
   const [midias, setMidias] = useState<any[]>([]);
   const [grupos, setGrupos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  const [midiaCatsState, setMidiaCatsState] = useState<string[]>(['XVIDEOS', 'TWITTER / X', 'INSTAGRAM', 'OUTRO']);
+  const [grupoCatsState, setGrupoCatsState] = useState<string[]>(['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros']);
 
   useEffect(() => {
     document.title = "Guias | RG Bar Club";
@@ -65,6 +68,9 @@ export function Guias() {
            if (data.communities) {
               fetchedGrupos = data.communities.filter((c: any) => c.status === 'ativo' || !c.status);
            }
+           if (data.grupoCategories && Array.isArray(data.grupoCategories)) {
+              setGrupoCatsState(data.grupoCategories);
+           }
         }
 
         // Mix and Sort Guides + News
@@ -74,8 +80,14 @@ export function Guias() {
         // Fetch Midias
         const midiasDoc = await getDoc(doc(db, 'settings', 'midias_config'));
         let loadedMidias: any[] = [];
-        if (midiasDoc.exists() && midiasDoc.data().mediaItems) {
-           loadedMidias = midiasDoc.data().mediaItems.filter((m: any) => m.status === 'ativo');
+        if (midiasDoc.exists()) {
+           const md = midiasDoc.data();
+           if (md.mediaItems) {
+               loadedMidias = md.mediaItems.filter((m: any) => m.status === 'ativo');
+           }
+           if (md.midiaCategories && Array.isArray(md.midiaCategories)) {
+               setMidiaCatsState(md.midiaCategories);
+           }
         }
 
         // Fetch Gallery Config to extract social media that shouldn't be in Gallery
@@ -96,7 +108,8 @@ export function Guias() {
                             title: item.label || cat.title,
                             link: item.link,
                             icon: 'facebook',
-                            status: 'ativo'
+                            status: 'ativo',
+                            category: 'Grupos Facebook'
                          });
                      }
                   });
@@ -208,50 +221,105 @@ export function Guias() {
                   )
               )}
 
-              {activeTab === 'midias' && (
-                 midias.length === 0 ? (
-                  <div className="font-barlow text-gray-400 text-center py-10">Nenhuma mídia cadastrada ainda.</div>
-                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
-                     {midias.map((m, idx) => (
-                        <a key={idx} href={m.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-white/10 p-6 flex items-center gap-4 hover:border-[#ff4d00] hover:bg-[#111] transition-all group">
-                           <div className="text-3xl text-gray-500 group-hover:text-[#ff4d00] transition-colors">
-                              {getIconForMedia(m.title, m.platform)}
-                           </div>
-                           <div className="flex-grow">
-                              <h3 className="font-oswald text-white uppercase tracking-wider">{m.title}</h3>
-                           </div>
-                           <i className="ph ph-caret-right text-gray-600 group-hover:text-[#ff4d00]"></i>
-                        </a>
-                     ))}
-                  </div>
-                 )
-              )}
+              {activeTab === 'midias' && (() => {
+                 if (midias.length === 0) return <div className="font-barlow text-gray-400 text-center py-10">Nenhuma mídia cadastrada ainda.</div>;
 
-              {activeTab === 'grupos' && (
-                 grupos.length === 0 ? (
-                  <div className="font-barlow text-gray-400 text-center py-10">Nenhum grupo cadastrado ainda.</div>
-                 ) : (
-                  <div className="flex flex-col gap-4 max-w-3xl mx-auto w-full">
-                     {grupos.map((g, idx) => (
-                        <a key={idx} href={g.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-[#ff4d00]/30 p-4 md:p-6 flex items-center justify-between hover:border-[#ff4d00] transition-all group rounded-sm shadow-[0_0_15px_rgba(255,77,0,0.05)] hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] hover:-translate-y-1">
-                           <div className="flex items-center gap-4 max-w-[80%]">
-                              <div className="w-12 h-12 rounded-full bg-black border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-2xl shrink-0 group-hover:bg-[#ff4d00] group-hover:text-black transition-colors">
-                                 {getIconForGroup(g.icon)}
-                              </div>
-                              <div className="flex flex-col overflow-hidden">
-                                 <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-base md:text-lg truncate">{g.title}</h4>
-                                 <span className="font-oswald text-[#ff4d00] text-xs uppercase tracking-widest hidden sm:block">PARTICIPAR AGORA</span>
-                              </div>
-                           </div>
-                           <span className="bg-[#050505] border border-white/10 px-4 py-2 font-oswald text-xs md:text-sm uppercase tracking-widest text-white group-hover:bg-white group-hover:text-black shrink-0 transition-colors">
-                             ENTRAR
-                           </span>
-                        </a>
-                     ))}
-                  </div>
-                 )
-              )}
+                 const cats = midiaCatsState.map(c => c.trim()).filter(Boolean);
+                 if (cats.length === 0) cats.push('OUTROS');
+
+                 const midiasByPlatform = cats.map(cat => ({
+                    platform: cat,
+                    items: midias.filter(m => {
+                       const mCat = m.platform?.trim() || cats[0];
+                       // exact match OR substring match for platforms like "XVIDEOS" where user might enter "XVIDEOS 1"
+                       return mCat === cat || mCat.toUpperCase().includes(cat.split(' ')[0].toUpperCase()) || (!cats.includes(mCat) && cat === cats[cats.length - 1]);
+                    })
+                 })).filter(g => g.items.length > 0);
+
+                 return (
+                    <div className="flex flex-col gap-12 w-full">
+                       {midiasByPlatform.map((group, gIdx) => (
+                          <div key={gIdx}>
+                             <h2 className="font-oswald text-2xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">
+                               {group.platform}
+                             </h2>
+                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                                {group.items.map((m, idx) => (
+                                   <a key={idx} href={m.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-white/10 flex flex-col group hover:border-[#ff4d00] transition-all overflow-hidden h-full">
+                                      {/* Thumbnail area */}
+                                      <div className="w-full h-48 bg-black border-b border-white/10 relative overflow-hidden flex items-center justify-center">
+                                         {m.img ? (
+                                             <img src={m.img} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-80 group-hover:opacity-100" referrerPolicy="no-referrer" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                         ) : (
+                                             <div className="text-4xl text-gray-700 group-hover:text-[#ff4d00]/50 transition-colors">
+                                                 {getIconForMedia(m.title, m.platform)}
+                                             </div>
+                                         )}
+                                         <div className="absolute top-2 right-2 bg-black/80 p-2 rounded text-[#ff4d00] backdrop-blur-sm border border-white/10 text-xl">
+                                             {getIconForMedia(m.title, m.platform)}
+                                         </div>
+                                      </div>
+                                      
+                                      <div className="p-5 flex-grow flex flex-col justify-between">
+                                         <div>
+                                            <h3 className="font-oswald text-white uppercase tracking-wider mb-2 line-clamp-2">{m.title}</h3>
+                                            <p className="font-mono text-xs text-gray-500 truncate">{m.link}</p>
+                                         </div>
+                                         <div className="mt-4 flex items-center gap-2 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest">
+                                             Assistir <i className="ph ph-arrow-square-out"></i>
+                                         </div>
+                                      </div>
+                                   </a>
+                                ))}
+                             </div>
+                          </div>
+                       ))}
+                    </div>
+                 );
+              })()}
+
+              {activeTab === 'grupos' && (() => {
+                 if (grupos.length === 0) return <div className="font-barlow text-gray-400 text-center py-10">Nenhum grupo cadastrado ainda.</div>;
+
+                 const groupCats = grupoCatsState.map(c => c.trim()).filter(Boolean);
+                 if (groupCats.length === 0) groupCats.push('Outros Grupos');
+
+                 const gruposByCat = groupCats.map(cat => ({
+                    category: cat,
+                    items: grupos.filter(g => {
+                       const cCat = g.category?.trim() || groupCats[0];
+                       return cCat === cat || (!groupCats.includes(cCat) && cat === groupCats[groupCats.length - 1]);
+                    })
+                 })).filter(g => g.items.length > 0);
+
+                 return (
+                    <div className="flex flex-col gap-12 w-full">
+                       {gruposByCat.map((group, idx) => (
+                          <div key={idx}>
+                             <h2 className="font-oswald text-2xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">
+                               {group.category}
+                             </h2>
+                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                                {group.items.map((g: any, itemIdx: number) => (
+                                   <a key={itemIdx} href={g.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-[#ff4d00]/30 p-6 flex flex-col items-center justify-between hover:border-[#ff4d00] transition-all group rounded shadow-[0_0_15px_rgba(255,77,0,0.05)] hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] hover:-translate-y-1 h-full gap-4 text-center">
+                                      <div className="w-16 h-16 rounded-full bg-black border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-3xl shrink-0 group-hover:bg-[#ff4d00] group-hover:text-black transition-colors">
+                                         {getIconForGroup(g.icon)}
+                                      </div>
+                                      <div className="flex flex-col items-center flex-grow">
+                                         <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-lg line-clamp-2">{g.title}</h4>
+                                         <p className="font-mono text-xs text-gray-500 mt-2 truncate w-full px-2 max-w-[200px]">{g.link}</p>
+                                      </div>
+                                      <span className="bg-[#050505] border border-[#ff4d00]/50 px-6 py-2.5 font-oswald text-sm uppercase tracking-widest text-white group-hover:bg-[#ff4d00] group-hover:text-black shrink-0 transition-colors w-full mt-auto">
+                                        PARTICIPAR AGORA
+                                      </span>
+                                   </a>
+                                ))}
+                             </div>
+                          </div>
+                       ))}
+                    </div>
+                 );
+              })()}
             </div>
           )}
 

@@ -1,20 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { auth } from '../../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '../../lib/firebase';
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [config, setConfig] = useState<any>(null);
   const navigate = useNavigate();
 
-  const w = window as any;
-  const logoUrl = typeof w !== 'undefined' && w.HOME_CONFIG && w.HOME_CONFIG.footerLogo 
-    ? w.HOME_CONFIG.footerLogo 
-    : '/media/wix_1781725028931_dv8245.png';
-
   useEffect(() => {
+    async function loadConfig() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'home_config'));
+        if (snap.exists()) {
+          setConfig(snap.data());
+        }
+      } catch (e) {
+        console.error("Erro ao carregar header config:", e);
+      }
+    }
+    loadConfig();
+
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50);
     };
@@ -30,6 +39,9 @@ export function Header() {
     };
   }, []);
 
+  const logoUrl = config?.footerLogo || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
+
+
   const toggleMenu = () => setMobileMenuOpen(!mobileMenuOpen);
 
   const renderMembrosLink = (isMobile = false) => {
@@ -44,9 +56,10 @@ export function Header() {
           <div className="flex flex-col gap-2 w-full items-end">
             <Link 
               to="/clientes" 
-              className="nav-item text-right justify-end w-full flex items-center gap-2" 
+              className="nav-item text-right justify-end w-full flex items-center gap-3" 
               onClick={toggleMenu}
             >
+              <span>{firstName}</span>
               {photo ? (
                 <img 
                   src={photo} 
@@ -57,7 +70,6 @@ export function Header() {
               ) : (
                 <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               )}
-              <span>{firstName}</span>
             </Link>
             <button 
               onClick={() => {
@@ -67,8 +79,8 @@ export function Header() {
               }} 
               className="text-xs font-oswald text-gray-400 hover:text-[#ff4d00] uppercase transition-colors px-1 flex items-center gap-1.5 mt-1"
             >
-              <svg viewBox="0 0 24 24" className="w-4 h-4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
               <span>Sair</span>
+              <svg viewBox="0 0 24 24" className="w-4 h-4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
             </button>
           </div>
         );
@@ -111,11 +123,20 @@ export function Header() {
     return (
       <Link 
         to="/clientes" 
-        className={isMobile ? "nav-item text-right justify-end w-full" : "nav-item"} 
+        className={isMobile ? "nav-item text-right justify-end w-full flex items-center gap-3" : "nav-item"} 
         onClick={isMobile ? toggleMenu : undefined}
       >
-        <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span>Membros</span>
+        {isMobile ? (
+          <>
+            <span>Login do Cliente</span>
+            <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </>
+        ) : (
+          <>
+            <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Membros</span>
+          </>
+        )}
       </Link>
     );
   };
@@ -167,10 +188,12 @@ export function Header() {
                   {renderMembrosLink(false)}
               </div>
               
-              <Link to="/painel" className="nav-item hidden lg:flex items-center gap-2" title="Painel Adm">
-                  <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  <span className="font-oswald uppercase tracking-widest text-xs">Painel</span>
-              </Link>
+              <div className="hidden lg:block">
+                  <Link to="/painel" className="nav-item flex items-center gap-2" title="Painel Adm">
+                      <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                      <span className="font-oswald uppercase tracking-widest text-xs">Painel</span>
+                  </Link>
+              </div>
 
               <div className={`menu-toggle ${mobileMenuOpen ? 'active' : ''}`} id="mobile-toggle" onClick={toggleMenu}>
                   <span></span><span></span><span></span>
@@ -186,20 +209,47 @@ export function Header() {
           <div className="flex flex-col gap-4 mt-12 w-full px-8 items-end">
               {renderMembrosLink(true)}
               
-              <Link to="/painel" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>
-                  <span>Painel</span>
+              <hr className="border-white/10 w-full my-2" />
+              
+              <Link to="/sobre" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Sobre</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+              </Link>
+              <Link to="/galeria" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Galeria</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 14l4-4 5 5 3-3 5 5"/></svg>
+              </Link>
+              <Link to="/agenda" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Agenda</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              </Link>
+              <Link to="/locacao" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Locação</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M16 3H8L6 7h12l-2-4zM3 7h18v11a3 3 0 01-3 3H6a3 3 0 01-3-3V7z"/></svg>
+              </Link>
+              <Link to="/guias" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Guias</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+              </Link>
+              <Link to="/regras" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Regras</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </Link>
+              <Link to="/cardapio" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Cardápio</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M18 8v12M15 20h6M5 4h5v12H5zm13 0h3"/></svg>
+              </Link>
+              <Link to="/loja" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Loja</span>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
               </Link>
               
               <hr className="border-white/10 w-full my-2" />
               
-              <Link to="/sobre" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Sobre</Link>
-              <Link to="/galeria" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Galeria</Link>
-              <Link to="/agenda" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Agenda</Link>
-              <Link to="/locacao" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Locação</Link>
-              <Link to="/guias" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Guias</Link>
-              <Link to="/regras" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Regras</Link>
-              <Link to="/cardapio" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Cardápio</Link>
-              <Link to="/loja" className="nav-item text-right justify-end w-full" onClick={toggleMenu}>Loja</Link>
+              <Link to="/painel" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                  <span>Painel</span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </Link>
           </div>
       </nav>
     </>

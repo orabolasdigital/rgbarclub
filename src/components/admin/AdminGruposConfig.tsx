@@ -6,7 +6,8 @@ export function AdminGruposConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
-    communities: [] as any[]
+    communities: [] as any[],
+    categories: ['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros'] as string[]
   });
 
   useEffect(() => {
@@ -29,7 +30,8 @@ export function AdminGruposConfig() {
           communities: communities.map((c: any) => ({
             ...c,
             status: c.status !== undefined ? c.status : 'ativo'
-          }))
+          })),
+          categories: data.grupoCategories && data.grupoCategories.length > 0 ? data.grupoCategories : ['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros']
         });
       }
     } catch (e) {
@@ -45,7 +47,8 @@ export function AdminGruposConfig() {
     try {
       const payload = JSON.parse(JSON.stringify(formData.communities));
       await setDoc(doc(db, 'settings', 'home_config'), {
-        communities: payload
+        communities: payload,
+        grupoCategories: formData.categories
       }, { merge: true });
       alert('Grupos salvos com sucesso!');
     } catch (e) {
@@ -57,15 +60,17 @@ export function AdminGruposConfig() {
 
   const handleAddField = () => {
     setFormData({
+      ...formData,
       communities: [
         ...formData.communities,
-        { title: '', link: '', icon: 'whatsapp', status: 'ativo' }
+        { title: '', link: '', icon: 'whatsapp', status: 'ativo', category: formData.categories[0] || 'Comunidades Oficiais RG' }
       ]
     });
   };
 
   const handleRemoveField = (index: number) => {
     setFormData({
+      ...formData,
       communities: formData.communities.filter((_, idx) => idx !== index)
     });
   };
@@ -73,127 +78,181 @@ export function AdminGruposConfig() {
   const handleChange = (index: number, key: string, value: any) => {
     const newList = [...formData.communities];
     newList[index] = { ...newList[index], [key]: value };
-    setFormData({ communities: newList });
+    setFormData({ ...formData, communities: newList });
   };
 
   if (loading) return <div className="p-4 text-[#ff4d00] animate-pulse">Carregando grupos...</div>;
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="overflow-x-auto border border-white/10 bg-black">
-        <table className="w-full border-collapse text-left text-white font-barlow text-sm">
-          <thead>
-            <tr className="border-b border-white/10 bg-[#0A0A0A] font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">
-              <th className="p-3 border-r border-white/10 min-w-[200px]">Nome</th>
-              <th className="p-3 border-r border-white/10 min-w-[250px]">Link</th>
-              <th className="p-3 border-r border-white/10 min-w-[150px]">Tipo/Plataforma</th>
-              <th className="p-3 border-r border-white/10 min-w-[180px]">Ícone</th>
-              <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
-              <th className="p-2 text-center w-12"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {formData.communities.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-500 font-barlow">
-                  Nenhum grupo ou comunidade configurado. Clique em "+ Adicionar Grupo" para criar um.
-                </td>
-              </tr>
-            ) : (
-              formData.communities.map((c, i) => (
-                <tr key={i} className="border-b border-white/5 hover:bg-white/5">
-                  <td className="p-1 border-r border-white/10">
-                    <input 
-                      type="text" 
-                      value={c.title || ''} 
-                      onChange={e => handleChange(i, 'title', e.target.value)} 
-                      placeholder="Nome do Grupo"
-                      className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 focus:bg-white/5 transition-colors"
-                    />
-                  </td>
-                  <td className="p-1 border-r border-white/10">
-                    <input 
-                      type="text" 
-                      value={c.link || ''} 
-                      onChange={e => handleChange(i, 'link', e.target.value)} 
-                      placeholder="https://chat.whatsapp.com/..."
-                      className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono"
-                    />
-                  </td>
-                  <td className="p-1 border-r border-white/10">
-                    <select 
-                      value={c.platform || c.icon || 'whatsapp'} 
-                      onChange={e => {
-                        handleChange(i, 'platform', e.target.value);
-                        if (['whatsapp', 'telegram', 'instagram', 'twitter', 'facebook', 'users'].includes(e.target.value)) {
-                           handleChange(i, 'icon', e.target.value);
-                        }
-                      }}
-                      className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
-                    >
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="telegram">Telegram</option>
-                      <option value="instagram">Instagram</option>
-                      <option value="twitter">Twitter / X</option>
-                      <option value="facebook">Facebook</option>
-                      <option value="comunidade">Comunidade Geral</option>
-                      <option value="site">Site/Portal</option>
-                    </select>
-                  </td>
-                  <td className="p-1 border-r border-white/10">
-                    <div className="flex items-center gap-2 px-2">
-                      <span className="text-xl text-[#ff4d00] font-bold shrink-0">
-                        {c.icon === 'whatsapp' && <i className="ph ph-whatsapp-logo"></i>}
-                        {c.icon === 'telegram' && <i className="ph ph-paper-plane"></i>}
-                        {c.icon === 'instagram' && <i className="ph ph-instagram-logo"></i>}
-                        {c.icon === 'twitter' && <i className="ph ph-twitter-logo"></i>}
-                        {c.icon === 'facebook' && <i className="ph ph-facebook-logo"></i>}
-                        {c.icon === 'calendar' && <i className="ph ph-calendar-blank"></i>}
-                        {c.icon === 'chat' && <i className="ph ph-chat-circle-dots"></i>}
-                        {c.icon === 'users' && <i className="ph ph-users-three"></i>}
-                      </span>
-                      <select 
-                        value={c.icon || 'whatsapp'} 
-                        onChange={e => handleChange(i, 'icon', e.target.value)}
-                        className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] flex-1"
-                      >
-                        <option value="whatsapp">💬 WhatsApp</option>
-                        <option value="telegram">✈️ Telegram</option>
-                        <option value="instagram">📸 Instagram</option>
-                        <option value="twitter">🐦 Twitter / X</option>
-                        <option value="facebook">👤 Facebook</option>
-                        <option value="calendar">🗓️ Agenda</option>
-                        <option value="chat">💬 Chat</option>
-                        <option value="users">👥 Link Geral</option>
-                      </select>
-                    </div>
-                  </td>
-                  <td className="p-1 border-r border-white/10 text-center">
-                    <select 
-                      value={c.status || 'ativo'} 
-                      onChange={e => handleChange(i, 'status', e.target.value)}
-                      className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] mx-auto block"
-                    >
-                      <option value="ativo">🟢 Ativo</option>
-                      <option value="inativo">🔴 Inativo</option>
-                    </select>
-                  </td>
-                  <td className="p-2 text-center">
-                    <button 
-                      type="button" 
-                      onClick={() => handleRemoveField(i)} 
-                      title="Excluir"
-                      className="text-red-500 hover:text-red-400 transition-colors p-1"
-                    >
-                      <i className="ph ph-trash text-lg"></i>
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div className="mb-6 p-4 border border-white/10 bg-[#0a0a0a]">
+        <label className="block text-white font-oswald uppercase tracking-widest text-sm mb-2 text-[#ff4d00]">
+          Ordem e Nomes das Categorias (Uma por linha)
+        </label>
+        <p className="text-xs text-gray-500 mb-3 font-barlow">
+          A ordem das linhas nesta caixa define a ordem das categorias na página Guias. 
+          Se você alterar o nome de uma categoria aqui, certifique-se de atualizá-la nos itens abaixo também.
+        </p>
+        <textarea
+          rows={4}
+          value={formData.categories.join('\n')}
+          onChange={(e) => setFormData({ ...formData, categories: e.target.value.split('\n') })}
+          className="w-full bg-black border border-white/10 text-white p-3 font-mono text-sm outline-none focus:border-[#ff4d00] transition-colors"
+          placeholder="Comunidades Oficiais RG&#10;Grupos Facebook&#10;Outros"
+        />
       </div>
+
+          {(() => {
+             const cats = formData.categories.map(c => c.trim()).filter(Boolean);
+             if (cats.length === 0) cats.push('Geral'); // fallback
+             
+             return cats.map(cat => {
+                const itemsInCat = formData.communities.map((c, idx) => ({ ...c, originalIndex: idx })).filter(c => {
+                   const cCat = c.category?.trim() || cats[0];
+                   return cCat === cat || (!cats.includes(cCat) && cat === cats[cats.length - 1]); // the last category acts as fallback for unknowns
+                });
+                
+                if (itemsInCat.length === 0 && cat !== cats[0]) return null;
+
+                return (
+                  <div key={cat} className="mb-8">
+                     <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00] mb-3">{cat}</h3>
+                     <div className="overflow-x-auto border border-white/10 bg-black">
+                       <table className="w-full border-collapse text-left text-white font-barlow text-sm">
+                         <thead>
+                           <tr className="border-b border-white/10 bg-[#0A0A0A] font-oswald text-xs uppercase tracking-widest text-gray-400">
+                             <th className="p-3 border-r border-white/10 min-w-[200px]">Nome</th>
+                             <th className="p-3 border-r border-white/10 min-w-[200px]">Categoria</th>
+                             <th className="p-3 border-r border-white/10 min-w-[250px]">Link</th>
+                             <th className="p-3 border-r border-white/10 min-w-[150px]">Tipo/Plataforma</th>
+                             <th className="p-3 border-r border-white/10 min-w-[180px]">Ícone</th>
+                             <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
+                             <th className="p-2 text-center w-12"></th>
+                           </tr>
+                         </thead>
+                         <tbody>
+                           {itemsInCat.length === 0 ? (
+                             <tr>
+                               <td colSpan={7} className="p-8 text-center text-gray-500 font-barlow">
+                                 Nenhum grupo configurado nesta categoria.
+                               </td>
+                             </tr>
+                           ) : (
+                             itemsInCat.map((c) => {
+                               const i = c.originalIndex;
+                               return (
+                               <tr key={i} className="border-b border-white/5 hover:bg-white/5">
+                                 <td className="p-1 border-r border-white/10">
+                                   <input 
+                                     type="text" 
+                                     value={c.title || ''} 
+                                     onChange={e => handleChange(i, 'title', e.target.value)} 
+                                     placeholder="Nome do Grupo"
+                                     className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 focus:bg-white/5 transition-colors"
+                                   />
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <select 
+                                     value={c.category || cats[0]} 
+                                     onChange={e => handleChange(i, 'category', e.target.value)}
+                                     className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
+                                   >
+                                     {cats.map(catOpt => (
+                                       <option key={catOpt} value={catOpt}>{catOpt}</option>
+                                     ))}
+                                     {!cats.includes(c.category) && c.category && (
+                                       <option value={c.category}>{c.category} (Desconhecida)</option>
+                                     )}
+                                   </select>
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <input 
+                                     type="text" 
+                                     value={c.link || ''} 
+                                     onChange={e => handleChange(i, 'link', e.target.value)} 
+                                     placeholder="https://chat.whatsapp.com/..."
+                                     className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono"
+                                   />
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <select 
+                                     value={c.platform || c.icon || 'whatsapp'} 
+                                     onChange={e => {
+                                       handleChange(i, 'platform', e.target.value);
+                                       if (['whatsapp', 'telegram', 'instagram', 'twitter', 'facebook', 'users'].includes(e.target.value)) {
+                                          handleChange(i, 'icon', e.target.value);
+                                       }
+                                     }}
+                                     className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
+                                   >
+                                     <option value="whatsapp">WhatsApp</option>
+                                     <option value="telegram">Telegram</option>
+                                     <option value="instagram">Instagram</option>
+                                     <option value="twitter">Twitter / X</option>
+                                     <option value="facebook">Facebook</option>
+                                     <option value="comunidade">Comunidade Geral</option>
+                                     <option value="site">Site/Portal</option>
+                                   </select>
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <div className="flex items-center gap-2 px-2">
+                                     <span className="text-xl text-[#ff4d00] font-bold shrink-0">
+                                       {c.icon === 'whatsapp' && <i className="ph ph-whatsapp-logo"></i>}
+                                       {c.icon === 'telegram' && <i className="ph ph-paper-plane"></i>}
+                                       {c.icon === 'instagram' && <i className="ph ph-instagram-logo"></i>}
+                                       {c.icon === 'twitter' && <i className="ph ph-twitter-logo"></i>}
+                                       {c.icon === 'facebook' && <i className="ph ph-facebook-logo"></i>}
+                                       {c.icon === 'calendar' && <i className="ph ph-calendar-blank"></i>}
+                                       {c.icon === 'chat' && <i className="ph ph-chat-circle-dots"></i>}
+                                       {c.icon === 'users' && <i className="ph ph-users-three"></i>}
+                                     </span>
+                                     <select 
+                                       value={c.icon || 'whatsapp'} 
+                                       onChange={e => handleChange(i, 'icon', e.target.value)}
+                                       className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] flex-1"
+                                     >
+                                       <option value="whatsapp">💬 WhatsApp</option>
+                                       <option value="telegram">✈️ Telegram</option>
+                                       <option value="instagram">📸 Instagram</option>
+                                       <option value="twitter">🐦 Twitter / X</option>
+                                       <option value="facebook">👤 Facebook</option>
+                                       <option value="calendar">🗓️ Agenda</option>
+                                       <option value="chat">💬 Chat</option>
+                                       <option value="users">👥 Link Geral</option>
+                                     </select>
+                                   </div>
+                                 </td>
+                                 <td className="p-1 border-r border-white/10 text-center">
+                                   <select 
+                                     value={c.status || 'ativo'} 
+                                     onChange={e => handleChange(i, 'status', e.target.value)}
+                                     className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] mx-auto block"
+                                   >
+                                     <option value="ativo">🟢 Ativo</option>
+                                     <option value="inativo">🔴 Inativo</option>
+                                   </select>
+                                 </td>
+                                 <td className="p-2 text-center">
+                                   <button 
+                                     type="button" 
+                                     onClick={() => handleRemoveField(i)} 
+                                     title="Excluir"
+                                     className="text-red-500 hover:text-red-400 transition-colors p-1"
+                                   >
+                                     <i className="ph ph-trash text-lg"></i>
+                                   </button>
+                                 </td>
+                               </tr>
+                               );
+                             })
+                           )}
+                         </tbody>
+                       </table>
+                     </div>
+                  </div>
+                );
+             });
+          })()}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <button 

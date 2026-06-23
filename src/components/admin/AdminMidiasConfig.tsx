@@ -8,7 +8,8 @@ export function AdminMidiasConfig() {
   const [formData, setFormData] = useState({
     title: 'MÍDIAS SOCIAIS E VÍDEOS',
     description: 'Acompanhe nossos conteúdos exclusivos',
-    links: [] as any[]
+    links: [] as any[],
+    categories: ['XVIDEOS', 'TWITTER / X', 'INSTAGRAM', 'OUTRO'] as string[]
   });
 
   useEffect(() => {
@@ -23,7 +24,8 @@ export function AdminMidiasConfig() {
         setFormData({
           title: data.title || 'MÍDIAS SOCIAIS E VÍDEOS',
           description: data.description || 'Acompanhe nossos conteúdos exclusivos',
-          links: data.links || []
+          links: data.links || [],
+          categories: data.midiaCategories && data.midiaCategories.length > 0 ? data.midiaCategories : ['XVIDEOS', 'TWITTER / X', 'INSTAGRAM', 'OUTRO']
         });
       }
     } catch (e) {
@@ -50,7 +52,8 @@ export function AdminMidiasConfig() {
         title: formData.title,
         description: formData.description,
         links: formData.links,
-        mediaItems: mediaItems
+        mediaItems: mediaItems,
+        midiaCategories: formData.categories
       };
       await setDoc(doc(db, 'settings', 'midias_config'), payload, { merge: true });
       alert('Mídias salvas com sucesso!');
@@ -62,6 +65,7 @@ export function AdminMidiasConfig() {
   };
 
   const handleImportLegacy = () => {
+    // ... logic is unchanged ...
     const legacyLinks = [
       { title: 'Vídeo 1', platform: 'XVIDEOS', img: '', url: 'https://www.xvideos.com/video.hbtioao073d/perdido_na_zona_xxx' },
       { title: 'Vídeo 2', platform: 'XVIDEOS', img: '', url: 'https://www.xvideos.com/video.hcdmdohe579/um_nerd_na_zona_xxx' },
@@ -137,7 +141,7 @@ export function AdminMidiasConfig() {
       ...formData,
       links: [
         ...formData.links,
-        { title: '', url: '', img: '', platform: '', status: 'Ativo' }
+        { title: '', url: '', img: '', platform: formData.categories[0] || 'OUTRO', status: 'Ativo' }
       ]
     });
   };
@@ -172,109 +176,148 @@ export function AdminMidiasConfig() {
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-white/10 bg-black">
-        <table className="w-full border-collapse text-left text-white font-barlow text-sm">
-          <thead>
-            <tr className="border-b border-white/10 bg-[#0A0A0A] font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">
-              <th className="p-3 border-r border-white/10 min-w-[200px]">Título</th>
-              <th className="p-3 border-r border-white/10 min-w-[250px]">Link</th>
-              <th className="p-3 border-r border-white/10 min-w-[150px]">Plataforma</th>
-              <th className="p-3 border-r border-white/10 min-w-[250px]">Thumbnail (URL + Imagem)</th>
-              <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
-              <th className="p-2 text-center w-12"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {formData.links.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-500 font-barlow">
-                   Nenhuma mídia cadastrada ainda. Clique em "+ Adicionar Mídia" para criar uma.
-                </td>
-              </tr>
-            ) : (
-              formData.links.map((ml, i) => (
-                <tr key={i} className="border-b border-white/5 hover:bg-white/5">
-                  <td className="p-1 border-r border-white/10">
-                    <input 
-                      type="text" 
-                      value={ml.title || ''} 
-                      onChange={e => handleChange(i, 'title', e.target.value)} 
-                      placeholder="Título da mídia / vídeo"
-                      className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 focus:bg-white/5 transition-colors"
-                    />
-                  </td>
-                  <td className="p-1 border-r border-white/10">
-                    <input 
-                      type="text" 
-                      value={ml.url || ''} 
-                      onChange={e => handleChange(i, 'url', e.target.value)} 
-                      placeholder="https://..."
-                      className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono"
-                    />
-                  </td>
-                  <td className="p-1 border-r border-white/10">
-                    <select 
-                      value={ml.platform || ''} 
-                      onChange={e => handleChange(i, 'platform', e.target.value)}
-                      className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
-                    >
-                      <option value="">Selecione...</option>
-                      <option value="XVIDEOS">XVideos</option>
-                      <option value="INSTAGRAM">Instagram</option>
-                      <option value="TWITTER / X">Twitter/X</option>
-                      <option value="OUTRO">Outro</option>
-                    </select>
-                  </td>
-                  <td className="p-1 border-r border-white/10">
-                    <div className="flex items-center gap-2">
-                      {ml.img ? (
-                        <img 
-                          src={ml.img} 
-                          alt="Preview" 
-                          referrerPolicy="no-referrer"
-                          className="w-8 h-8 object-cover rounded-sm border border-white/20 shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <span className="text-[10px] text-gray-600 shrink-0">S/I</span>
-                      )}
-                      <input 
-                        type="text" 
-                        value={ml.img || ''} 
-                        onChange={e => handleChange(i, 'img', e.target.value)} 
-                        placeholder="URL da imagem (jpg, webp, png)"
-                        className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono flex-1"
-                      />
-                    </div>
-                  </td>
-                  <td className="p-1 border-r border-white/10 text-center">
-                    <select 
-                      value={ml.status || 'Ativo'} 
-                      onChange={e => handleChange(i, 'status', e.target.value)}
-                      className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] mx-auto block"
-                    >
-                      <option value="Ativo">🟢 Ativo</option>
-                      <option value="Inativo">🔴 Inativo</option>
-                    </select>
-                  </td>
-                  <td className="p-2 text-center">
-                    <button 
-                      type="button" 
-                      onClick={() => handleRemoveField(i)} 
-                      title="Excluir"
-                      className="text-red-500 hover:text-red-400 transition-colors p-1"
-                    >
-                      <i className="ph ph-trash text-lg"></i>
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div className="mb-6 p-4 border border-white/10 bg-[#0a0a0a]">
+        <label className="block text-white font-oswald uppercase tracking-widest text-sm mb-2 text-[#ff4d00]">
+          Ordem e Nomes das Categorias de Mídia (Uma por linha)
+        </label>
+        <p className="text-xs text-gray-500 mb-3 font-barlow">
+          A ordem das linhas nesta caixa define a ordem das categorias na página Guias. 
+          Se você alterar o nome de uma categoria aqui, certifique-se de atualizá-la nos itens abaixo também.
+        </p>
+        <textarea
+          rows={4}
+          value={formData.categories.join('\n')}
+          onChange={(e) => setFormData({ ...formData, categories: e.target.value.split('\n') })}
+          className="w-full bg-black border border-white/10 text-white p-3 font-mono text-sm outline-none focus:border-[#ff4d00] transition-colors"
+          placeholder="XVIDEOS&#10;TWITTER / X&#10;INSTAGRAM&#10;OUTRO"
+        />
       </div>
+
+          {(() => {
+             const cats = formData.categories.map(c => c.trim()).filter(Boolean);
+             if (cats.length === 0) cats.push('OUTRO');
+
+             return cats.map(cat => {
+                const itemsInCat = formData.links.map((link, idx) => ({ ...link, originalIndex: idx })).filter(m => {
+                   const mCat = m.platform?.trim() || cats[0];
+                   return mCat === cat || (!cats.includes(mCat) && cat === cats[cats.length - 1]);
+                });
+                if (itemsInCat.length === 0 && cat !== cats[0]) return null;
+
+                return (
+                  <div key={cat} className="mb-8">
+                     <h3 className="font-oswald text-lg uppercase tracking-widest text-[#ff4d00] mb-3">{cat}</h3>
+                     <div className="overflow-x-auto border border-white/10 bg-black">
+                       <table className="w-full border-collapse text-left text-white font-barlow text-sm">
+                         <thead>
+                           <tr className="border-b border-white/10 bg-[#0A0A0A] font-oswald text-xs uppercase tracking-widest text-gray-400">
+                             <th className="p-3 border-r border-white/10 min-w-[200px]">Título</th>
+                             <th className="p-3 border-r border-white/10 min-w-[250px]">Link</th>
+                             <th className="p-3 border-r border-white/10 min-w-[150px]">Categoria (Plataforma)</th>
+                             <th className="p-3 border-r border-white/10 min-w-[250px]">Thumbnail (URL + Imagem)</th>
+                             <th className="p-3 border-r border-white/10 min-w-[100px] text-center">Status</th>
+                             <th className="p-2 text-center w-12"></th>
+                           </tr>
+                         </thead>
+                         <tbody>
+                           {itemsInCat.length === 0 ? (
+                             <tr>
+                               <td colSpan={6} className="p-8 text-center text-gray-500 font-barlow">
+                                  Nenhuma mídia nesta categoria.
+                               </td>
+                             </tr>
+                           ) : (
+                             itemsInCat.map((ml) => {
+                               const i = ml.originalIndex;
+                               return (
+                               <tr key={i} className="border-b border-white/5 hover:bg-white/5">
+                                 <td className="p-1 border-r border-white/10">
+                                   <input 
+                                     type="text" 
+                                     value={ml.title || ''} 
+                                     onChange={e => handleChange(i, 'title', e.target.value)} 
+                                     placeholder="Título da mídia / vídeo"
+                                     className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 focus:bg-white/5 transition-colors"
+                                   />
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <input 
+                                     type="text" 
+                                     value={ml.url || ''} 
+                                     onChange={e => handleChange(i, 'url', e.target.value)} 
+                                     placeholder="https://..."
+                                     className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono"
+                                   />
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <select 
+                                     value={ml.platform || cats[0]} 
+                                     onChange={e => handleChange(i, 'platform', e.target.value)}
+                                     className="w-full bg-black border border-white/10 text-white p-1.5 text-xs outline-none focus:border-[#ff4d00]"
+                                   >
+                                     {cats.map(catOpt => (
+                                       <option key={catOpt} value={catOpt}>{catOpt}</option>
+                                     ))}
+                                     {!cats.includes(ml.platform) && ml.platform && (
+                                       <option value={ml.platform}>{ml.platform} (Desconhecida)</option>
+                                     )}
+                                   </select>
+                                 </td>
+                                 <td className="p-1 border-r border-white/10">
+                                   <div className="flex items-center gap-2">
+                                     {ml.img ? (
+                                       <img 
+                                         src={ml.img} 
+                                         alt="Preview" 
+                                         referrerPolicy="no-referrer"
+                                         className="w-8 h-8 object-cover rounded-sm border border-white/20 shrink-0"
+                                         onError={(e) => {
+                                           (e.target as HTMLImageElement).style.display = 'none';
+                                         }}
+                                       />
+                                     ) : (
+                                       <span className="text-[10px] text-gray-600 shrink-0">S/I</span>
+                                     )}
+                                     <input 
+                                       type="text" 
+                                       value={ml.img || ''} 
+                                       onChange={e => handleChange(i, 'img', e.target.value)} 
+                                       placeholder="URL da imagem (jpg, webp, png)"
+                                       className="w-full bg-transparent border-0 outline-none text-white py-1.5 px-2 text-xs focus:bg-white/5 transition-colors font-mono flex-1"
+                                     />
+                                   </div>
+                                 </td>
+                                 <td className="p-1 border-r border-white/10 text-center">
+                                   <select 
+                                     value={ml.status || 'Ativo'} 
+                                     onChange={e => handleChange(i, 'status', e.target.value)}
+                                     className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] mx-auto block"
+                                   >
+                                     <option value="Ativo">🟢 Ativo</option>
+                                     <option value="Inativo">🔴 Inativo</option>
+                                   </select>
+                                 </td>
+                                 <td className="p-2 text-center">
+                                   <button 
+                                     type="button" 
+                                     onClick={() => handleRemoveField(i)} 
+                                     title="Excluir"
+                                     className="text-red-500 hover:text-red-400 transition-colors p-1"
+                                   >
+                                     <i className="ph ph-trash text-lg"></i>
+                                   </button>
+                                 </td>
+                               </tr>
+                               );
+                             })
+                           )}
+                         </tbody>
+                       </table>
+                     </div>
+                  </div>
+                );
+             });
+          })()}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <button 
