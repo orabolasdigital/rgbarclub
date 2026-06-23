@@ -28,26 +28,28 @@ export function Voucher() {
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
   const [isSafadinhoOpen, setIsSafadinhoOpen] = useState(false);
   const [duplicateUser, setDuplicateUser] = useState<any>(null);
-  const [countdownStr, setCountdownStr] = useState<string>('');
+  const [countdownDays, setCountdownDays] = useState<number>(0);
+  const [countdownTime, setCountdownTime] = useState<string>('');
+  const [isCountdownFinished, setIsCountdownFinished] = useState<boolean>(false);
   const [generatedCode, setGeneratedCode] = useState('');
   const [whatsappText, setWhatsappText] = useState('');
+
+  const getJsDate = (val: any): Date => {
+    if (!val) return new Date();
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val && typeof val === 'object' && typeof val.seconds === 'number') {
+      return new Date(val.seconds * 1000);
+    }
+    const d = new Date(val);
+    if (isNaN(d.getTime())) {
+      return new Date();
+    }
+    return d;
+  };
   
   useEffect(() => {
     let interval: any;
     if (isSafadinhoOpen && duplicateUser && duplicateUser.voucherStatus !== 'Utilizado') {
-       const getJsDate = (val: any): Date => {
-         if (!val) return new Date();
-         if (typeof val.toDate === 'function') return val.toDate();
-         if (val && typeof val === 'object' && typeof val.seconds === 'number') {
-           return new Date(val.seconds * 1000);
-         }
-         const d = new Date(val);
-         if (isNaN(d.getTime())) {
-           return new Date();
-         }
-         return d;
-       };
-
        const regDate = getJsDate(duplicateUser.createdAt || duplicateUser.dataCadastro);
        const emitDate = new Date(regDate.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 days (3 months)
 
@@ -55,7 +57,7 @@ export function Voucher() {
           const now = new Date().getTime();
           const distance = emitDate.getTime() - now;
           if (distance <= 0) {
-             setCountdownStr("Disponível!");
+             setIsCountdownFinished(true);
              clearInterval(interval);
              return;
           }
@@ -63,7 +65,9 @@ export function Voucher() {
           const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
           const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
           const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-          setCountdownStr(`${days}d ${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`);
+          setCountdownDays(days);
+          setCountdownTime(`${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`);
+          setIsCountdownFinished(false);
        }, 1000);
     }
     return () => {
@@ -402,52 +406,72 @@ export function Voucher() {
                <i className="ph ph-x text-xl"></i>
             </button>
 
-            <div className="w-16 h-16 bg-[#ff4d00]/10 rounded-full border border-[#ff4d00]/30 flex items-center justify-center mb-6 text-4xl">
+            <div className="w-16 h-16 bg-red-600/10 rounded-full border border-red-600/30 flex items-center justify-center mb-6 text-4xl shadow-[0_0_15px_rgba(220,38,38,0.20)]">
               😈
             </div>
             
-            <h2 className="font-alfa text-2xl sm:text-3xl uppercase text-[#ff4d00] tracking-widest mb-6 font-bold leading-tight drop-shadow-[0_0_15px_rgba(255,77,0,0.3)]">
-              TENTOU NOS ENGANAR, SAFADINHO?
+            <h2 className="font-oswald text-2xl sm:text-3xl uppercase text-red-600 tracking-widest mb-6 font-bold leading-tight drop-shadow-[0_0_15px_rgba(220,38,38,0.50)] text-center">
+              Tentou nos enganar, safadinho 😈
             </h2>
             
             <div className="w-full border-t border-white/10 mb-6"></div>
 
             {duplicateUser?.voucherStatus === 'Utilizado' ? (
               <div className="flex flex-col items-center w-full">
-                <p className="font-barlow text-gray-300 text-sm sm:text-base mb-8 leading-relaxed">
-                  Fala <strong>{duplicateUser?.nome}</strong>, notamos que você já utilizou seu benefício de boas-vindas em uma visita anterior.
+                <p className="font-barlow text-white text-base sm:text-lg mb-6 leading-relaxed text-center">
+                  Fala <strong className="text-white">{duplicateUser?.nome}</strong>, já identificamos um cadastro no seu nome.
                   <br /><br />
-                  Este voucher é exclusivo para quem está conhecendo o clube pela primeira vez. Mas não desanime! Chame a gente no WhatsApp, quem sabe liberamos um desconto especial pro seu retorno? 😉
+                  Seu primeiro cadastro foi realizado em <strong className="text-white">{duplicateUser?.createdAt || duplicateUser?.dataCadastro ? getJsDate(duplicateUser.createdAt || duplicateUser.dataCadastro).toLocaleDateString('pt-BR') : 'uma data anterior'}</strong>.
+                  <br /><br />
+                  <span className="text-white font-medium">Este benefício já foi utilizado e não está disponível para uma nova emissão promocional.</span>
                 </p>
-                <a 
-                  href={`https://wa.me/5511913337965?text=${encodeURIComponent('Oi! Eu vi que não posso mais gerar o voucher de 30 reais porque já fui no clube. Tem algum desconto pra eu voltar? =)')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full bg-gradient-to-r from-[#25D366] to-[#128C7E] text-white font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(37,211,102,0.4)] transition-all flex justify-center items-center gap-2"
+
+                <p className="font-barlow text-gray-300 text-sm sm:text-base mb-8 leading-relaxed text-center">
+                  Um novo voucher promocional poderá ser emitido somente após o período de carência de <strong className="text-[#ff4d00] font-semibold">90 dias</strong>.
+                </p>
+
+                <button 
+                  onClick={() => {
+                    setIsSafadinhoOpen(false);
+                    window.location.href = '/clientes';
+                  }} 
+                  className="w-full bg-[#ff4d00] text-black font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(255,77,0,0.5)] hover:bg-[#ff9b0d] transition-all"
                 >
-                  <i className="ph ph-whatsapp text-xl font-bold"></i> CHAMAR NO WHATSAPP
-                </a>
+                  Acessar Meu Cadastro
+                </button>
               </div>
             ) : (
               <div className="flex flex-col items-center w-full">
-                <p className="font-barlow text-gray-300 text-sm sm:text-base mb-6 leading-relaxed">
-                   Fala <strong>{duplicateUser?.nome || 'cliente'}</strong>, já identificamos um cadastro no seu nome realizado em <strong>{duplicateUser?.createdAt || duplicateUser?.dataCadastro ? new Date(duplicateUser.createdAt || duplicateUser.dataCadastro).toLocaleDateString('pt-BR') : 'uma data anterior'}</strong>.
-                   <br /><br />
-                   Como você já gerou um voucher ou já tem conta, a emissão de novos vouchers de boas-vindas fica bloqueada por medida de segurança. Você poderá emitir um novo em:
+                <p className="font-barlow text-white text-base sm:text-lg mb-6 leading-relaxed text-center">
+                  Fala <strong className="text-white">{duplicateUser?.nome || 'cliente'}</strong>, já identificamos um cadastro no seu nome.
+                  <br /><br />
+                  Seu primeiro cadastro foi realizado em <strong className="text-white">{duplicateUser?.createdAt || duplicateUser?.dataCadastro ? getJsDate(duplicateUser.createdAt || duplicateUser.dataCadastro).toLocaleDateString('pt-BR') : 'uma data anterior'}</strong>.
+                  <br /><br />
+                  Como você já gerou um voucher ou já tem conta, a emissão de novos vouchers de boas-vindas fica bloqueada por medida de segurança.
+                </p>
+
+                <p className="font-barlow text-gray-300 text-sm sm:text-base mb-6 leading-relaxed text-center">
+                  Um novo voucher promocional poderá ser emitido somente após o período de carência de <strong className="text-[#ff4d00] font-semibold">90 dias</strong>.
                 </p>
                 
-                <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 px-6 py-4 rounded-sm text-[#ff4d00] font-mono text-2xl sm:text-3xl font-bold tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.1)] w-full mb-8">
-                  {countdownStr || 'Calculando...'}
+                {/* Contador Regressivo */}
+                <div className="bg-black/40 border border-[#ff4d00]/30 px-6 py-4 rounded-sm text-[#ff4d00] font-mono shadow-[0_0_15px_rgba(255,77,0,0.1)] w-full mb-8 text-center flex flex-col items-center justify-center">
+                  <span className="text-xl sm:text-2xl font-bold uppercase tracking-wide">
+                    {isCountdownFinished ? "0 Dias" : `${countdownDays} Dias`}
+                  </span>
+                  <span className="text-3xl sm:text-4xl font-bold tracking-widest mt-1">
+                    {isCountdownFinished ? "00:00:00" : (countdownTime || "00:00:00")}
+                  </span>
                 </div>
 
                 <button 
                   onClick={() => {
                     setIsSafadinhoOpen(false);
-                    window.location.href = '/dashboard';
+                    window.location.href = '/clientes';
                   }} 
-                  className="w-full bg-gradient-to-r from-[#ff4d00] to-[#cc3d00] text-white font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(255,77,0,0.4)] transition-all"
+                  className="w-full bg-[#ff4d00] text-black font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(255,77,0,0.5)] hover:bg-[#ff9b0d] transition-all"
                 >
-                  ACESSAR MEU PAINEL / ENTRAR
+                  Acessar Meu Cadastro
                 </button>
               </div>
             )}

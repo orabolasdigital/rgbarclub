@@ -62,6 +62,7 @@ export function ClientDashboard() {
   const [profileData, setProfileData] = useState({
     firstName: "",
     lastName: "",
+    email: "",
     whatsapp: "",
     cpf: "",
     address: "",
@@ -214,14 +215,18 @@ export function ClientDashboard() {
         const userRef = doc(db, "users", currentUser.uid);
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
-          setProfileData((prev) => ({ ...prev, ...userSnap.data() }));
+          setProfileData((prev) => ({ 
+            ...prev, 
+            email: currentUser.email || userSnap.data().email || "", 
+            ...userSnap.data() 
+          }));
         } else {
           // First time login
           const names = (currentUser.displayName || "").split(" ");
           const newProfile = {
             firstName: names[0] || "",
             lastName: names.slice(1).join(" ") || "",
-            email: currentUser.email,
+            email: currentUser.email || "",
             whatsapp: "",
             cpf: "",
             address: "",
@@ -239,6 +244,8 @@ export function ClientDashboard() {
 
         if (currentUser.email) {
           fetchUserHistory(currentUser.email);
+        } else if (profileData.email) {
+          fetchUserHistory(profileData.email);
         }
       } else {
         setUser(null);
@@ -550,14 +557,15 @@ export function ClientDashboard() {
     setSaving(true);
     try {
       const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, profileData);
+      const emailToSave = user.email || profileData.email;
+      await updateDoc(userRef, { ...profileData, email: emailToSave });
 
       // Update the central CRM Contacts database
       await addOrUpdateCRMContact(
         {
           nome: profileData.firstName,
           sobrenome: profileData.lastName,
-          email: user.email,
+          email: emailToSave,
           whatsapp: profileData.whatsapp,
           documento: profileData.cpf,
         },
@@ -586,10 +594,10 @@ export function ClientDashboard() {
   if (!user) {
     return (
       <div className="min-h-screen relative flex flex-col items-center justify-center text-white p-4 pt-24 font-barlow overflow-hidden">
-        {/* Fundo Galáctico Desfocado */}
-        <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#594aa1]/10 via-black to-[#f22288]/10 pointer-events-none z-0"></div>
-        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#594aa1]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-[#f22288]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
+        {/* Fundo Desfocado (Removidos tons Rosa/Magenta/Roxo, usando exclusivamente tons Escuros, Cinzas e Vermelho/Laranja de Alerta) */}
+        <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#ff4d00]/5 via-black to-red-600/5 pointer-events-none z-0"></div>
+        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#ff4d00]/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-red-600/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
         <div className="max-w-md w-full bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10 rounded-lg">
           <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-6 relative z-10 animate-pulse"></i>
@@ -760,9 +768,25 @@ export function ClientDashboard() {
      }
   }
 
+  const isEmailMissing = !user?.email && (!profileData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileData.email));
+
   return (
     <div className="min-h-screen bg-black text-white pt-24 pb-20 font-barlow">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
+        
+        {/* Alerta de Cadastro Incompleto */}
+        {isEmailMissing && (
+          <div className="bg-red-950/40 border-2 border-red-600 text-red-500 p-5 mb-8 rounded-sm font-barlow flex items-start gap-4 shadow-[0_0_20px_rgba(255,0,0,0.15)] animate-pulse">
+            <i className="ph ph-warning-circle text-4xl text-red-500 flex-shrink-0 mt-0.5"></i>
+            <div>
+              <h3 className="font-oswald font-bold uppercase tracking-widest text-lg text-white mb-1">Aviso de Segurança</h3>
+              <p className="text-gray-300 text-sm sm:text-base">
+                Para concluir seu cadastro e acessar todos os benefícios, informe um e-mail válido.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-white/10 pb-6 mb-8 gap-4">
           <div className="flex items-center gap-4">
             <div className="relative group cursor-pointer">
@@ -811,7 +835,14 @@ export function ClientDashboard() {
         <div className="mb-8 border-b border-white/10 pb-4 overflow-x-auto scroller custom-scrollbar">
           <Tabs
             activeTab={activeTab}
-            onChange={(id) => setActiveTab(id as any)}
+            onChange={(id) => {
+              if (isEmailMissing && id !== "profile") {
+                alert("Para concluir seu cadastro e acessar todos os benefícios, informe um e-mail válido no Cadastro e salve!");
+                setActiveTab("profile");
+                return;
+              }
+              setActiveTab(id as any);
+            }}
             tabs={[
               { id: "loyalty", label: "FIDELIDADE", icon: <i className="ph-fill ph-star"></i> },
               { id: "tickets", label: "INGRESSOS", icon: <i className="ph ph-ticket"></i> },
@@ -861,13 +892,28 @@ export function ClientDashboard() {
                   setProfileData({ ...profileData, whatsapp: e.target.value })
                 }
               />
-              <Input
-                label="E-mail (Apenas leitura)"
-                type="email"
-                value={user.email || ""}
-                disabled
-                className="opacity-50"
-              />
+              {user.email ? (
+                <Input
+                  label="E-mail"
+                  type="email"
+                  value={user.email}
+                  disabled
+                  className="opacity-50"
+                  inputClassName="cursor-not-allowed"
+                />
+              ) : (
+                <Input
+                  label="E-mail (Preenchimento Obrigatório)"
+                  type="email"
+                  value={profileData.email || ""}
+                  onChange={(e) =>
+                    setProfileData({ ...profileData, email: e.target.value })
+                  }
+                  required
+                  className={isEmailMissing ? "border-red-600 border-2" : ""}
+                  inputClassName={isEmailMissing ? "border-red-600 focus:border-red-600 focus:ring-red-600 text-red-500" : ""}
+                />
+              )}
               <Input
                 label="CPF"
                 type="text"
