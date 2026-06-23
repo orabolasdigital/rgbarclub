@@ -29,10 +29,9 @@ export function AutomationsSettings() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const docRef = doc(db, 'crm_config', 'settings');
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          const data = snap.data();
+        const { adminGet } = await import('../../../utils/adminApi');
+        const data = await adminGet('crm_config', 'settings');
+        if (data) {
           setFormData(prev => ({
             ...prev,
             emailSenderName: data.emailSenderName ?? prev.emailSenderName,
@@ -91,12 +90,13 @@ export function AutomationsSettings() {
       setGoogleConnected(true);
       setAuthenticatedEmail(authenticatedEmail);
       
-      const settingsRef = doc(db, 'crm_config', 'settings');
-      await setDoc(settingsRef, {
+      const { adminSave } = await import('../../../utils/adminApi');
+      const saveResult = await adminSave('crm_config', 'settings', {
         emailSenderAddress: authenticatedEmail,
         gmail_access_token: token,
         gmail_authenticated_email: authenticatedEmail
-      }, { merge: true });
+      });
+      if (!saveResult.success) throw new Error(saveResult.error);
       
       setSuccessMsg(`Conta Google (${authenticatedEmail}) conectada com sucesso! Clique em salvar para gravar tudo.`);
     } catch (err: any) {
@@ -149,6 +149,8 @@ export function AutomationsSettings() {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          adminUsername: sessionStorage.getItem('adminUsername'),
+          adminPassword: sessionStorage.getItem('adminPassword'),
           accessToken: formData.gmail_access_token,
           fromName: formData.emailSenderName,
           fromEmail: formData.emailSenderAddress,
@@ -159,7 +161,7 @@ export function AutomationsSettings() {
               <h2 style="color: #ff4d00; text-transform: uppercase; font-size: 20px; border-bottom: 2px solid #ff4d00; padding-bottom: 10px;">RG BAR CLUB</h2>
               <p style="font-size: 16px; line-height: 1.5; color: #fdfdfd;">Olá!</p>
               <p style="font-size: 14px; line-height: 1.5; color: #cccccc;">Este é um e-mail de teste real enviado através de sua conta conectada do Gmail API no <strong>RG Bar Club</strong>.</p>
-              <p style="font-size: 14px; line-height: 1.5; color: #cccccc;">Data e Hora de Envio: <strong>${new Date().toLocaleString('pt-BR')}</strong></p>
+              <p style="font-size: 14px; line-height: 1.5; color: #cccccc;">Data e Hora de Envio: <strong>\${new Date().toLocaleString('pt-BR')}</strong></p>
               <div style="margin-top: 30px; text-align: center; border-top: 1px solid #222; padding-top: 15px;">
                 <span style="font-size: 12px; color: #555555;">RG Bar Club - Workspace Automations Module</span>
               </div>
@@ -186,8 +188,8 @@ export function AutomationsSettings() {
     setError('');
     setSuccessMsg('');
     try {
-      const docRef = doc(db, 'crm_config', 'settings');
-      await setDoc(docRef, {
+      const { adminSave } = await import('../../../utils/adminApi');
+      const result = await adminSave('crm_config', 'settings', {
         emailSenderName: formData.emailSenderName,
         emailSenderAddress: formData.emailSenderAddress,
         emailCopyTo: formData.emailCopyTo,
@@ -197,7 +199,8 @@ export function AutomationsSettings() {
         limitSafe: Number(formData.limitSafe),
         limitPause: formData.limitPause,
         limitAlert: formData.limitAlert,
-      }, { merge: true });
+      });
+      if (!result.success) throw new Error(result.error);
       setSuccessMsg('Configurações salvas no Firestore (`crm_config/settings`) com sucesso!');
     } catch (err: any) {
       setError(`Erro ao salvar configurações: ${err.message}`);

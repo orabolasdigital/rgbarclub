@@ -119,8 +119,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   useEffect(() => {
     const fetchDados = async () => {
       try {
-        const snapF = await getDocs(query(collection(db, 'admin_users')));
-        const fList = snapF.docs.map(d => ({ id: d.id, ...d.data() as any }));
+        const { adminList } = await import('../../../utils/adminApi');
+        const fList = await adminList('admin_users');
         
         const allowedNames = ['anderson', 'orabolas', 'hora bolas', 'marcelo', 'freela', 'cristiano'];
         const filteredUsers = fList.filter((u: any) => {

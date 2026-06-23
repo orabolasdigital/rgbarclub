@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { FLOWS_MOCK } from '../AdminEmailFlowsConfig';
 
 type AutomationsFlowEditorProps = {
   flowId: string;
@@ -13,6 +14,48 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
   const [tagOptions, setTagOptions] = useState<string[]>([]);
   const [triggerType, setTriggerType] = useState<string>('default');
   const [triggerTag, setTriggerTag] = useState<string>('');
+  
+  // New states for Wait Time and Email Subject
+  const [waitTime, setWaitTime] = useState<string>('Imediatamente');
+  const [emailSubject, setEmailSubject] = useState<string>('');
+  
+  useEffect(() => {
+    // Determine default values from FLOWS_MOCK based on flowId
+    let defaultSubject = '';
+    let defaultTrigger = '';
+    
+    for (const category in FLOWS_MOCK) {
+       const flow = FLOWS_MOCK[category].find(f => f.id === flowId);
+       if (flow) {
+         // Example desc: "Gatilho: Pagamento aprovado | Título: NOVO Ingresso Comprado - {evento}"
+         const parts = flow.desc.split('|');
+         if (parts.length > 1) {
+            defaultTrigger = parts[0].replace('Gatilho:', '').trim();
+            defaultSubject = parts[1].replace('Título:', '').trim();
+         }
+         break;
+       }
+    }
+    
+    setEmailSubject(defaultSubject);
+    
+    const fetchFlowData = async () => {
+       try {
+         const { adminGet } = await import('../../../utils/adminApi');
+         const data = await adminGet('email_flows', flowId);
+         if (data) {
+            if (data.emailSubject) setEmailSubject(data.emailSubject);
+            if (data.triggerType) setTriggerType(data.triggerType);
+            if (data.triggerTag) setTriggerTag(data.triggerTag);
+            if (data.waitTime) setWaitTime(data.waitTime);
+         }
+       } catch (e) {
+         console.error('Error fetching flow config:', e);
+       }
+    };
+    
+    fetchFlowData();
+  }, [flowId]);
 
   useEffect(() => {
     fetchTags();
@@ -20,11 +63,32 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
   const fetchTags = async () => {
     try {
-      const d = await getDoc(doc(db, 'crm_config', 'settings'));
-      if (d.exists() && d.data().tags) {
-        setTagOptions(d.data().tags);
+      const { adminGet } = await import('../../../utils/adminApi');
+      const data = await adminGet('crm_config', 'settings');
+      if (data && data.tags) {
+        setTagOptions(data.tags);
       }
     } catch(e) { console.error('Erro ao buscar tags no CRM', e); }
+  };
+
+  const handleSave = async () => {
+    try {
+      const { adminSave } = await import('../../../utils/adminApi');
+      const result = await adminSave('email_flows', flowId, {
+        triggerType,
+        triggerTag,
+        waitTime,
+        emailSubject,
+        active: true,
+        updatedAt: new Date().toISOString()
+      });
+      if (!result.success) throw new Error(result.error);
+      alert('Fluxo Ativo e Salvo com Sucesso!');
+      onBack();
+    } catch (e: any) {
+      console.error(e);
+      alert('Erro ao salvar fluxo: ' + (e.message || String(e)));
+    }
   };
 
   const getTemplateContent = () => {
@@ -257,7 +321,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
         </div>
         <div className="flex items-center gap-3">
           <button className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold">Testar Envio</button>
-          <button onClick={() => { onBack(); alert('Fluxo Ativo e Salvo com Sucesso!'); }} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold">
+          <button onClick={handleSave} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold">
              Salvar e Ativar
           </button>
         </div>
@@ -307,13 +371,17 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
                   <div>
                     <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Tempo de Espera</label>
-                    <select className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow">
-                       <option>Imediatamente</option>
-                       <option>2 horas depois</option>
-                       <option>24 horas depois</option>
-                       <option>1 hora antes do evento</option>
-                       <option>10 horas após término</option>
-                       <option>Outro (Personalizado)</option>
+                    <select 
+                      value={waitTime}
+                      onChange={e => setWaitTime(e.target.value)}
+                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow"
+                    >
+                       <option value="Imediatamente">Imediatamente</option>
+                       <option value="2 horas depois">2 horas depois</option>
+                       <option value="24 horas depois">24 horas depois</option>
+                       <option value="1 hora antes do evento">1 hora antes do evento</option>
+                       <option value="10 horas após término">10 horas após término</option>
+                       <option value="Outro (Personalizado)">Outro (Personalizado)</option>
                     </select>
                   </div>
 
@@ -327,7 +395,13 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
                   <div>
                     <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Assunto do E-mail</label>
-                    <input type="text" className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow" placeholder="Ex: Informações Importantes - {{evento.nome}}" />
+                    <input 
+                      type="text" 
+                      value={emailSubject}
+                      onChange={e => setEmailSubject(e.target.value)}
+                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow" 
+                      placeholder="Ex: Informações Importantes - {{evento.nome}}" 
+                    />
                     <p className="text-xs text-gray-500 mt-2">Dica: Use {"{{variaveis}}"} para tornar o assunto dinâmico.</p>
                   </div>
                </div>

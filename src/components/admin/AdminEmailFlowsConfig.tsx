@@ -6,63 +6,52 @@ import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
 
 const TABS = [
-  'Notificações', 'Eventos', 'Locação', 'Massagem', 'Barbearia', 'Loja', 'PDV', 
+  'Notificações', 'Eventos', 'Agendamentos', 'Loja', 'Balcão', 
   'Membros', 'Modelos', 'Configurações'
 ];
 
 type FlowItem = { id: string, name: string, desc: string, icon: string, active: boolean };
 
-const FLOWS_MOCK: Record<string, FlowItem[]> = {
+export const FLOWS_MOCK: Record<string, FlowItem[]> = {
   Eventos: [
-    { id: 'ev_interesse', name: 'Interesse', desc: 'Iniciou compra, mas não finalizou.', icon: 'cursor-click', active: true },
-    { id: 'ev_aprovada', name: 'Compra Aprovada', desc: 'Pagamento aprovado / voucher emitido.', icon: 'check-circle', active: true },
-    { id: 'ev_abertura', name: 'Abertura', desc: 'Evento começa em breve.', icon: 'door-open', active: true },
-    { id: 'ev_mudanca', name: 'Mudança', desc: 'Evento alterado ou cancelado.', icon: 'warning', active: true },
-    { id: 'ev_avaliacao', name: 'Avaliação', desc: 'Fim do evento. Pedir review.', icon: 'star', active: true },
+    { id: 'ev_interesse', name: 'Interesse (Carrinho Abandonado)', desc: 'Gatilho: Cliente não conclui o pagamento | Título: [RG] Não seja tímido - {evento}', icon: 'cursor-click', active: true },
+    { id: 'ev_aprovada', name: 'Compra Aprovada', desc: 'Gatilho: Pagamento aprovado | Título: [RG] Ingresso Comprado! - {evento}', icon: 'check-circle', active: true },
+    { id: 'ev_abertura', name: 'Abertura Evento', desc: 'Gatilho: 1 hora antes | Título: [RG] Você vem né? - {evento}', icon: 'door-open', active: true },
+    { id: 'ev_mudanca', name: 'Mudança Evento', desc: 'Gatilho: Edição de informação | Título: [RG] Tivemos mudanças! - {evento}', icon: 'warning', active: true },
+    { id: 'ev_avaliacao', name: 'Avaliação Evento', desc: 'Gatilho: 6 horas após o fim | Título: [RG] Gostou safadinho? - {evento}', icon: 'star', active: true },
   ],
-  Locação: [
-    { id: 'loc_solicita', name: 'Solicitação', desc: 'Recebimento de solicitação no site.', icon: 'envelope', active: true },
-    { id: 'loc_confirma', name: 'Confirmação', desc: '1 hora antes do agendamento.', icon: 'calendar-check', active: true },
-    { id: 'loc_avaliacao', name: 'Avaliação', desc: 'Fim do evento/locação.', icon: 'star', active: true },
-  ],
-  Massagem: [
-    { id: 'mas_solicita', name: 'Solicitação', desc: 'Recebimento de solicitação de massagem no site.', icon: 'envelope', active: true },
-    { id: 'mas_confirma', name: 'Confirmação', desc: '1 hora antes do agendamento.', icon: 'calendar-check', active: true },
-    { id: 'mas_avaliacao', name: 'Avaliação', desc: 'Feedback pós-atendimento.', icon: 'star', active: true },
-  ],
-  Barbearia: [
-    { id: 'bar_solicita', name: 'Solicitação', desc: 'Recebimento de solicitação de barbearia no site.', icon: 'envelope', active: true },
-    { id: 'bar_confirma', name: 'Confirmação', desc: '1 hora antes do agendamento.', icon: 'calendar-check', active: true },
-    { id: 'bar_avaliacao', name: 'Avaliação', desc: 'Feedback pós-atendimento.', icon: 'star', active: true },
+  Agendamentos: [
+    { id: 'age_solicita', name: 'Solicitação Agendamento', desc: 'Gatilho: Preenche formulário | Título: [RG] Agendamento Solicitado - {tipo}', icon: 'envelope', active: true },
+    { id: 'age_confirma', name: 'Confirmação Agendamento', desc: 'Gatilho: 2 horas antes | Título: [RG] Confirmação do Agendamento - {tipo}', icon: 'calendar-check', active: true },
+    { id: 'age_avaliacao', name: 'Avaliação Agendamento', desc: 'Gatilho: 12 horas depois | Título: [RG] O que Achou? - {tipo}', icon: 'star', active: true },
   ],
   Loja: [
-    { id: 'loj_aprovada', name: 'Compra Aprovada', desc: 'Confirmação e prazo de entrega.', icon: 'shopping-bag', active: true },
-    { id: 'loj_abandono', name: 'Carrinho Abandonado', desc: 'Lembrar 2h depois.', icon: 'shopping-cart', active: true },
-    { id: 'loj_avaliacao', name: 'Avaliação', desc: 'Após prazo de entrega.', icon: 'star', active: true },
+    { id: 'loj_abandono', name: 'Interesse (Carrinho Abandonado)', desc: 'Gatilho: Não conclui a compra | Título: [RG] Não seja tímido - {produto}', icon: 'shopping-cart', active: true },
+    { id: 'loj_aprovada', name: 'Compra Aprovada', desc: 'Gatilho: Pagamento aprovado | Título: [RG] Compra Aprovada - {produto}', icon: 'shopping-bag', active: true },
+    { id: 'loj_avaliacao', name: 'Avaliação', desc: 'Gatilho: 3 horas após prazo | Título: [RG] Gostou safadinho? - {produto}', icon: 'star', active: true },
   ],
-  PDV: [
-    { id: 'pdv_cadastro', name: 'Cadastro Cliente', desc: 'Bem-vindo via entrada/balcão.', icon: 'user-plus', active: true },
-    { id: 'pdv_fechamento', name: 'Fechamento Cliente', desc: 'Resumo da consumação na saída.', icon: 'receipt', active: true },
-    { id: 'pdv_fatura', name: 'Relatório Diário do Caixa', desc: 'Email com PDF enviado no fechamento.', icon: 'chart-bar', active: true },
-    { id: 'pdv_estoque', name: 'Estoque Sazonal / Semanal', desc: 'Alerta semanal de estoque de produtos.', icon: 'warning-octagon', active: true },
+  Balcão: [
+    { id: 'pdv_cadastro', name: 'Cadastro Cliente', desc: 'Gatilho: Cadastrado pela primeira vez no pdv | Título: [RG] Entrada Liberada! - {evento}', icon: 'user-plus', active: true },
+    { id: 'pdv_fechamento', name: 'Fechamento Cliente', desc: 'Gatilho: Comanda fechada | Título: [RG] Seu Consumo - {evento}', icon: 'receipt', active: true },
+    { id: 'pdv_fatura', name: 'Relatório Diário', desc: 'Gatilho: Caixa fechado | Título: [RG] Fechamento Caixa - {data}', icon: 'chart-bar', active: true },
+    { id: 'pdv_estoque', name: 'Estoque Diário', desc: 'Gatilho: Caixa fechado e atualizado | Título: [RG] Estoque Atualizado - {data}', icon: 'warning-octagon', active: true },
   ],
   Membros: [
-    { id: 'mem_inscricao', name: 'Inscrição', desc: 'Adesão ao CRM por qualquer via.', icon: 'users', active: true },
-    { id: 'mem_bonus', name: 'Bônus', desc: 'Atualização de pontuação/milhas.', icon: 'medal', active: true },
-    { id: 'vou_cadastro', name: 'Cadastro Voucher', desc: 'Emissão de voucher R$30.', icon: 'ticket', active: true },
-    { id: 'vou_existente', name: 'Voucher Existente', desc: 'Tentativa s/ direito ao benefício.', icon: 'prohibit', active: true },
-    { id: 'vou_vence', name: 'Vencimento Voucher', desc: 'Aviso no dia do vencimento.', icon: 'clock', active: true },
-    { id: 'not_resgate_vip', name: 'Resgate VIP', desc: 'Mensagem de Resgate do Voucher VIP.', icon: 'star', active: true },
-    { id: 'not_news', name: 'Newsletter', desc: 'Toda Terça p/ 500 mais ativos.', icon: 'newspaper', active: true },
-    { id: 'not_blog', name: 'Blog', desc: 'Novo post publicado.', icon: 'article', active: true },
+    { id: 'mem_inscricao', name: 'Inscrição', desc: 'Gatilho: Login no site | Título: [RG] Bem Vindo! - {data}', icon: 'users', active: true },
+    { id: 'mem_bonus', name: 'Pontos Atualização', desc: 'Gatilho: Compra aprovada | Título: [RG] Você pontuou! - Voucher Fidelidade', icon: 'medal', active: true },
+    { id: 'not_resgate_vip', name: 'Pontos Resgate', desc: 'Gatilho: Meta atingida | Título: [RG] Resgate Seu VIP! - Voucher Fidelidade', icon: 'star', active: true },
+    { id: 'vou_cadastro', name: 'Voucher Cadastro', desc: 'Gatilho: Cadastro 1ª vez aprovado | Título: [RG] Voucher 1ª Vez - R$30 Consuma até (data)', icon: 'ticket', active: true },
+    { id: 'vou_existente', name: 'Voucher Existente', desc: 'Gatilho: Cadastro não aprovado | Título: [RG] Safadinho, você já tem cadastro!', icon: 'prohibit', active: true },
+    { id: 'vou_vence', name: 'Voucher Vencimento', desc: 'Gatilho: 1 dia antes | Título: [RG] Seu Voucher R$30 Consuma vence (data)', icon: 'clock', active: true },
+    { id: 'vou_resgate', name: 'Voucher Resgate', desc: 'Gatilho: 90 dias após | Título: [RG] Seu Voucher R$30 Tá te esperando', icon: 'ticket', active: true },
+    { id: 'not_news', name: 'Newsletter', desc: 'Gatilho: Seg/Ter p/ 800 clientes | Título: [RG] Eventos da Semana DD/MM até DD/MM', icon: 'newspaper', active: true },
+    { id: 'not_blog', name: 'Blog', desc: 'Gatilho: Mensal 1ª quarta | Título: [RG] Curiosidade {título do texto do blog}', icon: 'article', active: true },
   ],
   Notificações: [
-    { id: 'n_ingresso', name: 'Novo Ingresso Comprado', desc: 'Envia alerta ao clube para nova compra de ingresso.', icon: 'ticket', active: true },
-    { id: 'n_locacao', name: 'Novo Agendamento Locação', desc: 'Envia alerta ao clube sobre nova locação.', icon: 'tent', active: true },
-    { id: 'n_massagem', name: 'Novo Agendamento Massagem', desc: 'Envia alerta ao clube sobre nova massagem.', icon: 'hands-clapping', active: true },
-    { id: 'n_barbearia', name: 'Novo Agendamento Barbearia', desc: 'Envia alerta ao clube sobre nova barbearia.', icon: 'scissors', active: true },
-    { id: 'n_whatsapp', name: 'Registros WhatsApp', desc: 'Notificação de novo contato do widget.', icon: 'whatsapp-logo', active: true },
-    { id: 'n_loja', name: 'Nova Compra na Loja', desc: 'Envia alerta ao clube sobre novo pedido na loja.', icon: 'shopping-bag', active: true },
+    { id: 'n_ingresso', name: 'Novo Ingresso Comprado', desc: 'Gatilho: Pagamento aprovado | Título: NOVO Ingresso Comprado - {evento}', icon: 'ticket', active: true },
+    { id: 'n_agendamento', name: 'Novo Agendamento', desc: 'Gatilho: Feito agendamento | Título: NOVO Agendamento Solicitado - {tipo}', icon: 'calendar-plus', active: true },
+    { id: 'n_whatsapp', name: 'Novo Whatsapp', desc: 'Gatilho: Preenche formulário | Título: NOVO Whatsapp Enviado - {assunto}', icon: 'whatsapp-logo', active: true },
+    { id: 'n_loja', name: 'Nova Compra', desc: 'Gatilho: Pagamento aprovado | Título: NOVO Compra Feita - {produto}', icon: 'shopping-bag', active: true },
   ]
 };
 
@@ -93,7 +82,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
          
          {activeTab === 'Configurações' && <AutomationsSettings />}
          
-         {(activeTab === 'Eventos' || activeTab === 'Locação' || activeTab === 'Massagem' || activeTab === 'Barbearia' || activeTab === 'Loja' || activeTab === 'PDV' || activeTab === 'Membros' || activeTab === 'Notificações') && (
+         {(activeTab === 'Eventos' || activeTab === 'Agendamentos' || activeTab === 'Loja' || activeTab === 'Balcão' || activeTab === 'Membros' || activeTab === 'Notificações') && (
             <FlowCategoryList category={activeTab} flows={FLOWS_MOCK[activeTab]} onEdit={(id, name) => setEditingFlow({id, name})} />
          )}
 

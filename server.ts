@@ -691,7 +691,7 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
   
   // 1. Suporte default check
   if (lowerUser === "orabolasdigital" && password === "2000&Trinta5") {
-    return { name: "Suporte", role: "admin" };
+    return { name: "Suporte", role: "admin", accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'] };
   }
   
   // 2. Query admin_users
@@ -712,6 +712,78 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
     return false;
   }
 };
+
+app.post("/api/admin/login", async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, username, password);
+    if (!user) {
+      return res.status(403).json({ error: "Credenciais inválidas ou Usuário sem permissão" });
+    }
+    return res.json({ success: true, user });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+app.post("/api/admin/list-users", async (req, res) => {
+  try {
+    const { adminUsername, adminPassword } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso negado" });
+    }
+    const snap = await db.collection("admin_users").get();
+    const users: any[] = [];
+    snap.forEach((doc: any) => {
+      users.push({ id: doc.id, ...doc.data() });
+    });
+    return res.json({ success: true, users });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+app.post("/api/admin/get", async (req, res) => {
+  try {
+    const { collectionName, docId, adminUsername, adminPassword } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado" });
+    }
+    const snap = await db.collection(collectionName).doc(docId).get();
+    if (!snap.exists) {
+      return res.json({ success: true, data: null });
+    }
+    return res.json({ success: true, data: snap.data() });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
+app.post("/api/admin/list", async (req, res) => {
+  try {
+    const { collectionName, adminUsername, adminPassword } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado" });
+    }
+    const snap = await db.collection(collectionName).get();
+    const items: any[] = [];
+    snap.forEach((doc: any) => items.push({ id: doc.id, ...doc.data() }));
+    return res.json({ success: true, data: items });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
 
 // endpoints administrativos genéricos e seguros
 app.post("/api/admin/save", async (req, res) => {
@@ -890,8 +962,13 @@ app.post("/api/admin/duplicate", async (req, res) => {
 // Endpoint principal para a consolidação e padronização rápida da base crm
 app.post("/api/admin/consolidate-crm", async (req, res) => {
   try {
+    const { adminUsername, adminPassword } = req.body;
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado." });
+    }
     const summary = await executeCrmConsolidation(db);
     res.json({
       success: true,
@@ -1081,7 +1158,14 @@ app.get("/api/public/checkout-config", (req, res) => {
 
 app.post("/api/admin/automations/send-test-email", async (req, res) => {
   try {
-    const { accessToken, fromName, fromEmail, toEmail, subject, htmlContent } = req.body;
+    const { adminUsername, adminPassword, accessToken, fromName, fromEmail, toEmail, subject, htmlContent } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado." });
+    }
+
     if (!accessToken || !toEmail || !subject || !htmlContent) {
       return res.status(400).json({ error: "Parâmetros obrigatórios ausentes." });
     }
@@ -1124,6 +1208,32 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
   } catch (err: any) {
     console.error("[GMAIL TEST ENDPOINT] Exception:", err);
     return res.status(500).json({ error: err.message });
+  }
+});
+
+// Endpoint Seguro para Vercel Cron
+// Deve ser configurado no vercel.json:
+// { "crons": [{ "path": "/api/cron/reminders", "schedule": "0 * * * *" }] }
+app.get("/api/cron/reminders", async (req, res) => {
+  try {
+    console.log("[CRON] Executando verificação de lembretes...");
+    let admin;
+    try {
+      admin = await getFirebaseAdmin();
+    } catch (e) {
+      console.error("Cron failed to initialize firebase", e);
+      return res.status(500).json({ error: "DB init failed" });
+    }
+    const db = await getFirestoreDB(admin);
+
+    // No futuro, quando a data do evento for armazenada no pedido ('orders'),
+    // faremos a query: where('status', '==', 'approved') e verificamos se
+    // eventDate está dentro de 24h ou 1h.
+    // Por enquanto, apenas registramos que o endpoint está pronto e rodando.
+    
+    res.status(200).json({ message: "Lembretes processados (endpoint de cron ativo e preparado)." });
+  } catch(e: any) {
+    res.status(500).json({ error: e.message });
   }
 });
 
@@ -1954,6 +2064,136 @@ async function sendGmailEmail(
   }
 }
 
+async function processEmailAutomations(
+  db: any,
+  payer: { firstName: string; lastName: string; email: string; phone: string; document: string },
+  type: "evento" | "produto",
+  itemTitle: string,
+  totalAmount: number,
+  status: string,
+  codigoVoucher: string
+) {
+  try {
+    const configSnap = await db.collection("crm_config").doc("settings").get();
+    if (!configSnap.exists) return;
+    const config = configSnap.data();
+
+    // Check if cc/bcc is needed
+    const bccEmail = config.emailCopyTo || "";
+    const bccActive = config.emailCopyToEnable !== false;
+
+    let flowId = "";
+    let subjectTemplate = "";
+    
+    if (type === "evento") {
+      if (status === "approved") {
+        flowId = "ev_aprovada";
+        subjectTemplate = "[RG] Ingresso Comprado! - {evento}";
+      } else if (status === "pending") {
+        flowId = "ev_interesse"; // mapping pending pix here
+        subjectTemplate = "[RG] Pagamento Pendente - {evento}";
+      } else if (status === "rejected" || status === "cancelled") {
+        flowId = "ev_recusada";
+        subjectTemplate = "[RG] Pagamento Recusado - {evento}";
+      }
+    } else if (type === "produto") {
+      if (status === "approved") {
+        flowId = "loj_aprovada";
+        subjectTemplate = "[RG] Compra Aprovada - {produto}";
+      } else if (status === "pending") {
+        flowId = "loj_abandono";
+        subjectTemplate = "[RG] Pagamento Pendente - {produto}";
+      } else if (status === "rejected" || status === "cancelled") {
+        flowId = "loj_recusada";
+        subjectTemplate = "[RG] Pagamento Recusado - {produto}";
+      }
+    }
+
+    if (!flowId) return;
+
+    // Check if there is a custom subject template saved in email_flows collection
+    const flowSnap = await db.collection("email_flows").doc(flowId).get();
+    if (flowSnap.exists) {
+       const flowData = flowSnap.data();
+       if (flowData.emailSubject) {
+          subjectTemplate = flowData.emailSubject;
+       }
+    }
+
+    // We use a combination of email + itemTitle + flowId as a fallback if voucher is not present.
+    // For pending/rejected, there might not be a voucher code yet.
+    const uniqueKey = (codigoVoucher || (payer.email + "_" + itemTitle.replace(/\s/g, ""))).replace(/\W/g, "");
+    const logId = `${uniqueKey}_${flowId}`;
+    
+    const logRef = db.collection("automation_logs").doc(logId);
+    const logSnap = await logRef.get();
+    
+    if (logSnap.exists) {
+       console.log(`[AUTOMATIONS] Fluxo ${flowId} já disparado para ${logId}. Ignorando.`);
+       return;
+    }
+
+    const subject = subjectTemplate
+       .replace("{evento}", itemTitle)
+       .replace("{produto}", itemTitle);
+
+    const emailBody = `
+      <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
+        <h2 style="color: #ff4d00;">${subject}</h2>
+        <p>Olá ${payer.firstName},</p>
+        <p>O status do seu pedido é: <strong style="text-transform: uppercase;">${status}</strong>.</p>
+        <div style="background-color: #111; padding: 15px; border-left: 4px solid #ff4d00; margin: 15px 0;">
+           <p style="margin: 0 0 10px 0;"><strong>Item:</strong> ${itemTitle}</p>
+           <p style="margin: 0 0 10px 0;"><strong>Valor Total:</strong> R$ ${totalAmount.toFixed(2).replace('.', ',')}</p>
+           ${codigoVoucher ? `<p style="margin: 0;"><strong>Referência/Voucher:</strong> ${codigoVoucher}</p>` : ''}
+        </div>
+        ${status === 'pending' ? `<p>Seu pagamento está pendente. Por favor, conclua o pagamento Pix para garantir sua compra/reserva.</p>` : ''}
+        ${status === 'approved' ? `<p>Sua compra foi aprovada! O comprovante ou voucher está garantido. Em breve entraremos em contato com mais detalhes ou basta apresentar a referência na portaria.</p>` : ''}
+        ${status === 'rejected' || status === 'cancelled' ? `<p>Infelizmente não foi possível concluir sua compra. Por favor, tente novamente utilizando outra forma de pagamento.</p>` : ''}
+        <br/><br/>
+        <p>Obrigado,<br/>RG Bar Club</p>
+      </div>
+    `;
+
+    // Send customer email
+    const sent = await sendGmailEmail(db, payer.email.toLowerCase(), subject, emailBody);
+    
+    // Log in automation_logs
+    await logRef.set({
+      flowId,
+      uniqueKey,
+      recipient: payer.email.toLowerCase(),
+      statusSent: sent,
+      timestamp: new Date().toISOString()
+    });
+
+    // Send internal copy ONLY if it's an approved purchase
+    if (status === "approved" && bccActive && bccEmail) {
+       const internalSubject = type === "evento" ? `NOVO Ingresso Comprado - ${itemTitle}` : `NOVO Compra Feita - ${itemTitle}`;
+       const internalBody = `
+          <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
+            <h2 style="color: #ff4d00;">Notificação Interna: Compra Aprovada</h2>
+            <div style="background-color: #111; padding: 15px; border-left: 4px solid #ff4d00;">
+               <p><strong>Cliente:</strong> ${payer.firstName} ${payer.lastName}</p>
+               <p><strong>Email:</strong> ${payer.email}</p>
+               <p><strong>Telefone:</strong> ${payer.phone}</p>
+               <p><strong>Documento:</strong> ${payer.document}</p>
+               <hr style="border-color: #333; margin: 15px 0;"/>
+               <p><strong>Item:</strong> ${itemTitle}</p>
+               <p><strong>Valor:</strong> R$ ${totalAmount.toFixed(2).replace('.', ',')}</p>
+               <p><strong>Voucher:</strong> ${codigoVoucher}</p>
+            </div>
+          </div>
+       `;
+       // Avoid logging internal copies, just fire and forget
+       sendGmailEmail(db, bccEmail.toLowerCase(), internalSubject, internalBody).catch(e => console.error(e));
+    }
+
+  } catch (e) {
+    console.error("[AUTOMATIONS] Erro no processEmailAutomations:", e);
+  }
+}
+
 async function syncContactToGoogleContacts(
   db: any,
   contactData: { nome: string; sobrenome: string; email: string; whatsapp: string; tags: string[] }
@@ -2128,6 +2368,9 @@ async function syncPurchaseToCRM(
     const documentClean = String(payer.document || "").replace(/\D/g, "");
     
     console.log(`[CRM SERVER SYNC] Sincronizando compra para: ${emailLower}, tipo: ${type}, status: ${status}`);
+
+    // Fire Email Automations right away
+    await processEmailAutomations(db, payer, type, itemTitle, totalAmount, status, codigoVoucher || "");
 
     // Procurar contato por e-mail, whatsapp ou documento
     let contactDoc: any = null;

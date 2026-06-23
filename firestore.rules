@@ -291,11 +291,20 @@ service cloud.firestore {
     }
 
     match /crm_contatos/{contactId} {
-      allow read, write: if true;
+      allow read, update, delete: if isAdmin() || (isSignedIn() && (contactId == request.auth.uid || request.auth.token.email == resource.data.email));
+      allow create: if isAdmin() || (isSignedIn() && (contactId == request.auth.uid || request.auth.token.email == request.resource.data.email));
     }
 
     match /crm_config/{configId} {
-      allow read, write: if true; // Etiquetas globais do crm carregadas no painel
+      allow read, write: if false; // Accessed via Backend
+    }
+
+    match /email_flows/{flowId} {
+      allow read, write: if false; // Accessed via Backend
+    }
+
+    match /automation_logs/{logId} {
+      allow read, write: if false; // Accessed via Backend
     }
 
     // ===============================================
@@ -315,9 +324,7 @@ service cloud.firestore {
     }
 
     match /admin_users/{userId} {
-      allow create, update: if true;
-      allow get, list: if true; // Autenticação local de membros da comissão/equipe no PDV
-      allow delete: if isAdmin();
+      allow read, write: if false; // Accessed via Backend
     }
 
     match /drive_files/{fileId} {

@@ -8,6 +8,42 @@ export interface AdminApiResponse {
   error?: string;
 }
 
+export async function adminGet(collectionName: string, docId: string): Promise<any> {
+  const adminUsername = sessionStorage.getItem("adminUsername") || "";
+  const adminPassword = sessionStorage.getItem("adminPassword") || "";
+  try {
+    const res = await fetch("/api/admin/get", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionName, docId, adminUsername, adminPassword })
+    });
+    if (!res.ok) throw new Error("Erro ao buscar documento");
+    const data = await res.json();
+    return data.success ? data.data : null;
+  } catch (e) {
+    console.error("Erro adminGet:", e);
+    return null;
+  }
+}
+
+export async function adminList(collectionName: string): Promise<any[]> {
+  const adminUsername = sessionStorage.getItem("adminUsername") || "";
+  const adminPassword = sessionStorage.getItem("adminPassword") || "";
+  try {
+    const res = await fetch("/api/admin/list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collectionName, adminUsername, adminPassword })
+    });
+    if (!res.ok) throw new Error("Erro ao listar coleção");
+    const data = await res.json();
+    return data.success ? data.data : [];
+  } catch (e) {
+    console.error("Erro adminList:", e);
+    return [];
+  }
+}
+
 /**
  * Salva (cria ou atualiza) um documento administrativo via backend bypassing client security rules
  */

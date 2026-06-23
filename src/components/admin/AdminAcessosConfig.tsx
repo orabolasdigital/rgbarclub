@@ -44,8 +44,8 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, 'admin_users'));
-      let fetched = snap.docs.map(d => ({ id: d.id, ...d.data() } as AdminUser));
+      const { adminList, adminSave, adminDelete } = await import('../../utils/adminApi');
+      let fetched = await adminList('admin_users');
       
       const keepNames = ['anderson', 'marcelo', 'freela', 'suporte'];
       const finalUsers = [];
@@ -58,7 +58,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
       for (const u of fetched) {
          const normalName = (u.name || '').toLowerCase();
          if (normalName.includes('orabolas') || normalName.includes('hora bolas')) {
-            await deleteDoc(doc(db, 'admin_users', u.id));
+            await adminDelete('admin_users', u.id);
             continue;
          }
 
@@ -74,86 +74,94 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
             }
          }
          if (!valid) {
-            await deleteDoc(doc(db, 'admin_users', u.id));
+            await adminDelete('admin_users', u.id);
          } else {
             finalUsers.push(u);
          }
       }
       
       if (!hasSuporte) {
-        const docRef = await addDoc(collection(db, 'admin_users'), {
+        const docRef = await adminSave('admin_users', null, {
            name: 'Suporte',
            email: 'orabolasdigital',
            password: '2000&Trinta5',
            role: 'admin',
            accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
-           createdAt: serverTimestamp()
+           createdAt: new Date().toISOString()
         });
-        finalUsers.push({
-           id: docRef.id,
-           name: 'Suporte',
-           email: 'orabolasdigital',
-           password: '2000&Trinta5',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-        } as AdminUser);
+        if (docRef.success) {
+          finalUsers.push({
+             id: docRef.id,
+             name: 'Suporte',
+             email: 'orabolasdigital',
+             password: '2000&Trinta5',
+             role: 'admin',
+             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+          } as AdminUser);
+        }
       }
 
       if (!hasAnderson) {
-        const docRef = await addDoc(collection(db, 'admin_users'), {
+        const docRef = await adminSave('admin_users', null, {
            name: 'ANDERSON',
            email: 'anderson@rgbarclub.com.br',
            password: 'anderson',
            role: 'admin',
            accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
-           createdAt: serverTimestamp()
+           createdAt: new Date().toISOString()
         });
-        finalUsers.push({
-           id: docRef.id,
-           name: 'ANDERSON',
-           email: 'anderson@rgbarclub.com.br',
-           password: 'anderson',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-        } as AdminUser);
+        if (docRef.success) {
+          finalUsers.push({
+             id: docRef.id,
+             name: 'ANDERSON',
+             email: 'anderson@rgbarclub.com.br',
+             password: 'anderson',
+             role: 'admin',
+             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+          } as AdminUser);
+        }
       }
 
       if (!hasMarcelo) {
-        const docRef = await addDoc(collection(db, 'admin_users'), {
+        const docRef = await adminSave('admin_users', null, {
            name: 'MARCELO',
            email: 'marcelo@rgbarclub.com.br',
            password: 'marcelo',
            role: 'admin',
            accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
-           createdAt: serverTimestamp()
+           createdAt: new Date().toISOString()
         });
-        finalUsers.push({
-           id: docRef.id,
-           name: 'MARCELO',
-           email: 'marcelo@rgbarclub.com.br',
-           password: 'marcelo',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-        } as AdminUser);
+        if (docRef.success) {
+          finalUsers.push({
+             id: docRef.id,
+             name: 'MARCELO',
+             email: 'marcelo@rgbarclub.com.br',
+             password: 'marcelo',
+             role: 'admin',
+             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+          } as AdminUser);
+        }
       }
 
       if (!hasFreela) {
-        const docRef = await addDoc(collection(db, 'admin_users'), {
+        const docRef = await adminSave('admin_users', null, {
            name: 'FREELA',
            email: 'freela@rgbarclub.com.br',
            password: 'freela',
            role: 'admin',
            accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
-           createdAt: serverTimestamp()
+           createdAt: new Date().toISOString()
         });
-        finalUsers.push({
-           id: docRef.id,
-           name: 'FREELA',
-           email: 'freela@rgbarclub.com.br',
-           password: 'freela',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-        } as AdminUser);
+        if (docRef.success) {
+          finalUsers.push({
+             id: docRef.id,
+             name: 'FREELA',
+             email: 'freela@rgbarclub.com.br',
+             password: 'freela',
+             role: 'admin',
+             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
+          } as AdminUser);
+        }
       }
 
       const seen = new Set();
@@ -164,30 +172,30 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
             seen.add(normalName);
             if (normalName === 'suporte') {
                if (u.email !== 'orabolasdigital' || u.password !== '2000&Trinta5') {
-                  await updateDoc(doc(db, 'admin_users', u.id), { email: 'orabolasdigital', password: '2000&Trinta5', role: 'admin' });
+                  await adminSave('admin_users', u.id, { ...u, email: 'orabolasdigital', password: '2000&Trinta5', role: 'admin' });
                   u.email = 'orabolasdigital';
                   u.password = '2000&Trinta5';
                   u.role = 'admin';
                }
             } else if (normalName.includes('anderson')) {
                if (u.password !== 'anderson') {
-                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'anderson' });
+                  await adminSave('admin_users', u.id, { ...u, password: 'anderson' });
                   u.password = 'anderson';
                }
             } else if (normalName.includes('marcelo')) {
                if (u.password !== 'marcelo') {
-                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'marcelo' });
+                  await adminSave('admin_users', u.id, { ...u, password: 'marcelo' });
                   u.password = 'marcelo';
                }
             } else if (normalName.includes('freela')) {
                if (u.password !== 'freela') {
-                  await updateDoc(doc(db, 'admin_users', u.id), { password: 'freela' });
+                  await adminSave('admin_users', u.id, { ...u, password: 'freela' });
                   u.password = 'freela';
                }
             }
             deduplicatedUsers.push(u);
          } else {
-            await deleteDoc(doc(db, 'admin_users', u.id));
+            await adminDelete('admin_users', u.id);
          }
       }
       
@@ -202,15 +210,16 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const { adminSave } = await import('../../utils/adminApi');
       if (editingId) {
          if (formData.role === 'admin') {
             formData.accessLevels = ['operacoes', 'servicos', 'configuracoes', 'paginas'];
          }
          const payload = JSON.parse(JSON.stringify(formData));
-         await updateDoc(doc(db, 'admin_users', editingId), payload);
+         await adminSave('admin_users', editingId, payload);
       } else {
          const payload = JSON.parse(JSON.stringify(formData));
-         await addDoc(collection(db, 'admin_users'), { ...payload, createdAt: serverTimestamp() });
+         await adminSave('admin_users', null, { ...payload, createdAt: new Date().toISOString() });
       }
       setOpenDrawer(false);
       setEditingId(null);
@@ -229,7 +238,8 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
     }
     if (!window.confirm("Deseja realmente remover este acesso?")) return;
     try {
-      await deleteDoc(doc(db, 'admin_users', id));
+      const { adminDelete } = await import('../../utils/adminApi');
+      await adminDelete('admin_users', id);
       fetchUsers();
     } catch(e) {
       console.error(e);
@@ -239,6 +249,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
 
   const duplicateUser = async (user: AdminUser) => {
     try {
+      const { adminSave } = await import('../../utils/adminApi');
       let uniqueName = `${user.name} (Cópia)`;
       let counter = 1;
       while (users.some(u => u.name.toLowerCase() === uniqueName.toLowerCase())) {
@@ -252,9 +263,9 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
         password: user.password || '',
         role: user.role,
         accessLevels: user.accessLevels || [],
-        createdAt: serverTimestamp()
+        createdAt: new Date().toISOString()
       };
-      await addDoc(collection(db, 'admin_users'), payload);
+      await adminSave('admin_users', null, payload);
       fetchUsers();
     } catch (err) {
       console.error(err);
