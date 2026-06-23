@@ -58,49 +58,9 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     try {
       const q = query(collection(db, 'events'));
       const snap = await getDocs(q);
-      let docs = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
+      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
-      const defaultTitles = new Set(
-        docs
-          .filter(e => e.id.startsWith('default-'))
-          .map(e => (e.title || '').trim().toLowerCase())
-      );
-
-      const adminUsername = sessionStorage.getItem("adminUsername") || "";
-      const adminPassword = sessionStorage.getItem("adminPassword") || "";
-      const isAuth = adminUsername && adminPassword;
-
-      let foundDuplicate = false;
-      const cleanDocs: any[] = [];
-
-      for (const d of docs) {
-        if (!d.id.startsWith('default-')) {
-          const lowerTitle = (d.title || '').trim().toLowerCase();
-          const isTruckBeer = lowerTitle === 'truck beer' || lowerTitle === 'truck beers';
-          const matchesDefault = defaultTitles.has(lowerTitle) || (isTruckBeer && defaultTitles.has('truck beers'));
-
-          if (matchesDefault) {
-            if (isAuth) {
-              console.log(`[Deduplicator/UI] Removendo documento duplicado via admin API: ${d.id} (${d.title})`);
-              try {
-                await adminDelete('events', d.id);
-                foundDuplicate = true;
-              } catch (err) {
-                console.error(`Erro ao apagar duplicado ${d.id} via admin API:`, err);
-              }
-            } else {
-              console.log(`[Deduplicator/UI] Filtrando documento duplicado localmente (sem autenticação admin): ${d.id} (${d.title})`);
-            }
-          } else {
-            cleanDocs.push(d);
-          }
-        } else {
-          cleanDocs.push(d);
-        }
-      }
-
-      // Se apagamos algum duplicado, usamos a lista limpa local imediatamente para a UI ser ágil e limpa
-      setEvents(cleanDocs);
+      setEvents(docs);
     } catch (e) {
       console.error("Erro ao carregar eventos:", e);
     } finally {

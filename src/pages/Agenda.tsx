@@ -18,6 +18,7 @@ export function Agenda() {
   const [isMobile, setIsMobile] = useState(false);
   const [firebaseEvents, setFirebaseEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorObj, setErrorObj] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -30,16 +31,12 @@ export function Agenda() {
           ...doc.data()
         }));
 
-        localStorage.setItem('RAW_EVENTS', JSON.stringify(fetched));
         setFirebaseEvents(fetched);
-      } catch (e) {
-        console.error("Erro ao carregar eventos da Agenda:", e);
-        try {
-          const cached = localStorage.getItem('RAW_EVENTS');
-          if (cached) {
-            setFirebaseEvents(JSON.parse(cached));
-          }
-        } catch (err) {}
+        setErrorObj(null);
+      } catch (e: any) {
+        console.error("Eventos não carregados do Firestore:", e);
+        setErrorObj(e.message || "Eventos não carregados do Firestore");
+        setFirebaseEvents([]);
       } finally {
         setLoading(false);
       }
@@ -434,6 +431,11 @@ export function Agenda() {
 
          {/* Content */}
          <div className="w-full pointer-events-auto py-2 md:py-6 relative z-10">
+           {errorObj && (
+              <div className="bg-red-500/10 border border-red-500 text-red-500 font-oswald text-center p-4 mb-8">
+                 {errorObj}
+              </div>
+           )}
            {isMobile ? renderMobileChunks() : renderGrid()}
             <PromoBannerRenderer page="agenda" position="bottom" />
          </div>

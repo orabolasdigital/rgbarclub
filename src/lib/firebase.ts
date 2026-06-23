@@ -4,10 +4,10 @@ import { initializeFirestore, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 // @ts-ignore
-import appletConfig from "../../firebase-applet-config.json";
+// import appletConfig from "../../firebase-applet-config.json";
 
 // Configuração do Firebase do cliente (rgbarclub)
-let firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
   authDomain: "rgbarclub.firebaseapp.com",
   projectId: "rgbarclub",
@@ -17,20 +17,10 @@ let firebaseConfig = {
   measurementId: "G-5MN6Q706MV"
 };
 
-let dbId = "rgbarclub";
+const dbId = "rgbarclub";
 
-if (appletConfig && appletConfig.projectId) {
-  firebaseConfig = {
-    apiKey: appletConfig.apiKey,
-    authDomain: appletConfig.authDomain,
-    projectId: appletConfig.projectId,
-    storageBucket: appletConfig.storageBucket,
-    messagingSenderId: appletConfig.messagingSenderId,
-    appId: appletConfig.appId,
-    measurementId: appletConfig.measurementId || ""
-  };
-  dbId = appletConfig.firestoreDatabaseId || "";
-}
+// Forçando a mesma base de dados em Preview e Produção para leitura de eventos reais.
+// O override do appletConfig foi desativado.
 
 const app = initializeApp(firebaseConfig);
 export const db = dbId ? getFirestore(app, dbId) : getFirestore(app);

@@ -10,6 +10,7 @@ export function Home() {
   const [internalGuides, setInternalGuides] = useState<any[]>([]);
   const [eventsList, setEventsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorObj, setErrorObj] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadDynamic() {
@@ -97,10 +98,6 @@ export function Home() {
           const gSnap = await getDocs(collection(db, 'guides'));
           const dbGuides = gSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-          localStorage.setItem('HOME_CONFIG', JSON.stringify(cfg));
-          localStorage.setItem('RAW_EVENTS', JSON.stringify(dbEvents));
-          localStorage.setItem('RAW_GUIDES', JSON.stringify(dbGuides));
-
           w.RAW_EVENTS = dbEvents;
           w.HOME_CONFIG = cfg;
           w.RAW_GUIDES = dbGuides;
@@ -121,25 +118,9 @@ export function Home() {
                   w.radarCustomMaint = cfg.maintenanceText;
               }
           }
-      } catch (e) {
-          console.error("Erro ao carregar dados do Firebase no Home, tentando usar cache:", e);
-          try {
-             const cachedC = localStorage.getItem('HOME_CONFIG');
-             const cachedE = localStorage.getItem('RAW_EVENTS');
-             if (cachedC && cachedE) {
-                 const cfg = JSON.parse(cachedC);
-                 const dbEvents = JSON.parse(cachedE);
-                 const dbGuides = JSON.parse(localStorage.getItem('RAW_GUIDES') || '[]');
-                 w.RAW_EVENTS = dbEvents;
-                 w.HOME_CONFIG = cfg;
-                 w.RAW_GUIDES = dbGuides;
-                 setConfig(cfg);
-                 setEventsList(dbEvents);
-                 setInternalGuides(dbGuides);
-                 defineGetEventFunction(cfg);
-                 runHomeLogic();
-             }
-          } catch(err){}
+      } catch (e: any) {
+          console.error("Eventos não carregados do Firestore:", e);
+          setErrorObj((e && e.message) ? e.message : "Eventos não carregados do Firestore");
       } finally {
           setLoading(false);
       }
@@ -358,6 +339,13 @@ export function Home() {
   return (
     <div className="w-full flex flex-col items-center overflow-x-hidden bg-black text-white relative">
         
+        {errorObj && (
+           <div className="w-full bg-red-500/10 border-b border-red-500 text-red-500 font-oswald text-center px-4 py-8 relative z-50">
+              <span className="text-xl uppercase tracking-widest block font-bold mb-2">Atenção</span>
+              {errorObj}
+           </div>
+        )}
+
         {/* VIDEO/PHOTO BACKGROUND IF SET IN ADMIN OR DEFAULT */}
         {isVideo ? (
             <div className="absolute top-0 left-0 w-full h-[100vh] min-h-[800px] z-[1]">

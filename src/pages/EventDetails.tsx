@@ -84,6 +84,7 @@ export function EventDetails() {
 
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorObj, setErrorObj] = useState<string | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [socialProof, setSocialProof] = useState<number>(0);
   const [countdown, setCountdown] = useState<string>('');
@@ -167,36 +168,6 @@ export function EventDetails() {
         
         if (docSnap && docSnap.exists()) {
           foundEvent = { id: docSnap.id, ...docSnap.data() } as Event;
-        } else if (slugInfo) {
-           const normalizedTarget = slugInfo.titleSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
-           const eventsDbModule = await import('../data/events');
-           const EVENTS_DB_MAP = eventsDbModule.EVENTS_DB;
-           
-           for (const key of Object.keys(EVENTS_DB_MAP)) {
-              const wixEv = EVENTS_DB_MAP[key as keyof typeof EVENTS_DB_MAP];
-              const normalizedTitle = (wixEv.name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
-              if (normalizedTitle === normalizedTarget) {
-                 foundEvent = {
-                    id: wixEv.id,
-                    title: wixEv.name,
-                    description: wixEv.description,
-                    imageUrl: wixEv.image,
-                    color: wixEv.color,
-                    audience: wixEv.audience,
-                    theme: wixEv.theme,
-                    priceAdvance: wixEv.sitePrice,
-                    priceDoor: wixEv.doorPrice,
-                    startTime: wixEv.time.split(' às ')[0],
-                    endTime: wixEv.time.split(' às ')[1] || wixEv.entryLimit,
-                    emoji: wixEv.emoji,
-                    tags: wixEv.tags.join(', '),
-                    promo: wixEv.promo,
-                    highlight: wixEv.highlight,
-                    createdAt: Date.now()
-                 };
-                 break;
-              }
-           }
         }
 
         if (foundEvent) {
@@ -239,8 +210,9 @@ export function EventDetails() {
              }
           }
         }
-      } catch (e) {
-        console.error(e);
+      } catch (e: any) {
+        console.error("Eventos não carregados do Firestore:", e);
+        setErrorObj(e && e.message ? e.message : "Eventos não carregados do Firestore");
       } finally {
         setLoading(false);
       }
@@ -317,6 +289,11 @@ export function EventDetails() {
     return (
       <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white">
         <h1 className="font-oswald text-4xl text-[#ff4d00] mb-4">EVENTO NÃO ENCONTRADO</h1>
+        {errorObj && (
+           <div className="bg-red-500/10 border border-red-500 text-red-500 font-oswald text-center p-4 mb-8">
+              Atenção: {errorObj}
+           </div>
+        )}
         <Link to="/agenda" className="font-oswald text-gray-400 hover:text-white uppercase tracking-widest border border-gray-600 px-6 py-2">Voltar à Agenda</Link>
       </div>
     );
