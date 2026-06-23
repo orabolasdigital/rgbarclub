@@ -245,6 +245,7 @@ export function Home() {
               'poop': 'poop'
           };
           if (map[item.icon]) return map[item.icon];
+          return item.icon; // Directly return the icon string from Phosphor icons
       }
       
       const t = (item.title || '').toLowerCase();

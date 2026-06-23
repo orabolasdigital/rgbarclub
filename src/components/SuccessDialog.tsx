@@ -42,15 +42,6 @@ export function SuccessDialog({
 }: SuccessDialogProps) {
   const { config: wppConfig } = useWhatsApp();
 
-  React.useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, 15000);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, onClose]);
-
   const handleWhatsAppRedirect = () => {
     const phone = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, '');
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage)}`;
@@ -189,14 +180,6 @@ export function SuccessDialog({
             >
               <WhatsappLogo size={20} weight="regular" />
               ENVIAR PARA O WHATSAPP
-            </button>
-
-            {/* SECONDRY BUTTON / RETORNAR */}
-            <button
-              onClick={onClose}
-              className="w-full flex items-center justify-center gap-2 text-gray-500 hover:text-white font-oswald uppercase tracking-widest text-[10px] transition-colors py-2"
-            >
-              <ArrowLeft size={14} /> RETORNAR A TELA
             </button>
 
           </motion.div>

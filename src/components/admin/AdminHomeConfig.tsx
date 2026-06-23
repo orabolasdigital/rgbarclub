@@ -94,6 +94,12 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
        { id: '10', title: 'LOJA', link: '/loja', icon: 'shopping-cart' }
     ],
 
+    // AGE GATE (POP-UP CONSENTIMENTO)
+    ageGateTitle: 'CONTEÚDO ADULTO',
+    ageGateText: 'Este site é restrito a conteúdo adulto voltado exclusivamente ao público masculino (HSH). Para acessar, você deve confirmar legalmente que possui 18 anos ou mais.',
+    ageGateButtonText: 'Confirmo que sou maior de idade',
+    ageGateIntervalMinutes: 5,
+
     // FUNCIONAMENTO
     operationTitle: 'FUNCIONAMENTO',
     operationClosedDays: 'Segunda e Terça',
@@ -393,6 +399,32 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
 
       <form onSubmit={handleSave} className="space-y-8">
 
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">Pop-up de Consentimento (+18)</h3>
+            <p className="text-sm font-barlow text-gray-400 mb-6">Configuração do aviso de conteúdo adulto que aparece para novos acessos.</p>
+            
+            <div className="grid grid-cols-1 gap-4">
+               <div>
+                  <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Título</label>
+                  <input type="text" value={formData.ageGateTitle || 'CONTEÚDO ADULTO'} onChange={e => setFormData({...formData, ageGateTitle: e.target.value})} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-sm outline-none focus:border-[#ff4d00]" />
+               </div>
+               <div>
+                  <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Texto de Aviso</label>
+                  <textarea rows={3} value={formData.ageGateText || ''} onChange={e => setFormData({...formData, ageGateText: e.target.value})} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-sm outline-none focus:border-[#ff4d00]" />
+               </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div>
+                    <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Texto do Botão</label>
+                    <input type="text" value={formData.ageGateButtonText || ''} onChange={e => setFormData({...formData, ageGateButtonText: e.target.value})} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-sm outline-none focus:border-[#ff4d00]" />
+                 </div>
+                 <div>
+                    <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Repetir Pop-up a cada (Minutos)</label>
+                    <input type="number" min="1" value={formData.ageGateIntervalMinutes !== undefined ? formData.ageGateIntervalMinutes : 5} onChange={e => setFormData({...formData, ageGateIntervalMinutes: parseInt(e.target.value) || 5})} className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white text-sm outline-none focus:border-[#ff4d00]" />
+                 </div>
+               </div>
+            </div>
+         </section>
+
          <section className="border border-[#ff4d00]/30 p-6 bg-black relative">
             <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Logo do Site</h3>
             <p className="text-sm font-barlow text-gray-400 mb-2">Configure o logotipo usado no Header e no Footer.</p>
@@ -683,10 +715,10 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                        </select>
                      </div>
                      <div className="flex-1 min-w-[200px]">
-                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone ou Imagem</label>
-                       <ImageInput value={(l as any).icon || ''} onChange={(val) => {
+                       <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Ícone</label>
+                       <IconSelector value={(l as any).icon || ''} onChange={(val) => {
                            const n = [...formData.linksGrid]; (n[i] as any).icon = val; setFormData({...formData, linksGrid: n});
-                       }} folder="Home" label="Ícone" />
+                       }} />
                      </div>
                      <div className="pt-5">
                        <button type="button" onClick={() => {

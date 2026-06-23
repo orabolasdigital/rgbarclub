@@ -1,13 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 export function AgeGate() {
   const [isOpen, setIsOpen] = useState(false);
+  const [config, setConfig] = useState<any>(null);
   const navigate = useNavigate();
   const location = useLocation();
 
   const isAdminOrPDV = location.pathname.startsWith('/painel') || location.pathname.startsWith('/pdv');
+
+  useEffect(() => {
+    async function loadConfig() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'home_config'));
+        if (snap.exists()) {
+          setConfig(snap.data());
+        }
+      } catch (err) {
+        console.error('Error loading age gate config:', err);
+      }
+    }
+    loadConfig();
+  }, []);
 
   useEffect(() => {
     if (isAdminOrPDV) {
@@ -19,13 +36,16 @@ export function AgeGate() {
 
     const checkVerification = () => {
       const savedTime = localStorage.getItem('rg_maior_idade_timestamp');
+      const intervalMinutes = config?.ageGateIntervalMinutes !== undefined ? config.ageGateIntervalMinutes : 5;
+      const intervalMs = intervalMinutes * 60 * 1000;
+      
       if (!savedTime) {
         setIsOpen(true);
         document.body.style.overflow = 'hidden';
         document.documentElement.classList.add('age-gate-active');
       } else {
         const diff = Date.now() - parseInt(savedTime, 10);
-        if (diff >= 300000) { // 5 minutos = 300.000 ms
+        if (diff >= intervalMs) {
           setIsOpen(true);
           document.body.style.overflow = 'hidden';
           document.documentElement.classList.add('age-gate-active');
@@ -38,10 +58,12 @@ export function AgeGate() {
       }
     };
 
-    // Executa verificação inicial
+    // Only run verification once the config has either loaded or failed (and we use defaults)
+    // Actually we can run it right away and it will use default if config isn't there yet,
+    // but better to wait for config to avoid flashing or wrong interval
     checkVerification();
 
-    // Executa verificação a cada 5 segundos para caso atinja os 5 min com a aba ativa
+    // Executa verificação a cada 5 segundos para caso atinja o limite com a aba ativa
     const interval = setInterval(checkVerification, 5000);
 
     return () => {
@@ -49,7 +71,7 @@ export function AgeGate() {
       document.body.style.overflow = '';
       document.documentElement.classList.remove('age-gate-active');
     };
-  }, [isAdminOrPDV]);
+  }, [isAdminOrPDV, config]);
 
   const handleConfirm = () => {
     localStorage.setItem('rg_maior_idade_timestamp', Date.now().toString());
@@ -95,12 +117,14 @@ export function AgeGate() {
               <svg className="w-8 h-8 text-[#ff4d00]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <h1 className="font-alfa text-2xl md:text-3xl text-[#ff4d00] uppercase tracking-wider mb-0 text-shadow-sm" style={{ textShadow: '0 0 10px rgba(255,77,0,0.5)' }}>CONTEÚDO ADULTO</h1>
+              <h1 className="font-alfa text-2xl md:text-3xl text-[#ff4d00] uppercase tracking-wider mb-0 text-shadow-sm" style={{ textShadow: '0 0 10px rgba(255,77,0,0.5)' }}>
+                {config?.ageGateTitle || 'CONTEÚDO ADULTO'}
+              </h1>
             </div>
 
             {/* Description */}
             <p className="font-barlow italic text-gray-300 text-sm md:text-base leading-relaxed mb-10 w-full max-w-[400px]">
-              Este site é restrito a conteúdo adulto voltado exclusivamente ao público masculino (HSH). Para acessar, você deve confirmar legalmente que possui 18 anos ou mais.
+              {config?.ageGateText || 'Este site é restrito a conteúdo adulto voltado exclusivamente ao público masculino (HSH). Para acessar, você deve confirmar legalmente que possui 18 anos ou mais.'}
             </p>
 
             {/* Button */}
@@ -108,7 +132,7 @@ export function AgeGate() {
               onClick={handleConfirm}
               className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm md:text-base py-4 px-6 hover:bg-white hover:text-black transition-colors duration-300 shadow-[0_0_15px_rgba(255,77,0,0.4)]"
             >
-              Confirmo que sou maior de idade
+              {config?.ageGateButtonText || 'Confirmo que sou maior de idade'}
             </button>
           </motion.div>
         </motion.div>
