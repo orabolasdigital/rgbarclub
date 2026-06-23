@@ -27,8 +27,38 @@ export function Voucher() {
   // Success Dialog States
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
   const [isSafadinhoOpen, setIsSafadinhoOpen] = useState(false);
+  const [duplicateUser, setDuplicateUser] = useState<any>(null);
+  const [countdownStr, setCountdownStr] = useState<string>('');
   const [generatedCode, setGeneratedCode] = useState('');
   const [whatsappText, setWhatsappText] = useState('');
+  
+  useEffect(() => {
+    let interval: any;
+    if (isSafadinhoOpen && duplicateUser && duplicateUser.voucherStatus !== 'Utilizado') {
+       const regDateValue = duplicateUser.createdAt || duplicateUser.dataCadastro || Date.now();
+       const regDate = new Date(regDateValue);
+       const emitDate = new Date(regDate);
+       emitDate.setMonth(emitDate.getMonth() + 3);
+
+       interval = setInterval(() => {
+          const now = new Date().getTime();
+          const distance = emitDate.getTime() - now;
+          if (distance <= 0) {
+             setCountdownStr("Disponível!");
+             clearInterval(interval);
+             return;
+          }
+          const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+          const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+          const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+          const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+          setCountdownStr(`${days}d ${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`);
+       }, 1000);
+    }
+    return () => {
+       if (interval) clearInterval(interval);
+    }
+  }, [isSafadinhoOpen, duplicateUser]);
   
   const [config, setConfig] = useState({
     title: 'Resgate seu Voucher',
@@ -116,8 +146,22 @@ export function Voucher() {
       });
 
       if (dup) {
+        setDuplicateUser(dup);
         setIsSafadinhoOpen(true);
         setLoading(false);
+        // Track the attempt
+        try {
+           const { addOrUpdateCRMContact } = await import('../utils/crm');
+           const prevSafadinhho = ((dup as any).tentativasSafadinho || 0) + 1;
+           await addOrUpdateCRMContact(
+             {
+               ...dup,
+               tentativasSafadinho: prevSafadinhho
+             },
+             'Voucher',
+             `Tentativa ignorada de emitir novo voucher. Popup Safadinho acionado. Total de tentativas de fraude: ${prevSafadinhho}`
+           );
+        } catch (e) {}
         return;
       }
     } catch (err) {
@@ -212,36 +256,25 @@ export function Voucher() {
         {/* Layout Centralizado (1 única coluna) */}
         <div className="flex flex-col items-center justify-center max-w-4xl mx-auto gap-8 text-center pt-8">
           
-          {/* TÍTULO E FRASE IMPACTO ESTILO 'SOBRE' */}
-          <div className="relative w-full py-12 md:py-20 flex flex-col items-center justify-center px-4 overflow-hidden border-b border-white/5">
-             <div
-               className="absolute inset-0 opacity-20"
-               style={{
-                 backgroundImage: 'radial-gradient(circle at center, #ff4d00 0%, transparent 50%), radial-gradient(circle at 100% 100%, #1a0800 0%, transparent 50%)',
-                 backgroundSize: '200% 200%'
-               }}
-             />
-             <div className="relative z-10 flex flex-col items-center gap-4">
-               <div className="flex justify-center mb-2">
-                 <Ticket size={48} className="text-[#ff4d00]" weight="duotone" />
-               </div>
-               <h1 className="font-alfa text-4xl md:text-5xl lg:text-6xl text-white tracking-widest uppercase drop-shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+          {/* TITLE PADRÃO */}
+          <div className="w-full flex justify-center mt-10 md:mt-16 mb-2">
+              <h1 className="font-alfa text-3xl md:text-4xl lg:text-5xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
                   {config.title}
-               </h1>
-               <h2 className="font-oswald font-medium tracking-widest text-[#ff4d00] text-xl md:text-2xl uppercase mt-2">
-                  {config.description}
-               </h2>
-             </div>
+                  <span className="text-white mt-3 text-lg md:text-xl lg:text-2xl font-oswald tracking-widest text-center font-normal">
+                      {config.description}
+                  </span>
+              </h1>
           </div>
           
-          <div className="flex flex-col items-center gap-6 mt-4">
-            <div className="px-6 py-3 border border-[#ff4d00]/30 bg-[#ff4d00]/10 text-[#ff4d00] font-barlow text-sm md:text-base uppercase tracking-widest inline-block text-center font-bold rounded-sm">
+          <div className="flex flex-col items-center gap-6 mb-4">
+            <motion.div 
+               animate={{ y: [0, -5, 0] }}
+               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+               className="flex items-center gap-3 px-6 py-3 border border-[#ff4d00]/30 bg-[#ff4d00]/10 text-[#ff4d00] font-barlow text-sm md:text-base uppercase tracking-widest inline-flex text-center font-bold rounded-sm shadow-[0_0_15px_rgba(255,77,0,0.2)]"
+            >
+              <Ticket size={24} className="text-[#ff4d00]" weight="duotone" />
               {config.valueText}
-            </div>
-            
-            <p className="font-barlow text-gray-300 text-base md:text-lg leading-relaxed max-w-2xl mx-auto">
-              {config.introText}
-            </p>
+            </motion.div>
           </div>
 
           {/* FORMULÁRIO */}
@@ -322,43 +355,65 @@ export function Voucher() {
 
       {/* Pop-up Safadinho */}
       {isSafadinhoOpen && (
-        <div className="fixed inset-0 z-[110000] bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-[480px] bg-black border-2 border-[#f22288] p-6 sm:p-10 text-center relative flex flex-col items-center shadow-[0_0_50px_rgba(242,34,136,0.3)] rounded">
-            <div className="w-16 h-16 bg-[#f22288]/10 rounded-full border border-[#f22288]/30 flex items-center justify-center mb-6 text-[#f22288] text-3xl">
-              🥵
+        <div className="fixed inset-0 z-[120000] bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-[500px] max-h-[90vh] overflow-y-auto hidden-scrollbar bg-[#0a0a0a] border border-[#ff4d00]/50 p-6 sm:p-10 text-center relative flex flex-col items-center shadow-[0_0_40px_rgba(255,77,0,0.15)] rounded-sm">
+            <button
+               onClick={() => setIsSafadinhoOpen(false)}
+               className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+            >
+               <i className="ph ph-x text-xl"></i>
+            </button>
+
+            <div className="w-16 h-16 bg-[#ff4d00]/10 rounded-full border border-[#ff4d00]/30 flex items-center justify-center mb-6 text-4xl">
+              😈
             </div>
             
-            <h2 className="font-oswald text-2xl sm:text-3xl uppercase text-[#f22288] tracking-wider mb-2 font-bold leading-none">
-              Estamos te esperando, safadinho. 🥵
+            <h2 className="font-alfa text-2xl sm:text-3xl uppercase text-[#ff4d00] tracking-widest mb-6 font-bold leading-tight drop-shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+              TENTOU NOS ENGANAR, SAFADINHO?
             </h2>
             
-            <p className="font-oswald text-[10px] text-gray-500 uppercase tracking-[0.2em] mb-6">
-              VOUCHER JÁ RETIRADO OU CONTA EXISTENTE
-            </p>
+            <div className="w-full border-t border-white/10 mb-6"></div>
 
-            <div className="w-full border-t border-dashed border-[#f22288]/30 mb-6 font-mono"></div>
+            {duplicateUser?.voucherStatus === 'Utilizado' ? (
+              <div className="flex flex-col items-center w-full">
+                <p className="font-barlow text-gray-300 text-sm sm:text-base mb-8 leading-relaxed">
+                  Fala <strong>{duplicateUser?.nome}</strong>, notamos que você já utilizou seu benefício de boas-vindas em uma visita anterior.
+                  <br /><br />
+                  Este voucher é exclusivo para quem está conhecendo o clube pela primeira vez. Mas não desanime! Chame a gente no WhatsApp, quem sabe liberamos um desconto especial pro seu retorno? 😉
+                </p>
+                <a 
+                  href={`https://wa.me/5511913337965?text=${encodeURIComponent('Oi! Eu vi que não posso mais gerar o voucher de 30 reais porque já fui no clube. Tem algum desconto pra eu voltar? =)')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full bg-gradient-to-r from-[#25D366] to-[#128C7E] text-white font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(37,211,102,0.4)] transition-all flex justify-center items-center gap-2"
+                >
+                  <i className="ph ph-whatsapp text-xl font-bold"></i> CHAMAR NO WHATSAPP
+                </a>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center w-full">
+                <p className="font-barlow text-gray-300 text-sm sm:text-base mb-6 leading-relaxed">
+                   Fala <strong>{duplicateUser?.nome || 'cliente'}</strong>, já identificamos um cadastro no seu nome realizado em <strong>{duplicateUser?.createdAt || duplicateUser?.dataCadastro ? new Date(duplicateUser.createdAt || duplicateUser.dataCadastro).toLocaleDateString('pt-BR') : 'uma data anterior'}</strong>.
+                   <br /><br />
+                   Como você já gerou um voucher ou já tem conta, a emissão de novos vouchers de boas-vindas fica bloqueada por medida de segurança. Você poderá emitir um novo em:
+                </p>
+                
+                <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 px-6 py-4 rounded-sm text-[#ff4d00] font-mono text-2xl sm:text-3xl font-bold tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.1)] w-full mb-8">
+                  {countdownStr || 'Calculando...'}
+                </div>
 
-            <p className="font-barlow text-gray-300 text-sm sm:text-base mb-8 leading-relaxed">
-              Você já se cadastrou anteriormente ou já retirou o seu voucher de R$30 de consumação no bar do Orabolas Digital. 
-              <br /><br />
-              Por isso, você não pode gerar um novo voucher. Que tal ver o seu dashboard de cliente ou conferir nossos eventos?
-            </p>
-
-            <button 
-              onClick={() => {
-                setIsSafadinhoOpen(false);
-                window.location.href = '/dashboard';
-              }} 
-              className="w-full bg-gradient-to-r from-[#f22288] to-[#ff4d00]/90 text-white font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(242,34,136,0.4)] transition-all"
-            >
-              Acessar Meu Painel / Entrar
-            </button>
-            <button 
-              onClick={() => setIsSafadinhoOpen(false)} 
-              className="mt-4 text-[10px] text-gray-500 hover:text-white uppercase tracking-widest transition-colors font-oswald"
-            >
-              FECHAR AVISO
-            </button>
+                <button 
+                  onClick={() => {
+                    setIsSafadinhoOpen(false);
+                    window.location.href = '/dashboard';
+                  }} 
+                  className="w-full bg-gradient-to-r from-[#ff4d00] to-[#cc3d00] text-white font-oswald uppercase tracking-widest text-sm py-4 rounded font-bold hover:shadow-[0_0_20px_rgba(255,77,0,0.4)] transition-all"
+                >
+                  ACESSAR MEU PAINEL / ENTRAR
+                </button>
+              </div>
+            )}
+            
           </div>
         </div>
       )}

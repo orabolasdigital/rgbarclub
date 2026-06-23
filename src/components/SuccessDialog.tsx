@@ -56,13 +56,13 @@ export function SuccessDialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[110000] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[120000] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
-            className="w-full max-w-[450px] bg-black border-[2px] border-[#ff4d00] p-6 sm:p-8 text-center relative flex flex-col items-center shadow-[0_0_50px_rgba(255,77,0,0.3)] my-8"
+            className="w-full max-w-[450px] max-h-[85vh] overflow-y-auto bg-black border-[2px] border-[#ff4d00] p-6 sm:p-8 text-center relative flex flex-col items-center shadow-[0_0_50px_rgba(255,77,0,0.3)] hidden-scrollbar my-4"
           >
             {/* TOP ICON */}
             <div className="w-16 h-16 bg-[#ff4d00]/10 rounded-full border border-[#ff4d00]/30 shadow-[0_0_15px_rgba(255,77,0,0.3)] flex items-center justify-center mb-6 text-[#ff4d00]">

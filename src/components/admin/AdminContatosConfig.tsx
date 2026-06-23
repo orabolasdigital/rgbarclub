@@ -85,7 +85,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const adminUser = typeof window !== 'undefined' ? sessionStorage.getItem("adminUsername") : null;
-  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHER', 'INGRESSOS', 'BILHETERIA', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA', 'DASHBOARD'];
+  const TABS = ['TODOS', 'WHATSAPP', 'VOUCHER', 'ANTECIPADO', 'BALCÃO', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA'];
   if (adminUser === "orabolasdigital") {
     TABS.push('AUDITORIA');
   }
@@ -94,8 +94,8 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     'TODOS': '#9ca3af', // neutro
     'WHATSAPP': '#22c55e', // verde
     'VOUCHER': '#a855f7', // roxo
-    'INGRESSOS': '#3b82f6', // azul
-    'BILHETERIA': '#f97316', // laranja
+    'ANTECIPADO': '#3b82f6', // azul
+    'BALCÃO': '#f97316', // laranja
     'LOJA': '#eab308', // amarelo/dourado
     'LOCAÇÃO': '#e11d48', // rosa / vinho
     'BARBEARIA': '#ff4d00',
@@ -228,7 +228,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         const isSiteVoucher = assuntoLower.includes('site voucher') || assuntoLower.includes('site_voucher') || sfLower.includes('voucher') || sfLower.includes('contacts_new') || sfLower.includes('contacts_tsv') || tagsUpper.includes('VOUCHER') || tagsUpper.includes('NEW') || !!c.codigoVoucher;
 
         // site ingresso (Subject contains 'ingresso' or file/attributes match) -> Ingressos channel, SITE tag
-        const isSiteIngresso = assuntoLower.includes('site ingresso') || assuntoLower.includes('site_ingresso') || sfLower.includes('ingresso') || tagsUpper.includes('SITE') || tagsUpper.includes('INGRESSOS') || tagsUpper.includes('INGRESSO') || !!c.eventoNome;
+        const isSiteIngresso = assuntoLower.includes('site ingresso') || assuntoLower.includes('site_ingresso') || sfLower.includes('ingresso') || tagsUpper.includes('SITE') || tagsUpper.includes('ANTECIPADO') || tagsUpper.includes('INGRESSO') || !!c.eventoNome;
 
         // whatsapp (Explicitly from whatsapp files or subject is exactly whatsapp) -> WhatsApp channel, ZAP tag
         const isExplicitWhatsapp = assuntoLower === 'whatsapp' || sfLower.includes('whatsapp') || (!isBkpSistema && !isBalcaoCadastro && !isSiteVoucher && !isSiteIngresso && tagsUpper.includes('WHATSAPP'));
@@ -356,8 +356,8 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     const norm = canais.map(ch => ch.toLowerCase());
     if (tab === 'WHATSAPP') return norm.includes('whatsapp');
     if (tab === 'VOUCHER') return norm.includes('voucher') || norm.includes('vouchers');
-    if (tab === 'INGRESSOS') return norm.includes('ingresso') || norm.includes('ingressos');
-    if (tab === 'BILHETERIA') {
+    if (tab === 'ANTECIPADO') return norm.includes('ingresso') || norm.includes('ingressos');
+    if (tab === 'BALCÃO') {
       return norm.includes('bilheteria') || norm.includes('balcão (pdv)') || norm.includes('pdv') || norm.includes('balcão pdv') || norm.includes('balcao pdv');
     }
     if (tab === 'LOCAÇÃO') {
@@ -613,7 +613,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           const lowerFileName = fileName.toLowerCase();
           if (lowerFileName.includes('whatsapp')) originCanal = 'WHATSAPP';
           else if (lowerFileName.includes('voucher')) originCanal = 'VOUCHERS';
-          else if (lowerFileName.includes('ingresso')) originCanal = 'INGRESSOS';
+          else if (lowerFileName.includes('ingresso')) originCanal = 'ANTECIPADO';
           else if (lowerFileName.includes('pdv')) originCanal = 'BALCÃO PDV';
           else if (lowerFileName.includes('loja')) originCanal = 'LOJA';
           else if (lowerFileName.includes('locac')) originCanal = 'LOCAÇÃO';
@@ -626,7 +626,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           const originUpper = originCanal.toUpperCase();
           if (originUpper === 'WHATSAPP') implicit.push('ZAP');
           if (originUpper === 'VOUCHER') implicit.push('NEW');
-          if (originUpper === 'INGRESSOS') implicit.push('SITE');
+          if (originUpper === 'ANTECIPADO') implicit.push('SITE');
           if (originUpper === 'PDV') implicit.push('BALCÃO');
           
           // Match against existing and newInMem
@@ -923,7 +923,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                           {TABS.map(tab => {
                              let label = tab;
                              if (tab === 'VOUCHERS') label = 'VOUCHER';
-                             if (tab === 'INGRESSOS') label = 'INGRESSO';
+                             if (tab === 'ANTECIPADO') label = 'INGRESSO';
                              if (tab === 'LOJA') label = 'Loja';
                              return (
                              <label key={tab} className="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white transition-colors">
@@ -1050,8 +1050,8 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
             tabs={TABS.map(tab => {
               let label = tab;
               if (tab === 'VOUCHER') label = 'VOUCHER';
-              if (tab === 'INGRESSOS') label = 'INGRESSOS';
-              if (tab === 'BILHETERIA') label = 'BILHETERIA';
+              if (tab === 'ANTECIPADO') label = 'ANTECIPADO';
+              if (tab === 'BALCÃO') label = 'BALCÃO';
               if (tab === 'LOJA') label = 'LOJA';
               return { id: tab, label: label };
             })}
@@ -1059,19 +1059,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       </div>
 
       {/* MAIN CONTENT AREA */}
-      {activeTab === 'DASHBOARD' && (
-         <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] border border-white/10 rounded bg-[#050505] animate-in fade-in slide-in-from-bottom-2">
-            <i className="ph-fill ph-chart-bar text-6xl text-[#ff4d00]/50 mb-4"></i>
-            <h3 className="font-oswald text-2xl uppercase tracking-widest text-[#ff4d00]">Dashboard em breve</h3>
-            <p className="font-barlow text-gray-400 mt-2">Visão geral dos cadastros e métricas operacionais.</p>
-         </div>
-      )}
-
       {activeTab === 'AUDITORIA' && (
          <AdminAuditoriaPane contacts={contacts} refreshContacts={fetchContacts} />
       )}
 
-      {activeTab !== 'DASHBOARD' && activeTab !== 'AUDITORIA' && (
+      {activeTab !== 'AUDITORIA' && (
       <div className="flex-1 flex flex-col min-h-0">
          {/* FILTERS, CRM BUTTONS, SEARCH & DATE PERIOD */}
          
@@ -1158,20 +1150,46 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                 <Th className="sticky top-0 bg-[#111] z-10">Tags do Cliente</Th>
-                 <Th className="sticky top-0 bg-[#111] z-10">
-                   {activeTab === 'WHATSAPP' ? 'Assunto' :
-                    activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? 'Evento' :
-                    activeTab === 'LOJA' ? 'Produto' :
-                    activeTab === 'LOCAÇÃO' ? 'Tipo de Locação' : 'Documento (CPF/Pass)'}
-                 </Th>
-                 <Th className="sticky top-0 bg-[#111] z-10">
-                   {activeTab === 'VOUCHER' ? 'Código Voucher' : 
-                    activeTab === 'LOCAÇÃO' ? 'Data Agendamento' :
-                    activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? 'Data Evento' : '-'}
-                 </Th>
-                 {['TODOS', 'LOJA'].includes(activeTab) && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalGasto')}>Total Gasto <span className={sortConfig?.key === 'valorTotalGasto' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
-                 {activeTab === 'TODOS' && <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canais <span className={sortConfig?.key === 'canais' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>}
+                 <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('documento')}>CPF <span className={sortConfig?.key === 'documento' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'documento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="sticky top-0 bg-[#111] z-10">Classificação</Th>
+                 <Th className="sticky top-0 bg-[#111] z-10">Status</Th>
+                 
+                 {activeTab === 'TODOS' && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Canal</Th>
+                    <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalGasto')}>Entrada <span className={sortConfig?.key === 'valorTotalGasto' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                    <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalConsumo')}>Consumo <span className={sortConfig?.key === 'valorTotalConsumo' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalConsumo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 </>}
+                 {activeTab === 'WHATSAPP' && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Assunto</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Classificação WhatsApp</Th>
+                 </>}
+                 {activeTab === 'VOUCHER' && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Voucher</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Validade</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Tentativas (Bloqueado)</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10 text-center">Lembrete</Th>
+                 </>}
+                 {activeTab === 'ANTECIPADO' && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Evento</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Data</Th>
+                 </>}
+                 {activeTab === 'BALCÃO' && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Evento</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Data</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Tipo</Th>
+                 </>}
+                 {(activeTab === 'LOCAÇÃO' || activeTab === 'MASSAGEM' || activeTab === 'BARBEARIA') && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Data</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Horário</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Tipo</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10 text-center">Concluído</Th>
+                 </>}
+                 {activeTab === 'LOJA' && <>
+                    <Th className="sticky top-0 bg-[#111] z-10">Compra</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10">Retirada</Th>
+                    <Th className="sticky top-0 bg-[#111] z-10 text-center">Concluído</Th>
+                 </>}
+
                  <Th className="text-right sticky top-0 bg-[#111] z-10">Ações</Th>
               </Tr>
            </Thead>
@@ -1221,63 +1239,173 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                        ) : ( c.email || '-' )}
                     </Td>
 
-                    {/* TAGS (Always shown now) */}
+                    {/* CPF */}
+                    <Td onDoubleClick={() => handleEditStart(c, 'documento', c.documento || '')}>
+                       {editingCell?.id === c.id && editingCell?.field === 'documento' ? (
+                          <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
+                       ) : ( c.documento || '-' )}
+                    </Td>
+
+                    {/* Classificação */}
                     <Td>
                       <div className="flex gap-1 flex-wrap max-w-[150px]">
-                        {(c.tags || []).length > 0 ? (
-                           (c.tags || []).map((t: string) => (
-                              <Badge key={t} variant={t === 'MEMBRO' ? 'primary' : 'outline'} size="sm">{t}</Badge>
-                           ))
-                        ) : (
-                           <span className="text-gray-600">-</span>
-                        )}
+                        {(() => {
+                           const classifTagsAllowed = ['FRQ', 'FIST', 'BDSM', 'LEATHER', 'BEAR', 'PISS', 'PIG', 'SCAT', 'VIP'];
+                           const allTagsUpper = (c.tags || []).map((t: string) => typeof t === "string" ? String(t).toUpperCase() : "-");
+                           const classifTags = Array.from(new Set(allTagsUpper.filter((t: string) => classifTagsAllowed.includes(t))));
+                           return classifTags.length > 0 ? classifTags.map((t: string) => (
+                             <Badge key={t} variant={t === 'VIP' ? 'primary' : 'outline'} size="sm">{t}</Badge>
+                           )) : <span className="text-gray-600">-</span>;
+                        })()}
                       </div>
                     </Td>
 
-                    {/* Context Column 1 */}
-                    <Td className="text-gray-400">
-                       {activeTab === 'WHATSAPP' ? c.assuntoWhatsApp || '-' :
-                        activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? c.eventoNome || '-' :
-                        activeTab === 'LOJA' ? c.produtoComprado || '-' :
-                        activeTab === 'LOCAÇÃO' ? c.tipoAgendamento || '-' : 
-                        c.documento || '-'}
-                    </Td>
-
-                    {/* Context Column 2 */}
+                    {/* Status */}
                     <Td>
-                       {activeTab === 'VOUCHER' ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded">{c.codigoVoucher || '-'}</span> :
-                        activeTab === 'LOCAÇÃO' ? c.dataAgendamento || '-' :
-                        activeTab === 'INGRESSOS' || activeTab === 'BILHETERIA' ? c.eventoData || '-' :
-                        '-'}
+                      <div className="flex gap-1 flex-wrap max-w-[150px]">
+                        {(() => {
+                           const statusTagsAllowed = ['NEW', 'MEMBROS', 'ATIVO', 'INATIVO', 'BLOCK', 'OPTOUT', 'BKP'];
+                           const allTagsUpper = (c.tags || []).map((t: string) => typeof t === "string" ? String(t).toUpperCase() : "-");
+                           let statusTags = Array.from(new Set(allTagsUpper.filter((t: string) => statusTagsAllowed.includes(t))));
+                           const cStatus = String(c.status || '').toUpperCase();
+                           if (statusTagsAllowed.includes(cStatus) && !statusTags.includes(cStatus)) statusTags.push(cStatus);
+                           
+                           return statusTags.length > 0 ? statusTags.map((t: string) => (
+                             <Badge key={t} variant="outline" className={t === 'ATIVO' ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10' : ''} size="sm">{t}</Badge>
+                           )) : <span className="text-gray-600">-</span>;
+                        })()}
+                      </div>
                     </Td>
 
-                    {['TODOS', 'LOJA'].includes(activeTab) && (
-                       <Td className="text-emerald-400 font-bold font-oswald tracking-widest">
-                         R$ {(c.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
-                       </Td>
-                    )}
+                    {/* SPECIFIC TABS */}
+                    {activeTab === 'WHATSAPP' && <>
+                       <Td className="text-gray-300">{c.assuntoWhatsApp || '-'}</Td>
+                       <Td className="text-gray-300">{c.classificacaoWhatsApp || c.tipoClienteWhatsApp || '-'}</Td>
+                    </>}
 
-                    {activeTab === 'TODOS' && (
+                    {activeTab === 'VOUCHER' && <>
                        <Td>
-                          <div className="flex gap-1 flex-wrap max-w-[200px]">
+                         {c.codigoVoucher ? <span className="font-mono text-rg-orange bg-rg-orange/10 px-2 py-1 rounded tracking-wider">{c.codigoVoucher}</span> : '-'}
+                       </Td>
+                       <Td>
+                         {c.validadeVoucher ? (() => {
+                            const [day, month, year] = c.validadeVoucher.split('/');
+                            let validadeDate;
+                            if (year && month && day) {
+                               validadeDate = new Date(`${year}-${month}-${day}T23:59:59`);
+                            } else {
+                               validadeDate = new Date(c.validadeVoucher);
+                            }
+                            const isExpired = isNaN(validadeDate.getTime()) ? false : validadeDate < new Date();
+                            const msDiff = isNaN(validadeDate.getTime()) ? 0 : validadeDate.getTime() - new Date().getTime();
+                            const daysDiff = Math.ceil(msDiff / (1000 * 60 * 60 * 24));
+                            const countdownText = !isExpired && daysDiff > 0 ? `(${daysDiff} dias rest.)` : (!isExpired && daysDiff === 0 ? '(Expira hoje)' : '');
+
+                            return (
+                               <div className={`flex flex-col gap-0.5 ${isExpired ? 'opacity-50 text-red-500' : 'text-emerald-400 font-bold'}`}>
+                                  <span>{c.validadeVoucher}</span>
+                                  {isExpired ? <span className="text-[10px] uppercase font-oswald tracking-widest font-normal">Expirado</span> : <span className="text-[10px] uppercase font-oswald tracking-widest leading-none">Ativo {countdownText}</span>}
+                               </div>
+                            )
+                         })() : '-'}
+                       </Td>
+                       <Td className="text-gray-300 text-center font-bold">
+                         {(c as any).tentativasSafadinho ? <span className="text-red-500">{(c as any).tentativasSafadinho}</span> : '-'}
+                       </Td>
+                       <Td className="text-center">
+                          <button onClick={async (e) => {
+                             e.stopPropagation();
+                             try {
+                               const newVal = !(c as any).lembreteVoucherEnviado;
+                               setContacts(prev => prev.map(p => p.id === c.id ? { ...p, lembreteVoucherEnviado: newVal } : p));
+                               const dbModule = await import('firebase/firestore');
+                               await dbModule.updateDoc(dbModule.doc(db, 'crm_contatos', c.id!), { lembreteVoucherEnviado: newVal });
+                             } catch (err) {}
+                          }} className={`w-6 h-6 inline-flex items-center justify-center rounded border ${(c as any).lembreteVoucherEnviado ? 'bg-rg-orange/20 border-rg-orange text-rg-orange shadow-sm shadow-rg-orange/50' : 'border-white/20 text-transparent hover:bg-white/5'}`} title="Marcar lembrete de resgate como enviado">
+                            {(c as any).lembreteVoucherEnviado && <i className="ph ph-envelope-simple font-bold"></i>}
+                          </button>
+                       </Td>
+                    </>}
+
+                    {activeTab === 'ANTECIPADO' && <>
+                       <Td className="text-gray-300">{c.eventoNome || '-'}</Td>
+                       <Td className="text-gray-300">{c.eventoData || '-'}</Td>
+                    </>}
+
+                    {activeTab === 'BALCÃO' && <>
+                       <Td className="text-gray-300">{c.eventoNome || '-'}</Td>
+                       <Td className="text-gray-300">{c.eventoData || '-'}</Td>
+                       <Td className="text-gray-300 uppercase font-oswald">{c.tipoIngresso || '-'}</Td>
+                    </>}
+
+                    {(activeTab === 'LOCAÇÃO' || activeTab === 'MASSAGEM' || activeTab === 'BARBEARIA') && <>
+                       <Td className="text-gray-300">{c.dataAgendamento || '-'}</Td>
+                       <Td className="text-gray-300">{c.horaAgendamento || '-'}</Td>
+                       <Td className="text-gray-300">{c.tipoAgendamento || '-'}</Td>
+                       <Td className="text-center">
+                          <button onClick={async (e) => {
+                             e.stopPropagation();
+                             try {
+                               const newVal = !c.concluido;
+                               setContacts(prev => prev.map(p => p.id === c.id ? { ...p, concluido: newVal } : p));
+                               const dbModule = await import('firebase/firestore');
+                               await dbModule.updateDoc(dbModule.doc(db, 'crm_contatos', c.id!), { concluido: newVal });
+                             } catch (err) {}
+                          }} className={`w-6 h-6 inline-flex items-center justify-center rounded border ${c.concluido ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500 shadow-sm shadow-emerald-500/50' : 'border-white/20 text-transparent hover:bg-white/5'}`}>
+                            {c.concluido && <i className="ph ph-check font-bold"></i>}
+                          </button>
+                       </Td>
+                    </>}
+
+                                        {activeTab === 'TODOS' && <>
+                       <Td>
+                          <div className="flex gap-1 flex-wrap max-w-[120px]">
                             {(c.canais || []).map((canal: string) => {
-                              let rTag = '';
-                              if (canal === 'WhatsApp') rTag = 'ZAP';
-                              else if (canal === 'Voucher') rTag = 'NEW';
-                              else if (canal === 'Ingresso') rTag = 'SITE';
-                              else if (canal === 'Balcão (pdv)') rTag = 'PDV';
-                              else if (canal === 'Loja') rTag = 'LOJA';
-                              else if (canal === 'Locação') rTag = 'LOC';
-                              else rTag = canal.toUpperCase();
-                              return (
-                                <span key={canal} className="px-1.5 py-0.5 text-[9px] font-oswald uppercase tracking-widest rounded border flex items-center gap-1" style={{ color: TAB_COLORS[canal] || '#fff', borderColor: `${TAB_COLORS[canal]}50` || '#fff' }}>
-                                  {canal} ({rTag})
-                                </span>
-                              );
+                               let rTag = '';
+                               if (canal === 'WhatsApp') rTag = 'ZAP';
+                               else if (canal === 'Voucher') rTag = 'NEW';
+                               else if (canal === 'Ingresso') rTag = 'SITE';
+                               else if (canal === 'Balcão (pdv)' || canal === 'Balcão') rTag = 'BALCÃO';
+                               else if (canal === 'Loja') rTag = 'LOJA';
+                               else if (canal === 'Locação') rTag = 'LOC';
+                               else if (canal === 'Massagem') rTag = 'MASS';
+                               else if (canal === 'Barbearia') rTag = 'BARBER';
+                               else rTag = canal.toUpperCase();
+                               return (
+                                 <span key={canal} className="px-1.5 py-0.5 text-[9px] font-oswald uppercase tracking-widest rounded border flex items-center gap-1" style={{ color: '#fff', borderColor: `#333` }}>
+                                   {rTag}
+                                 </span>
+                               );
                             })}
                           </div>
                        </Td>
-                    )}
+                       <Td className="text-gray-300 tracking-widest font-oswald text-xs">
+                         R$ {(c.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
+                       </Td>
+                       <Td className="text-gray-300 tracking-widest font-oswald text-xs">
+                         R$ {(c.valorTotalConsumo || 0).toFixed(2).replace('.', ',')}
+                       </Td>
+                    </>}
+
+                    {activeTab === 'LOJA' && <>
+                       <Td className="text-emerald-400 font-bold font-oswald tracking-widest text-xs">
+                         R$ {(c.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
+                       </Td>
+                       <Td className="text-gray-300">{c.produtoComprado || '-'} </Td>
+                       <Td className="text-center">
+                          <button onClick={async (e) => {
+                             e.stopPropagation();
+                             try {
+                               const newVal = !c.concluido;
+                               setContacts(prev => prev.map(p => p.id === c.id ? { ...p, concluido: newVal } : p));
+                               const dbModule = await import('firebase/firestore');
+                               await dbModule.updateDoc(dbModule.doc(db, 'crm_contatos', c.id!), { concluido: newVal });
+                             } catch (err) {}
+                          }} className={`w-6 h-6 inline-flex items-center justify-center rounded border ${c.concluido ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500 shadow-sm shadow-emerald-500/50' : 'border-white/20 text-transparent hover:bg-white/5'}`}>
+                            {c.concluido && <i className="ph ph-check font-bold"></i>}
+                          </button>
+                       </Td>
+                    </>}
 
                     <Td className="text-right">
                        <button onClick={() => handleDelete(c.id!)} className="text-gray-500 hover:text-red-500 p-2 opacity-0 group-hover:opacity-100 transition-opacity">

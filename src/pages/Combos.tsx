@@ -283,7 +283,7 @@ export function Combos() {
                         <span className="text-6xl md:text-8xl filter brightness-[0.9] group-hover:brightness-[1.1] group-hover:scale-110 transition-all duration-500 z-0 relative z-0">{item.emoji}</span>
                     ) : (
                         <img 
-                            src={item.img} 
+                            src={item.img || null} 
                             alt={item.nome} 
                             className="w-full h-full object-cover object-top filter contrast-[1.1] brightness-[0.9] group-hover:brightness-[1.1] transition-all duration-500" 
                         />

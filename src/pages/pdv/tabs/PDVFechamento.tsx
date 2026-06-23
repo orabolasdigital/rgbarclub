@@ -342,13 +342,17 @@ export function PDVFechamento({
         { merge: true },
       );
 
-      // Rule: Se whatsappMsg foi alterado, atualizar o cadastro do cliente no CRM
-      if (whatsappMsg && comanda.clienteId && comanda.clienteId.length > 5 && whatsappMsg !== comanda.clienteWhatsapp) {
+      // Rule: Se whatsappMsg foi alterado e atualizar o consumo
+      if (comanda.clienteId && comanda.clienteId.length > 5) {
          try {
-            await updateDoc(doc(db, "crm_contatos", comanda.clienteId), {
-               whatsapp: whatsappMsg
-            });
-            console.log("Cadastro do cliente atualizado de forma reativa com o novo WhatsApp:", whatsappMsg);
+            const { increment } = await import('firebase/firestore');
+            const updates: any = {};
+            if (cSubtotal > 0) updates.valorTotalConsumo = increment(cSubtotal);
+            if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp) updates.whatsapp = whatsappMsg;
+            if (Object.keys(updates).length > 0) {
+              await updateDoc(doc(db, "crm_contatos", comanda.clienteId), updates);
+              console.log("Cadastro do cliente atualizado:", updates);
+            }
          } catch (eOnCRM) {
             console.error("Erro ao tentar atualizar cadastro do cliente no CRM:", eOnCRM);
          }

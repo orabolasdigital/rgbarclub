@@ -38,7 +38,7 @@ export function AdminGuiasConfig({ onBack }: { onBack: () => void }) {
           activeTab={activeTab}
           onChange={(tab) => setActiveTab(tab as any)}
           tabs={[
-            { id: 'guias', label: 'GUIAS' },
+            { id: 'guias', label: 'CURIOSIDADES' },
             { id: 'clipping', label: 'CLIPPING' },
             { id: 'midias', label: 'MÍDIAS' },
             { id: 'grupos', label: 'GRUPOS' }

@@ -33,6 +33,9 @@ interface SobreConfig {
   legacyTitle: string;
   legacyText: string;
   impactPhrase: string;
+  impactSubtitle?: string;
+  impactBgImage?: string;
+  impactAnimate?: boolean;
   openingDate: string;
   spacesTitle: string;
   spaces: Space[];
@@ -55,7 +58,10 @@ const DEFAULT_CONFIG: SobreConfig = {
   discreteImage: 'https://static.wixstatic.com/media/02c8e0_5db20ea4bfff41b38e0f6c2dc28abac9~mv2.jpg',
   legacyTitle: 'COMUNIDADE E LEGADO',
   legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\n\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens.',
-  impactPhrase: 'O que acontece aqui, \nfica aqui',
+  impactPhrase: 'O que se faz aqui, \nfica aqui',
+  impactSubtitle: '',
+  impactBgImage: '',
+  impactAnimate: true,
   openingDate: '1999-04-25',
   spacesTitle: 'OS ESPAÇOS',
   spaces: [
@@ -86,34 +92,93 @@ const calculateAge = (openingDate?: string) => {
 };
 
 // Componente para a Frase de Impacto
-const ImpactPhrase = ({ text }: { text: string }) => {
+const ImpactPhrase = ({ 
+  text, 
+  subtitle, 
+  bgImage, 
+  animate = true 
+}: { 
+  text: string; 
+  subtitle?: string; 
+  bgImage?: string; 
+  animate?: boolean; 
+}) => {
   const parts = text.split('\n');
+
   return (
-    <div className="relative w-full py-20 md:py-32 border-y border-white/10 flex items-center justify-center px-4 overflow-hidden">
+    <div className="relative w-full py-24 md:py-36 border-y border-white/10 flex items-center justify-center px-4 overflow-hidden bg-[#020202]">
+       {/* Background Image with elegant overlay */}
+       {bgImage && (
+         <div className="absolute inset-0 z-0">
+           <img 
+             src={bgImage} 
+             alt="" 
+             className="w-full h-full object-cover opacity-30" 
+           />
+           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black z-10" />
+         </div>
+       )}
+
        {/* Background animado que se move */}
-       <div
-         className="absolute inset-0 opacity-20"
-         style={{
-           backgroundImage: 'radial-gradient(circle at center, #ff4d00 0%, transparent 50%), radial-gradient(circle at 100% 100%, #1a0800 0%, transparent 50%)',
-           backgroundSize: '200% 200%'
-         }}
-       />
-       <div
-         className="text-center max-w-5xl mx-auto relative z-10 flex flex-col items-center gap-2"
+       {animate && (
+         <motion.div
+           className="absolute inset-0 opacity-20 z-10 pointer-events-none"
+           animate={{
+             backgroundPosition: ['0% 0%', '100% 100%', '0% 0%'],
+             scale: [1, 1.05, 1],
+           }}
+           transition={{
+             duration: 20,
+             ease: "linear",
+             repeat: Infinity
+           }}
+           style={{
+             backgroundImage: 'radial-gradient(circle at center, #ff4d00 0%, transparent 60%), radial-gradient(circle at 100% 100%, #1a0800 0%, transparent 60%)',
+             backgroundSize: '200% 200%'
+           }}
+         />
+       )}
+       
+       <motion.div
+         className="text-center max-w-5xl mx-auto relative z-20 flex flex-col items-center gap-3"
+         initial={{ scale: 0.95, opacity: 0 }}
+         whileInView={{ scale: 1, opacity: 1 }}
+         transition={{ duration: 1.0, ease: "easeOut" }}
+         viewport={{ once: true }}
        >
-          <h2 
-            className="font-alfa font-bold text-3xl md:text-5xl lg:text-6xl text-white tracking-tighter drop-shadow-[0_0_15px_rgba(255,77,0,0.3)] cursor-default transition-all duration-500"
+          <motion.h2 
+            initial={{ y: 30, opacity: 0 }}
+            whileInView={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            viewport={{ once: true }}
+            className="font-alfa font-bold text-4xl md:text-6xl lg:text-8xl text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] cursor-default leading-none uppercase"
           >
              {parts[0]}
-          </h2>
+          </motion.h2>
           {parts.length > 1 && (
-            <h2 
-              className="font-alfa font-bold text-3xl md:text-5xl lg:text-6xl text-[#ff4d00] tracking-tighter title-glow-hover cursor-default transition-all duration-500 mt-2"
+            <motion.h2 
+              initial={{ y: 30, opacity: 0 }}
+              whileInView={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              viewport={{ once: true }}
+              className="font-alfa font-bold text-4xl md:text-6xl lg:text-8xl text-[#ff4d00] tracking-tighter title-glow-hover cursor-default mt-2 drop-shadow-[0_0_25px_rgba(255,77,0,0.6)] leading-none uppercase"
             >
                {parts[1]}
-            </h2>
+            </motion.h2>
           )}
-       </div>
+
+          {subtitle && (
+            <motion.p
+              initial={{ y: 20, opacity: 0 }}
+              whileInView={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.6 }}
+              viewport={{ once: true }}
+              className="font-oswald text-gray-400 text-sm md:text-base lg:text-lg uppercase tracking-[0.25em] mt-6 max-w-xl text-center"
+            >
+              {subtitle}
+            </motion.p>
+          )}
+       </motion.div>
     </div>
   );
 };
@@ -242,7 +307,7 @@ export function Sobre() {
                    className="w-full lg:w-1/2 p-2 border border-white/10 bg-black"
                 >
                     <div className="relative aspect-[4/3] overflow-hidden group">
-                       <img src={config.historyImage} alt="História do RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
+                       <img src={config.historyImage || null} alt="História do RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
                        <div className="absolute inset-0 bg-black/30 group-hover:bg-transparent transition-colors duration-500"></div>
                     </div>
                 </div>
@@ -280,7 +345,7 @@ export function Sobre() {
                    className="w-full lg:w-1/2 p-2 border border-[#ff4d00]/30 bg-black"
                 >
                     <div className="relative aspect-[4/3] overflow-hidden group">
-                       <img src={config.discreteImage} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
+                       <img src={config.discreteImage || null} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
                        <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
                     </div>
                 </div>
@@ -302,7 +367,12 @@ export function Sobre() {
 
         {/* FRASE DE IMPACTO */}
         {config.impactPhrase && (
-            <ImpactPhrase text={config.impactPhrase} />
+            <ImpactPhrase 
+              text={config.impactPhrase} 
+              subtitle={config.impactSubtitle}
+              bgImage={config.impactBgImage}
+              animate={config.impactAnimate !== false}
+            />
         )}
 
         {/* QUEM FAZ O RG */}

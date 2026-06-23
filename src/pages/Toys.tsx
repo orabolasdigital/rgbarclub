@@ -305,21 +305,22 @@ export function Toys() {
     <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
         
-        {/* Top bar com Carrinho */}
-        <div className="flex justify-between items-center mb-10 border-b border-white/5 pb-6 w-full">
-          <div>
-            <h1 className="font-oswald text-3xl uppercase tracking-widest text-[#ff4d00]" style={{ textShadow: '0 0 10px rgba(255,77,0,0.3)' }}>
-              Acervo Toys & Fetiches
+        {/* TITLE PADRÃO SOBRE (Reduzido em 35%) */}
+        <div className="w-full flex justify-center mb-10 mt-10 md:mt-16">
+            <h1 className="font-alfa text-2xl md:text-3xl lg:text-4xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
+                Acervo Toys & Fetiches
+                <span className="text-white mt-2 text-lg md:text-xl lg:text-2xl font-oswald tracking-widest text-center">
+                    Locação de acessórios para uso exclusivo no clube
+                </span>
             </h1>
-            <p className="font-barlow text-sm text-gray-400 uppercase tracking-widest mt-1 hidden md:block">
-              Locação de acessórios para uso exclusivo no clube
-            </p>
-          </div>
-          
+        </div>
+
+        {/* Minha Seleção (Top right but positioned below the title maybe? Or just keep it aligned right. Let's put a simple flex container to hold the button since the title is centered.) */}
+        <div className="flex justify-center md:justify-end w-full mb-8">
           <Button 
             onClick={() => setIsSidebarOpen(true)}
             variant="outline"
-            className="relative border-rg-orange/50 hover:bg-rg-orange/10 text-rg-orange"
+            className="relative border-rg-orange/50 hover:bg-rg-orange/10 text-rg-orange hidden md:flex"
             icon={<ShoppingCart size={22} />}
           >
              Minha Seleção
@@ -331,64 +332,29 @@ export function Toys() {
           </Button>
         </div>
 
-        {/* Categories Pills Filters (Same styled Loja Category view) */}
-        <div className="flex flex-wrap gap-2 mb-8 border-b border-white/5 pb-6">
-          <Button 
-            onClick={() => setActiveCategory('all')}
-            variant={activeCategory === 'all' ? 'primary' : 'outline'}
-            size="sm"
-            className="uppercase tracking-widest font-oswald text-xs"
-          >
-            Todos os Itens
-          </Button>
-          {activeCategories.map(cat => (
-             <Button 
-               key={cat}
-               onClick={() => setActiveCategory(cat)}
-               variant={activeCategory === cat ? 'primary' : 'outline'}
-               size="sm"
-               className="capitalize tracking-widest font-oswald text-xs"
-             >
-               {cat}
-             </Button>
-          ))}
-        </div>
-
         {/* BANNER BAZAR LEATHER */}
         <PromoBannerRenderer page="toys" position="top" />
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 w-full">
           {filteredItems.map(item => (
-            <div key={item.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.1)]">
-              
-              {/* Product Image */}
-              <div className="w-full aspect-[4/5] bg-[#050505] overflow-hidden relative border-b border-white/5">
-                <img src={item.image} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100" />
-              </div>
-              
-              {/* Product Info */}
+            <div 
+              key={item.id} 
+              onClick={() => handleAddToCart(item)}
+              className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00] hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.15)] cursor-pointer select-none"
+            >
+              {/* Product Info (No Image) */}
               <div className="p-4 md:p-5 flex flex-col flex-grow text-left">
-                <h2 className="font-oswald text-lg md:text-xl uppercase mb-1 text-white truncate" title={item.name}>{item.name}</h2>
+                <h2 className="font-oswald text-lg md:text-xl uppercase mb-1 text-white group-hover:text-[#ff4d00] transition-colors truncate" title={item.name}>{item.name}</h2>
                 <p className="font-barlow text-gray-400 text-xs md:text-sm mb-3 line-clamp-2 h-10">{item.description}</p>
                 
                 <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
                   <div className="font-oswald text-lg md:text-xl text-[#ff4d00] font-bold tracking-wider">
                     R$ {item.price.toFixed(2)}
                   </div>
-                  <span className="text-[10px] font-barlow text-gray-500 uppercase tracking-widest">
-                    Diária
+                  <span className="text-[10px] font-barlow text-gray-500 uppercase tracking-widest group-hover:text-white transition-colors">
+                    Adicionar +
                   </span>
                 </div>
-
-                <Button 
-                  onClick={() => handleAddToCart(item)}
-                  variant="outline"
-                  fullWidth
-                  className="mt-4 border-2 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black"
-                  icon={<Plus size={16} />}
-                >
-                  Solicitar Item
-                </Button>
               </div>
             </div>
           ))}
@@ -431,7 +397,7 @@ export function Toys() {
       <PromoBannerRenderer page="toys" position="bottom" />
 
       {/* FLYOUT CART MENU IN TOYS */}
-      <div className={`fixed inset-0 z-[1000] transition-all duration-300 ${isSidebarOpen ? 'visible' : 'invisible'}`}>
+      <div className={`fixed inset-0 z-[110000] transition-all duration-300 ${isSidebarOpen ? 'visible' : 'invisible'}`}>
          {/* Backdrop */}
          <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setIsSidebarOpen(false)}/>
          
@@ -455,7 +421,7 @@ export function Toys() {
                ) : (
                   cart.map((item, index) => (
                      <div key={item.id} className="flex gap-3 bg-[#0a0a0a] p-3 border border-white/5">
-                        <img src={item.image} alt={item.name} className="w-16 h-16 object-cover" />
+
                         <div className="flex-1 text-left">
                            <h4 className="font-oswald text-sm uppercase truncate text-white">{item.name}</h4>
                            <div className="text-xs text-[#ff4d00] font-bold">R$ {item.price.toFixed(2)}</div>

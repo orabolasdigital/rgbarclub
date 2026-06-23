@@ -768,7 +768,7 @@ export function ClientDashboard() {
             <div className="relative group cursor-pointer">
               {photoPreview || user.photoURL ? (
                 <img
-                  src={photoPreview || user.photoURL}
+                  src={photoPreview || user.photoURL || null}
                   alt="User"
                   className="w-16 h-16 rounded-full border-2 border-[#ff4d00] object-cover"
                 />

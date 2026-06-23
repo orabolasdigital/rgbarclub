@@ -466,10 +466,10 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-barlow text-white">
+    <div className="fixed inset-0 z-[110000] flex items-center justify-center p-4 font-barlow text-white">
       <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="relative bg-[#0a0a0a] border border-white/10 w-full max-w-2xl max-h-[92vh] overflow-y-auto z-10 flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-2xl hidden-scrollbar">
+      <div className="relative bg-[#0a0a0a] border border-white/10 w-full max-w-2xl max-h-[75vh] md:max-h-[85vh] overflow-y-auto z-10 flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-2xl hidden-scrollbar">
         
         <div className="sticky top-0 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5 p-5 flex justify-between items-center z-20">
           <h2 className="font-oswald font-black uppercase text-base tracking-wider flex items-center gap-2">

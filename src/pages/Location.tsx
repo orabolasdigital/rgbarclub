@@ -361,7 +361,7 @@ export function LocationPage() {
 
       {/* OVERLAY E MODAL FORMULARIO */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[110000] flex items-center justify-center p-4">
            {/* Backdrop blured */}
            <div 
              className="absolute inset-0 bg-black/80 backdrop-blur-md"
@@ -374,7 +374,7 @@ export function LocationPage() {
                  <button onClick={closeModal} className="text-white hover:text-[#ff4d00] transition-colors"><X size={24} weight="bold" /></button>
               </div>
 
-              <div className="p-6 md:p-8 max-h-[85vh] overflow-y-auto custom-scrollbar">
+              <div className="p-6 md:p-8 max-h-[75vh] md:max-h-[85vh] overflow-y-auto custom-scrollbar">
                  {cooldown ? (
                     <div className="flex flex-col items-center text-center gap-6 py-8">
                        <Clock size={64} className="text-[#ff4d00]" weight="duotone" />

@@ -393,12 +393,12 @@ export function Home() {
                        e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
                    }}
                 >
-                    <img id="imgEvento" src={undefined} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-80 brightness-[0.70] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    <img id="imgEvento" src={null} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-80 brightness-[0.70] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
                     
                     <div className="absolute inset-0 bg-black/25 pointer-events-none"></div>
 
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
-                         <img id="imgEventoReveal" src={undefined} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
+                         <img id="imgEventoReveal" src={null} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
                          <div className="absolute inset-0 opacity-45 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
                     </div>
 

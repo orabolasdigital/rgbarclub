@@ -26,8 +26,9 @@ interface NewsItem {
 }
 
 export function Guias() {
-  const [activeTab, setActiveTab] = useState<'guias'|'midias'|'grupos'>('guias');
-  const [guides, setGuides] = useState<(Guide | NewsItem)[]>([]);
+  const [activeTab, setActiveTab] = useState<'guias'|'clipping'|'midias'|'grupos'>('guias');
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [news, setNews] = useState<NewsItem[]>([]);
   const [midias, setMidias] = useState<any[]>([]);
   const [grupos, setGrupos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +37,7 @@ export function Guias() {
   const [grupoCatsState, setGrupoCatsState] = useState<string[]>(['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros']);
 
   useEffect(() => {
-    document.title = "Guias | RG Bar Club";
+    document.title = "Curiosidades | RG Bar Club";
     async function fetchData() {
       try {
         // Fetch Guides
@@ -54,14 +55,15 @@ export function Guias() {
         let fetchedGrupos: any[] = [];
         if (homeDoc.exists()) {
            const data = homeDoc.data();
-           if (data.news) {
-              fetchedNews = data.news.map((n: any, idx: number) => ({
+           if (data.news || data.mediaLinks) {
+              const rawNews = (data.mediaLinks && Array.isArray(data.mediaLinks) && data.mediaLinks.length > 0) ? data.mediaLinks.filter((n: any) => n.status !== 'Inativo') : (data.news || []);
+              fetchedNews = rawNews.map((n: any, idx: number) => ({
                  id: `news_${idx}`,
                  title: n.title,
-                 source: n.source,
-                 link: n.link,
-                 imageUrl: n.image,
-                 createdAt: n.date ? new Date(n.date).getTime() : Date.now(),
+                 source: n.portal || n.source || '',
+                 link: n.url || n.link || '',
+                 imageUrl: n.img || n.image || '',
+                 createdAt: n.createdAt || (n.date ? new Date(n.date).getTime() : Date.now() - idx * 1000),
                  type: 'news'
               }));
            }
@@ -73,9 +75,9 @@ export function Guias() {
            }
         }
 
-        // Mix and Sort Guides + News
-        const mixed = [...fetchedGuides, ...fetchedNews].sort((a, b) => b.createdAt - a.createdAt);
-        setGuides(mixed);
+        // Split Guides and News
+        setGuides(fetchedGuides.sort((a, b) => b.createdAt - a.createdAt));
+        setNews(fetchedNews.sort((a, b) => b.createdAt - a.createdAt));
 
         // Fetch Midias
         const midiasDoc = await getDoc(doc(db, 'settings', 'midias_config'));
@@ -171,7 +173,8 @@ export function Guias() {
 
           {/* TABS */}
           <div className="flex gap-4 mb-10 overflow-x-auto w-full justify-start md:justify-center border-b border-white/10 pb-2">
-             <button onClick={() => setActiveTab('guias')} className={`uppercase font-oswald tracking-widest px-4 py-2 transition-colors whitespace-nowrap ${activeTab === 'guias' ? 'text-[#ff4d00] border-b-2 border-[#ff4d00]' : 'text-gray-400 hover:text-white'}`}>Guias</button>
+             <button onClick={() => setActiveTab('guias')} className={`uppercase font-oswald tracking-widest px-4 py-2 transition-colors whitespace-nowrap ${activeTab === 'guias' ? 'text-[#ff4d00] border-b-2 border-[#ff4d00]' : 'text-gray-400 hover:text-white'}`}>Curiosidades</button>
+             <button onClick={() => setActiveTab('clipping')} className={`uppercase font-oswald tracking-widest px-4 py-2 transition-colors whitespace-nowrap ${activeTab === 'clipping' ? 'text-[#ff4d00] border-b-2 border-[#ff4d00]' : 'text-gray-400 hover:text-white'}`}>Clipping</button>
              <button onClick={() => setActiveTab('midias')} className={`uppercase font-oswald tracking-widest px-4 py-2 transition-colors whitespace-nowrap ${activeTab === 'midias' ? 'text-[#ff4d00] border-b-2 border-[#ff4d00]' : 'text-gray-400 hover:text-white'}`}>Mídias</button>
              <button onClick={() => setActiveTab('grupos')} className={`uppercase font-oswald tracking-widest px-4 py-2 transition-colors whitespace-nowrap ${activeTab === 'grupos' ? 'text-[#ff4d00] border-b-2 border-[#ff4d00]' : 'text-gray-400 hover:text-white'}`}>Grupos</button>
           </div>
@@ -182,7 +185,7 @@ export function Guias() {
             <div className="w-full">
               {activeTab === 'guias' && (
                   guides.length === 0 ? (
-                    <div className="font-barlow text-gray-400 text-center py-10">Nenhum guia ou matéria publicado ainda.</div>
+                    <div className="font-barlow text-gray-400 text-center py-10">Nenhum guia publicado ainda.</div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
                       {guides.map(item => (
@@ -199,21 +202,50 @@ export function Guias() {
                           <div className="p-6 flex flex-col flex-grow">
                             <div className="font-oswald text-xs text-gray-500 mb-2 uppercase tracking-widest flex justify-between">
                               <span>{new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
-                              <span className="text-[#ff4d00]">{item.type === 'guide' ? 'GUIA' : 'NOTÍCIA'}</span>
+                              <span className="text-[#ff4d00]">CURIOSIDADE</span>
                             </div>
                             <h2 className="font-oswald text-xl uppercase mb-3 text-white">{item.title}</h2>
                             <p className="font-barlow text-sm text-gray-400 line-clamp-3 mb-6 flex-grow">
-                               {item.type === 'guide' ? (item as Guide).excerpt || (item as Guide).content.replace(/<[^>]*>?/gm, '') : (item as NewsItem).source}
+                               {(item as Guide).excerpt || (item as Guide).content.replace(/<[^>]*>?/gm, '')}
                             </p>
-                            {item.type === 'guide' ? (
-                                <Link to={`/guias/${getSlug(item as Guide)}`} className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto">
-                                  LER MAIS <i className="ph ph-arrow-right"></i>
-                                </Link>
-                            ) : (
-                                <a href={(item as NewsItem).link} target="_blank" rel="noopener noreferrer" className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto">
-                                  ACESSAR MATÉRIA <i className="ph ph-arrow-square-out"></i>
-                                </a>
-                            )}
+                            <Link to={`/guias/${getSlug(item as Guide)}`} className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto">
+                              LER MAIS <i className="ph ph-arrow-right"></i>
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+              )}
+
+              {activeTab === 'clipping' && (
+                  news.length === 0 ? (
+                    <div className="font-barlow text-gray-400 text-center py-10">Nenhuma matéria de clipping publicada ainda.</div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
+                      {news.map(item => (
+                        <div key={item.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 transition-colors flex flex-col">
+                          <div className="w-full h-48 bg-black overflow-hidden relative">
+                              {item.imageUrl ? (
+                                <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-[#050505]">
+                                  <i className="ph ph-newspaper text-4xl text-[#ff4d00]/30"></i>
+                                </div>
+                              )}
+                          </div>
+                          <div className="p-6 flex flex-col flex-grow">
+                            <div className="font-oswald text-xs text-gray-500 mb-2 uppercase tracking-widest flex justify-between">
+                              <span>{new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
+                              <span className="text-[#ff4d00]">CLIPPING</span>
+                            </div>
+                            <h2 className="font-oswald text-xl uppercase mb-3 text-white">{item.title}</h2>
+                            <p className="font-barlow text-sm text-gray-400 line-clamp-3 mb-6 flex-grow">
+                               {(item as NewsItem).source}
+                            </p>
+                            <a href={(item as NewsItem).link} target="_blank" rel="noopener noreferrer" className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto">
+                              ACESSAR MATÉRIA <i className="ph ph-arrow-square-out"></i>
+                            </a>
                           </div>
                         </div>
                       ))}

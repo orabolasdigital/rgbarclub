@@ -190,6 +190,7 @@ export function Gallery() {
             const filtered = categories.filter(cat => cat.items.length > 0);
 
             const renderLocacoesBanner = () => {
+              return null;
               if (locationBanner && locationBanner.enabled === false) return null;
               const bTitle = locationBanner?.title || 'Locação para produções e conteúdos.';
               const bText = locationBanner?.text || 'O cenário perfeito para criadores de conteúdo. Atmosfera underground autêntica, liberdade total e privacidade para as suas gravações.';
@@ -241,7 +242,7 @@ export function Gallery() {
             return (
                <>
                  {filtered.map((section, idx) => {
-                   const isLounge = section.title.toLowerCase().includes('lounge');
+                   const isLounge = section.title.toLowerCase().includes('lounge') && filtered.findIndex(c => c.title.toLowerCase().includes('lounge')) === idx;
                    return (
                    <React.Fragment key={idx}>
                      <section className="mb-16 md:mb-24 w-full">

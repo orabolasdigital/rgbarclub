@@ -62,8 +62,7 @@ export function PromoBannerRenderer({ page, position }: PromoBannerRendererProps
   // Se a posição não bater, não exibe nesta chamada
   if (banner.position !== position) return null;
 
-  // Imagem padrão obrigatória se não houver outra especificada no documento
-  const bImg = banner.bgImage || "https://static.wixstatic.com/media/02c8e0_13129f3ee51543ca8cdc823611a952e3~mv2.png";
+  const bImg = banner.bgImage || "";
 
   const borderColor = banner.borderColor || 'rgba(255, 77, 0, 0.2)';
 
@@ -78,7 +77,9 @@ export function PromoBannerRenderer({ page, position }: PromoBannerRendererProps
           }
         }}
       >
-        <img src={bImg} alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-700" />
+        {bImg && (
+          <img src={bImg} alt="Background" className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-700" />
+        )}
         <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-orange-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-orange-500/10 via-[#111]/10 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-1000 scale-150 group-hover:scale-100 pointer-events-none"></div>
 

@@ -565,8 +565,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
     if (voucherValidado && clienteId && clienteId.length > 5) { // Ensure it's a real document ID
        try {
+           const { arrayRemove, arrayUnion } = await import('firebase/firestore');
            await updateDoc(doc(db, 'crm_contatos', clienteId), {
-               voucherStatus: 'Utilizado'
+               voucherStatus: 'Utilizado',
+               tags: arrayRemove('NEW')
+           });
+           await updateDoc(doc(db, 'crm_contatos', clienteId), {
+               tags: arrayUnion('MEMBROS'),
+               status: 'ATIVO'
            });
        } catch (e) {
            console.error("Erro ao atualizar status do voucher", e);

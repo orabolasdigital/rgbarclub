@@ -91,9 +91,15 @@ export function PDVConsumo({
      setComanda(updated);
      updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
      
-     updateDoc(doc(db, 'crm_contatos', clientVoucher.id), {
-        voucherStatus: 'Utilizado'
-     });
+     const tags = Array.isArray(clientVoucher.tags) ? clientVoucher.tags : [];
+     const updatePayload: any = { voucherStatus: 'Utilizado' };
+     
+     if (tags.includes('NEW')) {
+       updatePayload.tags = tags.filter((t: string) => t !== 'NEW');
+       if (!updatePayload.tags.includes('MEMBRO')) updatePayload.tags.push('MEMBRO');
+     }
+
+     updateDoc(doc(db, 'crm_contatos', clientVoucher.id), updatePayload);
      setClientVoucher(null);
   };
 

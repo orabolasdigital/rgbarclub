@@ -237,6 +237,27 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
           const addTag = (tg: string) => { if (tg && !contactObj.tags.includes(tg)) { contactObj.tags.push(tg); repStats.tagsAplicadas++; } };
           const addCanal = (c: string) => { if (c && !contactObj.canais.includes(c)) { contactObj.canais.push(c); repStats.canaisCorrigidos++; } };
 
+          if (mapped.rawClassificacao) {
+              const classes = mapped.rawClassificacao.split(',').map((c: string) => c.trim().toUpperCase());
+              classes.forEach((c: string) => {
+                  if (['FRQ','FIST','BDSM','LEATHER','BEAR','PISS','PIG','SCAT','VIP'].includes(c)) {
+                      addTag(c);
+                  } else {
+                     // Try partial match to apply rules if any class looks like an event pattern
+                     const title = c.toLowerCase();
+                     if (title.includes('hot men') || title.includes('stank gear') || title.includes('novatos') || title.includes('red room') || title.includes('red night')) addTag('FRQ');
+                     if (title.includes('full fisters') || title.includes('fisting night')) addTag('FIST');
+                     if (title.includes('blind control') || title.includes('hard play')) addTag('BDSM');
+                     if (title.includes('all leather') || title.includes('the hunters')) addTag('LEATHER');
+                     if (title.includes('truck beers')) addTag('BEAR');
+                     if (title.includes('piss party')) addTag('PISS');
+                     if (title.includes('pig rush')) addTag('PIG');
+                     if (title.includes('scat raw')) addTag('SCAT');
+                     if (title.includes('vip')) addTag('VIP');
+                  }
+              });
+          }
+
           if (t === 'WHATSAPP') {
               addTag('ZAP');
               addCanal('WhatsApp');
@@ -309,6 +330,14 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
       // Prepare final array
       const finalContactsArr = Array.from(contactsMap.values()).map(c => {
+         if (c.voucherStatus === 'Utilizado') {
+             if (c.tags.includes('NEW')) c.tags = c.tags.filter((t: string) => t !== 'NEW');
+             if (!c.tags.includes('MEMBROS')) {
+                 c.tags.push('MEMBROS');
+                 repStats.tagsAplicadas++;
+             }
+         }
+
          Object.keys(c).forEach(k => {
              if (c[k] === undefined) c[k] = '';
              if (typeof c[k] === 'number' && isNaN(c[k])) c[k] = 0;

@@ -24,7 +24,10 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
     discreteImage: '',
     legacyTitle: 'COMUNIDADE E LEGADO',
     legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens. Entre as marcas da programação, o FISTING NIGHT aos sábados e outras noites temáticas ajudaram a consolidar o RG como pioneiro para diferentes expressões do fetiche.\nEssa reputação ultrapassou São Paulo e o Brasil. Hoje, o RG é reconhecido internacionalmente e recebe visitantes de diferentes países, reforçando sua posição como referência para quem busca estrutura, constância e identidade própria.',
-    impactPhrase: '"AQUI, O QUE ACONTECE ENTRE HOMENS FICA ENTRE HOMENS."',
+    impactPhrase: 'O que se faz aqui, \nfica aqui',
+    impactSubtitle: '',
+    impactBgImage: '',
+    impactAnimate: true,
     openingDate: '1999-04-25',
     spacesTitle: 'OS ESPAÇOS',
     spaces: [
@@ -186,6 +189,17 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                <div>
                   <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Frase de Impacto (use Enter para quebrar de linha, o que estiver na 2ª linha terá a animação)</label>
                   <textarea value={formData.impactPhrase} onChange={e => setFormData({...formData, impactPhrase: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+               </div>
+               <div>
+                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Subtítulo do Banner de Destaque (Opcional)</label>
+                  <input type="text" value={formData.impactSubtitle || ''} onChange={e => setFormData({...formData, impactSubtitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" />
+               </div>
+               <div>
+                  <ImageInput value={formData.impactBgImage || ''} onChange={url => setFormData({...formData, impactBgImage: url})} folder="Sobre" label="Imagem de Fundo do Banner de Destaque (WebP)" />
+               </div>
+               <div className="flex items-center gap-3">
+                  <input type="checkbox" id="impactAnimate" checked={formData.impactAnimate !== false} onChange={e => setFormData({...formData, impactAnimate: e.target.checked})} className="w-5 h-5 bg-black border border-white/20 text-[#ff4d00] focus:ring-[#ff4d00]" />
+                  <label htmlFor="impactAnimate" className="font-oswald text-gray-400 uppercase tracking-widest text-sm cursor-pointer select-none">Ativar Animação no Banner de Destaque</label>
                </div>
             </div>
          </section>
