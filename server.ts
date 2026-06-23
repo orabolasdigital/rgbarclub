@@ -1079,7 +1079,53 @@ app.get("/api/public/checkout-config", (req, res) => {
   }
 });
 
+app.post("/api/admin/automations/send-test-email", async (req, res) => {
+  try {
+    const { accessToken, fromName, fromEmail, toEmail, subject, htmlContent } = req.body;
+    if (!accessToken || !toEmail || !subject || !htmlContent) {
+      return res.status(400).json({ error: "Parâmetros obrigatórios ausentes." });
+    }
 
+    const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
+    const messageParts = [
+      `From: ${fromName || "RG Bar Club"} <${fromEmail || "rgbarclub33@gmail.com"}>`,
+      `To: ${toEmail}`,
+      `Subject: ${utf8Subject}`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/html; charset=utf-8',
+      'Content-Transfer-Encoding: 7bit',
+      '',
+      htmlContent
+    ];
+
+    const rawMessage = messageParts.filter(Boolean).join('\r\n');
+    const encodedMessage = Buffer.from(rawMessage)
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    const response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ raw: encodedMessage })
+    });
+
+    if (!response.ok) {
+      const errBody = await response.text();
+      console.error("[GMAIL TEST ENDPOINT] Erro da API Gmail:", errBody);
+      return res.status(500).json({ error: errBody });
+    }
+
+    return res.status(200).json({ success: true });
+  } catch (err: any) {
+    console.error("[GMAIL TEST ENDPOINT] Exception:", err);
+    return res.status(500).json({ error: err.message });
+  }
+});
 
 // Webhook do Mercado Pago (Notificações)
 app.post("/api/mercadopago/webhook", async (req, res) => {
@@ -1839,6 +1885,234 @@ const getFirestoreDB = async (admin: any) => {
   return new ClientDbAsAdmin(clientDb, firestoreModule);
 };
 
+const sentVoucherEmails = new Set<string>();
+
+async function sendGmailEmail(
+  db: any,
+  toEmail: string,
+  subject: string,
+  htmlContent: string
+) {
+  try {
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    if (!settingsSnap.exists) {
+      console.log("[GMAIL ENGINE] Configurações de e-mail não encontradas no Firestore.");
+      return false;
+    }
+    const settings = settingsSnap.data();
+    const token = settings.gmail_access_token;
+    if (!token) {
+      console.log("[GMAIL ENGINE] gmail_access_token não encontrado.");
+      return false;
+    }
+
+    const fromName = settings.emailSenderName || "RG Bar Club";
+    const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
+    const ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
+
+    const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
+
+    const messageParts = [
+      `From: ${fromName} <${fromEmail}>`,
+      `To: ${toEmail}`,
+      ccEmail ? `Cc: ${ccEmail}` : '',
+      `Subject: ${utf8Subject}`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/html; charset=utf-8',
+      'Content-Transfer-Encoding: 7bit',
+      '',
+      htmlContent
+    ];
+
+    const rawMessage = messageParts.filter(Boolean).join('\r\n');
+    const encodedMessage = Buffer.from(rawMessage)
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    const response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ raw: encodedMessage })
+    });
+
+    if (!response.ok) {
+      const errBody = await response.text();
+      console.error("[GMAIL ENGINE] Erro da API Gmail:", errBody);
+      return false;
+    }
+
+    console.log(`[GMAIL ENGINE] E-mail enviado com sucesso para ${toEmail}!`);
+    return true;
+  } catch (err) {
+    console.error("[GMAIL ENGINE] Exception ao enviar e-mail:", err);
+    return false;
+  }
+}
+
+async function syncContactToGoogleContacts(
+  db: any,
+  contactData: { nome: string; sobrenome: string; email: string; whatsapp: string; tags: string[] }
+) {
+  try {
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    if (!settingsSnap.exists) return;
+    const settings = settingsSnap.data();
+    const token = settings.gmail_access_token;
+    if (!token) return;
+
+    const email = contactData.email ? String(contactData.email).trim() : "";
+    const phone = contactData.whatsapp ? String(contactData.whatsapp).replace(/\D/g, "") : "";
+    
+    if (!email && !phone) return;
+
+    let searchQuery = email || phone || `${contactData.nome} ${contactData.sobrenome}`;
+    console.log(`[GOOGLE CONTACTS SYNC] Procurando contato existente por query: "${searchQuery}"`);
+
+    const searchUrl = `https://people.googleapis.com/v1/people:searchContacts?query=${encodeURIComponent(searchQuery)}&readMask=names,emailAddresses,phoneNumbers`;
+    const searchRes = await fetch(searchUrl, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+
+    let existingResourceName = "";
+    let existingEtag = "";
+
+    if (searchRes.ok) {
+      const searchData = await searchRes.json() as any;
+      if (searchData.results && searchData.results.length > 0) {
+        for (const item of searchData.results) {
+          const person = item.person;
+          const emails = person.emailAddresses || [];
+          const phones = person.phoneNumbers || [];
+          
+          const hasEmailMatch = email && emails.some((e: any) => e.value && e.value.toLowerCase() === email.toLowerCase());
+          const hasPhoneMatch = phone && phones.some((p: any) => p.value && p.value.replace(/\D/g, "").includes(phone));
+          
+          if (hasEmailMatch || hasPhoneMatch) {
+            existingResourceName = person.resourceName;
+            existingEtag = person.etag;
+            console.log(`[GOOGLE CONTACTS SYNC] Contato correspondente recebido: ${existingResourceName}`);
+            break;
+          }
+        }
+      }
+    }
+
+    const tagsStr = (contactData.tags || []).join(", ");
+    const biographyText = `RG Bar Club - Cliente sincronizado automaticamente.\nTags: ${tagsStr}\nWhatsApp: ${phone}`;
+
+    const contactPayload: any = {
+      names: [
+        {
+          givenName: contactData.nome || "Cliente",
+          familyName: contactData.sobrenome || ""
+        }
+      ],
+      biographies: [
+        {
+          value: biographyText
+        }
+      ]
+    };
+
+    if (email) {
+      contactPayload.emailAddresses = [{ value: email, type: "work" }];
+    }
+    if (phone) {
+      contactPayload.phoneNumbers = [{ value: `+55${phone}`, type: "mobile" }];
+    }
+
+    if (existingResourceName) {
+      contactPayload.etag = existingEtag;
+      const updateUrl = `https://people.googleapis.com/v1/${existingResourceName}:updateContact?updatePersonFields=names,emailAddresses,phoneNumbers,biographies`;
+      const updateRes = await fetch(updateUrl, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(contactPayload)
+      });
+
+      if (updateRes.ok) {
+        console.log(`[GOOGLE CONTACTS SYNC] Contato atualizado com sucesso no Google Contacts: ${existingResourceName}`);
+      } else {
+        const errTxt = await updateRes.text();
+        console.error(`[GOOGLE CONTACTS SYNC] Falha ao atualizar contato:`, errTxt);
+      }
+    } else {
+      const createUrl = `https://people.googleapis.com/v1/people:createContact`;
+      const createRes = await fetch(createUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(contactPayload)
+      });
+
+      if (createRes.ok) {
+        const createdPerson = await createRes.json() as any;
+        console.log(`[GOOGLE CONTACTS SYNC] Novo contato criado com sucesso no Google Contacts: ${createdPerson.resourceName}`);
+      } else {
+        const errTxt = await createRes.text();
+        console.error(`[GOOGLE CONTACTS SYNC] Falha ao criar contato:`, errTxt);
+      }
+    }
+  } catch (err) {
+    console.error("[GOOGLE CONTACTS SYNC] Exception ao sincronizar com Google Contacts:", err);
+  }
+}
+
+let isListeningCrm = false;
+
+function setupCrmRealtimeSync(db: any) {
+  if (isListeningCrm) return;
+  isListeningCrm = true;
+
+  console.log("[BOOT] Ativando listener em tempo real para sincronização de contatos (Google Contacts)...");
+  
+  db.collection("crm_contatos").onSnapshot((snapshot: any) => {
+    snapshot.docChanges().forEach(async (change: any) => {
+      if (change.type === "added" || change.type === "modified") {
+        const contactData = change.doc.data();
+        const contactId = change.doc.id;
+
+        const now = new Date().toISOString();
+        const lastSync = contactData.lastGoogleSyncedAt;
+        const lastDocUpdate = contactData.updatedAt || contactData.createdAt || "";
+        if (lastSync && (!lastDocUpdate || lastSync >= lastDocUpdate)) {
+          return;
+        }
+
+        console.log(`[REALTIME CRM SYNC] Disparando sincronização Google Contacts para contato ${contactId}`);
+        await syncContactToGoogleContacts(db, {
+          nome: contactData.nome || "",
+          sobrenome: contactData.sobrenome || "",
+          email: contactData.email || "",
+          whatsapp: contactData.whatsapp || "",
+          tags: contactData.tags || []
+        });
+
+        try {
+          await db.collection("crm_contatos").doc(contactId).update({
+            lastGoogleSyncedAt: now
+          });
+        } catch (updateErr: any) {
+          console.error(`[REALTIME CRM SYNC] Falha ao atualizar lastGoogleSyncedAt para ${contactId}:`, updateErr.message);
+        }
+      }
+    });
+  }, (error: any) => {
+    console.error("[REALTIME CRM SYNC] Erro no listener crm_contatos:", error);
+    isListeningCrm = false;
+  });
+}
+
 async function syncPurchaseToCRM(
   db: any,
   payer: { firstName: string; lastName: string; email: string; phone: string; document: string },
@@ -1970,6 +2244,74 @@ async function syncPurchaseToCRM(
 
       const resDoc = await db.collection("crm_contatos").add(newContact);
       console.log(`[CRM SERVER SYNC] Novo contato criado no CRM: ${resDoc.id}`);
+    }
+
+    if (isApproved && codigoVoucher) {
+      if (!sentVoucherEmails.has(codigoVoucher)) {
+        sentVoucherEmails.add(codigoVoucher);
+        
+        const payerName = `${payer.firstName} ${payer.lastName}`.trim();
+        const cpfText = payer.document || "Não Informado";
+        const phoneText = payer.phone || "Não Informado";
+        
+        const emailBody = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px dashed #ff4d00; border-radius: 12px; background-color: #050505; color: #ffffff; box-shadow: 0 4px 15px rgba(255,77,0,0.1);">
+            <div style="text-align: center; margin-bottom: 25px;">
+              <h1 style="color: #ff4d00; text-transform: uppercase; font-size: 26px; margin: 0;">RG BAR CLUB</h1>
+              <p style="color: #888; font-size: 11px; margin-top: 5px; text-transform: uppercase; tracking-widest;">Voucher de Confirmação & Ingresso</p>
+            </div>
+            
+            <p style="font-size: 16px; color: #fdfdfd; margin-bottom: 15px;">Olá, <strong>${payerName}</strong>!</p>
+            <p style="font-size: 14px; color: #cccccc; line-height: 1.6; margin-bottom: 25px;">Seu pagamento foi confirmado com sucesso. O seu voucher eletrônico está pronto para uso e deve ser apresentado na entrada/recepção.</p>
+            
+            <div style="background-color: #111; border: 1px solid #222; padding: 15px; border-radius: 6px; margin-bottom: 25px;">
+              <h3 style="color: #ff4d00; text-transform: uppercase; font-size: 14px; margin: 0 0 12px 0;">Detalhes da Aquisição</h3>
+              <table style="width: 100%; font-size: 13px; color: #ccc; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 5px 0; font-weight: bold; width: 110px; color: #888;">CONCEITO / ITEM:</td>
+                  <td style="padding: 5px 0; color: #fff;">${itemTitle}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; font-weight: bold; color: #888;">BENEFICIÁRIO:</td>
+                  <td style="padding: 5px 0; color: #fff;">${payerName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; font-weight: bold; color: #888;">DOCUMENTO / CPF:</td>
+                  <td style="padding: 5px 0; color: #fff;">${cpfText}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; font-weight: bold; color: #888;">TELEFONE / WP:</td>
+                  <td style="padding: 5px 0; color: #fff;">+55 ${phoneText}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; font-weight: bold; color: #888;">VALOR TOTAL:</td>
+                  <td style="padding: 5px 0; color: #fff;">R$ ${Number(totalAmount).toFixed(2).replace('.', ',')}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div style="background: linear-gradient(135deg, #1f0b00, #ff4d00); padding: 20px; border-radius: 8px; text-align: center; border: 1px solid #ff4d00; margin-bottom: 25px;">
+              <p style="margin: 0; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">CÓDIGO EXCLUSIVO VOUCHER</p>
+              <h2 style="margin: 10px 0; color: #fff; font-size: 32px; font-weight: bold; letter-spacing: 4px; font-family: monospace;">${codigoVoucher}</h2>
+              <p style="margin: 0; color: #ffe6d9; font-size: 11px;">Não compartilhe esta Hash. Ela é intransferível.</p>
+            </div>
+
+            <div style="border-top: 1px solid #222; padding-top: 20px; font-size: 12px; color: #666; text-align: center;">
+              <p style="margin: 0;">Obrigado por escolher o clube!</p>
+              <p style="margin: 5px 0 0 0;">Dúvidas ou suporte? Entre em contato pelo nosso site.</p>
+            </div>
+          </div>
+        `;
+
+        console.log(`[CRM SERVER SYNC] Enviando e-mail de compra aprovada via Gmail API para ${payer.email}...`);
+        sendGmailEmail(db, emailLower, "Voucher Emitido - RG Bar Club", emailBody)
+          .then(sucesso => {
+            console.log(`[CRM SERVER SYNC] Status de envio do e-mail de voucher: ${sucesso ? 'sucesso' : 'falha'}`);
+          })
+          .catch(errEmail => {
+            console.error("[CRM SERVER SYNC] Erro disparando envio do e-mail:", errEmail);
+          });
+      }
     }
   } catch (err) {
     console.error("[CRM SERVER SYNC] Erro ao sincronizar compra no CRM:", err);
@@ -2686,6 +3028,7 @@ async function startViteServer() {
         const db = await getFirestoreDB(admin);
         const result = await executeCrmConsolidation(db);
         console.log("[BOOT] Auto-consolidação finalizada com sucesso! Resumo:", result);
+        setupCrmRealtimeSync(db);
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
       }
