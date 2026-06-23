@@ -5,8 +5,9 @@ import {
   signInWithRedirect,
   GoogleAuthProvider,
   signOut,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink
 } from "firebase/auth";
 import { auth, db } from "../lib/firebase";
 import {
@@ -51,8 +52,6 @@ export function ClientDashboard() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [loginStep, setLoginStep] = useState<"email" | "code">("email");
   const [loginEmail, setLoginEmail] = useState("");
-  const [loginCode, setLoginCode] = useState("");
-  const [mockCode, setMockCode] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [vipEvents, setVipEvents] = useState<any[]>([]);
   const [realTickets, setRealTickets] = useState<any[]>([]);
@@ -60,23 +59,13 @@ export function ClientDashboard() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [crmContact, setCrmContact] = useState<any>(null);
 
-  const [debugLogs, setDebugLogs] = useState<string[]>([]);
-  const [showDebugPanel, setShowDebugPanel] = useState(false);
-
-  const addLog = (msg: string) => {
-    const time = new Date().toLocaleTimeString();
-    const formatted = `[${time}] ${msg}`;
-    console.log(formatted);
-    setDebugLogs((prev) => [...prev, formatted]);
-  };
-
   const [profileData, setProfileData] = useState({
     firstName: "",
     lastName: "",
     whatsapp: "",
     cpf: "",
     address: "",
-    cardNumber: "", // Nota: num cenário real, requer PCI compliance ou tokenização (Stripe/MP)
+    cardNumber: "",
     cardExpiry: "",
     cardCvv: "",
     newsletter: true,
@@ -90,7 +79,6 @@ export function ClientDashboard() {
       const friendlyName = `${cleanFirstName}${cleanLastName}` || "cliente";
       const targetPath = `/cliente/${friendlyName}`;
       if (location.pathname !== targetPath) {
-        addLog(`Atualizando a URL para o formato amigável: ${targetPath}`);
         navigate(targetPath, { replace: true });
       }
     }
@@ -98,32 +86,42 @@ export function ClientDashboard() {
 
   useEffect(() => {
     document.title = "Área do Cliente | RG Bar Club";
-    addLog("Painel de Membros Carregado.");
-    addLog(`Origem / Domínio host do navegador: ${window.location.origin}`);
-    addLog(
-      `Aplicação rodando dentro de Iframe? ${window.self !== window.top ? "SIM (Bloqueia popups do Google por padrão se terceiros estiverem desligados)" : "NÃO"}`,
-    );
-    addLog(
-      `Protocolo seguro SSL ativo: ${window.location.protocol === "https:" ? "SIM" : "NÃO"}`,
-    );
 
-    // Check URL params
+    // Check URL params for login methods and Magic Link
     const searchParams = new URLSearchParams(window.location.search);
     const loginMethod = searchParams.get("login");
     if (loginMethod === "google" && !user) {
-      addLog("URL indicou login via Google");
       handleLogin();
       window.history.replaceState({}, document.title, window.location.pathname);
-    } else if (loginMethod === "code" && !user) {
-      addLog("URL indicou login por código/senha");
-      setLoginStep("email");
-      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    
+    // Check if handling a magic link callback
+    if (isSignInWithEmailLink(auth, window.location.href)) {
+      let em = window.localStorage.getItem('emailForSignIn');
+      if (!em) {
+        em = window.prompt('Por favor, informe seu e-mail para confirmação:');
+      }
+      if (em) {
+        setLoginLoading(true);
+        signInWithEmailLink(auth, em, window.location.href)
+          .then((result) => {
+            window.localStorage.removeItem('emailForSignIn');
+            // Log successful sign in
+            window.history.replaceState({}, document.title, window.location.pathname);
+          })
+          .catch((error) => {
+            console.error("Erro no magic link", error);
+            alert("O link de acesso expirou ou é inválido. Tente enviar novamente.");
+          })
+          .finally(() => {
+            setLoginLoading(false);
+          });
+      }
     }
 
     const fetchUserHistory = async (emailStr: string) => {
       if (!emailStr) return;
       setLoadingHistory(true);
-      addLog(`Buscando histórico de compras para o e-mail: ${emailStr}`);
       try {
         const qTickets = query(
           collection(db, "compras"),
@@ -135,7 +133,6 @@ export function ClientDashboard() {
           ...doc.data()
         }));
         setRealTickets(ticketsList);
-        addLog(`Encontrado ${ticketsList.length} ingressos no Firestore.`);
 
         const qProducts = query(
           collection(db, "orders_store"),
@@ -147,7 +144,6 @@ export function ClientDashboard() {
           ...doc.data()
         }));
         setRealProductPurchases(productsList);
-        addLog(`Encontrado ${productsList.length} compras de produtos no Firestore.`);
 
         // Sincronização em tempo real com o CRM contatos
         let crmData: any = null;
@@ -160,7 +156,6 @@ export function ClientDashboard() {
         if (!snapCrm.empty) {
           const crmDoc = snapCrm.docs[0];
           crmData = { id: crmDoc.id, ...crmDoc.data() };
-          addLog(`Contato CRM localizado: ${crmDoc.id}.`);
           
           // Ensure they get the 'MEMBRO' tag because they logged in to the client dashboard
           if (!crmData.tags) crmData.tags = [];
@@ -168,10 +163,8 @@ export function ClientDashboard() {
             const updatedTags = [...crmData.tags, 'MEMBRO'];
             await updateDoc(doc(db, "crm_contatos", crmDoc.id), { tags: updatedTags });
             crmData.tags = updatedTags;
-            addLog(`Adicionada tag MEMBRO ao contato CRM por logar no painel /cliente.`);
           }
         } else {
-          addLog("Nenhum contato CRM localizado. Criando cadastro do cliente no CRM contatos...");
           try {
             const names = (profileData.firstName ? `${profileData.firstName} ${profileData.lastName}` : emailStr.split("@")[0]).split(" ");
             const contactObj = {
@@ -185,7 +178,6 @@ export function ClientDashboard() {
             const created = await addOrUpdateCRMContact(contactObj, 'Membro', 'Cadastro automático de contato via Área de Clientes');
             if (created) {
               crmData = created;
-              addLog(`Contato CRM criado automaticamente com ID: ${created.id}`);
             }
           } catch (crmErr: any) {
             console.error("Erro ao sincronizar contato automático no CRM:", crmErr);
@@ -210,7 +202,6 @@ export function ClientDashboard() {
 
         setCrmContact(crmData);
       } catch (err: any) {
-        addLog(`Erro ao carregar histórico: ${err.message}`);
         console.error("Erro ao carregar histórico do cliente:", err);
       }
       setLoadingHistory(false);
@@ -219,19 +210,12 @@ export function ClientDashboard() {
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        addLog(
-          `onAuthStateChanged detectou usuário ativo: ${currentUser.email} (${currentUser.uid})`,
-        );
         // Fetch user data from Firestore
         const userRef = doc(db, "users", currentUser.uid);
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
-          addLog("Perfil do usuário recuperado com sucesso do Firestore.");
           setProfileData((prev) => ({ ...prev, ...userSnap.data() }));
         } else {
-          addLog(
-            "Nenhum perfil existente no Firestore. Criando dados iniciais...",
-          );
           // First time login
           const names = (currentUser.displayName || "").split(" ");
           const newProfile = {
@@ -251,14 +235,12 @@ export function ClientDashboard() {
           };
           await setDoc(userRef, newProfile);
           setProfileData((prev) => ({ ...prev, ...newProfile }));
-          addLog("Perfil inicial criado com sucesso no Firestore.");
         }
 
         if (currentUser.email) {
           fetchUserHistory(currentUser.email);
         }
       } else {
-        addLog("onAuthStateChanged detectou que nenhum usuário está logado.");
         setUser(null);
       }
       setLoading(false);
@@ -348,7 +330,7 @@ export function ClientDashboard() {
 
         const saturdays = getVipSaturdays(allEvts);
         setVipEvents(saturdays);
-        addLog(`Buscados 5 Sábados consecutivos com temas mapeados do banco de eventos.`);
+        console.log(`Buscados 5 Sábados consecutivos com temas mapeados do banco de eventos.`);
       } catch (err) {
         console.error("Erro ao buscar sábados da agenda:", err);
       }
@@ -361,96 +343,25 @@ export function ClientDashboard() {
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail) return;
-    addLog(`E-mail submetido: ${loginEmail}. Solicitando campo de senha.`);
-    setLoginStep("code");
-  };
-
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
     setLoginLoading(true);
-    addLog(`Tentando autenticação com e-mail/senha para: ${loginEmail}...`);
+    console.log(`Enviando link mágico para: ${loginEmail}...`);
+    
+    const actionCodeSettings = {
+      url: window.location.origin + window.location.pathname,
+      handleCodeInApp: true,
+    };
+    
     try {
-      try {
-        addLog("Chamando signInWithEmailAndPassword...");
-        const res = await signInWithEmailAndPassword(
-          auth,
-          loginEmail,
-          loginCode,
-        );
-        addLog(
-          `Sucesso no login por e-mail! Usuário conectado: ${res.user.email} (UID: ${res.user.uid})`,
-        );
-      } catch (err: any) {
-        addLog(
-          `Erro ou usuário não encontrado. Detalhe do código de erro: ${err.code || err.message}`,
-        );
-        // If user doesn't exist, or wrong password (we try fallback create for seamless UX)
-        if (
-          err.code === "auth/user-not-found" ||
-          err.code === "auth/invalid-credential" ||
-          err.code === "auth/invalid-login-credentials" ||
-          err.code === "auth/wrong-password"
-        ) {
-          try {
-            addLog(
-              `Iniciando fluxo automático de cadastro/primeiro acesso para e-mail: ${loginEmail}...`,
-            );
-            const cred = await createUserWithEmailAndPassword(
-              auth,
-              loginEmail,
-              loginCode,
-            );
-            addLog(
-              `Usuário cadastrado com sucesso! UID: ${cred.user.uid}. Buscando pontos no CRM...`,
-            );
-            // Check CRM for existing points
-            const q = query(
-              collection(db, "crm_contatos"),
-              where("email", "==", loginEmail),
-              limit(1),
-            );
-            const qs = await getDocs(q);
-            let userPoints = 0;
-            if (!qs.empty) {
-              userPoints = qs.docs[0].data().points || 0;
-              addLog(
-                `Pontos encontrados no CRM para o e-mail: ${userPoints}. Aplicando...`,
-              );
-            } else {
-              addLog("Nenhum registro anterior no CRM.");
-            }
-
-            await setDoc(doc(db, "users", cred.user.uid), {
-              firstName: loginEmail.split("@")[0],
-              lastName: "",
-              email: loginEmail,
-              points: userPoints,
-              createdAt: Date.now(),
-            });
-            addLog(
-              "Cadastro inicial criado com sucesso no banco de dados Firestore.",
-            );
-          } catch (createErr: any) {
-            addLog(
-              `Código de erro na criação automatizada: [${createErr.code}] ${createErr.message}`,
-            );
-            if (createErr.code === "auth/email-already-in-use") {
-              throw new Error(
-                "Senha incorreta. Este e-mail já possui conta cadastrada.",
-              );
-            }
-            throw createErr;
-          }
-        } else {
-          throw err;
-        }
-      }
-    } catch (e: any) {
-      addLog(`Falha geral no processo de autenticação: ${e.message}`);
-      alert("Erro no login: " + (e.message || "Verifique sua senha."));
-      console.error("Login err:", e);
+      await sendSignInLinkToEmail(auth, loginEmail, actionCodeSettings);
+      window.localStorage.setItem('emailForSignIn', loginEmail);
+      alert("Enviamos um link de acesso para o seu e-mail. Verifique sua caixa de entrada (e a pasta de spam) e clique no link para entrar.");
+      setLoginStep("code");
+    } catch (err: any) {
+      console.error(err);
+      alert("Erro ao enviar o link. Tente novamente.");
+    } finally {
+      setLoginLoading(false);
     }
-    setLoginLoading(false);
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -491,7 +402,7 @@ export function ClientDashboard() {
     
     try {
       setSaving(true);
-      addLog(`Iniciando resgate de voucher VIP para ${selectedSat.title} em ${selectedSat.date}`);
+      console.log(`Iniciando resgate de voucher VIP para ${selectedSat.title} em ${selectedSat.date}`);
       
       const voucherObj = {
         code: voucherCode,
@@ -553,7 +464,7 @@ export function ClientDashboard() {
           historico: updatedHistorico
         }));
         
-        addLog(`Voucher gravado no CRM com sucesso.`);
+        console.log(`Voucher gravado no CRM com sucesso.`);
       } else {
         // Fallback para gravação direta no users profile
         if (user) {
@@ -605,24 +516,24 @@ export function ClientDashboard() {
   const handleLogin = async () => {
     const provider = new GoogleAuthProvider();
     setLoginLoading(true);
-    addLog("Iniciando fluxo de login via popup Google...");
+    console.log("Iniciando fluxo de login via popup Google...");
     try {
-      addLog("Abrindo popup Firebase Google Auth...");
+      console.log("Abrindo popup Firebase Google Auth...");
       const result = await signInWithPopup(auth, provider);
-      addLog(
+      console.log(
         `Popup concluído! Usuário autenticado: ${result.user.displayName || "Sem Nome"} (${result.user.providerId}) - E-mail: ${result.user.email}`,
       );
-      addLog(`UID do usuário no Firebase: ${result.user.uid}`);
+      console.log(`UID do usuário no Firebase: ${result.user.uid}`);
     } catch (e: any) {
-      addLog(`ERRO NO POPUP GOOGLE: [${e.code}] ${e.message}`);
-      addLog(`Estrutura da falha: ${JSON.stringify(e)}`);
+      console.log(`ERRO NO POPUP GOOGLE: [${e.code}] ${e.message}`);
+      console.log(`Estrutura da falha: ${JSON.stringify(e)}`);
       if (e.code === "auth/unauthorized-domain") {
-        addLog(
-          `Aviso de Segurança: O domínio '${window.location.hostname}' não está na lista de domínios autorizados das configurações de autenticação no console do Firebase!`,
+        console.warn(
+          `Aviso de Segurança: O domínio '${window.location.hostname}' não está na lista de domínios autorizados das configurações de autenticação no console do Firebase! Adicione este domínio no Firebase Authentication > Settings > Authorized domains.`,
         );
       }
       console.error("Erro Google login:", e);
-      alert("Erro ao logar com Google: " + e.message);
+      alert("Erro ao logar com Google. Se o erro for de domínio não autorizado, os administradores precisam adicionar a URL do site no Firebase Authentication.");
     } finally {
       setLoginLoading(false);
     }
@@ -723,80 +634,18 @@ export function ClientDashboard() {
           )}
 
           {loginStep === "code" && (
-            <form
-              onSubmit={handlePasswordSubmit}
-              className="w-full relative z-10"
-            >
+            <div className="w-full relative z-10 text-center">
               <p className="font-barlow text-gray-400 mb-6 text-sm">
-                Digite sua senha de acesso para <strong>{loginEmail}</strong>.
+                Enviamos um link de acesso para <strong>{loginEmail}</strong>.
                 <br />
-                Se for seu primeiro acesso, digite uma nova senha para
-                cadastrá-la.
+                Verifique sua caixa de entrada (e a pasta de spam) e clique no link para entrar.
               </p>
-              <Input
-                type="password"
-                required
-                id="input-login-password"
-                value={loginCode}
-                onChange={(e) => setLoginCode(e.target.value)}
-                placeholder="******"
-                className="mb-4"
-                inputClassName="text-center font-alfa text-2xl tracking-[0.2em] text-[#ff4d00]"
-              />
-              <Button
-                disabled={loginLoading}
-                type="submit"
-                id="btn-login-authenticate"
-                variant="primary"
-                fullWidth
-                size="lg"
-                className="mb-4"
-              >
-                {loginLoading ? (
-                  <i className="ph ph-spinner animate-spin text-2xl"></i>
-                ) : (
-                  "Entrar na Conta"
-                )}
-              </Button>
-
-              <Button
-                type="button"
-                id="btn-reset-password"
-                onClick={async () => {
-                  if (!loginEmail) return;
-                  addLog(
-                    `Solicitando e-mail de recuperação de senha para: ${loginEmail}...`,
-                  );
-                  try {
-                    const { sendPasswordResetEmail } =
-                      await import("firebase/auth");
-                    await sendPasswordResetEmail(auth, loginEmail);
-                    addLog(
-                      `E-mail de recuperação de senha enviado com sucesso para: ${loginEmail}`,
-                    );
-                    alert(
-                      "E-mail de recuperação enviado! Verifique sua caixa de entrada.",
-                    );
-                  } catch (e: any) {
-                    addLog(
-                      `Falha ao recuperar a senha: [${e.code}] ${e.message}`,
-                    );
-                    alert("Erro ao enviar e-mail de recuperação: " + e.message);
-                  }
-                }}
-                variant="ghost"
-                fullWidth
-                size="sm"
-                className="mb-4 mt-2 underline !text-gray-400 hover:!text-white"
-              >
-                Esqueceu a senha? Clique aqui para recuperar.
-              </Button>
-
+              
               <Button
                 type="button"
                 id="btn-change-email"
                 onClick={() => {
-                  addLog("Retornando ao passo anterior de e-mail.");
+                  console.log("Retornando ao passo anterior de e-mail.");
                   setLoginStep("email");
                 }}
                 variant="ghost"
@@ -804,9 +653,9 @@ export function ClientDashboard() {
                 size="sm"
                 className="mt-4 underline"
               >
-                Trocar e-mail informado
+                Tentar outro e-mail
               </Button>
-            </form>
+            </div>
           )}
 
           {/* Divisor Visual */}
@@ -838,70 +687,6 @@ export function ClientDashboard() {
           >
             {loginLoading ? "Conectando..." : "Entrar com o Google"}
           </Button>
-
-          {/* Painel do Diagnóstico */}
-          <div className="w-full border border-[#ff4d00]/30 mt-8 rounded bg-black/40 text-left overflow-hidden">
-            <button
-              type="button"
-              id="btn-toggle-diagnostics"
-              onClick={() => setShowDebugPanel(!showDebugPanel)}
-              className="w-full p-3 bg-black/80 hover:bg-white/5 font-mono text-xs text-gray-400 flex justify-between items-center border-b border-[#ff4d00]/20 select-none cursor-pointer"
-            >
-              <span>🔍 PAINEL DE DIAGNÓSTICO DO LOGIN</span>
-              <span>
-                {showDebugPanel ? "▲ FECHAR" : "▼ VER STATUS (RECOMENDADO)"}
-              </span>
-            </button>
-
-            {showDebugPanel && (
-              <div className="p-4 font-mono text-xs space-y-3 bg-[#050505]">
-                <div className="grid grid-cols-2 gap-y-1 text-[10px] text-gray-500 border-b border-white/5 pb-2">
-                  <div>DOMÍNIO HOST:</div>
-                  <div className="text-right text-gray-300 overflow-hidden text-ellipsis">
-                    {window.location.hostname}
-                  </div>
-                  <div>DENTRO DO IFRAME:</div>
-                  <div className="text-right text-gray-300">
-                    {window.self !== window.top
-                      ? "SIM (Requer cookies habilitados)"
-                      : "NÃO (Seguro)"}
-                  </div>
-                  <div>FIREBASE DB ID:</div>
-                  <div className="text-right text-gray-300">rgbarclub</div>
-                  <div>STATUS AUTH:</div>
-                  <div className="text-right text-yellow-500">
-                    PENDENTE / DESCONECTADO
-                  </div>
-                </div>
-
-                <div className="text-[10px] text-orange-500 font-bold mb-1">
-                  REGISTRO DE OPERAÇÕES EM TEMPO REAL:
-                </div>
-                <div className="max-h-48 overflow-y-auto space-y-1 bg-black p-2 border border-white/5 text-[11px] text-[#00ff00] leading-tight select-text">
-                  {debugLogs.length === 0 ? (
-                    <div className="text-gray-600 italic">
-                      Nenhum evento registrado ainda...
-                    </div>
-                  ) : (
-                    debugLogs.map((log, index) => (
-                      <div
-                        key={index}
-                        className="break-all whitespace-pre-wrap"
-                      >
-                        {log}
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <p className="text-[10px] text-gray-400 leading-relaxed border-t border-white/5 pt-2 italic">
-                  * Suporte ao usuário: Se o login via Google sumir ou fechar
-                  repentinamente, utilize o campo de e-mail e senha no topo. Ele
-                  criará ou acessará sua conta instantaneamente.
-                </p>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     );
@@ -1356,10 +1141,9 @@ export function ClientDashboard() {
                     viewBox="0 0 100 100"
                   >
                     <defs>
-                      <linearGradient id="circleRainbow" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#f22288" />
-                        <stop offset="50%" stopColor="#ff4d00" />
-                        <stop offset="100%" stopColor="#594aa1" />
+                      <linearGradient id="circleRg" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#ff4d00" />
+                        <stop offset="100%" stopColor="#cc3e00" />
                       </linearGradient>
                     </defs>
                     <circle
@@ -1375,14 +1159,14 @@ export function ClientDashboard() {
                       cy="50"
                       r="48"
                       fill="transparent"
-                      stroke="url(#circleRainbow)"
+                      stroke="url(#circleRg)"
                       strokeWidth="5"
                       strokeDasharray="301.59"
                       strokeDashoffset={
                         301.59 - (301.59 * Math.min(points, 100)) / 100
                       }
                       className="transition-all duration-1000"
-                      style={{ filter: "drop-shadow(0px 0px 4px rgba(242, 34, 136, 0.5))" }}
+                      style={{ filter: "drop-shadow(0px 0px 4px rgba(255, 77, 0, 0.5))" }}
                     />
                   </svg>
                 </div>
@@ -1391,8 +1175,7 @@ export function ClientDashboard() {
                     Fidelidade RG Bar Club
                   </h2>
                   <p className="font-barlow text-gray-400 mb-4 max-w-xl">
-                    Acumule pontos em suas compras online e na pista. A cada 100
-                    pontos, você ganha 1 ingresso VIP para usar de Sábado.
+                    Acumule pontos em suas compras no RG Bar Club. Ao atingir 100 pontos você recebe automaticamente um voucher para utilizar em qualquer evento de sábado.
                   </p>
                   <p className="font-oswald uppercase tracking-widest text-sm text-gray-400">
                     Faltam{" "}
@@ -1408,12 +1191,12 @@ export function ClientDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
               <div>
                 {points >= 100 ? (
-                  <div className="h-full bg-green-900/20 border border-green-500/30 p-6 md:p-8 text-left relative overflow-hidden flex flex-col justify-between">
+                  <div className="h-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-6 md:p-8 text-left relative overflow-hidden flex flex-col justify-between">
                     <div className="absolute top-0 right-0 p-4 opacity-10">
-                      <i className="ph-fill ph-ticket text-8xl text-green-500"></i>
+                      <i className="ph-fill ph-ticket text-8xl text-[#ff4d00]"></i>
                     </div>
                     <div>
-                      <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-2xl uppercase mb-2 text-green-400">
+                      <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-2xl uppercase mb-2 text-[#ff4d00]">
                         Você tem um ingresso VIP disponível!
                       </h3>
                       <p className="font-barlow text-gray-300 mb-6">
@@ -1443,7 +1226,7 @@ export function ClientDashboard() {
                         variant="primary"
                         fullWidth
                         size="lg"
-                        className="!bg-green-600 hover:!bg-green-500 !text-white"
+                        className="!bg-[#ff4d00] hover:!bg-[#cc3e00] !text-white"
                         icon={<i className="ph-fill ph-whatsapp logo text-xl"></i>}
                       >
                         Resgatar Voucher
@@ -1480,8 +1263,8 @@ export function ClientDashboard() {
                       let statusColor = "border-l-red-500";
                       let statusBadge = "bg-red-900/30 text-red-500 border-red-500/20";
                       if (v.status === "Ativo" || v.status === "approved") {
-                          statusColor = "border-l-green-500";
-                          statusBadge = "bg-green-900/30 text-green-500 border-green-500/20";
+                          statusColor = "border-l-[#ff4d00]";
+                          statusBadge = "bg-[#ff4d00]/30 text-[#ff4d00] border-[#ff4d00]/20";
                       } else if (v.status === "Utilizado") {
                           statusColor = "border-l-gray-500";
                           statusBadge = "bg-gray-900/30 text-gray-400 border-gray-500/20";
@@ -1499,7 +1282,7 @@ export function ClientDashboard() {
                               Para: <strong>{v.eventTitle || "Festa"}</strong> ({v.formattedDate})
                             </p>
                           </div>
-                          <Badge variant={v.status === "Ativo" || v.status === "approved" ? "success" : v.status === "Utilizado" ? "secondary" : "danger"}>
+                          <Badge variant={v.status === "Ativo" || v.status === "approved" ? "primary" : v.status === "Utilizado" ? "secondary" : "danger"}>
                             {v.status || "Ativo"}
                           </Badge>
                         </div>
@@ -1518,61 +1301,41 @@ export function ClientDashboard() {
               <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-4 text-[#ff4d00]">
                 Como Funciona?
               </h3>
-              <div className="grid grid-cols-1 gap-6 mb-6">
-                <div className="border border-white/10 p-4 bg-black flex items-center gap-4">
-                  <i className="ph-fill ph-ticket text-4xl text-[#ff4d00]"></i>
-                  <div>
-                    <h4 className="font-oswald text-white uppercase tracking-widest mb-1">
-                      Qualquer dia de funcionamento
-                    </h4>
-                    <p className="font-barlow text-gray-400 text-sm">
-                      A cada 6 ingressos online comprados vale{" "}
-                      <strong className="text-[#ff4d00] text-lg">
-                        10 pontos
-                      </strong>
-                      . A cada compra na loja:{" "}
-                      <strong className="text-[#ff4d00] text-lg">
-                        20 pontos
-                      </strong>
-                      . A cada ingresso PDV:{" "}
-                      <strong className="text-[#ff4d00] text-lg">
-                        5 pontos
-                      </strong>
-                      .
-                    </p>
-                  </div>
-                </div>
-              </div>
               <ul className="space-y-3 font-barlow text-gray-300">
                 <li className="flex items-start gap-3">
-                  <i className="ph-fill ph-check-circle text-[#ff4d00] mt-1"></i>{" "}
+                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
                   <div>
-                    <strong>Somando 100 pontos:</strong> Você ganha 1 voucher
-                    VIP para qualquer evento de <strong>Sábado</strong> (podendo
-                    usar no prazo de 30 dias).
+                    Compra de ingresso online pelo site: <strong>20 pontos</strong>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
-                  <i className="ph-fill ph-calendar-x text-[#ff4d00] mt-1"></i>{" "}
+                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
                   <div>
-                    <strong>Validade:</strong> O Voucher expira em 30 dias se
-                    não utilizado.
+                    Compra na Loja: <strong>10 pontos</strong>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
-                  <i className="ph-fill ph-coins text-[#ff4d00] mt-1"></i>{" "}
+                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
                   <div>
-                    <strong>Troco de Pontos:</strong> Quando 100 pontos são
-                    deduzidos, sua pontuação zera para iniciar um novo ciclo
-                    (não cumulativo para os próximos).
+                    Compra no PDV/Balcão: <strong>5 pontos</strong>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
-                  <i className="ph-fill ph-envelope text-[#ff4d00] mt-1"></i>{" "}
+                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
                   <div>
-                    <strong>Notificação Automática:</strong> Avisamos por e-mail
-                    assim que você atinge a meta para não esquecer de resgatar o
-                    ingresso.
+                    Ao atingir <strong>100 pontos</strong> você recebe 1 voucher para utilizar em qualquer evento de sábado.
+                  </div>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
+                  <div>
+                    O voucher possui validade de <strong>30 dias</strong>.
+                  </div>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
+                  <div>
+                    Após o resgate, 100 pontos são <strong>descontados</strong> e um novo ciclo começa.
                   </div>
                 </li>
               </ul>
