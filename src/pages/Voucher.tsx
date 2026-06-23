@@ -35,10 +35,21 @@ export function Voucher() {
   useEffect(() => {
     let interval: any;
     if (isSafadinhoOpen && duplicateUser && duplicateUser.voucherStatus !== 'Utilizado') {
-       const regDateValue = duplicateUser.createdAt || duplicateUser.dataCadastro || Date.now();
-       const regDate = new Date(regDateValue);
-       const emitDate = new Date(regDate);
-       emitDate.setMonth(emitDate.getMonth() + 3);
+       const getJsDate = (val: any): Date => {
+         if (!val) return new Date();
+         if (typeof val.toDate === 'function') return val.toDate();
+         if (val && typeof val === 'object' && typeof val.seconds === 'number') {
+           return new Date(val.seconds * 1000);
+         }
+         const d = new Date(val);
+         if (isNaN(d.getTime())) {
+           return new Date();
+         }
+         return d;
+       };
+
+       const regDate = getJsDate(duplicateUser.createdAt || duplicateUser.dataCadastro);
+       const emitDate = new Date(regDate.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 days (3 months)
 
        interval = setInterval(() => {
           const now = new Date().getTime();
@@ -146,23 +157,42 @@ export function Voucher() {
       });
 
       if (dup) {
-        setDuplicateUser(dup);
-        setIsSafadinhoOpen(true);
-        setLoading(false);
-        // Track the attempt
-        try {
-           const { addOrUpdateCRMContact } = await import('../utils/crm');
-           const prevSafadinhho = ((dup as any).tentativasSafadinho || 0) + 1;
-           await addOrUpdateCRMContact(
-             {
-               ...dup,
-               tentativasSafadinho: prevSafadinhho
-             },
-             'Voucher',
-             `Tentativa ignorada de emitir novo voucher. Popup Safadinho acionado. Total de tentativas de fraude: ${prevSafadinhho}`
-           );
-        } catch (e) {}
-        return;
+        const getJsDate = (val: any): Date => {
+          if (!val) return new Date();
+          if (typeof val.toDate === 'function') return val.toDate();
+          if (val && typeof val === 'object' && typeof val.seconds === 'number') {
+            return new Date(val.seconds * 1000);
+          }
+          const d = new Date(val);
+          if (isNaN(d.getTime())) {
+            return new Date();
+          }
+          return d;
+        };
+
+        const regDate = getJsDate(dup.createdAt || dup.dataCadastro);
+        const emitDate = new Date(regDate.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 days
+        const now = new Date();
+
+        if (now.getTime() < emitDate.getTime()) {
+           setDuplicateUser(dup);
+           setIsSafadinhoOpen(true);
+           setLoading(false);
+           // Track the attempt
+           try {
+              const { addOrUpdateCRMContact } = await import('../utils/crm');
+              const prevSafadinhho = ((dup as any).tentativasSafadinho || 0) + 1;
+              await addOrUpdateCRMContact(
+                {
+                  ...dup,
+                  tentativasSafadinho: prevSafadinhho
+                },
+                'Voucher',
+                `Tentativa ignorada de emitir novo voucher. Popup Safadinho acionado. Total de tentativas de fraude: ${prevSafadinhho}`
+              );
+           } catch (e) {}
+           return;
+        }
       }
     } catch (err) {
       console.error("Erro ao verificar contatos existentes no CRM:", err);
@@ -208,13 +238,13 @@ export function Voucher() {
 
       try {
         const { addOrUpdateCRMContact } = await import('../utils/crm');
-        await addOrUpdateCRMContact(
+        const updatedContact = await addOrUpdateCRMContact(
           {
             nome: formData.nome,
             sobrenome: formData.sobrenome,
             whatsapp: formData.whatsapp,
             email: formData.email,
-            documento: formData.cpf,
+            documento: docStr,
             codigoVoucher: codigo,
             validadeVoucher: fD(dtV),
             tags: ['Voucher Cliente Novo']
@@ -222,6 +252,14 @@ export function Voucher() {
           'Voucher',
           `Voucher ${codigo} gerado com validade até ${fD(dtV)}.`
         );
+
+        if (updatedContact?.id) {
+          const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
+          await updateDoc(doc(db, 'crm_contatos', updatedContact.id), {
+            createdAt: serverTimestamp(),
+            dataCadastro: new Date().toISOString()
+          });
+        }
       } catch (err) {
         console.error("Erro ao salvar no banco local", err);
       }
@@ -229,14 +267,14 @@ export function Voucher() {
       setGeneratedCode(codigo);
       setWhatsappText(txt);
       setIsSuccessOpen(true);
-      setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', cpf: '' });
+      setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
 
     } catch(err) {
       console.error(err);
       setGeneratedCode(codigo);
       setWhatsappText(txt);
       setIsSuccessOpen(true);
-      setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', cpf: '' });
+      setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
     } finally {
       setLoading(false);
     }
