@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../../lib/firebase';
-import { getApps, initializeApp } from 'firebase/app';
-import { getAuth, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import appletConfig from '../../../../firebase-applet-config.json';
+import { db, auth } from '../../../lib/firebase';
+import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 
 export function AutomationsSettings() {
   const [loading, setLoading] = useState(true);
@@ -27,13 +25,6 @@ export function AutomationsSettings() {
 
   const [googleConnected, setGoogleConnected] = useState(false);
   const [authenticatedEmail, setAuthenticatedEmail] = useState('');
-
-  const getAppletAuth = () => {
-    const apps = getApps();
-    const existingApp = apps.find(app => app.name === 'appletOAuth');
-    const appletApp = existingApp || initializeApp(appletConfig, 'appletOAuth');
-    return getAuth(appletApp);
-  };
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -76,12 +67,11 @@ export function AutomationsSettings() {
     setError('');
     setSuccessMsg('');
     try {
-      const authInstance = getAppletAuth();
       const provider = new GoogleAuthProvider();
       provider.addScope('https://www.googleapis.com/auth/gmail.send');
       provider.addScope('https://www.googleapis.com/auth/contacts');
       
-      const result = await signInWithPopup(authInstance, provider);
+      const result = await signInWithPopup(auth, provider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken;
       
