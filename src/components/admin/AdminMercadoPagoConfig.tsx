@@ -77,7 +77,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const isSuporte = adminUsername === "orabolasdigital";
+  const isSuporte = adminUsername?.toLowerCase() === "orabolasdigital";
 
   return (
     <div className="w-full relative">

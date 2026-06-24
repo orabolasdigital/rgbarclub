@@ -20,7 +20,7 @@ const DEFAULT_MP_CONFIG = {
   webhookSecret: "",
   splitCollectorId: "",
   splitFeePercentage: "0",
-  adminFeePercentage: "3",
+  adminFeePercentage: "5",
   splitMode: "percentage",
   splitGoalAmount: "",
   splitAccumulatedAmount: "0",
@@ -1121,7 +1121,8 @@ app.get("/api/feed/products.xml", (req, res) => {
 // Salvar Configuração do Mercado Pago (Painel Admin)
 app.post("/api/admin/config/mercadopago", (req, res) => {
   try {
-    if (req.headers["x-admin-username"] !== "orabolasdigital") {
+    const adminUsername = req.headers["x-admin-username"];
+    if (!adminUsername || typeof adminUsername !== "string" || adminUsername.toLowerCase() !== "orabolasdigital") {
       return res.status(403).json({ error: "Acesso restrito: Apenas Suporte" });
     }
 
@@ -1173,7 +1174,8 @@ app.post("/api/admin/config/mercadopago", (req, res) => {
 app.get("/api/admin/config/mercadopago", (req, res) => {
   try {
     const config = getMPConfig();
-    const isSuporte = req.headers["x-admin-username"] === "orabolasdigital";
+    const adminUsername = req.headers["x-admin-username"];
+    const isSuporte = typeof adminUsername === "string" && adminUsername.toLowerCase() === "orabolasdigital";
 
     res.json({
       configured: !!config.accessToken,
@@ -1184,7 +1186,7 @@ app.get("/api/admin/config/mercadopago", (req, res) => {
         clientSecret: isSuporte ? config.clientSecret : "******",
         splitCollectorId: config.splitCollectorId,
         splitFeePercentage: config.splitFeePercentage,
-        adminFeePercentage: config.adminFeePercentage || "3",
+        adminFeePercentage: config.adminFeePercentage || "5",
         splitMode: config.splitMode,
         splitGoalAmount: config.splitGoalAmount,
         splitAccumulatedAmount: config.splitAccumulatedAmount,
@@ -3370,6 +3372,150 @@ app.get("/api/mercadopago/status", async (req, res) => {
   }
 });
 
+// INTERCEPTADOR DE COMPARTILHAMENTO DE LINKS (SEO / THUMBNAILS DINÂMICOS)
+app.get([
+  "/agenda/evento/:slug/:id",
+  "/agenda/evento/:slug",
+  "/evento/:slug",
+  "/evento/:id",
+  "/guias/:slug",
+  "/produto/:id",
+  "/product/:id",
+  "/loja/produto/:id",
+  "/loja/product/:id",
+  "/loja"
+], async (req, res, next) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    let title = "RG Bar Club";
+    let description = "Clube de fetiche e social para homens em São Paulo.";
+    let image = "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
+    let url = "https://" + req.get("host") + req.originalUrl;
+
+    const pathParts = req.path.split("/").filter(Boolean);
+    const isEvent = req.path.includes("/evento") || req.path.includes("/agenda/evento");
+    const isGuide = req.path.includes("/guias");
+    const isProduct = req.path.includes("/produto") || req.path.includes("/product") || (req.path === "/loja" && (req.query.product || req.query.p));
+
+    if (isEvent) {
+      const slug = req.params.slug;
+      const id = req.params.id || pathParts[pathParts.length - 1];
+      console.log(`[OG INTERCEPT] Event query: slug='${slug}', id='${id}'`);
+      
+      let eventDoc: any = null;
+      if (id && id.length > 10) {
+        const docSnap = await db.collection("events").doc(id).get();
+        if (docSnap.exists) {
+          eventDoc = docSnap.data();
+        }
+      }
+      
+      if (!eventDoc) {
+        const snap = await db.collection("events").get();
+        const targetClean = (slug || id || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+        
+        snap.forEach((doc: any) => {
+          const data = doc.data();
+          const titleClean = (data.title || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+          if (titleClean === targetClean || doc.id === id) {
+            eventDoc = data;
+          }
+        });
+      }
+
+      if (eventDoc) {
+        title = eventDoc.title ? `${eventDoc.title} | RG Bar Club` : title;
+        description = eventDoc.description || eventDoc.highlight || description;
+        image = eventDoc.imageUrl || eventDoc.image || eventDoc.img || image;
+      }
+    } else if (isGuide) {
+      const slug = req.params.slug;
+      console.log(`[OG INTERCEPT] Guide query: slug='${slug}'`);
+      
+      let guideDoc: any = null;
+      const snap = await db.collection("guides").get();
+      const targetClean = (slug || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      
+      snap.forEach((doc: any) => {
+        const data = doc.data();
+        const titleClean = (data.title || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+        const gSlug = (data.slug || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+        const hasInHistory = data.slugHistory && data.slugHistory.some((sh: string) => sh.toLowerCase() === slug.toLowerCase());
+        
+        if (titleClean === targetClean || gSlug === targetClean || hasInHistory || doc.id === slug) {
+          guideDoc = data;
+        }
+      });
+
+      if (guideDoc) {
+        title = guideDoc.title ? `${guideDoc.title} | RG Bar Club` : title;
+        description = guideDoc.seoDescription || guideDoc.excerpt || (guideDoc.content ? guideDoc.content.replace(/<[^>]*>/g, '').substring(0, 160) : description);
+        image = guideDoc.imageUrl || guideDoc.image || image;
+      }
+    } else if (isProduct) {
+      const productId = (req.params.id || req.query.product || req.query.p) as string;
+      console.log(`[OG INTERCEPT] Product query: id='${productId}'`);
+      
+      if (productId) {
+        const docSnap = await db.collection("pdv_produtos").doc(productId).get();
+        if (docSnap.exists) {
+          const prodDoc = docSnap.data();
+          title = (prodDoc.nome || prodDoc.name) ? `${prodDoc.nome || prodDoc.name} | Loja RG` : title;
+          description = prodDoc.descricao || prodDoc.description || description;
+          image = (prodDoc.images && prodDoc.images[0]) || prodDoc.imagem || prodDoc.image || image;
+        }
+      }
+    }
+
+    const indexPath = process.env.NODE_ENV === "production" 
+      ? path.join(process.cwd(), "dist", "index.html") 
+      : path.join(process.cwd(), "index.html");
+
+    if (!fs.existsSync(indexPath)) {
+      return next();
+    }
+
+    let html = fs.readFileSync(indexPath, "utf-8");
+
+    // Clean up any existing tags to prevent duplicates
+    html = html.replace(/<meta property="og:[^>]*>/g, "");
+    html = html.replace(/<meta name="twitter:[^>]*>/g, "");
+    html = html.replace(/<title>[^<]*<\/title>/g, "");
+
+    // Inject meta tags
+    const metaTags = `
+    <title>${title}</title>
+    <meta property="og:title" content="${title.replace(/"/g, '&quot;')}" />
+    <meta property="og:description" content="${description.replace(/"/g, '&quot;').substring(0, 300)}" />
+    <meta property="og:image" content="${image}" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${title.replace(/"/g, '&quot;')}" />
+    <meta name="twitter:description" content="${description.replace(/"/g, '&quot;').substring(0, 300)}" />
+    <meta name="twitter:image" content="${image}" />
+    `;
+
+    html = html.replace("</head>", `${metaTags}\n</head>`);
+
+    if (process.env.NODE_ENV !== "production") {
+      const viteDevServer = app.get("vite");
+      if (viteDevServer) {
+        html = await viteDevServer.transformIndexHtml(req.url, html);
+      }
+    }
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.send(html);
+
+  } catch (error) {
+    console.error("[OG INTERCEPT ERROR]", error);
+    return next();
+  }
+});
+
 // Vite middleware for development (async setup)
 async function startViteServer() {
   if (process.env.NODE_ENV !== "production") {
@@ -3378,6 +3524,7 @@ async function startViteServer() {
       server: { middlewareMode: true },
       appType: "spa",
     });
+    app.set("vite", vite);
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");

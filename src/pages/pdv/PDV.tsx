@@ -129,7 +129,7 @@ export function PDV() {
 
   if (!modulesLoaded) return <div className="h-screen bg-black w-full fixed top-0 left-0 z-[99999]"></div>;
 
-  const isSuporte = sessionStorage.getItem("adminUsername") === "orabolasdigital";
+  const isSuporte = sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital";
   if (!modules?.pdv && !isSuporte) {
     return (
        <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">

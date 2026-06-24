@@ -1,0 +1,19 @@
+{
+  "publicKey": "APP_USR-5f63ce2b-b2b1-4a82-b914-3aa3348f4227",
+  "accessToken": "APP_USR-3298653871920480-043014-da413b262bc75ea3d0fe162065765e79-62245601",
+  "clientId": "3298653871920480",
+  "clientSecret": "zdnkXxr04W05a3oTO6yIl0ADm9zGFdl1",
+  "webhookSecret": "",
+  "splitCollectorId": "",
+  "splitFeePercentage": "0",
+  "adminFeePercentage": "5",
+  "splitMode": "percentage",
+  "splitGoalAmount": "",
+  "splitAccumulatedAmount": "0",
+  "modules": {
+    "site": true,
+    "crm": true,
+    "pdv": true,
+    "fluxos": true
+  }
+}

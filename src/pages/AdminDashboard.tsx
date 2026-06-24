@@ -259,7 +259,7 @@ export function AdminDashboard() {
     const adminUser = sessionStorage.getItem("adminUsername");
     if (authStatus === "true") {
       setIsAuthenticated(true);
-      if (adminUser === "orabolasdigital") {
+      if (adminUser?.toLowerCase() === "orabolasdigital") {
          setCurrentAdminUser({ name: "SUPORTE", role: "admin", roleLabel: "Proprietário" });
       } else {
          // Buscar o usuário real no BD para pegar o nome e níveis de acesso
@@ -555,7 +555,7 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  onClick={modules?.pdv || sessionStorage.getItem("adminUsername") === "orabolasdigital" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
+                  onClick={modules?.pdv || sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
                   title="BALCÃO PDV"
                   icon="monitor"
                   color="#ff4d00"
