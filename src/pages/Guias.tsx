@@ -317,7 +317,6 @@ export function Guias() {
                                       <div className="p-5 flex-grow flex flex-col justify-between">
                                          <div>
                                             <h3 className="font-oswald text-white uppercase tracking-wider mb-2 line-clamp-2">{m.title}</h3>
-                                            <p className="font-mono text-xs text-gray-500 truncate">{m.link}</p>
                                          </div>
                                          <div className="mt-4 flex items-center gap-2 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest">
                                              Assistir <i className="ph ph-arrow-square-out"></i>
@@ -361,7 +360,6 @@ export function Guias() {
                                       </div>
                                       <div className="flex flex-col items-center flex-grow">
                                          <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-lg line-clamp-2">{g.title}</h4>
-                                         <p className="font-mono text-xs text-gray-500 mt-2 truncate w-full px-2 max-w-[200px]">{g.link}</p>
                                       </div>
                                       <span className="bg-[#050505] border border-[#ff4d00]/50 px-6 py-2.5 font-oswald text-sm uppercase tracking-widest text-white group-hover:bg-[#ff4d00] group-hover:text-black shrink-0 transition-colors w-full mt-auto">
                                         PARTICIPAR AGORA

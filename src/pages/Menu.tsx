@@ -113,7 +113,7 @@ export function Menu() {
              Carregando cardápio...
           </div>
         ) : (
-          <div className="columns-1 md:columns-2 gap-12 w-full max-w-7xl mt-16 md:mt-24">
+          <div className="columns-1 md:columns-2 gap-12 w-full max-w-7xl mt-8 md:mt-12">
             {menuCategories.map((cat, idx) => {
               const IconComponent = ICONS_MAP[cat.icon] || Martini;
               return (

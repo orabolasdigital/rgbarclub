@@ -56,6 +56,10 @@ export function ClientDashboard() {
   const [vipEvents, setVipEvents] = useState<any[]>([]);
   const [realTickets, setRealTickets] = useState<any[]>([]);
   const [realProductPurchases, setRealProductPurchases] = useState<any[]>([]);
+  const [allEvents, setAllEvents] = useState<any[]>([]);
+  const [recommendedEvents, setRecommendedEvents] = useState<any[]>([]);
+  const [realReservations, setRealReservations] = useState<any[]>([]);
+  const [realConsumption, setRealConsumption] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [crmContact, setCrmContact] = useState<any>(null);
 
@@ -66,6 +70,13 @@ export function ClientDashboard() {
     whatsapp: "",
     cpf: "",
     address: "",
+    street: "",
+    number: "",
+    complement: "",
+    neighborhood: "",
+    city: "",
+    state: "",
+    zipCode: "",
     cardNumber: "",
     cardExpiry: "",
     cardCvv: "",
@@ -145,6 +156,32 @@ export function ClientDashboard() {
           ...doc.data()
         }));
         setRealProductPurchases(productsList);
+
+        // Fetch Real Reservations from leads
+        const qReservations = query(
+          collection(db, "leads"),
+          where("email", "==", emailStr.toLowerCase().trim())
+        );
+        const snapReservations = await getDocs(qReservations);
+        const reservationsList = snapReservations.docs
+          .map(doc => ({
+            id: doc.id,
+            ...doc.data()
+          }))
+          .filter((l: any) => l.origin && l.origin.toLowerCase().includes("reserva"));
+        setRealReservations(reservationsList);
+
+        // Fetch Real Consumption from comandas
+        const qComandas = query(
+          collection(db, "comandas"),
+          where("clienteEmail", "==", emailStr.toLowerCase().trim())
+        );
+        const snapComandas = await getDocs(qComandas);
+        const comandasList = snapComandas.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setRealConsumption(comandasList);
 
         // Sincronização em tempo real com o CRM contatos
         let crmData: any = null;
@@ -259,6 +296,7 @@ export function ClientDashboard() {
         const q = query(collection(db, "events"));
         const snap = await getDocs(q);
         const allEvts = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as any);
+        setAllEvents(allEvts);
         
         const getVipSaturdays = (eventsList: any[]) => {
           const pad = (n: number) => n.toString().padStart(2, '0');
@@ -346,6 +384,97 @@ export function ClientDashboard() {
 
     return unsub;
   }, []);
+
+  useEffect(() => {
+    if (loadingHistory || allEvents.length === 0) return;
+
+    // Build user attendance history
+    const attendedEventCounts: Record<string, number> = {};
+    const attendedTags = new Set<string>();
+    const attendedCategories = new Set<string>();
+
+    // Analyze tickets
+    realTickets.forEach((t: any) => {
+      const eId = t.eventId || t.event || "";
+      if (eId) {
+        attendedEventCounts[eId] = (attendedEventCounts[eId] || 0) + 1;
+      }
+      if (t.tags && Array.isArray(t.tags)) {
+        t.tags.forEach((tag: string) => attendedTags.add(tag));
+      }
+      if (t.category) attendedCategories.add(t.category);
+    });
+
+    // Analyze consumption/comandas
+    realConsumption.forEach((c: any) => {
+      const eId = c.eventId || c.festa || "";
+      if (eId) {
+        attendedEventCounts[eId] = (attendedEventCounts[eId] || 0) + 1;
+      }
+      if (c.tags && Array.isArray(c.tags)) {
+        c.tags.forEach((tag: string) => attendedTags.add(tag));
+      }
+    });
+
+    // Find if any event has > 3 visits
+    const frequentEventIds = Object.keys(attendedEventCounts).filter(
+      (eId) => attendedEventCounts[eId] > 3
+    );
+
+    let recommendations: any[] = [];
+
+    if (frequentEventIds.length > 0) {
+      // Recommend those frequent events if they are active/upcoming
+      frequentEventIds.forEach((eId) => {
+        const found = allEvents.find((e) => e.id === eId || e.title === eId);
+        if (found) {
+          recommendations.push({
+            ...found,
+            reason: "Você frequenta bastante este evento!"
+          });
+        }
+      });
+    }
+
+    // Also recommend by tags / category correlation
+    if (attendedTags.size > 0 || attendedCategories.size > 0) {
+      const correlated = allEvents.filter((e) => {
+        // Exclude already recommended
+        if (recommendations.some((r) => r.id === e.id)) return false;
+        
+        // Check tag intersection
+        const hasTagMatch = e.tags && Array.isArray(e.tags) && e.tags.some((t: string) => attendedTags.has(t));
+        const hasCategoryMatch = e.category && attendedCategories.has(e.category);
+        
+        return hasTagMatch || hasCategoryMatch;
+      });
+
+      correlated.forEach((e) => {
+        if (recommendations.length < 3) {
+          recommendations.push({
+            ...e,
+            reason: "Com base no seu estilo de evento favorito"
+          });
+        }
+      });
+    }
+
+    // Fallback: If not enough recommendations, fill with active/upcoming events
+    if (recommendations.length < 3) {
+      const upcoming = allEvents
+        .filter((e) => !recommendations.some((r) => r.id === e.id))
+        .slice(0, 3 - recommendations.length);
+
+      upcoming.forEach((e) => {
+        recommendations.push({
+          ...e,
+          reason: "Próximos eventos em destaque"
+        });
+      });
+    }
+
+    setRecommendedEvents(recommendations.slice(0, 3));
+  }, [realTickets, realConsumption, allEvents, loadingHistory]);
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -719,26 +848,11 @@ export function ClientDashboard() {
 
   const points = crmContact?.points !== undefined ? Number(crmContact.points) : ((profileData as any).points !== undefined ? Number((profileData as any).points) : 150);
 
-  // Recarrega vouchers do CRM ou do perfil local, com histórico realista por padrão
-  let userVouchers = crmContact?.vouchers || (profileData as any).vouchers || [
-    {
-      code: "RGVIP-MAY26",
-      date: "2026-05-15",
-      formattedDate: "15/05 - Maio",
-      eventTitle: "Festa da Cabine",
-      status: "Utilizado",
-      createdAt: "2026-05-15T12:00:00Z"
-    },
-    {
-      code: "RGVIP-APR26",
-      date: "2026-04-10",
-      formattedDate: "10/04 - Abril",
-      eventTitle: "Festa Piss Party",
-      status: "Expirado",
-      createdAt: "2026-04-10T12:00:00Z"
-    }
-  ];
+  // Unified customer history linked to email/CPF/whatsapp
+  const unifiedHistory: any[] = [];
 
+  // Vouchers
+  let crmVouchers = crmContact?.vouchers || (profileData as any).vouchers || [];
   if (crmContact?.codigoVoucher) {
      const isVoucherActive = (validadeStr: string) => {
        if (!validadeStr) return false;
@@ -756,17 +870,73 @@ export function ClientDashboard() {
      const active = isVoucherActive(crmContact.validadeVoucher);
      const statusStr = crmContact.voucherStatus === 'Utilizado' ? 'Utilizado' : (active ? 'Ativo' : 'Expirado');
 
-     if (!userVouchers.some((v: any) => v.code === crmContact.codigoVoucher)) {
-       userVouchers = [{
+     if (!crmVouchers.some((v: any) => v.code === crmContact.codigoVoucher)) {
+       crmVouchers = [{
          code: crmContact.codigoVoucher,
          eventTitle: 'R$30 Consumação Bar (Cliente Novo)',
          formattedDate: `Vence em: ${crmContact.validadeVoucher}`,
          status: statusStr,
          isConsumacao: true,
          createdAt: new Date().toISOString()
-       }, ...userVouchers];
+       }, ...crmVouchers];
      }
   }
+
+  if (crmVouchers && Array.isArray(crmVouchers)) {
+    crmVouchers.forEach((v: any) => {
+      unifiedHistory.push({
+        type: "Voucher",
+        code: v.code,
+        title: v.eventTitle || "Voucher VIP / Desconto",
+        date: v.formattedDate || v.date || "Sem data",
+        status: v.status || "Ativo",
+        createdAt: v.createdAt || Date.now()
+      });
+    });
+  }
+
+  // Purchases (Tickets)
+  realTickets.forEach((t: any) => {
+    unifiedHistory.push({
+      type: "Ingresso Online",
+      code: t.codigoIngresso || t.id,
+      title: t.titulo || t.eventTitle || "Ingresso Site",
+      date: t.dataCompra ? new Date(t.dataCompra).toLocaleDateString("pt-BR") : "Data indisponível",
+      status: t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "Confirmado" : "Aguardando",
+      createdAt: t.dataCompra || Date.now()
+    });
+  });
+
+  // Product Purchases
+  realProductPurchases.forEach((p: any) => {
+    unifiedHistory.push({
+      type: "Compra na Loja",
+      code: p.id,
+      title: (p.items || []).map((i: any) => `${i.title} (x${i.quantity})`).join(", ") || "Itens da Loja",
+      date: p.createdAt ? new Date(p.createdAt).toLocaleDateString("pt-BR") : "Data indisponível",
+      status: p.status === "approved" || p.status === "confirmed" ? "Aprovado" : "Aguardando",
+      createdAt: p.createdAt || Date.now()
+    });
+  });
+
+  // Consumption / Comandas
+  realConsumption.forEach((c: any) => {
+    unifiedHistory.push({
+      type: "Consumo PDV",
+      code: c.id,
+      title: (c.itens || c.items || []).map((i: any) => `${i.nome || i.title || 'Item'} (x${i.quantidade || i.quantity || 1})`).join(", ") || "Consumo no Bar",
+      date: c.dataFechamento || (c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-BR") : "Data indisponível"),
+      status: c.status === "paga" || c.status === "fechada" ? "Pago" : "Pendente",
+      createdAt: c.createdAt || Date.now()
+    });
+  });
+
+  // Sort unifiedHistory by date/createdAt descending
+  unifiedHistory.sort((a, b) => {
+    const timeA = typeof a.createdAt === 'number' ? a.createdAt : new Date(a.createdAt).getTime();
+    const timeB = typeof b.createdAt === 'number' ? b.createdAt : new Date(b.createdAt).getTime();
+    return timeB - timeA;
+  });
 
   const isEmailMissing = !user?.email && (!profileData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileData.email));
 
@@ -930,19 +1100,92 @@ export function ClientDashboard() {
                 }}
                 maxLength={14}
               />
-              <div className="md:col-span-2">
-                <Input
-                  label="Endereço Completo"
-                  type="text"
-                  value={profileData.address}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, address: e.target.value })
-                  }
-                />
+              {/* Endereço Separado */}
+              <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="md:col-span-6">
+                  <Input
+                    label="Endereço / Logradouro"
+                    type="text"
+                    value={profileData.street || ""}
+                    onChange={(e) =>
+                      setProfileData({ ...profileData, street: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Input
+                    label="Número"
+                    type="text"
+                    value={profileData.number || ""}
+                    onChange={(e) =>
+                      setProfileData({ ...profileData, number: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <Input
+                    label="Complemento"
+                    type="text"
+                    value={profileData.complement || ""}
+                    onChange={(e) =>
+                      setProfileData({ ...profileData, complement: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="md:col-span-4">
+                  <Input
+                    label="Bairro"
+                    type="text"
+                    value={profileData.neighborhood || ""}
+                    onChange={(e) =>
+                      setProfileData({ ...profileData, neighborhood: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <Input
+                    label="Cidade"
+                    type="text"
+                    value={profileData.city || ""}
+                    onChange={(e) =>
+                      setProfileData({ ...profileData, city: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Input
+                    label="Estado"
+                    type="text"
+                    value={profileData.state || ""}
+                    onChange={(e) =>
+                      setProfileData({ ...profileData, state: e.target.value })
+                    }
+                    maxLength={2}
+                    placeholder="UF"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Input
+                    label="CEP"
+                    type="text"
+                    value={profileData.zipCode || ""}
+                    onChange={(e) => {
+                      let val = e.target.value.replace(/\D/g, "");
+                      if (val.length > 5) {
+                        val = val.substring(0, 5) + "-" + val.substring(5, 8);
+                      }
+                      setProfileData({ ...profileData, zipCode: val.slice(0, 9) });
+                    }}
+                    placeholder="00000-000"
+                  />
+                </div>
               </div>
+
+              {/* Método de Pagamento */}
               <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6 border border-white/10 p-6 bg-black/50 mt-2">
                 <div className="md:col-span-3 mb-2">
-                  <h3 className="font-alfa uppercase tracking-widest text-[#ff4d00] flex items-center gap-2">
+                  <h3 className="font-oswald uppercase tracking-widest text-[#ff4d00] flex items-center gap-2">
                     <i className="ph-fill ph-lock-key"></i> Método de Pagamento
                     (Seguro)
                   </h3>
@@ -974,12 +1217,55 @@ export function ClientDashboard() {
                     inputClassName={`font-mono tracking-widest ${profileData.cardNumber && profileData.cardNumber.includes("final") ? "text-green-500 bg-white/5 cursor-not-allowed" : ""}`}
                     disabled={profileData.cardNumber.includes("final")}
                   />
+                </div>
+
+                <div className="md:col-span-2">
+                  <Input
+                    label="Validade"
+                    type="text"
+                    value={profileData.cardExpiry || ""}
+                    onChange={(e) => {
+                      let val = e.target.value.replace(/\D/g, "");
+                      if (val.length > 2) {
+                        val = val.substring(0, 2) + "/" + val.substring(2, 4);
+                      }
+                      setProfileData({
+                        ...profileData,
+                        cardExpiry: val,
+                      });
+                    }}
+                    placeholder="MM/AA"
+                    maxLength={5}
+                  />
+                </div>
+
+                <div className="md:col-span-1">
+                  <Input
+                    label="CVC"
+                    type="password"
+                    value={profileData.cardCvv || ""}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "");
+                      setProfileData({
+                        ...profileData,
+                        cardCvv: val.slice(0, 4),
+                      });
+                    }}
+                    placeholder="***"
+                    maxLength={4}
+                  />
+                </div>
+
+                <div className="md:col-span-3">
                   {profileData.cardNumber &&
                     !profileData.cardNumber.includes("final") && (
-                      <p className="text-xs text-[#ff4d00] font-oswald uppercase mt-2">
+                      <p className="text-xs text-[#ff4d00] font-oswald uppercase">
                         *O cartão será convertido para token na primeira compra.
                       </p>
                     )}
+                  <p className="text-[10px] text-gray-500 font-oswald uppercase mt-1">
+                    *Nota: Os dados sensíveis do cartão devem ser processados de forma segura via SDK/Gateway do Mercado Pago. O armazenamento local destina-se puramente ao preenchimento automático estático de checkouts futuros (em conformidade com regras PCI).
+                  </p>
                 </div>
               </div>
 
@@ -1023,7 +1309,7 @@ export function ClientDashboard() {
         {activeTab === "tickets" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 text-left">
             <div className="lg:col-span-2 space-y-4">
-              <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
+              <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
                 Ingressos Ativos
               </h2>
               {loadingHistory ? (
@@ -1071,7 +1357,7 @@ export function ClientDashboard() {
               )}
             </div>
             <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6">
-              <h2 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase tracking-widest mb-2 border-b border-white/10 pb-4 text-[#ff4d00]">
+              <h2 className="font-oswald font-bold text-lg md:text-xl uppercase tracking-widest mb-2 border-b border-white/10 pb-4 text-[#ff4d00]">
                 Recomendações para você
               </h2>
               <p className="text-sm text-gray-400 italic mb-4">
@@ -1079,19 +1365,23 @@ export function ClientDashboard() {
               </p>
 
               <div className="space-y-4">
-                {mockRecommendations.map((rec, idx) => (
-                  <div
-                    key={idx}
-                    className="border border-white/5 bg-black p-4 hover:border-white/20 transition-colors cursor-pointer group"
-                  >
-                    <h4 className="font-oswald md:font-alfa font-bold uppercase text-gray-200 group-hover:text-white transition-colors">
-                      {rec.title}
-                    </h4>
-                    <p className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest mt-1">
-                      <i className="ph-fill ph-fire"></i> {rec.match}
-                    </p>
-                  </div>
-                ))}
+                {recommendedEvents.length === 0 ? (
+                  <p className="text-xs text-gray-500 uppercase tracking-wider">Nenhuma recomendação disponível no momento.</p>
+                ) : (
+                  recommendedEvents.map((rec, idx) => (
+                    <div
+                      key={rec.id || idx}
+                      className="border border-white/5 bg-black p-4 hover:border-white/20 transition-colors cursor-pointer group"
+                    >
+                      <h4 className="font-oswald font-bold uppercase text-gray-200 group-hover:text-white transition-colors">
+                        {rec.emoji || "🔥"} {rec.title}
+                      </h4>
+                      <p className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest mt-1">
+                        <i className="ph-fill ph-fire"></i> {rec.reason}
+                      </p>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -1149,24 +1439,99 @@ export function ClientDashboard() {
         )}
 
         {activeTab === "reservations" && (
-          <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center">
-            <div>
-              <i className="ph ph-calendar-check text-4xl text-gray-600 mb-4"></i>
-              <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
-                Nenhuma reserva localizada.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-6 text-left">
+            <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
+              Minhas Reservas
+            </h2>
+            {loadingHistory ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+                Carregando Suas Reservas...
+              </div>
+            ) : realReservations.length === 0 ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center w-full">
+                <div>
+                  <i className="ph ph-calendar-check text-4xl text-gray-600 mb-4 block text-center"></i>
+                  <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
+                    Nenhuma reserva localizada para o seu e-mail/contato.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 w-full">
+                {realReservations.map((res) => (
+                  <div
+                    key={res.id}
+                    className="bg-[#0A0A0A] border border-white/10 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-all"
+                  >
+                    <div>
+                      <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-xs block mb-1">
+                        Origem: {res.origin || "Reserva"}
+                      </span>
+                      <h3 className="font-oswald font-bold text-lg text-white uppercase">
+                        Agendamento para o dia: {res.reservationDate || res.data || "Data não disponível"}
+                      </h3>
+                      <p className="text-sm text-gray-400 mt-1 uppercase font-oswald tracking-wider">
+                        Horário: {res.reservationTime || res.hora || "Horário não especificado"}
+                      </p>
+                    </div>
+                    <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
+                      <Badge variant="success">Confirmado</Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === "consumption" && (
-          <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center">
-            <div>
-              <i className="ph ph-beer-stein text-4xl text-gray-600 mb-4"></i>
-              <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
-                Sem histórico de consumo.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-6 text-left">
+            <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
+              Histórico de Consumo (Clube)
+            </h2>
+            {loadingHistory ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+                Carregando Seu Consumo...
+              </div>
+            ) : realConsumption.length === 0 ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center w-full">
+                <div>
+                  <i className="ph ph-beer-stein text-4xl text-gray-600 mb-4 block text-center"></i>
+                  <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
+                    Nenhum consumo registrado em comandas físicas de bar.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 w-full">
+                {realConsumption.map((c) => (
+                  <div
+                    key={c.id}
+                    className="bg-[#0A0A0A] border border-white/10 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-all"
+                  >
+                    <div>
+                      <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-xs block mb-1">
+                        Comanda #{c.id.substring(0, 8)}... (Armário {c.armarioNumero || c.locker || "Balcão"})
+                      </span>
+                      <h3 className="font-oswald font-bold text-lg text-white uppercase">
+                        {(c.itens || c.items || []).map((i: any) => `${i.nome || i.title || 'Item'} (x${i.quantidade || i.quantity || 1})`).join(", ") || "Consumo no Bar"}
+                      </h3>
+                      <p className="text-xs text-gray-400 mt-1 uppercase font-oswald tracking-wider">
+                        Fechada em: {c.dataFechamento || (c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-BR") : "Data indisponível")}
+                      </p>
+                    </div>
+                    <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
+                      <span className="font-mono text-rg-orange font-bold text-sm">
+                        R$ {Number(c.totalPaid || c.total || c.totalAmount || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      </span>
+                      <Badge variant={c.status === "paga" || c.status === "fechada" ? "success" : "warning"}>
+                        {c.status === "paga" || c.status === "fechada" ? "Pago" : "Pendente"}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -1243,7 +1608,7 @@ export function ClientDashboard() {
                       <i className="ph-fill ph-ticket text-8xl text-[#ff4d00]"></i>
                     </div>
                     <div>
-                      <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-2xl uppercase mb-2 text-[#ff4d00]">
+                      <h3 className="font-oswald font-bold text-lg md:text-2xl uppercase mb-2 text-[#ff4d00]">
                         Você tem um ingresso VIP disponível!
                       </h3>
                       <p className="font-barlow text-gray-300 mb-6">
@@ -1299,45 +1664,42 @@ export function ClientDashboard() {
               </div>
 
               <div className="h-full bg-white/5 border border-white/10 p-6 md:p-8 text-left">
-                <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase mb-6 flex items-center gap-3">
+                <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-6 flex items-center gap-3">
                   <i className="ph-fill ph-clock-counter-clockwise text-[#ff4d00]"></i>{" "}
-                  Histórico de Vouchers
+                  Histórico de Vouchers e Atividades
                 </h3>
 
                 <div className="space-y-4">
-                  {userVouchers && userVouchers.length > 0 ? (
-                    userVouchers.map((v: any, index: number) => {
+                  {unifiedHistory && unifiedHistory.length > 0 ? (
+                    unifiedHistory.map((item: any, index: number) => {
                       let statusColor = "border-l-red-500";
-                      let statusBadge = "bg-red-900/30 text-red-500 border-red-500/20";
-                      if (v.status === "Ativo" || v.status === "approved") {
+                      if (item.status === "Ativo" || item.status === "approved" || item.status === "Confirmado" || item.status === "Aprovado" || item.status === "Pago") {
                           statusColor = "border-l-[#ff4d00]";
-                          statusBadge = "bg-[#ff4d00]/30 text-[#ff4d00] border-[#ff4d00]/20";
-                      } else if (v.status === "Utilizado") {
+                      } else if (item.status === "Utilizado") {
                           statusColor = "border-l-gray-500";
-                          statusBadge = "bg-gray-900/30 text-gray-400 border-gray-500/20";
                       }
                       return (
-                        <div key={v.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2`}>
+                        <div key={item.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2`}>
                           <div>
                             <span className="text-xs font-oswald text-gray-500 uppercase tracking-widest block mb-1">
-                              {v.createdAt ? new Date(v.createdAt).toLocaleDateString("pt-BR", { month: 'long', year: 'numeric' }) : "Recente"}
+                              {item.type} • {item.date}
                             </span>
                             <h4 className="font-oswald font-bold uppercase text-white tracking-wide">
-                              Voucher: {v.code}
+                              Identificação: {item.code.substring(0, 16)}
                             </h4>
                             <p className="text-sm font-barlow text-gray-400 mt-1">
-                              Para: <strong>{v.eventTitle || "Festa"}</strong> ({v.formattedDate})
+                              {item.title}
                             </p>
                           </div>
-                          <Badge variant={v.status === "Ativo" || v.status === "approved" ? "primary" : v.status === "Utilizado" ? "secondary" : "danger"}>
-                            {v.status || "Ativo"}
+                          <Badge variant={item.status === "Ativo" || item.status === "approved" || item.status === "Confirmado" || item.status === "Aprovado" || item.status === "Pago" ? "primary" : item.status === "Utilizado" ? "secondary" : "danger"}>
+                            {item.status || "Ativo"}
                           </Badge>
                         </div>
                       );
                     })
                   ) : (
                     <div className="text-center py-8 text-gray-500 font-oswald uppercase tracking-widest text-sm border border-white/5 bg-black/40">
-                      Nenhum voucher resgatado ainda.
+                      Nenhuma atividade ou voucher localizado no momento.
                     </div>
                   )}
                 </div>

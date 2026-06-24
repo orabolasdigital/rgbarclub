@@ -305,15 +305,7 @@ export function Toys() {
     <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
         
-        {/* TITLE PADRÃO SOBRE (Reduzido em 35%) */}
-        <div className="w-full flex justify-center mb-10 mt-10 md:mt-16">
-            <h1 className="font-alfa text-2xl md:text-3xl lg:text-4xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
-                Acervo Toys & Fetiches
-                <span className="text-white mt-2 text-lg md:text-xl lg:text-2xl font-oswald tracking-widest text-center">
-                    Locação de acessórios para uso exclusivo no clube
-                </span>
-            </h1>
-        </div>
+
 
         {/* Minha Seleção (Top right but positioned below the title maybe? Or just keep it aligned right. Let's put a simple flex container to hold the button since the title is centered.) */}
         <div className="flex justify-center md:justify-end w-full mb-8">

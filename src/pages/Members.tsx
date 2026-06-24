@@ -94,17 +94,7 @@ export function Members() {
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
         <PromoBannerRenderer page="membros" position="top" />
 
-      {/* TITLE PADRÃO SOBRE (Reduzido em 35%) */}
-      <div className="w-full flex justify-center mb-10 mt-10 md:mt-16">
-          <h1 className="font-alfa text-2xl md:text-3xl lg:text-4xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
-              {membersConfig?.title || 'Benefícios'}
-              {membersConfig?.subtitle && (
-                  <span className="text-white mt-2 text-lg md:text-xl lg:text-2xl font-oswald tracking-widest">
-                      {membersConfig.subtitle}
-                  </span>
-              )}
-          </h1>
-      </div>
+
 
       {/* BENEFÍCIOS */}
       <section className="w-full mb-24 mt-8">

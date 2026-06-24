@@ -18,6 +18,13 @@ const ICON_MAP: Record<string, any> = {
   ListChecks, Drop, Prohibit, TrendUp, Info, WarningCircle, Wine, Clock, Star
 };
 
+const getIconForCategory = (name: string) => {
+  const t = name.toLowerCase();
+  if (t.includes('locações') || t.includes('privadas')) return <LockKey size={32} weight="duotone" className="text-rg-orange" />;
+  if (t.includes('festas') || t.includes('collabs') || t.includes('parceria')) return <UsersThree size={32} weight="duotone" className="text-rg-orange" />;
+  return <Star size={32} weight="duotone" className="text-rg-orange" />;
+};
+
 const DEFAULT_CATEGORIES = [
   {
     id: 'locacoes-privadas',
@@ -292,9 +299,12 @@ export function LocationPage() {
          <PromoBannerRenderer page="locacao" position="top" />
         {config.categories?.map((cat: any) => (
           <section key={cat.id || cat.name} className="w-full">
-            <h2 className="font-alfa text-rg-white text-2xl md:text-3xl uppercase font-bold border-b border-rg-gray/30 pb-2 mb-8 text-center md:text-left">
-                {cat.name}
-            </h2>
+            <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 border-b border-rg-orange/20 pb-4 mb-8">
+              <div className="hidden md:block">
+                {getIconForCategory(cat.name)}
+              </div>
+              <h2 className="text-[#ff4d00] text-3xl font-oswald font-bold tracking-wide uppercase text-center md:text-left">{cat.name}</h2>
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {cat.items?.map((item: any) => {
                   const hasEmoji = item.icon && /[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u.test(item.icon);
