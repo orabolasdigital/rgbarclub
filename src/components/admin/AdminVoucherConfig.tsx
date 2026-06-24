@@ -47,8 +47,9 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
   });
 
   // Tab 2: WhatsApp Messages
-  const [whatsappConfig, setWhatsappConfig] = useState({
+  const [whatsappConfig, setWhatsappConfig] = useState<any>({
     centralNumber: '5511925256659',
+    subjects: ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais'],
     msgVoucher: 'Oi Rick,\nSou *cliente novo* e vou conhecer o clube essa semana\nEmiti meu *voucher de {valor} de consuma*, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Emissão: {geracao}\n- Validade: {validade}\n- CPF: {cpf}\n- Voucher: {codigo}',
     msgIngresso: 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}',
     msgLocacao: 'Oi Rick,\nFiz uma solicitação de reserva do clube, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*',
@@ -92,7 +93,12 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
       const wppRef = doc(db, 'system_settings', 'whatsapp_config');
       const wppSnap = await getDoc(wppRef);
       if (wppSnap.exists()) {
-        setWhatsappConfig(prev => ({ ...prev, ...wppSnap.data() }));
+        const data = wppSnap.data();
+        setWhatsappConfig(prev => ({ 
+          ...prev, 
+          ...data,
+          subjects: data.subjects || ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais']
+        }));
       }
 
       // Fetch CRM Tags
@@ -371,6 +377,77 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
          {activeTab === 'configuracoes' && (
             <div className="space-y-6 max-w-2xl">
               <p className="text-gray-400 font-barlow text-sm mb-4">Configuração geral de WhatsApp do site.</p>
+               <div className="pt-6 border-t border-white/10 space-y-4 mb-6">
+                 <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-2">Assuntos do Formulário de Contato</label>
+                 <p className="text-xs text-gray-500 mb-2 font-barlow">Configure os assuntos ativos que aparecem no formulário do WhatsApp no site.</p>
+                 
+                 <div className="flex gap-2">
+                   <input
+                     type="text"
+                     placeholder="Novo Assunto... (Ex: Reservar Camarote)"
+                     id="newSubjectInput"
+                     className="flex-1 bg-black border border-white/20 focus:border-[#ff4d00] text-white px-4 py-2 outline-none font-barlow"
+                     onKeyDown={(e) => {
+                       if (e.key === 'Enter') {
+                         e.preventDefault();
+                         const target = e.currentTarget;
+                         const val = target.value.trim();
+                         if (val) {
+                           const currentSubjects = whatsappConfig.subjects || ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais'];
+                           if (!currentSubjects.includes(val)) {
+                             setWhatsappConfig({
+                               ...whatsappConfig,
+                               subjects: [...currentSubjects, val]
+                             });
+                           }
+                           target.value = '';
+                         }
+                       }
+                     }}
+                   />
+                   <button
+                     type="button"
+                     onClick={() => {
+                       const input = document.getElementById('newSubjectInput') as HTMLInputElement;
+                       const val = input?.value.trim();
+                       if (val) {
+                         const currentSubjects = whatsappConfig.subjects || ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais'];
+                         if (!currentSubjects.includes(val)) {
+                           setWhatsappConfig({
+                             ...whatsappConfig,
+                             subjects: [...currentSubjects, val]
+                           });
+                         }
+                         input.value = '';
+                       }
+                     }}
+                     className="bg-[#ff4d00] text-black font-oswald font-bold text-xs uppercase px-4 py-2 hover:bg-white transition-colors"
+                   >
+                     Adicionar
+                   </button>
+                 </div>
+
+                 <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                   {(whatsappConfig.subjects || ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais']).map((subj: string, idx: number) => (
+                     <div key={idx} className="flex justify-between items-center bg-white/5 border border-white/10 px-3 py-2 rounded">
+                       <span className="text-sm font-barlow text-white">{subj}</span>
+                       <button
+                         type="button"
+                         onClick={() => {
+                           const currentSubjects = whatsappConfig.subjects || ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais'];
+                           setWhatsappConfig({
+                             ...whatsappConfig,
+                             subjects: currentSubjects.filter((s: string) => s !== subj)
+                           });
+                         }}
+                         className="text-red-500 hover:text-white transition-colors text-xs font-oswald uppercase"
+                       >
+                         Excluir
+                       </button>
+                     </div>
+                   ))}
+                 </div>
+               </div>
               <div>
                 <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-2">Número Central do WhatsApp</label>
                 <p className="text-xs text-gray-500 mb-2">Este número receberá todas as mensagens configuradas na aba MENSAGENS. Formato: DDI + DDD + NÚMERO (Ex: 5511999999999).</p>

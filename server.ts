@@ -62,6 +62,115 @@ const getMPConfig = () => {
 
 const app = express();
 
+// MAPEAMENTO DE REDIRECIONAMENTOS 301 — LINKS ANTIGOS DOS POSTS PARA OS NOVOS LINKS DO PROJETO
+const legacyRedirectsMap: Record<string, string> = {
+  // 1. trocatrocadecuecas
+  "trocatrocadecuecas": "/guias/codigo-das-cuecas-rg-bar-club-fetiche-stank-room",
+
+  // 2. codigohankydorgbar
+  "codigohankydorgbar": "/guias/codigo-hanky-linguagem-secreta-rgbarclub-fetiche-cruising",
+
+  // 3. grupos-de-whatsapp-do-brasil
+  "grupos-de-whatsapp-do-brasil": "/guias/grupos-whatsapp-fetiches-rg-bar-club-sp",
+
+  // 4. scat-raw-o-que-você-precisa-saber
+  "scat-raw-o-que-você-precisa-saber": "/guias/scat-raw-rg-bar-club-fetiche-escatologico-sao-paulo",
+  "scat-raw-o-que-voc%c3%aa-precisa-saber": "/guias/scat-raw-rg-bar-club-fetiche-escatologico-sao-paulo",
+  "scat-raw-o-que-voc%C3%AA-precisa-saber": "/guias/scat-raw-rg-bar-club-fetiche-escatologico-sao-paulo",
+  "scat-raw-o-que-voce-precisa-saber": "/guias/scat-raw-rg-bar-club-fetiche-escatologico-sao-paulo",
+
+  // 5. aluguel-de-toys-e-acessórios-no-rg
+  "aluguel-de-toys-e-acessórios-no-rg": "/guias/aluguel-brinquedos-eroticos-acessorios-fetiche-rg-bar-club-sp",
+  "aluguel-de-toys-e-acess%c3%b3rios-no-rg": "/guias/aluguel-brinquedos-eroticos-acessorios-fetiche-rg-bar-club-sp",
+  "aluguel-de-toys-e-acess%C3%B3rios-no-rg": "/guias/aluguel-brinquedos-eroticos-acessorios-fetiche-rg-bar-club-sp",
+  "aluguel-de-toys-e-acessorios-no-rg": "/guias/aluguel-brinquedos-eroticos-acessorios-fetiche-rg-bar-club-sp",
+
+  // 6. benefícios-membros-do-rg-bar-club
+  "benefícios-membros-do-rg-bar-club": "/guias/beneficios-membros-rg-bar-club-sp",
+  "benef%c3%adcios-membros-do-rg-bar-club": "/guias/beneficios-membros-rg-bar-club-sp",
+  "benef%C3%ADcios-membros-do-rg-bar-club": "/guias/beneficios-membros-rg-bar-club-sp",
+  "beneficios-membros-do-rg-bar-club": "/guias/beneficios-membros-rg-bar-club-sp",
+
+  // 7. sabado-rgbarclub
+  "sabado-rgbarclub": "/guias/festas-fetiche-sabado-rg-bar-club-sao-paulo",
+
+  // 8. sextas-rgbarclub
+  "sextas-rgbarclub": "/guias/sextas-fetiche-cruising-rg-bar-club-sp",
+
+  // 9. semana-rgbarclub
+  "semana-rgbarclub": "/guias/eventos-semanais-rg-bar-club-fetiche-cruising-sp",
+
+  // 10. blindbottomrgbarclub
+  "blindbottomrgbarclub": "/guias/blind-bottom-rg-bar-club-experiencia-sensorial-fetiche-sp",
+
+  // 11. como-funciona-o-rg-bar-club-o-guia-completo-para-sua-primeira-experiência
+  "como-funciona-o-rg-bar-club-o-guia-completo-para-sua-primeira-experiência": "/guias/rg-bar-club-guia-primeira-vez-fetiche-cruising-naturismo-sp",
+  "como-funciona-o-rg-bar-club-o-guia-completo-para-sua-primeira-experi%c3%aancia": "/guias/rg-bar-club-guia-primeira-vez-fetiche-cruising-naturismo-sp",
+  "como-funciona-o-rg-bar-club-o-guia-completo-para-sua-primeira-experi%C3%AAncia": "/guias/rg-bar-club-guia-primeira-vez-fetiche-cruising-naturismo-sp",
+  "como-funciona-o-rg-bar-club-o-guia-completo-para-sua-primeira-experiencia": "/guias/rg-bar-club-guia-primeira-vez-fetiche-cruising-naturismo-sp",
+
+  // 12. melhoresdiasnorgbarclub
+  "melhoresdiasnorgbarclub": "/guias/melhores-dias-horarios-rgbarclub-sp",
+
+  // 13. o-público-do-rg-bar-club-diversidade-e-fraternidade
+  "o-público-do-rg-bar-club-diversidade-e-fraternidade": "/guias/rg-bar-club-publico-diversidade-fetiche-cruising-sp",
+  "o-p%c3%babilico-do-rg-bar-club-diversidade-e-fraternidade": "/guias/rg-bar-club-publico-diversidade-fetiche-cruising-sp",
+  "o-p%C3%BAblico-do-rg-bar-club-diversidade-e-fraternidade": "/guias/rg-bar-club-publico-diversidade-fetiche-cruising-sp",
+  "o-publico-do-rg-bar-club-diversidade-e-fraternidade": "/guias/rg-bar-club-publico-diversidade-fetiche-cruising-sp",
+
+  // 14. o-universo-do-fetiche-e-bdsm-para-o-público-gay-em-são-paulo
+  "o-universo-do-fetiche-e-bdsm-para-o-público-gay-em-são-paulo": "/guias/rg-bar-club-fetiche-bdsm-cruising-gay-sao-paulo",
+  "o-universo-do-fetiche-e-bdsm-para-o-p%c3%babilico-gay-em-s%c3%a3o-paulo": "/guias/rg-bar-club-fetiche-bdsm-cruising-gay-sao-paulo",
+  "o-universo-do-fetiche-e-bdsm-para-o-p%C3%BAblico-gay-em-s%C3%A3o-paulo": "/guias/rg-bar-club-fetiche-bdsm-cruising-gay-sao-paulo",
+  "o-universo-do-fetiche-e-bdsm-para-o-publico-gay-em-sao-paulo": "/guias/rg-bar-club-fetiche-bdsm-cruising-gay-sao-paulo",
+
+  // 15. comparação-entre-fetiches-no-mundo-heterossexual-liberal-e-no-mundo-lgbtqiapn
+  "comparação-entre-fetiches-no-mundo-heterossexual-liberal-e-no-mundo-lgbtqiapn": "/guias/fetiches-comunidade-gay-rg-bar-club-sao-paulo",
+  "compara%c3%a7%c3%a3o-entre-fetiches-no-mundo-heterossexual-liberal-e-no-mundo-lgbtqiapn": "/guias/fetiches-comunidade-gay-rg-bar-club-sao-paulo",
+  "compara%C3%A7%C3%A3o-entre-fetiches-no-mundo-heterossexual-liberal-e-no-mundo-lgbtqiapn": "/guias/fetiches-comunidade-gay-rg-bar-club-sao-paulo",
+  "comparacao-entre-fetiches-no-mundo-heterossexual-liberal-e-no-mundo-lgbtqiapn": "/guias/fetiches-comunidade-gay-rg-bar-club-sao-paulo",
+
+  // 16. o-que-é-fetiche-origem-ramificações-e-relação-com-o-mundo-bdsm
+  "o-que-é-fetiche-origem-ramificações-e-relação-com-o-mundo-bdsm": "/guias/fetiche-bdsm-tipos-exploracao-rg-bar-club",
+  "o-que-%c3%a9-fetiche-origem-ramifica%c3%a7%c3%b5es-e-rela%c3%a7%a3o-com-o-mundo-bdsm": "/guias/fetiche-bdsm-tipos-exploracao-rg-bar-club",
+  "o-que-%C3%A9-fetiche-origem-ramifica%C3%A7%C3%B5es-e-rela%C3%A7%C3%A3o-com-o-mundo-bdsm": "/guias/fetiche-bdsm-tipos-exploracao-rg-bar-club",
+  "o-que-e-fetiche-origem-ramificacoes-e-relacao-com-o-mundo-bdsm": "/guias/fetiche-bdsm-tipos-exploracao-rg-bar-club"
+};
+
+app.get(["/rgbarclub/post/:slug", "/post/:slug"], (req, res) => {
+  const slug = req.params.slug;
+  if (!slug) {
+    return res.redirect(301, "/guias");
+  }
+
+  const cleanSlug = slug.toLowerCase().trim();
+  const decodedSlug = (() => {
+    try {
+      return decodeURIComponent(slug).toLowerCase().trim();
+    } catch (e) {
+      return cleanSlug;
+    }
+  })();
+  
+  const normalizedSlug = decodedSlug
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const targetPath = 
+    legacyRedirectsMap[cleanSlug] || 
+    legacyRedirectsMap[decodedSlug] || 
+    legacyRedirectsMap[normalizedSlug];
+
+  if (targetPath) {
+    const queryStr = req.url.includes('?') ? req.url.substring(req.url.indexOf('?')) : '';
+    console.log(`[301 REDIRECT] Redirecting old slug "${slug}" to "${targetPath + queryStr}"`);
+    return res.redirect(301, targetPath + queryStr);
+  }
+
+  console.log(`[301 REDIRECT] Old slug "${slug}" not found in redirects map. Falling back to /guias`);
+  return res.redirect(301, "/guias");
+});
+
 export default app;
 
 app.get("/api/check-key", (req, res) => {
