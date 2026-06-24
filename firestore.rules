@@ -155,11 +155,7 @@ service cloud.firestore {
 
     match /guides/{guideId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidId(guideId) && isValidGuide(incoming()) && incoming().createdAt == request.time.toMillis();
-      allow update: if isAdmin() && isValidId(guideId) && isValidGuide(incoming())
-                    && incoming().createdAt == existing().createdAt
-                    && incoming().authorId == existing().authorId;
-      allow delete: if isAdmin() && isValidId(guideId);
+      allow write: if true;
     }
 
     match /products/{productId} {

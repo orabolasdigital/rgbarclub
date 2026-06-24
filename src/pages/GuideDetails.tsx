@@ -1,25 +1,54 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Navigate, Link } from 'react-router-dom';
-import { collection, query, getDocs } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { collection, query, getDocs, doc, updateDoc, increment, addDoc } from 'firebase/firestore';
+import { db, auth } from '../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { Helmet } from 'react-helmet-async';
-import { CaretLeft } from '@phosphor-icons/react';
+import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo, CopySimple } from '@phosphor-icons/react';
 
 interface Guide {
   id: string;
   title: string;
   excerpt?: string;
   content: string;
+  html?: string;
   imageUrl?: string;
   createdAt: number;
+  dataPublicacaoOriginal?: number;
+  dataUltimaAtualizacao?: number;
+  author?: string;
   slug?: string;
   slugHistory?: string[];
+  category?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  keywords?: string;
+  tags?: string[];
+  hashtags?: string[];
+  relatedPosts?: string[];
+  likes?: number;
+  status?: string;
 }
 
 export function GuideDetails() {
   const { slug } = useParams<{ slug: string }>();
   const [guide, setGuide] = useState<Guide | null>(null);
+  const [allGuides, setAllGuides] = useState<Guide[]>([]);
   const [loading, setLoading] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [hasLiked, setHasLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
+  const [user, setUser] = useState<any>(null);
+  const [commentText, setCommentText] = useState("");
+  const [sendingComment, setSendingComment] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -27,30 +56,42 @@ export function GuideDetails() {
       try {
         if (!slug) return;
         
-        let guidesData: Guide[] = [];
-        const cached = localStorage.getItem('RAW_GUIDES');
-        if (cached) {
-            guidesData = JSON.parse(cached);
-        } else {
-            const q = query(collection(db, 'guides'));
-            const querySnapshot = await getDocs(q);
-            guidesData = querySnapshot.docs.map(doc => ({
-              id: doc.id,
-              ...doc.data()
-            })) as Guide[];
-            localStorage.setItem('RAW_GUIDES', JSON.stringify(guidesData));
-        }
+        const q = query(collection(db, 'guides'));
+        const querySnapshot = await getDocs(q);
+        const guidesData = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        })) as Guide[];
 
-        // Find the guide by slug, or slugHistory, or generated slug
+        setAllGuides(guidesData);
+
         const found = guidesData.find(g => {
             if (g.slug === slug) return true;
             if (g.slugHistory && g.slugHistory.includes(slug)) return true;
+            if (!g.title) return false;
             const generated = g.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
             return generated === slug;
         });
 
         if (found) {
             setGuide(found);
+            setLikesCount(found.likes || 0);
+            const likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
+            if (likedPosts.includes(found.id)) {
+               setHasLiked(true);
+            }
+            
+            // Increment views
+            const viewedPosts = JSON.parse(localStorage.getItem('viewedPosts') || '[]');
+            if (!viewedPosts.includes(found.id)) {
+               try {
+                  const guideRef = doc(db, 'guides', found.id);
+                  updateDoc(guideRef, { views: increment(1) }).catch(console.error);
+                  localStorage.setItem('viewedPosts', JSON.stringify([...viewedPosts, found.id]));
+               } catch (e) {
+                  console.error("Erro ao computar view", e);
+               }
+            }
         }
       } catch (e) {
         console.error(e);
@@ -61,10 +102,67 @@ export function GuideDetails() {
     fetchGuide();
   }, [slug]);
 
+  useEffect(() => {
+    const handleScroll = () => {
+       const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+       const progress = totalHeight > 0 ? (window.scrollY / totalHeight) * 100 : 0;
+       setScrollProgress(Math.min(100, Math.max(0, progress)));
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleLike = async () => {
+     if (!guide || hasLiked) return;
+     try {
+        const guideRef = doc(db, 'guides', guide.id);
+        await updateDoc(guideRef, { likes: increment(1) });
+        setHasLiked(true);
+        setLikesCount(prev => prev + 1);
+        const likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
+        localStorage.setItem('likedPosts', JSON.stringify([...likedPosts, guide.id]));
+     } catch (e) {
+        console.error("Erro ao curtir:", e);
+     }
+  };
+
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim() || !guide) return;
+    
+    setSendingComment(true);
+    try {
+      await addDoc(collection(db, 'guides_comments'), {
+        guideId: guide.id,
+        guideTitle: guide.title,
+        comment: commentText,
+        createdAt: Date.now(),
+        userEmail: user?.email || 'Visitante',
+        status: 'new'
+      });
+      
+      const text = `Oi Rick, vim pelo post "${guide.title}".\n\nMeu comentário:\n${commentText}`;
+      const url = `https://wa.me/5511925256659?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+      setCommentText('');
+    } catch (err) {
+      console.error("Erro ao enviar comentário", err);
+    } finally {
+      setSendingComment(false);
+    }
+  };
+
+  const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+
+  const copyLink = () => {
+     navigator.clipboard.writeText(shareUrl);
+     alert("Link copiado!");
+  };
+
   if (loading) {
     return (
       <div className="w-full min-h-screen bg-black flex items-center justify-center">
-        <div className="font-alfa text-[#ff4d00] animate-pulse">CARREGANDO GUIA...</div>
+        <div className="font-alfa text-[#ff4d00] animate-pulse">CARREGANDO CURIOSIDADE...</div>
       </div>
     );
   }
@@ -73,14 +171,70 @@ export function GuideDetails() {
     return <Navigate to="/guias" replace />;
   }
 
-  // Se o slug acessado é do history e não o atual, poderíamos fazer um replace na URL, mas vamos apenas exibir.
-  
+  if (slug && slug.includes('-') && !guide.slug) {
+    const newSlug = slug.replace(/-/g, '').toLowerCase();
+    return <Navigate to={`/guias/${newSlug}`} replace />;
+  }
+
+  const metaTitle = guide.seoTitle || `${guide.title} | Curiosidades RG Bar Club`;
+  const metaDesc = guide.seoDescription || guide.excerpt || `Conheça mais sobre ${guide.title} no RG Bar Club.`;
+  const metaImage = guide.imageUrl || "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg";
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const readingTime = Math.max(1, Math.ceil((guide.content || '').length / 1000));
+
+  const schemaOrgJSONLD = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": currentUrl
+    },
+    "headline": guide.title,
+    "description": metaDesc,
+    "image": metaImage,  
+    "author": {
+      "@type": "Organization",
+      "name": "RG Bar Club"
+    },  
+    "publisher": {
+      "@type": "Organization",
+      "name": "RG Bar Club",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://rgbarclub.com/logo.png"
+      }
+    },
+    "datePublished": new Date(guide.createdAt).toISOString()
+  };
+
   return (
     <>
       <Helmet>
-        <title>{guide.title} | RG Bar Club</title>
-        <meta name="description" content={guide.excerpt || guide.title} />
+        <title>{metaTitle}</title>
+        <meta name="description" content={metaDesc} />
+        {guide.keywords && <meta name="keywords" content={guide.keywords} />}
+        
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content={currentUrl} />
+        <meta property="og:title" content={metaTitle} />
+        <meta property="og:description" content={metaDesc} />
+        <meta property="og:image" content={metaImage} />
+
+        <meta property="twitter:card" content="summary_large_image" />
+        <meta property="twitter:url" content={currentUrl} />
+        <meta property="twitter:title" content={metaTitle} />
+        <meta property="twitter:description" content={metaDesc} />
+        <meta property="twitter:image" content={metaImage} />
+
+        <link rel="canonical" href={currentUrl} />
+        
+        <script type="application/ld+json">
+          {JSON.stringify(schemaOrgJSONLD)}
+        </script>
       </Helmet>
+
+      {/* Reading Progress Bar */}
+      <div className="fixed top-0 left-0 h-1 bg-[#ff4d00] z-50 transition-all duration-100 ease-out" style={{ width: `${scrollProgress}%` }}></div>
 
       <div className="w-full flex-grow flex flex-col items-center bg-black min-h-screen text-white pb-20">
         
@@ -95,35 +249,198 @@ export function GuideDetails() {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
           
-          <div className="absolute inset-x-0 bottom-0 p-6 md:p-12 w-full max-w-5xl mx-auto flex flex-col items-center text-center">
-            <h1 className="font-alfa text-3xl md:text-5xl lg:text-6xl text-[#ff4d00] uppercase tracking-tighter drop-shadow-lg leading-none mb-4">
+          <div className="absolute inset-x-0 bottom-0 p-6 md:p-12 w-full max-w-[1000px] mx-auto flex flex-col items-center text-center">
+            <span className="font-oswald uppercase tracking-widest text-xs text-[#00ff00] mb-2 px-2 py-1 border border-[#00ff00]/30 bg-[#00ff00]/10 rounded">
+               {guide.category || 'CURIOSIDADES'}
+            </span>
+            <h1 className="font-alfa text-2xl md:text-4xl lg:text-5xl text-[#ff4d00] uppercase tracking-tighter drop-shadow-lg leading-none mb-4">
                {guide.title}
             </h1>
             <div className="font-oswald text-xs md:text-sm text-gray-300 uppercase tracking-widest flex items-center gap-3">
-               <span>{new Date(guide.createdAt).toLocaleDateString('pt-BR')}</span>
-               <span className="w-1 h-1 rounded-full bg-[#ff4d00]"></span>
-               <span>EQUIPE RG</span>
+               <span>Publicado: {new Date(guide.dataPublicacaoOriginal || guide.createdAt).toLocaleDateString('pt-BR')}</span>
+               <span className="w-1 h-1 rounded-full bg-gray-500"></span>
+               <span>{guide.author || 'Rick Guerra'}</span>
+               <span className="w-1 h-1 rounded-full bg-gray-500"></span>
+               <span>{readingTime} min de leitura</span>
             </div>
           </div>
         </div>
 
         {/* Barra de Voltar */}
-        <div className="w-full border-b border-white/5 bg-[#050505]">
-           <div className="max-w-4xl mx-auto px-4 py-3">
+        <div className="w-full border-b border-white/5 bg-[#050505] sticky top-0 z-40">
+           <div className="max-w-[1000px] mx-auto px-4 py-3">
               <Link to="/guias" className="flex items-center gap-2 text-gray-400 hover:text-[#ff4d00] font-oswald text-sm uppercase tracking-widest transition-colors w-fit">
                  <CaretLeft size={16} />
-                 VOLTAR PARA GUIAS
+                 VOLTAR PARA CURIOSIDADES
               </Link>
            </div>
         </div>
 
-        {/* Texto do Guia */}
-        <div className="w-full max-w-4xl mx-auto px-4 lg:px-8 py-10 md:py-16">
-            <div 
-               className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-[#ff4d00] prose-a:text-[#ff4d00] max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
-               dangerouslySetInnerHTML={{ __html: guide.content }} 
-            />
+        {/* Assinante Paywall overlay Se status === 'subscriber' */}
+        <div className="w-full max-w-[1000px] mx-auto px-4 lg:px-8 py-10 md:py-16 relative" ref={contentRef}>
+            {(guide.status === 'subscriber' && !user) ? (
+                <div className="relative">
+                   <div 
+                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-[#ff4d00] prose-a:text-[#ff4d00] max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content blur-sm select-none"
+                      dangerouslySetInnerHTML={{ __html: guide.content.substring(0, 1000) + '...' }} 
+                   />
+                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-md rounded-lg border border-[#ff4d00]/30 p-8 text-center mt-20">
+                      <i className="ph ph-lock-key text-5xl text-[#ff4d00] mb-4"></i>
+                      <h3 className="font-oswald text-2xl uppercase text-white mb-2">Conteúdo Exclusivo</h3>
+                      <p className="font-barlow text-gray-300 mb-6 max-w-md">
+                         Este artigo contém conteúdo sensível e é reservado para membros cadastrados. Faça o login ou cadastre-se gratuitamente para liberar a leitura.
+                      </p>
+                      <Link to="/login" className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold py-3 px-8 rounded hover:bg-white hover:text-[#ff4d00] transition-colors inline-block">
+                         FAZER LOGIN OU CADASTRO
+                      </Link>
+                   </div>
+                </div>
+            ) : (
+                <>
+                   <div 
+                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-[#ff4d00] prose-a:text-[#ff4d00] max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+                      dangerouslySetInnerHTML={{ __html: guide.content }} 
+                   />
+                   {guide.html && (
+                      <div className="mt-8 pt-8 border-t border-white/10" dangerouslySetInnerHTML={{ __html: guide.html }} />
+                   )}
+                </>
+            )}
         </div>
+
+        {/* Data Atualizada e Comentários */}
+        <div className="w-full max-w-[1000px] mx-auto px-4 lg:px-8 pb-6 mt-8">
+           {(guide.dataUltimaAtualizacao && guide.dataUltimaAtualizacao !== guide.dataPublicacaoOriginal) && (
+             <p className="font-barlow text-xs text-gray-500 mb-6 italic">
+                Este texto foi atualizado em {new Date(guide.dataUltimaAtualizacao).toLocaleDateString('pt-BR')}.
+             </p>
+           )}
+           <div className="flex flex-col md:flex-row items-start gap-8">
+               <div className="flex-1 w-full">
+                   <h3 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-widest mb-1">Envie seu comentário</h3>
+                   <p className="font-barlow text-sm text-gray-500 mb-4">
+                      Sua mensagem será enviada para o nosso WhatsApp e registrada.
+                   </p>
+                   <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 w-full max-w-sm">
+                       <input 
+                         type="text" 
+                         value={commentText}
+                         onChange={e => setCommentText(e.target.value)}
+                         placeholder="Escreva sua sugestão ou comentário..." 
+                         required
+                         className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-[#ff4d00] transition-colors"
+                       />
+                       <button 
+                         type="submit" 
+                         disabled={sendingComment}
+                         className="text-[#25D366] hover:text-white transition-colors flex items-center gap-1 p-1 disabled:opacity-50 font-oswald uppercase text-xs"
+                         title="Enviar WhatsApp"
+                       >
+                         <WhatsappLogo size={20} /> ENVIAR
+                       </button>
+                   </form>
+               </div>
+               
+               {/* Contatos Reais Discretos */}
+               <div className="md:w-1/3 w-full flex flex-col gap-1 font-mono text-[10px] text-[#ff4d00]">
+                  <div className="font-alfa text-[#ff4d00] text-xs uppercase mb-1">RG BAR CLUB</div>
+                  <div className="flex items-center gap-2"><i className="ph ph-whatsapp-logo text-sm"></i> (11) 92525-6659</div>
+                  <div className="flex items-center gap-2"><i className="ph ph-envelope-simple text-sm"></i> rgbarclubx@gmail.com</div>
+                  <div className="flex items-center gap-2"><i className="ph ph-map-pin text-sm"></i> Rua Rio Grande, 33 - Vila Mariana</div>
+                  <div className="flex items-center gap-2"><i className="ph ph-globe text-sm"></i> rgbarclub.com</div>
+               </div>
+           </div>
+        </div>
+
+        {/* Tags, Compartilhamento e Curtidas */}
+        {((guide.status !== 'subscriber') || user) && (
+        <div className="w-full max-w-[1000px] mx-auto px-4 lg:px-8 pb-10">
+           <div className="flex flex-wrap gap-4 items-center justify-between border-t border-b border-white/10 py-6">
+              
+              <div className="flex flex-col gap-2">
+                 {(Array.isArray(guide.tags) && guide.tags.length > 0) && (
+                    <div className="flex flex-wrap gap-2">
+                       <span className="text-gray-500 font-oswald text-sm uppercase mr-2">Tags:</span>
+                       {guide.tags.map((tag, i) => (
+                          <span key={i} className="text-xs font-barlow text-[#00ff00] bg-[#00ff00]/10 px-2 py-1 rounded">{tag}</span>
+                       ))}
+                    </div>
+                 )}
+                 {(Array.isArray(guide.hashtags) && guide.hashtags.length > 0) && (
+                    <div className="flex flex-wrap gap-2">
+                       <span className="text-gray-500 font-oswald text-sm uppercase mr-2">Hashtags:</span>
+                       {guide.hashtags.map((ht, i) => (
+                          <span key={i} className="text-xs font-barlow text-gray-400">{ht}</span>
+                       ))}
+                    </div>
+                 )}
+              </div>
+
+              <div className="flex items-center gap-6 mt-4 md:mt-0">
+                 <button 
+                    onClick={handleLike}
+                    className={`flex items-center gap-2 font-oswald uppercase tracking-widest text-sm transition-colors ${hasLiked ? 'text-[#ff4d00]' : 'text-gray-400 hover:text-[#ff4d00]'}`}
+                 >
+                    <Heart size={24} weight={hasLiked ? "fill" : "regular"} className={hasLiked ? 'animate-bounce' : ''} />
+                    <span>{likesCount} curtidas</span>
+                 </button>
+
+                 <div className="flex items-center gap-3">
+                    <span className="text-gray-500 font-oswald text-sm uppercase mr-1 flex items-center gap-1"><ShareNetwork size={16}/> Compartilhar:</span>
+                    <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(guide.title + " " + shareUrl)}`} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-[#25D366] transition-colors">
+                       <WhatsappLogo size={24} />
+                    </a>
+                    <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-[#1877F2] transition-colors">
+                       <FacebookLogo size={24} />
+                    </a>
+                    <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(guide.title)}`} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-[#1DA1F2] transition-colors">
+                       <TwitterLogo size={24} />
+                    </a>
+                    <button onClick={copyLink} className="text-gray-400 hover:text-white transition-colors" title="Copiar link">
+                       <CopySimple size={24} />
+                    </button>
+                 </div>
+              </div>
+           </div>
+        </div>
+        )}
+
+        {/* Posts Relacionados */}
+        {guide.relatedPosts && guide.relatedPosts.length > 0 && (
+           <div className="w-full max-w-[1000px] mx-auto px-4 lg:px-8 py-10 border-t border-white/10">
+              <h3 className="font-alfa text-2xl text-white mb-8">Posts Relacionados</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                 {guide.relatedPosts.map(id => {
+                    const rel = allGuides.find(g => g.id === id);
+                    if (!rel) return null;
+                    const relSlug = rel.slug || (rel.title ? rel.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() : rel.id);
+                    return (
+                       <Link key={rel.id} to={`/guias/${relSlug}`} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 transition-colors flex flex-col h-full">
+                          <div className="w-full h-32 bg-black overflow-hidden relative">
+                              {rel.imageUrl ? (
+                                <img src={rel.imageUrl} alt={rel.title} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-[#050505]">
+                                  <i className="ph ph-article text-3xl text-[#ff4d00]/30"></i>
+                                </div>
+                              )}
+                          </div>
+                          <div className="p-4 flex flex-col flex-grow">
+                             <div className="font-oswald text-[10px] text-gray-500 mb-2 uppercase tracking-widest flex justify-between">
+                               <span>{new Date(rel.dataPublicacaoOriginal || rel.createdAt).toLocaleDateString('pt-BR')}</span>
+                               <span className="text-[#00ff00]">{rel.category || 'CURIOSIDADES'}</span>
+                             </div>
+                             <h4 className="font-oswald font-bold text-lg uppercase mb-2 text-white group-hover:text-[#ff4d00] transition-colors line-clamp-2">{rel.title}</h4>
+                             <p className="font-barlow text-xs text-gray-400 line-clamp-2 flex-grow">
+                                {(rel.excerpt || (rel.content ? rel.content.replace(/<[^>]*>?/gm, '') : ''))}
+                             </p>
+                          </div>
+                       </Link>
+                    );
+                 })}
+              </div>
+           </div>
+        )}
 
       </div>
     </>

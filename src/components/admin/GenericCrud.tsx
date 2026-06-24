@@ -9,18 +9,22 @@ import { Input, Textarea, Select } from '../ui/Input';
 export interface CrudField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'richtext' | 'number' | 'date' | 'select' | 'image';
+  type: 'text' | 'textarea' | 'richtext' | 'number' | 'date' | 'select' | 'image' | 'multiselect' | 'checkbox' | 'tags' | 'timestamp';
   required?: boolean;
   options?: { value: string, label: string }[];
+  default?: any;
+  hidden?: boolean;
+  readOnly?: boolean;
 }
 
 export interface CrudSchema {
   collectionName: string;
   title: string;
   fields: CrudField[];
+  fullScreenEdit?: boolean;
 }
 
-export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: CrudSchema, onBack?: () => void, hideHeader?: boolean }) {
+export function GenericCrud({ schema, onBack, hideHeader = false, onFormChange }: { schema: CrudSchema, onBack?: () => void, hideHeader?: boolean, onFormChange?: (currentData: any) => any }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState<any | null>(null);
@@ -28,6 +32,16 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<{ [key: string]: boolean }>({});
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleFieldChange = (fieldName: string, value: any) => {
+    setFormData((prev: any) => {
+      let next = { ...prev, [fieldName]: value };
+      if (onFormChange) {
+        next = onFormChange(next);
+      }
+      return next;
+    });
+  };
 
   const handleImportCSV = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -122,12 +136,25 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
   };
 
   const handleAddNew = () => {
-    setFormData({});
+    let initialData: any = {};
+    schema.fields.forEach(f => {
+       if (f.default !== undefined) {
+          initialData[f.name] = f.default;
+       }
+    });
+    if (onFormChange) {
+      initialData = onFormChange(initialData);
+    }
+    setFormData(initialData);
     setEditingItem({ id: 'new' });
   };
 
   const handleEdit = (item: any) => {
-    setFormData(item);
+    let initialData = { ...item };
+    if (onFormChange) {
+      initialData = onFormChange(initialData);
+    }
+    setFormData(initialData);
     setEditingItem(item);
   };
 
@@ -380,7 +407,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
 
       {editingItem && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]">
+          <div className={`${schema.fullScreenEdit ? 'w-full' : 'w-[100%] md:w-[800px]'} h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]`}>
             <div className="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0A0A0A] z-10">
                <h2 className="font-oswald text-2xl text-white uppercase">{editingItem.id === 'new' ? 'Adicionar' : 'Editar'} - {schema.title}</h2>
                <div className="flex gap-2">
@@ -400,28 +427,100 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
                </div>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+             <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
               <form id="generic-crud-form" onSubmit={handleSave} className="flex flex-col gap-6">
-                 {schema.fields.map(field => (
+                 {schema.fields.map(field => {
+                   if (field.hidden) return null;
+                   return (
                    <div key={field.name} className="flex flex-col gap-2">
                       <label className="font-oswald text-gray-400 uppercase tracking-widest text-sm">{field.label} {field.required && '*'}</label>
                       {field.type === 'textarea' ? (
                         <Textarea 
                           value={formData[field.name] || ''} 
-                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                          onChange={e => handleFieldChange(field.name, e.target.value)}
                           required={field.required}
+                          readOnly={field.readOnly}
+                          disabled={field.readOnly}
                         />
                       ) : field.type === 'richtext' ? (
-                        <CustomWysiwyg value={formData[field.name] || ''} onChange={val => setFormData({ ...formData, [field.name]: val })} />
+                        <CustomWysiwyg value={formData[field.name] || ''} onChange={val => handleFieldChange(field.name, val)} />
                       ) : field.type === 'select' ? (
                         <Select
                           value={formData[field.name] || ''} 
-                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                          onChange={e => handleFieldChange(field.name, e.target.value)}
                           required={field.required}
                           options={field.options || []}
+                          disabled={field.readOnly}
+                        />
+                      ) : field.type === 'multiselect' ? (
+                        <div className={`flex flex-col gap-2 max-h-64 overflow-y-auto bg-black border border-white/20 p-4 ${field.readOnly ? 'opacity-50 pointer-events-none' : ''}`}>
+                           {(field.options || []).map(opt => (
+                              <label key={opt.value} className="flex items-center gap-3 cursor-pointer hover:bg-white/5 p-1 rounded">
+                                 <input 
+                                   type="checkbox" 
+                                   checked={(formData[field.name] || []).includes(opt.value)}
+                                   onChange={e => {
+                                      const current = formData[field.name] || [];
+                                      if (e.target.checked) {
+                                         handleFieldChange(field.name, [...current, opt.value]);
+                                      } else {
+                                         handleFieldChange(field.name, current.filter((v: string) => v !== opt.value));
+                                      }
+                                   }}
+                                   className="w-4 h-4 accent-[#ff4d00]"
+                                 />
+                                 <span className="text-white text-sm font-barlow">{opt.label}</span>
+                              </label>
+                           ))}
+                        </div>
+                      ) : field.type === 'tags' ? (
+                        <div className="flex flex-col gap-2">
+                           <div className="flex flex-wrap gap-2">
+                              {(Array.isArray(formData[field.name]) ? formData[field.name] : (typeof formData[field.name] === 'string' && formData[field.name].trim() !== '' ? formData[field.name].split(',').map((s: string)=>s.trim()) : [])).map((tag: string, i: number) => (
+                                 <span key={i} className="px-2 py-1 bg-white/10 text-white rounded text-sm flex items-center gap-1 font-barlow">
+                                    {tag}
+                                    {!field.readOnly && (
+                                       <button type="button" onClick={() => {
+                                          const currentTags = Array.isArray(formData[field.name]) ? formData[field.name] : (typeof formData[field.name] === 'string' && formData[field.name].trim() !== '' ? formData[field.name].split(',').map((s: string)=>s.trim()) : []);
+                                          handleFieldChange(field.name, currentTags.filter((_: string, idx: number) => idx !== i));
+                                       }} className="text-[#ff4d00] hover:text-white">&times;</button>
+                                    )}
+                                 </span>
+                              ))}
+                           </div>
+                           {!field.readOnly && (
+                              <Input
+                                type="text"
+                                placeholder="Adicionar tag e apertar Enter..."
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const val = e.currentTarget.value.trim();
+                                    const currentTags = Array.isArray(formData[field.name]) ? formData[field.name] : (typeof formData[field.name] === 'string' && formData[field.name].trim() !== '' ? formData[field.name].split(',').map((s: string)=>s.trim()) : []);
+                                    if (val && !currentTags.includes(val)) {
+                                      handleFieldChange(field.name, [...currentTags, val]);
+                                      e.currentTarget.value = '';
+                                    }
+                                  }
+                                }}
+                              />
+                           )}
+                        </div>
+                      ) : field.type === 'timestamp' ? (
+                        <Input 
+                          type="date"
+                          value={formData[field.name] ? new Date(formData[field.name]).toISOString().split('T')[0] : ''} 
+                          onChange={e => {
+                             const dateStr = e.target.value;
+                             const ts = dateStr ? new Date(dateStr + "T12:00:00Z").getTime() : null;
+                             handleFieldChange(field.name, ts);
+                          }}
+                          required={field.required}
+                          readOnly={field.readOnly}
+                          disabled={field.readOnly}
                         />
                       ) : field.type === 'image' ? (
-                        <div className="flex flex-col gap-3">
+                        <div className={`flex flex-col gap-3 ${field.readOnly ? 'opacity-50 pointer-events-none' : ''}`}>
                            {formData[field.name] && (
                              <div className="w-32 h-32 bg-black border border-white/20 p-1 flex items-center justify-center">
                                 <img src={formData[field.name]} alt="Preview" className="max-w-full max-h-full object-contain" />
@@ -434,7 +533,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
                                id={`upload-${field.name}`} 
                                className="hidden" 
                                onChange={e => handleImageUpload(e, field.name)} 
-                               disabled={uploadingImage[field.name]} 
+                               disabled={uploadingImage[field.name] || field.readOnly} 
                              />
                              <label 
                                htmlFor={`upload-${field.name}`} 
@@ -450,7 +549,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
                                type="text" 
                                placeholder="Ou insira a URL..."
                                value={formData[field.name] || ''} 
-                               onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                               onChange={e => handleFieldChange(field.name, e.target.value)}
                                className="flex-1"
                              />
                            </div>
@@ -459,13 +558,15 @@ export function GenericCrud({ schema, onBack, hideHeader = false }: { schema: Cr
                         <Input 
                           type={field.type}
                           value={formData[field.name] || ''} 
-                          onChange={e => setFormData({ ...formData, [field.name]: e.target.value })}
+                          onChange={e => handleFieldChange(field.name, e.target.value)}
                           required={field.required}
                           step={field.type === 'number' ? '0.01' : undefined}
+                          readOnly={field.readOnly}
+                          disabled={field.readOnly}
                         />
                       )}
                    </div>
-                 ))}
+                 )})}
               </form>
             </div>
             

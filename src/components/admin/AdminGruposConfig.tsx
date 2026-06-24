@@ -7,7 +7,7 @@ export function AdminGruposConfig() {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     communities: [] as any[],
-    categories: ['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros'] as string[]
+    categories: ['Comunidades Oficiais', 'Grupos Facebook', 'Outros'] as string[]
   });
 
   useEffect(() => {
@@ -17,23 +17,63 @@ export function AdminGruposConfig() {
   const fetchConfig = async () => {
     try {
       const snap = await getDoc(doc(db, 'settings', 'home_config'));
+      let communities: any[] = [];
+      let categories: string[] = ['Comunidades Oficiais', 'Grupos Facebook', 'Outros'];
+
       if (snap.exists()) {
         const data = snap.data();
-        let communities = data.communities || [];
+        communities = data.communities || [];
         if (communities.length === 0) {
             communities = [
               { title: 'RG AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'whatsapp', status: 'ativo' },
               { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'whatsapp', status: 'ativo' }
             ];
         }
-        setFormData({
-          communities: communities.map((c: any) => ({
-            ...c,
-            status: c.status !== undefined ? c.status : 'ativo'
-          })),
-          categories: data.grupoCategories && data.grupoCategories.length > 0 ? data.grupoCategories : ['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros']
-        });
+        categories = data.grupoCategories && data.grupoCategories.length > 0 ? data.grupoCategories : ['Comunidades Oficiais', 'Grupos Facebook', 'Outros'];
       }
+
+      // Check if there are any Facebook groups loaded
+      const hasFacebookGroups = communities.some((c: any) => {
+        const catLow = (c.category || '').toLowerCase();
+        return catLow.includes('facebook') || c.icon === 'facebook';
+      });
+
+      // If we don't have Facebook groups loaded, let's pull them from gallery_config
+      if (!hasFacebookGroups) {
+        try {
+          const gallerySnap = await getDoc(doc(db, 'settings', 'gallery_config'));
+          if (gallerySnap.exists() && gallerySnap.data().categories) {
+            const catArr = gallerySnap.data().categories as any[];
+            const fbTerms = ["facebook"];
+            catArr.forEach(cat => {
+              const titleLow = cat.title.toLowerCase();
+              if (fbTerms.some(t => titleLow.includes(t))) {
+                cat.items.forEach((item: any) => {
+                  if (item.link) {
+                    communities.push({
+                      title: item.label || cat.title,
+                      link: item.link,
+                      icon: 'facebook',
+                      status: 'ativo',
+                      category: 'Grupos Facebook'
+                    });
+                  }
+                });
+              }
+            });
+          }
+        } catch (err) {
+          console.error("Error loading facebook groups from gallery_config:", err);
+        }
+      }
+
+      setFormData({
+        communities: communities.map((c: any) => ({
+          ...c,
+          status: c.status !== undefined ? c.status : 'ativo'
+        })),
+        categories: categories
+      });
     } catch (e) {
       console.error(e);
     } finally {
@@ -58,12 +98,19 @@ export function AdminGruposConfig() {
     }
   };
 
-  const handleAddField = () => {
+  const handleAddField = (categoryName?: string) => {
+    const cat = typeof categoryName === 'string' ? categoryName : undefined;
     setFormData({
       ...formData,
       communities: [
         ...formData.communities,
-        { title: '', link: '', icon: 'whatsapp', status: 'ativo', category: formData.categories[0] || 'Comunidades Oficiais RG' }
+        { 
+          title: '', 
+          link: '', 
+          icon: cat?.toLowerCase().includes('facebook') ? 'facebook' : 'whatsapp', 
+          status: 'ativo', 
+          category: cat || formData.categories[0] || 'Comunidades Oficiais' 
+        }
       ]
     });
   };
@@ -111,8 +158,6 @@ export function AdminGruposConfig() {
                    const cCat = c.category?.trim() || cats[0];
                    return cCat === cat || (!cats.includes(cCat) && cat === cats[cats.length - 1]); // the last category acts as fallback for unknowns
                 });
-                
-                if (itemsInCat.length === 0 && cat !== cats[0]) return null;
 
                 return (
                   <div key={cat} className="mb-8">
@@ -161,7 +206,7 @@ export function AdminGruposConfig() {
                                        <option key={catOpt} value={catOpt}>{catOpt}</option>
                                      ))}
                                      {!cats.includes(c.category) && c.category && (
-                                       <option value={c.category}>{c.category} (Desconhecida)</option>
+                                       <option key={`unknown-${c.category}`} value={c.category}>{c.category} (Desconhecida)</option>
                                      )}
                                    </select>
                                  </td>
@@ -237,7 +282,7 @@ export function AdminGruposConfig() {
                                      type="button" 
                                      onClick={() => handleRemoveField(i)} 
                                      title="Excluir"
-                                     className="text-red-500 hover:text-red-400 transition-colors p-1"
+                                     className="text-red-500 hover:text-red-400 transition-colors p-1 cursor-pointer"
                                    >
                                      <i className="ph ph-trash text-lg"></i>
                                    </button>
@@ -248,6 +293,15 @@ export function AdminGruposConfig() {
                            )}
                          </tbody>
                        </table>
+                       <div className="p-3 bg-[#050505] border-t border-white/5 flex justify-start">
+                         <button 
+                           type="button" 
+                           onClick={() => handleAddField(cat)} 
+                           className="text-xs font-oswald uppercase tracking-wider text-[#ff4d00] hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
+                         >
+                           <i className="ph ph-plus-circle text-sm"></i> Adicionar Grupo em "{cat}"
+                         </button>
+                       </div>
                      </div>
                   </div>
                 );
@@ -257,7 +311,7 @@ export function AdminGruposConfig() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <button 
           type="button" 
-          onClick={handleAddField} 
+          onClick={() => handleAddField()} 
           className="bg-black hover:bg-white/5 border border-white/15 text-[#ff4d00] font-oswald text-xs uppercase tracking-wider px-4 py-2.5 transition-all flex items-center gap-2 cursor-pointer self-start"
         >
           <i className="ph ph-plus-circle text-base"></i> Adicionar Grupo

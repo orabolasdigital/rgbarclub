@@ -1050,7 +1050,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                             )}
                          </td>
                          <td className="p-3 relative">
-                            {isLowStock && <Warning size={14} className="text-red-500 absolute left-0 top-3" title="Estoque Mínimo Alcançado" />}
+                            {isLowStock && <span title="Estoque Mínimo Alcançado"><Warning size={14} className="text-red-500 absolute left-0 top-3" /></span>}
                             <input type="number" value={p.estoqueAtual || 0} onChange={e => handleChangeRow(p.id, 'estoqueAtual', Number(e.target.value))} className={`w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] ml-2 ${isLowStock ? 'text-red-500 font-bold' : ''}`} />
                          </td>
                          <td className="p-3">

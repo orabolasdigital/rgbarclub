@@ -11,8 +11,12 @@ interface Guide {
   content: string;
   imageUrl?: string;
   createdAt: number;
+  dataPublicacaoOriginal?: number;
   slug?: string;
   type: 'guide';
+  category?: string;
+  status?: string;
+  visible?: boolean;
 }
 
 interface NewsItem {
@@ -41,13 +45,18 @@ export function Guias() {
     async function fetchData() {
       try {
         // Fetch Guides
-        const q = query(collection(db, 'guides'), orderBy('createdAt', 'desc'));
+        const q = query(collection(db, 'guides')); // removing orderBy from query to sort manually in memory
         const querySnapshot = await getDocs(q);
         const fetchedGuides = querySnapshot.docs.map(d => ({
           id: d.id,
-          ...d.data(),
-          type: 'guide'
-        })) as Guide[];
+          ...(d.data() as Omit<Guide, 'id' | 'type'>),
+          type: 'guide' as const
+        })).filter(g => g.visible !== false && g.status !== 'draft')
+        .sort((a, b) => {
+          const timeA = new Date(a.dataPublicacaoOriginal || a.createdAt).getTime();
+          const timeB = new Date(b.dataPublicacaoOriginal || b.createdAt).getTime();
+          return timeB - timeA;
+        }) as Guide[];
 
         // Fetch Clipping & Grupos (home_config)
         const homeDoc = await getDoc(doc(db, 'settings', 'home_config'));
@@ -100,21 +109,29 @@ export function Guias() {
             const fbTerms = ["facebook"];
             const midiaTerms = ["xvideos", "x vídeos", "x videos", "twitter", "instagram", "do x", "rg no x", "x e "];
             
+            // Check if we already have Facebook groups in fetchedGrupos to avoid duplicates
+            const alreadyHasFB = fetchedGrupos.some((g: any) => {
+               const catLow = (g.category || '').toLowerCase();
+               return catLow.includes('facebook') || g.icon === 'facebook';
+            });
+
             catArr.forEach(cat => {
                const titleLow = cat.title.toLowerCase();
                if (fbTerms.some(t => titleLow.includes(t))) {
-                  // Add to grupos
-                  cat.items.forEach((item: any) => {
-                     if (item.link) {
-                         loadedGrupos.push({
-                            title: item.label || cat.title,
-                            link: item.link,
-                            icon: 'facebook',
-                            status: 'ativo',
-                            category: 'Grupos Facebook'
-                         });
-                     }
-                  });
+                  // Add to grupos if not already present in the unified config
+                  if (!alreadyHasFB) {
+                     cat.items.forEach((item: any) => {
+                        if (item.link) {
+                            loadedGrupos.push({
+                               title: item.label || cat.title,
+                               link: item.link,
+                               icon: 'facebook',
+                               status: 'ativo',
+                               category: 'Grupos Facebook'
+                            });
+                        }
+                     });
+                  }
                } else if (midiaTerms.some(t => titleLow.includes(t))) {
                   // Add to midias
                   cat.items.forEach((item: any) => {
@@ -145,6 +162,7 @@ export function Guias() {
 
   const getSlug = (guide: Guide) => {
       if (guide.slug) return guide.slug;
+      if (!guide.title) return guide.id || "";
       return guide.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
   };
 
@@ -200,11 +218,15 @@ export function Guias() {
                               )}
                           </div>
                           <div className="p-6 flex flex-col flex-grow">
-                            <div className="font-oswald text-xs text-gray-500 mb-2 uppercase tracking-widest flex justify-between">
-                              <span>{new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
-                              <span className="text-[#ff4d00]">CURIOSIDADE</span>
+                            <div className="font-oswald text-xs text-gray-500 mb-2 uppercase tracking-widest flex justify-between items-center">
+                              <div className="flex gap-2 items-center">
+                                 <span>Rick Guerra</span>
+                                 <span className="w-1 h-1 rounded-full bg-gray-500"></span>
+                                 <span>{Math.max(1, Math.ceil(((item as Guide).content || '').length / 1000))} min de leitura</span>
+                              </div>
+                              <span className="text-[#00ff00] font-bold">{item.category || 'CURIOSIDADES'}</span>
                             </div>
-                            <h2 className="font-oswald text-xl uppercase mb-3 text-white">{item.title}</h2>
+                            <h2 className="font-oswald font-bold text-2xl uppercase mb-3 text-[#ff4d00] group-hover:text-[#00ff00] transition-colors">{item.title}</h2>
                             <p className="font-barlow text-sm text-gray-400 line-clamp-3 mb-6 flex-grow">
                                {(item as Guide).excerpt || (item as Guide).content.replace(/<[^>]*>?/gm, '')}
                             </p>
@@ -239,7 +261,7 @@ export function Guias() {
                               <span>{new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
                               <span className="text-[#ff4d00]">CLIPPING</span>
                             </div>
-                            <h2 className="font-oswald text-xl uppercase mb-3 text-white">{item.title}</h2>
+                            <h2 className="font-oswald font-bold text-2xl uppercase mb-3 text-white group-hover:text-[#ff4d00] transition-colors">{item.title}</h2>
                             <p className="font-barlow text-sm text-gray-400 line-clamp-3 mb-6 flex-grow">
                                {(item as NewsItem).source}
                             </p>

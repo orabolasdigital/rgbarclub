@@ -62,9 +62,9 @@ export function Select({ label, error, fullWidth = true, options, className = ''
         className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/20'} p-3 text-white font-barlow focus:border-[#ff4d00] focus:shadow-[0_0_10px_rgba(255,77,0,0.15)] outline-none transition-all appearance-none cursor-pointer ${inputClassName}`}
         {...props}
       >
-        <option value="" disabled hidden>Selecione...</option>
-        {options.map(opt => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        <option key="default-empty" value="" disabled hidden>Selecione...</option>
+        {options.map((opt, idx) => (
+          <option key={`${opt.value}-${idx}`} value={opt.value}>{opt.label}</option>
         ))}
       </select>
       {error && <span className="font-barlow text-xs text-red-500">{error}</span>}

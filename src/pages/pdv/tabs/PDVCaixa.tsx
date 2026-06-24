@@ -119,29 +119,12 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   useEffect(() => {
     const fetchDados = async () => {
       try {
-        const { adminList } = await import('../../../utils/adminApi');
-        const fList = await adminList('admin_users');
-        
-        const allowedNames = ['anderson', 'orabolas', 'hora bolas', 'marcelo', 'freela', 'cristiano'];
-        const filteredUsers = fList.filter((u: any) => {
-           if (!u.name) return false;
-           const n = u.name.toLowerCase();
-           return allowedNames.some(a => n.includes(a));
-        });
-        
-        const deduplicated = [];
-        const seen = new Set();
-        for (let u of filteredUsers) {
-           let n = u.name.toLowerCase();
-           if (n.includes('cristiano') || n.includes('hora bolas')) {
-              u.name = 'ORABOLAS';
-              n = 'orabolas';
-           }
-           if (!seen.has(n)) {
-              seen.add(n);
-              deduplicated.push(u);
-           }
-        }
+        const deduplicated = [
+           { id: '1', name: 'Anderson' },
+           { id: '2', name: 'ORABOLAS' },
+           { id: '3', name: 'Marcelo' },
+           { id: '4', name: 'Freela' }
+        ];
         
         setFuncionarios(deduplicated);
 

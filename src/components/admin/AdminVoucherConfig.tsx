@@ -33,7 +33,7 @@ const PREDEFINED_TAGS: Record<string, string> = {
 };
 
 export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<'mensagens' | 'configuracoes'>('mensagens');
+  const [activeTab, setActiveTab] = useState<'mensagens' | 'configuracoes' | 'tags'>('mensagens');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

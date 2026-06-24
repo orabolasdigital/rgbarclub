@@ -15,7 +15,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
   const [uploadingImage, setUploadingImage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(new Date().getDay());
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<any>({
     // BANNER PRINCIPAL
     bannerUrl: '',
     bannerVideo: false,

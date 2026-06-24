@@ -4,6 +4,7 @@ import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { runHomeLogic } from '../lib/homeLogic2';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { AnimatedMemberCounter } from '../components/AnimatedMemberCounter';
 
 export function Home() {
   const [config, setConfig] = useState<any>(null);
@@ -96,7 +97,11 @@ export function Home() {
 
           // fetch guides for internal blog feed
           const gSnap = await getDocs(collection(db, 'guides'));
-          const dbGuides = gSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const dbGuides = gSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => {
+              const timeA = new Date(a.dataPublicacaoOriginal || a.createdAt).getTime();
+              const timeB = new Date(b.dataPublicacaoOriginal || b.createdAt).getTime();
+              return timeB - timeA;
+          });
 
           w.RAW_EVENTS = dbEvents;
           w.HOME_CONFIG = cfg;
@@ -564,13 +569,22 @@ export function Home() {
             <div className="relative group w-full max-w-[1400px] flex justify-center">
                 <div className="flex xl:grid xl:grid-cols-3 gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start w-full px-4 md:px-0" id="comunidadesScroll">
                     {communities.map((c: any, i: number) => {
+                        const getTargetMembers = (title: string) => {
+                            const t = (title || '').toUpperCase();
+                            if (t.includes('PIG') || t.includes('PISS')) return 300;
+                            if (t.includes('FIST')) return 200;
+                            if (t.includes('SCAT')) return 150;
+                            if (t.includes('MEMBROS')) return 600;
+                            if (t.includes('AGENDA') || t.includes('COMUNIDADE')) return 2000;
+                            return 2000; // default / fallback
+                        };
+                        const targetCount = getTargetMembers(c.title);
+
                         return (
                             <div key={i} className="min-w-[280px] md:min-w-[320px] xl:min-w-0 border border-white/10 bg-[#060606] flex flex-col items-center p-7 text-center hover:border-[#ff4d00]/50 transition-all relative h-full snap-center group">
                                 {renderIcon(c, "text-[44px] md:text-[50px] text-[#ff4d00] mb-5 group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)]")}
                                 <h3 className="font-oswald text-xl md:text-2xl text-[#ff4d00] uppercase tracking-widest leading-tight mb-3 text-center">{c.title}</h3>
-                                <div className="font-oswald text-[10px] md:text-[11px] text-[#ff9b0d] border border-[#ff9b0d]/30 px-3 py-1.5 rounded-full uppercase tracking-widest bg-black mb-5 w-fit flex items-center justify-center">
-                                    <span className="w-2 h-2 inline-block bg-[#ff9b0d] rounded-full mr-2 animate-pulse"></span> OFICIAL RG
-                                </div>
+                                <AnimatedMemberCounter targetCount={targetCount} />
                                 <a href={c.link} target="_blank" rel="noreferrer" className="w-full btn-ingresso-hover text-center py-4 font-oswald text-[14px] md:text-[15px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2 mt-auto" style={{borderWidth: '1px'}}>
                                     ACESSAR
                                 </a>

@@ -13,9 +13,10 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, 
   Tooltip, Legend, ResponsiveContainer 
 } from 'recharts';
+import { PDVAnalyticsDashboard } from './PDVAnalyticsDashboard';
 
 export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
-  const [activeReport, setActiveReport] = useState<string>('dashboard');
+  const [activeReport, setActiveReport] = useState<string>('analytics');
   
   // Data States
   const [loading, setLoading] = useState(true);
@@ -63,7 +64,8 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   };
 
   const reportTypes = [
-    { id: 'dashboard', label: 'Financeiro', icon: ChartBar },
+    { id: 'analytics', label: 'Dashboard', icon: ChartBar },
+    { id: 'dashboard', label: 'Financeiro', icon: Money },
     { id: 'ranking', label: 'Ranking', icon: ChartLineUp },
     { id: 'vendas', label: 'Vendas', icon: Package },
     { id: 'fechamento', label: 'Fechamento', icon: Receipt },
@@ -970,6 +972,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
               activeTab={activeReport} 
               onChange={(val) => setActiveReport(val as any)} 
               tabs={[
+                { id: 'analytics', label: 'DASHBOARD' },
                 { id: 'dashboard', label: 'FINANCEIRO' },
                 { id: 'ranking', label: 'RANKING' },
                 { id: 'vendas', label: 'VENDAS' },
@@ -981,6 +984,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
          </div>
          
          <div className="w-full bg-black border border-white/5 shadow-lg rounded p-6 overflow-hidden min-h-[500px]">
+            {activeReport === 'analytics' && <PDVAnalyticsDashboard />}
             {activeReport === 'dashboard' && renderDashboard()}
             {activeReport === 'ranking' && renderRanking()}
             {activeReport === 'vendas' && renderVendasGerais()}

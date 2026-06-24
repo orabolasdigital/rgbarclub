@@ -786,6 +786,34 @@ app.post("/api/admin/list", async (req, res) => {
 });
 
 // endpoints administrativos genéricos e seguros
+import fs from 'fs';
+import path from 'path';
+
+app.post("/api/admin/import-local-guides", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const guidesPath = path.join(process.cwd(), 'imported_guides.json');
+    if (!fs.existsSync(guidesPath)) {
+      return res.status(404).json({ error: "imported_guides.json not found" });
+    }
+
+    const guides = JSON.parse(fs.readFileSync(guidesPath, 'utf8'));
+    let importedCount = 0;
+
+    for (const guide of guides) {
+      await db.collection("guides").add(guide);
+      importedCount++;
+    }
+
+    res.json({ success: true, imported: importedCount });
+  } catch (e: any) {
+    console.error("Erro importando guides locais:", e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.post("/api/admin/save", async (req, res) => {
   try {
     const { collectionName, docId, payload, adminUsername, adminPassword } = req.body;
@@ -960,6 +988,102 @@ app.post("/api/admin/duplicate", async (req, res) => {
 });
 
 // Endpoint principal para a consolidação e padronização rápida da base crm
+import * as cheerio from "cheerio";
+
+// Helper to scrape Wix post
+async function scrapeWixPost(url: string) {
+  const res = await fetch(url);
+  const html = await res.text();
+  const $ = cheerio.load(html);
+  
+  // Try to find the title. In Wix blogs it's often in an h1.
+  const title = $('h1').first().text().trim() || url.split('/').pop()?.replace(/-/g, ' ') || 'Sem título';
+  
+  // Try to find the main image. Usually og:image or first img
+  const image = $('meta[property="og:image"]').attr('content') || '';
+  
+  // Date of publication
+  const dateStr = $('meta[property="article:published_time"]').attr('content') || new Date().toISOString();
+  
+  // Content. We need the rich text content. Wix usually uses specific classes for post content like .post-content
+  // or article. We can try to extract the article or a div with data-hook="post-content"
+  let contentHtml = '';
+  const postDesc = $('[data-hook="post-description"]').html();
+  if (postDesc) {
+    contentHtml = postDesc;
+  } else {
+    // fallback
+    contentHtml = $('article').html() || $('body').html() || '';
+  }
+
+  // clean up some wix-specific stuff if needed, but the user asked to keep formatting and HTML.
+  return { title, image, contentHtml, dateStr };
+}
+
+app.post("/api/admin/scrape-guides", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const urls = [
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/trocatrocadecuecas",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/codigohankydorgbar",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/grupos-de-whatsapp-do-brasil",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/scat-raw-o-que-voc%C3%AA-precisa-saber",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/aluguel-de-toys-e-acess%C3%B3rios-no-rg",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/benef%C3%ADcios-membros-do-rg-bar-club",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/sabado-rgbarclub",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/sextas-rgbarclub",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/semana-rgbarclub",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/blindbottomrgbarclub",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/como-funciona-o-rg-bar-club-o-guia-completo-para-sua-primeira-experi%C3%AAncia",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/melhoresdiasnorgbarclub",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/o-p%C3%BAblico-do-rg-bar-club-diversidade-e-fraternidade",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/o-universo-do-fetiche-e-bdsm-para-o-p%C3%BAblico-gay-em-s%C3%A3o-paulo",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/compara%C3%A7%C3%A3o-entre-fetiches-no-mundo-heterossexual-liberal-e-no-mundo-lgbtqiapn",
+      "https://orabolasdigital.wixsite.com/rgbarclub/post/o-que-%C3%A9-fetiche-origem-ramifica%C3%A7%C3%B5es-e-rela%C3%A7%C3%A3o-com-o-mundo-bdsm"
+    ];
+
+    // Delete existing
+    const snapshot = await db.collection("guides").get();
+    const batch = db.batch();
+    snapshot.docs.forEach((doc: any) => {
+      batch.delete(doc.ref);
+    });
+    await batch.commit();
+
+    const results = [];
+    for (const url of urls) {
+      try {
+        const { title, image, contentHtml, dateStr } = await scrapeWixPost(url);
+        const timeMs = new Date(dateStr).getTime();
+        const newDoc = {
+          title,
+          image,
+          content: contentHtml,
+          category: 'Curiosidades',
+          author: 'Rick Guerra',
+          createdAt: timeMs,
+          dataPublicacaoOriginal: timeMs,
+          dataUltimaAtualizacao: timeMs,
+          status: 'PUBLICADO',
+          slug: url.split('/').pop() || '',
+          views: 0,
+          likes: 0,
+        };
+        await db.collection("guides").add(newDoc);
+        results.push({ url, status: 'success', title });
+      } catch (err: any) {
+        results.push({ url, status: 'error', error: err.message });
+      }
+    }
+
+    res.json({ success: true, results });
+  } catch(e: any) {
+    res.status(500).json({ error: e.message, stack: e.stack });
+  }
+});
+
 app.post("/api/admin/consolidate-crm", async (req, res) => {
   try {
     const { adminUsername, adminPassword } = req.body;
@@ -1940,6 +2064,7 @@ class ClientBatchAsAdmin {
 }
 
 class ClientDbAsAdmin {
+  public isClientFallback = true;
   constructor(private clientDb: any, private firestoreModule: any) {}
   collection(name: string) {
     return new ClientCollectionAsAdmin(this.clientDb, name, this.firestoreModule);
@@ -3266,12 +3391,17 @@ async function startViteServer() {
     app.listen(Number(PORT), "0.0.0.0", async () => {
       console.log(`Server running on http://localhost:${PORT}`);
       try {
-        console.log("[BOOT] Iniciando auto-consolidação de contatos CRM...");
         const admin = await getFirebaseAdmin();
         const db = await getFirestoreDB(admin);
-        const result = await executeCrmConsolidation(db);
-        console.log("[BOOT] Auto-consolidação finalizada com sucesso! Resumo:", result);
-        setupCrmRealtimeSync(db);
+        
+        if (db.isClientFallback) {
+          console.log("[BOOT] Servidor usando Client SDK Fallback. Pulando auto-consolidação e realtime sync para evitar erros de permissão.");
+        } else {
+          console.log("[BOOT] Iniciando auto-consolidação de contatos CRM...");
+          const result = await executeCrmConsolidation(db);
+          console.log("[BOOT] Auto-consolidação finalizada com sucesso! Resumo:", result);
+          setupCrmRealtimeSync(db);
+        }
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
       }

@@ -413,7 +413,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
                     .replace(/{email}/gi, email)
                     .replace(/{itens}/gi, itemsName)
                     .replace(/{envio}/gi, deliveryData.type === 'pickup' ? 'Retirada na loja' : shippingOption?.name || 'Correios')
-                    .replace(/{prazo}/gi, deliveryData.type === 'pickup' ? 'Imediato' : shippingOption?.estimatedDays ? `${shippingOption.estimatedDays} dias` : '')
+                    .replace(/{prazo}/gi, deliveryData.type === 'pickup' ? 'Imediato' : shippingOption?.time ? `${shippingOption.time}` : '')
                     .replace(/{codigo}/gi, String(data.id));
 
                   setSuccessData({

@@ -41,7 +41,7 @@ const INITIAL_RATES = [
 
 export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState('Frete');
-  const [shipping, setShipping] = useState({
+  const [shipping, setShipping] = useState<any>({
     discount5kmEnabled: true,
     discount5kmValue: 5,
     free10kmEnabled: true,
@@ -82,7 +82,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
           // Merge to ensure backwards compatibility with old structure if any
           const mergedRates = data.shipping.rates && data.shipping.rates.length > 0 ? data.shipping.rates : INITIAL_RATES;
           // Ensure new fields exist on merged rates
-          const cleanRates = mergedRates.map((r: any) => ({
+          const cleanRates = mergedRates.map((r: any): any => ({
              ...r,
              ruleType: r.ruleType || (r.id === 'INTL' ? 'Internacional' : (r.name.includes('km') ? 'Distância' : 'Estado')),
              statusActive: r.statusActive ?? true,

@@ -10,6 +10,7 @@ interface MediaFile {
   url: string;
   storagePath: string;
   createdAt: number;
+  folder?: string;
 }
 
 export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
