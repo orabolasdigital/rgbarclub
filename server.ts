@@ -1446,6 +1446,98 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
   }
 });
 
+// Callback de Autenticação Permanente para Google OAuth 2.0 (Obtenção de Refresh Token)
+app.get("/api/admin/auth/google/callback", async (req, res) => {
+  try {
+    const { code } = req.query;
+    if (!code) {
+      return res.status(400).send("Código de autorização ausente.");
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    if (!settingsSnap.exists) {
+      return res.status(404).send("Configurações do CRM não encontradas.");
+    }
+    const settings = settingsSnap.data();
+    const clientId = settings.gmail_client_id;
+    const clientSecret = settings.gmail_client_secret;
+
+    if (!clientId || !clientSecret) {
+      return res.status(400).send("Client ID ou Client Secret do Google não estão configurados no Firestore.");
+    }
+
+    // Determinar o redirect_uri baseado na requisição atual de forma adaptativa
+    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
+    const host = req.get("host");
+    const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
+
+    console.log("[GMAIL OAUTH] Trocando código por tokens...");
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: String(code),
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code'
+      })
+    });
+
+    if (!tokenResponse.ok) {
+      const errText = await tokenResponse.text();
+      console.error("[GMAIL OAUTH] Erro ao trocar código por tokens:", errText);
+      return res.status(500).send(`Erro do Google OAuth ao trocar código por tokens: ${errText}`);
+    }
+
+    const tokenData = await tokenResponse.json();
+    const accessToken = tokenData.access_token;
+    const refreshToken = tokenData.refresh_token; 
+    const expiresIn = tokenData.expires_in || 3600;
+
+    // Obter e-mail da conta vinculada
+    let authenticatedEmail = "";
+    try {
+      const infoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+      if (infoResponse.ok) {
+        const info = await infoResponse.json();
+        authenticatedEmail = info.email || "";
+      }
+    } catch (infoErr) {
+      console.error("[GMAIL OAUTH] Erro ao obter e-mail do usuário:", infoErr);
+    }
+
+    // Salvar as credenciais atualizadas
+    const updatePayload: any = {
+      gmail_access_token: accessToken,
+      gmail_token_expiry: Date.now() + (expiresIn * 1000)
+    };
+
+    if (refreshToken) {
+      updatePayload.gmail_refresh_token = refreshToken;
+    }
+    if (authenticatedEmail) {
+      updatePayload.gmail_authenticated_email = authenticatedEmail;
+      updatePayload.emailSenderAddress = authenticatedEmail;
+    }
+
+    await db.collection("crm_config").doc("settings").update(updatePayload);
+
+    console.log("[GMAIL OAUTH] Conta vinculada com sucesso:", authenticatedEmail);
+
+    // Redirecionar de volta para o painel administrativo de automações
+    return res.redirect("/?success=google_connected");
+  } catch (err: any) {
+    console.error("[GMAIL OAUTH CALLBACK ERROR]:", err);
+    return res.status(500).send(`Erro interno: ${err.message}`);
+  }
+});
+
 // Endpoint Seguro para Vercel Cron
 // Deve ser configurado no vercel.json:
 // { "crons": [{ "path": "/api/cron/reminders", "schedule": "0 * * * *" }] }
@@ -2233,6 +2325,54 @@ const getFirestoreDB = async (admin: any) => {
 
 const sentVoucherEmails = new Set<string>();
 
+async function refreshGoogleToken(db: any) {
+  try {
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    if (!settingsSnap.exists) return null;
+    const settings = settingsSnap.data();
+    
+    const { gmail_client_id, gmail_client_secret, gmail_refresh_token } = settings;
+    if (!gmail_client_id || !gmail_client_secret || !gmail_refresh_token) {
+      console.log("[GMAIL ENGINE] Credenciais de renovação ausentes para refresh_token.");
+      return null;
+    }
+
+    console.log("[GMAIL ENGINE] Tentando renovar access_token expirado...");
+    const response = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: gmail_client_id,
+        client_secret: gmail_client_secret,
+        refresh_token: gmail_refresh_token,
+        grant_type: 'refresh_token'
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error("[GMAIL ENGINE] Falha ao renovar token do Google:", errText);
+      return null;
+    }
+
+    const tokenData = await response.json();
+    const newAccessToken = tokenData.access_token;
+    const expiresIn = tokenData.expires_in || 3600;
+    
+    // Atualizar no banco de dados
+    await db.collection("crm_config").doc("settings").update({
+      gmail_access_token: newAccessToken,
+      gmail_token_expiry: Date.now() + (expiresIn * 1000)
+    });
+
+    console.log("[GMAIL ENGINE] Access token renovado com sucesso!");
+    return newAccessToken;
+  } catch (err) {
+    console.error("[GMAIL ENGINE] Erro na renovação de token:", err);
+    return null;
+  }
+}
+
 async function sendGmailEmail(
   db: any,
   toEmail: string,
@@ -2246,7 +2386,7 @@ async function sendGmailEmail(
       return false;
     }
     const settings = settingsSnap.data();
-    const token = settings.gmail_access_token;
+    let token = settings.gmail_access_token;
     if (!token) {
       console.log("[GMAIL ENGINE] gmail_access_token não encontrado.");
       return false;
@@ -2277,7 +2417,7 @@ async function sendGmailEmail(
       .replace(/\//g, '_')
       .replace(/=+$/, '');
 
-    const response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
+    let response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -2285,6 +2425,23 @@ async function sendGmailEmail(
       },
       body: JSON.stringify({ raw: encodedMessage })
     });
+
+    if (response.status === 401) {
+      console.log("[GMAIL ENGINE] Token de acesso expirado (401). Tentando renovação automática...");
+      const newToken = await refreshGoogleToken(db);
+      if (newToken) {
+        token = newToken;
+        // Re-tentar envio com o novo token
+        response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ raw: encodedMessage })
+        });
+      }
+    }
 
     if (!response.ok) {
       const errBody = await response.text();

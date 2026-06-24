@@ -73,7 +73,37 @@ export function Home() {
                  time: `${selected.startTime || '18:00'} às ${selected.endTime || '23:00'}`,
                  startTime: selected.startTime || '18:00',
                  endTime: selected.endTime || '23:00',
-                 img: selected.imageUrl || selected.img,
+                 img: (() => {
+                     const titleLower = (selected.title || '').toLowerCase();
+                     if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+                         return 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+                     }
+                     const baseImg = selected.imageUrl || selected.img || selected.image;
+                     const m_one = month + 1;
+                     let tag = w.EDITION_TAGS ? w.EDITION_TAGS[`${m_one}-${day}`] : undefined;
+                     
+                     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                     if (!tag && selected.dateTags && selected.dateTags[dateStr]) {
+                         tag = selected.dateTags[dateStr];
+                     }
+                     if (!tag) {
+                        tag = '';
+                     }
+
+                     if (tag) {
+                         const tagLower = tag.toLowerCase();
+                         if (tagLower.includes('malhado')) {
+                             return 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                         } else if (tagLower.includes('executivo')) {
+                             return 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                         } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
+                             return 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                         } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
+                             return 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                         }
+                     }
+                     return baseImg;
+                 })(),
                  highlight: selected.highlight,
                  audience: selected.audience || selected.publico,
                  desc: selected.description || selected.desc,

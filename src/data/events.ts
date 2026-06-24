@@ -26,6 +26,7 @@ export interface EventData {
     promo?: string;
     color: string;
     image: string;
+    imageUrl?: string;
     highlight?: string;
     audience: string;
     theme: string;
@@ -126,7 +127,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#ff9b0d',
-        image: 'https://static.wixstatic.com/media/02c8e0_c8446ec1fc734362a0c76e26d4daee74~mv2.png',
+        image: 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg',
         highlight: 'Combos especiais de bebidas e aperitivos para deixar a noite ainda melhor.',
         audience: 'Bears, maduros, admiradores da comunidade ursina, tops dominadores.',
         theme: 'Uma noite para quem curte homens corpulentos, peludos, barbudos e a energia da comunidade ursina.',
@@ -379,7 +380,28 @@ export function getEventForDate(dateObj: Date): EventData | null {
     if (month === 3 && day === 1) key = 'NOVATOS'; // Abril é month 3 (0-based)
 
     if (key && EVENTS_DB[key]) {
-        return EVENTS_DB[key];
+        const ev = { ...EVENTS_DB[key] };
+        const titleLower = key.toLowerCase();
+        if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+            ev.image = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+            ev.imageUrl = ev.image;
+        } else {
+            const editionTag = getEditionTagForDate(dateObj);
+            if (editionTag) {
+                const tagLower = editionTag.toLowerCase();
+                if (tagLower.includes('malhado')) {
+                    ev.image = 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                } else if (tagLower.includes('executivo')) {
+                    ev.image = 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
+                    ev.image = 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
+                    ev.image = 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                }
+                ev.imageUrl = ev.image;
+            }
+        }
+        return ev;
     }
     return null;
 }

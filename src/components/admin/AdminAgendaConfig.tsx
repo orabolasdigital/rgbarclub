@@ -60,7 +60,32 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       const snap = await getDocs(q);
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
-      setEvents(docs);
+      // Run auto-correction on load to update the Firestore DB with correct image URLs if needed
+      const updatedDocs = await Promise.all(docs.map(async (ev: any) => {
+        let changed = false;
+        const titleLower = (ev.title || '').toLowerCase();
+        let correctUrl = ev.imageUrl;
+
+        if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+          if (ev.imageUrl !== 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg') {
+            correctUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+            changed = true;
+          }
+        }
+
+        if (changed) {
+          try {
+            await setDoc(doc(db, 'events', ev.id), { ...ev, imageUrl: correctUrl });
+            console.log(`Imagem do evento ${ev.title} corrigida com sucesso no Firestore.`);
+          } catch (err) {
+            console.error(`Erro ao corrigir imagem do evento ${ev.id}:`, err);
+          }
+          return { ...ev, imageUrl: correctUrl };
+        }
+        return ev;
+      }));
+
+      setEvents(updatedDocs);
     } catch (e) {
       console.error("Erro ao carregar eventos:", e);
     } finally {
@@ -102,7 +127,14 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
 
   const handleEdit = (ev: any) => {
     setEditingId(ev.id);
-    setFormData(ev);
+    const updatedEv = { ...ev };
+    const titleLower = (ev.title || '').toLowerCase();
+    
+    if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+      updatedEv.imageUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+    }
+    
+    setFormData(updatedEv);
     setTimeout(() => {
       document.getElementById('event-title-input')?.focus();
       document.getElementById('event-form-area')?.scrollIntoView({ behavior: 'smooth' });

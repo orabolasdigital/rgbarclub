@@ -116,7 +116,7 @@ const defaultEvents = [
     color: '#ff9b0d',
     description: 'Uma noite para quem curte homens corpulentos, peludos, barbudos e a energia da comunidade ursina.',
     emoji: '🍺',
-    imageUrl: 'https://static.wixstatic.com/media/02c8e0_c8446ec1fc734362a0c76e26d4daee74~mv2.png',
+    imageUrl: 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg',
     highlight: 'Combos especiais de bebidas e aperitivos para deixar a noite ainda melhor.',
     audience: 'Bears, maduros, admiradores da comunidade ursina, tops dominadores.',
     hashtags: 'Comunidade ursina, Chubs, Furry',

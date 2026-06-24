@@ -81,23 +81,20 @@ export function Agenda() {
     
     // Priority 1: Data Específica (especial)
     const exactMatch = filteredEvents.find(e => e.frequencyType === 'especial' && e.specificDate === dStr);
-    if (exactMatch) return exactMatch;
-
+    
     // Priority 2: selectedDates explicitly matches
-    const explicitDateMatch = filteredEvents.find(e => {
+    const explicitDateMatch = exactMatch ? null : filteredEvents.find(e => {
        if (Array.isArray(e.selectedDates) && e.selectedDates.length > 0) {
            return e.selectedDates.includes(dStr);
        }
        return false;
     });
-    if (explicitDateMatch) return explicitDateMatch;
 
     // Fallback: Check if it's the old format (e.date === dStr)
-    const oldMatch = filteredEvents.find(e => e.date === dStr);
-    if (oldMatch) return oldMatch;
+    const oldMatch = (exactMatch || explicitDateMatch) ? null : filteredEvents.find(e => e.date === dStr);
 
     // Fallback for missing explicit selectedDates (semanal / mensal)
-    const recurrenceMatch = filteredEvents.find(e => {
+    const recurrenceMatch = (exactMatch || explicitDateMatch || oldMatch) ? null : filteredEvents.find(e => {
         if (!Array.isArray(e.selectedDates) || e.selectedDates.length === 0) {
             if (e.frequencyType === 'semanal') {
                 return String(e.dayOfWeek) === String(dayOfWeek);
@@ -109,7 +106,53 @@ export function Agenda() {
         }
         return false;
     });
-    if (recurrenceMatch) return recurrenceMatch;
+
+    const match = exactMatch || explicitDateMatch || oldMatch || recurrenceMatch;
+    if (match) {
+        const enriched = { ...match };
+        
+        let editionTag = '';
+        if (enriched.dateTags && enriched.dateTags[dStr]) {
+            editionTag = enriched.dateTags[dStr];
+        } else {
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            const w = window as any;
+            const globalTags = w.EDITION_TAGS || {
+               '3-8': 'Executivos', '4-7': 'Malhados',
+               '4-2': 'Malhados', '4-8': 'Executivos', '4-17': 'Bazar Leather', '4-23': 'Feet', '4-26': 'Dominadores',
+               '5-7': 'Malhados', '5-13': 'Executivos', '5-17': 'Spank', '5-22': 'Bazar Leather', '5-28': 'Feet',
+               '6-4': 'Malhados', '6-10': 'Executivos', '6-14': 'Gang Bang', '6-19': 'Bazar Leather', '6-25': 'Feet'
+            };
+            editionTag = globalTags[`${m}-${d}`] || '';
+        }
+
+        const tagLower = editionTag.toLowerCase();
+        const titleLower = (enriched.title || enriched.name || '').toLowerCase();
+
+        if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+            enriched.imageUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
+        } else if (tagLower.includes('malhado')) {
+            enriched.imageUrl = 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
+        } else if (tagLower.includes('executivo')) {
+            enriched.imageUrl = 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
+        } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
+            enriched.imageUrl = 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
+        } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
+            enriched.imageUrl = 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
+        }
+        return enriched;
+    }
 
     return null;
   };

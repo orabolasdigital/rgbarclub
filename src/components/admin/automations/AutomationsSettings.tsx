@@ -21,10 +21,23 @@ export function AutomationsSettings() {
     limitAlert: true,
     gmail_access_token: '',
     gmail_authenticated_email: '',
+    gmail_client_id: '',
+    gmail_client_secret: '',
+    gmail_refresh_token: '',
   });
 
   const [googleConnected, setGoogleConnected] = useState(false);
   const [authenticatedEmail, setAuthenticatedEmail] = useState('');
+
+  useEffect(() => {
+    // Verificar se voltou do Google OAuth com sucesso
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('success') === 'google_connected') {
+      setSuccessMsg('Conta Google vinculada com Refresh Token permanente com sucesso!');
+      // Limpar parâmetros da URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -45,6 +58,9 @@ export function AutomationsSettings() {
             limitAlert: data.limitAlert ?? prev.limitAlert,
             gmail_access_token: data.gmail_access_token ?? prev.gmail_access_token,
             gmail_authenticated_email: data.gmail_authenticated_email ?? prev.gmail_authenticated_email,
+            gmail_client_id: data.gmail_client_id ?? prev.gmail_client_id,
+            gmail_client_secret: data.gmail_client_secret ?? prev.gmail_client_secret,
+            gmail_refresh_token: data.gmail_refresh_token ?? prev.gmail_refresh_token,
           }));
           if (data.gmail_access_token) {
             setGoogleConnected(true);
@@ -105,6 +121,39 @@ export function AutomationsSettings() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleInitiatePermanentOAuth = () => {
+    if (!formData.gmail_client_id || !formData.gmail_client_secret) {
+      setError('Por favor, preencha o Client ID e o Client Secret do Google Cloud antes de iniciar.');
+      return;
+    }
+    
+    setSaving(true);
+    setError('');
+    setSuccessMsg('');
+    
+    // Primeiro salvamos o Client ID e Secret informados para que o backend os use na rota de callback
+    import('../../../utils/adminApi').then(async ({ adminSave }) => {
+      try {
+        const result = await adminSave('crm_config', 'settings', {
+          gmail_client_id: formData.gmail_client_id,
+          gmail_client_secret: formData.gmail_client_secret,
+          gmail_refresh_token: formData.gmail_refresh_token || '',
+        });
+        if (!result.success) throw new Error(result.error);
+        
+        // Redirecionar o administrador para o fluxo oficial de autorização do Google com offline access
+        const redirectUri = `${window.location.origin}/api/admin/auth/google/callback`;
+        const scope = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/contacts';
+        const oauthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(formData.gmail_client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent`;
+        
+        window.location.href = oauthUrl;
+      } catch (err: any) {
+        setError(`Erro ao iniciar autenticação permanente: ${err.message}`);
+        setSaving(false);
+      }
+    });
   };
 
   const handleTestConnection = async () => {
@@ -199,6 +248,9 @@ export function AutomationsSettings() {
         limitSafe: Number(formData.limitSafe),
         limitPause: formData.limitPause,
         limitAlert: formData.limitAlert,
+        gmail_client_id: formData.gmail_client_id,
+        gmail_client_secret: formData.gmail_client_secret,
+        gmail_refresh_token: formData.gmail_refresh_token,
       });
       if (!result.success) throw new Error(result.error);
       setSuccessMsg('Configurações salvas no Firestore (`crm_config/settings`) com sucesso!');
@@ -236,7 +288,7 @@ export function AutomationsSettings() {
           Vincule sua conta corporativa ou Gmail com segurança para permitir o envio de e-mails via Gmail API e automação de contatos (Google Contacts).
         </p>
         
-        <div className="flex flex-col sm:flex-row items-center gap-4 bg-black/40 border border-white/5 p-4 rounded">
+        <div className="flex flex-col sm:flex-row items-center gap-4 bg-black/40 border border-white/5 p-4 rounded mb-6">
           {googleConnected ? (
             <div className="flex-1">
               <span className="text-xs text-green-400 font-oswald uppercase tracking-wider block">● CONTA CONECTADA</span>
@@ -257,6 +309,64 @@ export function AutomationsSettings() {
           >
             <i className="ph ph-google-logo text-base"></i> {googleConnected ? 'Reconectar Google' : 'Conectar Conta Google'}
           </button>
+        </div>
+
+        <div className="border-t border-white/5 pt-6">
+          <h4 className="font-oswald uppercase text-white tracking-wider text-xs mb-3 flex items-center gap-2">
+            <span>🔐 Configuração de Renovação Permanente (OAuth2 Avançado)</span>
+          </h4>
+          <p className="text-xs text-gray-400 mb-4 font-barlow leading-relaxed">
+            A conexão básica acima expira a cada 1 hora. Para garantir que o envio de e-mails automáticos de vendas/voucher continue funcionando em segundo plano sem expirar, configure um aplicativo OAuth 2.0 no seu Google Cloud Console, insira as credenciais abaixo e clique em vincular para obter um <strong>Refresh Token</strong> permanente.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Client ID do Google</label>
+              <input 
+                type="text" 
+                value={formData.gmail_client_id}
+                onChange={e => setFormData(prev => ({ ...prev, gmail_client_id: e.target.value }))}
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-xs" 
+                placeholder="Ex: 123456789-abc.apps.googleusercontent.com" 
+              />
+            </div>
+            <div>
+              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Client Secret do Google</label>
+              <input 
+                type="password" 
+                value={formData.gmail_client_secret}
+                onChange={e => setFormData(prev => ({ ...prev, gmail_client_secret: e.target.value }))}
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-xs" 
+                placeholder="GOCSPX-..." 
+              />
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Refresh Token permanente</label>
+            <input 
+              type="text" 
+              value={formData.gmail_refresh_token}
+              onChange={e => setFormData(prev => ({ ...prev, gmail_refresh_token: e.target.value }))}
+              className="w-full bg-black border border-white/20 p-3 text-gray-400 focus:border-[#ff4d00] outline-none font-barlow text-xs" 
+              placeholder="Virá automaticamente ao clicar abaixo, ou cole um token existente" 
+            />
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <button 
+              type="button"
+              onClick={handleInitiatePermanentOAuth}
+              disabled={saving}
+              className="w-full sm:w-auto bg-[#ff4d00] hover:bg-white text-black px-6 py-2.5 font-oswald text-xs tracking-widest uppercase rounded transition-all shrink-0 cursor-pointer font-medium"
+            >
+              Vincular com Refresh Token
+            </button>
+            <span className="text-[10px] text-gray-400 font-barlow leading-normal">
+              URI de redirecionamento autorizada necessária no console do Google:<br />
+              <code className="text-white bg-black p-1 rounded border border-white/5 select-all">{window.location.origin}/api/admin/auth/google/callback</code>
+            </span>
+          </div>
         </div>
       </div>
 

@@ -172,6 +172,42 @@ export function EventDetails() {
 
         if (foundEvent) {
           const ev = foundEvent;
+          const eventOverrideDateStr = passedDate || ev.specificDate || ev.date || new Date().toISOString().split('T')[0];
+          try {
+            const titleLower = (ev.title || '').toLowerCase();
+            if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+              ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+            } else {
+              const dateObj = new Date(eventOverrideDateStr + "T12:00:00");
+              if (!isNaN(dateObj.getTime())) {
+                const month = dateObj.getMonth() + 1; // 1-based format
+                const day = dateObj.getDate();
+                const editionTagKey = `${month}-${day}`;
+                const w = window as any;
+                let tag = w.EDITION_TAGS ? w.EDITION_TAGS[editionTagKey] : undefined;
+                if (!tag && ev.dateTags && ev.dateTags[eventOverrideDateStr]) {
+                  tag = ev.dateTags[eventOverrideDateStr];
+                }
+                if (!tag) {
+                  tag = '';
+                }
+
+                if (tag) {
+                  const tagLower = tag.toLowerCase();
+                  if (tagLower.includes('malhado')) {
+                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                  } else if (tagLower.includes('executivo')) {
+                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                  } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
+                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                  } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
+                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                  }
+                }
+              }
+            }
+          } catch (err) {}
+
           setEvent(ev);
 
           // Calcular Prova Social
