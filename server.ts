@@ -1732,11 +1732,20 @@ app.get("/api/admin/auth/google/url", async (req, res) => {
     const clientId = process.env.GMAIL_CLIENT_ID;
 
     if (!clientId) {
-      return res.status(400).json({ error: "A variável GMAIL_CLIENT_ID não está configurada no ambiente do sistema." });
+      return res.status(400).json({ 
+        error: "A variável GMAIL_CLIENT_ID não está configurada no ambiente do sistema.",
+        diagnostic: {
+          gmail_client_id_present: !!process.env.GMAIL_CLIENT_ID,
+          gmail_client_secret_present: !!process.env.GMAIL_CLIENT_SECRET,
+          node_env: process.env.NODE_ENV || "development",
+          vercel_env: process.env.VERCEL_ENV || "not_vercel",
+        },
+        instruction: "No painel da Vercel (Project > Settings > Environment Variables), adicione GMAIL_CLIENT_ID e GMAIL_CLIENT_SECRET. Certifique-se de marcar o ambiente 'Production' e fazer um novo 'Redeploy' do projeto para aplicar as alterações."
+      });
     }
 
     const host = req.get("host") || "";
-    const protocol = host.includes("localhost") ? "http" : "https";
+    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
     const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
     const scope = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email';
     
@@ -1747,6 +1756,24 @@ app.get("/api/admin/auth/google/url", async (req, res) => {
     console.error("Erro ao gerar URL OAuth:", e);
     return res.status(500).json({ error: e.message });
   }
+});
+
+// --- DIAGNOSTIC ENDPOINT ---
+app.get("/api/admin/gmail/diagnostic", (req, res) => {
+  const host = req.get("host") || "";
+  const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
+  const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
+
+  res.json({
+    success: true,
+    diagnostic: {
+      gmail_client_id_present: !!process.env.GMAIL_CLIENT_ID,
+      gmail_client_secret_present: !!process.env.GMAIL_CLIENT_SECRET,
+      node_env: process.env.NODE_ENV || "development",
+      vercel_env: process.env.VERCEL_ENV || "not_vercel",
+      calculated_redirect_uri: redirectUri
+    }
+  });
 });
 
 app.get("/api/admin/auth/google/callback", async (req, res) => {

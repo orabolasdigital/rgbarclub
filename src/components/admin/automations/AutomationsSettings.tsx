@@ -92,7 +92,11 @@ export function AutomationsSettings() {
       const response = await fetch('/api/admin/auth/google/url');
       const data = await response.json();
       if (!response.ok || !data.url) {
-        throw new Error(data.error || 'Erro ao gerar URL de autorização.');
+        let errorMsg = data.error || 'Erro ao gerar URL de autorização.';
+        if (data.instruction) {
+          errorMsg += `\n\nINSTRUÇÃO:\n${data.instruction}\n\nDIAGNÓSTICO:\nGMAIL_CLIENT_ID presente: ${data.diagnostic?.gmail_client_id_present ? 'sim' : 'não'}\nGMAIL_CLIENT_SECRET presente: ${data.diagnostic?.gmail_client_secret_present ? 'sim' : 'não'}\nAmbiente Node: ${data.diagnostic?.node_env}\nAmbiente Vercel: ${data.diagnostic?.vercel_env}`;
+        }
+        throw new Error(errorMsg);
       }
       window.location.href = data.url;
     } catch (err: any) {
@@ -286,7 +290,7 @@ export function AutomationsSettings() {
   return (
     <div className="space-y-8 animate-in slide-in-from-bottom-4 max-w-4xl">
       {error && (
-        <div className="bg-red-500/10 text-red-500 border border-red-500/20 p-4 font-barlow text-sm rounded">
+        <div className="bg-red-500/10 text-red-500 border border-red-500/20 p-4 font-barlow text-sm rounded whitespace-pre-wrap">
           {error}
         </div>
       )}
