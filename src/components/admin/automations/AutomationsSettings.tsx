@@ -85,78 +85,20 @@ export function AutomationsSettings() {
   }, []);
 
   const handleConnectGoogle = async () => {
-    if (!formData.gmail_client_id || !formData.gmail_client_secret) {
-      setError('Por favor, preencha o Client ID e o Client Secret do Google Cloud abaixo primeiro para obtermos uma autorização permanente e completa (com Refresh Token).');
-      return;
-    }
-    handleInitiatePermanentOAuth();
-  };
-
-  const handleRunAudit = async () => {
-    setAuditing(true);
-    setError('');
-    setSuccessMsg('');
-    setAuditResult(null);
-    try {
-      const response = await fetch('/api/admin/gmail/audit');
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Erro ao realizar auditoria completa da integração de e-mails.');
-      }
-      setAuditResult(data.audit);
-      
-      // Update form data with the results if send test was successful
-      if (data.audit?.step5_test_send?.success) {
-        setFormData(prev => ({
-          ...prev,
-          last_gmail_audit_status: 'SUCCESS',
-          last_gmail_audit_timestamp: Date.now(),
-          last_gmail_audit_messageId: data.audit.step5_test_send.messageId,
-          last_gmail_audit_recipient: "ocristianogarcia@gmail.com",
-          last_gmail_audit_error: ''
-        }));
-      }
-
-      setSuccessMsg('Auditoria da API Gmail realizada com sucesso! Confira o relatório detalhado logo abaixo.');
-    } catch (err: any) {
-      console.error('[AUDIT FRONTEND ERROR]:', err);
-      setError(`Falha na Auditoria: ${err.message}`);
-    } finally {
-      setAuditing(false);
-    }
-  };
-
-  const handleInitiatePermanentOAuth = () => {
-    if (!formData.gmail_client_id || !formData.gmail_client_secret) {
-      setError('Por favor, preencha o Client ID e o Client Secret do Google Cloud antes de iniciar.');
-      return;
-    }
-    
     setSaving(true);
     setError('');
     setSuccessMsg('');
-    
-    // Primeiro salvamos o Client ID e Secret informados para que o backend os use na rota de callback
-    import('../../../utils/adminApi').then(async ({ adminSave }) => {
-      try {
-        const result = await adminSave('crm_config', 'settings', {
-          gmail_client_id: formData.gmail_client_id,
-          gmail_client_secret: formData.gmail_client_secret,
-          gmail_refresh_token: formData.gmail_refresh_token || '',
-        });
-        if (!result.success) throw new Error(result.error);
-        
-        // Redirecionar o administrador para o fluxo oficial de autorização do Google com offline access
-        const redirectUri = `${window.location.origin}/api/admin/auth/google/callback`;
-        const scope = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/contacts';
-        const oauthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(formData.gmail_client_id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent`;
-        
-        window.location.href = oauthUrl;
-      } catch (err: any) {
-        setError(`Erro ao iniciar autenticação permanente: ${err.message}`);
-        setSaving(false);
+    try {
+      const response = await fetch('/api/admin/auth/google/url');
+      const data = await response.json();
+      if (!response.ok || !data.url) {
+        throw new Error(data.error || 'Erro ao gerar URL de autorização.');
       }
-    });
+      window.location.href = data.url;
+    } catch (err: any) {
+      setError(`Erro ao iniciar conexão: ${err.message}`);
+      setSaving(false);
+    }
   };
 
   const handleDisconnectGoogle = async () => {
@@ -199,6 +141,39 @@ export function AutomationsSettings() {
       setError(`Erro ao desconectar: ${err.message}`);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRunAudit = async () => {
+    setAuditing(true);
+    setError('');
+    setSuccessMsg('');
+    setAuditResult(null);
+    try {
+      const response = await fetch('/api/admin/gmail/audit');
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Erro ao realizar auditoria completa da integração de e-mails.');
+      }
+      setAuditResult(data.audit);
+      
+      if (data.audit?.step5_test_send?.success) {
+        setFormData(prev => ({
+          ...prev,
+          last_gmail_audit_status: 'SUCCESS',
+          last_gmail_audit_timestamp: Date.now(),
+          last_gmail_audit_messageId: data.audit.step5_test_send.messageId,
+          last_gmail_audit_recipient: "ocristianogarcia@gmail.com",
+          last_gmail_audit_error: ''
+        }));
+      }
+
+      setSuccessMsg('Auditoria da API Gmail realizada com sucesso! Confira o relatório detalhado logo abaixo.');
+    } catch (err: any) {
+      console.error('[AUDIT FRONTEND ERROR]:', err);
+      setError(`Falha na Auditoria: ${err.message}`);
+    } finally {
+      setAuditing(false);
     }
   };
 
@@ -369,25 +344,11 @@ export function AutomationsSettings() {
             >
               <i className="ph ph-google-logo text-base"></i> {googleConnected ? 'Reconectar Google' : 'Conectar Conta Google'}
             </button>
-            {googleConnected && (
-              <button 
-                type="button" 
-                onClick={handleDisconnectGoogle}
-                disabled={saving}
-                className="w-full sm:w-auto bg-transparent border border-red-500/50 hover:bg-red-500/10 text-red-400 px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer font-medium"
-              >
-                <i className="ph ph-x-circle text-base"></i> Desconectar
-              </button>
-            )}
             <button 
               type="button" 
               onClick={handleRunAudit}
-              disabled={auditing || !googleConnected}
-              className={`w-full sm:w-auto bg-transparent border px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 font-medium ${
-                googleConnected 
-                  ? "border-[#ff4d00] hover:bg-[#ff4d00]/10 text-[#ff4d00] cursor-pointer" 
-                  : "border-gray-600 text-gray-500 cursor-not-allowed"
-              }`}
+              disabled={auditing}
+              className="w-full sm:w-auto bg-transparent border border-[#ff4d00] hover:bg-[#ff4d00]/10 text-[#ff4d00] px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer font-medium"
             >
               <i className="ph ph-shield-check text-base"></i> {auditing ? 'Auditando...' : 'Auditar Integração'}
             </button>
@@ -528,63 +489,7 @@ export function AutomationsSettings() {
           </div>
         )}
 
-        <div className="border-t border-white/5 pt-6">
-          <h4 className="font-oswald uppercase text-white tracking-wider text-xs mb-3 flex items-center gap-2">
-            <span>🔐 Configuração de Renovação Permanente (OAuth2 Avançado)</span>
-          </h4>
-          <p className="text-xs text-gray-400 mb-4 font-barlow leading-relaxed">
-            A conexão básica acima expira a cada 1 hora. Para garantir que o envio de e-mails automáticos de vendas/voucher continue funcionando em segundo plano sem expirar, configure um aplicativo OAuth 2.0 no seu Google Cloud Console, insira as credenciais abaixo e clique em vincular para obter um <strong>Refresh Token</strong> permanente.
-          </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Client ID do Google</label>
-              <input 
-                type="text" 
-                value={formData.gmail_client_id}
-                onChange={e => setFormData(prev => ({ ...prev, gmail_client_id: e.target.value }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-xs" 
-                placeholder="Ex: 123456789-abc.apps.googleusercontent.com" 
-              />
-            </div>
-            <div>
-              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Client Secret do Google</label>
-              <input 
-                type="password" 
-                value={formData.gmail_client_secret}
-                onChange={e => setFormData(prev => ({ ...prev, gmail_client_secret: e.target.value }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-xs" 
-                placeholder="GOCSPX-..." 
-              />
-            </div>
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Refresh Token permanente</label>
-            <input 
-              type="text" 
-              value={formData.gmail_refresh_token}
-              onChange={e => setFormData(prev => ({ ...prev, gmail_refresh_token: e.target.value }))}
-              className="w-full bg-black border border-white/20 p-3 text-gray-400 focus:border-[#ff4d00] outline-none font-barlow text-xs" 
-              placeholder="Virá automaticamente ao clicar abaixo, ou cole um token existente" 
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-            <button 
-              type="button"
-              onClick={handleInitiatePermanentOAuth}
-              disabled={saving}
-              className="w-full sm:w-auto bg-[#ff4d00] hover:bg-white text-black px-6 py-2.5 font-oswald text-xs tracking-widest uppercase rounded transition-all shrink-0 cursor-pointer font-medium"
-            >
-              Vincular com Refresh Token
-            </button>
-            <span className="text-[10px] text-gray-400 font-barlow leading-normal">
-              URI de redirecionamento autorizada necessária no console do Google:<br />
-              <code className="text-white bg-black p-1 rounded border border-white/5 select-all">{window.location.origin}/api/admin/auth/google/callback</code>
-            </span>
-          </div>
-        </div>
       </div>
 
       <div className="bg-[#0A0A0A] border border-white/10 p-6">

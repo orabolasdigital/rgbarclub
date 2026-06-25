@@ -1727,6 +1727,40 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
 });
 
 // Callback de Autenticação Permanente para Google OAuth 2.0 (Obtenção de Refresh Token)
+app.get("/api/admin/auth/google/url", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    let clientId = process.env.GMAIL_CLIENT_ID;
+    
+    if (settingsSnap.exists) {
+      const settings = settingsSnap.data();
+      if (settings?.gmail_client_id) {
+        clientId = settings.gmail_client_id;
+      }
+    }
+
+    if (!clientId) {
+      // Fallback to the one the user previously set if possible, or just fail cleanly
+      return res.status(400).json({ error: "Client ID do Google não está configurado no banco de dados do sistema." });
+    }
+
+    const host = req.get("host") || "";
+    const protocol = host.includes("localhost") ? "http" : "https";
+    const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
+    const scope = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email';
+    
+    const oauthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent`;
+
+    return res.json({ url: oauthUrl });
+  } catch (e: any) {
+    console.error("Erro ao gerar URL OAuth:", e);
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 app.get("/api/admin/auth/google/callback", async (req, res) => {
   try {
     const { code } = req.query;
@@ -1742,11 +1776,11 @@ app.get("/api/admin/auth/google/callback", async (req, res) => {
       return res.status(404).send("Configurações do CRM não encontradas.");
     }
     const settings = settingsSnap.data();
-    const clientId = settings.gmail_client_id;
-    const clientSecret = settings.gmail_client_secret;
+    const clientId = settings.gmail_client_id || process.env.GMAIL_CLIENT_ID;
+    const clientSecret = settings.gmail_client_secret || process.env.GMAIL_CLIENT_SECRET;
 
     if (!clientId || !clientSecret) {
-      return res.status(400).send("Client ID ou Client Secret do Google não estão configurados no Firestore.");
+      return res.status(400).send("Client ID ou Client Secret do Google não estão configurados no Firestore ou no ambiente do sistema.");
     }
 
     // Determinar o redirect_uri baseado na requisição atual de forma adaptativa
@@ -2911,8 +2945,11 @@ async function refreshGoogleToken(db: any) {
     if (!settingsSnap.exists) return null;
     const settings = settingsSnap.data();
     
-    const { gmail_client_id, gmail_client_secret, gmail_refresh_token } = settings;
-    if (!gmail_client_id || !gmail_client_secret || !gmail_refresh_token) {
+    const { gmail_refresh_token } = settings;
+    const clientId = settings.gmail_client_id || process.env.GMAIL_CLIENT_ID;
+    const clientSecret = settings.gmail_client_secret || process.env.GMAIL_CLIENT_SECRET;
+    
+    if (!clientId || !clientSecret || !gmail_refresh_token) {
       console.log("[GMAIL ENGINE] Credenciais de renovação ausentes para refresh_token.");
       return null;
     }
@@ -2922,8 +2959,8 @@ async function refreshGoogleToken(db: any) {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        client_id: gmail_client_id,
-        client_secret: gmail_client_secret,
+        client_id: clientId,
+        client_secret: clientSecret,
         refresh_token: gmail_refresh_token,
         grant_type: 'refresh_token'
       })
