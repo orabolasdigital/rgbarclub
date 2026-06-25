@@ -196,6 +196,26 @@ export function Voucher() {
                 'Voucher',
                 `Tentativa ignorada de emitir novo voucher. Popup Safadinho acionado. Total de tentativas de fraude: ${prevSafadinhho}`
               );
+
+              // Sincronizar com Google Planilhas via backend (status: Tentativa Recusada)
+              await fetch('/api/sheets/sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  type: 'Voucher',
+                  data: {
+                    nome: (dup as any).nome || formData.nome,
+                    sobrenome: (dup as any).sobrenome || formData.sobrenome,
+                    whatsapp: (dup as any).whatsapp || formData.whatsapp,
+                    email: (dup as any).email || formData.email,
+                    cpf: (dup as any).documento || (dup as any).cpf || docStr,
+                    codigoVoucher: 'N/A',
+                    validade: 'N/A',
+                    statusVoucher: 'Tentativa Recusada',
+                    origem: 'Voucher'
+                  }
+                })
+              }).catch(err => console.error("Erro ao sincronizar tentativa de voucher com Google Sheets", err));
            } catch (e) {}
            return;
         }
@@ -258,6 +278,26 @@ export function Voucher() {
           'Voucher',
           `Voucher ${codigo} gerado com validade até ${fD(dtV)}.`
         );
+
+        // Sincronizar com Google Planilhas via backend
+        await fetch('/api/sheets/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'Voucher',
+            data: {
+              nome: formData.nome,
+              sobrenome: formData.sobrenome,
+              whatsapp: formData.whatsapp,
+              email: formData.email,
+              cpf: docStr,
+              codigoVoucher: codigo,
+              validade: fD(dtV),
+              statusVoucher: 'Pendente',
+              origem: 'Voucher'
+            }
+          })
+        }).catch(err => console.error("Erro ao sincronizar voucher com Google Sheets", err));
 
         if (updatedContact?.id) {
           const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');

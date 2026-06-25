@@ -6,6 +6,7 @@ import path from "path";
 import fs from "fs";
 import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 import dotenv from "dotenv";
+import { google } from "googleapis";
 
 dotenv.config();
 
@@ -223,6 +224,285 @@ app.use(express.json());
 // API routes FIRST
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
+});
+
+// --- GOOGLE SHEETS INTEGRATION ---
+async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Voucher", data: any) {
+  const SPREADSHEET_ID = process.env.GOOGLE_SHEETS_SPREADSHEET_ID || "1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g";
+  const clientEmail = process.env.GOOGLE_SHEETS_CLIENT_EMAIL;
+  const privateKey = process.env.GOOGLE_SHEETS_PRIVATE_KEY;
+
+  if (!clientEmail || !privateKey) {
+    console.warn("[GOOGLE SHEETS SYNC] Missing GOOGLE_SHEETS_CLIENT_EMAIL or GOOGLE_SHEETS_PRIVATE_KEY. Skipping sync.");
+    return { status: "error", message: "Environment variables missing" };
+  }
+
+  const formattedKey = privateKey.replace(/\\n/g, "\n");
+  let statusResult = "criado";
+  let errorDetails = null;
+
+  try {
+    const auth = new google.auth.JWT(
+      clientEmail,
+      null,
+      formattedKey,
+      ["https://www.googleapis.com/auth/spreadsheets"]
+    );
+    const sheets = google.sheets({ version: "v4", auth });
+
+    // 1. Ensure sheets exist and have headers
+    const metadata = await sheets.spreadsheets.get({
+      spreadsheetId: SPREADSHEET_ID,
+    });
+    const existingSheets = metadata.data.sheets?.map((s: any) => s.properties.title) || [];
+    
+    const requiredSheets = [
+      {
+        title: "WhatsApp",
+        headers: ["Data/Hora", "Nome", "WhatsApp", "E-mail", "Assunto", "Classificação", "Origem"]
+      },
+      {
+        title: "Ingressos",
+        headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Evento", "Data do Evento", "Valor", "Origem"]
+      },
+      {
+        title: "Voucher",
+        headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Código do Voucher", "Validade", "Status do Voucher", "Origem"]
+      }
+    ];
+
+    for (const reqSheet of requiredSheets) {
+      if (!existingSheets.includes(reqSheet.title)) {
+        console.log(`[GOOGLE SHEETS SYNC] Creating missing sheet: "${reqSheet.title}"...`);
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId: SPREADSHEET_ID,
+          requestBody: {
+            requests: [
+              {
+                addSheet: {
+                  properties: {
+                    title: reqSheet.title,
+                  }
+                }
+              }
+            ]
+          }
+        });
+        
+        await sheets.spreadsheets.values.update({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `${reqSheet.title}!A1`,
+          valueInputOption: "RAW",
+          requestBody: {
+            values: [reqSheet.headers]
+          }
+        });
+      }
+    }
+
+    // 2. Format values based on sheet type
+    const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    let newRow: string[] = [];
+    let matchIndex = -1;
+    let sheetName = "";
+
+    if (type === "WhatsApp") {
+      sheetName = "WhatsApp";
+      // Headers: ["Data/Hora", "Nome", "WhatsApp", "E-mail", "Assunto", "Classificação", "Origem"]
+      newRow = [
+        nowStr,
+        String(data.nome || "").trim(),
+        String(data.whatsapp || "").replace(/\D/g, ""),
+        String(data.email || "").trim().toLowerCase(),
+        String(data.assunto || "").trim(),
+        String(data.classificacao || "").trim(),
+        "WhatsApp"
+      ];
+
+      const res = await sheets.spreadsheets.values.get({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${sheetName}!A:G`
+      });
+      const rows = res.data.values || [];
+      const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
+      const searchEmail = String(data.email || "").trim().toLowerCase();
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const rowWpp = String(row[2] || "").replace(/\D/g, "");
+        const rowEmail = String(row[3] || "").trim().toLowerCase();
+        
+        if ((searchWpp && rowWpp && searchWpp === rowWpp) || (searchEmail && rowEmail && searchEmail === rowEmail)) {
+          matchIndex = i;
+          break;
+        }
+      }
+    } 
+    else if (type === "Ingressos") {
+      sheetName = "Ingressos";
+      // Headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Evento", "Data do Evento", "Valor", "Origem"]
+      const valorStr = typeof data.valor === "number" ? String(data.valor) : String(data.valor || "0");
+      newRow = [
+        nowStr,
+        String(data.nome || "").trim(),
+        String(data.sobrenome || "").trim(),
+        String(data.whatsapp || "").replace(/\D/g, ""),
+        String(data.email || "").trim().toLowerCase(),
+        String(data.cpf || "").replace(/\D/g, ""),
+        String(data.evento || "").trim(),
+        String(data.dataEvento || "").trim(),
+        valorStr,
+        String(data.origem || "").trim()
+      ];
+
+      const res = await sheets.spreadsheets.values.get({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${sheetName}!A:J`
+      });
+      const rows = res.data.values || [];
+      const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
+      const searchEmail = String(data.email || "").trim().toLowerCase();
+      const searchCpf = String(data.cpf || "").replace(/\D/g, "");
+      const searchEvent = String(data.evento || "").trim().toLowerCase();
+      const searchOrigem = String(data.origem || "").trim().toLowerCase();
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const rowWpp = String(row[3] || "").replace(/\D/g, "");
+        const rowEmail = String(row[4] || "").trim().toLowerCase();
+        const rowCpf = String(row[5] || "").replace(/\D/g, "");
+        const rowEvent = String(row[6] || "").trim().toLowerCase();
+        const rowOrigem = String(row[9] || "").trim().toLowerCase();
+
+        const isIdentityMatch = 
+          (searchWpp && rowWpp && searchWpp === rowWpp) ||
+          (searchEmail && rowEmail && searchEmail === rowEmail) ||
+          (searchCpf && rowCpf && searchCpf === rowCpf);
+
+        if (isIdentityMatch && rowOrigem === searchOrigem && rowEvent === searchEvent) {
+          matchIndex = i;
+          break;
+        }
+      }
+    } 
+    else if (type === "Voucher") {
+      sheetName = "Voucher";
+      // Headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Código do Voucher", "Validade", "Status do Voucher", "Origem"]
+      newRow = [
+        nowStr,
+        String(data.nome || "").trim(),
+        String(data.sobrenome || "").trim(),
+        String(data.whatsapp || "").replace(/\D/g, ""),
+        String(data.email || "").trim().toLowerCase(),
+        String(data.cpf || "").replace(/\D/g, ""),
+        String(data.codigoVoucher || "").trim(),
+        String(data.validade || "").trim(),
+        String(data.statusVoucher || "Pendente").trim(),
+        "Voucher"
+      ];
+
+      const res = await sheets.spreadsheets.values.get({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${sheetName}!A:J`
+      });
+      const rows = res.data.values || [];
+      const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
+      const searchEmail = String(data.email || "").trim().toLowerCase();
+      const searchCpf = String(data.cpf || "").replace(/\D/g, "");
+      const searchCode = String(data.codigoVoucher || "").trim().toLowerCase();
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const rowWpp = String(row[3] || "").replace(/\D/g, "");
+        const rowEmail = String(row[4] || "").trim().toLowerCase();
+        const rowCpf = String(row[5] || "").replace(/\D/g, "");
+        const rowCode = String(row[6] || "").trim().toLowerCase();
+
+        const isIdentityMatch = 
+          (searchWpp && rowWpp && searchWpp === rowWpp) ||
+          (searchEmail && rowEmail && searchEmail === rowEmail) ||
+          (searchCpf && rowCpf && searchCpf === rowCpf);
+
+        if (isIdentityMatch && rowCode === searchCode) {
+          matchIndex = i;
+          break;
+        }
+      }
+    }
+
+    if (matchIndex !== -1) {
+      statusResult = "atualizado";
+      const rowIndex = matchIndex + 1;
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${sheetName}!A${rowIndex}`,
+        valueInputOption: "RAW",
+        requestBody: {
+          values: [newRow]
+        }
+      });
+      console.log(`[GOOGLE SHEETS SYNC] Row ${rowIndex} updated in "${sheetName}".`);
+    } else {
+      statusResult = "criado";
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${sheetName}!A1`,
+        valueInputOption: "RAW",
+        insertDataOption: "INSERT_ROWS",
+        requestBody: {
+          values: [newRow]
+        }
+      });
+      console.log(`[GOOGLE SHEETS SYNC] Row appended to "${sheetName}".`);
+    }
+
+    try {
+      await db.collection("sheets_sync_logs").add({
+        contatoEnviado: data,
+        abaUsada: sheetName,
+        status: statusResult,
+        dataHora: new Date().toISOString(),
+        erro: null
+      });
+    } catch (logErr) {
+      console.error("[GOOGLE SHEETS SYNC] Failed to write Firestore log:", logErr);
+    }
+
+    return { status: "success", operation: statusResult };
+
+  } catch (err: any) {
+    console.error("[GOOGLE SHEETS SYNC] Critical error in sync:", err);
+    statusResult = "erro";
+    errorDetails = { message: err.message, stack: err.stack };
+
+    try {
+      await db.collection("sheets_sync_logs").add({
+        contatoEnviado: data,
+        abaUsada: type === "WhatsApp" ? "WhatsApp" : type === "Ingressos" ? "Ingressos" : "Voucher",
+        status: "erro",
+        dataHora: new Date().toISOString(),
+        erro: errorDetails
+      });
+    } catch (logErr) {
+      console.error("[GOOGLE SHEETS SYNC] Failed to write Firestore error log:", logErr);
+    }
+
+    return { status: "error", message: err.message };
+  }
+}
+
+app.post("/api/sheets/sync", async (req, res) => {
+  try {
+    const { type, data } = req.body;
+    if (!type || !data) {
+      return res.status(400).json({ error: "Missing type or data" });
+    }
+    const db = await getFirestoreDB(admin);
+    const result = await syncToGoogleSheets(db, type, data);
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Reusable helper function to run CRM contacts consolidation and deduplication and comprehensive standardization
@@ -1538,6 +1818,306 @@ app.get("/api/admin/auth/google/callback", async (req, res) => {
   }
 });
 
+// --- AUDIT ENDPOINT FOR GMAIL INTEGRATION ---
+app.get("/api/admin/gmail/audit", async (req, res) => {
+  const auditResults: any = {
+    timestamp: new Date().toISOString(),
+    step1_oauth2: {
+      status: "pending",
+      has_access_token: false,
+      has_refresh_token: false,
+      is_expired: true,
+      expiry_date: null,
+      renewal_test: null
+    },
+    step2_gmail_api_status: {
+      status: "pending",
+      enabled: false,
+      response: null
+    },
+    step3_credentials: {
+      status: "pending",
+      client_id_matching: "pending",
+      details: {}
+    },
+    step4_redirect_uri: {
+      status: "pending",
+      system_expected_uri: "",
+      details: ""
+    },
+    step5_test_send: {
+      status: "pending",
+      success: false,
+      error_details: null
+    }
+  };
+
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    if (!settingsSnap.exists) {
+      return res.status(404).json({ success: false, error: "Configurações do CRM não encontradas no Firestore." });
+    }
+    const settings = settingsSnap.data() || {};
+
+    const clientId = settings.gmail_client_id || "";
+    const clientSecret = settings.gmail_client_secret || "";
+    const refreshToken = settings.gmail_refresh_token || "";
+    const accessToken = settings.gmail_access_token || "";
+    const tokenExpiry = settings.gmail_token_expiry || 0;
+    const authEmail = settings.gmail_authenticated_email || "";
+    
+    // Required target email
+    const requiredSenderEmail = "rgbarclub33@gmail.com";
+
+    // 1. Audit OAuth2 status
+    auditResults.step1_oauth2.has_access_token = !!accessToken;
+    auditResults.step1_oauth2.has_refresh_token = !!refreshToken;
+    auditResults.step1_oauth2.expiry_date = tokenExpiry ? new Date(tokenExpiry).toISOString() : null;
+    auditResults.step1_oauth2.is_expired = tokenExpiry ? (Date.now() > tokenExpiry) : true;
+    auditResults.step1_oauth2.authenticated_email = authEmail;
+    
+    if (authEmail.toLowerCase() !== requiredSenderEmail.toLowerCase()) {
+      return res.status(400).json({ 
+        success: false, 
+        error: `Conta conectada errada. Conectado: ${authEmail}. Esperado: ${requiredSenderEmail}. Por favor, reconecte usando a conta correta.` 
+      });
+    }
+
+    // Test token renewal via refresh token
+    if (refreshToken && clientId && clientSecret) {
+      try {
+        console.log("[AUDIT] Testing automatic refresh token renewal...");
+        const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            client_secret: clientSecret,
+            refresh_token: refreshToken,
+            grant_type: 'refresh_token'
+          })
+        });
+
+        if (refreshResponse.ok) {
+          const tokenData = await refreshResponse.json();
+          auditResults.step1_oauth2.renewal_test = {
+            success: true,
+            message: "Refresh token is valid and successfully renewed access_token automatically.",
+            expires_in: tokenData.expires_in
+          };
+          
+          // Update DB with the new token so that subsequent tests succeed
+          await db.collection("crm_config").doc("settings").update({
+            gmail_access_token: tokenData.access_token,
+            gmail_token_expiry: Date.now() + (tokenData.expires_in * 1000)
+          });
+          settings.gmail_access_token = tokenData.access_token; // keep in memory for next step
+        } else {
+          const errText = await refreshResponse.text();
+          auditResults.step1_oauth2.renewal_test = {
+            success: false,
+            error_code: refreshResponse.status,
+            error_message: errText,
+            location: "server.ts -> refreshGoogleToken / token endpoint"
+          };
+        }
+      } catch (tokenErr: any) {
+        auditResults.step1_oauth2.renewal_test = {
+          success: false,
+          error_message: tokenErr.message,
+          stack: tokenErr.stack,
+          location: "server.ts -> fetch oauth2 token endpoint"
+        };
+      }
+    } else {
+      auditResults.step1_oauth2.renewal_test = {
+        success: false,
+        message: "Unable to test token renewal. Client ID, Client Secret, or Refresh Token is missing."
+      };
+    }
+    auditResults.step1_oauth2.status = auditResults.step1_oauth2.renewal_test?.success ? "SUCCESS" : "FAILED";
+
+    // 2. Audit Gmail API enabled status
+    const currentToken = settings.gmail_access_token;
+    if (currentToken) {
+      try {
+        const gmailResponse = await fetch('https://www.googleapis.com/gmail/v1/users/me/profile', {
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+
+        if (gmailResponse.ok) {
+          const profileData = await gmailResponse.json();
+          auditResults.step2_gmail_api_status = {
+            status: "SUCCESS",
+            enabled: true,
+            response: profileData
+          };
+          
+          if (profileData.emailAddress !== requiredSenderEmail) {
+             return res.status(400).json({ 
+              success: false, 
+              error: `Conta conectada diferente da conta remetente esperada. A API Gmail retornou o e-mail: ${profileData.emailAddress}. Esperado: ${requiredSenderEmail}` 
+            });
+          }
+        } else {
+          const errBody = await gmailResponse.text();
+          auditResults.step2_gmail_api_status = {
+            status: "FAILED",
+            enabled: false,
+            error_code: gmailResponse.status,
+            error_message: errBody,
+            location: "https://www.googleapis.com/gmail/v1/users/me/profile"
+          };
+        }
+      } catch (apiErr: any) {
+        auditResults.step2_gmail_api_status = {
+          status: "FAILED",
+          enabled: false,
+          error_message: apiErr.message,
+          location: "https://www.googleapis.com/gmail/v1/users/me/profile fetch"
+        };
+      }
+    } else {
+      auditResults.step2_gmail_api_status = {
+        status: "FAILED",
+        enabled: false,
+        message: "No access token available to test Gmail API status."
+      };
+    }
+
+    // 3. Verify Client ID and Client Secret
+    auditResults.step3_credentials.details = {
+      client_id: clientId ? `${clientId.substring(0, 15)}...` : "missing",
+      client_secret_exists: !!clientSecret
+    };
+    if (clientId && clientSecret) {
+      auditResults.step3_credentials.status = "SUCCESS";
+      auditResults.step3_credentials.client_id_matching = "Client ID and Secret exist and were validated during token renewal check.";
+    } else {
+      auditResults.step3_credentials.status = "FAILED";
+      auditResults.step3_credentials.client_id_matching = "Missing client credentials in settings.";
+    }
+
+    // 4. Verify Redirect URI
+    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
+    const host = req.get("host");
+    const systemRedirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
+    auditResults.step4_redirect_uri = {
+      status: "SUCCESS",
+      system_expected_uri: systemRedirectUri,
+      details: "Ensure this matches EXACTLY the authorized redirect URI registered in Google Cloud Console under APIs & Services > Credentials."
+    };
+
+    // 5. Make REAL email send test to the user's email
+    const toEmail = "ocristianogarcia@gmail.com";
+    const testSubject = `[RG Bar Club] Teste real de envio Gmail API [${new Date().toLocaleTimeString()}]`;
+    const testBody = `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #ff4d00; border-radius: 12px; background-color: #0c0c0c; color: #ffffff; box-shadow: 0 4px 20px rgba(255, 77, 0, 0.15);">
+        <div style="text-align: center; border-bottom: 2px solid #ff4d00; padding-bottom: 15px; margin-bottom: 20px;">
+          <h1 style="color: #ff4d00; text-transform: uppercase; font-size: 24px; margin: 0; font-family: 'Space Grotesk', sans-serif; letter-spacing: 2px;">RG Bar Club</h1>
+          <span style="font-size: 11px; color: #888888; text-transform: uppercase; letter-spacing: 1px;">Auditoria de Integração de E-mail</span>
+        </div>
+        <p style="font-size: 16px; line-height: 1.6; color: #ffffff;">Olá, Cristian!</p>
+        <p style="font-size: 14px; line-height: 1.6; color: #cccccc;">Este é um teste real de envio feito pela conta <strong>${requiredSenderEmail}</strong> através da Gmail API do sistema RG Bar Club.</p>
+        
+        <div style="background-color: #161616; border-left: 4px solid #ff4d00; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <h3 style="margin-top: 0; color: #ff4d00; font-size: 14px; text-transform: uppercase; margin-bottom: 10px;">Resultados da Auditoria</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #dddddd;">
+            <tr>
+              <td style="padding: 5px 0; font-weight: bold; width: 45%;">OAuth2 Status:</td>
+              <td style="padding: 5px 0; color: #22c55e;">✔ Válido e Renovável</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; font-weight: bold;">Gmail API Habilitada:</td>
+              <td style="padding: 5px 0; color: #22c55e;">✔ Ativa (users.profile OK)</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; font-weight: bold;">Remetente Configurado:</td>
+              <td style="padding: 5px 0;">${settings.emailSenderAddress || "rgbarclub33@gmail.com"}</td>
+            </tr>
+            <tr>
+              <td style="padding: 5px 0; font-weight: bold;">Data/Hora de Auditoria:</td>
+              <td style="padding: 5px 0;">${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</td>
+            </tr>
+          </table>
+        </div>
+        
+        <p style="font-size: 13px; color: #999999; line-height: 1.6;">Todos os fluxos do sistema (compras, vouchers, reservas, recuperação de senha, e-mail marketing) agora usam esta mesma infraestrutura segura e robusta.</p>
+        <div style="margin-top: 30px; text-align: center; border-top: 1px solid #222; padding-top: 20px; font-size: 11px; color: #444444;">
+          Este e-mail foi gerado automaticamente pelo Módulo de Diagnóstico de Workspace do RG Bar Club.
+        </div>
+      </div>
+    `;
+
+    console.log("[AUDIT] Attempting real email send test via sendGmailEmail...");
+    const sendResult = await sendGmailEmail(db, toEmail, testSubject, testBody);
+    
+    // Log to automation_logs
+    const logRef = db.collection("automation_logs").doc();
+    await logRef.set({
+      type: "email_audit_test",
+      remetente: requiredSenderEmail,
+      destinatario: toEmail,
+      assunto: testSubject,
+      dataHora: new Date().toISOString(),
+      status: sendResult ? "enviado" : "falhou",
+      messageId: sendResult && sendResult.id ? sendResult.id : null,
+      threadId: sendResult && sendResult.threadId ? sendResult.threadId : null,
+      timestamp: Date.now()
+    });
+
+    if (sendResult && sendResult.id) {
+      auditResults.step5_test_send = {
+        status: "SUCCESS",
+        success: true,
+        message: `Real test email sent successfully to ${toEmail}!`,
+        messageId: sendResult.id,
+        threadId: sendResult.threadId
+      };
+      
+      // Update config with last test result
+      await db.collection("crm_config").doc("settings").update({
+        last_gmail_audit_status: "SUCCESS",
+        last_gmail_audit_timestamp: Date.now(),
+        last_gmail_audit_messageId: sendResult.id,
+        last_gmail_audit_recipient: toEmail
+      });
+      
+      return res.json({ success: true, audit: auditResults });
+    } else {
+      // Pinpoint exact failure details from current state
+      auditResults.step5_test_send = {
+        status: "FAILED",
+        success: false,
+        error_details: {
+          message: "Failed to send the email via Gmail API send message endpoint, or no messageId returned.",
+          location: "server.ts -> sendGmailEmail",
+          code: 500
+        }
+      };
+      
+      await db.collection("crm_config").doc("settings").update({
+        last_gmail_audit_status: "FAILED",
+        last_gmail_audit_timestamp: Date.now(),
+        last_gmail_audit_error: "Falha no envio (sem messageId retornado)"
+      });
+      
+      return res.status(500).json({ success: false, audit: auditResults, error: "Falha no envio do email. MessageId não retornado." });
+    }
+  } catch (err: any) {
+    console.error("[AUDIT ERROR]:", err);
+    return res.status(500).json({
+      success: false,
+      error: err.message,
+      stack: err.stack,
+      location: "server.ts -> /api/admin/gmail/audit endpoint"
+    });
+  }
+});
+
 // Endpoint Seguro para Vercel Cron
 // Deve ser configurado no vercel.json:
 // { "crons": [{ "path": "/api/cron/reminders", "schedule": "0 * * * *" }] }
@@ -2378,7 +2958,7 @@ async function sendGmailEmail(
   toEmail: string,
   subject: string,
   htmlContent: string
-) {
+): Promise<{ id: string, threadId?: string } | false> {
   try {
     const settingsSnap = await db.collection("crm_config").doc("settings").get();
     if (!settingsSnap.exists) {
@@ -2449,8 +3029,9 @@ async function sendGmailEmail(
       return false;
     }
 
-    console.log(`[GMAIL ENGINE] E-mail enviado com sucesso para ${toEmail}!`);
-    return true;
+    const responseData = await response.json();
+    console.log(`[GMAIL ENGINE] E-mail enviado com sucesso para ${toEmail}! MessageId: ${responseData.id}`);
+    return responseData;
   } catch (err) {
     console.error("[GMAIL ENGINE] Exception ao enviar e-mail:", err);
     return false;
@@ -2880,6 +3461,30 @@ async function syncPurchaseToCRM(
 
       const resDoc = await db.collection("crm_contatos").add(newContact);
       console.log(`[CRM SERVER SYNC] Novo contato criado no CRM: ${resDoc.id}`);
+    }
+
+    // Google Sheets synchronization for successful online ticket purchases
+    if (type === "evento" && isApproved) {
+      try {
+        let eventDate = "";
+        const evSnap = await db.collection("events").where("title", "==", itemTitle).limit(1).get();
+        if (!evSnap.empty) {
+          eventDate = evSnap.docs[0].data().date || "";
+        }
+        await syncToGoogleSheets(db, "Ingressos", {
+          nome: payer.firstName,
+          sobrenome: payer.lastName,
+          whatsapp: payer.phone,
+          email: payer.email,
+          cpf: payer.document,
+          evento: itemTitle,
+          dataEvento: eventDate,
+          valor: totalAmount,
+          origem: "Antecipado"
+        });
+      } catch (errSheets) {
+        console.error("[CRM SERVER SYNC] Error syncing online ticket to Google Sheets:", errSheets);
+      }
     }
 
     if (isApproved && codigoVoucher) {

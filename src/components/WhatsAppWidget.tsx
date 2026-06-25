@@ -140,6 +140,23 @@ export function WhatsAppWidget() {
          `Contato recebido via Formulário WhatsApp (Assunto: ${formData.subject} | Tipo: ${formData.visitorType})`
       ).catch(err => console.error("Erro salvando lead no CRM", err));
 
+      // 3. Sincronizar com Google Planilhas via backend
+      await fetch('/api/sheets/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'WhatsApp',
+          data: {
+            nome: formData.name.trim(),
+            whatsapp: formData.phone.replace(/\D/g, ''),
+            email: '',
+            assunto: formData.subject,
+            classificacao: formData.visitorType === 'Cliente' ? 'sou cliente' : 'sou novo',
+            origem: 'WhatsApp'
+          }
+        })
+      }).catch(err => console.error("Erro salvando lead no Google Sheets", err));
+
     } catch (err) {
       console.error("Erro no processamento do lead", err);
     } finally {

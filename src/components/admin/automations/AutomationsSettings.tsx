@@ -24,10 +24,17 @@ export function AutomationsSettings() {
     gmail_client_id: '',
     gmail_client_secret: '',
     gmail_refresh_token: '',
+    last_gmail_audit_status: '',
+    last_gmail_audit_timestamp: 0,
+    last_gmail_audit_messageId: '',
+    last_gmail_audit_recipient: '',
+    last_gmail_audit_error: '',
   });
 
   const [googleConnected, setGoogleConnected] = useState(false);
   const [authenticatedEmail, setAuthenticatedEmail] = useState('');
+  const [auditing, setAuditing] = useState(false);
+  const [auditResult, setAuditResult] = useState<any>(null);
 
   useEffect(() => {
     // Verificar se voltou do Google OAuth com sucesso
@@ -78,48 +85,44 @@ export function AutomationsSettings() {
   }, []);
 
   const handleConnectGoogle = async () => {
-    setSaving(true);
+    if (!formData.gmail_client_id || !formData.gmail_client_secret) {
+      setError('Por favor, preencha o Client ID e o Client Secret do Google Cloud abaixo primeiro para obtermos uma autorização permanente e completa (com Refresh Token).');
+      return;
+    }
+    handleInitiatePermanentOAuth();
+  };
+
+  const handleRunAudit = async () => {
+    setAuditing(true);
     setError('');
     setSuccessMsg('');
+    setAuditResult(null);
     try {
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/gmail.send');
-      provider.addScope('https://www.googleapis.com/auth/contacts');
-      
-      const result = await signInWithPopup(auth, provider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      const token = credential?.accessToken;
-      
-      if (!token) {
-        throw new Error('Não foi possível obter o token de acesso do Google.');
+      const response = await fetch('/api/admin/gmail/audit');
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Erro ao realizar auditoria completa da integração de e-mails.');
       }
+      setAuditResult(data.audit);
       
-      const authenticatedEmail = result.user.email || '';
-      
-      setFormData(prev => ({
-        ...prev,
-        gmail_access_token: token,
-        gmail_authenticated_email: authenticatedEmail,
-        emailSenderAddress: authenticatedEmail
-      }));
-      
-      setGoogleConnected(true);
-      setAuthenticatedEmail(authenticatedEmail);
-      
-      const { adminSave } = await import('../../../utils/adminApi');
-      const saveResult = await adminSave('crm_config', 'settings', {
-        emailSenderAddress: authenticatedEmail,
-        gmail_access_token: token,
-        gmail_authenticated_email: authenticatedEmail
-      });
-      if (!saveResult.success) throw new Error(saveResult.error);
-      
-      setSuccessMsg(`Conta Google (${authenticatedEmail}) conectada com sucesso! Clique em salvar para gravar tudo.`);
+      // Update form data with the results if send test was successful
+      if (data.audit?.step5_test_send?.success) {
+        setFormData(prev => ({
+          ...prev,
+          last_gmail_audit_status: 'SUCCESS',
+          last_gmail_audit_timestamp: Date.now(),
+          last_gmail_audit_messageId: data.audit.step5_test_send.messageId,
+          last_gmail_audit_recipient: "ocristianogarcia@gmail.com",
+          last_gmail_audit_error: ''
+        }));
+      }
+
+      setSuccessMsg('Auditoria da API Gmail realizada com sucesso! Confira o relatório detalhado logo abaixo.');
     } catch (err: any) {
-      console.error('Google Auth Error:', err);
-      setError(`Erro na autenticação Google: ${err.message}`);
+      console.error('[AUDIT FRONTEND ERROR]:', err);
+      setError(`Falha na Auditoria: ${err.message}`);
     } finally {
-      setSaving(false);
+      setAuditing(false);
     }
   };
 
@@ -293,6 +296,19 @@ export function AutomationsSettings() {
             <div className="flex-1">
               <span className="text-xs text-green-400 font-oswald uppercase tracking-wider block">● CONTA CONECTADA</span>
               <span className="text-white text-base font-medium">{authenticatedEmail}</span>
+              <div className="mt-2 text-xs font-barlow text-gray-400">
+                Refresh Token: {formData.gmail_refresh_token ? <span className="text-green-400">✔ Ativo (Permanente)</span> : <span className="text-yellow-500">⚠ Ausente (Token Expirará)</span>}
+              </div>
+              {formData.last_gmail_audit_timestamp > 0 && (
+                <div className="mt-2 border-t border-white/10 pt-2 text-xs font-barlow text-gray-400">
+                  <div className="font-oswald uppercase tracking-wider mb-1">Último Teste Realizado:</div>
+                  <div>Status: <strong className={formData.last_gmail_audit_status === 'SUCCESS' ? 'text-green-400' : 'text-red-400'}>{formData.last_gmail_audit_status}</strong></div>
+                  <div>Destinatário: <span className="text-white">{formData.last_gmail_audit_recipient}</span></div>
+                  <div>MessageId: <span className="text-white break-all">{formData.last_gmail_audit_messageId || 'N/A'}</span></div>
+                  <div>Data: <span className="text-white">{new Date(formData.last_gmail_audit_timestamp).toLocaleString('pt-BR')}</span></div>
+                  {formData.last_gmail_audit_error && <div className="text-red-400 mt-1">Erro: {formData.last_gmail_audit_error}</div>}
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex-1">
@@ -301,15 +317,159 @@ export function AutomationsSettings() {
             </div>
           )}
           
-          <button 
-            type="button" 
-            onClick={handleConnectGoogle}
-            disabled={saving}
-            className="w-full sm:w-auto bg-white hover:bg-gray-200 text-black px-6 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer"
-          >
-            <i className="ph ph-google-logo text-base"></i> {googleConnected ? 'Reconectar Google' : 'Conectar Conta Google'}
-          </button>
+          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+            <button 
+              type="button" 
+              onClick={handleConnectGoogle}
+              disabled={saving}
+              className="w-full sm:w-auto bg-white hover:bg-gray-200 text-black px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer font-medium"
+            >
+              <i className="ph ph-google-logo text-base"></i> {googleConnected ? 'Reconectar Google' : 'Conectar Conta Google'}
+            </button>
+            <button 
+              type="button" 
+              onClick={handleRunAudit}
+              disabled={auditing}
+              className="w-full sm:w-auto bg-transparent border border-[#ff4d00] hover:bg-[#ff4d00]/10 text-[#ff4d00] px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer font-medium"
+            >
+              <i className="ph ph-shield-check text-base"></i> {auditing ? 'Auditando...' : 'Auditar Integração'}
+            </button>
+          </div>
         </div>
+
+        {/* --- AUDIT RESULTS DISCOVERY PANEL --- */}
+        {auditResult && (
+          <div className="bg-black/60 border border-[#ff4d00]/20 p-5 rounded mb-6 animate-in fade-in duration-300">
+            <div className="flex items-center justify-between border-b border-[#ff4d00]/20 pb-3 mb-4">
+              <h4 className="font-oswald text-white text-sm uppercase tracking-widest flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ff4d00] animate-pulse"></span>
+                <span>Relatório de Auditoria e Diagnóstico de Workspace</span>
+              </h4>
+              <span className="text-[10px] text-gray-500 font-mono">{new Date(auditResult.timestamp).toLocaleString('pt-BR')}</span>
+            </div>
+
+            <div className="space-y-4">
+              {/* PASSO 1 */}
+              <div className="bg-[#0e0e0e] border border-white/5 p-4 rounded">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-oswald text-white uppercase tracking-wider">Passo 1: Validade do OAuth2 & Renovação</span>
+                  <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${auditResult.step1_oauth2.status === 'SUCCESS' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    {auditResult.step1_oauth2.status}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-barlow text-gray-400 mb-3">
+                  <div>Access Token presente: <strong className="text-white">{auditResult.step1_oauth2.has_access_token ? 'Sim (✔)' : 'Não (✘)'}</strong></div>
+                  <div>Refresh Token permanente: <strong className="text-white">{auditResult.step1_oauth2.has_refresh_token ? 'Sim (✔)' : 'Não (✘)'}</strong></div>
+                  <div>Token Expirado: <strong className="text-white">{auditResult.step1_oauth2.is_expired ? 'Sim (Expirado)' : 'Não (Ativo)'}</strong></div>
+                  <div>Data de Expiração: <strong className="text-white">{auditResult.step1_oauth2.expiry_date ? new Date(auditResult.step1_oauth2.expiry_date).toLocaleString('pt-BR') : 'N/A'}</strong></div>
+                </div>
+                {auditResult.step1_oauth2.renewal_test && (
+                  <div className={`p-2.5 rounded text-xs font-mono border ${auditResult.step1_oauth2.renewal_test.success ? 'bg-green-950/20 text-green-400 border-green-900/30' : 'bg-red-950/20 text-red-400 border-red-900/30'}`}>
+                    <div className="font-bold mb-1">Teste de Renovação Automática:</div>
+                    <div>{auditResult.step1_oauth2.renewal_test.message || auditResult.step1_oauth2.renewal_test.error_message}</div>
+                    {auditResult.step1_oauth2.renewal_test.location && (
+                      <div className="text-[10px] text-gray-500 mt-1">Origem: {auditResult.step1_oauth2.renewal_test.location}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* PASSO 2 */}
+              <div className="bg-[#0e0e0e] border border-white/5 p-4 rounded">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-oswald text-white uppercase tracking-wider">Passo 2: Gmail API Ativa no Google Cloud</span>
+                  <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${auditResult.step2_gmail_api_status.status === 'SUCCESS' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    {auditResult.step2_gmail_api_status.status}
+                  </span>
+                </div>
+                <p className="text-xs font-barlow text-gray-400 mb-2">
+                  A API do Gmail precisa estar habilitada no painel do desenvolvedor do Google Cloud correspondente ao seu Client ID.
+                </p>
+                <div className={`p-2.5 rounded text-xs font-mono border ${auditResult.step2_gmail_api_status.enabled ? 'bg-green-950/20 text-green-400 border-green-900/30' : 'bg-red-950/20 text-red-400 border-red-900/30'}`}>
+                  {auditResult.step2_gmail_api_status.enabled ? (
+                    <div>
+                      <span className="font-bold text-green-400">Gmail API validada com sucesso!</span>
+                      <div className="text-[11px] text-gray-400 mt-1">E-mail autenticado: {auditResult.step2_gmail_api_status.response?.emailAddress}</div>
+                      <div className="text-[11px] text-gray-400">Total de Mensagens: {auditResult.step2_gmail_api_status.response?.messagesTotal || "0"}</div>
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="font-bold text-red-400">Gmail API desabilitada ou com erros de escopo:</span>
+                      <div className="mt-1 text-white">{auditResult.step2_gmail_api_status.error_message || auditResult.step2_gmail_api_status.message}</div>
+                      <div className="text-[10px] text-gray-500 mt-1">Local do erro: {auditResult.step2_gmail_api_status.location || "Gmail endpoint"}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* PASSO 3 */}
+              <div className="bg-[#0e0e0e] border border-white/5 p-4 rounded">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-oswald text-white uppercase tracking-wider">Passo 3: Compatibilidade de Client ID e Secret</span>
+                  <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${auditResult.step3_credentials.status === 'SUCCESS' ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    {auditResult.step3_credentials.status}
+                  </span>
+                </div>
+                <div className="text-xs font-barlow text-gray-400 space-y-1">
+                  <div>Client ID cadastrado no Firestore: <strong className="text-white select-all">{auditResult.step3_credentials.details?.client_id}</strong></div>
+                  <div>Client Secret cadastrado no Firestore: <strong className="text-white">{auditResult.step3_credentials.details?.client_secret_exists ? 'Sim (Configurado - Secreto)' : 'Não configurado'}</strong></div>
+                  <div className="pt-1.5 text-gray-500 font-mono text-[11px]">{auditResult.step3_credentials.client_id_matching}</div>
+                </div>
+              </div>
+
+              {/* PASSO 4 */}
+              <div className="bg-[#0e0e0e] border border-white/5 p-4 rounded">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-oswald text-white uppercase tracking-wider">Passo 4: URI de Redirecionamento Autorizado</span>
+                  <span className="text-[10px] font-oswald bg-green-500/10 text-green-400 border border-green-500/20 uppercase px-2 py-0.5 rounded">
+                    {auditResult.step4_redirect_uri.status}
+                  </span>
+                </div>
+                <p className="text-xs font-barlow text-gray-400 mb-2">
+                  Você deve registrar exatamente esta URL de redirecionamento no Console do Google Cloud:
+                </p>
+                <div className="bg-black p-2 rounded border border-white/5 text-xs font-mono text-white select-all">
+                  {auditResult.step4_redirect_uri.system_expected_uri}
+                </div>
+                <span className="text-[10px] text-gray-500 font-barlow mt-1.5 block leading-normal">{auditResult.step4_redirect_uri.details}</span>
+              </div>
+
+              {/* PASSO 5 */}
+              <div className="bg-[#0e0e0e] border border-white/5 p-4 rounded">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-oswald text-white uppercase tracking-wider">Passo 5: Teste de Envio Real de E-mail</span>
+                  <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${auditResult.step5_test_send.success ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                    {auditResult.step5_test_send.status}
+                  </span>
+                </div>
+                <p className="text-xs font-barlow text-gray-400 mb-2">
+                  Envia um e-mail com design HTML completo para o endereço de e-mail cadastrado do administrador (<strong className="text-white">ocristianogarcia@gmail.com</strong>).
+                </p>
+                <div className={`p-2.5 rounded text-xs font-mono border ${auditResult.step5_test_send.success ? 'bg-green-950/20 text-green-400 border-green-900/30' : 'bg-red-950/20 text-red-400 border-red-900/30'}`}>
+                  {auditResult.step5_test_send.success ? (
+                    <div>
+                      <span className="font-bold text-green-400">E-mail de teste real enviado com sucesso!</span>
+                      <div className="text-[11px] text-gray-400 mt-1">{auditResult.step5_test_send.message}</div>
+                      <div className="text-[11px] text-gray-400 mt-1">MessageId: {auditResult.step5_test_send.messageId}</div>
+                      {auditResult.step5_test_send.threadId && (
+                        <div className="text-[11px] text-gray-400">ThreadId: {auditResult.step5_test_send.threadId}</div>
+                      )}
+                      <div className="text-[11px] text-gray-400 mt-2">Verifique a caixa de entrada ou spam de <strong>ocristianogarcia@gmail.com</strong>.</div>
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="font-bold text-red-400">Erro de envio de e-mail:</span>
+                      <div className="mt-1 text-white">{auditResult.step5_test_send.error_details?.message}</div>
+                      {auditResult.step5_test_send.error_details?.location && (
+                        <div className="text-[10px] text-gray-500 mt-1">Localização: {auditResult.step5_test_send.error_details.location} (linha do sendGmailEmail)</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="border-t border-white/5 pt-6">
           <h4 className="font-oswald uppercase text-white tracking-wider text-xs mb-3 flex items-center gap-2">

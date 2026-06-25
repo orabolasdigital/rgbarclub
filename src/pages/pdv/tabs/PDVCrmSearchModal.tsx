@@ -605,6 +605,26 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         `Abertura de armário no PDV (${eventoCaixa?.title || 'Caixa'}). Ingresso: ${tipoIngresso}`,
         valorEntrada
       );
+
+      // Sincronizar com Google Planilhas via backend (Ingressos - Origem: Balcão)
+      await fetch('/api/sheets/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'Ingressos',
+          data: {
+            nome: n,
+            sobrenome: s,
+            whatsapp: clienteWhatsapp,
+            email: clienteEmail,
+            cpf: cpf,
+            evento: eventoCaixa?.title || 'Caixa',
+            dataEvento: eventoCaixa?.date || '',
+            valor: valorEntrada,
+            origem: 'Balcão'
+          }
+        })
+      }).catch(err => console.error("Erro ao sincronizar check-in do PDV para Google Sheets:", err));
     } catch(err) {
       console.error("Erro ao registrar no CRM a abertura de armário:", err);
     }
