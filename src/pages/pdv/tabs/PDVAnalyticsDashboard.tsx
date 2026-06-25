@@ -102,23 +102,9 @@ export function PDVAnalyticsDashboard() {
         setMetaFaturamento(40000);
       }
 
-      setEmailSentCount(Math.floor(crmDocs.length * 2.5 + 430));
-
-      setPageViewsMock([
-        { page: "Home (Início)", views: Math.floor(Math.random() * 5000) + 1200 },
-        { page: "Agenda de Eventos", views: Math.floor(Math.random() * 3000) + 800 },
-        { page: "Ingressos", views: Math.floor(Math.random() * 2000) + 400 },
-        { page: "Loja Virtual", views: Math.floor(Math.random() * 1500) + 200 },
-        { page: "Serviços do Clube", views: Math.floor(Math.random() * 800) + 150 },
-      ].sort((a,b) => b.views - a.views));
-
-      setSearchKeywordsMock([
-        { word: "VRAU 2026", searches: Math.floor(Math.random() * 500) + 200 },
-        { word: "Ingressos Vip", searches: Math.floor(Math.random() * 400) + 100 },
-        { word: "Reserva de Armário", searches: Math.floor(Math.random() * 300) + 50 },
-        { word: "Camiseta RG", searches: Math.floor(Math.random() * 200) + 20 },
-        { word: "Massagem Tantrica", searches: Math.floor(Math.random() * 100) + 10 },
-      ].sort((a,b) => b.searches - a.searches));
+      setEmailSentCount(0); // Waiting for automation logs
+      setPageViewsMock([]); // Waiting for GA4 integration
+      setSearchKeywordsMock([]); // Waiting for GA4 integration
 
     } catch (e) {
       console.error(e);
@@ -219,26 +205,38 @@ export function PDVAnalyticsDashboard() {
         {/* Analytics Site */}
         <div className="bg-[#111] border border-white/10 rounded p-6">
             <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><CursorClick size={18} className="text-rg-orange"/> Páginas Mais Acessadas</h4>
-            <div className="space-y-3">
-               {pageViewsMock.map((p, i) => (
-                  <div key={i} className="flex items-center justify-between border-b border-white/5 pb-2">
-                     <span className="font-barlow text-sm text-gray-300">{p.page}</span>
-                     <span className="font-alfa text-sm text-white">{p.views}</span>
-                  </div>
-               ))}
-            </div>
+            {pageViewsMock.length > 0 ? (
+              <div className="space-y-3">
+                 {pageViewsMock.map((p, i) => (
+                    <div key={i} className="flex items-center justify-between border-b border-white/5 pb-2">
+                       <span className="font-barlow text-sm text-gray-300">{p.page}</span>
+                       <span className="font-alfa text-sm text-white">{p.views}</span>
+                    </div>
+                 ))}
+              </div>
+            ) : (
+              <div className="text-center py-10 opacity-50 text-gray-500 font-oswald text-xs uppercase tracking-widest">
+                Aguardando Integração GA4
+              </div>
+            )}
         </div>
 
         <div className="bg-[#111] border border-white/10 rounded p-6">
             <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><MagnifyingGlass size={18} className="text-rg-orange"/> Palavras-chave Mais Buscadas</h4>
-            <div className="space-y-3">
-               {searchKeywordsMock.map((s, i) => (
-                  <div key={i} className="flex items-center justify-between border-b border-white/5 pb-2">
-                     <span className="font-barlow text-sm text-gray-300">"{s.word}"</span>
-                     <span className="font-alfa text-sm text-white">{s.searches}</span>
-                  </div>
-               ))}
-            </div>
+            {searchKeywordsMock.length > 0 ? (
+              <div className="space-y-3">
+                 {searchKeywordsMock.map((s, i) => (
+                    <div key={i} className="flex items-center justify-between border-b border-white/5 pb-2">
+                       <span className="font-barlow text-sm text-gray-300">"{s.word}"</span>
+                       <span className="font-alfa text-sm text-white">{s.searches}</span>
+                    </div>
+                 ))}
+              </div>
+            ) : (
+              <div className="text-center py-10 opacity-50 text-gray-500 font-oswald text-xs uppercase tracking-widest">
+                Aguardando Integração GA4
+              </div>
+            )}
         </div>
       </div>
     </div>

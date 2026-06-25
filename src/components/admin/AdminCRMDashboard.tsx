@@ -158,23 +158,7 @@ export function AdminCRMDashboard() {
   // Use only orange, white shades
   const COLORS = ["#ff4d00", "#ff7a33", "#ff9e66", "#ffc299", "#ffffff", "#cccccc", "#999999"];
 
-  const pageViews = [
-    { page: "Home", views: Math.floor(Math.random() * 5000) + 1000 },
-    { page: "/agenda", views: Math.floor(Math.random() * 3000) + 500 },
-    { page: "/ingressos", views: Math.floor(Math.random() * 2000) + 300 },
-    { page: "/pdv", views: Math.floor(Math.random() * 1000) + 100 },
-    { page: "/locacao", views: Math.floor(Math.random() * 800) + 50 },
-  ].sort((a,b) => b.views - a.views);
-
-  const eventSearches = [
-    { event: "VRAU 2025", searches: Math.floor(Math.random() * 1500) + 200 },
-    { event: "FISTING NIGHT", searches: Math.floor(Math.random() * 1200) + 100 },
-    { event: "TRUCK BEERS", searches: Math.floor(Math.random() * 800) + 50 },
-    { event: "SCAT RAW", searches: Math.floor(Math.random() * 600) + 20 },
-    { event: "HOT MAN", searches: Math.floor(Math.random() * 500) + 10 },
-  ].sort((a,b) => b.searches - a.searches);
-
-  const pdvContacts = filteredContacts.filter(c => c.canais?.includes('PDV'));
+  const pdvContacts = filteredContacts.filter(c => c.canais?.includes('Balcão (pdv)'));
   const byDate: Record<string, number> = {};
   pdvContacts.forEach(c => {
      const dStr = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
@@ -213,24 +197,22 @@ export function AdminCRMDashboard() {
          <div className="bg-[#111] border border-white/10 rounded p-6">
             <h4 className="font-oswald uppercase tracking-widest text-[#9ca3af] text-xs">Total de Contatos Filtrados</h4>
             <div className="text-4xl font-alfa text-white mt-4">{filteredContacts.length}</div>
-            <p className="text-xs text-[#9ca3af] mt-2">+{(Math.random() * 5 + 1).toFixed(1)}% em relação ao período anterior</p>
+            <p className="text-xs text-[#9ca3af] mt-2">No período selecionado</p>
          </div>
          <div className="bg-[#111] border border-white/10 rounded p-6">
-            <h4 className="font-oswald uppercase tracking-widest text-[#9ca3af] text-xs">Taxa de Novos Leads (Aprox)</h4>
-            <div className="text-4xl font-alfa text-white mt-4">{(Math.random() * 20 + 40).toFixed(1)}%</div>
-            <div className="w-full bg-black h-2 rounded mt-4 overflow-hidden border border-white/5">
-                <div className="bg-rg-orange h-full" style={{width: '60%'}}></div>
-            </div>
+            <h4 className="font-oswald uppercase tracking-widest text-[#9ca3af] text-xs">Total Cadastros Balcão</h4>
+            <div className="text-4xl font-alfa text-white mt-4">{pdvContacts.length}</div>
+            <p className="text-xs text-[#9ca3af] mt-2">No período selecionado</p>
          </div>
-         <div className="bg-[#111] border border-white/10 rounded p-6">
+         <div className="bg-[#111] border border-white/10 rounded p-6 opacity-50">
             <h4 className="font-oswald uppercase tracking-widest text-[#9ca3af] text-xs">Acessos Únicos Acumulados</h4>
-            <div className="text-4xl font-alfa text-white mt-4">{pageViews.reduce((acc, curr) => acc + curr.views, 0)}</div>
-            <p className="text-xs text-[#9ca3af] mt-2">Sessões estimadas</p>
+            <div className="text-4xl font-alfa text-white mt-4">0</div>
+            <p className="text-xs text-[#9ca3af] mt-2">Aguardando integração GA4</p>
          </div>
-         <div className="bg-[#111] border border-white/10 rounded p-6">
+         <div className="bg-[#111] border border-white/10 rounded p-6 opacity-50">
             <h4 className="font-oswald uppercase tracking-widest text-[#9ca3af] text-xs">Conversão Média (E-Commerce)</h4>
-            <div className="text-4xl font-alfa text-rg-orange mt-4">2.4%</div>
-            <p className="text-xs text-[#9ca3af] mt-2">Eventos de Compra/Acessos</p>
+            <div className="text-4xl font-alfa text-rg-orange mt-4">0%</div>
+            <p className="text-xs text-[#9ca3af] mt-2">Aguardando integração GA4</p>
          </div>
       </div>
 
@@ -306,34 +288,18 @@ export function AdminCRMDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Acessos as Páginas */}
-        <div className="bg-[#111] p-6 rounded border border-white/10 flex flex-col gap-4">
+        <div className="bg-[#111] p-6 rounded border border-white/10 flex flex-col gap-4 opacity-50">
           <h3 className="font-oswald text-white uppercase tracking-widest text-sm border-b border-white/10 pb-2">Visitas por Página</h3>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pageViews} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#222" horizontal={false} />
-                <XAxis type="number" stroke="#666" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="page" type="category" stroke="#9ca3af" width={80} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: "#000", border: "1px solid #333", color: '#fff' }} cursor={{fill: 'rgba(255,255,255,0.02)'}} />
-                <Bar dataKey="views" name="Acessos" fill="#ff4d00" radius={[0, 2, 2, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="h-[300px] flex items-center justify-center">
+            <span className="text-[#666] font-oswald text-sm tracking-widest">AGUARDANDO INTEGRAÇÃO GA4</span>
           </div>
         </div>
 
         {/* Eventos Mais Buscados */}
-        <div className="bg-[#111] p-6 rounded border border-white/10 flex flex-col gap-4">
+        <div className="bg-[#111] p-6 rounded border border-white/10 flex flex-col gap-4 opacity-50">
           <h3 className="font-oswald text-white uppercase tracking-widest text-sm border-b border-white/10 pb-2">Termos e Eventos Mais Buscados</h3>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={eventSearches} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#222" horizontal={false} />
-                <XAxis type="number" stroke="#666" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="event" type="category" stroke="#9ca3af" width={100} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: "#000", border: "1px solid #333", color: '#fff' }} cursor={{fill: 'rgba(255,255,255,0.02)'}} />
-                <Bar dataKey="searches" name="Buscas" fill="#ffffff" radius={[0, 2, 2, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="h-[300px] flex items-center justify-center">
+            <span className="text-[#666] font-oswald text-sm tracking-widest">AGUARDANDO INTEGRAÇÃO GA4</span>
           </div>
         </div>
 
@@ -342,60 +308,26 @@ export function AdminCRMDashboard() {
       {/* DETAILS DATA TEXTUAL / TABULAR */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
          {/* Whatsapp Insights */}
-         <div className="bg-[#111] border border-white/10 rounded p-6">
+         <div className="bg-[#111] border border-white/10 rounded p-6 opacity-50">
             <h3 className="font-oswald text-white uppercase tracking-widest text-sm border-b border-white/10 pb-2 mb-4">Insights Redes / WhatsApp</h3>
-            <ul className="text-sm font-barlow text-[#9ca3af] space-y-3">
-               <li className="flex justify-between items-center">
-                  <span>Novos Leads</span>
-                  <span className="text-white font-bold">65%</span>
-               </li>
-               <li className="flex justify-between items-center">
-                  <span>Recorrentes</span>
-                  <span className="text-white font-bold">35%</span>
-               </li>
-               <li className="flex justify-between items-center">
-                  <span>Principais Dúvidas</span>
-                  <span className="text-white font-bold">Local e Valores</span>
-               </li>
-            </ul>
+            <div className="text-[#666] text-center font-oswald text-xs mt-10">AGUARDANDO INTEGRAÇÃO</div>
          </div>
 
          {/* Vouchers Info */}
          <div className="bg-[#111] border border-white/10 rounded p-6">
-            <h3 className="font-oswald text-white uppercase tracking-widest text-sm border-b border-white/10 pb-2 mb-4">Status de Vouchers</h3>
+            <h3 className="font-oswald text-white uppercase tracking-widest text-sm border-b border-white/10 pb-2 mb-4">Status de Vouchers (CRM)</h3>
             <ul className="text-sm font-barlow text-[#9ca3af] space-y-3">
                <li className="flex justify-between items-center">
-                  <span>Gerados (Total)</span>
-                  <span className="text-white font-bold">184</span>
-               </li>
-               <li className="flex justify-between items-center">
-                  <span>Ativos (No prazo)</span>
-                  <span className="text-rg-orange font-bold">120</span>
-               </li>
-               <li className="flex justify-between items-center">
-                  <span>Expirados / Usados</span>
-                  <span className="text-[#666] font-bold">64</span>
+                  <span>Gerados no Período</span>
+                  <span className="text-white font-bold">{filteredContacts.filter(c => c.codigoVoucher).length}</span>
                </li>
             </ul>
          </div>
 
          {/* Loja / Ingressos Info */}
-         <div className="bg-[#111] border border-white/10 rounded p-6">
+         <div className="bg-[#111] border border-white/10 rounded p-6 opacity-50">
             <h3 className="font-oswald text-white uppercase tracking-widest text-sm border-b border-white/10 pb-2 mb-4">Loja & Ingressos (Web)</h3>
-            <ul className="text-sm font-barlow text-[#9ca3af] space-y-3">
-               <li className="flex justify-between items-center">
-                  <span>Carrinhos Abandonados</span>
-                  <span className="text-white font-bold">29</span>
-               </li>
-               <li className="flex justify-between items-center">
-                  <span>Tempo Médio na Página</span>
-                  <span className="text-white font-bold">1m 45s</span>
-               </li>
-               <li className="flex justify-between items-center">
-                  <span>Item mais vendido web</span>
-                  <span className="text-rg-orange font-bold uppercase font-oswald text-xs">Camiseta RG</span>
-               </li>
-            </ul>
+            <div className="text-[#666] text-center font-oswald text-xs mt-10">AGUARDANDO INTEGRAÇÃO</div>
          </div>
       </div>
 
