@@ -268,10 +268,7 @@ export function AutomationsSettings() {
         dailyLimit: Number(formData.dailyLimit),
         limitSafe: Number(formData.limitSafe),
         limitPause: formData.limitPause,
-        limitAlert: formData.limitAlert,
-        gmail_client_id: formData.gmail_client_id,
-        gmail_client_secret: formData.gmail_client_secret,
-        gmail_refresh_token: formData.gmail_refresh_token,
+        limitAlert: formData.limitAlert
       });
       if (!result.success) throw new Error(result.error);
       setSuccessMsg('Configurações salvas no Firestore (`crm_config/settings`) com sucesso!');

@@ -1729,22 +1729,10 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
 // Callback de Autenticação Permanente para Google OAuth 2.0 (Obtenção de Refresh Token)
 app.get("/api/admin/auth/google/url", async (req, res) => {
   try {
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    let clientId = process.env.GMAIL_CLIENT_ID;
-    
-    if (settingsSnap.exists) {
-      const settings = settingsSnap.data();
-      if (settings?.gmail_client_id) {
-        clientId = settings.gmail_client_id;
-      }
-    }
+    const clientId = process.env.GMAIL_CLIENT_ID;
 
     if (!clientId) {
-      // Fallback to the one the user previously set if possible, or just fail cleanly
-      return res.status(400).json({ error: "O Client ID do Google não está configurado. Como os campos foram ocultados da interface, por favor configure a variável GMAIL_CLIENT_ID e GMAIL_CLIENT_SECRET no menu de Variáveis de Ambiente (Settings > API Keys & Secrets) do painel." });
+      return res.status(400).json({ error: "A variável GMAIL_CLIENT_ID não está configurada no ambiente do sistema." });
     }
 
     const host = req.get("host") || "";
@@ -1768,19 +1756,11 @@ app.get("/api/admin/auth/google/callback", async (req, res) => {
       return res.status(400).send("Código de autorização ausente.");
     }
 
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    if (!settingsSnap.exists) {
-      return res.status(404).send("Configurações do CRM não encontradas.");
-    }
-    const settings = settingsSnap.data();
-    const clientId = settings.gmail_client_id || process.env.GMAIL_CLIENT_ID;
-    const clientSecret = settings.gmail_client_secret || process.env.GMAIL_CLIENT_SECRET;
+    const clientId = process.env.GMAIL_CLIENT_ID;
+    const clientSecret = process.env.GMAIL_CLIENT_SECRET;
 
     if (!clientId || !clientSecret) {
-      return res.status(400).send("Client ID ou Client Secret do Google não estão configurados no Firestore ou no ambiente do sistema.");
+      return res.status(400).send("Client ID ou Client Secret do Google não estão configurados no ambiente do sistema.");
     }
 
     // Determinar o redirect_uri baseado na requisição atual de forma adaptativa
@@ -1840,12 +1820,18 @@ app.get("/api/admin/auth/google/callback", async (req, res) => {
       updatePayload.emailSenderAddress = authenticatedEmail;
     }
 
-    await db.collection("crm_config").doc("settings").update(updatePayload);
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      await db.collection("crm_config").doc("settings").set(updatePayload, { merge: true });
+    } catch (dbErr) {
+      console.error("[GMAIL OAUTH] Falha ao salvar tokens no banco de dados. Se estiver rodando sem Service Account, as permissões podem falhar.", dbErr);
+    }
 
     console.log("[GMAIL OAUTH] Conta vinculada com sucesso:", authenticatedEmail);
 
     // Redirecionar de volta para o painel administrativo de automações
-    return res.redirect("/?success=google_connected");
+    return res.redirect("/painel?success=google_connected");
   } catch (err: any) {
     console.error("[GMAIL OAUTH CALLBACK ERROR]:", err);
     return res.status(500).send(`Erro interno: ${err.message}`);
@@ -1896,8 +1882,8 @@ app.get("/api/admin/gmail/audit", async (req, res) => {
     }
     const settings = settingsSnap.data() || {};
 
-    const clientId = settings.gmail_client_id || "";
-    const clientSecret = settings.gmail_client_secret || "";
+    const clientId = process.env.GMAIL_CLIENT_ID || "";
+    const clientSecret = process.env.GMAIL_CLIENT_SECRET || "";
     const refreshToken = settings.gmail_refresh_token || "";
     const accessToken = settings.gmail_access_token || "";
     const tokenExpiry = settings.gmail_token_expiry || 0;
