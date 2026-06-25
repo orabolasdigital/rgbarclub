@@ -1744,7 +1744,7 @@ app.get("/api/admin/auth/google/url", async (req, res) => {
 
     if (!clientId) {
       // Fallback to the one the user previously set if possible, or just fail cleanly
-      return res.status(400).json({ error: "Client ID do Google não está configurado no banco de dados do sistema." });
+      return res.status(400).json({ error: "O Client ID do Google não está configurado. Como os campos foram ocultados da interface, por favor configure a variável GMAIL_CLIENT_ID e GMAIL_CLIENT_SECRET no menu de Variáveis de Ambiente (Settings > API Keys & Secrets) do painel." });
     }
 
     const host = req.get("host") || "";
