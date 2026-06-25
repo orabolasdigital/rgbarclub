@@ -159,6 +159,49 @@ export function AutomationsSettings() {
     });
   };
 
+  const handleDisconnectGoogle = async () => {
+    if (!window.confirm('Tem certeza que deseja desconectar a conta atual? O envio de e-mails via Gmail deixará de funcionar até que seja reconectado.')) return;
+    
+    setSaving(true);
+    setError('');
+    setSuccessMsg('');
+    try {
+      const { adminSave } = await import('../../../utils/adminApi');
+      const result = await adminSave('crm_config', 'settings', {
+        gmail_access_token: '',
+        gmail_refresh_token: '',
+        gmail_authenticated_email: '',
+        last_gmail_audit_status: '',
+        last_gmail_audit_timestamp: 0,
+        last_gmail_audit_messageId: '',
+        last_gmail_audit_recipient: '',
+        last_gmail_audit_error: ''
+      });
+      
+      if (!result.success) throw new Error(result.error);
+      
+      setFormData(prev => ({
+        ...prev,
+        gmail_access_token: '',
+        gmail_refresh_token: '',
+        gmail_authenticated_email: '',
+        last_gmail_audit_status: '',
+        last_gmail_audit_timestamp: 0,
+        last_gmail_audit_messageId: '',
+        last_gmail_audit_recipient: '',
+        last_gmail_audit_error: ''
+      }));
+      setGoogleConnected(false);
+      setAuthenticatedEmail('');
+      setAuditResult(null);
+      setSuccessMsg('Conta desconectada com sucesso. Você pode reconectar agora.');
+    } catch (err: any) {
+      setError(`Erro ao desconectar: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleTestConnection = async () => {
     setSaving(true);
     setError('');
@@ -326,11 +369,25 @@ export function AutomationsSettings() {
             >
               <i className="ph ph-google-logo text-base"></i> {googleConnected ? 'Reconectar Google' : 'Conectar Conta Google'}
             </button>
+            {googleConnected && (
+              <button 
+                type="button" 
+                onClick={handleDisconnectGoogle}
+                disabled={saving}
+                className="w-full sm:w-auto bg-transparent border border-red-500/50 hover:bg-red-500/10 text-red-400 px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer font-medium"
+              >
+                <i className="ph ph-x-circle text-base"></i> Desconectar
+              </button>
+            )}
             <button 
               type="button" 
               onClick={handleRunAudit}
-              disabled={auditing}
-              className="w-full sm:w-auto bg-transparent border border-[#ff4d00] hover:bg-[#ff4d00]/10 text-[#ff4d00] px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 cursor-pointer font-medium"
+              disabled={auditing || !googleConnected}
+              className={`w-full sm:w-auto bg-transparent border px-5 py-2.5 font-oswald text-xs tracking-widest uppercase flex items-center justify-center gap-2 rounded transition-all shrink-0 font-medium ${
+                googleConnected 
+                  ? "border-[#ff4d00] hover:bg-[#ff4d00]/10 text-[#ff4d00] cursor-pointer" 
+                  : "border-gray-600 text-gray-500 cursor-not-allowed"
+              }`}
             >
               <i className="ph ph-shield-check text-base"></i> {auditing ? 'Auditando...' : 'Auditar Integração'}
             </button>
