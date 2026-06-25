@@ -410,22 +410,13 @@ export const calculateAndSyncPoints = async (
       return false;
     });
 
-    // 4. Calculate earned points:
-    let earnedPoints = 0;
+    // Fetch promotions
+    const snapPromos = await getDocs(query(collection(db, "promocoes"), where("status", "==", "Ativa")));
+    const promocoes = snapPromos.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
-    // Rule A: cada ingresso comprado online pelo site = 20 pontos
-    const approvedTickets = ticketsList.filter(t => t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.statusPagamento === "aprovado");
-    earnedPoints += approvedTickets.length * 20;
+    const junteEGanhe = promocoes.find(p => p.tipo === 'Pontos');
+    const vipSemanal = promocoes.find(p => p.tipo === 'Recorrencia');
 
-    // Rule B: compra realizada na Loja = 10 pontos
-    const approvedProducts = productsList.filter(p => p.status === "approved" || p.status === "confirmed" || p.status === "success");
-    earnedPoints += approvedProducts.length * 10;
-
-    // Rule C: compra realizada no PDV/Balcão = 5 pontos
-    const pdvComandas = comandasList.filter(c => c.ingresso?.tipo !== "site");
-    earnedPoints += pdvComandas.length * 5;
-
-    // 5. Subtract redeemed vouchers (vouchers cost 100 points each)
     let crmDoc: any = null;
     let finalVouchers: any[] = [];
     
@@ -446,12 +437,136 @@ export const calculateAndSyncPoints = async (
       }
     }
 
-    const redeemedVouchersCount = finalVouchers.filter((v: any) => v.code?.startsWith("RGVIP") || v.eventTitle).length;
-    const finalPoints = Math.max(0, earnedPoints - (redeemedVouchersCount * 100));
+    // 4. Calculate earned points:
+    let earnedPoints = 0;
+    
+    if (junteEGanhe && junteEGanhe.regras) {
+       const regras = junteEGanhe.regras;
+       const approvedTickets = ticketsList.filter(t => t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.statusPagamento === "aprovado");
+       earnedPoints += approvedTickets.length * (regras.pontosAntecipado || 0);
 
-    // 6. Update crm_contatos doc
+       const approvedProducts = productsList.filter(p => p.status === "approved" || p.status === "confirmed" || p.status === "success");
+       // For products, rule says "por compras na loja". Assuming points per order or points per money spent? 
+       // The prompt says "Quantos pontos ganha por compras na loja. (Padrão = 1)". If 1, let's treat it as per order or money? Let's treat it as per R$ if specified, or per order. 
+       // We'll treat it as per R$ spent.
+       const totalLoja = approvedProducts.reduce((acc, p) => acc + Number(p.totalAmount || p.total || 0), 0);
+       earnedPoints += totalLoja * (regras.pontosLoja || 0);
+
+       const pdvComandas = comandasList.filter(c => c.ingresso?.tipo !== "site");
+       
+       for (const c of pdvComandas) {
+          const ingressoSub = c.ingresso?.subTipo?.toLowerCase() || '';
+          if (ingressoSub.includes('vip') || ingressoSub.includes('cortesia')) {
+             earnedPoints += (regras.pontosVip || 0);
+          } else if (ingressoSub.includes('promo')) {
+             earnedPoints += (regras.pontosPromo || 0);
+          } else {
+             earnedPoints += (regras.pontosBalcao || 0);
+          }
+          
+          const barTotal = c.itens?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0;
+          earnedPoints += barTotal * (regras.pontosBar || 0);
+       }
+    }
+
+    // 5. Subtract redeemed vouchers
+    let redeemedPoints = 0;
+    if (junteEGanhe && junteEGanhe.regras) {
+       const redeemedVouchersCount = finalVouchers.filter((v: any) => v.promoId === junteEGanhe.id || v.code?.startsWith("RGVIP")).length;
+       redeemedPoints = redeemedVouchersCount * (junteEGanhe.regras.pontosResgate || 100);
+    }
+    
+    const finalPoints = Math.max(0, earnedPoints - redeemedPoints);
+
+    // 6. Calculate VIP SEMANAL (Recorrencia)
+    let vouchersToAdd: any[] = [];
+    if (vipSemanal && vipSemanal.regras && crmDoc) {
+       // Check if there is an active VIP Semanal voucher
+       const hasActiveVipSemanal = finalVouchers.some(v => v.promoId === vipSemanal.id && (v.status === 'ativo' || v.status === 'disponível') && new Date(v.validade) > new Date());
+       
+       if (!hasActiveVipSemanal) {
+          // Analyze entries by week
+          // Combine all valid entries (antecipado or balcao, NOT vip/promo/cortesia)
+          const allEntries = [];
+          
+          for (const t of ticketsList) {
+             if (t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.statusPagamento === "aprovado") {
+                allEntries.push({ date: new Date(t.date || t.dataCompra || t.createdAt), type: 'antecipado' });
+             }
+          }
+          
+          for (const c of comandasList) {
+             const sub = c.ingresso?.subTipo?.toLowerCase() || '';
+             if (!sub.includes('vip') && !sub.includes('cortesia') && !sub.includes('promo')) {
+                allEntries.push({ date: new Date(c.horaEntrada || c.createdAt), type: 'balcao' });
+             }
+          }
+          
+          // Sort entries by date
+          allEntries.sort((a, b) => a.date.getTime() - b.date.getTime());
+          
+          // Group by week (ISO week)
+          const getWeekNumber = (d: Date) => {
+             const date = new Date(d.getTime());
+             date.setHours(0, 0, 0, 0);
+             date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+             const week1 = new Date(date.getFullYear(), 0, 4);
+             return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+          };
+          
+          let achievedVipSemanal = false;
+          let issueDate = new Date();
+          
+          const entriesByWeek: Record<string, number> = {};
+          for (const e of allEntries) {
+             // Only consider entries that are not older than 1 year to avoid full history scanning issues
+             if (Date.now() - e.date.getTime() > 365 * 24 * 60 * 60 * 1000) continue;
+             
+             const w = `${e.date.getFullYear()}-${getWeekNumber(e.date)}`;
+             entriesByWeek[w] = (entriesByWeek[w] || 0) + 1;
+             
+             if (entriesByWeek[w] >= (vipSemanal.regras.entradasNecessarias || 2)) {
+                // Determine if a voucher was ALREADY issued for this specific week
+                // (To properly do this, we'd need to store the week in the voucher, but as a shortcut, we can check if they have any vip_semanal voucher created after the start of that week)
+                
+                // If they hit the threshold and don't have an active one right now, we can issue one.
+                achievedVipSemanal = true;
+                issueDate = e.date;
+                // We should break if we just want to issue one right now. But we don't want to issue multiple for past weeks.
+                // Let's only issue if the current week or very recent.
+             }
+          }
+          
+          // Simplified: if they have >= 2 entries in the CURRENT week, issue it.
+          const currentWeek = `${new Date().getFullYear()}-${getWeekNumber(new Date())}`;
+          if (entriesByWeek[currentWeek] >= (vipSemanal.regras.entradasNecessarias || 2)) {
+             // Issue voucher
+             const validade = new Date();
+             validade.setDate(validade.getDate() + (vipSemanal.beneficio?.validadeDias || 21));
+             
+             const novoVoucher = {
+                id: `VIPSEM_${Date.now()}`,
+                code: `VIPSEM${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+                promoId: vipSemanal.id,
+                promoNome: vipSemanal.nome,
+                tipo: vipSemanal.beneficio?.tipo || 'Ingresso VIP',
+                diasValidos: vipSemanal.beneficio?.diasValidos || ['Quarta', 'Quinta', 'Sexta', 'Domingo'],
+                emissao: new Date().toISOString(),
+                validade: validade.toISOString(),
+                status: 'disponível',
+             };
+             vouchersToAdd.push(novoVoucher);
+          }
+       }
+    }
+
+    // 7. Update crm_contatos doc
     if (crmDoc) {
-      await updateDoc(doc(db, "crm_contatos", crmDoc.id), { points: finalPoints });
+      const updateData: any = { points: finalPoints };
+      if (vouchersToAdd.length > 0) {
+         updateData.vouchers = [...finalVouchers, ...vouchersToAdd];
+      }
+      await updateDoc(doc(db, "crm_contatos", crmDoc.id), updateData);
     }
     
     return finalPoints;

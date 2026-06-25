@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
-import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
@@ -406,6 +406,32 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     
     if (tipoIngresso === 'vip') {
+       if (voucherValidado && selectedClient?.vouchers) {
+           try {
+              const updatedVouchers = selectedClient.vouchers.map((v: any) => {
+                 if (v.code.toUpperCase().trim() === inputCodigoVoucher.toUpperCase().trim()) {
+                     return { ...v, status: 'Utilizado', dataUso: new Date().toISOString() };
+                 }
+                 return v;
+              });
+              
+              if (selectedClient.source === 'crm_contatos') {
+                  const contactRef = doc(db, 'crm_contatos', selectedClient.id);
+                  const historicoEntry = {
+                      date: new Date().toISOString(),
+                      description: `Voucher VIP ${inputCodigoVoucher.toUpperCase().trim()} validado e utilizado na portaria.`,
+                      canal: "PDV"
+                  };
+                  await updateDoc(contactRef, {
+                      vouchers: updatedVouchers,
+                      historico: arrayUnion(historicoEntry)
+                  });
+              }
+           } catch (e) {
+              console.error('Erro ao atualizar status do voucher VIP: ', e);
+           }
+       }
+
        try {
          const ag = new Date();
          const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
@@ -1005,6 +1031,62 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                              ✅ CÓDIGO VALIDADO! CRÉDITO DE R$ 30 ADICIONADO.
                           </div>
                        )}
+                    </div>
+                 )}
+
+                 {/* Vouchers VIP (Promoções) */}
+                 {selectedClient?.vouchers && selectedClient.vouchers.filter((v:any) => v.status === 'ativo' || v.status === 'Ativo').length > 0 && (
+                    <div className="bg-purple-500/10 border border-purple-500/30 p-4 rounded-lg flex flex-col gap-2 my-4">
+                       <h4 className="font-oswald uppercase tracking-widest text-purple-400 font-bold text-xs flex items-center gap-2">
+                          <i className="ph-fill ph-ticket"></i> Vouchers VIP Disponíveis
+                       </h4>
+                       <div className="space-y-3 mt-2">
+                          {selectedClient.vouchers.filter((v:any) => v.status === 'ativo' || v.status === 'Ativo').map((voucher: any, index: number) => (
+                             <div key={index} className="bg-black/50 border border-white/10 p-3 rounded text-sm">
+                                <div className="flex justify-between items-start mb-2">
+                                   <div>
+                                      <strong className="font-oswald text-purple-300 uppercase tracking-widest block">{voucher.promoNome || 'Voucher VIP'}</strong>
+                                      <span className="font-barlow text-gray-400 text-xs">Para: {voucher.eventTitle || voucher.diasValidos?.join(', ')}</span>
+                                   </div>
+                                   <span className="font-mono text-purple-400 font-bold">{voucher.code}</span>
+                                </div>
+                                
+                                {!voucherValidado ? (
+                                   <div className="mt-2 pt-2 border-t border-dashed border-white/10 flex gap-2">
+                                      <input
+                                         type="text"
+                                         placeholder="Código do cliente"
+                                         value={inputCodigoVoucher}
+                                         onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
+                                         className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-purple-500 outline-none"
+                                      />
+                                      <button
+                                         type="button"
+                                         onClick={() => {
+                                            const cleanInput = inputCodigoVoucher.toUpperCase().trim();
+                                            if (cleanInput === voucher.code.toUpperCase().trim()) {
+                                               setVoucherValidado(true);
+                                               setVoucherError('');
+                                               setTipoIngresso('vip');
+                                               setSubTipoVip('convidado'); // Ou algo que indique VIP resgatado
+                                            } else {
+                                               setVoucherError('Código incorreto!');
+                                            }
+                                         }}
+                                         className="bg-purple-500 hover:bg-purple-400 text-white px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transition-colors font-bold"
+                                      >
+                                         Validar VIP
+                                      </button>
+                                   </div>
+                                ) : (
+                                   <div className="mt-2 bg-green-500/10 border border-green-500 p-2 text-green-500 rounded text-xs font-oswald uppercase font-bold text-center">
+                                      ✅ VOUCHER VIP VALIDADO! ENTRADA LIBERADA.
+                                   </div>
+                                )}
+                                {voucherError && <p className="text-xs text-red-500 font-barlow mt-2">{voucherError}</p>}
+                             </div>
+                          ))}
+                       </div>
                     </div>
                  )}
 

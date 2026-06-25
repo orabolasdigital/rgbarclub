@@ -11,6 +11,7 @@ import {
   CaretDown,
   CaretUp,
   MonitorPlay,
+  PencilSimple,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -38,6 +39,62 @@ export function PDVConsumo({
   const [clientPoints, setClientPoints] = useState<number>(0);
   const [pointsLoading, setPointsLoading] = useState<boolean>(false);
   const [clientVoucher, setClientVoucher] = useState<any>(null);
+
+  const [showEditClientModal, setShowEditClientModal] = useState(false);
+  const [editClientNome, setEditClientNome] = useState("");
+  const [editClientSobrenome, setEditClientSobrenome] = useState("");
+  const [editClientWhatsapp, setEditClientWhatsapp] = useState("");
+  const [editClientEmail, setEditClientEmail] = useState("");
+
+  const handleEditClientSubmit = async (e: any) => {
+     e.preventDefault();
+     if (!editClientNome.trim() || !editClientWhatsapp.trim()) {
+        alert("Nome e WhatsApp são obrigatórios.");
+        return;
+     }
+     try {
+        setLoading(true);
+        const fullName = `${editClientNome} ${editClientSobrenome}`.trim();
+        await updateDoc(doc(db, "comandas", comanda.id), {
+           clienteNome: fullName,
+           clienteWhatsapp: editClientWhatsapp.trim(),
+           clienteEmail: editClientEmail.trim()
+        });
+        
+        // Update armário se existir
+        if (comanda.armarioNumero) {
+           const qs = await getDocs(query(collection(db, 'pdv_armarios'), where('numero', '==', comanda.armarioNumero)));
+           if (!qs.empty) {
+              await updateDoc(doc(db, 'pdv_armarios', qs.docs[0].id), {
+                 clienteNome: fullName,
+                 clienteWhatsapp: editClientWhatsapp.trim()
+              });
+           }
+        }
+        
+        setComanda({
+           ...comanda,
+           clienteNome: fullName,
+           clienteWhatsapp: editClientWhatsapp.trim(),
+           clienteEmail: editClientEmail.trim()
+        });
+        setShowEditClientModal(false);
+     } catch (err) {
+        console.error("Erro ao atualizar cliente:", err);
+        alert("Erro ao atualizar os dados do cliente.");
+     } finally {
+        setLoading(false);
+     }
+  };
+
+  const openEditClientModal = () => {
+     const parts = (comanda?.clienteNome || '').split(' ');
+     setEditClientNome(parts[0] || '');
+     setEditClientSobrenome(parts.slice(1).join(' ') || '');
+     setEditClientWhatsapp(comanda?.clienteWhatsapp || '');
+     setEditClientEmail(comanda?.clienteEmail || '');
+     setShowEditClientModal(true);
+  };
 
   useEffect(() => {
     if (comanda) {
@@ -587,9 +644,16 @@ export function PDVConsumo({
               <p className="font-oswald text-gray-400 text-xs uppercase tracking-widest mb-1">
                 Cliente
               </p>
-              <p className="font-barlow font-bold uppercase text-white text-xl leading-none mb-2">
-                {comanda?.clienteNome || "Carregando..."}
-              </p>
+              <div className="flex items-center gap-2 mb-2">
+                <p className="font-barlow font-bold uppercase text-white text-xl leading-none">
+                  {comanda?.clienteNome || "Carregando..."}
+                </p>
+                {comanda?.clienteNome && (
+                  <button onClick={openEditClientModal} className="text-gray-400 hover:text-white transition p-1 rounded hover:bg-white/10" title="Editar Cliente">
+                    <PencilSimple size={16} />
+                  </button>
+                )}
+              </div>
 
               {comanda?.clienteNome && (
                 <div className="flex flex-col gap-2 mb-2 w-full">
@@ -905,6 +969,45 @@ export function PDVConsumo({
           </div>
         </div>
       </div>
+      
+      {showEditClientModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
+           <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-md shadow-2xl">
+              <h3 className="font-oswald font-bold text-2xl uppercase text-white mb-2">Editar Cliente</h3>
+              <p className="font-barlow text-gray-400 text-sm mb-6">Atualize os dados do cliente da comanda. Isso também atualizará no armário.</p>
+              
+              <form onSubmit={handleEditClientSubmit} className="space-y-4">
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
+                       <input type="text" value={editClientNome} onChange={e=>setEditClientNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                    </div>
+                    <div>
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Sobrenome</label>
+                       <input type="text" value={editClientSobrenome} onChange={e=>setEditClientSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                    </div>
+                 </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp *</label>
+                       <input type="text" value={editClientWhatsapp} onChange={e=>setEditClientWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required placeholder="(DD) 99999-9999" />
+                    </div>
+                    <div>
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
+                       <input type="email" value={editClientEmail} onChange={e=>setEditClientEmail(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                    </div>
+                 </div>
+                 
+                 <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
+                    <button type="button" onClick={() => setShowEditClientModal(false)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
+                    <button type="submit" disabled={loading} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
+                       {loading ? 'Salvando...' : 'Salvar Alterações'}
+                    </button>
+                 </div>
+              </form>
+           </div>
+        </div>
+      )}
     </div>
   );
 }

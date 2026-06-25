@@ -5,6 +5,8 @@ import { db } from '../../../lib/firebase';
 import { PDVProdutosConsolidado } from './PDVProdutosConsolidado';
 import { PDVDrive } from './PDVDrive';
 
+import { PDVPromocoesManager } from './PDVPromocoesManager';
+
 export function PDVConfiguracoes() {
   const [activeConfig, setActiveConfig] = useState<string | null>(null);
   
@@ -191,7 +193,8 @@ export function PDVConfiguracoes() {
      { id: 'armarios', title: 'Armários', desc: 'Configurar categorias e quantidades.' },
      { id: 'pagamentos', title: 'Formas de Pagamento', desc: 'Modelos de pagamento aceitos.' },
      { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' },
-     { id: 'estimativas', title: 'Estimativas Diárias', desc: 'Estimativas para fallback de metas quando não há histórico.' }
+     { id: 'estimativas', title: 'Estimativas Diárias', desc: 'Estimativas para fallback de metas quando não há histórico.' },
+     { id: 'promocoes', title: 'Promoções', desc: 'Gerenciar Junte e Ganhe, VIP Semanal, etc.' }
   ];
 
   const renderConfigContent = () => {
@@ -472,6 +475,8 @@ export function PDVConfiguracoes() {
                   </div>
                </div>
             );
+         case 'promocoes':
+            return <PDVPromocoesManager />;
      }
   };
 

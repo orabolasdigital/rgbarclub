@@ -57,6 +57,7 @@ export function ClientDashboard() {
   const [realTickets, setRealTickets] = useState<any[]>([]);
   const [realProductPurchases, setRealProductPurchases] = useState<any[]>([]);
   const [allEvents, setAllEvents] = useState<any[]>([]);
+  const [promocoes, setPromocoes] = useState<any[]>([]);
   const [recommendedEvents, setRecommendedEvents] = useState<any[]>([]);
   const [realReservations, setRealReservations] = useState<any[]>([]);
   const [realConsumption, setRealConsumption] = useState<any[]>([]);
@@ -239,6 +240,34 @@ export function ClientDashboard() {
         }
 
         setCrmContact(crmData);
+
+        // Fetch promocoes ativas
+        const qPromos = query(collection(db, "promocoes"), where("status", "==", "Ativa"));
+        const snapPromos = await getDocs(qPromos);
+        const fetchedPromos = snapPromos.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (fetchedPromos.length > 0) {
+           setPromocoes(fetchedPromos);
+        } else {
+           setPromocoes([
+              {
+                 id: 'promo_junte_ganhe',
+                 nome: 'Junte e Ganhe',
+                 tipo: 'Pontos',
+                 descricao: 'Acumule pontos em suas compras no RG Bar Club. Ao atingir 100 pontos você recebe automaticamente um voucher para utilizar em qualquer evento de sábado.',
+                 regras: { pontosResgate: 100 },
+                 beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Sábados'] }
+              },
+              {
+                 id: 'promo_vip_semanal',
+                 nome: 'VIP Semanal',
+                 tipo: 'Recorrencia',
+                 descricao: 'Venha 2 vezes na mesma semana e ganhe a 3ª entrada VIP.',
+                 regras: { entradasNecessarias: 2 },
+                 beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Qualquer dia'] }
+              }
+           ]);
+        }
+
       } catch (err: any) {
         console.error("Erro ao carregar histórico do cliente:", err);
       }
@@ -513,10 +542,12 @@ export function ClientDashboard() {
     }
   };
 
-  const handleResgateVip = async () => {
+  const handleResgateVip = async (promo?: any) => {
+    const pontosResgate = promo?.regras?.pontosResgate || 100;
+    
     const select = document.getElementById("reward-event") as HTMLSelectElement;
     if (!select || !select.value) {
-      alert("Por favor, selecione uma festa de sábado primeiro.");
+      alert("Por favor, selecione uma festa primeiro.");
       return;
     }
     
@@ -528,7 +559,7 @@ export function ClientDashboard() {
     }
     
     const currentPoints = points;
-    if (currentPoints < 100) {
+    if (currentPoints < pontosResgate) {
       alert("Pontos insuficientes para resgate.");
       return;
     }
@@ -538,7 +569,6 @@ export function ClientDashboard() {
     
     try {
       setSaving(true);
-      console.log(`Iniciando resgate de voucher VIP para ${selectedSat.title} em ${selectedSat.date}`);
       
       const voucherObj = {
         code: voucherCode,
@@ -546,14 +576,16 @@ export function ClientDashboard() {
         formattedDate: selectedSat.formattedDate,
         eventTitle: selectedSat.title,
         status: "Ativo",
-        createdAt: dateOfResgate
+        createdAt: dateOfResgate,
+        promoId: promo?.id || 'promo_junte_ganhe',
+        promoNome: promo?.nome || 'Junte e Ganhe'
       };
       
       // 1. Deduct points from users collection
       if (user) {
         const userRef = doc(db, "users", user.uid);
         await updateDoc(userRef, {
-          points: Math.max(0, currentPoints - 100)
+          points: Math.max(0, currentPoints - pontosResgate)
         });
       }
       
@@ -588,14 +620,14 @@ export function ClientDashboard() {
         const updatedHistorico = [historicoEntry, ...currentHistorico];
         
         await updateDoc(contactRef, {
-          points: Math.max(0, currentPoints - 100),
+          points: Math.max(0, currentPoints - pontosResgate),
           vouchers: updatedVouchers,
           historico: updatedHistorico
         });
         
         setCrmContact((prev: any) => ({
           ...prev,
-          points: Math.max(0, currentPoints - 100),
+          points: Math.max(0, currentPoints - pontosResgate),
           vouchers: updatedVouchers,
           historico: updatedHistorico
         }));
@@ -609,12 +641,12 @@ export function ClientDashboard() {
           const updatedProfileVouchers = [voucherObj, ...currentProfileVouchers];
           
           await updateDoc(userRef, {
-            points: Math.max(0, currentPoints - 100),
+            points: Math.max(0, currentPoints - pontosResgate),
             vouchers: updatedProfileVouchers
           });
           setProfileData(prev => ({
             ...prev,
-            points: Math.max(0, currentPoints - 100),
+            points: Math.max(0, currentPoints - pontosResgate),
             vouchers: updatedProfileVouchers
           } as any));
         }
@@ -1014,7 +1046,7 @@ export function ClientDashboard() {
               setActiveTab(id as any);
             }}
             tabs={[
-              { id: "loyalty", label: "FIDELIDADE", icon: <i className="ph-fill ph-star"></i> },
+              { id: "loyalty", label: "PREMIAÇÕES", icon: <i className="ph-fill ph-star"></i> },
               { id: "tickets", label: "INGRESSOS", icon: <i className="ph ph-ticket"></i> },
               { id: "purchases", label: "COMPRAS", icon: <i className="ph ph-shopping-bag"></i> },
               { id: "reservations", label: "RESERVAS", icon: <i className="ph ph-calendar-check"></i> },
@@ -1537,218 +1569,173 @@ export function ClientDashboard() {
 
         {activeTab === "loyalty" && (
           <div>
-            <div className="bg-gradient-to-br from-[#0A0A0A] to-black border border-[#ff4d00]/30 p-8 md:p-12 mb-12 rounded-sm">
-              <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12 text-left">
-                <div className="relative w-40 h-40 flex-shrink-0">
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="font-alfa text-5xl text-white">
-                      {points.toLocaleString()}
-                    </span>
-                    <span className="font-oswald uppercase text-[#ff4d00] tracking-widest text-xs mt-1">
-                      Pontos
-                    </span>
+            <div className="mb-12">
+               <h2 className="font-oswald font-bold text-2xl md:text-4xl uppercase tracking-widest text-[#ff4d00] mb-4">
+                 Minhas Premiações
+               </h2>
+               <p className="font-barlow text-gray-400">
+                 Acompanhe seu progresso e resgate seus benefícios exclusivos.
+               </p>
+            </div>
+            
+            <div className="space-y-8 mb-12">
+               {promocoes.map((promo: any) => {
+                  if (promo.tipo === 'Pontos') {
+                     const faltam = Math.max(0, (promo.regras?.pontosResgate || 100) - points);
+                     const progressPct = Math.min(100, (points / (promo.regras?.pontosResgate || 100)) * 100);
+                     return (
+                        <div key={promo.id} className="bg-gradient-to-br from-[#0A0A0A] to-black border border-[#ff4d00]/30 p-8 rounded-sm">
+                           <div className="flex flex-col lg:flex-row gap-8 items-center lg:items-start">
+                              <div className="relative w-32 h-32 flex-shrink-0">
+                                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                  <span className="font-alfa text-4xl text-white">
+                                    {points.toLocaleString()}
+                                  </span>
+                                  <span className="font-oswald uppercase text-[#ff4d00] tracking-widest text-[10px] mt-1">
+                                    Pontos
+                                  </span>
+                                </div>
+                                <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+                                  <defs>
+                                    <linearGradient id={`grad-${promo.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                                      <stop offset="0%" stopColor="#ff4d00" />
+                                      <stop offset="100%" stopColor="#cc3e00" />
+                                    </linearGradient>
+                                  </defs>
+                                  <circle cx="50" cy="50" r="48" fill="transparent" stroke="#ffffff10" strokeWidth="4" />
+                                  <circle cx="50" cy="50" r="48" fill="transparent" stroke={`url(#grad-${promo.id})`} strokeWidth="5" strokeDasharray="301.59" strokeDashoffset={301.59 - (301.59 * progressPct) / 100} className="transition-all duration-1000" style={{ filter: "drop-shadow(0px 0px 4px rgba(255, 77, 0, 0.5))" }} />
+                                </svg>
+                              </div>
+                              <div className="flex-1 text-center lg:text-left">
+                                 <h3 className="font-oswald font-bold text-2xl uppercase tracking-widest mb-2">{promo.nome}</h3>
+                                 <p className="font-barlow text-gray-400 mb-4">{promo.descricao}</p>
+                                 <p className="font-oswald uppercase tracking-widest text-xs text-gray-300 mb-6">
+                                    Faltam <strong className="text-[#ff4d00] text-lg">{faltam}</strong> pontos para seu próximo resgate.
+                                 </p>
+                                 
+                                 {faltam === 0 ? (
+                                    <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded text-left">
+                                       <h4 className="font-oswald font-bold uppercase text-[#ff4d00] mb-2 flex items-center gap-2"><i className="ph-fill ph-ticket"></i> Benefício Liberado: {promo.beneficio?.tipo}</h4>
+                                       <p className="text-sm font-barlow text-gray-300 mb-4">Parabéns! Você alcançou {promo.regras?.pontosResgate} pontos e pode gerar seu voucher agora. Válido para: {promo.beneficio?.diasValidos?.join(', ')}.</p>
+                                       
+                                       <div className="space-y-4 mb-4">
+                                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs">Selecione o Evento:</label>
+                                         <Select id="reward-event" options={[{ value: "", label: "Selecione uma festa..." }, ...vipEvents.map((evt) => ({ value: evt.date, label: `${evt.emoji} ${evt.title} (${evt.formattedDate})` }))]} />
+                                       </div>
+                                       
+                                       <Button onClick={() => handleResgateVip(promo)} variant="primary" fullWidth className="!bg-[#ff4d00] hover:!bg-[#cc3e00] !text-white" icon={<i className="ph-fill ph-whatsapp logo"></i>}>Gerar e Resgatar Voucher</Button>
+                                    </div>
+                                 ) : (
+                                    <div className="bg-white/5 border border-white/10 p-4 rounded text-center flex flex-col items-center">
+                                       <i className="ph-duotone ph-lock-key text-3xl text-gray-600 mb-2"></i>
+                                       <span className="font-oswald uppercase text-gray-500 text-sm tracking-widest">Resgate Bloqueado</span>
+                                    </div>
+                                 )}
+                              </div>
+                           </div>
+                        </div>
+                     );
+                  } else if (promo.tipo === 'Recorrencia') {
+                     // Check if user has an active voucher for this promo
+                     const activeVoucher = crmVouchers.find((v: any) => v.promoId === promo.id && (v.status === 'ativo' || v.status === 'disponível' || v.status === 'Ativo'));
+                     
+                     return (
+                        <div key={promo.id} className="bg-gradient-to-br from-[#111] to-black border border-white/10 p-8 rounded-sm">
+                           <div className="flex flex-col lg:flex-row gap-8 items-center lg:items-start">
+                              <div className="flex-1 text-center lg:text-left">
+                                 <h3 className="font-oswald font-bold text-2xl uppercase tracking-widest mb-2">{promo.nome}</h3>
+                                 <p className="font-barlow text-gray-400 mb-4">{promo.descricao}</p>
+                                 <div className="inline-block bg-white/5 rounded px-3 py-1 mb-6">
+                                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-300">Regra: </span>
+                                    <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">{promo.regras?.entradasNecessarias} ENTRADAS NA MESMA SEMANA</span>
+                                 </div>
+                                 
+                                 {activeVoucher ? (
+                                    <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-left relative overflow-hidden">
+                                       <div className="absolute -right-4 -top-4 opacity-10"><i className="ph-fill ph-check-circle text-8xl text-green-500"></i></div>
+                                       <h4 className="font-oswald font-bold uppercase text-green-500 mb-2 flex items-center gap-2"><i className="ph-fill ph-ticket"></i> Benefício Disponível: {promo.beneficio?.tipo}</h4>
+                                       <p className="text-sm font-barlow text-gray-300 mb-4">Você completou a meta desta promoção! Apresente o código abaixo na portaria.</p>
+                                       
+                                       <div className="bg-black/50 p-4 rounded border border-white/10 mb-2">
+                                          <div className="text-center">
+                                             <span className="block font-oswald text-gray-500 text-[10px] uppercase tracking-widest mb-1">CÓDIGO DO VOUCHER</span>
+                                             <span className="font-alfa text-2xl tracking-wider text-white">{activeVoucher.code}</span>
+                                          </div>
+                                       </div>
+                                       
+                                       <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
+                                          <span>Válido para: {activeVoucher.diasValidos?.join(', ') || promo.beneficio?.diasValidos?.join(', ')}</span>
+                                          <span>Expira em: {activeVoucher.validade ? new Date(activeVoucher.validade).toLocaleDateString('pt-BR') : activeVoucher.formattedDate || 'Consulte regras'}</span>
+                                       </div>
+                                    </div>
+                                 ) : (
+                                    <div className="bg-white/5 border border-white/10 p-6 rounded text-center">
+                                       <p className="font-barlow text-gray-400 text-sm">Continue frequentando o clube nesta semana para liberar o benefício.</p>
+                                    </div>
+                                 )}
+                              </div>
+                           </div>
+                        </div>
+                     );
+                  }
+                  return null;
+               })}
+               
+               {promocoes.length === 0 && (
+                  <div className="text-center p-12 border border-white/5 border-dashed rounded text-gray-500">
+                     Nenhuma promoção ativa no momento.
                   </div>
-                  <svg
-                    className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
-                    viewBox="0 0 100 100"
-                  >
-                    <defs>
-                      <linearGradient id="circleRg" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#ff4d00" />
-                        <stop offset="100%" stopColor="#cc3e00" />
-                      </linearGradient>
-                    </defs>
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="48"
-                      fill="transparent"
-                      stroke="#ffffff10"
-                      strokeWidth="4"
-                    />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="48"
-                      fill="transparent"
-                      stroke="url(#circleRg)"
-                      strokeWidth="5"
-                      strokeDasharray="301.59"
-                      strokeDashoffset={
-                        301.59 - (301.59 * Math.min(points, 100)) / 100
-                      }
-                      className="transition-all duration-1000"
-                      style={{ filter: "drop-shadow(0px 0px 4px rgba(255, 77, 0, 0.5))" }}
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="font-oswald font-bold text-2xl md:text-4xl uppercase tracking-widest mb-3">
-                    Fidelidade RG Bar Club
-                  </h2>
-                  <p className="font-barlow text-gray-400 mb-4 max-w-xl">
-                    Acumule pontos em suas compras no RG Bar Club. Ao atingir 100 pontos você recebe automaticamente um voucher para utilizar em qualquer evento de sábado.
-                  </p>
-                  <p className="font-oswald uppercase tracking-widest text-sm text-gray-400">
-                    Faltam{" "}
-                    <strong className="text-white text-lg">
-                      {Math.max(0, 100 - points)}
-                    </strong>{" "}
-                    pontos para seu próximo resgate.
-                  </p>
-                </div>
-              </div>
+               )}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-              <div>
-                {points >= 100 ? (
-                  <div className="h-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-6 md:p-8 text-left relative overflow-hidden flex flex-col justify-between">
-                    <div className="absolute top-0 right-0 p-4 opacity-10">
-                      <i className="ph-fill ph-ticket text-8xl text-[#ff4d00]"></i>
-                    </div>
-                    <div>
-                      <h3 className="font-oswald font-bold text-lg md:text-2xl uppercase mb-2 text-[#ff4d00]">
-                        Você tem um ingresso VIP disponível!
-                      </h3>
-                      <p className="font-barlow text-gray-300 mb-6">
-                        Parabéns! Você alcançou 100 pontos e ganhou um voucher
-                        VIP exclusivo.
-                      </p>
-
-                      <div className="space-y-4">
-                        <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">
-                          Escolha o Tema do Sábado:
-                        </label>
-                        <Select
-                          id="reward-event"
-                          options={[
-                            { value: "", label: "Selecione uma festa..." },
-                            ...vipEvents.map((evt) => ({
-                              value: evt.date,
-                              label: `${evt.emoji} ${evt.title} (${evt.formattedDate})`
-                            }))
-                          ]}
-                        />
-                      </div>
-                    </div>
-                    <div className="mt-6">
-                      <Button
-                        onClick={handleResgateVip}
-                        variant="primary"
-                        fullWidth
-                        size="lg"
-                        className="!bg-[#ff4d00] hover:!bg-[#cc3e00] !text-white"
-                        icon={<i className="ph-fill ph-whatsapp logo text-xl"></i>}
-                      >
-                        Resgatar Voucher
-                      </Button>
-                      <p className="text-xs text-gray-500 font-barlow text-center mt-4">
-                        *Ao gerar e resgatar, 100 pontos serão deduzidos. Pontos
-                        extras continuam na conta!
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="h-full bg-white/5 border border-white/10 p-6 md:p-8 text-center flex flex-col justify-center items-center">
-                    <i className="ph-duotone ph-lock-key text-4xl text-gray-600 mb-4"></i>
-                    <h3 className="font-oswald font-bold text-xl uppercase text-gray-500 mb-2 tracking-widest">
-                      Ingresso VIP Bloqueado
-                    </h3>
-                    <p className="font-barlow text-gray-400 text-sm max-w-xs">
-                      Continue acumulando pontos para liberar seu ingresso VIP
-                      permanente de Sábado.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div className="h-full bg-white/5 border border-white/10 p-6 md:p-8 text-left">
-                <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-6 flex items-center gap-3">
-                  <i className="ph-fill ph-clock-counter-clockwise text-[#ff4d00]"></i>{" "}
-                  Histórico de Vouchers e Atividades
-                </h3>
+            <div className="h-full bg-white/5 border border-white/10 p-6 md:p-8 text-left mt-8">
+              <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-6 flex items-center gap-3 text-[#ff4d00]">
+                <i className="ph-fill ph-ticket text-[#ff4d00]"></i>{" "}
+                Meus Vouchers
+              </h3>
 
                 <div className="space-y-4">
-                  {unifiedHistory && unifiedHistory.length > 0 ? (
-                    unifiedHistory.map((item: any, index: number) => {
+                  {unifiedHistory && unifiedHistory.filter((i: any) => i.type === "Voucher").length > 0 ? (
+                    unifiedHistory.filter((i: any) => i.type === "Voucher").map((item: any, index: number) => {
                       let statusColor = "border-l-red-500";
-                      if (item.status === "Ativo" || item.status === "approved" || item.status === "Confirmado" || item.status === "Aprovado" || item.status === "Pago") {
-                          statusColor = "border-l-[#ff4d00]";
+                      let statusText = item.status || "Ativo";
+                      
+                      // Handle expired vouchers logic simply based on status or date if needed, but here we just show all vouchers.
+                      if (item.status === "Ativo" || item.status === "disponível") {
+                          statusColor = "border-l-green-500";
+                          statusText = "Disponível";
                       } else if (item.status === "Utilizado") {
                           statusColor = "border-l-gray-500";
+                      } else if (item.status === "Expirado") {
+                          statusColor = "border-l-red-500";
                       }
+                      
                       return (
-                        <div key={item.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2`}>
+                        <div key={item.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2 rounded-r`}>
                           <div>
                             <span className="text-xs font-oswald text-gray-500 uppercase tracking-widest block mb-1">
-                              {item.type} • {item.date}
+                              VOUCHER • GERADO EM: {item.date}
                             </span>
                             <h4 className="font-oswald font-bold uppercase text-white tracking-wide">
-                              Identificação: {item.code.substring(0, 16)}
+                              CÓDIGO: {item.code}
                             </h4>
                             <p className="text-sm font-barlow text-gray-400 mt-1">
                               {item.title}
                             </p>
                           </div>
-                          <Badge variant={item.status === "Ativo" || item.status === "approved" || item.status === "Confirmado" || item.status === "Aprovado" || item.status === "Pago" ? "primary" : item.status === "Utilizado" ? "secondary" : "danger"}>
-                            {item.status || "Ativo"}
+                          <Badge variant={statusText === "Disponível" ? "success" : statusText === "Utilizado" ? "secondary" : "danger"}>
+                            {statusText}
                           </Badge>
                         </div>
                       );
                     })
                   ) : (
-                    <div className="text-center py-8 text-gray-500 font-oswald uppercase tracking-widest text-sm border border-white/5 bg-black/40">
-                      Nenhuma atividade ou voucher localizado no momento.
+                    <div className="text-center py-12 text-gray-500 font-oswald uppercase tracking-widest text-sm border border-white/5 bg-black/40 rounded border-dashed">
+                      Você ainda não possui nenhum voucher.
                     </div>
                   )}
                 </div>
               </div>
-            </div>
-
-            <div className="w-full bg-white/5 border border-white/10 p-6 md:p-8 text-left">
-              <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-4 text-[#ff4d00]">
-                Como Funciona?
-              </h3>
-              <ul className="space-y-3 font-barlow text-gray-300">
-                <li className="flex items-start gap-3">
-                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
-                  <div>
-                    Compra de ingresso online pelo site: <strong>20 pontos</strong>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
-                  <div>
-                    Compra na Loja: <strong>10 pontos</strong>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
-                  <div>
-                    Compra no PDV/Balcão: <strong>5 pontos</strong>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
-                  <div>
-                    Ao atingir <strong>100 pontos</strong> você recebe 1 voucher para utilizar em qualquer evento de sábado.
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
-                  <div>
-                    O voucher possui validade de <strong>30 dias</strong>.
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <span className="text-[#ff4d00] mt-1 text-xl">•</span>
-                  <div>
-                    Após o resgate, 100 pontos são <strong>descontados</strong> e um novo ciclo começa.
-                  </div>
-                </li>
-              </ul>
-            </div>
           </div>
         )}
       </div>
