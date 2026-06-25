@@ -299,7 +299,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
       {/* Header */}
       <div className="flex justify-between items-center p-4 border-b border-white/10 shrink-0 bg-black/50">
         <div className="flex items-center gap-4">
-          <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+          <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> RETORNAR</button>
           <div>
             <h3 className="font-oswald text-lg text-white uppercase tracking-widest leading-tight">{flowName}</h3>
             <span className="text-xs text-rg-orange font-barlow">Editando Fluxo #{flowId}</span>

@@ -137,7 +137,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
     <div>
       <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10 gap-4">
         <div className="flex items-center gap-4">
-           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> RETORNAR</button>
            <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">
              Configuração: Cardápio
            </h2>

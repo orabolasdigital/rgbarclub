@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc, collection, getDocs, updateDoc } from 'firebase/fi
 import { Tabs } from '../ui/Tabs';
 import { Button } from '../ui/Button';
 import { AdminHeader } from './ui/AdminHeader';
+import { AdminVoucherDashboard } from './dashboard/AdminVoucherDashboard';
 
 const PREDEFINED_TAGS: Record<string, string> = {
   'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher ou primeiro contato via botão WhatsApp.',
@@ -33,7 +34,7 @@ const PREDEFINED_TAGS: Record<string, string> = {
 };
 
 export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<'mensagens' | 'configuracoes' | 'tags'>('mensagens');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'mensagens' | 'configuracoes' | 'tags'>('dashboard');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -248,6 +249,7 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
               activeTab={activeTab} 
               onChange={(id) => setActiveTab(id as any)} 
               tabs={[
+                 { id: 'dashboard', label: 'DASHBOARD' },
                  { id: 'mensagens', label: 'MENSAGENS' },
                  { id: 'configuracoes', label: 'CONFIGURAÇÕES' }
               ]}
@@ -256,6 +258,7 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
 
         <div className="space-y-6">
 
+          {activeTab === 'dashboard' && <AdminVoucherDashboard />}
 
          {/* --- ABA WHATSAPP --- */}
          {activeTab === 'mensagens' && (

@@ -6,7 +6,7 @@ import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
 
 const TABS = [
-  'Notificações', 'Eventos', 'Agendamentos', 'Loja', 'Balcão', 
+  'Dashboard', 'Notificações', 'Eventos', 'Agendamentos', 'Loja', 'Balcão', 
   'Membros', 'Modelos', 'Configurações'
 ];
 
@@ -56,7 +56,7 @@ export const FLOWS_MOCK: Record<string, FlowItem[]> = {
 };
 
 export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<string>('Notificações');
+  const [activeTab, setActiveTab] = useState<string>('Dashboard');
   const [editingFlow, setEditingFlow] = useState<{id: string, name: string} | null>(null);
 
   if (editingFlow) {
@@ -79,6 +79,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
       {/* Content Rendering */}
       <div>
 
+         {activeTab === 'Dashboard' && <AutomationsDashboard />}
          
          {activeTab === 'Configurações' && <AutomationsSettings />}
          

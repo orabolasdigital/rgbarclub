@@ -588,7 +588,7 @@ export const PDVProdutosConsolidado = forwardRef(({
           {!hideHeader && (
           <div>
             <div className="flex items-center gap-4 mb-2">
-               {resolvedGroup && <button onClick={onBack || (() => window.location.reload())} className="btn-admin-secondary font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>}
+               {resolvedGroup && <button onClick={onBack || (() => window.location.reload())} className="btn-admin-secondary font-barlow tracking-widest text-sm uppercase font-bold"><i className="ph ph-arrow-left text-xl"></i> RETORNAR</button>}
                <h2 className="font-oswald text-3xl text-white uppercase tracking-wide">{resolvedTitle}</h2>
             </div>
             <p className="text-gray-400 text-sm">{resolvedGroup ? `Gerencie o catálogo de ${resolvedTitle}` : 'Banco consolidado e mestre para todo o ecossistema.'}</p>

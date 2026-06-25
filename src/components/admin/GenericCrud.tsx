@@ -340,7 +340,7 @@ export function GenericCrud({ schema, onBack, hideHeader = false, onFormChange }
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-4 border-b border-white/10 gap-4">
         <div className="flex items-center gap-4">
            {onBack && (
-             <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> VOLTAR AO PAINEL</button>
+             <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> RETORNAR</button>
            )}
            {!hideHeader && (
              <h2 className="font-oswald text-3xl md:text-3xl text-white uppercase tracking-wide">{schema.title}</h2>

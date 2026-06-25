@@ -116,14 +116,14 @@ export function PDV() {
 
   const renderTab = () => {
     switch (activeTab) {
-      case 'dashboard': return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} />;
+      case 'dashboard': return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} setActiveTab={setActiveTab} />;
       case 'caixa': return <PDVCaixa caixaAberto={caixaAberto} onFecharCaixa={handleFecharCaixa} onAbrirCaixa={handleAbrirCaixa} horaAbertura={horaAbertura} funcionarioAbertura={funcionarioCaixa} eventoCaixa={eventoCaixa} valorInicialCaixa={valorInicialCaixa} />;
       case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={handleSetActiveComandaId} eventoCaixa={eventoCaixa} />;
       case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} />;
       case 'espelhamento': return <PDVEspelhamento activeComandaId={activeComandaId} caixaAberto={caixaAberto} eventoCaixa={eventoCaixa} funcionarioCaixa={funcionarioCaixa} />;
       case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
       case 'configuracoes': return <PDVConfiguracoes />;
-      default: return <PDVDashboard />;
+      default: return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} setActiveTab={setActiveTab} />;
     }
   };
 
@@ -138,7 +138,7 @@ export function PDV() {
           <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">Esta funcionalidade faz parte de um módulo adicional que não está ativo no seu plano atual.</p>
           <div className="flex gap-4">
             <Link to="/painel" className="border border-white/20 text-white font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white hover:text-black transition-colors">
-              VOLTAR AO PAINEL
+              RETORNAR
             </Link>
             <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
               Fazer Upgrade do PDV

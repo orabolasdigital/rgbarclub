@@ -23,6 +23,7 @@ export function PDVConfiguracoes() {
      contato: '',
      endereco: ''
   });
+  const [estimativas, setEstimativas] = useState<any>({});
   const [tributacao, setTributacao] = useState<Record<string, any>>({});
   const [categoriasMenu, setCategoriasMenu] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +61,7 @@ export function PDVConfiguracoes() {
          }
          
          if (data.sistema) setSistema(data.sistema);
+         if (data.estimativas) setEstimativas(data.estimativas);
          if (data.tributacao) setTributacao(data.tributacao);
          if (data.categorias) setCategoriasMenu(data.categorias);
       } else {
@@ -152,6 +154,7 @@ export function PDVConfiguracoes() {
          armarios,
          pagamentos,
          sistema,
+         estimativas,
          tributacao,
          categorias: categoriasMenu
       }, { merge: true });
@@ -187,7 +190,8 @@ export function PDVConfiguracoes() {
      { id: 'entradas', title: 'Ingressos', desc: 'Configurar ingressos de eventos e valores.' },
      { id: 'armarios', title: 'Armários', desc: 'Configurar categorias e quantidades.' },
      { id: 'pagamentos', title: 'Formas de Pagamento', desc: 'Modelos de pagamento aceitos.' },
-     { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' }
+     { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' },
+     { id: 'estimativas', title: 'Estimativas Diárias', desc: 'Estimativas para fallback de metas quando não há histórico.' }
   ];
 
   const renderConfigContent = () => {
@@ -420,6 +424,51 @@ export function PDVConfiguracoes() {
                      <div className="md:col-span-2 flex justify-end">
                        <SaveButton label="Salvar Definições" />
                      </div>
+                  </div>
+               </div>
+            );
+         case 'estimativas':
+            const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+            return (
+               <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
+                  <h3 className="font-oswald md:font-alfa font-bold text-xl mb-2 text-[#ff4d00]">Estimativas Diárias</h3>
+                  <p className="text-gray-400 mb-6 text-sm">Configure estimativas de metas e tickets médios por dia da semana para usar como base quando não houver histórico de 12 meses suficiente.</p>
+                  
+                  <div className="space-y-6">
+                     {diasSemana.map((dia, idx) => {
+                        const est = estimativas[idx.toString()] || {};
+                        return (
+                           <div key={idx} className="bg-white/5 border border-white/10 p-4 rounded flex flex-col gap-4">
+                              <h4 className="font-oswald text-lg text-rg-orange uppercase tracking-wider">{dia}</h4>
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                                 <div>
+                                     <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta Financeira (R$)</label>
+                                     <input type="number" value={est.metaFinanceira || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaFinanceira: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                 </div>
+                                 <div>
+                                     <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta de Clientes</label>
+                                     <input type="number" value={est.metaClientes || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientes: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                 </div>
+                                 <div>
+                                     <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Ticket Méd. Entrada (R$)</label>
+                                     <input type="number" value={est.ticketEntrada || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, ticketEntrada: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                 </div>
+                                 <div>
+                                     <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Ticket Méd. Consumo (R$)</label>
+                                     <input type="number" value={est.ticketConsumo || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, ticketConsumo: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                 </div>
+                                 <div>
+                                     <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">% Crescimento</label>
+                                     <input type="number" value={est.crescimento || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, crescimento: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                 </div>
+                              </div>
+                           </div>
+                        );
+                     })}
+                  </div>
+                  
+                  <div className="flex justify-end pt-6 mt-6 border-t border-white/10">
+                     <SaveButton label="Salvar Estimativas" />
                   </div>
                </div>
             );

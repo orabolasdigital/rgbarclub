@@ -450,7 +450,7 @@ export function AdminDashboard() {
             <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">Esta funcionalidade faz parte de um módulo adicional que não está ativo no seu plano atual.</p>
             <div className="flex gap-4">
               <button onClick={() => setActiveTab(null)} className="btn-admin-secondary">
-                VOLTAR AO PAINEL
+                RETORNAR
               </button>
               <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
                 Fazer Upgrade do Projeto
