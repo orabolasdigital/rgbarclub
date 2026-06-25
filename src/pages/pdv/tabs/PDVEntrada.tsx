@@ -105,13 +105,83 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
     }
   };
 
-  const handleOpenLocker = (arm: any) => {
+  const [showOccupiedActionModal, setShowOccupiedActionModal] = useState<any>(null);
+  const [transferLockerMode, setTransferLockerMode] = useState<any>(null); // holds the source armário to transfer FROM
+  const [confirmTransfer, setConfirmTransfer] = useState<{from: any, to: any} | null>(null);
+
+  const executeTransfer = async () => {
+     if (!confirmTransfer) return;
+     const { from: fromArm, to: toArm } = confirmTransfer;
+     try {
+        setLoading(true);
+        const { updateDoc, addDoc, collection, doc } = await import('firebase/firestore');
+        
+        // 1. Update comanda to point to new armário
+        const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
+        await updateDoc(comandaRef, { armarioNumero: toArm.numero });
+        
+        // 2. Update new armário with client/comanda info
+        const novoArmRef = doc(db, 'pdv_armarios', toArm.id);
+        await updateDoc(novoArmRef, {
+           status: 'ocupado',
+           clienteNome: fromArm.clienteNome || '',
+           clienteWhatsapp: fromArm.clienteWhatsapp || '',
+           comandaAtualId: fromArm.comandaAtualId,
+           horaEntrada: fromArm.horaEntrada || new Date().toISOString()
+        });
+
+        // 3. Clear old armário
+        const velhoArmRef = doc(db, 'pdv_armarios', fromArm.id);
+        await updateDoc(velhoArmRef, {
+           status: 'livre',
+           clienteNome: '',
+           clienteWhatsapp: '',
+           comandaAtualId: '',
+           horaEntrada: null
+        });
+
+        // 4. Log transfer
+        await addDoc(collection(db, 'pdv_logs'), {
+           type: 'transfer_comanda',
+           armarioAntigo: fromArm.numero,
+           armarioNovo: toArm.numero,
+           comandaId: fromArm.comandaAtualId,
+           clienteNome: fromArm.clienteNome || '',
+           dataHora: new Date().toISOString(),
+           operador: localStorage.getItem('pdv_funcionarioCaixa') || 'Operador',
+        });
+
+        setConfirmTransfer(null);
+        setTransferLockerMode(null);
+        fetchArmarios();
+     } catch (e) {
+        console.error(e);
+        alert("Erro ao transferir comanda.");
+     } finally {
+        setLoading(false);
+     }
+  };
+
+  const handleOpenLocker = async (arm: any) => {
+    if (transferLockerMode) {
+      if (arm.id === transferLockerMode.id) {
+         setTransferLockerMode(null);
+         return;
+      }
+      if (arm.status !== 'livre') {
+         alert("O armário de destino deve estar livre.");
+         return;
+      }
+      
+      setConfirmTransfer({ from: transferLockerMode, to: arm });
+      return;
+    }
+
     if (arm.status === 'livre' || arm.status === 'reservado') {
        setShowEntryModal(arm);
     } else {
        if (setActiveComandaId && setActiveTab && arm.comandaAtualId) {
-          setActiveComandaId(arm.comandaAtualId);
-          setActiveTab('consumo');
+          setShowOccupiedActionModal(arm);
        } else {
           alert(`Armário ${arm.numero} em uso por ${arm.clienteNome || 'Cliente não identificado'}, mas sem comanda vinculada no sistema atual.`);
        }
@@ -205,6 +275,15 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
         </div>
       </div>
 
+      {transferLockerMode && (
+         <div className="bg-rg-orange/20 border border-rg-orange/50 p-4 rounded text-rg-orange font-oswald flex items-center justify-between mb-6 shadow-[0_0_15px_rgba(255,77,0,0.2)] animate-pulse">
+            <div>
+               <span className="font-bold uppercase tracking-widest text-sm md:text-base">Modo Transferência:</span> <span className="font-barlow text-sm">Selecione o NOVO armário LIVRE para transferir o cliente <span className="text-white bg-black/50 px-2 py-1 rounded">Armário {transferLockerMode.numero} - {transferLockerMode.clienteNome || 'Desconhecido'}</span></span>
+            </div>
+            <button onClick={() => setTransferLockerMode(null)} className="text-xs uppercase tracking-widest border border-rg-orange px-3 py-1.5 rounded hover:bg-rg-orange hover:text-black transition">Cancelar</button>
+         </div>
+      )}
+
       {loading ? (
         <div className="flex-1 flex items-center justify-center text-rg-orange font-oswald font-bold animate-pulse">Carregando Armários...</div>
       ) : (
@@ -274,6 +353,61 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
               }
            }} 
         />
+      )}
+
+      {/* Modal Ações Armário Ocupado */}
+      {showOccupiedActionModal && (
+         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[60] flex items-center justify-center p-4">
+            <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-sm shadow-2xl">
+               <div className="flex justify-between items-start mb-6">
+                  <div>
+                     <h3 className="font-oswald font-bold text-xl uppercase text-white">Armário {showOccupiedActionModal.numero}</h3>
+                     <p className="font-barlow text-sm text-gray-400">{showOccupiedActionModal.clienteNome || 'Cliente não identificado'}</p>
+                  </div>
+                  <button onClick={() => setShowOccupiedActionModal(null)} className="text-gray-400 hover:text-white"><X size={24} /></button>
+               </div>
+               <div className="flex flex-col gap-3">
+                  <button 
+                     onClick={() => {
+                        setActiveComandaId(showOccupiedActionModal.comandaAtualId);
+                        setActiveTab('consumo');
+                        setShowOccupiedActionModal(null);
+                     }}
+                     className="bg-rg-orange text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition"
+                  >
+                     Acessar Comanda
+                  </button>
+                  <button 
+                     onClick={() => {
+                        setTransferLockerMode(showOccupiedActionModal);
+                        setShowOccupiedActionModal(null);
+                     }}
+                     className="bg-[#222] text-white border border-white/10 font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#333] transition"
+                  >
+                     Transferir Comanda
+                  </button>
+               </div>
+            </div>
+         </div>
+      )}
+
+      {/* Modal Confirm Transfer */}
+      {confirmTransfer && (
+         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[70] flex items-center justify-center p-4">
+            <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-md shadow-2xl">
+               <h3 className="font-oswald font-bold text-2xl uppercase text-white mb-2">Confirmar Transferência</h3>
+               <p className="font-barlow text-gray-400 mb-6">Você está transferindo o cliente <strong className="text-white">{confirmTransfer.from.clienteNome || 'Desconhecido'}</strong> do <strong className="text-white text-xl">Armário {confirmTransfer.from.numero}</strong> para o <strong className="text-white text-xl">Armário {confirmTransfer.to.numero}</strong>.</p>
+               
+               <div className="flex gap-4">
+                  <button onClick={() => setConfirmTransfer(null)} className="flex-1 bg-white/5 text-white font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-white/10 transition">
+                     Cancelar
+                  </button>
+                  <button onClick={executeTransfer} className="flex-1 bg-rg-orange text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition">
+                     Confirmar Transferência
+                  </button>
+               </div>
+            </div>
+         </div>
       )}
     </div>
   );

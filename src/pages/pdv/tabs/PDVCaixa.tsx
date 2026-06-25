@@ -39,6 +39,20 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   const [recentCaixas, setRecentCaixas] = useState<any[]>([]);
   const [filterLowStockOnly, setFilterLowStockOnly] = useState(true);
   const [searchStockTerm, setSearchStockTerm] = useState('');
+  const [globalCaixa, setGlobalCaixa] = useState<any>(null);
+
+  useEffect(() => {
+     import('firebase/firestore').then(({ doc, onSnapshot }) => {
+        const unsub = onSnapshot(doc(db, "admin_config", "pdv_caixa_atual"), (snap) => {
+           if (snap.exists() && snap.data().aberto) {
+              setGlobalCaixa(snap.data());
+           } else {
+              setGlobalCaixa(null);
+           }
+        });
+        return () => unsub();
+     });
+  }, []);
 
   // Sincronizar ultimos caixas fechados para download
   useEffect(() => {
@@ -225,6 +239,21 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     }
 
     const evt = eventos.find((e: any) => e.id === eventoSelecionado);
+    
+    // REGISTRAR NO BANCO QUE O CAIXA ESTÁ ABERTO
+    try {
+        const { doc, setDoc } = await import('firebase/firestore');
+        await setDoc(doc(db, 'admin_config', 'pdv_caixa_atual'), {
+           aberto: true,
+           horaAbertura: new Date(),
+           funcionario: funcionario,
+           evento: { ...evt, date: dataEdicaoEvento },
+           valorInicial: val
+        });
+    } catch(errCaixa) {
+        console.error("Erro ao registrar abertura global do caixa:", errCaixa);
+    }
+
     onAbrirCaixa(val, funcionario, { ...evt, date: dataEdicaoEvento });
   };
 
@@ -357,6 +386,47 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       </div>
 
       {!caixaAberto ? (
+        globalCaixa?.aberto ? (
+          <div className="flex flex-col gap-6 max-w-xl mx-auto w-full mt-4">
+            <div className="bg-[#111] border border-green-500/30 p-8 rounded shadow-lg text-center">
+              <LockKeyOpen size={48} className="text-green-500 mx-auto mb-4" />
+              <h3 className="font-oswald text-2xl text-white uppercase tracking-widest mb-2">Caixa Atualmente Aberto</h3>
+              <p className="font-barlow text-gray-400 text-sm mb-6">Já existe um caixa aberto para o evento de hoje. Não é possível abrir um novo caixa enquanto este estiver em andamento.</p>
+              
+              <div className="bg-black/50 border border-white/5 rounded p-4 text-left space-y-3 mb-6">
+                <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                  <span className="text-gray-400 font-oswald text-xs uppercase tracking-widest">Operador</span>
+                  <span className="text-white font-barlow font-bold">{globalCaixa.funcionario || '-'}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                  <span className="text-gray-400 font-oswald text-xs uppercase tracking-widest">Evento</span>
+                  <span className="text-white font-barlow font-bold">{globalCaixa.evento?.title || globalCaixa.evento?.titulo || '-'}</span>
+                </div>
+                <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                  <span className="text-gray-400 font-oswald text-xs uppercase tracking-widest">Abertura</span>
+                  <span className="text-white font-barlow font-bold">
+                    {globalCaixa.horaAbertura?.toDate ? globalCaixa.horaAbertura.toDate().toLocaleString('pt-BR') : (globalCaixa.horaAbertura ? new Date(globalCaixa.horaAbertura).toLocaleString('pt-BR') : '-')}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-400 font-oswald text-xs uppercase tracking-widest">Valor Inicial</span>
+                  <span className="text-green-400 font-barlow font-bold">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(globalCaixa.valorInicial || 0)}
+                  </span>
+                </div>
+              </div>
+
+              <button 
+                onClick={() => {
+                   onAbrirCaixa(globalCaixa.valorInicial || 0, globalCaixa.funcionario || 'Operador', globalCaixa.evento || {});
+                }}
+                className="w-full bg-green-500/20 text-green-500 border border-green-500/50 hover:bg-green-500 hover:text-black font-oswald font-bold uppercase tracking-widest py-4 rounded transition-colors flex items-center justify-center gap-2"
+              >
+                Ir para Entrada <ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full mt-4">
            {/* Assistente de Passos de Abertura */}
            <div className="bg-black/50 border border-white/10 p-6 rounded shadow-lg">
@@ -788,6 +858,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               </div>
            )}
         </div>
+        )
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
            {bloqueado && (

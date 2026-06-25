@@ -42,7 +42,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [view, setView] = useState<'search' | 'new' | 'ingresso'>('search');
+  const [view, setView] = useState<'search' | 'new' | 'ingresso' | 'confirm_client'>('search');
   const [selectedClient, setSelectedClient] = useState<any>(null);
 
   // New Client Form
@@ -179,118 +179,124 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     return 0; // VIP
   };
 
-  const handleSearch = async (e: any) => {
-    e.preventDefault();
-    if (!searchTerm.trim()) return;
-    
-    setIsSearching(true);
-    setSearchResults([]);
-    
-    const normalizePhone = (str: string | undefined): string => {
-      if (!str) return '';
-      return str.replace(/\D/g, '');
-    };
-
-    const normalizeEmail = (str: string | undefined): string => {
-      if (!str) return '';
-      return str.toLowerCase().trim();
-    };
-    
-    try {
-       const [qsLeads, qsCrm] = await Promise.all([
-          getDocs(collection(db, 'leads')),
-          getDocs(collection(db, 'crm_contatos'))
-       ]);
-
-       const leadsList = qsLeads.docs.map(d => {
-          const data = d.data();
-          return {
-             id: d.id,
-             name: data.name || '',
-             whatsapp: data.whatsapp || '',
-             email: data.email || '',
-             cpf: data.cpf || data.documento || '',
-             documento: data.documento || data.cpf || '',
-             tags: data.tags || [],
-             source: 'leads'
-          };
-       });
-
-       const crmList = qsCrm.docs.map(d => {
-          const data = d.data();
-          const fullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim() || 'Sem Nome';
-          return {
-             id: d.id,
-             name: fullName,
-             whatsapp: data.whatsapp || '',
-             email: data.email || '',
-             cpf: data.documento || data.cpf || '',
-             documento: data.documento || data.cpf || '',
-             tags: data.tags || [],
-              codigoVoucher: data.codigoVoucher || '',
-              validadeVoucher: data.validadeVoucher || data.validade || '',
-              voucherStatus: data.voucherStatus || '',
-              source: 'crm_contatos'
-          };
-       });
-
-       const combined = [...leadsList, ...crmList];
-       const t = searchTerm.toLowerCase().trim();
-
-       const filtered = combined.filter((item) => {
-          return (item.name.toLowerCase().includes(t)) ||
-                 (item.whatsapp && item.whatsapp.includes(t)) ||
-                 (item.email && item.email.toLowerCase().includes(t)) ||
-                 (item.cpf && item.cpf.includes(t)) ||
-                 (item.documento && item.documento.includes(t));
-       });
-
-       const uniqueResults: any[] = [];
-       for (const item of filtered) {
-          const itemPhone = normalizePhone(item.whatsapp);
-          const itemEmail = normalizeEmail(item.email);
-          const itemCpf = normalizePhone(item.cpf);
-
-          let isDup = false;
-          for (const existing of uniqueResults) {
-             const extPhone = normalizePhone(existing.whatsapp);
-             const extEmail = normalizeEmail(existing.email);
-             const extCpf = normalizePhone(existing.cpf);
-
-             const matchPhone = itemPhone && extPhone && itemPhone === extPhone;
-             const matchEmail = itemEmail && extEmail && itemEmail === extEmail;
-             const matchCpf = itemCpf && extCpf && itemCpf === extCpf;
-
-             if (matchPhone || matchEmail || matchCpf) {
-                isDup = true;
-                if (item.source === 'crm_contatos' && existing.source === 'leads') {
-                   existing.id = item.id;
-                   existing.name = item.name;
-                   existing.whatsapp = item.whatsapp || existing.whatsapp;
-                   existing.email = item.email || existing.email;
-                   existing.cpf = item.cpf || existing.cpf;
-                   existing.documento = item.documento || existing.documento;
-                   existing.tags = Array.from(new Set([...(existing.tags || []), ...(item.tags || [])]));
-                   (existing as any).codigoVoucher = (item as any).codigoVoucher || '';
-                   (existing as any).validadeVoucher = (item as any).validadeVoucher || (item as any).validade || '';
-                   (existing as any).voucherStatus = (item as any).voucherStatus || '';
-                   existing.source = 'crm_contatos';
-                }
-                break;
-             }
-          }
-
-          if (!isDup) {
-             uniqueResults.push(item);
-          }
-       }
-
-       setSearchResults(uniqueResults);
-    } catch(err) {
-       console.error("Erro na busca de clientes no PDV:", err);
+  useEffect(() => {
+    if (view !== 'search') return;
+    const t = searchTerm.trim().toLowerCase();
+    if (!t) {
+       setSearchResults([]);
+       setIsSearching(false);
+       return;
     }
-    setIsSearching(false);
-  };
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      const normalizePhone = (str: string | undefined): string => {
+        if (!str) return '';
+        return str.replace(/\D/g, '');
+      };
+  
+      const normalizeEmail = (str: string | undefined): string => {
+        if (!str) return '';
+        return str.toLowerCase().trim();
+      };
+      
+      try {
+         const [qsLeads, qsCrm] = await Promise.all([
+            getDocs(collection(db, 'leads')),
+            getDocs(collection(db, 'crm_contatos'))
+         ]);
+  
+         const leadsList = qsLeads.docs.map(d => {
+            const data = d.data();
+            return {
+               id: d.id,
+               name: data.name || '',
+               whatsapp: data.whatsapp || '',
+               email: data.email || '',
+               cpf: data.cpf || data.documento || '',
+               documento: data.documento || data.cpf || '',
+               tags: data.tags || [],
+               source: 'leads'
+            };
+         });
+  
+         const crmList = qsCrm.docs.map(d => {
+            const data = d.data();
+            const fullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim() || 'Sem Nome';
+            return {
+               id: d.id,
+               name: fullName,
+               whatsapp: data.whatsapp || '',
+               email: data.email || '',
+               cpf: data.documento || data.cpf || '',
+               documento: data.documento || data.cpf || '',
+               tags: data.tags || [],
+                codigoVoucher: data.codigoVoucher || '',
+                validadeVoucher: data.validadeVoucher || data.validade || '',
+                voucherStatus: data.voucherStatus || '',
+                source: 'crm_contatos'
+            };
+         });
+  
+         const combined = [...leadsList, ...crmList];
+  
+         const filtered = combined.filter((item) => {
+            return (item.name.toLowerCase().includes(t)) ||
+                   (item.whatsapp && item.whatsapp.includes(t)) ||
+                   (item.email && item.email.toLowerCase().includes(t)) ||
+                   (item.cpf && item.cpf.includes(t)) ||
+                   (item.documento && item.documento.includes(t));
+         });
+  
+         const uniqueResults: any[] = [];
+         for (const item of filtered) {
+            const itemPhone = normalizePhone(item.whatsapp);
+            const itemEmail = normalizeEmail(item.email);
+            const itemCpf = normalizePhone(item.cpf);
+  
+            let isDup = false;
+            for (const existing of uniqueResults) {
+               const extPhone = normalizePhone(existing.whatsapp);
+               const extEmail = normalizeEmail(existing.email);
+               const extCpf = normalizePhone(existing.cpf);
+  
+               const matchPhone = itemPhone && extPhone && itemPhone === extPhone;
+               const matchEmail = itemEmail && extEmail && itemEmail === extEmail;
+               const matchCpf = itemCpf && extCpf && itemCpf === extCpf;
+  
+               if (matchPhone || matchEmail || matchCpf) {
+                  isDup = true;
+                  if (item.source === 'crm_contatos' && existing.source === 'leads') {
+                     existing.id = item.id;
+                     existing.name = item.name;
+                     existing.whatsapp = item.whatsapp || existing.whatsapp;
+                     existing.email = item.email || existing.email;
+                     existing.cpf = item.cpf || existing.cpf;
+                     existing.documento = item.documento || existing.documento;
+                     existing.tags = Array.from(new Set([...(existing.tags || []), ...(item.tags || [])]));
+                     (existing as any).codigoVoucher = (item as any).codigoVoucher || '';
+                     (existing as any).validadeVoucher = (item as any).validadeVoucher || (item as any).validade || '';
+                     (existing as any).voucherStatus = (item as any).voucherStatus || '';
+                     existing.source = 'crm_contatos';
+                  }
+                  break;
+               }
+            }
+  
+            if (!isDup) {
+               uniqueResults.push(item);
+            }
+         }
+  
+         setSearchResults(uniqueResults);
+      } catch(err) {
+         console.error("Erro na busca de clientes no PDV:", err);
+      }
+      setIsSearching(false);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, view]);
 
   const handleSelectClient = async (cli: any) => {
     if (!cli.name || (!cli.whatsapp && !cli.email)) {
@@ -304,14 +310,20 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        setView('new');
        return;
     }
+    const parts = (cli.name || '').split(' ');
+    setNome(parts[0] || '');
+    setSobrenome(parts.slice(1).join(' ') || '');
+    setWhatsapp(cli.whatsapp || '');
+    setEmail(cli.email || '');
+    setCpf(cli.cpf || cli.documento || '');
     setSelectedClient(cli);
-    setView('ingresso');
+    setView('confirm_client');
   };
 
   const handleCreateClient = async (e: any) => {
     e.preventDefault();
-    if (!nome.trim() || (!whatsapp.trim() && !email.trim())) {
-      alert("Preencha o Nome e pelo menos WhatsApp OU E-mail.");
+    if (!nome.trim() || !whatsapp.trim()) {
+      alert("Para novos cadastros, é obrigatório preencher o Nome e o WhatsApp (Celular).");
       return;
     }
 
@@ -651,7 +663,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'search' && (
             <div>
-               <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-2 mb-6">
+               <div className="flex flex-col md:flex-row gap-2 mb-6">
                   <div className="relative flex-1">
                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><MagnifyingGlass size={20} /></span>
                      <input 
@@ -662,14 +674,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        className="w-full bg-black border border-white/20 p-4 pl-12 text-white font-barlow focus:border-rg-orange outline-none rounded"
                      />
                   </div>
-                  <button type="submit" className="bg-white/10 text-white font-oswald uppercase tracking-widest px-6 py-4 rounded font-bold hover:bg-white/20 transition-colors">
-                     Buscar
-                  </button>
                   <button type="button" onClick={() => setView('new')} className="bg-rg-orange text-black border border-rg-orange flex items-center justify-center px-4 py-4 rounded hover:bg-white transition-colors shadow-lg" title="Cadastrar Novo Cliente">
                      <User size={24} />
                      <span className="ml-1 font-oswald md:font-alfa font-bold font-bold text-xl uppercase leading-none">+</span>
                   </button>
-               </form>
+               </div>
 
                <div className="border border-white/5 rounded min-h-[250px] max-h-[300px] overflow-y-auto mb-4 bg-black p-2">
                   {isSearching && <p className="text-gray-500 p-4 text-center font-barlow">Buscando...</p>}
@@ -712,8 +721,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp</label>
-                    <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp *</label>
+                    <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required placeholder="(DD) 99999-9999" />
                  </div>
                  <div>
                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
@@ -733,6 +742,89 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
+               </div>
+            </form>
+          )}
+
+          {view === 'confirm_client' && (
+            <form onSubmit={async (e) => {
+               e.preventDefault();
+               if (!nome.trim() || !whatsapp.trim()) {
+                  alert("Nome e WhatsApp são obrigatórios.");
+                  return;
+               }
+               try {
+                  const fullName = `${nome} ${sobrenome}`.trim();
+                  if (selectedClient.source === 'crm_contatos') {
+                     await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
+                        nome: nome.trim(),
+                        sobrenome: sobrenome.trim(),
+                        whatsapp: whatsapp.trim(),
+                        email: email.trim(),
+                        documento: cpf.trim() || null,
+                        updatedAt: new Date().toISOString()
+                     });
+                  } else {
+                     await updateDoc(doc(db, 'leads', selectedClient.id), {
+                        name: fullName,
+                        whatsapp: whatsapp.trim(),
+                        email: email.trim(),
+                        cpf: cpf.trim() || null,
+                        documento: cpf.trim() || null,
+                        updatedAt: new Date().toISOString()
+                     });
+                  }
+                  setSelectedClient({
+                     ...selectedClient,
+                     name: fullName,
+                     whatsapp,
+                     email,
+                     cpf
+                  });
+                  setView('ingresso');
+               } catch (err) {
+                  console.error("Erro ao atualizar dados:", err);
+                  alert("Erro ao atualizar dados.");
+               }
+            }} className="space-y-4">
+               <div className="bg-white/5 p-4 rounded mb-4">
+                  <h4 className="font-oswald text-rg-orange uppercase tracking-widest text-sm mb-2">Confirme os Dados do Cliente</h4>
+                  <p className="font-barlow text-gray-400 text-sm">Altere o que for necessário. Os dados serão atualizados no sistema ao avançar.</p>
+               </div>
+               
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
+                    <input type="text" value={nome} onChange={e=>setNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                 </div>
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Sobrenome</label>
+                    <input type="text" value={sobrenome} onChange={e=>setSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                 </div>
+               </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp *</label>
+                    <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required placeholder="(DD) 99999-9999" />
+                 </div>
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
+                    <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                 </div>
+               </div>
+               <div>
+                  <div className="flex gap-2 mb-1 items-end">
+                     <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none">
+                       <option value="cpf">CPF</option>
+                       <option value="passaporte">Passaporte</option>
+                     </select>
+                  </div>
+                  <input type="text" value={cpf} onChange={e=>setCpf(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+               </div>
+               
+               <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
+                  <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
+                  <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Confirmar & Avançar</button>
                </div>
             </form>
           )}

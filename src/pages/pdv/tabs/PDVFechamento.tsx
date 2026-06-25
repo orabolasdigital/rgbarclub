@@ -97,6 +97,13 @@ export function PDVFechamento({
         comandas: comandasPagas.length,
         hasDivergence
       });
+      
+      // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
+      await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
+         aberto: false,
+         dataFechamento: new Date().toISOString()
+      }, { merge: true });
+
       alert("Relatório de caixa gerado com sucesso! Salvo no banco de dados.");
       setShowFechamentoCaixaModal(false);
       onFecharCaixa?.();
