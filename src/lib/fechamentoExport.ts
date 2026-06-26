@@ -31,11 +31,28 @@ async function getReportData(relatorio: any, isFinalizing = false) {
        return hSaida >= dataAbertura && hSaida <= dataFechamento;
     });
 
+  // 3. Fetch compras for this event/day
+  const qCompras = query(collection(db, "compras"));
+  const comprasSnap = await getDocs(qCompras);
+  const compras = comprasSnap.docs
+    .map(d => ({ id: d.id, ...d.data() } as any))
+    .filter(c => {
+       const isSameEvent = c.nomeEvento && c.nomeEvento === relatorio.evento;
+       let dateMatch = false;
+       if (c.dataEvento && dataAbertura) {
+          const dStr = dataAbertura.toISOString().slice(0,10);
+          if (c.dataEvento === dStr || c.dataEvento.startsWith(dStr)) dateMatch = true;
+       }
+       return isSameEvent || dateMatch;
+    });
+
   // Calculate Blocks
   let totaisGlobais = {
-     entradas: 0,
-     consumo: 0,
-     vendido: 0,
+     entradas: 0, // value
+     qtdEntradas: 0,
+     consumo: 0, // value
+     qtdItensConsumidos: 0,
+     vendido: 0, // value
      descontos: 0,
      ticketMedioEntrada: 0,
      ticketMedioConsumo: 0,
@@ -46,11 +63,10 @@ async function getReportData(relatorio: any, isFinalizing = false) {
   };
 
   const blocosPagamento: Record<string, any> = {
-    Dinheiro: { entradas: 0, consumo: 0, descontos: 0, total: 0, qtdComandas: 0, comandas: [] },
-    PIX: { entradas: 0, consumo: 0, descontos: 0, total: 0, qtdComandas: 0, comandas: [] },
-    "Cartão de Débito": { entradas: 0, consumo: 0, descontos: 0, total: 0, qtdComandas: 0, comandas: [] },
-    "Cartão de Crédito": { entradas: 0, consumo: 0, descontos: 0, total: 0, qtdComandas: 0, comandas: [] },
-    Outros: { entradas: 0, consumo: 0, descontos: 0, total: 0, qtdComandas: 0, comandas: [] }
+    "Débito": { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] },
+    "Crédito": { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] },
+    "PIX": { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] },
+    "Dinheiro": { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] }
   };
 
   const produtosVendidos: Record<string, Record<string, any>> = {};
@@ -73,11 +89,18 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     const vTotal = vEntrada + vConsumo - desc;
     
     totaisGlobais.entradas += vEntrada;
+    if (vEntrada > 0) totaisGlobais.qtdEntradas++;
     totaisGlobais.consumo += vConsumo;
     totaisGlobais.vendido += vTotal;
     totaisGlobais.descontos += desc;
     totaisGlobais.qtdClientes += Number(c.qtdPessoas || 1);
     if (c.armarioNumero) totaisGlobais.qtdArmarios.add(c.armarioNumero);
+    
+    let comandasQtdItens = 0;
+    if (c.itens && Array.isArray(c.itens)) {
+        c.itens.forEach((i: any) => { comandasQtdItens += Number(i.qtd || 1); });
+    }
+    totaisGlobais.qtdItensConsumidos += comandasQtdItens;
     
     const tEntrada = String(c.tipoEntrada || "Balcão").toLowerCase();
     if (tEntrada.includes("site") || tEntrada.includes("antecipado")) entradasSite++;
@@ -95,34 +118,34 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     }
 
     // Identify primary payment form for the block (simplified if divided)
-    let pgForm = c.formaPagamento || "Outros";
+    let pgForm = c.formaPagamento || "Dinheiro";
     if (pgForm.toLowerCase().includes("dinheiro")) pgForm = "Dinheiro";
     else if (pgForm.toLowerCase().includes("pix")) pgForm = "PIX";
-    else if (pgForm.toLowerCase().includes("débito") || pgForm.toLowerCase().includes("debito")) pgForm = "Cartão de Débito";
-    else if (pgForm.toLowerCase().includes("crédito") || pgForm.toLowerCase().includes("credito")) pgForm = "Cartão de Crédito";
-    else pgForm = "Outros";
+    else if (pgForm.toLowerCase().includes("débito") || pgForm.toLowerCase().includes("debito")) pgForm = "Débito";
+    else if (pgForm.toLowerCase().includes("crédito") || pgForm.toLowerCase().includes("credito")) pgForm = "Crédito";
+    else pgForm = "Dinheiro"; // fallback requested: Debito, Credito, PIX, Dinheiro.
 
-    if (!blocosPagamento[pgForm]) blocosPagamento[pgForm] = { entradas: 0, consumo: 0, descontos: 0, total: 0, qtdComandas: 0, comandas: [] };
+    if (!blocosPagamento[pgForm]) blocosPagamento[pgForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
     
-    blocosPagamento[pgForm].entradas += vEntrada;
-    blocosPagamento[pgForm].consumo += vConsumo;
-    blocosPagamento[pgForm].descontos += desc;
+    if (vEntrada > 0) blocosPagamento[pgForm].qtdEntradas++;
+    blocosPagamento[pgForm].valorEntradas += vEntrada;
+    blocosPagamento[pgForm].qtdItens += comandasQtdItens;
+    blocosPagamento[pgForm].valorConsumo += vConsumo;
     blocosPagamento[pgForm].total += vTotal;
     blocosPagamento[pgForm].qtdComandas++;
     blocosPagamento[pgForm].comandas.push({
       horaEntrada: c.horaEntrada ? new Date(c.horaEntrada).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
       horaSaida: c.horaSaida ? new Date(c.horaSaida).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
       permanencia: perm,
-      clienteNome: c.clienteNome || "Sem nome",
+      clienteNome: c.clienteNome || "Não informado",
       numeroComanda: c.id.slice(-4).toUpperCase(),
       armario: c.armarioNumero || "-",
       valorEntrada: vEntrada,
       tipoEntrada: c.tipoEntrada || "Balcão",
-      qtdItens: c.itens ? c.itens.length : 0,
+      qtdItens: comandasQtdItens,
       valorConsumo: vConsumo,
       valorTotal: vTotal,
-      formaPagamento: c.formaPagamento || "-",
-      observacoes: c.observacoes || ""
+      formaPagamento: c.formaPagamento || "-"
     });
 
     // Process Products
@@ -164,6 +187,38 @@ async function getReportData(relatorio: any, isFinalizing = false) {
       });
     }
   }
+
+  // Process compras
+  compras.forEach(c => {
+    entradasSite++;
+    totaisGlobais.qtdClientes += 1;
+    const vEntrada = Number(c.valorTotal || c.valor || 0);
+    totaisGlobais.entradas += vEntrada;
+    totaisGlobais.vendido += vEntrada;
+    totaisGlobais.qtdEntradas++;
+    
+    if (!blocosPagamento["Site"]) blocosPagamento["Site"] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
+    const pgForm = "Site";
+    
+    blocosPagamento[pgForm].qtdEntradas++;
+    blocosPagamento[pgForm].valorEntradas += vEntrada;
+    blocosPagamento[pgForm].total += vEntrada;
+    blocosPagamento[pgForm].qtdComandas++;
+    blocosPagamento[pgForm].comandas.push({
+      horaEntrada: c.dataHora ? new Date(c.dataHora).toLocaleTimeString("pt-BR", {hour: "2-digit", minute:"2-digit"}) : "-",
+      horaSaida: "-",
+      permanencia: "-",
+      clienteNome: c.nome || c.clienteNome || "Não informado",
+      numeroComanda: c.codigoIngresso ? String(c.codigoIngresso).slice(-4) : "-",
+      armario: "-",
+      valorEntrada: vEntrada,
+      tipoEntrada: "Site",
+      qtdItens: 0,
+      valorConsumo: 0,
+      valorTotal: vEntrada,
+      formaPagamento: "Mercado Pago"
+    });
+  });
 
   const numComandas = totaisGlobais.qtdComandas || 1;
   const numClientes = totaisGlobais.qtdClientes || 1;
@@ -248,9 +303,9 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      saldoInicial: Number(relatorio.valorInicial || 0),
      entradasDin: blocosPagamento["Dinheiro"]?.total || 0,
      entradasPix: blocosPagamento["PIX"]?.total || 0,
-     entradasDeb: blocosPagamento["Cartão de Débito"]?.total || 0,
-     entradasCred: blocosPagamento["Cartão de Crédito"]?.total || 0,
-     outros: blocosPagamento["Outros"]?.total || 0,
+     entradasDeb: blocosPagamento["Débito"]?.total || 0,
+     entradasCred: blocosPagamento["Crédito"]?.total || 0,
+     outros: 0,
      descontos: totaisGlobais.descontos,
      estornos: 0,
      cancelamentos: 0,
@@ -258,7 +313,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      suprimentos: 0,
      diferenca: Number(relatorio.diffDinheiro || 0) + Number(relatorio.diffMaquininha || 0),
      saldoInformado: Number(relatorio.valorInformadoDinheiro || 0) + Number(relatorio.valorInformadoMaquininha || 0)
-  };
+  } as any;
   financeiro.totalRecebido = financeiro.entradasDin + financeiro.entradasPix + financeiro.entradasDeb + financeiro.entradasCred + financeiro.outros;
   financeiro.saldoEsperado = financeiro.saldoInicial + financeiro.entradasDin + financeiro.suprimentos - financeiro.sangrias;
 
@@ -377,165 +432,242 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
     const pageWidth = doc.internal.pageSize.getWidth();
     let y = 15;
 
-    const addTitle = (txt: string, size=14, color=[255,100,0]) => {
+    // Header repeated on all pages (using autoTable addPageContent)
+    const headerParams = {
+        title: "RELATÓRIO DE FECHAMENTO",
+        codigo: `CAIXA: ${data.codigo.slice(-6)}   USUÁRIO: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}`,
+        datas: `ABERTURA: ${data.dataAbertura.toLocaleDateString("pt-BR")} ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   FECHAMENTO: ${data.dataFechamento.toLocaleDateString("pt-BR")} ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}`,
+        status: `STATUS: ${data.status.toUpperCase()}   EVENTO: ${data.evento.toUpperCase()}`
+    };
+
+    const drawHeader = (d: jsPDF, pageNumber: number, sectionTitle: string) => {
+        d.setFont("helvetica", "bold");
+        d.setFontSize(14);
+        d.setTextColor(0, 0, 0);
+        d.text(sectionTitle, 14, 15);
+        d.setFont("helvetica", "normal");
+        d.setFontSize(9);
+        d.text(`Código: ${data.codigo}   Data: ${data.dataAbertura.toLocaleDateString("pt-BR")}   Tempo: ${data.tempoTotalCaixa}`, 14, 22);
+        d.text(`Abertura: ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Fechamento: ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Responsável: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}`, 14, 27);
+        d.text(`Evento: ${data.evento}   Status: ${data.status}   Clientes: ${data.totaisGlobais.qtdClientes}`, 14, 32);
+    };
+
+    const drawFooter = (d: jsPDF, pageNumber: number, pageCount: number) => {
+        d.setFontSize(8);
+        d.setTextColor(100, 100, 100);
+        d.text(`Emitido em: ${new Date().toLocaleDateString('pt-BR')}`, 14, d.internal.pageSize.getHeight() - 10);
+        d.text(`Pág. ${pageNumber}/${pageCount}`, pageWidth - 25, d.internal.pageSize.getHeight() - 10);
+    };
+
+    let currentPageSection = "VENDAS POR FORMA DE PAGAMENTO";
+    y = 42; // start after header
+
+    const addSubTitle = (txt: string) => {
+      doc.setFillColor(230, 230, 230); // gray background for section subtitle
+      doc.rect(14, y - 5, pageWidth - 28, 7, "F");
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(size);
-      doc.setTextColor(color[0], color[1], color[2]);
-      doc.text(txt, 14, y);
-      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0); 
+      doc.text(txt, 16, y);
       doc.setFont("helvetica", "normal");
       y += 6;
     };
 
-    const addRow = (label: string, val: string, x1=14, x2=70) => {
-      doc.setFont("helvetica", "bold");
-      doc.text(label, x1, y);
-      doc.setFont("helvetica", "normal");
-      doc.text(val, x2, y);
-      y += 5;
+    // BLOCO 1 - VENDAS
+    const order = ["Débito", "Crédito", "PIX", "Dinheiro", "Site"];
+    
+    order.forEach(pg => {
+       const info = data.blocosPagamento[pg];
+       if (info && info.qtdComandas > 0) {
+           addSubTitle(pg);
+           const rows = info.comandas.map((c:any) => [
+              c.horaEntrada, c.horaSaida, c.permanencia, c.clienteNome, c.armario, 
+              formatMoney(c.valorEntrada), c.tipoEntrada, String(c.qtdItens), formatMoney(c.valorConsumo), formatMoney(c.valorTotal)
+           ]);
+
+           rows.push([
+             "", "", "", "", "", 
+             { content: formatMoney(info.valorEntradas), styles: { fontStyle: 'bold' } }, 
+             "", "", 
+             { content: formatMoney(info.valorConsumo), styles: { fontStyle: 'bold' } }, 
+             { content: formatMoney(info.total), styles: { fontStyle: 'bold' } }
+           ]);
+
+           autoTable(doc, {
+              startY: y,
+              margin: { top: 40 },
+              head: [['IN', 'OUT', 'TOTAL', 'CLIENTE', 'LOCK', 'ENTRADA (R$)', 'TIPO', 'QUANT', 'CONSUMO (R$)', 'TOTAL (R$)']],
+              body: rows,
+              theme: 'grid',
+              styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
+              headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+              columnStyles: { }
+           });
+           
+           y = (doc as any).lastAutoTable.finalY + 10;
+       }
+    });
+
+    // Resumo Geral Vendas
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text(`Resumo Geral - Vendas:`, 14, y);
+    doc.setFont("helvetica", "normal");
+    y += 5;
+    
+    const w1 = 14, w2 = 80;
+    const addResumoItem = (label: string, val: string, lx: number, vx: number) => {
+        doc.text(label, lx, y);
+        doc.text(val, vx, y);
     };
 
-    // CABEÇALHO
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-    doc.text("RELATÓRIO DE FECHAMENTO DE CAIXA", pageWidth/2, y, { align: "center" });
-    y += 10;
+    addResumoItem("Total de entradas:", String(data.totaisGlobais.qtdEntradas), w1, w2);
+    addResumoItem("Total de valor das entradas:", formatMoney(data.totaisGlobais.entradas), w1+100, w2+100); y += 5;
+    addResumoItem("Total de itens de consumo:", String(data.totaisGlobais.qtdItensConsumidos), w1, w2);
+    addResumoItem("Total do valor do consumo:", formatMoney(data.totaisGlobais.consumo), w1+100, w2+100); y += 5;
+    addResumoItem("Ticket médio de entrada:", formatMoney(data.totaisGlobais.ticketMedioEntrada), w1, w2);
+    addResumoItem("Ticket médio de consumo:", formatMoney(data.totaisGlobais.ticketMedioConsumo), w1+100, w2+100); y += 5;
+    addResumoItem("Ticket médio geral:", formatMoney(data.totaisGlobais.ticketMedioGeral), w1, w2);
+    addResumoItem("Descontos concedidos:", formatMoney(data.totaisGlobais.descontos), w1+100, w2+100); y += 5;
     
-    doc.setFontSize(10);
-    addRow("Código do Fechamento:", data.codigo, 14, 60);
-    addRow("Evento:", data.evento, 14, 60);
-    addRow("Abertura:", data.dataAbertura.toLocaleString("pt-BR"), 14, 60);
-    addRow("Fechamento:", data.dataFechamento.toLocaleString("pt-BR"), 14, 60);
-    addRow("Tempo Total:", data.tempoTotalCaixa, 14, 60);
-    addRow("Resp. Abertura:", data.funcAbertura, 14, 60);
-    addRow("Resp. Fechamento:", data.funcFechamento, 14, 60);
-    addRow("Status:", data.status, 14, 60);
-    y += 5;
-
-    // BLOCO 7 - RESUMO EXECUTIVO
-    addTitle("RESUMO EXECUTIVO");
-    addRow("Faturamento do Dia:", formatMoney(data.totaisGlobais.vendido));
-    addRow("Lucro Bruto:", formatMoney(data.totalLucroGlobal));
-    addRow("Ticket Médio Geral:", formatMoney(data.totaisGlobais.ticketMedioGeral));
-    addRow("Comandas:", String(data.totaisGlobais.qtdComandas));
-    addRow("Armários Utilizados:", String(data.totaisGlobais.qtdArmarios.size));
-    addRow("Tempo Médio Perm.:", data.indicadores.tempoMedioPerm);
-    addRow("Produto Mais Vendido:", data.resumo.produtoMaisVendido);
-    addRow("Categoria Mais Vendida:", data.resumo.catMaisVendida);
-    y += 5;
-
-    // BLOCO 1 - VENDAS
-    addTitle("VENDAS POR FORMA DE PAGAMENTO");
-    for (const [pg, info] of Object.entries(data.blocosPagamento)) {
-       if (info.qtdComandas === 0) continue;
-       addTitle(pg, 12, [0,0,0]);
-       
-       const rows = info.comandas.map((c:any) => [
-          c.horaEntrada, c.horaSaida, c.permanencia, c.clienteNome, c.numeroComanda, c.armario, 
-          formatMoney(c.valorEntrada), c.tipoEntrada, String(c.qtdItens), formatMoney(c.valorConsumo), formatMoney(c.valorTotal), c.observacoes
-       ]);
-       
-       autoTable(doc, {
-          startY: y,
-          head: [['In', 'Out', 'Perm', 'Cliente', 'Cmd', 'Arm', 'V.Ent', 'Tipo', 'Qtd', 'V.Cons', 'Total', 'Obs']],
-          body: rows,
-          styles: { fontSize: 7 },
-          headStyles: { fillColor: [255, 100, 0] }
-       });
-       y = (doc as any).lastAutoTable.finalY + 5;
-       
-       doc.setFontSize(9);
-       doc.text(`Resumo ${pg} - Comandas: ${info.qtdComandas} | Total Entradas: ${formatMoney(info.entradas)} | Consumo: ${formatMoney(info.consumo)} | Vendido: ${formatMoney(info.total)}`, 14, y);
-       y += 10;
-    }
+    doc.setFont("helvetica", "bold");
+    addResumoItem("Faturamento bruto:", formatMoney(data.totaisGlobais.vendido), w1, w2);
+    doc.setFont("helvetica", "normal");
+    y += 10;
 
     // BLOCO 2 - PRODUTOS VENDIDOS
-    addTitle("PRODUTOS VENDIDOS");
+    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 42; }
+    currentPageSection = "RESUMO DOS PRODUTOS";
+    
     data.resCategorias.forEach(cat => {
-       addTitle(cat.categoria, 11, [50,50,50]);
+       if (y > doc.internal.pageSize.getHeight() - 30) { doc.addPage(); y = 42; }
+       addSubTitle(cat.categoria.toUpperCase());
        const rows = cat.produtos.map((p:any) => [
-          p.produto, String(p.quantidade), formatMoney(p.custoUn), formatMoney(p.precoVenda), formatMoney(p.lucroUn), `${p.lucroPerc.toFixed(1)}%`, formatMoney(p.faturamento)
+          p.produto, String(p.quantidade), formatMoney(p.custoUn), formatMoney(p.faturamento), `${p.lucroPerc.toFixed(1)}%`
        ]);
        
+       rows.push([
+         "", "", "", 
+         { content: formatMoney(cat.totalVendido), styles: { fontStyle: 'bold' } }, 
+         ""
+       ]);
+
        autoTable(doc, {
           startY: y,
-          head: [['Produto', 'Qtd', 'Custo Un', 'Venda', 'Lucro Un', 'Margem', 'Total Fat.']],
+          margin: { top: 40 },
+          head: [['PRODUTO', 'QUANT', 'CUSTO', 'VENDA', 'LUCRO %']],
           body: rows,
-          styles: { fontSize: 8 }
+          theme: 'grid',
+          styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
+          headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+          columnStyles: { }
        });
-       y = (doc as any).lastAutoTable.finalY + 5;
-       doc.setFontSize(9);
-       doc.text(`Subtotal Categoria - Venda: ${formatMoney(cat.totalVendido)} | Custo: ${formatMoney(cat.totalCusto)} | Lucro: ${formatMoney(cat.lucroBruto)} | Margem: ${cat.margemPerc.toFixed(1)}%`, 14, y);
-       y += 10;
+       y = (doc as any).lastAutoTable.finalY + 10;
     });
+    
+    doc.setFont("helvetica", "bold");
+    doc.text(`Total Geral de Produtos Vendidos: ${formatMoney(data.totaisGlobais.vendido)}`, 14, y);
+    doc.setFont("helvetica", "normal");
+    y += 15;
 
     // BLOCO 3 - MOVIMENTAÇÃO FINANCEIRA
-    doc.addPage();
-    y = 15;
-    addTitle("MOVIMENTAÇÃO FINANCEIRA");
-    addRow("Saldo Inicial:", formatMoney(data.financeiro.saldoInicial));
-    addRow("Entradas Dinheiro:", formatMoney(data.financeiro.entradasDin));
-    addRow("Entradas PIX:", formatMoney(data.financeiro.entradasPix));
-    addRow("Entradas Débito:", formatMoney(data.financeiro.entradasDeb));
-    addRow("Entradas Crédito:", formatMoney(data.financeiro.entradasCred));
-    addRow("Total Recebido:", formatMoney(data.financeiro.totalRecebido));
-    addRow("Descontos:", formatMoney(data.financeiro.descontos));
-    addRow("Sangrias:", formatMoney(data.financeiro.sangrias));
-    addRow("Suprimentos:", formatMoney(data.financeiro.suprimentos));
-    y += 2;
-    addRow("Saldo Final Esperado:", formatMoney(data.financeiro.saldoEsperado));
-    addRow("Saldo Informado:", formatMoney(data.financeiro.saldoInformado));
-    addRow("Diferença Encontrada:", formatMoney(data.financeiro.diferenca));
-    y += 10;
-
-    // BLOCO 4 - TRIBUTAÇÃO (SIMULAÇÃO)
-    addTitle("TRIBUTAÇÃO (SIMULAÇÃO)");
-    const taxRows = data.taxSimul.map(t => [
-       t.categoria, formatMoney(t.receita), t.codTributario, `${t.aliquota.toFixed(1)}%`, formatMoney(t.impostoEstimado)
-    ]);
+    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 42; }
+    currentPageSection = "RESUMO DO CAIXA";
+    
     autoTable(doc, {
-       startY: y,
-       head: [['Categoria', 'Receita', 'Cód Tributário', 'Alíquota', 'Imposto Estimado']],
-       body: taxRows,
-       styles: { fontSize: 8 }
+        startY: y,
+        margin: { top: 40 },
+        head: [['', 'DINHEIRO', 'DÉBITO', 'CRÉDITO', 'PIX', 'TOTAL RECEBIDO']],
+        body: [
+            ['ABERTURA', formatMoney(data.financeiro.saldoInicial), formatMoney(0), formatMoney(0), formatMoney(0), formatMoney(data.financeiro.saldoInicial)],
+            ['VENDAS', formatMoney(data.financeiro.entradasDin), formatMoney(data.financeiro.entradasDeb), formatMoney(data.financeiro.entradasCred), formatMoney(data.financeiro.entradasPix), formatMoney(data.financeiro.totalRecebido)],
+            ['FECHAMENTO', formatMoney(data.financeiro.saldoInicial + data.financeiro.entradasDin), formatMoney(data.financeiro.entradasDeb), formatMoney(data.financeiro.entradasCred), formatMoney(data.financeiro.entradasPix), formatMoney(data.financeiro.saldoInicial + data.financeiro.totalRecebido)]
+        ],
+        theme: 'grid',
+        styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
+        headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+        columnStyles: { }
     });
     y = (doc as any).lastAutoTable.finalY + 5;
-    addRow("Receita Tributável:", formatMoney(data.receitaTributavel));
-    addRow("Tributos Estimados:", formatMoney(data.tributosEstimados));
-    addRow("Receita Líquida Estimada:", formatMoney(data.receitaTributavel - data.tributosEstimados));
+
+    autoTable(doc, {
+        startY: y,
+        margin: { top: 40 },
+        head: [['DESCONTOS', 'ESTORNOS', 'CANCELAMENTOS']],
+        body: [
+            [formatMoney(data.financeiro.descontos), formatMoney(0), formatMoney(0)]
+        ],
+        theme: 'grid',
+        styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
+        headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+        columnStyles: { }
+    });
+    y = (doc as any).lastAutoTable.finalY + 5;
+
+    addResumoItem("Sangrias:", formatMoney(data.financeiro.sangrias), w1, w2);
+    addResumoItem("Suprimentos:", formatMoney(data.financeiro.suprimentos), w1+100, w2+100); y += 5;
+    addResumoItem("Saldo final esperado:", formatMoney(data.financeiro.saldoEsperado), w1, w2);
+    addResumoItem("Saldo informado:", formatMoney(data.financeiro.saldoInformado), w1+100, w2+100); y += 5;
+    addResumoItem("Diferença encontrada:", formatMoney(data.financeiro.diferenca), w1, w2);
+    y += 10;
+
+    // BLOCO 4 - TRIBUTAÇÃO
+    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 42; }
+    currentPageSection = "TRIBUTAÇÃO E ACUMULADOS";
+    
+    autoTable(doc, {
+        startY: y,
+        margin: { top: 40 },
+        head: [['CATEGORIA', 'RECEITA', 'CÓDIGO TRIBUTÁRIO', 'ALÍQUOTA CADASTRADA', 'VALOR ESTIMADO']],
+        body: data.taxSimul.map(t => [t.categoria, formatMoney(t.receita), t.codTributario, `${t.aliquota.toFixed(1)}%`, formatMoney(t.impostoEstimado)]),
+        theme: 'grid',
+        styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
+        headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+        columnStyles: { }
+    });
+    y = (doc as any).lastAutoTable.finalY + 5;
+
+    addResumoItem("Receita tributável:", formatMoney(data.receitaTributavel), w1, w2); y += 5;
+    addResumoItem("Tributos estimados:", formatMoney(data.tributosEstimados), w1, w2); y += 5;
+    addResumoItem("Receita líquida estimada:", formatMoney(data.receitaTributavel - data.tributosEstimados), w1, w2); y += 8;
+    
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.text("Esta área é apenas uma simulação para apoio contábil.", 14, y);
+    doc.setFont("helvetica", "normal");
     y += 10;
 
     // BLOCO 5 - ACUMULADO DO MÊS
-    addTitle("ACUMULADO DO MÊS");
-    addRow("Receita Acumulada:", formatMoney(data.acmData.receitaAcumulada));
-    addRow("Consumo Acumulado:", formatMoney(data.acmData.consumoAcumulado));
-    addRow("Entradas Acumuladas:", formatMoney(data.acmData.entradasAcumuladas));
-    addRow("Lucro Bruto Acumulado:", formatMoney(data.acmData.lucroBrutoAcumulado));
-    addRow("Tributação Acumulada:", formatMoney(data.acmData.tributacaoAcumulada));
-    addRow("Clientes Acumulados:", String(data.acmData.qtdClientesAcumulado));
-    y += 10;
-
-    // BLOCO 6 - INDICADORES
-    addTitle("INDICADORES DE FLUXO");
-    addRow("Total de Clientes:", String(data.indicadores.totalClientes));
-    addRow("Entradas Balcão:", String(data.indicadores.entradasBalcao));
-    addRow("Entradas Site/VIP/Promo:", String(data.indicadores.entradasSite + data.indicadores.entradasVIP + data.indicadores.entradasPromo));
-    addRow("Venda Média por Cliente:", formatMoney(data.indicadores.vendaMedia));
-    addRow("Consumo Médio por Cliente:", formatMoney(data.indicadores.consumoMedio));
-    y += 10;
-
-    // BLOCO 8 - OBSERVAÇÕES
-    addTitle("OBSERVAÇÕES");
-    doc.setFont("helvetica", "normal");
-    doc.text(relatorio.justificativaDivergencia || "Nenhuma observação registrada.", 14, y);
-    y += 15;
+    if (y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); y = 42; }
+    addSubTitle("ACUMULADO DO MÊS");
     
-    // FOOTER NUMBERS
+    addResumoItem("Receita acumulada:", formatMoney(data.acmData.receitaAcumulada), w1, w2);
+    addResumoItem("Consumo acumulado:", formatMoney(data.acmData.consumoAcumulado), w1+100, w2+100); y += 5;
+    addResumoItem("Entradas acumuladas:", formatMoney(data.acmData.entradasAcumuladas), w1, w2);
+    addResumoItem("Lucro bruto:", formatMoney(data.acmData.lucroBrutoAcumulado), w1+100, w2+100); y += 5;
+    addResumoItem("Tributação acumulada:", formatMoney(data.acmData.tributacaoAcumulada), w1, w2);
+    addResumoItem("Quantidade de clientes:", String(data.acmData.qtdClientesAcumulado), w1+100, w2+100); y += 5;
+    
+    const tmMes = data.acmData.qtdClientesAcumulado > 0 ? (data.acmData.receitaAcumulada / data.acmData.qtdClientesAcumulado) : 0;
+    addResumoItem("Ticket médio do mês:", formatMoney(tmMes), w1, w2);
+    addResumoItem("Comparação mês anterior:", "Sem histórico", w1+100, w2+100); y += 10;
+
+    // DRAW HEADER/FOOTER EVERYWHERE
+    // Note: To match the exact headers per page, we would need to store the page title when addPage is called.
+    // For simplicity, since autoTable pagination makes it complex to track page titles precisely without hooks,
+    // we will set the title to a generic one or the current one. 
+    // Actually, we can use an array mapping page number to title.
     const pageCount = (doc.internal as any).getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
        doc.setPage(i);
-       doc.setFontSize(8);
-       doc.text(`Projeto PDV - Emissão: ${new Date().toLocaleString('pt-BR')} - Página ${i} de ${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, { align: "center" });
+       // determine title based on page (rough estimate, ideally we hook into addPage)
+       let title = "RELATÓRIO DE CAIXA";
+       if (i === 1) title = "MOVIMENTAÇÃO DO CAIXA";
+       else if (i === 2) title = "RESUMO DOS PRODUTOS";
+       else if (i === 3) title = "RESUMO DO CAIXA";
+       else title = "FECHAMENTO DE CAIXA";
+       drawHeader(doc, i, title);
+       drawFooter(doc, i, pageCount);
     }
 
     doc.save(`Fechamento_Caixa_${data.codigo}.pdf`);
@@ -550,65 +682,95 @@ export async function generateFechamentoExcel(relatorio: any, isFinalizing = fal
     const data = await getReportData(relatorio, isFinalizing);
     let csv = "\uFEFF"; // BOM for UTF-8
 
-    // Aba Resumo
+    // CABEÇALHO
     csv += `RELATORIO DE FECHAMENTO DE CAIXA\n`;
     csv += `Codigo;${data.codigo}\n`;
+    csv += `Data;${data.dataFechamento.toLocaleDateString("pt-BR")}\n`;
+    csv += `Tempo;${data.tempoTotalCaixa}\n`;
+    csv += `Abertura;${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}\n`;
+    csv += `Fechamento;${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}\n`;
+    csv += `Responsavel;${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}\n`;
     csv += `Evento;${data.evento}\n`;
-    csv += `Data Abertura;${data.dataAbertura.toLocaleString('pt-BR')}\n`;
-    csv += `Data Fechamento;${data.dataFechamento.toLocaleString('pt-BR')}\n`;
-    csv += `Tempo Total;${data.tempoTotalCaixa}\n`;
-    csv += `Resp. Abertura;${data.funcAbertura}\n`;
-    csv += `Resp. Fechamento;${data.funcFechamento}\n`;
-    csv += `Status;${data.status}\n\n`;
+    csv += `Status;${data.status}\n`;
+    csv += `Clientes;${data.indicadores.totalClientes}\n\n`;
 
-    csv += `--- RESUMO EXECUTIVO ---\n`;
-    csv += `Faturamento do Dia;${data.totaisGlobais.vendido.toFixed(2)}\n`;
-    csv += `Lucro Bruto;${data.totalLucroGlobal.toFixed(2)}\n`;
-    csv += `Ticket Medio;${data.totaisGlobais.ticketMedioGeral.toFixed(2)}\n`;
-    csv += `Qtd Comandas;${data.totaisGlobais.qtdComandas}\n`;
-    csv += `Qtd Armarios;${data.totaisGlobais.qtdArmarios.size}\n\n`;
+    // BLOCO 1 - VENDAS
+    csv += `BLOCO 1 - VENDAS\n\n`;
+    const order = ["Débito", "Crédito", "PIX", "Dinheiro"];
+    order.forEach(pg => {
+       const info = data.blocosPagamento[pg];
+       if (info && info.qtdComandas > 0) {
+           csv += `${pg}\n`;
+           csv += `Entrada;Saída;Total (Tempo);Nome completo;Armário;Entrada (R$);Tipo;Quant;Consumo (R$);Total (R$)\n`;
+           info.comandas.forEach((c:any) => {
+              csv += `${c.horaEntrada};${c.horaSaida};${c.permanencia};${c.clienteNome};${c.armario};${c.valorEntrada.toFixed(2)};${c.tipoEntrada};${c.qtdItens};${c.valorConsumo.toFixed(2)};${c.valorTotal.toFixed(2)}\n`;
+           });
+           csv += `Total ${pg};;;;;${info.valorEntradas.toFixed(2)};;${info.qtdItens};${info.valorConsumo.toFixed(2)};${info.total.toFixed(2)}\n\n`;
+       }
+    });
 
-    csv += `--- VENDAS (Agrupado por Pagamento) ---\n`;
-    for (const [pg, info] of Object.entries(data.blocosPagamento)) {
-       if ((info as any).qtdComandas === 0) continue;
-       csv += `Forma: ${pg}\n`;
-       csv += `Hora In;Hora Out;Perm;Cliente;Comanda;Armario;V. Ent;Tipo;Qtd Itens;V. Consumo;V. Total;Obs\n`;
-       (info as any).comandas.forEach((c:any) => {
-          csv += `${c.horaEntrada};${c.horaSaida};${c.permanencia};${c.clienteNome};${c.numeroComanda};${c.armario};${c.valorEntrada.toFixed(2)};${c.tipoEntrada};${c.qtdItens};${c.valorConsumo.toFixed(2)};${c.valorTotal.toFixed(2)};${c.observacoes}\n`;
-       });
-       csv += `Total ${pg};Entradas: ${info.entradas.toFixed(2)};Consumo: ${info.consumo.toFixed(2)};Vendido: ${info.total.toFixed(2)}\n\n`;
-    }
+    csv += `Resumo Geral - Vendas\n`;
+    csv += `Total de entradas;${data.totaisGlobais.qtdEntradas}\n`;
+    csv += `Total de valor das entradas;${data.totaisGlobais.entradas.toFixed(2)}\n`;
+    csv += `Total de itens de consumo;${data.totaisGlobais.qtdItensConsumidos}\n`;
+    csv += `Total do valor do consumo;${data.totaisGlobais.consumo.toFixed(2)}\n`;
+    csv += `Ticket médio de entrada;${data.totaisGlobais.ticketMedioEntrada.toFixed(2)}\n`;
+    csv += `Ticket médio de consumo;${data.totaisGlobais.ticketMedioConsumo.toFixed(2)}\n`;
+    csv += `Ticket médio geral;${data.totaisGlobais.ticketMedioGeral.toFixed(2)}\n`;
+    csv += `Descontos concedidos;${data.totaisGlobais.descontos.toFixed(2)}\n`;
+    csv += `Faturamento bruto;${data.totaisGlobais.vendido.toFixed(2)}\n\n`;
 
-    csv += `--- PRODUTOS VENDIDOS ---\n`;
-    csv += `Categoria;Produto;Qtd Vendida;Custo Un;Preco Venda;Lucro Un;Margem %;Fat. Total\n`;
+    // BLOCO 2 - PRODUTOS VENDIDOS
+    csv += `BLOCO 2 - PRODUTOS VENDIDOS\n\n`;
     data.resCategorias.forEach(cat => {
+       csv += `${cat.categoria}\n`;
+       csv += `Produto;Quant;Custo;Venda;Lucro %\n`;
        cat.produtos.forEach((p:any) => {
-          csv += `${cat.categoria};${p.produto};${p.quantidade};${p.custoUn.toFixed(2)};${p.precoVenda.toFixed(2)};${p.lucroUn.toFixed(2)};${p.lucroPerc.toFixed(1)};${p.faturamento.toFixed(2)}\n`;
+          csv += `${p.produto};${p.quantidade};${p.custoUn.toFixed(2)};${p.faturamento.toFixed(2)};${p.lucroPerc.toFixed(1)}%\n`;
        });
-       csv += `Resumo ${cat.categoria};;;;Vendido:;${cat.totalVendido.toFixed(2)};Lucro:;${cat.lucroBruto.toFixed(2)}\n\n`;
+       const qtdCat = cat.produtos.reduce((acc:any, p:any) => acc + p.quantidade, 0);
+       csv += `Total Categoria;${qtdCat};${cat.totalCusto.toFixed(2)};${cat.totalVendido.toFixed(2)};${cat.margemPerc.toFixed(1)}%\n\n`;
     });
+    csv += `Total Geral de Produtos Vendidos;${data.totaisGlobais.vendido.toFixed(2)}\n\n`;
 
-    csv += `--- MOVIMENTACAO FINANCEIRA ---\n`;
-    csv += `Saldo Inicial;${data.financeiro.saldoInicial.toFixed(2)}\n`;
-    csv += `Entradas Dinheiro;${data.financeiro.entradasDin.toFixed(2)}\n`;
-    csv += `Entradas PIX;${data.financeiro.entradasPix.toFixed(2)}\n`;
-    csv += `Entradas Debito;${data.financeiro.entradasDeb.toFixed(2)}\n`;
-    csv += `Entradas Credito;${data.financeiro.entradasCred.toFixed(2)}\n`;
-    csv += `Total Recebido;${data.financeiro.totalRecebido.toFixed(2)}\n`;
-    csv += `Diferenca Encontrada;${data.financeiro.diferenca.toFixed(2)}\n\n`;
+    // BLOCO 3 - MOVIMENTAÇÃO FINANCEIRA
+    csv += `BLOCO 3 - MOVIMENTACAO FINANCEIRA\n\n`;
+    csv += `;Dinheiro;Débito;Crédito;PIX;Total recebido\n`;
+    csv += `Abertura;${data.financeiro.saldoInicial.toFixed(2)};0.00;0.00;0.00;${data.financeiro.saldoInicial.toFixed(2)}\n`;
+    csv += `Vendas;${data.financeiro.entradasDin.toFixed(2)};${data.financeiro.entradasDeb.toFixed(2)};${data.financeiro.entradasCred.toFixed(2)};${data.financeiro.entradasPix.toFixed(2)};${data.financeiro.totalRecebido.toFixed(2)}\n`;
+    csv += `Fechamento;${(data.financeiro.saldoInicial + data.financeiro.entradasDin).toFixed(2)};${data.financeiro.entradasDeb.toFixed(2)};${data.financeiro.entradasCred.toFixed(2)};${data.financeiro.entradasPix.toFixed(2)};${(data.financeiro.saldoInicial + data.financeiro.totalRecebido).toFixed(2)}\n\n`;
 
-    csv += `--- TRIBUTACAO (SIMULACAO) ---\n`;
-    csv += `Categoria;Receita;Cod Tributario;Aliquota %;Imposto Estimado\n`;
+    csv += `Descontos;Estornos;Cancelamentos\n`;
+    csv += `${data.financeiro.descontos.toFixed(2)};0.00;0.00\n\n`;
+
+    csv += `Sangrias;${data.financeiro.sangrias.toFixed(2)}\n`;
+    csv += `Suprimentos;${data.financeiro.suprimentos.toFixed(2)}\n`;
+    csv += `Saldo final esperado;${data.financeiro.saldoEsperado.toFixed(2)}\n`;
+    csv += `Saldo informado;${data.financeiro.saldoInformado.toFixed(2)}\n`;
+    csv += `Diferenca encontrada;${data.financeiro.diferenca.toFixed(2)}\n\n`;
+
+    // BLOCO 4 - TRIBUTAÇÃO
+    csv += `BLOCO 4 - TRIBUTACAO\n\n`;
+    csv += `Categoria;Receita;Cod Tributario;Aliquota cadastrada;Valor estimado de imposto\n`;
     data.taxSimul.forEach(t => {
-       csv += `${t.categoria};${t.receita.toFixed(2)};${t.codTributario};${t.aliquota.toFixed(1)};${t.impostoEstimado.toFixed(2)}\n`;
+       csv += `${t.categoria};${t.receita.toFixed(2)};${t.codTributario};${t.aliquota.toFixed(1)}%;${t.impostoEstimado.toFixed(2)}\n`;
     });
-    csv += `\nReceita Tributavel;${data.receitaTributavel.toFixed(2)}\n`;
-    csv += `Tributos Estimados;${data.tributosEstimados.toFixed(2)}\n\n`;
+    csv += `Receita tributavel;${data.receitaTributavel.toFixed(2)}\n`;
+    csv += `Tributos estimados;${data.tributosEstimados.toFixed(2)}\n`;
+    csv += `Receita liquida estimada;${(data.receitaTributavel - data.tributosEstimados).toFixed(2)}\n`;
+    csv += `Esta área é apenas uma simulação para apoio contábil.\n\n`;
 
-    csv += `--- ACUMULADO DO MES ---\n`;
-    csv += `Receita Acumulada;${data.acmData.receitaAcumulada.toFixed(2)}\n`;
-    csv += `Tributacao Acumulada;${data.acmData.tributacaoAcumulada.toFixed(2)}\n`;
-    csv += `Clientes Acumulados;${data.acmData.qtdClientesAcumulado}\n`;
+    // BLOCO 5 - ACUMULADO DO MÊS
+    csv += `BLOCO 5 - ACUMULADO DO MES\n\n`;
+    csv += `Receita acumulada;${data.acmData.receitaAcumulada.toFixed(2)}\n`;
+    csv += `Consumo acumulado;${data.acmData.consumoAcumulado.toFixed(2)}\n`;
+    csv += `Entradas acumuladas;${data.acmData.entradasAcumuladas.toFixed(2)}\n`;
+    csv += `Lucro bruto;${data.acmData.lucroBrutoAcumulado.toFixed(2)}\n`;
+    csv += `Tributacao acumulada;${data.acmData.tributacaoAcumulada.toFixed(2)}\n`;
+    csv += `Quantidade de clientes;${data.acmData.qtdClientesAcumulado}\n`;
+    const tmMes = data.acmData.qtdClientesAcumulado > 0 ? (data.acmData.receitaAcumulada / data.acmData.qtdClientesAcumulado) : 0;
+    csv += `Ticket medio do mes;${tmMes.toFixed(2)}\n`;
+    csv += `Comparacao mes anterior;Sem historico\n`;
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

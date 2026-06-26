@@ -821,28 +821,67 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
            </div>
 
            {/* Painel Histórico de Fechamentos */}
-           {recentCaixas.length > 0 && (
-              <div className="bg-black/40 border border-white/10 p-6 rounded shadow-md mt-4">
-                 <h3 className="font-oswald uppercase tracking-widest text-sm text-gray-300 mb-4 border-b border-white/5 pb-2 flex items-center gap-2">
-                    <Article size={18} className="text-rg-orange" /> Histórico de Fechamentos
-                 </h3>
-                 <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
-                    {recentCaixas.map((c: any) => (
-                       <div key={c.id} className="flex flex-col bg-black/60 p-3 rounded border border-white/5 hover:border-white/10 transition-colors">
-                          <p className="font-oswald text-xs uppercase text-white font-semibold leading-none mb-2">
-                             {new Date(c.dataFechamento).toLocaleDateString('pt-BR')} - {c.evento || 'Sem Evento'}
-                          </p>
-                          <div className="flex gap-4 font-barlow text-[10px] text-gray-400">
-                             <span>Aberto por: <strong className="text-gray-200">{c.funcionarioAbertura || 'N/A'}</strong></span>
-                             <span>Fechado por: <strong className="text-gray-200">{c.funcionarioFechamento || 'N/A'}</strong></span>
-                             <span>Faturamento: <strong className="text-green-500 font-bold">R$ {Number(c.faturamentoLiquido || 0).toFixed(2).replace('.', ',')}</strong></span>
-                             <span>Status: <strong className="text-blue-400 uppercase">Fechado</strong></span>
-                          </div>
-                       </div>
-                    ))}
-                 </div>
-              </div>
-           )}
+           <div className="mt-6 flex flex-col gap-4">
+             <h3 className="font-oswald text-xl uppercase tracking-widest text-white flex items-center gap-2">
+               <Article size={24} className="text-rg-orange" /> Histórico de Fechamentos
+             </h3>
+             <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
+               <table className="w-full text-left border-collapse">
+                 <thead>
+                   <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest bg-black">
+                     <th className="py-3 px-4">Data Fechamento</th>
+                     <th className="py-3 px-4">Abertura</th>
+                     <th className="py-3 px-4">Evento</th>
+                     <th className="py-3 px-4">Faturamento</th>
+                     <th className="py-3 px-4">Responsável</th>
+                     <th className="py-3 px-4">Ação</th>
+                   </tr>
+                 </thead>
+                 <tbody className="font-barlow text-sm text-gray-300">
+                   {recentCaixas.length > 0 ? (
+                     recentCaixas.map((f: any) => (
+                       <tr
+                         key={f.id}
+                         className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                       >
+                         <td className="py-3 px-4">
+                           {f.dataFechamento ? new Date(f.dataFechamento).toLocaleDateString("pt-BR") : "-"} {" "}
+                           {f.dataFechamento ? new Date(f.dataFechamento).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                         </td>
+                         <td className="py-3 px-4">
+                           {f.dataAbertura ? new Date(f.dataAbertura).toLocaleDateString("pt-BR") : "-"} {" "}
+                           {f.dataAbertura ? new Date(f.dataAbertura).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                         </td>
+                         <td className="py-3 px-4">
+                           {f.evento || "Sem Evento"}
+                         </td>
+                         <td className="py-3 px-4 text-green-500 font-bold">
+                           R$ {Number(f.faturamentoTotal || 0).toFixed(2).replace(".", ",")}
+                         </td>
+                         <td className="py-3 px-4">
+                           {f.funcionarioFechamento || f.funcionarioAbertura}
+                         </td>
+                         <td className="py-3 px-4">
+                           <button
+                             onClick={() => generateFechamentoPDF(f)}
+                             className="text-rg-orange hover:text-white underline font-oswald tracking-widest text-xs uppercase"
+                           >
+                             Baixar PDF
+                           </button>
+                         </td>
+                       </tr>
+                     ))
+                   ) : (
+                     <tr>
+                       <td colSpan={6} className="py-10 text-center text-gray-500">
+                         Nenhum fechamento registrado.
+                       </td>
+                     </tr>
+                   )}
+                 </tbody>
+               </table>
+             </div>
+           </div>
         </div>
         )
       ) : (

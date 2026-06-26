@@ -44,10 +44,34 @@ export function PDVFechamento({
   const [tempoFaltante, setTempoFaltante] = useState("");
   const [alertaEvento, setAlertaEvento] = useState("");
   const [showRelatorio, setShowRelatorio] = useState(false);
-  const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] = useState(false);
+  const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] =
+    useState(false);
   const [valorEspecieModal, setValorEspecieModal] = useState("");
   const [valorMaquininhaModal, setValorMaquininhaModal] = useState("");
   const [justificativaDivergencia, setJustificativaDivergencia] = useState("");
+  const [historicoFechamentos, setHistoricoFechamentos] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!caixaAberto) {
+      const fetchHistorico = async () => {
+        try {
+          const q = query(collection(db, "caixas_fechados"));
+          const snap = await getDocs(q);
+          const data = snap.docs
+            .map((doc) => ({ id: doc.id, ...doc.data() }))
+            .sort(
+              (a: any, b: any) =>
+                new Date(b.dataFechamento).getTime() -
+                new Date(a.dataFechamento).getTime(),
+            );
+          setHistoricoFechamentos(data);
+        } catch (e) {
+          console.error("Failed to load historico: ", e);
+        }
+      };
+      fetchHistorico();
+    }
+  }, [caixaAberto]);
 
   const totaisCaixa = useMemo(() => {
     let totDinheiro = 0;
@@ -74,12 +98,15 @@ export function PDVFechamento({
   const diffDinheiro = Number(valorEspecieModal || 0) - totaisCaixa.totDinheiro;
   const diffMaq = Number(valorMaquininhaModal || 0) - totaisCaixa.totMaquininha;
 
-  const hasDivergence = Math.abs(diffDinheiro) > 0.01 || Math.abs(diffMaq) > 0.01;
+  const hasDivergence =
+    Math.abs(diffDinheiro) > 0.01 || Math.abs(diffMaq) > 0.01;
 
   const handleGerarRelatorio = async () => {
     if (hasDivergence && !justificativaDivergencia.trim()) {
-       alert("Por favor, informe uma justificativa para a divergência de caixa.");
-       return;
+      alert(
+        "Por favor, informe uma justificativa para a divergência de caixa.",
+      );
+      return;
     }
 
     try {
@@ -100,24 +127,28 @@ export function PDVFechamento({
         diffMaquininha: diffMaq,
         justificativaDivergencia,
         comandas: comandasPagas.length,
-        hasDivergence
+        hasDivergence,
       };
 
       await setDoc(doc(collection(db, "caixas_fechados")), relatorioObj);
-      
+
       // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
-      await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
-         aberto: false,
-         dataFechamento: dataFechamentoIso
-      }, { merge: true });
+      await setDoc(
+        doc(db, "admin_config", "pdv_caixa_atual"),
+        {
+          aberto: false,
+          dataFechamento: dataFechamentoIso,
+        },
+        { merge: true },
+      );
 
       alert("Relatório de caixa gerado com sucesso! O PDF será gerado agora.");
       setShowFechamentoCaixaModal(false);
       onFecharCaixa?.();
-      
+
       // Gera o PDF logo após fechar
       generateFechamentoPDF(relatorioObj, true);
-      
+
       setActiveTab("dashboard");
     } catch (e: any) {
       alert("Erro ao salvar relatório: " + e.message);
@@ -170,30 +201,36 @@ export function PDVFechamento({
     );
     const q3 = query(collection(db, "comandas"), where("status", "==", "paga"));
 
-    const qArmarios = query(collection(db, "pdv_armarios"), where("status", "in", ["ocupado", "reservado"]));
-
-    Promise.all([getDocs(q1), getDocs(q2), getDocs(q3), getDocs(qArmarios)]).then(
-      ([s1, s2, s3, sArmarios]) => {
-        const abertas = [...s1.docs, ...s2.docs].map((d) => ({
-          id: d.id,
-          ...d.data(),
-        }));
-        setComandasAbertas(abertas);
-
-        const pagas = s3.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((c: any) => {
-            const hSaida = new Date(c.horaSaida);
-            return horaAbertura && hSaida > horaAbertura;
-          });
-        setComandasPagas(pagas);
-        
-        const occupied = sArmarios.docs.map(d => ({ id: d.id, ...d.data() }));
-        setArmariosOcupados(occupied);
-
-        setLoading(false);
-      },
+    const qArmarios = query(
+      collection(db, "pdv_armarios"),
+      where("status", "in", ["ocupado", "reservado"]),
     );
+
+    Promise.all([
+      getDocs(q1),
+      getDocs(q2),
+      getDocs(q3),
+      getDocs(qArmarios),
+    ]).then(([s1, s2, s3, sArmarios]) => {
+      const abertas = [...s1.docs, ...s2.docs].map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+      setComandasAbertas(abertas);
+
+      const pagas = s3.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((c: any) => {
+          const hSaida = new Date(c.horaSaida);
+          return horaAbertura && hSaida > horaAbertura;
+        });
+      setComandasPagas(pagas);
+
+      const occupied = sArmarios.docs.map((d) => ({ id: d.id, ...d.data() }));
+      setArmariosOcupados(occupied);
+
+      setLoading(false);
+    });
   };
 
   const [desconto, setDesconto] = useState<number>(0);
@@ -224,7 +261,7 @@ export function PDVFechamento({
           const pts = await calculateAndSyncPoints(
             comanda.clienteEmail || "",
             comanda.clienteWhatsapp || "",
-            comanda.clienteNome || ""
+            comanda.clienteNome || "",
           );
           setClientPoints(pts);
         } catch (e) {
@@ -237,28 +274,45 @@ export function PDVFechamento({
     } else {
       setClientPoints(0);
     }
-  }, [comanda?.id, comanda?.clienteNome, comanda?.clienteWhatsapp, comanda?.clienteEmail]);
+  }, [
+    comanda?.id,
+    comanda?.clienteNome,
+    comanda?.clienteWhatsapp,
+    comanda?.clienteEmail,
+  ]);
 
   useEffect(() => {
     if (activeComandaId) {
-      localStorage.setItem('checkoutStateMirror', JSON.stringify({
-        desconto,
-        metodoPagamento: formaPgto,
-        pago: finished,
-        checkedItems,
-        checkoutStep
-      }));
+      localStorage.setItem(
+        "checkoutStateMirror",
+        JSON.stringify({
+          desconto,
+          metodoPagamento: formaPgto,
+          pago: finished,
+          checkedItems,
+          checkoutStep,
+        }),
+      );
     } else {
-      localStorage.removeItem('checkoutStateMirror');
+      localStorage.removeItem("checkoutStateMirror");
     }
-  }, [desconto, formaPgto, finished, activeComandaId, checkedItems, checkoutStep]);
+  }, [
+    desconto,
+    formaPgto,
+    finished,
+    activeComandaId,
+    checkedItems,
+    checkoutStep,
+  ]);
 
   useEffect(() => {
     const loadConfig = async () => {
       const docRef = await getDoc(doc(db, "system_settings", "pdv"));
       if (docRef.exists() && docRef.data().pagamentos) {
         const pgs = docRef.data().pagamentos;
-        setPagamentosAceitos(pgs.map((p: any) => typeof p === 'string' ? p : (p?.categoria || "")));
+        setPagamentosAceitos(
+          pgs.map((p: any) => (typeof p === "string" ? p : p?.categoria || "")),
+        );
       }
     };
     loadConfig();
@@ -353,7 +407,10 @@ export function PDVFechamento({
 
       const descSafe = Number(desconto) || 0;
       const creditoVoucher = Number(comanda?.creditoVoucher || 0);
-      const finalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+      const finalLiquido = Math.max(
+        0,
+        cSubtotal + vEntrada - descSafe - creditoVoucher,
+      );
 
       await setDoc(
         doc(db, "comandas", comanda.id),
@@ -370,18 +427,25 @@ export function PDVFechamento({
 
       // Rule: Se whatsappMsg foi alterado e atualizar o consumo
       if (comanda.clienteId && comanda.clienteId.length > 5) {
-         try {
-            const { increment } = await import('firebase/firestore');
-            const updates: any = {};
-            if (cSubtotal > 0) updates.valorTotalConsumo = increment(cSubtotal);
-            if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp) updates.whatsapp = whatsappMsg;
-            if (Object.keys(updates).length > 0) {
-              await updateDoc(doc(db, "crm_contatos", comanda.clienteId), updates);
-              console.log("Cadastro do cliente atualizado:", updates);
-            }
-         } catch (eOnCRM) {
-            console.error("Erro ao tentar atualizar cadastro do cliente no CRM:", eOnCRM);
-         }
+        try {
+          const { increment } = await import("firebase/firestore");
+          const updates: any = {};
+          if (cSubtotal > 0) updates.valorTotalConsumo = increment(cSubtotal);
+          if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp)
+            updates.whatsapp = whatsappMsg;
+          if (Object.keys(updates).length > 0) {
+            await updateDoc(
+              doc(db, "crm_contatos", comanda.clienteId),
+              updates,
+            );
+            console.log("Cadastro do cliente atualizado:", updates);
+          }
+        } catch (eOnCRM) {
+          console.error(
+            "Erro ao tentar atualizar cadastro do cliente no CRM:",
+            eOnCRM,
+          );
+        }
       }
 
       if (comanda.armarioId || comanda.armarioNumero) {
@@ -413,29 +477,6 @@ export function PDVFechamento({
   if (!activeComandaId) {
     return (
       <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
-        {/* Banner para baixar o Relatório de Ontem */}
-        <div className="bg-rg-orange/10 border border-rg-orange/20 p-6 rounded flex items-center justify-between mb-2">
-           <div>
-               <h3 className="text-rg-orange font-oswald text-xl uppercase tracking-widest mb-1">Relatório Completo de Ontem (25/06)</h3>
-               <p className="text-gray-400 text-sm font-barlow">Baixe o relatório com todas as comandas e entradas a partir das 18:00h de ontem.</p>
-           </div>
-           <button onClick={() => {
-               const relatorioEspecial = {
-                   dataAbertura: '2026-06-25T18:00:00-03:00', 
-                   dataFechamento: '2026-06-26T06:00:00-03:00',
-                   funcionarioAbertura: 'Sistema',
-                   funcionarioFechamento: 'Sistema',
-                   evento: 'Sem Evento (Correção)',
-                   hasDivergence: false,
-                   diffDinheiro: 0,
-                   diffMaquininha: 0
-               };
-               generateFechamentoPDF(relatorioEspecial);
-           }} className="bg-rg-orange text-black font-oswald uppercase tracking-widest px-6 py-3 font-bold hover:bg-white transition-colors flex items-center gap-2 rounded">
-               Baixar Relatório (PDF)
-           </button>
-        </div>
-
         {/* Cabeçalho do Caixa Aberto */}
         <div className="bg-black border border-white/10 rounded p-6 shadow-md">
           <div className="flex flex-wrap justify-between items-center mb-4 pb-4 border-b border-white/10 gap-4">
@@ -490,204 +531,388 @@ export function PDVFechamento({
           )}
         </div>
 
-        <div className="flex justify-between items-center flex-wrap gap-4 mt-2">
-          <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
-            Comandas do Turno
-          </h3>
-          <div className="relative">
-            <MagnifyingGlass
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-              size={20}
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar Cliente ou Armário..."
-              className="bg-black border border-white/10 p-3 pl-12 text-white outline-none w-80 rounded focus:border-rg-orange"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest">
-                <th className="py-3 px-4">Armário</th>
-                <th className="py-3 px-4">Cliente</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Consumo</th>
-                <th className="py-3 px-4">Entrada</th>
-                <th className="py-3 px-4">Forma Pagto</th>
-                <th className="py-3 px-4">Abertura</th>
-                <th className="py-3 px-4">Fechamento</th>
-                <th className="py-3 px-4">Operador</th>
-              </tr>
-            </thead>
-            <tbody className="font-barlow text-sm text-gray-300">
-              {[...comandasAbertas, ...comandasPagas]
-                .filter(
-                  (c) =>
-                    c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    String(c.armarioNumero).includes(searchTerm),
-                )
-                .map((c) => {
-                  const isPaga = c.status === "paga" || c.status === "fechada";
-                  const cSubtotal = Number(c.itens?.reduce((acc: number, item: any) => acc + Number(item.preco || 0) * Number(item.qtd || 1), 0)) || 0;
-                  const cEntrada = Number(c.ingresso?.valor || 0);
-
-                  return (
-                    <tr key={c.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                      <td className="py-3 px-4">
-                        {isPaga ? (
-                           <span className="text-gray-500 line-through font-bold">{c.armarioNumero}</span>
-                        ) : (
-                           <button onClick={() => setActiveComandaId(c.id)} className="text-rg-orange font-bold underline hover:text-white transition-colors">
-                              {c.armarioNumero}
-                           </button>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-bold uppercase">{c.clienteNome || 'S/N'}</td>
-                      <td className="py-3 px-4">
-                        <span className={`px-2 py-1 rounded text-[10px] font-oswald uppercase tracking-widest ${isPaga ? 'bg-green-500/10 text-green-500' : 'bg-orange-500/10 text-orange-500'}`}>
-                          {isPaga ? 'Fechada' : 'Aberta'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">R$ {cSubtotal.toFixed(2).replace('.', ',')}</td>
-                      <td className="py-3 px-4">R$ {cEntrada.toFixed(2).replace('.', ',')}</td>
-                      <td className="py-3 px-4">{c.formaPagamento || '-'}</td>
-                      <td className="py-3 px-4">{c.horaEntrada ? new Date(c.horaEntrada).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : '-'}</td>
-                      <td className="py-3 px-4">{c.horaSaida ? new Date(c.horaSaida).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : '-'}</td>
-                      <td className="py-3 px-4 uppercase">{funcionarioCaixa || '-'}</td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-          
-          {comandasAbertas.length === 0 && comandasPagas.length === 0 && !loading && (
-            <div className="py-10 text-center text-gray-500 font-barlow">
-              Nenhuma comanda registrada neste turno.
+        {caixaAberto ? (
+          <>
+            <div className="flex justify-between items-center flex-wrap gap-4 mt-2">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+                Comandas do Turno
+              </h3>
+              <div className="relative">
+                <MagnifyingGlass
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={20}
+                />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar Cliente ou Armário..."
+                  className="bg-black border border-white/10 p-3 pl-12 text-white outline-none w-80 rounded focus:border-rg-orange"
+                />
+              </div>
             </div>
-          )}
-        </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest">
+                    <th className="py-3 px-4">Armário</th>
+                    <th className="py-3 px-4">Cliente</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Consumo</th>
+                    <th className="py-3 px-4">Entrada</th>
+                    <th className="py-3 px-4">Forma Pagto</th>
+                    <th className="py-3 px-4">Abertura</th>
+                    <th className="py-3 px-4">Fechamento</th>
+                    <th className="py-3 px-4">Operador</th>
+                  </tr>
+                </thead>
+                <tbody className="font-barlow text-sm text-gray-300">
+                  {[...comandasAbertas, ...comandasPagas]
+                    .filter(
+                      (c) =>
+                        c.clienteNome
+                          ?.toLowerCase()
+                          .includes(searchTerm.toLowerCase()) ||
+                        String(c.armarioNumero).includes(searchTerm),
+                    )
+                    .map((c) => {
+                      const isPaga =
+                        c.status === "paga" || c.status === "fechada";
+                      const cSubtotal =
+                        Number(
+                          c.itens?.reduce(
+                            (acc: number, item: any) =>
+                              acc +
+                              Number(item.preco || 0) * Number(item.qtd || 1),
+                            0,
+                          ),
+                        ) || 0;
+                      const cEntrada = Number(c.ingresso?.valor || 0);
+
+                      return (
+                        <tr
+                          key={c.id}
+                          className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            {isPaga ? (
+                              <span className="text-gray-500 line-through font-bold">
+                                {c.armarioNumero}
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => setActiveComandaId(c.id)}
+                                className="text-rg-orange font-bold underline hover:text-white transition-colors"
+                              >
+                                {c.armarioNumero}
+                              </button>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 font-bold uppercase">
+                            {c.clienteNome || "S/N"}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span
+                              className={`px-2 py-1 rounded text-[10px] font-oswald uppercase tracking-widest ${isPaga ? "bg-green-500/10 text-green-500" : "bg-orange-500/10 text-orange-500"}`}
+                            >
+                              {isPaga ? "Fechada" : "Aberta"}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            R$ {cSubtotal.toFixed(2).replace(".", ",")}
+                          </td>
+                          <td className="py-3 px-4">
+                            R$ {cEntrada.toFixed(2).replace(".", ",")}
+                          </td>
+                          <td className="py-3 px-4">
+                            {c.formaPagamento || "-"}
+                          </td>
+                          <td className="py-3 px-4">
+                            {c.horaEntrada
+                              ? new Date(c.horaEntrada).toLocaleTimeString(
+                                  "pt-BR",
+                                  { hour: "2-digit", minute: "2-digit" },
+                                )
+                              : "-"}
+                          </td>
+                          <td className="py-3 px-4">
+                            {c.horaSaida
+                              ? new Date(c.horaSaida).toLocaleTimeString(
+                                  "pt-BR",
+                                  { hour: "2-digit", minute: "2-digit" },
+                                )
+                              : "-"}
+                          </td>
+                          <td className="py-3 px-4 uppercase">
+                            {funcionarioCaixa || "-"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+
+              {comandasAbertas.length === 0 &&
+                comandasPagas.length === 0 &&
+                !loading && (
+                  <div className="py-10 text-center text-gray-500 font-barlow">
+                    Nenhuma comanda registrada neste turno.
+                  </div>
+                )}
+            </div>
+          </>
+        ) : (
+          <div className="mt-6 flex flex-col gap-4">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+              Histórico de Fechamentos
+            </h3>
+            <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest bg-black">
+                    <th className="py-3 px-4">Data Fechamento</th>
+                    <th className="py-3 px-4">Abertura</th>
+                    <th className="py-3 px-4">Evento</th>
+                    <th className="py-3 px-4">Faturamento</th>
+                    <th className="py-3 px-4">Responsável</th>
+                    <th className="py-3 px-4">Ação</th>
+                  </tr>
+                </thead>
+                <tbody className="font-barlow text-sm text-gray-300">
+                  {historicoFechamentos.length > 0 ? (
+                    historicoFechamentos.map((f) => (
+                      <tr
+                        key={f.id}
+                        className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                      >
+                        <td className="py-3 px-4">
+                          {new Date(f.dataFechamento).toLocaleDateString(
+                            "pt-BR",
+                          )}{" "}
+                          {new Date(f.dataFechamento).toLocaleTimeString(
+                            "pt-BR",
+                            { hour: "2-digit", minute: "2-digit" },
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          {new Date(f.dataAbertura).toLocaleDateString("pt-BR")}{" "}
+                          {new Date(f.dataAbertura).toLocaleTimeString(
+                            "pt-BR",
+                            { hour: "2-digit", minute: "2-digit" },
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          {f.evento || "Sem Evento"}
+                        </td>
+                        <td className="py-3 px-4 text-green-500 font-bold">
+                          R${" "}
+                          {Number(f.faturamentoTotal || 0)
+                            .toFixed(2)
+                            .replace(".", ",")}
+                        </td>
+                        <td className="py-3 px-4">
+                          {f.funcionarioFechamento || f.funcionarioAbertura}
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            onClick={() => generateFechamentoPDF(f)}
+                            className="text-rg-orange hover:text-white underline font-oswald tracking-widest text-xs uppercase"
+                          >
+                            Baixar PDF
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="py-10 text-center text-gray-500"
+                      >
+                        Nenhum fechamento registrado.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {caixaAberto && !loading && (
           <div className="mt-8 pt-8 border-t border-white/10 flex flex-col items-end">
-             {comandasAbertas.length === 0 && armariosOcupados.length === 0 ? (
-                 <button
-                    onClick={() => setShowFechamentoCaixaModal(true)}
-                    className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
-                 >
-                    Fechar o Caixa
-                 </button>
-             ) : (
-                 <div className="text-right flex flex-col items-end">
-                     <button
-                        disabled
-                        className="bg-gray-800 text-gray-500 px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-md text-2xl cursor-not-allowed opacity-50"
-                     >
-                        Fechar o Caixa
-                     </button>
-                     <p className="font-barlow text-red-500 text-sm mt-3 font-bold">Existem comandas ou armários em aberto. Finalize todas as comandas antes de fechar o caixa.</p>
-                     <div className="flex gap-4 mt-2">
-                        <button onClick={() => setActiveTab('entrada')} className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs">Ir para Armários</button>
-                        <button onClick={() => setActiveTab('consumo')} className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs">Ir para Comandas</button>
-                     </div>
-                 </div>
-             )}
+            {comandasAbertas.length === 0 && armariosOcupados.length === 0 ? (
+              <button
+                onClick={() => setShowFechamentoCaixaModal(true)}
+                className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
+              >
+                Fechar o Caixa
+              </button>
+            ) : (
+              <div className="text-right flex flex-col items-end">
+                <button
+                  disabled
+                  className="bg-gray-800 text-gray-500 px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-md text-2xl cursor-not-allowed opacity-50"
+                >
+                  Fechar o Caixa
+                </button>
+                <p className="font-barlow text-red-500 text-sm mt-3 font-bold">
+                  Existem comandas ou armários em aberto. Finalize todas as
+                  comandas antes de fechar o caixa.
+                </p>
+                <div className="flex gap-4 mt-2">
+                  <button
+                    onClick={() => setActiveTab("entrada")}
+                    className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs"
+                  >
+                    Ir para Armários
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("consumo")}
+                    className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs"
+                  >
+                    Ir para Comandas
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {showFechamentoCaixaModal && (
-           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100000] p-4 font-barlow backdrop-blur-sm">
-             <div className="bg-[#111] border border-white/10 p-8 rounded-xl max-w-lg w-full shadow-2xl">
-                <h3 className="font-alfa text-2xl text-[#ff4d00] uppercase tracking-wider mb-2">Conferência de Caixa</h3>
-                <p className="text-gray-400 mb-6 text-sm">Informe os valores contados fisicamente (dinheiro na gaveta e comprovantes da maquininha) para batermos com o sistema.</p>
-                
-                <div className="space-y-4 mb-8">
-                   <div>
-                      <div className="flex justify-between">
-                         <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">Valor em Dinheiro (Gaveta)</label>
-                         <span className="text-[10px] text-gray-500">Sistema: R$ {totaisCaixa.totDinheiro.toFixed(2).replace('.', ',')}</span>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
-                        <input 
-                          type="number" 
-                          value={valorEspecieModal}
-                          onChange={(e) => setValorEspecieModal(e.target.value)}
-                          placeholder="0,00"
-                          className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
-                        />
-                      </div>
-                      {valorEspecieModal && (
-                         <div className={"text-xs mt-1 font-oswald tracking-widest uppercase " + (Math.abs(diffDinheiro) < 0.01 ? "text-green-500" : diffDinheiro > 0 ? "text-blue-400" : "text-red-500")}>
-                            Diferença: R$ {diffDinheiro.toFixed(2).replace('.', ',')}
-                         </div>
-                      )}
-                   </div>
-                   <div>
-                      <div className="flex justify-between">
-                         <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">Faturamento Maquininha (Cartões/Pix)</label>
-                         <span className="text-[10px] text-gray-500">Sistema: R$ {totaisCaixa.totMaquininha.toFixed(2).replace('.', ',')}</span>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">R$</span>
-                        <input 
-                          type="number" 
-                          value={valorMaquininhaModal}
-                          onChange={(e) => setValorMaquininhaModal(e.target.value)}
-                          placeholder="0,00"
-                          className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
-                        />
-                      </div>
-                      {valorMaquininhaModal && (
-                         <div className={"text-xs mt-1 font-oswald tracking-widest uppercase " + (Math.abs(diffMaq) < 0.01 ? "text-green-500" : diffMaq > 0 ? "text-blue-400" : "text-red-500")}>
-                            Diferença: R$ {diffMaq.toFixed(2).replace('.', ',')}
-                         </div>
-                      )}
-                   </div>
-                </div>
+          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100000] p-4 font-barlow backdrop-blur-sm">
+            <div className="bg-[#111] border border-white/10 p-8 rounded-xl max-w-lg w-full shadow-2xl">
+              <h3 className="font-alfa text-2xl text-[#ff4d00] uppercase tracking-wider mb-2">
+                Conferência de Caixa
+              </h3>
+              <p className="text-gray-400 mb-6 text-sm">
+                Informe os valores contados fisicamente (dinheiro na gaveta e
+                comprovantes da maquininha) para batermos com o sistema.
+              </p>
 
-                <div className="mb-8">
-                   {!hasDivergence ? (
-                      <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-center">
-                         <p className="font-oswald text-green-500 tracking-widest uppercase text-sm">Caixa conciliado sem divergência.</p>
-                      </div>
-                   ) : (
-                      <div className="bg-red-500/10 border border-red-500/30 p-4 rounded">
-                         <p className="font-oswald font-bold text-red-500 tracking-widest uppercase text-sm mb-3">Atenção: existe divergência no fechamento.</p>
-                         <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">Justificativa (Obrigatória)</label>
-                         <textarea
-                            value={justificativaDivergencia}
-                            onChange={e => setJustificativaDivergencia(e.target.value)}
-                            className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-rg-orange min-h-[80px]"
-                            placeholder="Explique o motivo da diferença..."
-                         />
-                      </div>
-                   )}
+              <div className="space-y-4 mb-8">
+                <div>
+                  <div className="flex justify-between">
+                    <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
+                      Valor em Dinheiro (Gaveta)
+                    </label>
+                    <span className="text-[10px] text-gray-500">
+                      Sistema: R${" "}
+                      {totaisCaixa.totDinheiro.toFixed(2).replace(".", ",")}
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
+                      R$
+                    </span>
+                    <input
+                      type="number"
+                      value={valorEspecieModal}
+                      onChange={(e) => setValorEspecieModal(e.target.value)}
+                      placeholder="0,00"
+                      className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
+                    />
+                  </div>
+                  {valorEspecieModal && (
+                    <div
+                      className={
+                        "text-xs mt-1 font-oswald tracking-widest uppercase " +
+                        (Math.abs(diffDinheiro) < 0.01
+                          ? "text-green-500"
+                          : diffDinheiro > 0
+                            ? "text-blue-400"
+                            : "text-red-500")
+                      }
+                    >
+                      Diferença: R$ {diffDinheiro.toFixed(2).replace(".", ",")}
+                    </div>
+                  )}
                 </div>
+                <div>
+                  <div className="flex justify-between">
+                    <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
+                      Faturamento Maquininha (Cartões/Pix)
+                    </label>
+                    <span className="text-[10px] text-gray-500">
+                      Sistema: R${" "}
+                      {totaisCaixa.totMaquininha.toFixed(2).replace(".", ",")}
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
+                      R$
+                    </span>
+                    <input
+                      type="number"
+                      value={valorMaquininhaModal}
+                      onChange={(e) => setValorMaquininhaModal(e.target.value)}
+                      placeholder="0,00"
+                      className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
+                    />
+                  </div>
+                  {valorMaquininhaModal && (
+                    <div
+                      className={
+                        "text-xs mt-1 font-oswald tracking-widest uppercase " +
+                        (Math.abs(diffMaq) < 0.01
+                          ? "text-green-500"
+                          : diffMaq > 0
+                            ? "text-blue-400"
+                            : "text-red-500")
+                      }
+                    >
+                      Diferença: R$ {diffMaq.toFixed(2).replace(".", ",")}
+                    </div>
+                  )}
+                </div>
+              </div>
 
-                <div className="flex gap-4">
-                   <button 
-                     onClick={() => setShowFechamentoCaixaModal(false)}
-                     className="flex-1 bg-white/5 hover:bg-white/10 text-white px-4 py-3 rounded uppercase font-oswald tracking-widest text-sm transition-colors border border-white/10"
-                   >
-                     Cancelar
-                   </button>
-                   <button 
-                     onClick={handleGerarRelatorio}
-                     disabled={!valorEspecieModal || !valorMaquininhaModal}
-                     className="flex-1 bg-rg-orange hover:bg-white text-black font-oswald uppercase tracking-widest text-sm px-4 py-3 rounded transition-colors disabled:opacity-50 font-bold"
-                   >
-                     Conferir e Gerar Relatório
-                   </button>
-                </div>
-             </div>
-           </div>
+              <div className="mb-8">
+                {!hasDivergence ? (
+                  <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-center">
+                    <p className="font-oswald text-green-500 tracking-widest uppercase text-sm">
+                      Caixa conciliado sem divergência.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-red-500/10 border border-red-500/30 p-4 rounded">
+                    <p className="font-oswald font-bold text-red-500 tracking-widest uppercase text-sm mb-3">
+                      Atenção: existe divergência no fechamento.
+                    </p>
+                    <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
+                      Justificativa (Obrigatória)
+                    </label>
+                    <textarea
+                      value={justificativaDivergencia}
+                      onChange={(e) =>
+                        setJustificativaDivergencia(e.target.value)
+                      }
+                      className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-rg-orange min-h-[80px]"
+                      placeholder="Explique o motivo da diferença..."
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-4">
+                <button
+                  onClick={() => setShowFechamentoCaixaModal(false)}
+                  className="flex-1 bg-white/5 hover:bg-white/10 text-white px-4 py-3 rounded uppercase font-oswald tracking-widest text-sm transition-colors border border-white/10"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleGerarRelatorio}
+                  disabled={!valorEspecieModal || !valorMaquininhaModal}
+                  className="flex-1 bg-rg-orange hover:bg-white text-black font-oswald uppercase tracking-widest text-sm px-4 py-3 rounded transition-colors disabled:opacity-50 font-bold"
+                >
+                  Conferir e Gerar Relatório
+                </button>
+              </div>
+            </div>
+          </div>
         )}
-
       </div>
     );
   }
@@ -708,7 +933,9 @@ export function PDVFechamento({
       return acc + item.preco * item.qtd;
     }, 0) || 0;
   const totalBruto = comandaAtualSubtotal + valorEntrada;
-  const creditoVoucher = comanda?.creditoVoucher ? Number(comanda.creditoVoucher) : 0;
+  const creditoVoucher = comanda?.creditoVoucher
+    ? Number(comanda.creditoVoucher)
+    : 0;
   const totalLiquido = Math.max(0, totalBruto - desconto - creditoVoucher);
 
   return (
@@ -722,16 +949,26 @@ export function PDVFechamento({
             <div className="flex gap-2">
               <button
                 onClick={() => {
-                   const current = localStorage.getItem('activeEspelhoId');
-                   if (current === comanda.id) {
-                      localStorage.removeItem('activeEspelhoId');
-                      window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: null }));
-                   } else {
-                      localStorage.setItem('activeEspelhoId', comanda.id);
-                      window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: comanda.id }));
-                   }
+                  const current = localStorage.getItem("activeEspelhoId");
+                  if (current === comanda.id) {
+                    localStorage.removeItem("activeEspelhoId");
+                    window.dispatchEvent(
+                      new StorageEvent("storage", {
+                        key: "activeEspelhoId",
+                        newValue: null,
+                      }),
+                    );
+                  } else {
+                    localStorage.setItem("activeEspelhoId", comanda.id);
+                    window.dispatchEvent(
+                      new StorageEvent("storage", {
+                        key: "activeEspelhoId",
+                        newValue: comanda.id,
+                      }),
+                    );
+                  }
                 }}
-                className={`flex items-center gap-2 px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors border ${localStorage.getItem('activeEspelhoId') === comanda?.id ? 'bg-green-500/20 text-green-500 border-green-500/50' : 'bg-transparent text-gray-400 border-white/20 hover:text-white'}`}
+                className={`flex items-center gap-2 px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors border ${localStorage.getItem("activeEspelhoId") === comanda?.id ? "bg-green-500/20 text-green-500 border-green-500/50" : "bg-transparent text-gray-400 border-white/20 hover:text-white"}`}
               >
                 <MonitorPlay size={16} /> Espelhar
               </button>
@@ -825,7 +1062,10 @@ export function PDVFechamento({
                   </td>
                   <td className="py-3 px-2 rounded-l">1</td>
                   <td className="py-3 text-rg-orange uppercase font-bold text-xs sm:text-sm">
-                    Ingresso {comanda?.ingresso?.tipo} {comanda?.ingresso?.subTipo ? `- ${comanda?.ingresso?.subTipo}` : ''}
+                    Ingresso {comanda?.ingresso?.tipo}{" "}
+                    {comanda?.ingresso?.subTipo
+                      ? `- ${comanda?.ingresso?.subTipo}`
+                      : ""}
                     {comanda?.ingresso?.tipo === "site" && (
                       <span className="block text-[10px] sm:text-xs font-barlow text-green-500 font-normal mt-1">
                         (Pago antecipadamente)
@@ -911,7 +1151,10 @@ export function PDVFechamento({
             )}
             {creditoVoucher > 0 && (
               <div className="flex justify-between font-barlow items-center text-pink-500">
-                <span>Crédito de Voucher ({comanda?.codigoVoucherAplicado || 'Voucher'}):</span>
+                <span>
+                  Crédito de Voucher (
+                  {comanda?.codigoVoucherAplicado || "Voucher"}):
+                </span>
                 <span>- R$ {creditoVoucher.toFixed(2).replace(".", ",")}</span>
               </div>
             )}
@@ -936,9 +1179,19 @@ export function PDVFechamento({
               </p>
               <button
                 onClick={() => setCheckoutStep("payment_method")}
-                disabled={!(comanda?.itens ? comanda.itens.every((_: any, idx: number) => checkedItems[idx]) : true)}
+                disabled={
+                  !(comanda?.itens
+                    ? comanda.itens.every(
+                        (_: any, idx: number) => checkedItems[idx],
+                      )
+                    : true)
+                }
                 className={`w-full font-oswald font-bold text-2xl uppercase py-6 rounded tracking-widest transition-colors ${
-                  !(comanda?.itens ? comanda.itens.every((_: any, idx: number) => checkedItems[idx]) : true)
+                  !(comanda?.itens
+                    ? comanda.itens.every(
+                        (_: any, idx: number) => checkedItems[idx],
+                      )
+                    : true)
                     ? "bg-white/10 text-white/30 cursor-not-allowed"
                     : "bg-rg-orange text-black hover:bg-white shadow-[0_0_20px_rgba(255,77,0,0.3)]"
                 }`}
@@ -1145,11 +1398,15 @@ export function PDVFechamento({
 
                   {askDiscount && (
                     <div className="mt-2 flex gap-3 items-center justify-end">
-                      <span className="text-xs text-gray-400 font-barlow">Valor Desconto (R$):</span>
+                      <span className="text-xs text-gray-400 font-barlow">
+                        Valor Desconto (R$):
+                      </span>
                       <input
                         type="number"
                         value={desconto === 0 ? "" : desconto}
-                        onChange={(e) => setDesconto(Math.max(0, Number(e.target.value) || 0))}
+                        onChange={(e) =>
+                          setDesconto(Math.max(0, Number(e.target.value) || 0))
+                        }
                         className="bg-black border border-white/20 px-3 py-1.5 font-oswald text-sm text-white outline-none rounded focus:border-rg-orange max-w-[120px] text-right"
                         placeholder="0,00"
                         min="0"

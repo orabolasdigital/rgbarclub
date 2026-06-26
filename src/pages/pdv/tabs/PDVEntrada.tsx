@@ -319,13 +319,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 </div>
                 <span className={`font-oswald tracking-widest flex flex-col items-center leading-none ${arm.status === 'livre' ? 'text-white' : arm.status === 'ocupado' ? 'text-green-400' : arm.status === 'reservado' ? 'text-purple-400' : 'text-red-400'}`}>
                    <span className="text-2xl">{arm.numero}</span>
+                   {arm.clienteNome && (
+                     <span className="text-sm md:text-base mt-1 truncate max-w-full px-1 font-barlow uppercase tracking-normal text-white">
+                       {arm.clienteNome.split(' ')[0]}
+                     </span>
+                   )}
                 </span>
-                
-                {arm.clienteNome && (
-                   <div className="absolute inset-x-0 bottom-0 bg-black/80 backdrop-blur text-[9px] uppercase font-barlow text-white text-center py-1 truncate px-1">
-                     {arm.clienteNome}
-                   </div>
-                )}
               </button>
             )
           })}

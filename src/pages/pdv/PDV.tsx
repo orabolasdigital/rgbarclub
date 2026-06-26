@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Monitor, 
-  Wallet, 
-  Door, 
-  Wine, 
-  Receipt, 
-  Package, 
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Monitor,
+  Wallet,
+  Door,
+  Wine,
+  Receipt,
+  Package,
   ChartLineUp,
   Gear,
   ArrowLeft,
@@ -19,39 +19,40 @@ import {
   Desktop,
   ArrowSquareOut,
   CornersOut,
-  ChartBar
-} from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+  ChartBar,
+  Money,
+} from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
 
 // Import Tabs
-import { PDVDashboard } from './tabs/PDVDashboard';
-import { PDVCaixa } from './tabs/PDVCaixa';
-import { PDVEntrada } from './tabs/PDVEntrada';
-import { PDVConsumo } from './tabs/PDVConsumo';
-import { PDVEspelhamento } from './tabs/PDVEspelhamento';
-import { PDVFechamento } from './tabs/PDVFechamento';
-import { PDVProdutosConsolidado } from './tabs/PDVProdutosConsolidado';
-import { PDVRelatorios } from './tabs/PDVRelatorios';
-import { PDVConfiguracoes } from './tabs/PDVConfiguracoes';
+import { PDVDashboard } from "./tabs/PDVDashboard";
+import { PDVCaixa } from "./tabs/PDVCaixa";
+import { PDVEntrada } from "./tabs/PDVEntrada";
+import { PDVConsumo } from "./tabs/PDVConsumo";
+import { PDVEspelhamento } from "./tabs/PDVEspelhamento";
+import { PDVFechamento } from "./tabs/PDVFechamento";
+import { PDVProdutosConsolidado } from "./tabs/PDVProdutosConsolidado";
+import { PDVCustos } from "./tabs/PDVCustos";
+import { PDVConfiguracoes } from "./tabs/PDVConfiguracoes";
 
 export function PDV() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState("dashboard");
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [horaAbertura, setHoraAbertura] = useState<Date | null>(null);
   const [activeComandaId, setActiveComandaId] = useState<string | null>(() => {
-    return localStorage.getItem('activeComandaId') || null;
+    return localStorage.getItem("activeComandaId") || null;
   });
   const [modules, setModules] = useState<any>(null);
   const [modulesLoaded, setModulesLoaded] = useState(false);
 
   useEffect(() => {
-    fetch('/api/public/checkout-config')
-      .then(res => res.json())
-      .then(data => {
+    fetch("/api/public/checkout-config")
+      .then((res) => res.json())
+      .then((data) => {
         if (data && data.modules) setModules(data.modules);
         setModulesLoaded(true);
       })
-      .catch(e => {
+      .catch((e) => {
         console.error(e);
         setModulesLoaded(true);
       });
@@ -59,26 +60,26 @@ export function PDV() {
 
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'activeComandaId') {
+      if (e.key === "activeComandaId") {
         setActiveComandaId(e.newValue);
       }
     };
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
   const handleSetActiveComandaId = (id: string | null) => {
     setActiveComandaId(id);
     if (id) {
-      localStorage.setItem('activeComandaId', id);
+      localStorage.setItem("activeComandaId", id);
     } else {
-      localStorage.removeItem('activeComandaId');
+      localStorage.removeItem("activeComandaId");
     }
   };
   const [isMenuOpen, setIsMenuOpen] = useState(true);
-  
+
   // Caixa Details
-  const [funcionarioCaixa, setFuncionarioCaixa] = useState('');
+  const [funcionarioCaixa, setFuncionarioCaixa] = useState("");
   const [eventoCaixa, setEventoCaixa] = useState<any>(null);
   const [valorInicialCaixa, setValorInicialCaixa] = useState(0);
 
@@ -92,134 +93,231 @@ export function PDV() {
     setFuncionarioCaixa(func);
     setEventoCaixa(evt);
     setValorInicialCaixa(valor);
-    setActiveTab('entrada');
-    localStorage.setItem('pdv_funcionarioCaixa', func);
+    setActiveTab("entrada");
+    localStorage.setItem("pdv_funcionarioCaixa", func);
   };
 
   const handleFecharCaixa = () => {
     setCaixaAberto(false);
     setHoraAbertura(null);
-    setFuncionarioCaixa('');
+    setFuncionarioCaixa("");
     setEventoCaixa(null);
     setValorInicialCaixa(0);
-    localStorage.removeItem('pdv_funcionarioCaixa');
+    localStorage.removeItem("pdv_funcionarioCaixa");
   };
 
   const tabs = [
-    { id: 'dashboard', label: 'Dashboard', icon: Monitor },
-    { id: 'caixa', label: 'Caixa', icon: Calculator },
-    { id: 'entrada', label: 'Armário', icon: Ticket },
-    { id: 'consumo', label: 'Comanda', icon: Receipt },
-    { id: 'fechamento', label: 'Fechamento', icon: ShoppingCart },
-    { id: 'relatorios', label: 'Relatórios', icon: ChartBar },
-    { id: 'espelhamento', label: 'Exibição', icon: Desktop },
-    { id: 'configuracoes', label: 'Configurações', icon: Gear }
+    { id: "dashboard", label: "Dashboard", icon: Monitor },
+    { id: "caixa", label: "Caixa", icon: Calculator },
+    { id: "entrada", label: "Armário", icon: Ticket },
+    { id: "consumo", label: "Comanda", icon: Receipt },
+    { id: "fechamento", label: "Fechamento", icon: ShoppingCart },
+    { id: "custos", label: "Custos", icon: Money },
+    { id: "espelhamento", label: "Exibição", icon: Desktop },
+    { id: "configuracoes", label: "Configurações", icon: Gear },
   ];
 
   const renderTab = () => {
     switch (activeTab) {
-      case 'dashboard': return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} setActiveTab={setActiveTab} />;
-      case 'caixa': return <PDVCaixa caixaAberto={caixaAberto} onFecharCaixa={handleFecharCaixa} onAbrirCaixa={handleAbrirCaixa} horaAbertura={horaAbertura} funcionarioAbertura={funcionarioCaixa} eventoCaixa={eventoCaixa} valorInicialCaixa={valorInicialCaixa} />;
-      case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={handleSetActiveComandaId} eventoCaixa={eventoCaixa} caixaAberto={caixaAberto} />;
-      case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} caixaAberto={caixaAberto} />;
-      case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
-      case 'relatorios': return <PDVRelatorios onBack={() => setActiveTab('dashboard')} />;
-      case 'espelhamento': return <PDVEspelhamento activeComandaId={activeComandaId} caixaAberto={caixaAberto} eventoCaixa={eventoCaixa} funcionarioCaixa={funcionarioCaixa} />;
-      case 'configuracoes': return <PDVConfiguracoes />;
-      default: return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} setActiveTab={setActiveTab} />;
+      case "dashboard":
+        return (
+          <PDVDashboard
+            caixaAberto={caixaAberto}
+            horaAbertura={horaAbertura}
+            setActiveTab={setActiveTab}
+          />
+        );
+      case "caixa":
+        return (
+          <PDVCaixa
+            caixaAberto={caixaAberto}
+            onFecharCaixa={handleFecharCaixa}
+            onAbrirCaixa={handleAbrirCaixa}
+            horaAbertura={horaAbertura}
+            funcionarioAbertura={funcionarioCaixa}
+            eventoCaixa={eventoCaixa}
+            valorInicialCaixa={valorInicialCaixa}
+          />
+        );
+      case "entrada":
+        return (
+          <PDVEntrada
+            setActiveTab={setActiveTab}
+            setActiveComandaId={handleSetActiveComandaId}
+            eventoCaixa={eventoCaixa}
+            caixaAberto={caixaAberto}
+          />
+        );
+      case "consumo":
+        return (
+          <PDVConsumo
+            activeComandaId={activeComandaId}
+            setActiveComandaId={handleSetActiveComandaId}
+            setActiveTab={setActiveTab}
+            eventoCaixa={eventoCaixa}
+            caixaAberto={caixaAberto}
+          />
+        );
+      case "fechamento":
+        return (
+          <PDVFechamento
+            activeComandaId={activeComandaId}
+            setActiveComandaId={handleSetActiveComandaId}
+            setActiveTab={setActiveTab}
+            caixaAberto={caixaAberto}
+            horaAbertura={horaAbertura}
+            funcionarioCaixa={funcionarioCaixa}
+            eventoCaixa={eventoCaixa}
+            onFecharCaixa={handleFecharCaixa}
+          />
+        );
+      case "custos":
+        return <PDVCustos />;
+      case "espelhamento":
+        return (
+          <PDVEspelhamento
+            activeComandaId={activeComandaId}
+            caixaAberto={caixaAberto}
+            eventoCaixa={eventoCaixa}
+            funcionarioCaixa={funcionarioCaixa}
+          />
+        );
+      case "configuracoes":
+        return <PDVConfiguracoes />;
+      default:
+        return (
+          <PDVDashboard
+            caixaAberto={caixaAberto}
+            horaAbertura={horaAbertura}
+            setActiveTab={setActiveTab}
+          />
+        );
     }
   };
 
-  if (!modulesLoaded) return <div className="h-screen bg-black w-full fixed top-0 left-0 z-[99999]"></div>;
+  if (!modulesLoaded)
+    return (
+      <div className="h-screen bg-black w-full fixed top-0 left-0 z-[99999]"></div>
+    );
 
-  const isSuporte = sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital";
+  const isSuporte =
+    sessionStorage.getItem("adminUsername")?.toLowerCase() ===
+    "orabolasdigital";
   if (!modules?.pdv && !isSuporte) {
     return (
-       <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">
-          <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
-          <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">Módulo não contratado</h2>
-          <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">Esta funcionalidade faz parte de um módulo adicional que não está ativo no seu plano atual.</p>
-          <div className="flex gap-4">
-            <Link to="/painel" className="border border-white/20 text-white font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white hover:text-black transition-colors">
-              RETORNAR
-            </Link>
-            <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
-              Fazer Upgrade do PDV
-            </button>
-          </div>
-       </div>
+      <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">
+        <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
+        <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">
+          Módulo não contratado
+        </h2>
+        <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">
+          Esta funcionalidade faz parte de um módulo adicional que não está
+          ativo no seu plano atual.
+        </p>
+        <div className="flex gap-4">
+          <Link
+            to="/painel"
+            className="border border-white/20 text-white font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white hover:text-black transition-colors"
+          >
+            RETORNAR
+          </Link>
+          <button
+            onClick={() =>
+              alert("Entre em contato com o suporte para assinar este módulo.")
+            }
+            className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors"
+          >
+            Fazer Upgrade do PDV
+          </button>
+        </div>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col h-screen w-full bg-black text-white overflow-hidden font-barlow relative z-[99999] fixed top-0 left-0 right-0 bottom-0">
-      
       {/* HEADER PADRÃO CADASTROS */}
       <div className="flex-none bg-[#050505] p-6 lg:p-8 border-b border-white/10 w-full animate-in fade-in slide-in-from-top-2">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-4">
-            <Link to="/painel" className="w-10 h-10 bg-white/5 hover:bg-white/10 text-white flex items-center justify-center rounded-full transition-colors">
-               <ArrowLeft className="text-xl" />
+            <Link
+              to="/painel"
+              className="w-10 h-10 bg-white/5 hover:bg-white/10 text-white flex items-center justify-center rounded-full transition-colors"
+            >
+              <ArrowLeft className="text-xl" />
             </Link>
             <div>
-               <h2 className="font-oswald md:font-alfa text-2xl text-[#ff4d00] uppercase tracking-widest leading-none">
-                 BALCÃO / PDV
-               </h2>
-               <p className="font-barlow text-gray-400 text-sm mt-1">
-                 {caixaAberto ? (
-                   <span className="text-[#ff4d00] font-bold">● CAIXA ABERTO</span>
-                 ) : (
-                   <span className="text-red-500 font-bold">● CAIXA FECHADO</span>
-                 )}
-               </p>
+              <h2 className="font-oswald md:font-alfa text-2xl text-[#ff4d00] uppercase tracking-widest leading-none">
+                BALCÃO / PDV
+              </h2>
+              <p className="font-barlow text-gray-400 text-sm mt-1">
+                {caixaAberto ? (
+                  <span className="text-[#ff4d00] font-bold">
+                    ● CAIXA ABERTO
+                  </span>
+                ) : (
+                  <span className="text-red-500 font-bold">
+                    ● CAIXA FECHADO
+                  </span>
+                )}
+              </p>
             </div>
           </div>
           <div className="flex gap-2">
-             <button 
-                onClick={(e) => { e.stopPropagation(); window.open('/pdv/espelho', '_blank'); }}
-                className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
-                title="Abrir Exibição Espelhada"
-             >
-                <ArrowSquareOut size={20} /> ESPELHAR
-             </button>
-             <button 
-                onClick={(e) => { 
-                   e.stopPropagation();
-                   if (!document.fullscreenElement) {
-                      document.documentElement.requestFullscreen().catch((err) => {
-                         console.error(`Erro ao alternar tela cheia: ${err.message}`);
-                      });
-                   } else {
-                      document.exitFullscreen();
-                   }
-                }}
-                className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
-                title="Alternar Tela Cheia"
-             >
-                <CornersOut size={20} /> TELA CHEIA
-             </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open("/pdv/espelho", "_blank");
+              }}
+              className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+              title="Abrir Exibição Espelhada"
+            >
+              <ArrowSquareOut size={20} /> ESPELHAR
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!document.fullscreenElement) {
+                  document.documentElement.requestFullscreen().catch((err) => {
+                    console.error(
+                      `Erro ao alternar tela cheia: ${err.message}`,
+                    );
+                  });
+                } else {
+                  document.exitFullscreen();
+                }
+              }}
+              className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+              title="Alternar Tela Cheia"
+            >
+              <CornersOut size={20} /> TELA CHEIA
+            </button>
           </div>
         </div>
 
         <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
           <div className="flex gap-2 min-w-max">
-            {tabs.map(tab => {
-               const isActive = activeTab === tab.id;
-               const IconComponent = tab.icon;
-               return (
-                  <button
-                     key={tab.id}
-                     onClick={() => setActiveTab(tab.id)}
-                     className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
-                       isActive 
-                         ? 'border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5' 
-                         : 'text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent'
-                     }`}
-                  >
-                     <IconComponent size={20} className="hidden md:block" weight={isActive ? "fill" : "regular"} />
-                     {tab.label}
-                  </button>
-               );
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              const IconComponent = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
+                    isActive
+                      ? "border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5"
+                      : "text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent"
+                  }`}
+                >
+                  <IconComponent
+                    size={20}
+                    className="hidden md:block"
+                    weight={isActive ? "fill" : "regular"}
+                  />
+                  {tab.label}
+                </button>
+              );
             })}
           </div>
         </div>

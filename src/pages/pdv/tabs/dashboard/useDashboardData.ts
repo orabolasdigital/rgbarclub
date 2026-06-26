@@ -173,7 +173,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const histAverageDailyClients = hasHistory ? (histTotalClientes / numDaysIn12Months) : 0;
       const metaClientes = hasHistory ? (histAverageDailyClients * growth) : (currentEstimates.metaClientes || 0);
 
-      const faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
+      let faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
 
       // --- FETCH ENTRADAS SITE (COMPRAS) ---
       const comprasSnap = await getDocs(collection(db, 'compras'));
@@ -182,6 +182,46 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const c = d.data();
          if (!c.dataHora) return;
          const compraDate = new Date(c.dataHora);
+         
+         let eventDate = compraDate;
+         if (c.dataEvento) {
+             const parts = c.dataEvento.split("-");
+             if (parts.length === 3) {
+                 eventDate = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]), 12, 0, 0);
+             }
+         }
+         
+         const isToday = eventDate >= todayStart && eventDate < new Date(todayStart.getTime() + 86400000);
+         const isYesterday = eventDate >= yesterdayStart && eventDate <= yesterdayEnd;
+
+         if (isToday) {
+             currentTotalClientes++;
+             currentReceitaEntrada += Number(c.valorTotal || c.valor || 0);
+             faturamentoTurno += Number(c.valorTotal || c.valor || 0);
+             
+             let isNewClient = false;
+             if (c.telefone || c.whatsapp) {
+                const phone = c.telefone || c.whatsapp;
+                const crmRef = crmMap.get(phone);
+                if (!crmRef) isNewClient = true;
+             } else {
+                isNewClient = true;
+             }
+             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
+         }
+         
+         if (isYesterday) {
+             let isNewClient = false;
+             if (c.telefone || c.whatsapp) {
+                const phone = c.telefone || c.whatsapp;
+                const crmRef = crmMap.get(phone);
+                if (!crmRef) isNewClient = true;
+             } else {
+                isNewClient = true;
+             }
+             if (isNewClient) yesterdayClientesNovos++; else yesterdayClientesCadastrados++;
+         }
+
          if (compraDate >= weekStart) {
              entradasSite.push({
                  id: d.id,
