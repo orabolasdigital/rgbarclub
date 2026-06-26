@@ -665,6 +665,57 @@ const runComandasCleanup = async (db: any) => {
   }
 };
 
+// Routine to correct Fabiano Nunes da Silva's comanda in locker 11 on boot
+const runFabianoComandaCorrection = async (db: any) => {
+  console.log("=== [BOOT] INICIANDO CORREÇÃO DA COMANDA DO FABIANO NUNES DA SILVA (ARMÁRIO 11) ===");
+  try {
+    const comandasSnap = await db.collection("comandas").where("status", "==", "aberta").get();
+    let updatedCount = 0;
+
+    for (const docObj of comandasSnap.docs) {
+      const data = docObj.data();
+      const cliNome = String(data.clienteNome || '').toUpperCase();
+      const armNum = String(data.armarioNumero || '').trim();
+
+      // Check if this matches Fabiano Nunes da Silva and locker 11 / 011
+      const isFabiano = cliNome.includes("FABIANO NUNES DA SILVA") || cliNome.includes("FABIANO NUNES");
+      const isLocker11 = armNum === "11" || armNum === "011" || parseInt(armNum, 10) === 11;
+
+      if (isFabiano && isLocker11) {
+        console.log(`[BOOT CORREÇÃO] Comanda localizada! ID: ${docObj.id}. Aplicando correções...`);
+
+        // Keep original items including the negative consumption voucher that was on his account
+        const filteredItens = Array.isArray(data.itens) ? data.itens : [];
+
+        // Correct the ticket structure (tipo: 'site', valor: 60)
+        const updatedIngresso = {
+          ...(data.ingresso || {}),
+          tipo: 'site',
+          valor: 60,
+          subTipo: null
+        };
+
+        // Update document
+        await db.collection("comandas").doc(docObj.id).update({
+          ingresso: updatedIngresso,
+          itens: filteredItens,
+          creditoVoucher: 0,
+          codigoVoucherAplicado: null
+        });
+
+        console.log(`[BOOT CORREÇÃO] Comanda ${docObj.id} atualizada com sucesso! Tipo: site, Valor: 60, Voucher de consumação mantido.`);
+        updatedCount++;
+      }
+    }
+
+    if (updatedCount === 0) {
+      console.log("[BOOT CORREÇÃO] Nenhuma comanda correspondente ativa do Fabiano Nunes no armário 11 foi encontrada para correção.");
+    }
+  } catch (err: any) {
+    console.error("[BOOT CORREÇÃO] Erro ao corrigir comanda do Fabiano Nunes:", err.message);
+  }
+};
+
 // Reusable helper function to run CRM contacts consolidation and deduplication and comprehensive standardization
 const executeCrmConsolidation = async (db: any) => {
   console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO E PADRONIZAÇÃO REAL DA BASE ===");
@@ -4855,6 +4906,9 @@ async function startViteServer() {
 
           console.log("[BOOT] Iniciando limpeza de comandas duplicadas em aberto...");
           await runComandasCleanup(db);
+
+          console.log("[BOOT] Iniciando correção específica da comanda do Fabiano Nunes (armário 11)...");
+          await runFabianoComandaCorrection(db);
         }
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
