@@ -18,7 +18,8 @@ import {
   ShoppingCart,
   Desktop,
   ArrowSquareOut,
-  CornersOut
+  CornersOut,
+  ChartBar
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 
@@ -110,6 +111,7 @@ export function PDV() {
     { id: 'entrada', label: 'Armário', icon: Ticket },
     { id: 'consumo', label: 'Comanda', icon: Receipt },
     { id: 'fechamento', label: 'Fechamento', icon: ShoppingCart },
+    { id: 'relatorios', label: 'Relatórios', icon: ChartBar },
     { id: 'espelhamento', label: 'Exibição', icon: Desktop },
     { id: 'configuracoes', label: 'Configurações', icon: Gear }
   ];
@@ -120,8 +122,9 @@ export function PDV() {
       case 'caixa': return <PDVCaixa caixaAberto={caixaAberto} onFecharCaixa={handleFecharCaixa} onAbrirCaixa={handleAbrirCaixa} horaAbertura={horaAbertura} funcionarioAbertura={funcionarioCaixa} eventoCaixa={eventoCaixa} valorInicialCaixa={valorInicialCaixa} />;
       case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={handleSetActiveComandaId} eventoCaixa={eventoCaixa} caixaAberto={caixaAberto} />;
       case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} caixaAberto={caixaAberto} />;
-      case 'espelhamento': return <PDVEspelhamento activeComandaId={activeComandaId} caixaAberto={caixaAberto} eventoCaixa={eventoCaixa} funcionarioCaixa={funcionarioCaixa} />;
       case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
+      case 'relatorios': return <PDVRelatorios onBack={() => setActiveTab('dashboard')} />;
+      case 'espelhamento': return <PDVEspelhamento activeComandaId={activeComandaId} caixaAberto={caixaAberto} eventoCaixa={eventoCaixa} funcionarioCaixa={funcionarioCaixa} />;
       case 'configuracoes': return <PDVConfiguracoes />;
       default: return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} setActiveTab={setActiveTab} />;
     }

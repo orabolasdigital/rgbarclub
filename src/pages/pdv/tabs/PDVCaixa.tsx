@@ -1179,8 +1179,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                           await addDoc(collection(db, 'caixas_fechados'), relatorio);
                           
                           // After saving, generate exports locally for immediate access!
-                          generateFechamentoPDF(relatorio);
-                          generateFechamentoExcel(relatorio);
+                          generateFechamentoPDF(relatorio, true);
+                          generateFechamentoExcel(relatorio, true);
 
                        } catch(e) {
                           console.error('Erro ao salvar caixa', e);

@@ -275,6 +275,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                          <th className="py-2">V. Informado</th>
                          <th className="py-2">Diferença</th>
                          <th className="py-2">Status</th>
+                         <th className="py-2 text-right">Ação</th>
                       </tr>
                    </thead>
                    <tbody>
@@ -287,7 +288,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                          return (
                             <tr key={f.id} className="border-b border-white/5 text-white">
                                <td className="py-2">{new Date(f.dataFechamento || f.dataAbertura).toLocaleString('pt-BR')}</td>
-                               <td className="py-2">{f.operadorResponsavel || 'Sistema'}</td>
+                               <td className="py-2">{f.operadorResponsavel || f.funcionarioFechamento || 'Sistema'}</td>
                                <td className="py-2">R$ {Number(f.faturamentoLiquido || 0).toFixed(2).replace('.',',')}</td>
                                <td className="py-2">R$ {Number(f.valorInformado || f.faturamentoLiquido || 0).toFixed(2).replace('.',',')}</td>
                                <td className={`py-2 ${diff < -1 ? 'text-red-400' : diff > 1 ? 'text-yellow-400' : 'text-green-400'}`}>
@@ -298,11 +299,18 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                   {status === 'pendente' && <span className="text-yellow-500 font-oswald text-xs uppercase">Pendente</span>}
                                   {status === 'divergente' && <span className="text-red-500 font-oswald text-xs uppercase">Divergente</span>}
                                </td>
+                               <td className="py-2 text-right">
+                                  <button onClick={() => {
+                                      import('../../../lib/fechamentoExport').then(({ generateFechamentoPDF }) => generateFechamentoPDF(f));
+                                  }} className="bg-red-600/20 hover:bg-red-600/40 text-red-400 px-2 py-1 rounded transition-colors text-xs uppercase tracking-wider font-oswald inline-flex items-center gap-1" title="Exportar PDF">
+                                      PDF
+                                  </button>
+                               </td>
                             </tr>
                          );
                       })}
                       {operacao.fechamentos.length === 0 && (
-                         <tr><td colSpan={6} className="py-4 text-center text-gray-500">Nenhum fechamento registrado.</td></tr>
+                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum fechamento registrado.</td></tr>
                       )}
                    </tbody>
                 </table>

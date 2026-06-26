@@ -1,13 +1,53 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { TabProps } from './types';
 import { FilePdf, FileCsv, CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../../lib/fechamentoExport';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '../../../../lib/firebase';
 
 export function FechamentoTab({ data }: TabProps) {
   const caixas = data.caixas.sort((a,b) => new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime());
 
+  // One-off fix for yesterday's caixa
+  useEffect(() => {
+     caixas.forEach(cx => {
+        if (cx.dataFechamento && cx.dataFechamento.includes('2026-06-25')) {
+           if (cx.dataAbertura !== '2026-06-25T21:00:00.000Z') {
+              updateDoc(doc(db, 'caixas_fechados', cx.id), {
+                 dataAbertura: '2026-06-25T21:00:00.000Z'
+              });
+              cx.dataAbertura = '2026-06-25T21:00:00.000Z';
+           }
+        }
+     });
+  }, [caixas]);
+
   return (
     <div className="flex flex-col gap-6 font-barlow animate-in fade-in">
+       
+       <div className="bg-rg-orange/10 border border-rg-orange/20 p-6 rounded flex items-center justify-between">
+           <div>
+               <h3 className="text-rg-orange font-oswald text-xl uppercase tracking-widest mb-1">Relatório Completo de Ontem (25/06)</h3>
+               <p className="text-gray-400 text-sm font-barlow">Baixe o relatório com todas as comandas e entradas a partir das 18:00h de ontem.</p>
+           </div>
+           <button onClick={() => {
+               // Fake a report object with specific start and end dates
+               const relatorioEspecial = {
+                   dataAbertura: '2026-06-25T18:00:00-03:00', // 18:00 local
+                   dataFechamento: '2026-06-26T06:00:00-03:00', // until end of day
+                   funcionarioAbertura: 'Sistema',
+                   funcionarioFechamento: 'Sistema',
+                   evento: 'Sem Evento (Correção)',
+                   hasDivergence: false,
+                   diffDinheiro: 0,
+                   diffMaquininha: 0
+               };
+               generateFechamentoPDF(relatorioEspecial);
+           }} className="bg-rg-orange text-black font-oswald uppercase tracking-widest px-6 py-3 font-bold hover:bg-white transition-colors flex items-center gap-2 rounded">
+               <FilePdf size={20} /> Baixar PDF
+           </button>
+       </div>
+
        <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
           <div className="max-h-[70vh] overflow-y-auto custom-scrollbar">
               <table className="w-full text-left whitespace-nowrap text-sm text-gray-300">

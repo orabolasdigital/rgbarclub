@@ -116,7 +116,7 @@ export function PDVFechamento({
       onFecharCaixa?.();
       
       // Gera o PDF logo após fechar
-      generateFechamentoPDF(relatorioObj);
+      generateFechamentoPDF(relatorioObj, true);
       
       setActiveTab("dashboard");
     } catch (e: any) {
@@ -413,6 +413,29 @@ export function PDVFechamento({
   if (!activeComandaId) {
     return (
       <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
+        {/* Banner para baixar o Relatório de Ontem */}
+        <div className="bg-rg-orange/10 border border-rg-orange/20 p-6 rounded flex items-center justify-between mb-2">
+           <div>
+               <h3 className="text-rg-orange font-oswald text-xl uppercase tracking-widest mb-1">Relatório Completo de Ontem (25/06)</h3>
+               <p className="text-gray-400 text-sm font-barlow">Baixe o relatório com todas as comandas e entradas a partir das 18:00h de ontem.</p>
+           </div>
+           <button onClick={() => {
+               const relatorioEspecial = {
+                   dataAbertura: '2026-06-25T18:00:00-03:00', 
+                   dataFechamento: '2026-06-26T06:00:00-03:00',
+                   funcionarioAbertura: 'Sistema',
+                   funcionarioFechamento: 'Sistema',
+                   evento: 'Sem Evento (Correção)',
+                   hasDivergence: false,
+                   diffDinheiro: 0,
+                   diffMaquininha: 0
+               };
+               generateFechamentoPDF(relatorioEspecial);
+           }} className="bg-rg-orange text-black font-oswald uppercase tracking-widest px-6 py-3 font-bold hover:bg-white transition-colors flex items-center gap-2 rounded">
+               Baixar Relatório (PDF)
+           </button>
+        </div>
+
         {/* Cabeçalho do Caixa Aberto */}
         <div className="bg-black border border-white/10 rounded p-6 shadow-md">
           <div className="flex flex-wrap justify-between items-center mb-4 pb-4 border-b border-white/10 gap-4">
