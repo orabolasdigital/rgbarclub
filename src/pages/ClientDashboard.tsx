@@ -685,24 +685,51 @@ export function ClientDashboard() {
   const handleLogin = async () => {
     const provider = new GoogleAuthProvider();
     setLoginLoading(true);
-    console.log("Iniciando fluxo de login via popup Google...");
+    console.log("==================================================");
+    console.log("AUDITORIA DE AUTENTICAÇÃO: INICIANDO FLUXO GOOGLE");
+    console.log(`Domínio Atual: ${window.location.hostname}`);
+    console.log(`Origem Atual: ${window.location.origin}`);
+    console.log(`Provedor Utilizado: ${GoogleAuthProvider.PROVIDER_ID}`);
+    console.log(`Firebase Project ID Configurado: ${auth.app.options.projectId}`);
+    console.log(`Firebase Auth Domain Configurado: ${auth.app.options.authDomain}`);
+    console.log(`Firebase App ID Configurado: ${auth.app.options.appId}`);
+    console.log("==================================================");
+
     try {
       console.log("Abrindo popup Firebase Google Auth...");
       const result = await signInWithPopup(auth, provider);
       console.log(
-        `Popup concluído! Usuário autenticado: ${result.user.displayName || "Sem Nome"} (${result.user.providerId}) - E-mail: ${result.user.email}`,
+        `✅ Login Google realizado com sucesso! Usuário: ${result.user.displayName || "Sem Nome"} - E-mail: ${result.user.email}`,
       );
       console.log(`UID do usuário no Firebase: ${result.user.uid}`);
     } catch (e: any) {
-      console.log(`ERRO NO POPUP GOOGLE: [${e.code}] ${e.message}`);
-      console.log(`Estrutura da falha: ${JSON.stringify(e)}`);
+      const firebaseErrorDetails = {
+        code: e.code || "unknown_code",
+        message: e.message || "No message available",
+        stack: e.stack || "No stack trace available",
+        httpStatus: e.customData?.httpStatus || "N/A",
+        origin: window.location.origin,
+        domain: window.location.hostname,
+        redirectUri: auth.app.options.authDomain ? `https://${auth.app.options.authDomain}/__/auth/handler` : "N/A",
+        provider: GoogleAuthProvider.PROVIDER_ID,
+        projectId: auth.app.options.projectId || "N/A",
+        appId: auth.app.options.appId || "N/A",
+        apiKey: auth.app.options.apiKey ? "PRESENT" : "MISSING"
+      };
+
+      console.error("❌ ERRO DETALHADO NO LOGIN GOOGLE:", firebaseErrorDetails);
+
       if (e.code === "auth/unauthorized-domain") {
-        console.warn(
-          `Aviso de Segurança: O domínio '${window.location.hostname}' não está na lista de domínios autorizados das configurações de autenticação no console do Firebase! Adicione este domínio no Firebase Authentication > Settings > Authorized domains.`,
-        );
+        const errorMsg = `O domínio ${window.location.hostname} não está autorizado no Firebase Authentication.\n\nPara corrigir, adicione este domínio exato em: Console do Firebase > Authentication > Settings > Authorized domains.`;
+        console.warn(`[DIAGNÓSTICO AUTORIZAÇÃO DE DOMÍNIO] ${errorMsg}`);
+        alert(errorMsg);
+      } else if (e.code === "auth/popup-blocked") {
+        alert("O popup de autenticação do Google foi bloqueado pelo seu navegador. Por favor, permita popups para este site e tente novamente.");
+      } else if (e.code === "auth/configuration-not-found") {
+        alert(`O provedor de login do Google não está ativado no projeto Firebase '${auth.app.options.projectId}'. Os administradores precisam habilitar o provedor Google no Console do Firebase.`);
+      } else {
+        alert(`Erro de Autenticação [${e.code}]: ${e.message}`);
       }
-      console.error("Erro Google login:", e);
-      alert("Erro ao logar com Google. Se o erro for de domínio não autorizado, os administradores precisam adicionar a URL do site no Firebase Authentication.");
     } finally {
       setLoginLoading(false);
     }
