@@ -161,6 +161,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                         <div className="text-rg-orange text-xs">{movimento.currentEntradasVIP}</div>
                      </div>
                   </div>
+                  <div className="flex justify-between items-center">
+                     <div className="flex items-center gap-2 text-white font-barlow"><Ticket className="text-[#ff4d00]"/> Site/antecipado</div>
+                     <div className="text-right font-oswald flex gap-4">
+                        <div className="text-gray-500 text-xs">{movimento.yesterdayEntradasSite}</div>
+                        <div className="text-rg-orange text-xs">{movimento.currentEntradasSite}</div>
+                     </div>
+                  </div>
                </div>
             </div>
          </div>
@@ -264,11 +271,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          </div>
 
          <div className="bg-white/5 border border-white/10 rounded p-4">
-             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Fechamentos (Últimos 10)</h4>
+             <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest">Fechamentos (Últimos 10)</h4>
+             </div>
              <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm font-barlow">
                    <thead>
                       <tr className="border-b border-white/10 text-gray-500">
+                         <th className="py-2">Evento</th>
                          <th className="py-2">Data</th>
                          <th className="py-2">Operador</th>
                          <th className="py-2">V. Sistema</th>
@@ -279,14 +289,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                    </thead>
                    <tbody>
                       {operacao.fechamentos.map((f: any) => {
-                         const sist = (f.totalDinheiroSistema || 0) + (f.totalMaquininhaSistema || 0) || f.faturamentoLiquido || 0;
-                         const inf = (f.totalDinheiroInformado || 0) + (f.totalMaquininhaInformado || 0) || f.valorInformado || sist || 0;
-                         const diff = (f.diffDinheiro || 0) + (f.diffMaquininha || 0) || (Number(f.valorInformado || 0) - Number(f.faturamentoLiquido || 0)) || 0;
+                         const sist = f.faturamentoLiquido !== undefined ? Number(f.faturamentoLiquido) : ((f.totalDinheiroSistema || 0) + (f.totalMaquininhaSistema || 0) || 0);
+                         const inf = f.valorInformado !== undefined ? Number(f.valorInformado) : ((f.totalDinheiroInformado || 0) + (f.totalMaquininhaInformado || 0) || sist || 0);
+                         const diff = f.diferenca !== undefined ? Number(f.diferenca) : ((f.diffDinheiro || 0) + (f.diffMaquininha || 0) || (inf - sist) || 0);
                          let status = f.hasDivergence ? 'divergente' : 'correto';
                          if (f.status === 'pendente') status = 'pendente';
+                         if (f.status === 'nulo') status = 'nulo';
 
                          return (
                             <tr key={f.id} className="border-b border-white/5 text-white">
+                               <td className="py-2">{f.evento || '-'}</td>
                                <td className="py-2">{new Date(f.dataFechamento || f.dataAbertura).toLocaleString('pt-BR')}</td>
                                <td className="py-2">{f.operadorResponsavel || f.funcionarioFechamento || f.usuarioNome || 'Sistema'}</td>
                                <td className="py-2">R$ {sist.toFixed(2).replace('.',',')}</td>
@@ -298,12 +310,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                   {status === 'correto' && <span className="text-green-500 font-oswald text-xs uppercase">Correto</span>}
                                   {status === 'pendente' && <span className="text-yellow-500 font-oswald text-xs uppercase">Pendente</span>}
                                   {status === 'divergente' && <span className="text-red-500 font-oswald text-xs uppercase">Divergente</span>}
+                                  {status === 'nulo' && <span className="text-gray-500 font-oswald text-xs uppercase">Nulo</span>}
                                </td>
+                               
                             </tr>
                          );
                       })}
                       {operacao.fechamentos.length === 0 && (
-                         <tr><td colSpan={6} className="py-4 text-center text-gray-500">Nenhum fechamento registrado.</td></tr>
+                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum fechamento registrado.</td></tr>
                       )}
                    </tbody>
                 </table>

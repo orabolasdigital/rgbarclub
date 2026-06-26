@@ -51,10 +51,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentEntradasBalcao = 0;
       let currentEntradasPromo = 0;
       let currentEntradasVIP = 0;
+      let currentEntradasSite = 0;
       
       let yesterdayEntradasBalcao = 0;
       let yesterdayEntradasPromo = 0;
       let yesterdayEntradasVIP = 0;
+      let yesterdayEntradasSite = 0;
 
       const eventsStats: Record<string, any> = {};
       const monthsStats: Record<string, number> = {};
@@ -141,6 +143,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             if (tipoIngresso.includes('balcão') || tipoIngresso.includes('balcao')) currentEntradasBalcao++;
             else if (tipoIngresso.includes('promo')) currentEntradasPromo++;
             else if (tipoIngresso.includes('vip') || tipoIngresso.includes('cortesia')) currentEntradasVIP++;
+            else if (tipoIngresso.includes('site') || tipoIngresso.includes('antecipado')) currentEntradasSite++;
             else currentEntradasBalcao++;
          }
 
@@ -150,6 +153,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             if (tipoIngresso.includes('balcão') || tipoIngresso.includes('balcao')) yesterdayEntradasBalcao++;
             else if (tipoIngresso.includes('promo')) yesterdayEntradasPromo++;
             else if (tipoIngresso.includes('vip') || tipoIngresso.includes('cortesia')) yesterdayEntradasVIP++;
+            else if (tipoIngresso.includes('site') || tipoIngresso.includes('antecipado')) yesterdayEntradasSite++;
             else yesterdayEntradasBalcao++;
          }
       });
@@ -286,9 +290,11 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             currentEntradasBalcao,
             currentEntradasPromo,
             currentEntradasVIP,
+            currentEntradasSite,
             yesterdayEntradasBalcao,
             yesterdayEntradasPromo,
             yesterdayEntradasVIP,
+            yesterdayEntradasSite,
 
             entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime())
          },

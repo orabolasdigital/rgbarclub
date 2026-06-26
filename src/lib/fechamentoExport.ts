@@ -7,6 +7,28 @@ import { db } from "./firebase";
 const formatMoney = (val: number) => `R$ ${Number(val || 0).toFixed(2).replace(".", ",")}`;
 const parseDate = (d: any) => d ? new Date(d) : new Date();
 
+const getBase64ImageFromURL = (url: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+           ctx.drawImage(img, 0, 0);
+           const dataURL = canvas.toDataURL('image/png');
+           resolve(dataURL);
+        } else {
+           reject(new Error("No ctx"));
+        }
+      };
+      img.onerror = error => resolve(""); // fail silently
+      img.src = url;
+    });
+};
+
 async function getReportData(relatorio: any, isFinalizing = false) {
   const dataAbertura = parseDate(relatorio.dataAbertura);
   const dataFechamento = relatorio.dataFechamento ? parseDate(relatorio.dataFechamento) : new Date();
@@ -24,7 +46,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
   // 2. Fetch all comandas pagas between abertura and fechamento
   const qComandas = query(collection(db, "comandas"), where("status", "==", "paga"));
   const comSnap = await getDocs(qComandas);
-  const comandas = comSnap.docs
+  let comandas = comSnap.docs
     .map(d => ({ id: d.id, ...d.data() } as any))
     .filter(c => {
        const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
@@ -84,9 +106,14 @@ async function getReportData(relatorio: any, isFinalizing = false) {
 
   for (const c of comandas) {
     const desc = Number(c.desconto || 0);
-    const vEntrada = Number(c.valorEntrada || 0);
-    const vConsumo = Number(c.valorConsumo || 0);
+    const vEntrada = c.ingresso?.tipo === 'site' ? 0 : Number(c.ingresso?.valor || 0);
+    const vConsumo = c.itens ? c.itens.reduce((acc: number, it: any) => acc + (Number(it.preco)*Number(it.qtd)), 0) : 0;
     const vTotal = vEntrada + vConsumo - desc;
+    
+    // Store back on object so table generation uses the correct values
+    c.valorEntrada = vEntrada;
+    c.valorConsumo = vConsumo;
+    c.valorTotal = vTotal;
     
     totaisGlobais.entradas += vEntrada;
     if (vEntrada > 0) totaisGlobais.qtdEntradas++;
@@ -428,28 +455,29 @@ async function getReportData(relatorio: any, isFinalizing = false) {
 export async function generateFechamentoPDF(relatorio: any, isFinalizing = false) {
   try {
     const data = await getReportData(relatorio, isFinalizing);
-    const doc = new jsPDF();
+    const logoB64 = await getBase64ImageFromURL("https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png");
+    
+    const doc = new jsPDF('landscape', 'mm', 'a4');
     const pageWidth = doc.internal.pageSize.getWidth();
     let y = 15;
 
-    // Header repeated on all pages (using autoTable addPageContent)
-    const headerParams = {
-        title: "RELATÓRIO DE FECHAMENTO",
-        codigo: `CAIXA: ${data.codigo.slice(-6)}   USUÁRIO: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}`,
-        datas: `ABERTURA: ${data.dataAbertura.toLocaleDateString("pt-BR")} ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   FECHAMENTO: ${data.dataFechamento.toLocaleDateString("pt-BR")} ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}`,
-        status: `STATUS: ${data.status.toUpperCase()}   EVENTO: ${data.evento.toUpperCase()}`
-    };
-
-    const drawHeader = (d: jsPDF, pageNumber: number, sectionTitle: string) => {
+    const drawHeader = (d: jsPDF, pageNumber: number) => {
+        if (logoB64) {
+           d.addImage(logoB64, 'PNG', 14, 10, 20, 20);
+        }
         d.setFont("helvetica", "bold");
         d.setFontSize(14);
         d.setTextColor(0, 0, 0);
-        d.text(sectionTitle, 14, 15);
+        d.text("RELATÓRIO DE FECHAMENTO DE CAIXA", 40, 15);
         d.setFont("helvetica", "normal");
         d.setFontSize(9);
-        d.text(`Código: ${data.codigo}   Data: ${data.dataAbertura.toLocaleDateString("pt-BR")}   Tempo: ${data.tempoTotalCaixa}`, 14, 22);
-        d.text(`Abertura: ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Fechamento: ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Responsável: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}`, 14, 27);
-        d.text(`Evento: ${data.evento}   Status: ${data.status}   Clientes: ${data.totaisGlobais.qtdClientes}`, 14, 32);
+        d.text(`Código: ${data.codigo}`, 40, 22);
+        d.text(`Data: ${data.dataAbertura.toLocaleDateString("pt-BR")}   Tempo: ${data.tempoTotalCaixa}`, 40, 27);
+        d.text(`Abertura: ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Fechamento: ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}`, 40, 32);
+        d.text(`Responsável: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}`, 40, 37);
+        d.text(`Evento: ${data.evento}`, 150, 22);
+        d.text(`Status: ${data.status}`, 150, 27);
+        d.text(`Clientes: ${data.totaisGlobais.qtdClientes}`, 150, 32);
     };
 
     const drawFooter = (d: jsPDF, pageNumber: number, pageCount: number) => {
@@ -459,27 +487,40 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
         d.text(`Pág. ${pageNumber}/${pageCount}`, pageWidth - 25, d.internal.pageSize.getHeight() - 10);
     };
 
-    let currentPageSection = "VENDAS POR FORMA DE PAGAMENTO";
-    y = 42; // start after header
+    y = 45; // start after header
 
     const addSubTitle = (txt: string) => {
-      doc.setFillColor(230, 230, 230); // gray background for section subtitle
+      doc.setFillColor(255, 77, 0); // Laranja do projeto
       doc.rect(14, y - 5, pageWidth - 28, 7, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
-      doc.setTextColor(0, 0, 0); 
+      doc.setTextColor(255, 255, 255); 
       doc.text(txt, 16, y);
       doc.setFont("helvetica", "normal");
+      doc.setTextColor(0, 0, 0);
       y += 6;
     };
 
-    // BLOCO 1 - VENDAS
+    const addGreyHeader = (txt: string) => {
+      doc.setFillColor(235, 235, 235);
+      doc.rect(14, y - 5, pageWidth - 28, 8, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0);
+      doc.text(txt, 16, y);
+      doc.setFont("helvetica", "normal");
+      y += 5;
+    };
+
+    // VENDAS
+    addSubTitle("VENDAS");
     const order = ["Débito", "Crédito", "PIX", "Dinheiro", "Site"];
     
     order.forEach(pg => {
        const info = data.blocosPagamento[pg];
        if (info && info.qtdComandas > 0) {
-           addSubTitle(pg);
+           addGreyHeader(pg.toUpperCase());
+           
            const rows = info.comandas.map((c:any) => [
               c.horaEntrada, c.horaSaida, c.permanencia, c.clienteNome, c.armario, 
               formatMoney(c.valorEntrada), c.tipoEntrada, String(c.qtdItens), formatMoney(c.valorConsumo), formatMoney(c.valorTotal)
@@ -488,95 +529,111 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
            rows.push([
              "", "", "", "", "", 
              { content: formatMoney(info.valorEntradas), styles: { fontStyle: 'bold' } }, 
-             "", "", 
+             "", 
+             { content: String(info.qtdItens), styles: { fontStyle: 'bold' } }, 
              { content: formatMoney(info.valorConsumo), styles: { fontStyle: 'bold' } }, 
              { content: formatMoney(info.total), styles: { fontStyle: 'bold' } }
            ]);
 
            autoTable(doc, {
+              margin: { top: 45 },
               startY: y,
-              margin: { top: 40 },
               head: [['IN', 'OUT', 'TOTAL', 'CLIENTE', 'LOCK', 'ENTRADA (R$)', 'TIPO', 'QUANT', 'CONSUMO (R$)', 'TOTAL (R$)']],
               body: rows,
               theme: 'grid',
               styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
-              headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
-              columnStyles: { }
+              headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+              columnStyles: { 
+                 5: { halign: 'right' },
+                 8: { halign: 'right' },
+                 9: { halign: 'right' }
+              }
            });
            
-           y = (doc as any).lastAutoTable.finalY + 10;
+           y = (doc as any).lastAutoTable.finalY + 8;
        }
     });
 
     // Resumo Geral Vendas
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    doc.text(`Resumo Geral - Vendas:`, 14, y);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.text(`Resumo Geral - Vendas:`, pageWidth - 14, y, { align: "right" });
     doc.setFont("helvetica", "normal");
-    y += 5;
+    y += 4;
     
-    const w1 = 14, w2 = 80;
-    const addResumoItem = (label: string, val: string, lx: number, vx: number) => {
-        doc.text(label, lx, y);
-        doc.text(val, vx, y);
+    const addResumoItemRight = (label: string, val: string) => {
+        doc.text(label, pageWidth - 35, y, { align: "right" });
+        doc.text(val, pageWidth - 14, y, { align: "right" });
+        y += 4;
     };
 
-    addResumoItem("Total de entradas:", String(data.totaisGlobais.qtdEntradas), w1, w2);
-    addResumoItem("Total de valor das entradas:", formatMoney(data.totaisGlobais.entradas), w1+100, w2+100); y += 5;
-    addResumoItem("Total de itens de consumo:", String(data.totaisGlobais.qtdItensConsumidos), w1, w2);
-    addResumoItem("Total do valor do consumo:", formatMoney(data.totaisGlobais.consumo), w1+100, w2+100); y += 5;
-    addResumoItem("Ticket médio de entrada:", formatMoney(data.totaisGlobais.ticketMedioEntrada), w1, w2);
-    addResumoItem("Ticket médio de consumo:", formatMoney(data.totaisGlobais.ticketMedioConsumo), w1+100, w2+100); y += 5;
-    addResumoItem("Ticket médio geral:", formatMoney(data.totaisGlobais.ticketMedioGeral), w1, w2);
-    addResumoItem("Descontos concedidos:", formatMoney(data.totaisGlobais.descontos), w1+100, w2+100); y += 5;
+    addResumoItemRight("Total de entradas:", String(data.totaisGlobais.qtdEntradas));
+    addResumoItemRight("Total de valor das entradas:", formatMoney(data.totaisGlobais.entradas));
+    addResumoItemRight("Total de itens de consumo:", String(data.totaisGlobais.qtdItensConsumidos));
+    addResumoItemRight("Total do valor do consumo:", formatMoney(data.totaisGlobais.consumo));
+    addResumoItemRight("Ticket médio de entrada:", formatMoney(data.totaisGlobais.ticketMedioEntrada));
+    addResumoItemRight("Ticket médio de consumo:", formatMoney(data.totaisGlobais.ticketMedioConsumo));
+    addResumoItemRight("Ticket médio geral:", formatMoney(data.totaisGlobais.ticketMedioGeral));
+    addResumoItemRight("Descontos concedidos:", formatMoney(data.totaisGlobais.descontos));
     
     doc.setFont("helvetica", "bold");
-    addResumoItem("Faturamento bruto:", formatMoney(data.totaisGlobais.vendido), w1, w2);
+    addResumoItemRight("Faturamento bruto:", formatMoney(data.totaisGlobais.vendido));
     doc.setFont("helvetica", "normal");
-    y += 10;
+    y += 6;
 
-    // BLOCO 2 - PRODUTOS VENDIDOS
-    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 42; }
-    currentPageSection = "RESUMO DOS PRODUTOS";
+    // PRODUTOS VENDIDOS
+    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 45; }
+    addSubTitle("PRODUTOS VENDIDOS");
     
     data.resCategorias.forEach(cat => {
-       if (y > doc.internal.pageSize.getHeight() - 30) { doc.addPage(); y = 42; }
-       addSubTitle(cat.categoria.toUpperCase());
+       if (y > doc.internal.pageSize.getHeight() - 30) { doc.addPage(); y = 45; }
+       addGreyHeader(cat.categoria.toUpperCase());
+       
        const rows = cat.produtos.map((p:any) => [
           p.produto, String(p.quantidade), formatMoney(p.custoUn), formatMoney(p.faturamento), `${p.lucroPerc.toFixed(1)}%`
        ]);
        
+       const qtdCat = cat.produtos.reduce((acc:any, p:any) => acc + p.quantidade, 0);
        rows.push([
-         "", "", "", 
+         "TOTAL", 
+         { content: String(qtdCat), styles: { fontStyle: 'bold' } }, 
+         { content: formatMoney(cat.totalCusto), styles: { fontStyle: 'bold' } }, 
          { content: formatMoney(cat.totalVendido), styles: { fontStyle: 'bold' } }, 
-         ""
+         { content: `${cat.margemPerc.toFixed(1)}%`, styles: { fontStyle: 'bold' } }
        ]);
 
        autoTable(doc, {
+          margin: { top: 45 },
           startY: y,
-          margin: { top: 40 },
           head: [['PRODUTO', 'QUANT', 'CUSTO', 'VENDA', 'LUCRO %']],
           body: rows,
           theme: 'grid',
           styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
-          headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
-          columnStyles: { }
+          headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+          columnStyles: { 
+             2: { halign: 'right' },
+             3: { halign: 'right' },
+             4: { halign: 'right' }
+          }
        });
-       y = (doc as any).lastAutoTable.finalY + 10;
+       y = (doc as any).lastAutoTable.finalY + 8;
     });
     
     doc.setFont("helvetica", "bold");
-    doc.text(`Total Geral de Produtos Vendidos: ${formatMoney(data.totaisGlobais.vendido)}`, 14, y);
+    doc.setFontSize(7);
+    doc.text(`Total Geral de Produtos Vendidos: ${formatMoney(data.totaisGlobais.vendido)}`, pageWidth - 14, y, { align: "right" });
     doc.setFont("helvetica", "normal");
-    y += 15;
+    y += 10;
 
-    // BLOCO 3 - MOVIMENTAÇÃO FINANCEIRA
-    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 42; }
-    currentPageSection = "RESUMO DO CAIXA";
+    // MOVIMENTAÇÃO FINANCEIRA
+    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 45; }
+    addSubTitle("MOVIMENTAÇÃO FINANCEIRA");
     
     autoTable(doc, {
+        margin: { top: 45 },
         startY: y,
-        margin: { top: 40 },
         head: [['', 'DINHEIRO', 'DÉBITO', 'CRÉDITO', 'PIX', 'TOTAL RECEBIDO']],
         body: [
             ['ABERTURA', formatMoney(data.financeiro.saldoInicial), formatMoney(0), formatMoney(0), formatMoney(0), formatMoney(data.financeiro.saldoInicial)],
@@ -585,51 +642,60 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
         ],
         theme: 'grid',
         styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
-        headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
-        columnStyles: { }
+        headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+        columnStyles: { 
+           1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }
+        }
     });
     y = (doc as any).lastAutoTable.finalY + 5;
 
     autoTable(doc, {
+        margin: { top: 45 },
         startY: y,
-        margin: { top: 40 },
         head: [['DESCONTOS', 'ESTORNOS', 'CANCELAMENTOS']],
         body: [
             [formatMoney(data.financeiro.descontos), formatMoney(0), formatMoney(0)]
         ],
         theme: 'grid',
         styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
-        headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
-        columnStyles: { }
+        headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+        columnStyles: { 
+           0: { halign: 'right' }, 1: { halign: 'right' }, 2: { halign: 'right' }
+        }
     });
     y = (doc as any).lastAutoTable.finalY + 5;
 
-    addResumoItem("Sangrias:", formatMoney(data.financeiro.sangrias), w1, w2);
-    addResumoItem("Suprimentos:", formatMoney(data.financeiro.suprimentos), w1+100, w2+100); y += 5;
-    addResumoItem("Saldo final esperado:", formatMoney(data.financeiro.saldoEsperado), w1, w2);
-    addResumoItem("Saldo informado:", formatMoney(data.financeiro.saldoInformado), w1+100, w2+100); y += 5;
-    addResumoItem("Diferença encontrada:", formatMoney(data.financeiro.diferenca), w1, w2);
+    doc.setFontSize(7);
+    addResumoItemRight("Sangrias:", formatMoney(data.financeiro.sangrias));
+    addResumoItemRight("Suprimentos:", formatMoney(data.financeiro.suprimentos));
+    addResumoItemRight("Saldo final esperado:", formatMoney(data.financeiro.saldoEsperado));
+    addResumoItemRight("Saldo informado:", formatMoney(data.financeiro.saldoInformado));
+    addResumoItemRight("Diferença encontrada:", formatMoney(data.financeiro.diferenca));
     y += 10;
 
-    // BLOCO 4 - TRIBUTAÇÃO
-    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 42; }
-    currentPageSection = "TRIBUTAÇÃO E ACUMULADOS";
+    // TRIBUTAÇÃO
+    if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 45; }
+    addSubTitle("TRIBUTAÇÃO");
     
     autoTable(doc, {
+        margin: { top: 45 },
         startY: y,
-        margin: { top: 40 },
         head: [['CATEGORIA', 'RECEITA', 'CÓDIGO TRIBUTÁRIO', 'ALÍQUOTA CADASTRADA', 'VALOR ESTIMADO']],
         body: data.taxSimul.map(t => [t.categoria, formatMoney(t.receita), t.codTributario, `${t.aliquota.toFixed(1)}%`, formatMoney(t.impostoEstimado)]),
         theme: 'grid',
         styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
-        headStyles: { fillColor: [255, 255, 255], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
-        columnStyles: { }
+        headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
+        columnStyles: { 
+           1: { halign: 'right' }, 4: { halign: 'right' }
+        }
     });
     y = (doc as any).lastAutoTable.finalY + 5;
 
-    addResumoItem("Receita tributável:", formatMoney(data.receitaTributavel), w1, w2); y += 5;
-    addResumoItem("Tributos estimados:", formatMoney(data.tributosEstimados), w1, w2); y += 5;
-    addResumoItem("Receita líquida estimada:", formatMoney(data.receitaTributavel - data.tributosEstimados), w1, w2); y += 8;
+    doc.setFontSize(7);
+    addResumoItemRight("Receita tributável:", formatMoney(data.receitaTributavel));
+    addResumoItemRight("Tributos estimados:", formatMoney(data.tributosEstimados));
+    addResumoItemRight("Receita líquida estimada:", formatMoney(data.receitaTributavel - data.tributosEstimados));
+    y += 4;
     
     doc.setFont("helvetica", "italic");
     doc.setFontSize(8);
@@ -637,36 +703,27 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
     doc.setFont("helvetica", "normal");
     y += 10;
 
-    // BLOCO 5 - ACUMULADO DO MÊS
-    if (y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); y = 42; }
+    // ACUMULADO DO MÊS
+    if (y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); y = 45; }
     addSubTitle("ACUMULADO DO MÊS");
     
-    addResumoItem("Receita acumulada:", formatMoney(data.acmData.receitaAcumulada), w1, w2);
-    addResumoItem("Consumo acumulado:", formatMoney(data.acmData.consumoAcumulado), w1+100, w2+100); y += 5;
-    addResumoItem("Entradas acumuladas:", formatMoney(data.acmData.entradasAcumuladas), w1, w2);
-    addResumoItem("Lucro bruto:", formatMoney(data.acmData.lucroBrutoAcumulado), w1+100, w2+100); y += 5;
-    addResumoItem("Tributação acumulada:", formatMoney(data.acmData.tributacaoAcumulada), w1, w2);
-    addResumoItem("Quantidade de clientes:", String(data.acmData.qtdClientesAcumulado), w1+100, w2+100); y += 5;
+    doc.setFontSize(7);
+    addResumoItemRight("Receita acumulada:", formatMoney(data.acmData.receitaAcumulada));
+    addResumoItemRight("Consumo acumulado:", formatMoney(data.acmData.consumoAcumulado));
+    addResumoItemRight("Entradas acumuladas:", formatMoney(data.acmData.entradasAcumuladas));
+    addResumoItemRight("Lucro bruto:", formatMoney(data.acmData.lucroBrutoAcumulado));
+    addResumoItemRight("Tributação acumulada:", formatMoney(data.acmData.tributacaoAcumulada));
+    addResumoItemRight("Quantidade de clientes:", String(data.acmData.qtdClientesAcumulado));
     
     const tmMes = data.acmData.qtdClientesAcumulado > 0 ? (data.acmData.receitaAcumulada / data.acmData.qtdClientesAcumulado) : 0;
-    addResumoItem("Ticket médio do mês:", formatMoney(tmMes), w1, w2);
-    addResumoItem("Comparação mês anterior:", "Sem histórico", w1+100, w2+100); y += 10;
+    addResumoItemRight("Ticket médio do mês:", formatMoney(tmMes));
+    addResumoItemRight("Comparação mês anterior:", "Sem histórico");
+    y += 10;
 
-    // DRAW HEADER/FOOTER EVERYWHERE
-    // Note: To match the exact headers per page, we would need to store the page title when addPage is called.
-    // For simplicity, since autoTable pagination makes it complex to track page titles precisely without hooks,
-    // we will set the title to a generic one or the current one. 
-    // Actually, we can use an array mapping page number to title.
     const pageCount = (doc.internal as any).getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
        doc.setPage(i);
-       // determine title based on page (rough estimate, ideally we hook into addPage)
-       let title = "RELATÓRIO DE CAIXA";
-       if (i === 1) title = "MOVIMENTAÇÃO DO CAIXA";
-       else if (i === 2) title = "RESUMO DOS PRODUTOS";
-       else if (i === 3) title = "RESUMO DO CAIXA";
-       else title = "FECHAMENTO DE CAIXA";
-       drawHeader(doc, i, title);
+       drawHeader(doc, i);
        drawFooter(doc, i, pageCount);
     }
 
