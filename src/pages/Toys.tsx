@@ -99,6 +99,7 @@ export function Toys() {
   const [userName, setUserName] = useState('');
   const [userWhatsapp, setUserWhatsapp] = useState('');
   const [userEmail, setUserEmail] = useState('');
+  const [userCpf, setUserCpf] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
   const [toysList, setToysList] = useState<any[]>([]);
@@ -249,7 +250,7 @@ export function Toys() {
 
   const cartTotal = cart.reduce((acc, c) => acc + (c.price * c.quantity), 0);
 
-  const handleConsultationSubmit = (e: React.FormEvent) => {
+  const handleConsultationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userName.trim()) {
       alert("Por favor, informe seu nome completo.");
@@ -264,8 +265,9 @@ export function Toys() {
     const yy = dtH.getFullYear().toString().substring(2);
     const mm = String(dtH.getMonth() + 1).padStart(2, '0');
     const dd = String(dtH.getDate()).padStart(2, '0');
-    const randomSeq = Math.floor(100 + Math.random() * 900).toString();
-    const code = `RG${yy}${mm}${dd}-${randomSeq}L`;
+    const cleanCPF = String(userCpf || "").replace(/\D/g, "");
+    const first3 = cleanCPF.length >= 3 ? cleanCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+    const code = `RG${yy}${mm}${dd}-${first3}L`;
 
     let itemsStr = "";
     cart.forEach(item => {
@@ -278,6 +280,25 @@ export function Toys() {
     msg = msg.replace(/{whatsapp}/gi, userWhatsapp);
     msg = msg.replace(/{email}/gi, userEmail);
     msg = msg.replace(/{codigo}/gi, code); // just in case
+
+    // Save lead to CRM
+    try {
+      const { addOrUpdateCRMContact } = await import('../utils/crm');
+      const spaceIdx = userName.trim().indexOf(' ');
+      const nomeF = spaceIdx > 0 ? userName.trim().substring(0, spaceIdx) : userName.trim();
+      const sobrenomeF = spaceIdx > 0 ? userName.trim().substring(spaceIdx + 1) : '';
+
+      await addOrUpdateCRMContact({
+        nome: nomeF,
+        sobrenome: sobrenomeF,
+        whatsapp: userWhatsapp,
+        email: userEmail,
+        cpf: cleanCPF,
+        tags: ['Reserva Toys']
+      }, 'Locação', `Reservou acessórios Toys: ${itemsStr.replace(/\n/g, '; ')}. Código gerado: ${code}`);
+    } catch (err) {
+      console.error("Erro ao salvar lead de Toys no CRM:", err);
+    }
 
     setGeneratedCode(code);
     setWhatsappText(msg);
@@ -457,6 +478,24 @@ export function Toys() {
                       value={userEmail}
                       onChange={(e: any) => setUserEmail(e.target.value)}
                       placeholder="Seu E-mail"
+                    />
+                    <Input
+                      type="text"
+                      required
+                      value={userCpf}
+                      onChange={(e: any) => {
+                         let val = e.target.value.replace(/\D/g, "");
+                         if (val.length > 11) val = val.substring(0, 11);
+                         if (val.length > 9) {
+                           val = `${val.substring(0, 3)}.${val.substring(3, 6)}.${val.substring(6, 9)}-${val.substring(9)}`;
+                         } else if (val.length > 6) {
+                           val = `${val.substring(0, 3)}.${val.substring(3, 6)}.${val.substring(6)}`;
+                         } else if (val.length > 3) {
+                           val = `${val.substring(0, 3)}.${val.substring(3)}`;
+                         }
+                         setUserCpf(val);
+                      }}
+                      placeholder="Seu CPF (000.000.000-00)"
                     />
                     <Button type="submit" variant="primary" fullWidth className="py-3.5" icon={<WhatsappLogo size={20} weight="fill" />}>
                       Consultar Reserva

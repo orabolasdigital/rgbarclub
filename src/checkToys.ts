@@ -6,7 +6,8 @@ export async function checkToys() {
   const items = snap.docs.map(d => d.data());
   const toys = items.filter(d => (d.grupo||'').includes('/toys'));
   console.log("Toys count:", toys.length);
-  toys.forEach(t => console.log(t.nome, t.categoria, t.grupo));
+  toys.forEach(t => console.log(t.nome, t.categoria, t.grupo, "Tipo:", t.tipo_produto, "Estoque:", t.estoqueAtual));
+  process.exit(0);
 }
 
 checkToys();

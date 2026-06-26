@@ -234,8 +234,9 @@ export function LocationPage() {
     const yy = dtH.getFullYear().toString().substring(2);
     const mm = String(dtH.getMonth() + 1).padStart(2, '0');
     const dd = String(dtH.getDate()).padStart(2, '0');
-    const randomSeq = Math.floor(100 + Math.random() * 900).toString();
-    const code = `RG${yy}${mm}${dd}-${randomSeq}L`;
+    const userCPF = String((formData as any)?.cpf || "").replace(/\D/g, "");
+    const first3 = userCPF.length >= 3 ? userCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+    const code = `RG${yy}${mm}${dd}-${first3}L`;
 
      // Save lead to CRM
      try {

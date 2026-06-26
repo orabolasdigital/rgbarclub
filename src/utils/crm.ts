@@ -412,7 +412,7 @@ export const calculateAndSyncPoints = async (
 
     // Fetch promotions
     const snapPromos = await getDocs(query(collection(db, "promocoes"), where("status", "==", "Ativa")));
-    const promocoes = snapPromos.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const promocoes = snapPromos.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any[];
 
     const junteEGanhe = promocoes.find(p => p.tipo === 'Pontos');
     const vipSemanal = promocoes.find(p => p.tipo === 'Recorrencia');
@@ -546,7 +546,15 @@ export const calculateAndSyncPoints = async (
              
              const novoVoucher = {
                 id: `VIPSEM_${Date.now()}`,
-                code: `VIPSEM${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+                code: (() => {
+                   const userCPF = String(crmDoc.data()?.documento || crmDoc.data()?.cpf || "").replace(/\D/g, "");
+                   const first3 = userCPF.length >= 3 ? userCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+                   const dtH = new Date();
+                   const yy = dtH.getFullYear().toString().substring(2);
+                   const mm = String(dtH.getMonth() + 1).padStart(2, "0");
+                   const dd = String(dtH.getDate()).padStart(2, "0");
+                   return `RG${yy}${mm}${dd}-${first3}R`;
+                })(),
                 promoId: vipSemanal.id,
                 promoNome: vipSemanal.nome,
                 tipo: vipSemanal.beneficio?.tipo || 'Ingresso VIP',

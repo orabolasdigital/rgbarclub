@@ -303,6 +303,7 @@ export const PDVProdutosConsolidado = forwardRef(({
       defaultCat = categoriasMenu.length > 0 ? categoriasMenu[0] : '';
     }
 
+    const isToyProduct = defaultCat.toLowerCase() === 'toys' || (resolvedGroup || '').includes('/toys');
     const newRow = {
       id: `prod_${Date.now()}`,
       codigo: codigoHex,
@@ -310,9 +311,10 @@ export const PDVProdutosConsolidado = forwardRef(({
       descricao: '',
       categoria: defaultCat,
       grupo: resolvedGroup ? `${resolvedGroup}, PDV` : '/cardápio, PDV',
+      tipo_produto: isToyProduct ? 'Retornável' : 'Consumível',
       custo: 0,
       venda: 0,
-      estoqueAtual: 0,
+      estoqueAtual: isToyProduct ? 5 : 0,
       estoqueMinimo: 0,
       estoqueMaximo: 0,
       tributacao: '',
@@ -421,7 +423,7 @@ export const PDVProdutosConsolidado = forwardRef(({
   };
 
   const exportCSV = () => {
-    const headers = ["codigo", "nome", "descricao", "imagem", "categoria", "grupo", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao", "hideFromPDV", "showOnSite"];
+    const headers = ["codigo", "nome", "descricao", "imagem", "categoria", "grupo", "tipo_produto", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao", "hideFromPDV", "showOnSite"];
     const csvContent = [
       headers.join(';'),
       ...produtos.map(p => 
@@ -488,6 +490,8 @@ export const PDVProdutosConsolidado = forwardRef(({
                obj[h] = val || '';
             }
          });
+
+         const isToyFromCSV = (obj.categoria || '').toLowerCase() === 'toys' || (obj.grupo || '').includes('/toys');
          return {
             id: `prod_${Date.now()}_${idx}`,
             codigo: obj.codigo || '',
@@ -498,11 +502,12 @@ export const PDVProdutosConsolidado = forwardRef(({
             images: (obj.imagem || obj.image) ? [obj.imagem || obj.image] : '',
             categoria: obj.categoria || '',
             grupo: obj.grupo || '',
+            tipo_produto: obj.tipo_produto || (isToyFromCSV ? 'Retornável' : 'Consumível'),
             custo: obj.custo || 0,
             venda: obj.venda || 0,
-            estoqueAtual: obj.estoqueAtual || 0,
-            estoqueMinimo: obj.estoqueMinimo || 0,
-            estoqueMaximo: obj.estoqueMaximo || 0,
+            estoqueAtual: obj.estoqueAtual !== undefined ? obj.estoqueAtual : (isToyFromCSV ? 5 : 0),
+            estoqueMinimo: isToyFromCSV ? 0 : (obj.estoqueMinimo || 0),
+            estoqueMaximo: isToyFromCSV ? 0 : (obj.estoqueMaximo || 0),
             tributacao: obj.tributacao || '',
             hideFromPDV: !!obj.hideFromPDV,
             showOnSite: obj.showOnSite !== undefined ? !!obj.showOnSite : true,
@@ -746,6 +751,9 @@ export const PDVProdutosConsolidado = forwardRef(({
                       <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('grupo')}>
                          Exibição <span className={sortConfig?.key === 'grupo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'grupo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
+                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tipo_produto')}>
+                         Tipo <span className={sortConfig?.key === 'tipo_produto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'tipo_produto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
                       <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('custo')}>
                          Custo (R$) <span className={sortConfig?.key === 'custo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'custo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
@@ -773,7 +781,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                 <tbody className="bg-black divide-y divide-white/5">
                    {filteredProd.map(p => {
                       const lucro = calculateLucro(p.venda || 0, p.custo || 0);
-                      const isLowStock = p.estoqueAtual <= p.estoqueMinimo;
+                      const isLowStock = p.tipo_produto !== 'Retornável' && p.estoqueAtual <= p.estoqueMinimo;
 
                       if (useSidePanelEdit) {
                          return (
@@ -831,6 +839,11 @@ export const PDVProdutosConsolidado = forwardRef(({
                             <td className="p-3 text-gray-400 text-xs max-w-[200px] truncate" title={p.descricao}>{p.descricao || <span className="italic text-gray-600">Sem descrição</span>}</td>
                             <td className="p-3 uppercase font-bold text-gray-300 font-oswald text-xs">{p.categoria || 'N/A'}</td>
                             <td className="p-3 text-xs text-gray-400 font-barlow max-w-[150px] truncate" title={p.grupo}>{p.grupo || 'N/A'}</td>
+                            <td className="p-3 text-xs text-gray-400 font-barlow">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${p.tipo_produto === 'Retornável' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-green-500/10 text-green-400 border border-green-500/20'}`}>
+                                {p.tipo_produto || 'Consumível'}
+                              </span>
+                            </td>
                             <td className="p-3 text-right text-sm text-gray-300 font-mono">R$ {Number(p.custo || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td className="p-3 text-right text-sm text-rg-orange font-mono font-bold">R$ {Number(p.venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td className="p-3 text-center">
@@ -846,10 +859,10 @@ export const PDVProdutosConsolidado = forwardRef(({
                                {p.estoqueAtual || 0}
                             </td>
                             <td className="p-3 text-center text-sm font-mono text-gray-500">
-                               {p.estoqueMinimo || 0}
+                               {p.tipo_produto !== 'Retornável' ? (p.estoqueMinimo || 0) : '-'}
                             </td>
                             <td className="p-3 text-center text-sm font-mono text-gray-500">
-                               {p.estoqueMaximo || 0}
+                               {p.tipo_produto !== 'Retornável' ? (p.estoqueMaximo || 0) : '-'}
                             </td>
                             <td className="p-3">
                                <div className="flex flex-col gap-1 items-center">
@@ -1035,6 +1048,16 @@ export const PDVProdutosConsolidado = forwardRef(({
                             )}
                          </td>
                          <td className="p-3">
+                            <select
+                              value={p.tipo_produto || 'Consumível'}
+                              onChange={e => handleChangeRow(p.id, 'tipo_produto', e.target.value)}
+                              className="bg-transparent border-b border-white/10 p-1 outline-none text-gray-300 focus:border-[#ff4d00] text-xs font-bold uppercase"
+                            >
+                              <option value="Consumível" className="bg-[#111] text-white">Consumível</option>
+                              <option value="Retornável" className="bg-[#111] text-white">Retornável</option>
+                            </select>
+                         </td>
+                         <td className="p-3">
                             <input type="number" step="0.01" value={p.custo || 0} onChange={e => handleChangeRow(p.id, 'custo', Number(e.target.value))} className="w-20 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00]" />
                          </td>
                          <td className="p-3">
@@ -1054,10 +1077,18 @@ export const PDVProdutosConsolidado = forwardRef(({
                             <input type="number" value={p.estoqueAtual || 0} onChange={e => handleChangeRow(p.id, 'estoqueAtual', Number(e.target.value))} className={`w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] ml-2 ${isLowStock ? 'text-red-500 font-bold' : ''}`} />
                          </td>
                          <td className="p-3">
-                            <input type="number" value={p.estoqueMinimo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMinimo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                            {p.tipo_produto !== 'Retornável' ? (
+                               <input type="number" value={p.estoqueMinimo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMinimo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                            ) : (
+                               <span className="text-gray-600 text-sm font-bold">-</span>
+                            )}
                          </td>
                          <td className="p-3">
-                            <input type="number" value={p.estoqueMaximo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMaximo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                            {p.tipo_produto !== 'Retornável' ? (
+                               <input type="number" value={p.estoqueMaximo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMaximo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                            ) : (
+                               <span className="text-gray-600 text-sm font-bold">-</span>
+                            )}
                          </td>
                          <td className="p-3">
                             <div className="flex flex-col gap-1">
@@ -1428,6 +1459,23 @@ export const PDVProdutosConsolidado = forwardRef(({
                 </div>
 
                 <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Tipo de Produto</label>
+                  <select 
+                    value={editingItem.tipo_produto || 'Consumível'} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditingItem((prev: any) => ({ ...prev, tipo_produto: val }));
+                      handleChangeRow(editingItem.id, 'tipo_produto', val);
+                      setIsSaved(false);
+                    }}
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white rounded outline-none text-xs font-bold uppercase focus:border-rg-orange"
+                  >
+                    <option value="Consumível">Consumível</option>
+                    <option value="Retornável">Retornável</option>
+                  </select>
+                </div>
+
+                <div>
                   <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Grupo de Exibição</label>
                   <div className="bg-[#111] border border-white/10 p-3 rounded flex flex-col gap-2">
                     {['/cardápio', '/combos', '/toys', '/loja'].map(opt => {
@@ -1544,34 +1592,42 @@ export const PDVProdutosConsolidado = forwardRef(({
                       className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
                     />
                   </div>
-                  <div>
-                    <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Mínimo</label>
-                    <input 
-                      type="number" 
-                      value={editingItem.estoqueMinimo ?? 0} 
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setEditingItem((prev: any) => ({ ...prev, estoqueMinimo: val }));
-                        handleChangeRow(editingItem.id, 'estoqueMinimo', val);
-                        setIsSaved(false);
-                      }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Máximo</label>
-                    <input 
-                      type="number" 
-                      value={editingItem.estoqueMaximo ?? 0} 
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setEditingItem((prev: any) => ({ ...prev, estoqueMaximo: val }));
-                        handleChangeRow(editingItem.id, 'estoqueMaximo', val);
-                        setIsSaved(false);
-                      }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
-                    />
-                  </div>
+                  {editingItem.tipo_produto !== 'Retornável' ? (
+                    <>
+                      <div>
+                        <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Mínimo</label>
+                        <input 
+                          type="number" 
+                          value={editingItem.estoqueMinimo ?? 0} 
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setEditingItem((prev: any) => ({ ...prev, estoqueMinimo: val }));
+                            handleChangeRow(editingItem.id, 'estoqueMinimo', val);
+                            setIsSaved(false);
+                          }} 
+                          className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Máximo</label>
+                        <input 
+                          type="number" 
+                          value={editingItem.estoqueMaximo ?? 0} 
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setEditingItem((prev: any) => ({ ...prev, estoqueMaximo: val }));
+                            handleChangeRow(editingItem.id, 'estoqueMaximo', val);
+                            setIsSaved(false);
+                          }} 
+                          className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <div className="col-span-2 bg-[#111] border border-white/5 rounded px-3 py-2 flex items-center justify-center text-[10px] text-gray-500 font-oswald uppercase text-center font-bold text-gray-400">
+                      Estoque Mín/Máx Não Aplicável
+                    </div>
+                  )}
                 </div>
 
                 <div>

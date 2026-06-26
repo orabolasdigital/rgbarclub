@@ -506,44 +506,92 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
   const handleSaveToDatabase = async () => {
     if (!report || !report.finalContacts) return;
-    const confirm = window.confirm('⚠ ATENÇÃO EXTREMA: Deseja EFETIVAR A SUBSTITUIÇÃO do banco de dados Firebase?\n\nIsso apagará TODOS os contatos existentes atualmente e regravará APENAS os dados padronizados destas planilhas importadas.\n\nEsta ação é IRREVERSÍVEL. Clique OK apenas se você tiver certeza absoluta de que tem o backup atualizado destas 4 bases de dados combinadas.');
+    const confirm = window.confirm('Deseja EFETIVAR A IMPORTAÇÃO e HIGIENIZAÇÃO do banco de dados Firebase?\n\nIsso atualizará os contatos existentes, mesclará seus dados e históricos, e adicionará novos contatos se não houver duplicatas, SEM apagar nenhum registro antigo.\n\nEsta ação é irreversível.');
     if (!confirm) return;
 
     setIsProcessing(true);
-    setStatusMessage('Gravando contatos no Firebase...');
+    setStatusMessage('Iniciando processamento e mesclagem...');
 
     try {
-      setStatusMessage('Apagando base legada...');
-      let deleteBatch = writeBatch(db);
-      let deleteCount = 0;
-      for (const curr of contacts) {
-        if (!curr.id) continue;
-        deleteBatch.delete(doc(db, 'crm_contatos', curr.id));
-        deleteCount++;
-        if (deleteCount >= 400) {
-          await deleteBatch.commit();
-          deleteBatch = writeBatch(db);
-          deleteCount = 0;
-        }
-      }
-      if (deleteCount > 0) {
-        await deleteBatch.commit();
-      }
+      const normalizeStr = (str: string | undefined) => {
+        if (!str) return '';
+        return str.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W/g, "");
+      };
 
-      setStatusMessage('Gravando nova base padronizada...');
+      const findMatchingDbContact = (imported: any) => {
+        const impEmail = normalizeStr(imported.email);
+        const impWpp = normalizeStr(imported.whatsapp);
+        const impCpf = normalizeStr(imported.documento);
+        const impNome = normalizeStr(imported.nome);
+
+        for (const dbContact of contacts) {
+          const dbEmail = normalizeStr(dbContact.email);
+          const dbWpp = normalizeStr(dbContact.whatsapp);
+          const dbCpf = normalizeStr(dbContact.documento);
+          const dbNome = normalizeStr(dbContact.nome);
+
+          if (impEmail && dbEmail && impEmail === dbEmail) return dbContact;
+          if (impWpp && dbWpp && impWpp === dbWpp) return dbContact;
+          if (impCpf && dbCpf && impCpf === dbCpf) return dbContact;
+          if (impNome && dbWpp && impNome === dbNome && impWpp === dbWpp) return dbContact;
+        }
+        return null;
+      };
+
+      setStatusMessage('Mesclando e atualizando contatos...');
       let batch = writeBatch(db);
       let count = 0;
       let totalGravados = 0;
 
-      for (const contact of report.finalContacts) {
-        const contactId = contact.isNew ? contact.id.replace('new_', '') : contact.id;
-        const ref = doc(db, 'crm_contatos', contactId);
-        
-        const saveData = { ...contact };
+      for (const imported of report.finalContacts) {
+        const dbContact = findMatchingDbContact(imported);
+
+        let targetId = imported.isNew ? imported.id.replace('new_', '') : imported.id;
+        let saveData: any = {};
+
+        if (dbContact && dbContact.id) {
+          targetId = dbContact.id;
+          saveData = { ...dbContact };
+          
+          if (imported.nome) saveData.nome = imported.nome;
+          if (imported.sobrenome) saveData.sobrenome = imported.sobrenome;
+          if (imported.email) saveData.email = imported.email;
+          if (imported.whatsapp) saveData.whatsapp = imported.whatsapp;
+          if (imported.documento) saveData.documento = imported.documento;
+          if (imported.status) saveData.status = imported.status;
+          if (imported.classificacao) saveData.classificacao = imported.classificacao;
+          if (imported.assuntoWhatsApp) saveData.assuntoWhatsApp = imported.assuntoWhatsApp;
+          if (imported.codigoVoucher) saveData.codigoVoucher = imported.codigoVoucher;
+          if (imported.validadeVoucher) saveData.validadeVoucher = imported.validadeVoucher;
+          if (imported.observacoes) saveData.observacoes = imported.observacoes;
+
+          const currentTags = Array.isArray(dbContact.tags) ? dbContact.tags : [];
+          const importedTags = Array.isArray(imported.tags) ? imported.tags : [];
+          saveData.tags = Array.from(new Set([...currentTags, ...importedTags]));
+
+          const currentHist = Array.isArray(dbContact.historico) ? dbContact.historico : [];
+          const importedHist = Array.isArray(imported.historico) ? imported.historico : [];
+          const mergedHist = [...currentHist];
+          for (const item of importedHist) {
+            const isDup = currentHist.some(h => h.description === item.description);
+            if (!isDup) {
+              mergedHist.push(item);
+            }
+          }
+          saveData.historico = mergedHist;
+
+          saveData.valorTotalGasto = (dbContact.valorTotalGasto || 0) + (imported.eventoValor || imported.valorTotalGasto || 0);
+          saveData.valorTotalConsumo = (dbContact.valorTotalConsumo || 0) + (imported.valorTotalConsumo || 0);
+          saveData.sourceType = dbContact.sourceType || 'ImportacaoMassa';
+        } else {
+          saveData = { ...imported };
+          delete saveData.isNew;
+          if (!saveData.sourceType) saveData.sourceType = 'ImportacaoMassa';
+        }
+
+        const ref = doc(db, 'crm_contatos', targetId);
         delete saveData.id;
-        delete saveData.isNew;
         saveData.updatedAt = serverTimestamp();
-        if (!saveData.sourceType) saveData.sourceType = 'ImportacaoMassa';
 
         batch.set(ref, saveData);
         count++;
@@ -561,7 +609,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       }
 
       setReport((prev: any) => ({ ...prev, totalGravados }));
-      setStatusMessage('Gravação Finalizada com Sucesso!');
+      setStatusMessage('Gravação e Mesclagem Finalizadas com Sucesso!');
       setStep(4);
       await refreshContacts();
     } catch(err: any) {
@@ -574,12 +622,12 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
   return (
     <div className="flex flex-col gap-6 p-6 rounded-lg bg-[#0e0c1a] border border-white/5 text-white animate-in flex-1">
-      <div className="bg-red-500/20 border-l-4 border-red-500 p-4 rounded-r flex items-start gap-4">
-        <span className="text-3xl select-none" role="img" aria-label="Atenção">☢️</span>
+      <div className="bg-[#ff4d00]/10 border-l-4 border-[#ff4d00] p-4 rounded-r flex items-start gap-4">
+        <span className="text-3xl select-none" role="img" aria-label="Informação">✨</span>
         <div>
-          <h3 className="font-sans font-bold text-red-500 text-lg uppercase tracking-wider">Atenção: Módulo de Substituição Global</h3>
-          <p className="font-barlow text-sm text-red-200 mt-1 max-w-4xl">
-            Este painel foi projetado para uso <strong className="text-white">único</strong> de higienização do banco. A importação e gravação neste módulo <strong>APAGARÁ COMPLETAMENTE todos os clientes atualmente em banco</strong> e os substituirá unicamente pelos contatos consolidados destas 4 novas planilhas. Este módulo está visível apenas para a administração principal.
+          <h3 className="font-sans font-bold text-[#ff4d00] text-lg uppercase tracking-wider">Higienização e Consolidação Universal</h3>
+          <p className="font-barlow text-sm text-gray-200 mt-1 max-w-4xl">
+            Este painel consolida os contatos das 4 fontes de planilhas de forma inteligente. O sistema irá <strong className="text-white">atualizar cadastros existentes, mesclar históricos de canais e preservar todas as informações reais</strong>, inserindo novos contatos apenas quando não houver correspondência prévia. Nenhum registro antigo será excluído automaticamente.
           </p>
         </div>
       </div>

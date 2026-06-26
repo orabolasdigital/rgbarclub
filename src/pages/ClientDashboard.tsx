@@ -564,7 +564,15 @@ export function ClientDashboard() {
       return;
     }
     
-    const voucherCode = `RGVIP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    const userCPF = String(profileData?.cpf || crmContact?.documento || crmContact?.cpf || "").replace(/\D/g, "");
+    const first3 = userCPF.length >= 3 ? userCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+    const dtH = new Date();
+    const yy = dtH.getFullYear().toString().substring(2);
+    const mm = String(dtH.getMonth() + 1).padStart(2, "0");
+    const dd = String(dtH.getDate()).padStart(2, "0");
+    const promoId = promo?.id || "promo_junte_ganhe";
+    const suffix = promoId === "promo_junte_ganhe" ? "P" : (promoId === "promo_vip_semanal" ? "R" : "V");
+    const voucherCode = `RG${yy}${mm}${dd}-${first3}${suffix}`;
     const dateOfResgate = new Date().toISOString();
     
     try {

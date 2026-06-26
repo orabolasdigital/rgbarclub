@@ -505,6 +505,72 @@ app.post("/api/sheets/sync", async (req, res) => {
   }
 });
 
+// Helper function to handle stock maintenance on boot for BAR and TOYS
+const runStockMaintenanceOnBoot = async (db: any) => {
+  console.log("=== [BOOT] INICIANDO MANUTENÇÃO DE ESTOQUE (PRODUTOS DO BAR E TOYS) ===");
+  try {
+    const snap = await db.collection("pdv_produtos").get();
+    console.log(`[BOOT ESTOQUE] Encontrados ${snap.size} produtos.`);
+    
+    let consumablesUpdated = 0;
+    let toysUpdated = 0;
+    
+    const batch = db.batch();
+    let batchCount = 0;
+
+    snap.forEach((docObj: any) => {
+      const data = docObj.data();
+      const id = docObj.id;
+      
+      const isToy = (data.categoria || '').toLowerCase() === 'toys' || (data.grupo || '').includes('/toys');
+      const updateData: any = {};
+      let changed = false;
+
+      if (isToy) {
+        if (data.tipo_produto !== "Retornável" || data.estoqueAtual !== 5) {
+          updateData.tipo_produto = "Retornável";
+          updateData.estoqueAtual = 5;
+          updateData.estoqueMinimo = 0;
+          updateData.estoqueMaximo = 0;
+          changed = true;
+          toysUpdated++;
+        }
+      } else {
+        if (data.tipo_produto !== "Consumível") {
+          updateData.tipo_produto = "Consumível";
+          changed = true;
+        }
+        
+        const currentStock = data.estoqueAtual || 0;
+        const minStock = data.estoqueMinimo || 0;
+        const maxStock = data.estoqueMaximo || 0;
+        
+        if (currentStock === 0 || currentStock <= minStock) {
+          if (data.estoqueAtual !== maxStock) {
+            updateData.estoqueAtual = maxStock;
+            changed = true;
+            consumablesUpdated++;
+          }
+        }
+      }
+      
+      if (changed) {
+        batch.update(db.collection("pdv_produtos").doc(id), updateData);
+        batchCount++;
+      }
+    });
+
+    if (batchCount > 0) {
+      await batch.commit();
+      console.log(`[BOOT ESTOQUE] Manutenção de estoque gravada com sucesso! Atualizados ${batchCount} itens.`);
+    } else {
+      console.log("[BOOT ESTOQUE] Nenhum item precisava de atualização.");
+    }
+  } catch (err: any) {
+    console.error("[BOOT ESTOQUE] Erro na manutenção de estoque:", err.message);
+  }
+};
+
 // Reusable helper function to run CRM contacts consolidation and deduplication and comprehensive standardization
 const executeCrmConsolidation = async (db: any) => {
   console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO E PADRONIZAÇÃO REAL DA BASE ===");
@@ -1070,6 +1136,213 @@ const executeCrmConsolidation = async (db: any) => {
     uniquesCount: uniques.length,
     divergenciasRestantes: remainingDivergences
   };
+};
+
+const runVoucherStandardization = async (db: any) => {
+  console.log("=== INICIANDO PADRONIZAÇÃO AUTOMÁTICA DE VOUCHERS E CÓDIGOS DE RESERVA ===");
+  const codeMapping: Record<string, string> = {};
+
+  const getSuffixForType = (type: string, oldCode: string = ""): string => {
+    const t = String(type).toLowerCase().trim();
+    if (t === "voucher" || t === "loyalty") {
+      if (oldCode.endsWith("P") || oldCode.includes("P")) return "P";
+      if (oldCode.endsWith("R") || oldCode.includes("R")) return "R";
+      return "V";
+    }
+    if (t === "reserva locação" || t === "locação" || t === "locacao") return "L";
+    if (t === "reserva barbearia" || t === "barbearia") return "B";
+    if (t === "reserva massagem" || t === "massagem") return "M";
+    if (t === "compra loja" || t === "loja" || t === "produto") return "L";
+    if (t === "compra ingresso" || t === "ingresso" || t === "evento" || t === "ingressos") return "E";
+    if (t === "promo junte e ganhe" || t === "junte_ganhe" || t === "junte e ganhe") return "P";
+    if (t === "promo vip semanal" || t === "vip_semanal" || t === "vip semanal") return "R";
+    
+    if (oldCode) {
+      const lastChar = oldCode.charAt(oldCode.length - 1).toUpperCase();
+      if (["V", "L", "B", "M", "E", "P", "R"].includes(lastChar)) {
+        return lastChar;
+      }
+    }
+    return "V";
+  };
+
+  const getStandardizedCode = (code: string, type: string, createdAt: any, cpfOrDoc: string): string => {
+    if (!code) return "";
+    const cleanCode = String(code).trim();
+    
+    if (/^RG\d{6}-\d{3}[A-Z]$/.test(cleanCode)) {
+      const currentSuffix = cleanCode.charAt(cleanCode.length - 1);
+      const expectedSuffix = getSuffixForType(type, cleanCode);
+      if (currentSuffix === expectedSuffix) {
+        return cleanCode;
+      }
+    }
+
+    let dateObj = new Date();
+    if (createdAt) {
+      try {
+        const d = new Date(createdAt);
+        if (!isNaN(d.getTime())) dateObj = d;
+      } catch (e) {}
+    } else {
+      const dateMatch = cleanCode.match(/RG(\d{6})/i);
+      if (dateMatch && dateMatch[1]) {
+        const yy = parseInt(dateMatch[1].substring(0, 2));
+        const mm = parseInt(dateMatch[1].substring(2, 4)) - 1;
+        const dd = parseInt(dateMatch[1].substring(4, 6));
+        const extractedDate = new Date(2000 + yy, mm, dd);
+        if (!isNaN(extractedDate.getTime())) {
+          dateObj = extractedDate;
+        }
+      }
+    }
+
+    const yy = dateObj.getFullYear().toString().substring(2);
+    const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const dd = String(dateObj.getDate()).padStart(2, "0");
+
+    const cleanCPF = String(cpfOrDoc || "").replace(/\D/g, "");
+    const first3 = cleanCPF.length >= 3 ? cleanCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+
+    const letter = getSuffixForType(type, cleanCode);
+    return `RG${yy}${mm}${dd}-${first3}${letter}`;
+  };
+
+  try {
+    console.log("[PADRONIZAÇÃO] Carregando 'orders'...");
+    const ordersSnap = await db.collection("orders").get();
+    for (const doc of ordersSnap.docs) {
+      const data = doc.data();
+      const oldCode = data.voucherCode;
+      if (oldCode) {
+        const type = data.items?.title?.toLowerCase()?.includes("ingresso") || data.type === "evento" ? "evento" : "produto";
+        const docCPF = data.customerDetails?.document || data.customerDetails?.cpf || "";
+        const newCode = getStandardizedCode(oldCode, type, data.createdAt || data.date, docCPF);
+        
+        if (newCode && oldCode !== newCode) {
+          codeMapping[oldCode] = newCode;
+          console.log(`[PADRONIZAÇÃO] Order ${doc.id}: ${oldCode} -> ${newCode}`);
+          await doc.ref.update({ voucherCode: newCode });
+        }
+      }
+    }
+
+    console.log("[PADRONIZAÇÃO] Carregando 'compras'...");
+    const comprasSnap = await db.collection("compras").get();
+    for (const doc of comprasSnap.docs) {
+      const data = doc.data();
+      const oldCode = data.codigoIngresso;
+      if (oldCode) {
+        let newCode = codeMapping[oldCode];
+        if (!newCode) {
+          const type = data.ingresso?.tipo === "site" || data.itemTitle?.toLowerCase()?.includes("ingresso") ? "evento" : "produto";
+          const docCPF = data.clienteCpf || "";
+          newCode = getStandardizedCode(oldCode, type, data.dataCompra || data.createdAt, docCPF);
+          codeMapping[oldCode] = newCode;
+        }
+
+        if (newCode && oldCode !== newCode) {
+          console.log(`[PADRONIZAÇÃO] Compra ${doc.id}: ${oldCode} -> ${newCode}`);
+          await doc.ref.update({ codigoIngresso: newCode });
+        }
+      }
+    }
+
+    console.log("[PADRONIZAÇÃO] Carregando 'pdv_armarios'...");
+    const armariosSnap = await db.collection("pdv_armarios").get();
+    for (const doc of armariosSnap.docs) {
+      const data = doc.data();
+      const oldCode = data.codigoSite;
+      if (oldCode) {
+        const newCode = codeMapping[oldCode];
+        if (newCode && oldCode !== newCode) {
+          console.log(`[PADRONIZAÇÃO] Armario ${doc.id}: ${oldCode} -> ${newCode}`);
+          await doc.ref.update({ codigoSite: newCode });
+        }
+      }
+    }
+
+    console.log("[PADRONIZAÇÃO] Carregando 'crm_contatos'...");
+    const contatosSnap = await db.collection("crm_contatos").get();
+    for (const doc of contatosSnap.docs) {
+      const data = doc.data();
+      const vouchers = data.vouchers;
+      const oldVoucherCode = data.codigoVoucher;
+      const docCPF = data.documento || data.cpf || "";
+      
+      let contactUpdates: any = {};
+      let contactChanged = false;
+
+      if (oldVoucherCode) {
+        const newVoucherCode = getStandardizedCode(oldVoucherCode, "voucher", data.createdAt || data.dataCadastro, docCPF);
+        if (newVoucherCode && oldVoucherCode !== newVoucherCode) {
+          codeMapping[oldVoucherCode] = newVoucherCode;
+          contactUpdates.codigoVoucher = newVoucherCode;
+          contactChanged = true;
+          console.log(`[PADRONIZAÇÃO] Contato ${doc.id} codigoVoucher: ${oldVoucherCode} -> ${newVoucherCode}`);
+        }
+      }
+
+      if (Array.isArray(vouchers) && vouchers.length > 0) {
+        let vouchersChanged = false;
+        const updatedVouchers = vouchers.map((v: any) => {
+          const oldCode = v.code;
+          if (!oldCode) return v;
+
+          let type = "voucher";
+          if (v.promoId === "promo_junte_ganhe") {
+            type = "promo junte e ganhe";
+          } else if (v.promoId === "promo_vip_semanal" || v.promoId?.includes("vipsem")) {
+            type = "promo vip semanal";
+          } else if (oldCode.endsWith("P") || oldCode.includes("P")) {
+            type = "promo junte e ganhe";
+          } else if (oldCode.endsWith("R") || oldCode.includes("R")) {
+            type = "promo vip semanal";
+          }
+
+          const newCode = getStandardizedCode(oldCode, type, v.emissao || v.createdAt || v.date, docCPF);
+          if (newCode && oldCode !== newCode) {
+            codeMapping[oldCode] = newCode;
+            vouchersChanged = true;
+            console.log(`[PADRONIZAÇÃO] Contato ${doc.id} Voucher: ${oldCode} -> ${newCode}`);
+            return { ...v, code: newCode };
+          }
+          return v;
+        });
+
+        if (vouchersChanged) {
+          contactUpdates.vouchers = updatedVouchers;
+          contactChanged = true;
+        }
+      }
+
+      if (contactChanged) {
+        await doc.ref.update(contactUpdates);
+      }
+    }
+
+    console.log("[PADRONIZAÇÃO] Carregando 'pdv_comandas'...");
+    try {
+      const comandasSnap = await db.collection("pdv_comandas").get();
+      for (const doc of comandasSnap.docs) {
+        const data = doc.data();
+        const oldCode = data.codigoVoucherAplicado;
+        if (oldCode) {
+          const newCode = codeMapping[oldCode];
+          if (newCode && oldCode !== newCode) {
+            console.log(`[PADRONIZAÇÃO] Comanda ${doc.id} Voucher Aplicado: ${oldCode} -> ${newCode}`);
+            await doc.ref.update({ codigoVoucherAplicado: newCode });
+          }
+        }
+      }
+    } catch (e) {
+      console.error("[PADRONIZAÇÃO] Erro ao atualizar pdv_comandas:", e);
+    }
+
+    console.log("[PADRONIZAÇÃO] Executado com sucesso! Total de códigos mapeados e corrigidos:", Object.keys(codeMapping).length);
+  } catch (error) {
+    console.error("[PADRONIZAÇÃO] Erro ao executar padronização da base de dados:", error);
+  }
 };
 
 const authorizeAdmin = async (db: any, username?: string, password?: string) => {
@@ -2537,12 +2810,13 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
     const db = await getFirestoreDB(admin);
 
     // 3. Gerar código de voucher único
-    const first3 = cleanCpf.substring(0, 3);
+    const first3Cpf = cleanCpf ? String(cleanCpf).replace(/\D/g, "").substring(0, 3) : "";
+    const first3 = first3Cpf.length === 3 ? first3Cpf : Math.floor(100 + Math.random() * 900).toString();
     const dtH = new Date();
     const yy = dtH.getFullYear().toString().substring(2);
     const mm = String(dtH.getMonth() + 1).padStart(2, '0');
     const dd = String(dtH.getDate()).padStart(2, '0');
-    const typeIndicator = type === "evento" ? "E" : "P";
+    const typeIndicator = type === "evento" ? "E" : "L";
     const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
 
     let external_reference = "";
@@ -3771,12 +4045,13 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     // Gerar voucher
     const cleanPhone = String(phone || "").replace(/\D/g, "");
     const documentStr = String(customerDetails.document || "");
-    const first3 = documentStr.substring(0, 3) || "000";
+    const first3Cpf = documentStr ? String(documentStr).replace(/\D/g, "").substring(0, 3) : "";
+    const first3 = first3Cpf.length === 3 ? first3Cpf : Math.floor(100 + Math.random() * 900).toString();
     const dtH = new Date();
     const yy = dtH.getFullYear().toString().substring(2);
     const mm = String(dtH.getMonth() + 1).padStart(2, '0');
     const dd = String(dtH.getDate()).padStart(2, '0');
-    const typeIndicator = type === "evento" ? "E" : "P";
+    const typeIndicator = type === "evento" ? "E" : "L";
     const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
 
     let external_reference = "";
@@ -4075,12 +4350,13 @@ app.get("/api/mercadopago/status", async (req, res) => {
       const documentStr = mpPayment.payer?.identification?.number || "00000000000";
 
       // Gerar código de voucher correspondente
-      const first3 = documentStr.substring(0, 3) || "000";
+      const first3Cpf = documentStr ? String(documentStr).replace(/\D/g, "").substring(0, 3) : "";
+      const first3 = first3Cpf.length === 3 ? first3Cpf : Math.floor(100 + Math.random() * 900).toString();
       const dtH = new Date(mpPayment.date_created || Date.now());
       const yy = dtH.getFullYear().toString().substring(2);
       const mm = String(dtH.getMonth() + 1).padStart(2, '0');
       const dd = String(dtH.getDate()).padStart(2, '0');
-      const typeIndicator = foundType === "evento" ? "E" : "P";
+      const typeIndicator = foundType === "evento" ? "E" : "L";
       const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
       const totalVal = Number(mpPayment.transaction_amount || 0);
 
@@ -4155,7 +4431,14 @@ app.get("/api/mercadopago/status", async (req, res) => {
         // Atualiza compras
         let pSnapshot = await db.collection("compras").where("orderId", "==", extRef).get();
         if (pSnapshot.empty) {
-          const voucherCode = orderData.voucherCode || `RG${new Date().getFullYear().toString().substring(2)}${String(new Date().getMonth() + 1).padStart(2, '0')}${String(new Date().getDate()).padStart(2, '0')}-${orderData.customerDetails?.firstName?.substring(0,3).toUpperCase()}E`;
+          const orderCPF = orderData.customerDetails?.document || orderData.customerDetails?.cpf || "";
+          const first3Cpf = orderCPF ? String(orderCPF).replace(/\D/g, "").substring(0, 3) : "";
+          const first3 = first3Cpf.length === 3 ? first3Cpf : Math.floor(100 + Math.random() * 900).toString();
+          const dtH = new Date();
+          const yy = dtH.getFullYear().toString().substring(2);
+          const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+          const dd = String(dtH.getDate()).padStart(2, '0');
+          const voucherCode = orderData.voucherCode || `RG${yy}${mm}${dd}-${first3}E`;
           await db.collection("compras").doc().set({
             orderId: extRef,
             codigoIngresso: voucherCode,
@@ -4469,6 +4752,12 @@ async function startViteServer() {
           const result = await executeCrmConsolidation(db);
           console.log("[BOOT] Auto-consolidação finalizada com sucesso! Resumo:", result);
           setupCrmRealtimeSync(db);
+          
+          console.log("[BOOT] Iniciando rotina de padronização de vouchers e códigos...");
+          await runVoucherStandardization(db);
+
+          console.log("[BOOT] Iniciando manutenção de estoque (reabastecimento do bar e toys)...");
+          await runStockMaintenanceOnBoot(db);
         }
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
