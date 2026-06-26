@@ -12,8 +12,8 @@ export const formatName = (name: string): string => {
 
 export const validateName = (name: string): { isValid: boolean; message: string; formatted: string } => {
   const formatted = formatName(name);
-  if (formatted.length < 5) {
-    return { isValid: false, message: 'Nome deve ter pelo menos 5 caracteres', formatted };
+  if (formatted.length < 3) {
+    return { isValid: false, message: 'Nome deve ter pelo menos 3 caracteres', formatted };
   }
   if (/[0-9]/.test(formatted)) {
     return { isValid: false, message: 'Nome não pode conter números', formatted };

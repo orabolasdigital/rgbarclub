@@ -11,7 +11,7 @@ export function hasRepeatedSequences(str: string): boolean {
 }
 
 export function isValidName(name: string): boolean {
-   if (!name || name.trim().length < 2) return false;
+   if (!name || name.trim().length < 3) return false;
    // No numbers, no special chars, just letters, spaces and accents
    if (!/^[a-zA-ZÀ-ÿ\s]+$/.test(name)) return false;
    return true;
