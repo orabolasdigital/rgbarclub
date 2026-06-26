@@ -552,114 +552,109 @@ export function PDVFechamento({
               </div>
             </div>
 
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest">
-                    <th className="py-3 px-4">Armário</th>
-                    <th className="py-3 px-4">Cliente</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Consumo</th>
-                    <th className="py-3 px-4">Entrada</th>
-                    <th className="py-3 px-4">Forma Pagto</th>
-                    <th className="py-3 px-4">Abertura</th>
-                    <th className="py-3 px-4">Fechamento</th>
-                    <th className="py-3 px-4">Operador</th>
-                  </tr>
-                </thead>
-                <tbody className="font-barlow text-sm text-gray-300">
-                  {[...comandasAbertas, ...comandasPagas]
-                    .filter(
-                      (c) =>
-                        c.clienteNome
-                          ?.toLowerCase()
-                          .includes(searchTerm.toLowerCase()) ||
-                        String(c.armarioNumero).includes(searchTerm),
-                    )
-                    .map((c) => {
-                      const isPaga =
-                        c.status === "paga" || c.status === "fechada";
-                      const cSubtotal =
-                        Number(
-                          c.itens?.reduce(
-                            (acc: number, item: any) =>
-                              acc +
-                              Number(item.preco || 0) * Number(item.qtd || 1),
-                            0,
-                          ),
-                        ) || 0;
-                      const cEntrada = Number(c.ingresso?.valor || 0);
+            {/* Comandas Abertas */}
+            <div className="mt-6">
+              <h4 className="font-oswald text-xs uppercase tracking-widest text-rg-orange mb-4 flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
+                Comandas Abertas ({comandasAbertas.filter(c => c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) || String(c.armarioNumero).includes(searchTerm)).length})
+              </h4>
 
-                      return (
-                        <tr
-                          key={c.id}
-                          className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                        >
-                          <td className="py-3 px-4">
-                            {isPaga ? (
-                              <span className="text-gray-500 line-through font-bold">
-                                {c.armarioNumero}
-                              </span>
-                            ) : (
-                              <button
-                                onClick={() => setActiveComandaId(c.id)}
-                                className="text-rg-orange font-bold underline hover:text-white transition-colors"
-                              >
-                                {c.armarioNumero}
-                              </button>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 font-bold uppercase">
-                            {c.clienteNome || "S/N"}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span
-                              className={`px-2 py-1 rounded text-[10px] font-oswald uppercase tracking-widest ${isPaga ? "bg-green-500/10 text-green-500" : "bg-orange-500/10 text-orange-500"}`}
-                            >
-                              {isPaga ? "Fechada" : "Aberta"}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4">
-                            R$ {cSubtotal.toFixed(2).replace(".", ",")}
-                          </td>
-                          <td className="py-3 px-4">
-                            R$ {cEntrada.toFixed(2).replace(".", ",")}
-                          </td>
-                          <td className="py-3 px-4">
-                            {c.formaPagamento || "-"}
-                          </td>
-                          <td className="py-3 px-4">
-                            {c.horaEntrada
-                              ? new Date(c.horaEntrada).toLocaleTimeString(
-                                  "pt-BR",
-                                  { hour: "2-digit", minute: "2-digit" },
-                                )
-                              : "-"}
-                          </td>
-                          <td className="py-3 px-4">
-                            {c.horaSaida
-                              ? new Date(c.horaSaida).toLocaleTimeString(
-                                  "pt-BR",
-                                  { hour: "2-digit", minute: "2-digit" },
-                                )
-                              : "-"}
-                          </td>
-                          <td className="py-3 px-4 uppercase">
-                            {funcionarioCaixa || "-"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-
-              {comandasAbertas.length === 0 &&
-                comandasPagas.length === 0 &&
-                !loading && (
-                  <div className="py-10 text-center text-gray-500 font-barlow">
-                    Nenhuma comanda registrada neste turno.
-                  </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
+                {comandasAbertas
+                  .filter(
+                    (c) =>
+                      c.clienteNome
+                        ?.toLowerCase()
+                        .includes(searchTerm.toLowerCase()) ||
+                      String(c.armarioNumero).includes(searchTerm),
+                  )
+                  .map((c) => {
+                    const cSubtotal =
+                      Number(
+                        c.itens?.reduce(
+                          (acc: number, item: any) =>
+                            acc +
+                            Number(item.preco || 0) * Number(item.qtd || 1),
+                          0,
+                        ),
+                      ) || 0;
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => setActiveComandaId(c.id)}
+                        className="bg-black border border-white/10 p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-rg-orange hover:bg-rg-orange/5 transition-all text-center aspect-square shadow-md group relative overflow-hidden"
+                      >
+                        <Receipt size={24} className="text-rg-orange opacity-80 group-hover:scale-110 transition-transform" />
+                        <h3 className="font-alfa font-bold text-3xl text-white leading-none">
+                          {c.armarioNumero}
+                        </h3>
+                        <p className="font-barlow text-xs text-gray-300 font-bold uppercase truncate w-full px-1">
+                          {c.clienteNome || "S/N"}
+                        </p>
+                        <span className="font-oswald text-[10px] text-gray-500 uppercase tracking-wider mt-auto">
+                          Consumo: R$ {cSubtotal.toFixed(2).replace(".", ",")}
+                        </span>
+                      </button>
+                    );
+                  })}
+                {comandasAbertas.filter(c => c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) || String(c.armarioNumero).includes(searchTerm)).length === 0 && (
+                  <p className="text-gray-500 font-barlow text-sm col-span-full py-4">
+                    Nenhuma comanda aberta localizada.
+                  </p>
                 )}
+              </div>
+            </div>
+
+            {/* Comandas Fechadas / Pagas */}
+            <div className="mt-10">
+              <h4 className="font-oswald text-xs uppercase tracking-widest text-green-500 mb-4 flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+                Comandas Fechadas / Pagas ({comandasPagas.filter(c => c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) || String(c.armarioNumero).includes(searchTerm)).length})
+              </h4>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4 opacity-75">
+                {comandasPagas
+                  .filter(
+                    (c) =>
+                      c.clienteNome
+                        ?.toLowerCase()
+                        .includes(searchTerm.toLowerCase()) ||
+                      String(c.armarioNumero).includes(searchTerm),
+                  )
+                  .map((c) => {
+                    const cSubtotal =
+                      Number(
+                        c.itens?.reduce(
+                          (acc: number, item: any) =>
+                            acc +
+                            Number(item.preco || 0) * Number(item.qtd || 1),
+                          0,
+                        ),
+                      ) || 0;
+                    return (
+                      <div
+                        key={c.id}
+                        className="bg-neutral-900/45 border border-green-500/20 p-4 rounded-lg flex flex-col items-center justify-center gap-2 text-center aspect-square shadow-sm relative overflow-hidden"
+                      >
+                        <i className="ph ph-check-circle text-green-500 text-2xl" />
+                        <h3 className="font-alfa font-bold text-3xl text-gray-500 line-through leading-none">
+                          {c.armarioNumero}
+                        </h3>
+                        <p className="font-barlow text-xs text-gray-400 font-bold uppercase truncate w-full px-1">
+                          {c.clienteNome || "S/N"}
+                        </p>
+                        <span className="font-oswald text-[10px] text-green-600 uppercase tracking-wider mt-auto">
+                          Pago: R$ {cSubtotal.toFixed(2).replace(".", ",")}
+                        </span>
+                      </div>
+                    );
+                  })}
+                {comandasPagas.filter(c => c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) || String(c.armarioNumero).includes(searchTerm)).length === 0 && (
+                  <p className="text-gray-500 font-barlow text-sm col-span-full py-4">
+                    Nenhuma comanda fechada localizada.
+                  </p>
+                )}
+              </div>
             </div>
           </>
         ) : (

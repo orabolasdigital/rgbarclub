@@ -115,8 +115,21 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
      const { from: fromArm, to: toArm } = confirmTransfer;
      try {
         setLoading(true);
-        const { updateDoc, addDoc, collection, doc } = await import('firebase/firestore');
+        const { updateDoc, addDoc, collection, doc, getDoc } = await import('firebase/firestore');
         
+        // 0. Verify if destination cabinet is still free
+        const destArmDoc = await getDoc(doc(db, 'pdv_armarios', toArm.id));
+        if (destArmDoc.exists()) {
+           const destArmData = destArmDoc.data();
+           if (destArmData.status !== 'livre' || destArmData.comandaAtualId) {
+              alert(`O armário ${toArm.numero} já está ocupado por outro cliente!`);
+              setConfirmTransfer(null);
+              setTransferLockerMode(null);
+              fetchArmarios();
+              return;
+           }
+        }
+
         // 1. Update comanda to point to new armário
         const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
         await updateDoc(comandaRef, { armarioNumero: toArm.numero });

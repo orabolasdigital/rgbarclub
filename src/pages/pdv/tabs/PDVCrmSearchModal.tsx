@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
-import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc, arrayUnion } from 'firebase/firestore';
+import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
@@ -44,6 +44,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [view, setView] = useState<'search' | 'new' | 'ingresso' | 'confirm_client'>('search');
   const [selectedClient, setSelectedClient] = useState<any>(null);
 
@@ -393,7 +394,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   };
 
   const handleConfirmarEntrada = async () => {
-    if (tipoIngresso === 'site') {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    
+    try {
+      if (tipoIngresso === 'site') {
       if (!codigoSite.trim()) {
         alert('Informe o código da compra pelo site.');
         return;
@@ -534,6 +539,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     await openLockerForClient(selectedClient.id, cleanClientName(selectedClient.name), selectedClient.whatsapp || '', selectedClient.email || '');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '') => {
@@ -586,6 +594,41 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           alert("Erro operacional ao selecionar armário automático elegível.");
           return;
        }
+    }
+
+    // Verificar se o armário de destino já está ocupado no banco de dados (evitar duplicatas/concorrência)
+    try {
+       const armDocRef = doc(db, 'pdv_armarios', targetArmarioId);
+       const armDocSnap = await getDoc(armDocRef);
+       if (armDocSnap.exists()) {
+          const armData = armDocSnap.data();
+          if (armData.status === 'ocupado' || armData.comandaAtualId) {
+             alert(`ERRO CRÍTICO: O armário ${targetArmarioNumero} já está ocupado por ${armData.clienteNome || 'outro cliente'}. Não é permitido abrir múltiplas comandas para o mesmo armário!`);
+             return;
+          }
+       }
+    } catch (err) {
+       console.error("Erro ao validar status atual do armário:", err);
+       alert("Erro ao validar o status do armário no banco de dados. Tente novamente.");
+       return;
+    }
+
+    // Verificar se já existe uma comanda aberta com esse número de armário
+    try {
+       const existingComandasQuery = query(
+          collection(db, 'comandas'),
+          where('status', '==', 'aberta'),
+          where('armarioNumero', '==', targetArmarioNumero)
+       );
+       const existingComandasSnap = await getDocs(existingComandasQuery);
+       if (!existingComandasSnap.empty) {
+          alert(`ERRO CRÍTICO: Já existe uma comanda aberta (Ativa) para o armário ${targetArmarioNumero}. Encerre a comanda atual antes de abrir uma nova.`);
+          return;
+       }
+    } catch (err) {
+       console.error("Erro ao validar comanda ativa:", err);
+       alert("Erro ao validar comandas existentes. Tente novamente.");
+       return;
     }
 
     const comandaRef = doc(collection(db, 'comandas'));
@@ -695,6 +738,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       }).catch(err => console.error("Erro ao sincronizar check-in do PDV para Google Sheets:", err));
     } catch(err) {
       console.error("Erro ao registrar no CRM a abertura de armário:", err);
+    } finally {
+      setIsSubmitting(false);
     }
 
     onSuccess({ clienteId, clienteNome, comandaId: comandaRef.id });

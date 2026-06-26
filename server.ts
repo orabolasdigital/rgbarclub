@@ -571,6 +571,100 @@ const runStockMaintenanceOnBoot = async (db: any) => {
   }
 };
 
+// Routine to cleanup duplicate open comandas for the same armário number on boot
+const runComandasCleanup = async (db: any) => {
+  console.log("=== [BOOT] INICIANDO LIMPEZA DE COMANDAS DUPLICADAS EM ABERTO ===");
+  try {
+    const comandasSnap = await db.collection("comandas").where("status", "==", "aberta").get();
+    console.log(`[BOOT LIMPEZA] Encontradas ${comandasSnap.size} comandas ativas.`);
+    
+    // Group open/active comandas by cabinet number (armarioNumero)
+    const comandasByArmario: { [key: string]: any[] } = {};
+    comandasSnap.forEach((docObj: any) => {
+      const data = { id: docObj.id, ...docObj.data() };
+      const num = String(data.armarioNumero || '').trim();
+      if (num) {
+        if (!comandasByArmario[num]) {
+          comandasByArmario[num] = [];
+        }
+        comandasByArmario[num].push(data);
+      }
+    });
+
+    let totalDeleted = 0;
+
+    for (const num of Object.keys(comandasByArmario)) {
+      const group = comandasByArmario[num];
+      if (group.length > 1) {
+        console.log(`[BOOT LIMPEZA] Armário ${num} possui ${group.length} comandas abertas duplicadas. Consolidando...`);
+        
+        // Select the best comanda to KEEP (keptComanda)
+        // Prioritize one that has items in its 'itens' array (consumption)
+        // If tied, prioritize one with entry value (ingresso.valor > 0)
+        // If tied, use the oldest one (by horaEntrada/createdAt)
+        group.sort((a, b) => {
+          const aHasItens = Array.isArray(a.itens) && a.itens.length > 0;
+          const bHasItens = Array.isArray(b.itens) && b.itens.length > 0;
+          if (aHasItens && !bHasItens) return -1;
+          if (!aHasItens && bHasItens) return 1;
+
+          const aVal = (a.ingresso && typeof a.ingresso.valor === 'number') ? a.ingresso.valor : 0;
+          const bVal = (b.ingresso && typeof b.ingresso.valor === 'number') ? b.ingresso.valor : 0;
+          if (aVal > bVal) return -1;
+          if (bVal > aVal) return 1;
+
+          const aTime = a.horaEntrada || a.createdAt || '';
+          const bTime = b.horaEntrada || b.createdAt || '';
+          if (aTime && bTime) {
+            return new Date(aTime).getTime() - new Date(bTime).getTime();
+          }
+          return a.id.localeCompare(b.id);
+        });
+
+        const keptComanda = group[0];
+        console.log(`[BOOT LIMPEZA] Armário ${num} -> MANTER Comanda ${keptComanda.id} (${keptComanda.clienteNome || 'Sem Nome'}, Consumo: ${Array.isArray(keptComanda.itens) ? keptComanda.itens.length : 0} itens)`);
+
+        // Delete all other duplicate comandas
+        for (let i = 1; i < group.length; i++) {
+          const dup = group[i];
+          console.log(`[BOOT LIMPEZA] Armário ${num} -> DELETANDO Comanda Duplicada ${dup.id} (${dup.clienteNome || 'Sem Nome'})`);
+          await db.collection("comandas").doc(dup.id).delete();
+          totalDeleted++;
+        }
+
+        // Synchronize the corresponding cabinet document in pdv_armarios
+        const armariosRef = db.collection("pdv_armarios");
+        // Check standard variations of the cabinet key
+        const possibleIds = [num, num.padStart(3, '0'), String(parseInt(num, 10) || num)];
+        
+        for (const pid of possibleIds) {
+          try {
+            const armDoc = await armariosRef.doc(pid).get();
+            if (armDoc.exists) {
+              console.log(`[BOOT LIMPEZA] Armário ${pid} localizado. Sincronizando comandaAtualId para: ${keptComanda.id}`);
+              await armariosRef.doc(pid).update({
+                status: 'ocupado',
+                comandaAtualId: keptComanda.id,
+                clienteNome: keptComanda.clienteNome || ''
+              });
+            }
+          } catch (err) {
+            console.error(`[BOOT LIMPEZA] Erro ao sincronizar armário ${pid}:`, err);
+          }
+        }
+      }
+    }
+
+    if (totalDeleted > 0) {
+      console.log(`[BOOT LIMPEZA] Sucesso! Foram limpas ${totalDeleted} comandas ativas duplicadas e os armários foram sincronizados.`);
+    } else {
+      console.log("[BOOT LIMPEZA] Nenhuma comanda ativa duplicada localizada.");
+    }
+  } catch (err: any) {
+    console.error("[BOOT LIMPEZA] Erro crítico na limpeza de comandas:", err.message);
+  }
+};
+
 // Reusable helper function to run CRM contacts consolidation and deduplication and comprehensive standardization
 const executeCrmConsolidation = async (db: any) => {
   console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO E PADRONIZAÇÃO REAL DA BASE ===");
@@ -4758,6 +4852,9 @@ async function startViteServer() {
 
           console.log("[BOOT] Iniciando manutenção de estoque (reabastecimento do bar e toys)...");
           await runStockMaintenanceOnBoot(db);
+
+          console.log("[BOOT] Iniciando limpeza de comandas duplicadas em aberto...");
+          await runComandasCleanup(db);
         }
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
