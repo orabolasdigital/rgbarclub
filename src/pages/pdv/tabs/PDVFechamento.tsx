@@ -23,6 +23,8 @@ import {
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 
+import { generateFechamentoPDF } from "../../../lib/fechamentoExport";
+
 export function PDVFechamento({
   activeComandaId,
   setActiveComandaId,
@@ -61,7 +63,7 @@ export function PDVFechamento({
       } else {
         if (c.formaPagamento === "Dinheiro") {
           totDinheiro += Number(c.totalPago || 0);
-        } else if (c.formaPagamento !== "Cortesia" && c.formaPagamento && c.ingresso?.tipo !== "site") {
+        } else if (c.formaPagamento !== "Cortesia" && c.formaPagamento) {
           totMaquininha += Number(c.totalPago || 0);
         }
       }
@@ -81,12 +83,15 @@ export function PDVFechamento({
     }
 
     try {
-      await setDoc(doc(collection(db, "caixas_fechados")), {
+      const dataFechamentoIso = new Date().toISOString();
+      const relatorioObj = {
         dataAbertura: horaAbertura?.toISOString(),
-        dataFechamento: new Date().toISOString(),
-        funcionario: funcionarioCaixa,
-        evento: eventoCaixa?.titulo || "Sem Evento",
+        dataFechamento: dataFechamentoIso,
+        funcionarioAbertura: funcionarioCaixa,
+        funcionarioFechamento: funcionarioCaixa,
+        evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
         faturamentoTotal: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
+        faturamentoLiquido: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
         totalDinheiroSistema: totaisCaixa.totDinheiro,
         totalMaquininhaSistema: totaisCaixa.totMaquininha,
         valorInformadoDinheiro: Number(valorEspecieModal),
@@ -96,17 +101,23 @@ export function PDVFechamento({
         justificativaDivergencia,
         comandas: comandasPagas.length,
         hasDivergence
-      });
+      };
+
+      await setDoc(doc(collection(db, "caixas_fechados")), relatorioObj);
       
       // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
       await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
          aberto: false,
-         dataFechamento: new Date().toISOString()
+         dataFechamento: dataFechamentoIso
       }, { merge: true });
 
-      alert("Relatório de caixa gerado com sucesso! Salvo no banco de dados.");
+      alert("Relatório de caixa gerado com sucesso! O PDF será gerado agora.");
       setShowFechamentoCaixaModal(false);
       onFecharCaixa?.();
+      
+      // Gera o PDF logo após fechar
+      generateFechamentoPDF(relatorioObj);
+      
       setActiveTab("dashboard");
     } catch (e: any) {
       alert("Erro ao salvar relatório: " + e.message);
@@ -145,6 +156,8 @@ export function PDVFechamento({
     return () => clearInterval(t);
   }, [caixaAberto, horaAbertura, eventoCaixa]);
 
+  const [armariosOcupados, setArmariosOcupados] = useState<any[]>([]);
+
   const loadComandasShift = async () => {
     setLoading(true);
     const q1 = query(
@@ -157,8 +170,10 @@ export function PDVFechamento({
     );
     const q3 = query(collection(db, "comandas"), where("status", "==", "paga"));
 
-    Promise.all([getDocs(q1), getDocs(q2), getDocs(q3)]).then(
-      ([s1, s2, s3]) => {
+    const qArmarios = query(collection(db, "pdv_armarios"), where("status", "in", ["ocupado", "reservado"]));
+
+    Promise.all([getDocs(q1), getDocs(q2), getDocs(q3), getDocs(qArmarios)]).then(
+      ([s1, s2, s3, sArmarios]) => {
         const abertas = [...s1.docs, ...s2.docs].map((d) => ({
           id: d.id,
           ...d.data(),
@@ -172,6 +187,10 @@ export function PDVFechamento({
             return horaAbertura && hSaida > horaAbertura;
           });
         setComandasPagas(pagas);
+        
+        const occupied = sArmarios.docs.map(d => ({ id: d.id, ...d.data() }));
+        setArmariosOcupados(occupied);
+
         setLoading(false);
       },
     );
@@ -467,81 +486,93 @@ export function PDVFechamento({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {/* Comandas Abertas (Clicáveis) */}
-          {comandasAbertas
-            .filter(
-              (c) =>
-                c.clienteNome
-                  ?.toLowerCase()
-                  .includes(searchTerm.toLowerCase()) ||
-                String(c.armarioNumero).includes(searchTerm),
-            )
-            .map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setActiveComandaId(c.id)}
-                className="bg-black border border-rg-orange p-6 rounded flex flex-col items-center justify-center gap-2 hover:bg-rg-orange/10 transition-all text-center relative"
-              >
-                <span className="absolute top-2 right-2 flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rg-orange opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-rg-orange"></span>
-                </span>
-                <Receipt size={32} className="text-rg-orange" />
-                <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white">
-                  {c.armarioNumero}
-                </h3>
-                <p className="font-barlow text-xs text-gray-400 font-bold uppercase truncate w-full">
-                  {c.clienteNome}
-                </p>
-              </button>
-            ))}
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest">
+                <th className="py-3 px-4">Armário</th>
+                <th className="py-3 px-4">Cliente</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Consumo</th>
+                <th className="py-3 px-4">Entrada</th>
+                <th className="py-3 px-4">Forma Pagto</th>
+                <th className="py-3 px-4">Abertura</th>
+                <th className="py-3 px-4">Fechamento</th>
+                <th className="py-3 px-4">Operador</th>
+              </tr>
+            </thead>
+            <tbody className="font-barlow text-sm text-gray-300">
+              {[...comandasAbertas, ...comandasPagas]
+                .filter(
+                  (c) =>
+                    c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    String(c.armarioNumero).includes(searchTerm),
+                )
+                .map((c) => {
+                  const isPaga = c.status === "paga" || c.status === "fechada";
+                  const cSubtotal = Number(c.itens?.reduce((acc: number, item: any) => acc + Number(item.preco || 0) * Number(item.qtd || 1), 0)) || 0;
+                  const cEntrada = Number(c.ingresso?.valor || 0);
 
-          {/* Comandas Pagas (Inativas) */}
-          {comandasPagas
-            .filter(
-              (c) =>
-                c.clienteNome
-                  ?.toLowerCase()
-                  .includes(searchTerm.toLowerCase()) ||
-                String(c.armarioNumero).includes(searchTerm),
-            )
-            .map((c) => (
-              <div
-                key={c.id}
-                className="bg-white/5 border border-white/5 p-6 rounded flex flex-col items-center justify-center gap-2 text-center opacity-50 relative"
-              >
-                <span className="absolute top-2 right-2 text-[10px] font-oswald uppercase tracking-widest text-green-500 bg-green-500/10 px-1 rounded">
-                  Pago
-                </span>
-                <Receipt size={32} className="text-gray-500" />
-                <h3 className="font-oswald md:font-alfa font-bold text-2xl text-gray-500 line-through">
-                  {c.armarioNumero}
-                </h3>
-                <p className="font-barlow text-xs text-gray-500 font-bold uppercase truncate w-full">
-                  {c.clienteNome}
-                </p>
-              </div>
-            ))}
-
-          {comandasAbertas.length === 0 &&
-            comandasPagas.length === 0 &&
-            !loading && (
-              <div className="col-span-full py-10 text-center text-gray-500 font-barlow">
-                Nenhuma comanda registrada neste turno.
-              </div>
-            )}
+                  return (
+                    <tr key={c.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                      <td className="py-3 px-4">
+                        {isPaga ? (
+                           <span className="text-gray-500 line-through font-bold">{c.armarioNumero}</span>
+                        ) : (
+                           <button onClick={() => setActiveComandaId(c.id)} className="text-rg-orange font-bold underline hover:text-white transition-colors">
+                              {c.armarioNumero}
+                           </button>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-bold uppercase">{c.clienteNome || 'S/N'}</td>
+                      <td className="py-3 px-4">
+                        <span className={`px-2 py-1 rounded text-[10px] font-oswald uppercase tracking-widest ${isPaga ? 'bg-green-500/10 text-green-500' : 'bg-orange-500/10 text-orange-500'}`}>
+                          {isPaga ? 'Fechada' : 'Aberta'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">R$ {cSubtotal.toFixed(2).replace('.', ',')}</td>
+                      <td className="py-3 px-4">R$ {cEntrada.toFixed(2).replace('.', ',')}</td>
+                      <td className="py-3 px-4">{c.formaPagamento || '-'}</td>
+                      <td className="py-3 px-4">{c.horaEntrada ? new Date(c.horaEntrada).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : '-'}</td>
+                      <td className="py-3 px-4">{c.horaSaida ? new Date(c.horaSaida).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : '-'}</td>
+                      <td className="py-3 px-4 uppercase">{funcionarioCaixa || '-'}</td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          
+          {comandasAbertas.length === 0 && comandasPagas.length === 0 && !loading && (
+            <div className="py-10 text-center text-gray-500 font-barlow">
+              Nenhuma comanda registrada neste turno.
+            </div>
+          )}
         </div>
 
-        {caixaAberto && comandasAbertas.length === 0 && !loading && comandasPagas.length > 0 && (
+        {caixaAberto && !loading && (
           <div className="mt-8 pt-8 border-t border-white/10 flex flex-col items-end">
-             <button
-                onClick={() => setShowFechamentoCaixaModal(true)}
-                className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
-             >
-                Fechar o Caixa
-             </button>
-             <p className="font-barlow text-gray-500 text-sm mt-2">Todas as comandas foram fechadas. O caixa já pode ser encerrado.</p>
+             {comandasAbertas.length === 0 && armariosOcupados.length === 0 ? (
+                 <button
+                    onClick={() => setShowFechamentoCaixaModal(true)}
+                    className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
+                 >
+                    Fechar o Caixa
+                 </button>
+             ) : (
+                 <div className="text-right flex flex-col items-end">
+                     <button
+                        disabled
+                        className="bg-gray-800 text-gray-500 px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-md text-2xl cursor-not-allowed opacity-50"
+                     >
+                        Fechar o Caixa
+                     </button>
+                     <p className="font-barlow text-red-500 text-sm mt-3 font-bold">Existem comandas ou armários em aberto. Finalize todas as comandas antes de fechar o caixa.</p>
+                     <div className="flex gap-4 mt-2">
+                        <button onClick={() => setActiveTab('entrada')} className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs">Ir para Armários</button>
+                        <button onClick={() => setActiveTab('consumo')} className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs">Ir para Comandas</button>
+                     </div>
+                 </div>
+             )}
           </div>
         )}
 

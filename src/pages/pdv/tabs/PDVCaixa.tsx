@@ -135,7 +135,6 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       try {
         const deduplicated = [
            { id: '1', name: 'Anderson' },
-           { id: '2', name: 'ORABOLAS' },
            { id: '3', name: 'Marcelo' },
            { id: '4', name: 'Freela' }
         ];
@@ -821,36 +820,23 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               )}
            </div>
 
-           {/* Painel Histórico / Recuperação de Fechamento de Caixa */}
+           {/* Painel Histórico de Fechamentos */}
            {recentCaixas.length > 0 && (
               <div className="bg-black/40 border border-white/10 p-6 rounded shadow-md mt-4">
                  <h3 className="font-oswald uppercase tracking-widest text-sm text-gray-300 mb-4 border-b border-white/5 pb-2 flex items-center gap-2">
-                    <Article size={18} className="text-rg-orange" /> Recuperação de Fechamentos de Caixa Recentes
+                    <Article size={18} className="text-rg-orange" /> Histórico de Fechamentos
                  </h3>
-                 <p className="font-barlow text-gray-400 text-xs mb-4">Caso alguma impressão automática tenha falhado, faça o download dos relatórios de caixa a qualquer momento abaixo:</p>
-                 
                  <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
                     {recentCaixas.map((c: any) => (
-                       <div key={c.id} className="flex justify-between items-center bg-black/60 p-3 rounded border border-white/5 hover:border-white/10 transition-colors">
-                          <div className="text-left">
-                             <p className="font-oswald text-xs uppercase text-white font-semibold leading-none">{c.evento} - {new Date(c.dataFechamento).toLocaleDateString('pt-BR')}</p>
-                             <p className="font-barlow text-[10px] text-gray-500 mt-1">Fechado por {c.funcionarioFechamento || 'Equipe'} • Faturam: <span className="text-green-500 font-bold">R$ {Number(c.faturamentoLiquido || 0).toFixed(2).replace('.', ',')}</span></p>
-                          </div>
-                          <div className="flex gap-2">
-                             <button
-                                onClick={() => generateFechamentoPDF(c)}
-                                className="bg-rg-orange/15 hover:bg-rg-orange/25 text-rg-orange text-[10px] font-oswald uppercase p-1.5 px-2.5 rounded flex items-center gap-1 border border-rg-orange/20 transition-all font-medium"
-                                title="Baixar PDF de Fechamento"
-                             >
-                                <DownloadSimple size={12} /> PDF
-                             </button>
-                             <button
-                                onClick={() => generateFechamentoExcel(c)}
-                                className="bg-[#0f0f0f] border border-white/15 text-white text-[10px] font-oswald uppercase p-1.5 px-2.5 rounded flex items-center gap-1 hover:bg-white hover:text-black transition-all"
-                                title="Baixar Planilha Excel de Fechamento"
-                             >
-                                <DownloadSimple size={12} /> PLANILHA
-                             </button>
+                       <div key={c.id} className="flex flex-col bg-black/60 p-3 rounded border border-white/5 hover:border-white/10 transition-colors">
+                          <p className="font-oswald text-xs uppercase text-white font-semibold leading-none mb-2">
+                             {new Date(c.dataFechamento).toLocaleDateString('pt-BR')} - {c.evento || 'Sem Evento'}
+                          </p>
+                          <div className="flex gap-4 font-barlow text-[10px] text-gray-400">
+                             <span>Aberto por: <strong className="text-gray-200">{c.funcionarioAbertura || 'N/A'}</strong></span>
+                             <span>Fechado por: <strong className="text-gray-200">{c.funcionarioFechamento || 'N/A'}</strong></span>
+                             <span>Faturamento: <strong className="text-green-500 font-bold">R$ {Number(c.faturamentoLiquido || 0).toFixed(2).replace('.', ',')}</strong></span>
+                             <span>Status: <strong className="text-blue-400 uppercase">Fechado</strong></span>
                           </div>
                        </div>
                     ))}

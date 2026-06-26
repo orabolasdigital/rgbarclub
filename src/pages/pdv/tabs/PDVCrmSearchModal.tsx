@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
 import { collection, query, where, getDocs, setDoc, doc, updateDoc, addDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import { ValidatedInput } from '../../../components/ValidatedInput';
+import { validateName, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -64,6 +66,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [subTipoPromo, setSubTipoPromo] = useState('fidelidade');
   const [codigoSite, setCodigoSite] = useState('');
   const [dataNasc, setDataNasc] = useState('');
+  
+  const [formErrors, setFormErrors] = useState<any>({});
 
   useEffect(() => {
     if (armario && armario.status === 'reservado') {
@@ -322,17 +326,43 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   const handleCreateClient = async (e: any) => {
     e.preventDefault();
-    if (!nome.trim() || !whatsapp.trim()) {
-      alert("Para novos cadastros, é obrigatório preencher o Nome e o WhatsApp (Celular).");
+    
+    const errors: any = {};
+    const nameValidation = validateName(nome);
+    if (!nameValidation.isValid) errors.nome = nameValidation.message;
+    
+    let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
+    if (sobrenome.trim()) {
+      surnameValidation = validateName(sobrenome);
+      if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
+    }
+
+    const phoneValidation = validatePhone(whatsapp);
+    if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+
+    let emailValidation = { isValid: true, message: '', formatted: email };
+    if (email.trim()) {
+      emailValidation = validateEmail(email);
+      if (!emailValidation.isValid) errors.email = emailValidation.message;
+    }
+
+    let cpfValidation = { isValid: true, message: '', formatted: cpf };
+    if (cpf.trim() && docType === 'cpf') {
+      cpfValidation = validateCPF(cpf);
+      if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
       return;
     }
 
     const newLeadRef = doc(collection(db, 'leads'));
     const cliData = {
-       name: `${nome} ${sobrenome}`.trim(),
-       whatsapp,
-       email,
-       cpf,
+       name: `${nameValidation.formatted} ${surnameValidation.formatted}`.trim(),
+       whatsapp: phoneValidation.formatted,
+       email: emailValidation.formatted,
+       cpf: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
        docType,
        tags: ['BALCAO'],
        createdAt: new Date().toISOString(),
@@ -344,11 +374,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       const { addOrUpdateCRMContact } = await import('../../../utils/crm');
       await addOrUpdateCRMContact(
         {
-          nome,
-          sobrenome,
-          whatsapp,
-          email,
-          documento: cpf,
+          nome: nameValidation.formatted,
+          sobrenome: surnameValidation.formatted,
+          whatsapp: phoneValidation.formatted,
+          email: emailValidation.formatted,
+          documento: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
           tags: ['BALCAO']
         },
         'PDV',
@@ -736,24 +766,40 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
-                    <input type="text" value={nome} onChange={e=>setNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
-                 </div>
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Sobrenome</label>
-                    <input type="text" value={sobrenome} onChange={e=>setSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
-                 </div>
+                 <ValidatedInput
+                    label="Nome *"
+                    value={nome}
+                    onChange={e=>setNome(e.target.value)}
+                    required
+                    error={formErrors.nome}
+                    onClearError={() => setFormErrors({ ...formErrors, nome: '' })}
+                 />
+                 <ValidatedInput
+                    label="Sobrenome"
+                    value={sobrenome}
+                    onChange={e=>setSobrenome(e.target.value)}
+                    error={formErrors.sobrenome}
+                    onClearError={() => setFormErrors({ ...formErrors, sobrenome: '' })}
+                 />
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp *</label>
-                    <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required placeholder="(DD) 99999-9999" />
-                 </div>
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
-                    <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
-                 </div>
+                 <ValidatedInput
+                    label="WhatsApp *"
+                    value={whatsapp}
+                    onChange={e=>setWhatsapp(e.target.value)}
+                    required
+                    placeholder="(DD) 99999-9999"
+                    error={formErrors.whatsapp}
+                    onClearError={() => setFormErrors({ ...formErrors, whatsapp: '' })}
+                 />
+                 <ValidatedInput
+                    label="E-mail"
+                    type="email"
+                    value={email}
+                    onChange={e=>setEmail(e.target.value)}
+                    error={formErrors.email}
+                    onClearError={() => setFormErrors({ ...formErrors, email: '' })}
+                 />
                </div>
                <div>
                   <div className="flex gap-2 mb-1 items-end">
@@ -762,7 +808,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        <option value="passaporte">Passaporte</option>
                      </select>
                   </div>
-                  <input type="text" value={cpf} onChange={e=>setCpf(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                  <ValidatedInput
+                     value={cpf}
+                     onChange={e=>setCpf(e.target.value)}
+                     error={formErrors.cpf}
+                     onClearError={() => setFormErrors({ ...formErrors, cpf: '' })}
+                  />
                </div>
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
@@ -775,37 +826,64 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           {view === 'confirm_client' && (
             <form onSubmit={async (e) => {
                e.preventDefault();
-               if (!nome.trim() || !whatsapp.trim()) {
-                  alert("Nome e WhatsApp são obrigatórios.");
-                  return;
+               
+               const errors: any = {};
+               const nameValidation = validateName(nome);
+               if (!nameValidation.isValid) errors.nome = nameValidation.message;
+               
+               let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
+               if (sobrenome.trim()) {
+                 surnameValidation = validateName(sobrenome);
+                 if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
                }
+
+               const phoneValidation = validatePhone(whatsapp);
+               if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+
+               let emailValidation = { isValid: true, message: '', formatted: email };
+               if (email.trim()) {
+                 emailValidation = validateEmail(email);
+                 if (!emailValidation.isValid) errors.email = emailValidation.message;
+               }
+
+               let cpfValidation = { isValid: true, message: '', formatted: cpf };
+               if (cpf.trim() && docType === 'cpf') {
+                 cpfValidation = validateCPF(cpf);
+                 if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+               }
+
+               if (Object.keys(errors).length > 0) {
+                 setFormErrors(errors);
+                 return;
+               }
+
                try {
-                  const fullName = `${nome} ${sobrenome}`.trim();
+                  const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
                   if (selectedClient.source === 'crm_contatos') {
                      await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
-                        nome: nome.trim(),
-                        sobrenome: sobrenome.trim(),
-                        whatsapp: whatsapp.trim(),
-                        email: email.trim(),
-                        documento: cpf.trim() || null,
+                        nome: nameValidation.formatted,
+                        sobrenome: surnameValidation.formatted,
+                        whatsapp: phoneValidation.formatted,
+                        email: emailValidation.formatted,
+                        documento: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
                         updatedAt: new Date().toISOString()
                      });
                   } else {
                      await updateDoc(doc(db, 'leads', selectedClient.id), {
                         name: fullName,
-                        whatsapp: whatsapp.trim(),
-                        email: email.trim(),
-                        cpf: cpf.trim() || null,
-                        documento: cpf.trim() || null,
+                        whatsapp: phoneValidation.formatted,
+                        email: emailValidation.formatted,
+                        cpf: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
+                        documento: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
                         updatedAt: new Date().toISOString()
                      });
                   }
                   setSelectedClient({
                      ...selectedClient,
                      name: fullName,
-                     whatsapp,
-                     email,
-                     cpf
+                     whatsapp: phoneValidation.formatted,
+                     email: emailValidation.formatted,
+                     cpf: docType === 'cpf' ? cpfValidation.formatted : cpf.trim()
                   });
                   setView('ingresso');
                } catch (err) {
@@ -819,24 +897,40 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                </div>
                
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
-                    <input type="text" value={nome} onChange={e=>setNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
-                 </div>
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Sobrenome</label>
-                    <input type="text" value={sobrenome} onChange={e=>setSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
-                 </div>
+                 <ValidatedInput
+                    label="Nome *"
+                    value={nome}
+                    onChange={e=>setNome(e.target.value)}
+                    required
+                    error={formErrors.nome}
+                    onClearError={() => setFormErrors({ ...formErrors, nome: '' })}
+                 />
+                 <ValidatedInput
+                    label="Sobrenome"
+                    value={sobrenome}
+                    onChange={e=>setSobrenome(e.target.value)}
+                    error={formErrors.sobrenome}
+                    onClearError={() => setFormErrors({ ...formErrors, sobrenome: '' })}
+                 />
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp *</label>
-                    <input type="text" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required placeholder="(DD) 99999-9999" />
-                 </div>
-                 <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
-                    <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
-                 </div>
+                 <ValidatedInput
+                    label="WhatsApp *"
+                    value={whatsapp}
+                    onChange={e=>setWhatsapp(e.target.value)}
+                    required
+                    placeholder="(DD) 99999-9999"
+                    error={formErrors.whatsapp}
+                    onClearError={() => setFormErrors({ ...formErrors, whatsapp: '' })}
+                 />
+                 <ValidatedInput
+                    label="E-mail"
+                    type="email"
+                    value={email}
+                    onChange={e=>setEmail(e.target.value)}
+                    error={formErrors.email}
+                    onClearError={() => setFormErrors({ ...formErrors, email: '' })}
+                 />
                </div>
                <div>
                   <div className="flex gap-2 mb-1 items-end">
@@ -845,7 +939,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        <option value="passaporte">Passaporte</option>
                      </select>
                   </div>
-                  <input type="text" value={cpf} onChange={e=>setCpf(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                  <ValidatedInput
+                     value={cpf}
+                     onChange={e=>setCpf(e.target.value)}
+                     error={formErrors.cpf}
+                     onClearError={() => setFormErrors({ ...formErrors, cpf: '' })}
+                  />
                </div>
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">

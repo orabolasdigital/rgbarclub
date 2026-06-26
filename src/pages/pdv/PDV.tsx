@@ -118,8 +118,8 @@ export function PDV() {
     switch (activeTab) {
       case 'dashboard': return <PDVDashboard caixaAberto={caixaAberto} horaAbertura={horaAbertura} setActiveTab={setActiveTab} />;
       case 'caixa': return <PDVCaixa caixaAberto={caixaAberto} onFecharCaixa={handleFecharCaixa} onAbrirCaixa={handleAbrirCaixa} horaAbertura={horaAbertura} funcionarioAbertura={funcionarioCaixa} eventoCaixa={eventoCaixa} valorInicialCaixa={valorInicialCaixa} />;
-      case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={handleSetActiveComandaId} eventoCaixa={eventoCaixa} />;
-      case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} />;
+      case 'entrada': return <PDVEntrada setActiveTab={setActiveTab} setActiveComandaId={handleSetActiveComandaId} eventoCaixa={eventoCaixa} caixaAberto={caixaAberto} />;
+      case 'consumo': return <PDVConsumo activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} eventoCaixa={eventoCaixa} caixaAberto={caixaAberto} />;
       case 'espelhamento': return <PDVEspelhamento activeComandaId={activeComandaId} caixaAberto={caixaAberto} eventoCaixa={eventoCaixa} funcionarioCaixa={funcionarioCaixa} />;
       case 'fechamento': return <PDVFechamento activeComandaId={activeComandaId} setActiveComandaId={handleSetActiveComandaId} setActiveTab={setActiveTab} caixaAberto={caixaAberto} horaAbertura={horaAbertura} funcionarioCaixa={funcionarioCaixa} eventoCaixa={eventoCaixa} onFecharCaixa={handleFecharCaixa} />;
       case 'configuracoes': return <PDVConfiguracoes />;

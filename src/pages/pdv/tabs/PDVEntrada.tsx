@@ -4,12 +4,13 @@ import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc } fro
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
 
-export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: any) {
+export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto }: any) {
   const [armarios, setArmarios] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroCat, setFiltroCat] = useState('Todos');
   const [showConfig, setShowConfig] = useState(false);
   const [showEntryModal, setShowEntryModal] = useState<any>(null); // holds locker object
+  const [showCaixaClosedModal, setShowCaixaClosedModal] = useState(false);
   const [categorias, setCategorias] = useState<string[]>([]);
   const [catConfig, setCatConfig] = useState<any[]>([]);
 
@@ -163,6 +164,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
   };
 
   const handleOpenLocker = async (arm: any) => {
+    if (!caixaAberto) {
+      setShowCaixaClosedModal(true);
+      return;
+    }
+
     if (transferLockerMode) {
       if (arm.id === transferLockerMode.id) {
          setTransferLockerMode(null);
@@ -405,6 +411,22 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa }: an
                   <button onClick={executeTransfer} className="flex-1 bg-rg-orange text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition">
                      Confirmar Transferência
                   </button>
+               </div>
+            </div>
+         </div>
+      )}
+
+      {showCaixaClosedModal && (
+         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+            <div className="bg-[#111] border border-red-500/50 p-6 rounded-lg max-w-md w-full shadow-[0_0_30px_rgba(220,38,38,0.3)]">
+               <div className="flex flex-col items-center text-center">
+                  <LockKey size={48} className="text-red-500 mb-4" />
+                  <h3 className="font-oswald text-2xl text-white uppercase tracking-widest mb-2">Caixa Fechado</h3>
+                  <p className="font-barlow text-gray-400 mb-6">É obrigatório abrir o caixa antes de adicionar qualquer cliente ou abrir comandas nos armários.</p>
+                  <div className="flex gap-4 w-full">
+                     <button onClick={() => setShowCaixaClosedModal(false)} className="flex-1 border border-white/20 text-white py-3 font-oswald uppercase tracking-widest rounded hover:bg-white/10 transition">Cancelar</button>
+                     <button onClick={() => { setShowCaixaClosedModal(false); setActiveTab('caixa'); }} className="flex-1 bg-red-600 hover:bg-red-500 text-white py-3 font-oswald uppercase tracking-widest rounded transition">Abrir Caixa</button>
+                  </div>
                </div>
             </div>
          </div>

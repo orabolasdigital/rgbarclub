@@ -29,6 +29,8 @@ export function WhatsAppWidget() {
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [step, setStep] = useState(1);
+  const messagesEndRef = React.useRef<HTMLDivElement>(null);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -58,6 +60,14 @@ export function WhatsAppWidget() {
     };
   }, []);
 
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    }
+  }, [step, isOpen]);
+
   const handlePhoneInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     let v = e.target.value;
     v = v.replace(/\D/g, "");
@@ -69,6 +79,42 @@ export function WhatsAppWidget() {
     
     setFormData(prev => ({ ...prev, phone: formatted }));
     setErrors(prev => ({ ...prev, phone: '' }));
+  };
+
+  const handleNextName = () => {
+    const nameVal = formData.name.trim();
+    if (!nameVal || !isValidName(nameVal)) {
+      setErrors(prev => ({ ...prev, name: 'Por favor, informe seu nome completo (apenas letras, mín. 3).' }));
+      return;
+    }
+    setErrors(prev => ({ ...prev, name: '' }));
+    setStep(2);
+  };
+
+  const handleNextPhone = () => {
+    const phoneVal = formData.phone.trim();
+    if (!phoneVal || !isValidPhone(phoneVal)) {
+      setErrors(prev => ({ ...prev, phone: 'Informe um WhatsApp com DDD válido.' }));
+      return;
+    }
+    setErrors(prev => ({ ...prev, phone: '' }));
+    setStep(3);
+  };
+
+  const handleNextSubject = (val: string) => {
+    if (!val) {
+      setErrors(prev => ({ ...prev, subject: 'Selecione o assunto.' }));
+      return;
+    }
+    setFormData(prev => ({ ...prev, subject: val }));
+    setErrors(prev => ({ ...prev, subject: '' }));
+    setStep(4);
+  };
+
+  const handleSelectVisitorType = (val: string) => {
+    setFormData(prev => ({ ...prev, visitorType: val }));
+    setErrors(prev => ({ ...prev, visitorType: '' }));
+    setStep(5);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -84,21 +130,19 @@ export function WhatsAppWidget() {
     let hasError = false;
 
     if (!formData.name.trim() || !isValidName(formData.name)) {
+      setStep(1);
       newErrors.name = 'Por favor, informe seu nome completo.';
       hasError = true;
-    }
-
-    if (!formData.phone.trim() || !isValidPhone(formData.phone)) {
-      newErrors.phone = 'Informe um WhatsApp com DDD válido (Ex: 11 99999-9999).';
+    } else if (!formData.phone.trim() || !isValidPhone(formData.phone)) {
+      setStep(2);
+      newErrors.phone = 'Informe um WhatsApp com DDD válido.';
       hasError = true;
-    }
-
-    if (!formData.subject) {
+    } else if (!formData.subject) {
+      setStep(3);
       newErrors.subject = 'Selecione o assunto do seu contato.';
       hasError = true;
-    }
-
-    if (!formData.visitorType) {
+    } else if (!formData.visitorType) {
+      setStep(4);
       newErrors.visitorType = 'Selecione o tipo de visitante.';
       hasError = true;
     }
@@ -119,10 +163,11 @@ export function WhatsAppWidget() {
       params.append("Origem", "Formulário WhatsApp Site");
       params.append("Acao", "LeadWhatsApp"); 
       params.append("Assunto", formData.subject);
-      params.append("Status", formData.visitorType);
+      params.append("Status", formData.visitorType === 'Sou cliente' ? 'Cliente' : 'Novo Visitante');
 
       await fetch(GOOGLE_SCRIPT_URL, {
         method: "POST",
+        mode: "no-cors",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: params.toString()
       }).catch(err => console.error("Erro salvando lead planilha", err));
@@ -151,7 +196,7 @@ export function WhatsAppWidget() {
             whatsapp: formData.phone.replace(/\D/g, ''),
             email: '',
             assunto: formData.subject,
-            classificacao: formData.visitorType === 'Cliente' ? 'sou cliente' : 'sou novo',
+            classificacao: formData.visitorType === 'Sou cliente' ? 'sou cliente' : 'sou novo',
             origem: 'WhatsApp'
           }
         })
@@ -176,6 +221,7 @@ export function WhatsAppWidget() {
         subject: '',
         visitorType: ''
       });
+      setStep(1);
     }
   };
 
@@ -188,25 +234,320 @@ export function WhatsAppWidget() {
     'Dúvidas gerais'
   ];
 
-  // Mobile fixed bar
-  if (isMobile && !isOpen) {
+  // Mobile fixed bar (always green, no orange, visible when not open)
+  if (isMobile) {
     return (
-      <div id="wpp-mobile-bar" className={`fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
-         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#ff4d00] to-transparent"></div>
-         <div className="w-full px-4 mt-2">
-           <button 
-             id="wpp-btn-open-mobile"
-             onClick={() => setIsOpen(true)}
-             className="w-full bg-black border-2 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black font-barlow font-bold text-sm uppercase tracking-[0.1em] py-3.5 flex items-center justify-center gap-2 rounded-md shadow-[0_0_15px_rgba(255,77,0,0.2)] transition-all"
-           >
-             <WhatsappLogo size={22} weight="fill" />
-             Falar no WhatsApp
-           </button>
-         </div>
-      </div>
+      <>
+        {!isOpen && (
+          <div id="wpp-mobile-bar" className={`fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
+             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#25D366] to-transparent"></div>
+             <div className="w-full px-4 mt-2">
+               <button 
+                 id="wpp-btn-open-mobile"
+                 onClick={() => setIsOpen(true)}
+                 className="w-full bg-[#25D366] hover:bg-[#20bd5c] text-white font-barlow font-bold text-sm uppercase tracking-[0.1em] py-3.5 flex items-center justify-center gap-2 rounded-md shadow-[0_0_15px_rgba(37,211,102,0.3)] transition-all"
+               >
+                 <WhatsappLogo size={22} weight="fill" />
+                 Falar no WhatsApp
+               </button>
+             </div>
+          </div>
+        )}
+
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              id="wpp-modal-form"
+              initial={{ opacity: 0, y: 50, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 50, scale: 0.95 }}
+              transition={{ type: "spring", bounce: 0.2 }}
+              className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden top-[95px] left-4 right-4 bottom-[20px] rounded-xl"
+            >
+              {/* Cabeçalho */}
+              <div className="bg-[#141414] border-b border-white/10 py-4 px-5 flex items-center justify-between shrink-0">
+                 <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full border-2 border-[#25D366] overflow-hidden bg-black shrink-0 relative">
+                       <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                    </div>
+                    <div>
+                      <h3 className="font-oswald text-sm text-[#25D366] uppercase tracking-wider font-bold">Rick Guerra</h3>
+                      <p className="text-[10px] flex items-center text-gray-400 font-barlow tracking-wide">
+                        <span className="w-2 h-2 bg-[#00e676] rounded-full mr-1 animate-pulse"></span>
+                        online • responde rápido
+                      </p>
+                    </div>
+                 </div>
+                 <button id="wpp-btn-close" onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-[#25D366] shrink-0 p-1 transition-colors cursor-pointer">
+                   <X size={24} />
+                 </button>
+              </div>
+
+              {/* Corpo da Conversa / Chat */}
+              <form onSubmit={handleSubmit} className="flex-1 p-4 overflow-y-auto flex flex-col gap-4 font-barlow bg-[#080d11] custom-scrollbar pb-10">
+                {/* Mensagem 1: Rick - Boas Vindas */}
+                <div className="flex gap-2 items-end max-w-[85%] self-start">
+                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                  </div>
+                  <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                    <p>Oi, me informe seus dados para a gente iniciar a conversa.</p>
+                  </div>
+                </div>
+
+                {/* Campo Nome (Ativo no Step 1) */}
+                {step === 1 && (
+                  <div className="flex flex-col gap-2 pl-10">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Digite seu nome aqui"
+                        value={formData.name}
+                        onChange={(e) => {
+                          setFormData(prev => ({ ...prev, name: e.target.value }));
+                          setErrors(prev => ({ ...prev, name: '' }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleNextName();
+                          }
+                        }}
+                        className={`flex-1 bg-black/40 border ${errors.name ? 'border-red-500' : 'border-white/10 focus:border-[#25D366]'} text-white px-4 py-3 text-sm outline-none transition-colors rounded-xl`}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleNextName}
+                        className="w-11 h-11 bg-[#25D366] hover:bg-[#20bd5c] text-white rounded-xl flex items-center justify-center shrink-0 transition-all shadow-[0_2px_8px_rgba(37,211,102,0.2)] cursor-pointer"
+                      >
+                        <PaperPlaneRight size={18} weight="fill" />
+                      </button>
+                    </div>
+                    {errors.name && <span className="text-[11px] text-red-500">{errors.name}</span>}
+                  </div>
+                )}
+
+                {/* Mensagem Enviada: Nome */}
+                {step > 1 && (
+                  <div className="flex justify-end w-full">
+                    <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                      <span>{formData.name}</span>
+                      <button 
+                        type="button" 
+                        onClick={() => setStep(1)}
+                        className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                      >
+                        (editar)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mensagem 2: Rick - WhatsApp */}
+                {step >= 2 && (
+                  <div className="flex gap-2 items-end max-w-[85%] self-start">
+                    <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                    </div>
+                    <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                      <p>Me informe seu WhatsApp.</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Campo WhatsApp (Ativo no Step 2) */}
+                {step === 2 && (
+                  <div className="flex flex-col gap-2 pl-10">
+                    <div className="flex gap-2">
+                      <input
+                        type="tel"
+                        placeholder="Coloque seu WhatsApp aqui"
+                        value={formData.phone}
+                        onChange={handlePhoneInput}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleNextPhone();
+                          }
+                        }}
+                        className={`flex-1 bg-black/40 border ${errors.phone ? 'border-red-500' : 'border-white/10 focus:border-[#25D366]'} text-white px-4 py-3 text-sm outline-none transition-colors rounded-xl`}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleNextPhone}
+                        className="w-11 h-11 bg-[#25D366] hover:bg-[#20bd5c] text-white rounded-xl flex items-center justify-center shrink-0 transition-all shadow-[0_2px_8px_rgba(37,211,102,0.2)] cursor-pointer"
+                      >
+                        <PaperPlaneRight size={18} weight="fill" />
+                      </button>
+                    </div>
+                    {errors.phone && <span className="text-[11px] text-red-500">{errors.phone}</span>}
+                  </div>
+                )}
+
+                {/* Mensagem Enviada: WhatsApp */}
+                {step > 2 && (
+                  <div className="flex justify-end w-full">
+                    <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                      <span>{formData.phone}</span>
+                      <button 
+                        type="button" 
+                        onClick={() => setStep(2)}
+                        className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                      >
+                        (editar)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mensagem 3: Rick - Assunto */}
+                {step >= 3 && (
+                  <div className="flex gap-2 items-end max-w-[85%] self-start">
+                    <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                    </div>
+                    <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                      <p>Selecione o assunto.</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Campo Assunto (Ativo no Step 3) */}
+                {step === 3 && (
+                  <div className="flex flex-col gap-2 pl-10">
+                    <div className="flex gap-2">
+                      <div className="flex-1 relative">
+                        <select
+                          value={formData.subject}
+                          onChange={(e) => {
+                            handleNextSubject(e.target.value);
+                          }}
+                          className={`w-full bg-[#0b141a] border ${errors.subject ? 'border-red-500' : 'border-white/10 focus:border-[#25D366]'} text-white px-4 py-3 text-sm outline-none transition-colors rounded-xl appearance-none cursor-pointer`}
+                        >
+                          <option value="" className="bg-[#0b141a] text-gray-500">Selecione o assunto...</option>
+                          {availableSubjects.map((subj: string, idx: number) => (
+                            <option key={idx} value={subj} className="bg-[#0b141a] text-white">{subj}</option>
+                          ))}
+                        </select>
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                          ▼
+                        </div>
+                      </div>
+                    </div>
+                    {errors.subject && <span className="text-[11px] text-red-500">{errors.subject}</span>}
+                  </div>
+                )}
+
+                {/* Mensagem Enviada: Assunto */}
+                {step > 3 && (
+                  <div className="flex justify-end w-full">
+                    <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                      <span>{formData.subject}</span>
+                      <button 
+                        type="button" 
+                        onClick={() => setStep(3)}
+                        className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                      >
+                        (editar)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Mensagem 4: Rick - Conhece o RG */}
+                {step >= 4 && (
+                  <div className="flex gap-2 items-end max-w-[85%] self-start">
+                    <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                    </div>
+                    <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                      <p>Você já conhece o RG?</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Campo Tipo de Visitante (Ativo no Step 4) */}
+                {step === 4 && (
+                  <div className="flex flex-col gap-2 pl-10">
+                    <div className="flex flex-col gap-3 w-full">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectVisitorType('Sou novo')}
+                        className={`w-full border-2 py-3 px-4 rounded-xl font-oswald uppercase tracking-wider text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer
+                          ${formData.visitorType === 'Sou novo' 
+                            ? 'bg-[#25D366] border-[#25D366] text-black shadow-[0_2px_8px_rgba(37,211,102,0.3)]' 
+                            : 'bg-black/30 border-white/10 text-white hover:border-[#25D366] hover:text-[#25D366]'}`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${formData.visitorType === 'Sou novo' ? 'border-black bg-black' : 'border-white/40'}`}>
+                          {formData.visitorType === 'Sou novo' && <span className="w-1.5 h-1.5 rounded-full bg-[#25D366]"></span>}
+                        </span>
+                        Sou novo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectVisitorType('Sou cliente')}
+                        className={`w-full border-2 py-3 px-4 rounded-xl font-oswald uppercase tracking-wider text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer
+                          ${formData.visitorType === 'Sou cliente' 
+                            ? 'bg-[#25D366] border-[#25D366] text-black shadow-[0_2px_8px_rgba(37,211,102,0.3)]' 
+                            : 'bg-black/30 border-white/10 text-white hover:border-[#25D366] hover:text-[#25D366]'}`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${formData.visitorType === 'Sou cliente' ? 'border-black bg-black' : 'border-white/40'}`}>
+                          {formData.visitorType === 'Sou cliente' && <span className="w-1.5 h-1.5 rounded-full bg-[#25D366]"></span>}
+                        </span>
+                        Sou cliente
+                      </button>
+                    </div>
+                    {errors.visitorType && <span className="text-[11px] text-red-500">{errors.visitorType}</span>}
+                  </div>
+                )}
+
+                {/* Mensagem Enviada: Tipo de Visitante */}
+                {step > 4 && (
+                  <div className="flex justify-end w-full">
+                    <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                      <span>{formData.visitorType}</span>
+                      <button 
+                        type="button" 
+                        onClick={() => setStep(4)}
+                        className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                      >
+                        (editar)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Botão Final (Ativo no Step 5) */}
+                {step === 5 && (
+                  <div className="pl-10 mt-2">
+                    <button
+                      type="submit"
+                      id="wpp-btn-submit"
+                      disabled={loading}
+                      className="w-full bg-[#25D366] hover:bg-[#20bd5c] text-white font-oswald font-bold uppercase tracking-wider py-4 rounded-xl flex justify-center items-center gap-2 shadow-[0_4px_15px_rgba(37,211,102,0.3)] transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {loading ? (
+                        <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      ) : (
+                        <>
+                          <WhatsappLogo size={20} weight="fill" />
+                          Iniciar Atendimento
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+              </form>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
     );
   }
 
+  // Desktop Render
   return (
     <div id="wpp-widget-container" className={`transition-transform duration-300 ${isCartOpen && !isMobile ? '-translate-x-[400px]' : ''}`}>
       <AnimatePresence>
@@ -232,119 +573,283 @@ export function WhatsAppWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
             transition={{ type: "spring", bounce: 0.3 }}
-            className={`fixed z-[110] bg-[#0d0d0d] border border-white/10 flex flex-col shadow-2xl overflow-hidden
-              ${isMobile ? 'top-[95px] left-[3%] right-[3%] bottom-[3%] rounded-xl' : 'bottom-24 right-6 w-[380px] h-[550px] rounded-xl'}`}
+            className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-24 right-6 w-[380px] h-[550px] rounded-xl"
           >
             {/* Cabeçalho */}
             <div className="bg-[#141414] border-b border-white/10 py-4 px-5 flex items-center justify-between shrink-0">
                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full border-2 border-[#ff4d00] overflow-hidden bg-black shrink-0 relative">
+                  <div className="w-10 h-10 rounded-full border-2 border-[#25D366] overflow-hidden bg-black shrink-0 relative">
                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
                   </div>
                   <div>
-                    <h3 className="font-oswald text-sm text-[#ff4d00] uppercase tracking-wider font-bold">Rick Guerra</h3>
+                    <h3 className="font-oswald text-sm text-[#25D366] uppercase tracking-wider font-bold">Rick Guerra</h3>
                     <p className="text-[10px] flex items-center text-gray-400 font-barlow tracking-wide">
                       <span className="w-2 h-2 bg-[#00e676] rounded-full mr-1 animate-pulse"></span>
                       online • responde rápido
                     </p>
                   </div>
                </div>
-               <button id="wpp-btn-close" onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-[#ff4d00] shrink-0 p-1 transition-colors cursor-pointer">
+               <button id="wpp-btn-close" onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-[#25D366] shrink-0 p-1 transition-colors cursor-pointer">
                  <X size={24} />
                </button>
             </div>
 
-            {/* Corpo do Formulário */}
-            <form onSubmit={handleSubmit} className="flex-1 p-5 overflow-y-auto flex flex-col gap-4 font-barlow custom-scrollbar">
-              <div className="text-center mb-1">
-                <h4 className="font-oswald text-xs uppercase text-gray-400 tracking-widest">Formulário de Contato</h4>
-                <p className="text-xs text-gray-500 mt-1">Preencha os campos abaixo para iniciar seu atendimento no WhatsApp.</p>
+            {/* Corpo da Conversa / Chat */}
+            <form onSubmit={handleSubmit} className="flex-1 p-4 overflow-y-auto flex flex-col gap-4 font-barlow bg-[#080d11] custom-scrollbar">
+              {/* Mensagem 1: Rick - Boas Vindas */}
+              <div className="flex gap-2 items-end max-w-[85%] self-start">
+                <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                  <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                </div>
+                <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                  <p>Oi, me informe seus dados para a gente iniciar a conversa.</p>
+                </div>
               </div>
 
-              {/* Campo Nome */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-oswald text-gray-300 uppercase tracking-wider">Nome Completo</label>
-                <input
-                  type="text"
-                  placeholder="Seu nome completo"
-                  value={formData.name}
-                  onChange={(e) => {
-                    setFormData(prev => ({ ...prev, name: e.target.value }));
-                    setErrors(prev => ({ ...prev, name: '' }));
-                  }}
-                  className={`w-full bg-black/50 border ${errors.name ? 'border-red-500' : 'border-white/10 focus:border-[#ff4d00]'} text-white px-3.5 py-2.5 text-sm outline-none transition-colors rounded`}
-                />
-                {errors.name && <span className="text-[11px] text-red-500">{errors.name}</span>}
-              </div>
+              {/* Campo Nome (Ativo no Step 1) */}
+              {step === 1 && (
+                <div className="flex flex-col gap-2 pl-10">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Digite seu nome aqui"
+                      value={formData.name}
+                      onChange={(e) => {
+                        setFormData(prev => ({ ...prev, name: e.target.value }));
+                        setErrors(prev => ({ ...prev, name: '' }));
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleNextName();
+                        }
+                      }}
+                      className={`flex-1 bg-black/40 border ${errors.name ? 'border-red-500' : 'border-white/10 focus:border-[#25D366]'} text-white px-4 py-3 text-sm outline-none transition-colors rounded-xl`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleNextName}
+                      className="w-11 h-11 bg-[#25D366] hover:bg-[#20bd5c] text-white rounded-xl flex items-center justify-center shrink-0 transition-all shadow-[0_2px_8px_rgba(37,211,102,0.2)] cursor-pointer"
+                    >
+                      <PaperPlaneRight size={18} weight="fill" />
+                    </button>
+                  </div>
+                  {errors.name && <span className="text-[11px] text-red-500">{errors.name}</span>}
+                </div>
+              )}
 
-              {/* Campo WhatsApp */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-oswald text-gray-300 uppercase tracking-wider">WhatsApp</label>
-                <input
-                  type="tel"
-                  placeholder="(11) 99999-9999"
-                  value={formData.phone}
-                  onChange={handlePhoneInput}
-                  className={`w-full bg-black/50 border ${errors.phone ? 'border-red-500' : 'border-white/10 focus:border-[#ff4d00]'} text-white px-3.5 py-2.5 text-sm outline-none transition-colors rounded`}
-                />
-                {errors.phone && <span className="text-[11px] text-red-500">{errors.phone}</span>}
-              </div>
+              {/* Mensagem Enviada: Nome */}
+              {step > 1 && (
+                <div className="flex justify-end w-full">
+                  <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                    <span>{formData.name}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => setStep(1)}
+                      className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                    >
+                      (editar)
+                    </button>
+                  </div>
+                </div>
+              )}
 
-              {/* Campo Assunto */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-oswald text-gray-300 uppercase tracking-wider">Assunto</label>
-                <select
-                  value={formData.subject}
-                  onChange={(e) => {
-                    setFormData(prev => ({ ...prev, subject: e.target.value }));
-                    setErrors(prev => ({ ...prev, subject: '' }));
-                  }}
-                  className={`w-full bg-black/50 border ${errors.subject ? 'border-red-500' : 'border-white/10 focus:border-[#ff4d00]'} text-white px-3.5 py-2.5 text-sm outline-none transition-colors rounded appearance-none cursor-pointer`}
-                >
-                  <option value="" className="bg-[#0d0d0d] text-gray-500">Selecione o assunto...</option>
-                  {availableSubjects.map((subj: string, idx: number) => (
-                    <option key={idx} value={subj} className="bg-[#0d0d0d] text-white">{subj}</option>
-                  ))}
-                </select>
-                {errors.subject && <span className="text-[11px] text-red-500">{errors.subject}</span>}
-              </div>
+              {/* Mensagem 2: Rick - WhatsApp */}
+              {step >= 2 && (
+                <div className="flex gap-2 items-end max-w-[85%] self-start">
+                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                  </div>
+                  <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                    <p>Me informe seu WhatsApp.</p>
+                  </div>
+                </div>
+              )}
 
-              {/* Campo Tipo de Visitante */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-oswald text-gray-300 uppercase tracking-wider">Tipo de Visitante</label>
-                <select
-                  value={formData.visitorType}
-                  onChange={(e) => {
-                    setFormData(prev => ({ ...prev, visitorType: e.target.value }));
-                    setErrors(prev => ({ ...prev, visitorType: '' }));
-                  }}
-                  className={`w-full bg-black/50 border ${errors.visitorType ? 'border-red-500' : 'border-white/10 focus:border-[#ff4d00]'} text-white px-3.5 py-2.5 text-sm outline-none transition-colors rounded appearance-none cursor-pointer`}
-                >
-                  <option value="" className="bg-[#0d0d0d] text-gray-500">Selecione seu perfil...</option>
-                  <option value="Cliente" className="bg-[#0d0d0d] text-white">Cliente</option>
-                  <option value="Produtor de Eventos" className="bg-[#0d0d0d] text-white">Produtor de Eventos</option>
-                  <option value="Artista/DJ" className="bg-[#0d0d0d] text-white">Artista/DJ</option>
-                  <option value="Outros" className="bg-[#0d0d0d] text-white">Outros</option>
-                </select>
-                {errors.visitorType && <span className="text-[11px] text-red-500">{errors.visitorType}</span>}
-              </div>
+              {/* Campo WhatsApp (Ativo no Step 2) */}
+              {step === 2 && (
+                <div className="flex flex-col gap-2 pl-10">
+                  <div className="flex gap-2">
+                    <input
+                      type="tel"
+                      placeholder="Coloque seu WhatsApp aqui"
+                      value={formData.phone}
+                      onChange={handlePhoneInput}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleNextPhone();
+                        }
+                      }}
+                      className={`flex-1 bg-black/40 border ${errors.phone ? 'border-red-500' : 'border-white/10 focus:border-[#25D366]'} text-white px-4 py-3 text-sm outline-none transition-colors rounded-xl`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleNextPhone}
+                      className="w-11 h-11 bg-[#25D366] hover:bg-[#20bd5c] text-white rounded-xl flex items-center justify-center shrink-0 transition-all shadow-[0_2px_8px_rgba(37,211,102,0.2)] cursor-pointer"
+                    >
+                      <PaperPlaneRight size={18} weight="fill" />
+                    </button>
+                  </div>
+                  {errors.phone && <span className="text-[11px] text-red-500">{errors.phone}</span>}
+                </div>
+              )}
 
-              {/* Botão de Envio */}
-              <button
-                type="submit"
-                id="wpp-btn-submit"
-                disabled={loading}
-                className="w-full mt-2 bg-[#25D366] hover:bg-[#20bd5c] text-black font-oswald font-bold uppercase tracking-wider py-3.5 rounded flex justify-center items-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
-              >
-                {loading ? (
-                  <span className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
-                ) : (
-                  <>
-                    <PaperPlaneRight size={18} weight="fill" />
-                    Iniciar Atendimento
-                  </>
-                )}
-              </button>
+              {/* Mensagem Enviada: WhatsApp */}
+              {step > 2 && (
+                <div className="flex justify-end w-full">
+                  <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                    <span>{formData.phone}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => setStep(2)}
+                      className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                    >
+                      (editar)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Mensagem 3: Rick - Assunto */}
+              {step >= 3 && (
+                <div className="flex gap-2 items-end max-w-[85%] self-start">
+                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                  </div>
+                  <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                    <p>Selecione o assunto.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Campo Assunto (Ativo no Step 3) */}
+              {step === 3 && (
+                <div className="flex flex-col gap-2 pl-10">
+                  <div className="flex gap-2">
+                    <div className="flex-1 relative">
+                      <select
+                        value={formData.subject}
+                        onChange={(e) => {
+                          handleNextSubject(e.target.value);
+                        }}
+                        className={`w-full bg-[#0b141a] border ${errors.subject ? 'border-red-500' : 'border-white/10 focus:border-[#25D366]'} text-white px-4 py-3 text-sm outline-none transition-colors rounded-xl appearance-none cursor-pointer`}
+                      >
+                        <option value="" className="bg-[#0b141a] text-gray-500">Selecione o assunto...</option>
+                        {availableSubjects.map((subj: string, idx: number) => (
+                          <option key={idx} value={subj} className="bg-[#0b141a] text-white">{subj}</option>
+                        ))}
+                      </select>
+                      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                        ▼
+                      </div>
+                    </div>
+                  </div>
+                  {errors.subject && <span className="text-[11px] text-red-500">{errors.subject}</span>}
+                </div>
+              )}
+
+              {/* Mensagem Enviada: Assunto */}
+              {step > 3 && (
+                <div className="flex justify-end w-full">
+                  <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                    <span>{formData.subject}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => setStep(3)}
+                      className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                    >
+                      (editar)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Mensagem 4: Rick - Conhece o RG */}
+              {step >= 4 && (
+                <div className="flex gap-2 items-end max-w-[85%] self-start">
+                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
+                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
+                  </div>
+                  <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
+                    <p>Você já conhece o RG?</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Campo Tipo de Visitante (Ativo no Step 4) */}
+              {step === 4 && (
+                <div className="flex flex-col gap-2 pl-10">
+                  <div className="flex flex-row gap-3 w-full">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVisitorType('Sou novo')}
+                      className={`flex-1 border-2 py-3 px-4 rounded-xl font-oswald uppercase tracking-wider text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer
+                        ${formData.visitorType === 'Sou novo' 
+                          ? 'bg-[#25D366] border-[#25D366] text-black shadow-[0_2px_8px_rgba(37,211,102,0.3)]' 
+                          : 'bg-black/30 border-white/10 text-white hover:border-[#25D366] hover:text-[#25D366]'}`}
+                    >
+                      <span className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${formData.visitorType === 'Sou novo' ? 'border-black bg-black' : 'border-white/40'}`}>
+                        {formData.visitorType === 'Sou novo' && <span className="w-1.5 h-1.5 rounded-full bg-[#25D366]"></span>}
+                      </span>
+                      Sou novo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVisitorType('Sou cliente')}
+                      className={`flex-1 border-2 py-3 px-4 rounded-xl font-oswald uppercase tracking-wider text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer
+                        ${formData.visitorType === 'Sou cliente' 
+                          ? 'bg-[#25D366] border-[#25D366] text-black shadow-[0_2px_8px_rgba(37,211,102,0.3)]' 
+                          : 'bg-black/30 border-white/10 text-white hover:border-[#25D366] hover:text-[#25D366]'}`}
+                    >
+                      <span className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${formData.visitorType === 'Sou cliente' ? 'border-black bg-black' : 'border-white/40'}`}>
+                        {formData.visitorType === 'Sou cliente' && <span className="w-1.5 h-1.5 rounded-full bg-[#25D366]"></span>}
+                      </span>
+                      Sou cliente
+                    </button>
+                  </div>
+                  {errors.visitorType && <span className="text-[11px] text-red-500">{errors.visitorType}</span>}
+                </div>
+              )}
+
+              {/* Mensagem Enviada: Tipo de Visitante */}
+              {step > 4 && (
+                <div className="flex justify-end w-full">
+                  <div className="bg-[#005c4b] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-br-none text-sm relative shadow-md flex items-center gap-2 max-w-[85%]">
+                    <span>{formData.visitorType}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => setStep(4)}
+                      className="text-[10px] text-emerald-300 hover:underline cursor-pointer ml-2 shrink-0 font-bold"
+                    >
+                      (editar)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Botão Final (Ativo no Step 5) */}
+              {step === 5 && (
+                <div className="pl-10 mt-2">
+                  <button
+                    type="submit"
+                    id="wpp-btn-submit"
+                    disabled={loading}
+                    className="w-full bg-[#25D366] hover:bg-[#20bd5c] text-white font-oswald font-bold uppercase tracking-wider py-4 rounded-xl flex justify-center items-center gap-2 shadow-[0_4px_15px_rgba(37,211,102,0.3)] transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    ) : (
+                      <>
+                        <WhatsappLogo size={20} weight="fill" />
+                        Iniciar Atendimento
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
             </form>
           </motion.div>
         )}

@@ -24,11 +24,15 @@ import {
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 
+import { ValidatedInput } from '../../../components/ValidatedInput';
+import { validateName, validatePhone, validateEmail } from '../../../lib/validations';
+
 export function PDVConsumo({
   activeComandaId,
   setActiveComandaId,
   setActiveTab,
   eventoCaixa,
+  caixaAberto,
 }: any) {
   const [comanda, setComanda] = useState<any>(null);
   const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
@@ -45,20 +49,91 @@ export function PDVConsumo({
   const [editClientSobrenome, setEditClientSobrenome] = useState("");
   const [editClientWhatsapp, setEditClientWhatsapp] = useState("");
   const [editClientEmail, setEditClientEmail] = useState("");
+  const [editClientErrors, setEditClientErrors] = useState<any>({});
+
+  const [showEditProductModal, setShowEditProductModal] = useState<any>(null);
+  const [editProductName, setEditProductName] = useState("");
+  const [editProductPrice, setEditProductPrice] = useState("");
+  const [editProductStock, setEditProductStock] = useState("");
+
+  const openEditProductModal = (product: any, e: React.MouseEvent) => {
+     e.stopPropagation();
+     setEditProductName(product.name || "");
+     setEditProductPrice(String(product.price || 0));
+     setEditProductStock(String(product.estoqueAtual || 0));
+     setShowEditProductModal(product);
+  };
+
+  const handleEditProductSubmit = async (e: React.FormEvent) => {
+     e.preventDefault();
+     if (!showEditProductModal) return;
+     try {
+        setLoading(true);
+        const ref = doc(db, showEditProductModal.origin || "pdv_produtos", showEditProductModal.id);
+        const updatedPrice = Number(editProductPrice.replace(',', '.')) || 0;
+        const updatedStock = Number(editProductStock) || 0;
+        await updateDoc(ref, {
+           nome: editProductName.trim(),
+           venda: updatedPrice,
+           estoqueAtual: updatedStock
+        });
+        
+        // Update local state
+        setProducts(products.map(p => {
+           if (p.id === showEditProductModal.id) {
+              return {
+                 ...p,
+                 name: editProductName.trim(),
+                 price: updatedPrice,
+                 estoqueAtual: updatedStock
+              };
+           }
+           return p;
+        }));
+        
+        setShowEditProductModal(null);
+     } catch (err) {
+        console.error("Erro ao atualizar produto:", err);
+        alert("Erro ao atualizar o produto.");
+     } finally {
+        setLoading(false);
+     }
+  };
 
   const handleEditClientSubmit = async (e: any) => {
      e.preventDefault();
-     if (!editClientNome.trim() || !editClientWhatsapp.trim()) {
-        alert("Nome e WhatsApp são obrigatórios.");
-        return;
+     
+     const errors: any = {};
+     const nameValidation = validateName(editClientNome);
+     if (!nameValidation.isValid) errors.nome = nameValidation.message;
+     
+     let surnameValidation = { isValid: true, message: '', formatted: editClientSobrenome };
+     if (editClientSobrenome.trim()) {
+       surnameValidation = validateName(editClientSobrenome);
+       if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
      }
+
+     const phoneValidation = validatePhone(editClientWhatsapp);
+     if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+
+     let emailValidation = { isValid: true, message: '', formatted: editClientEmail };
+     if (editClientEmail.trim()) {
+       emailValidation = validateEmail(editClientEmail);
+       if (!emailValidation.isValid) errors.email = emailValidation.message;
+     }
+
+     if (Object.keys(errors).length > 0) {
+       setEditClientErrors(errors);
+       return;
+     }
+
      try {
         setLoading(true);
-        const fullName = `${editClientNome} ${editClientSobrenome}`.trim();
+        const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
         await updateDoc(doc(db, "comandas", comanda.id), {
            clienteNome: fullName,
-           clienteWhatsapp: editClientWhatsapp.trim(),
-           clienteEmail: editClientEmail.trim()
+           clienteWhatsapp: phoneValidation.formatted,
+           clienteEmail: emailValidation.formatted
         });
         
         // Update armário se existir
@@ -234,6 +309,8 @@ export function PDVConsumo({
               origin: data.sourceCollection || "pdv_produtos",
               description: data.descricao || data.description || "",
               comboItems: data.comboItems || undefined,
+              estoqueAtual: Number(data.estoqueAtual) || 0,
+              estoqueMinimo: Number(data.estoqueMinimo) || 0,
             });
           });
         }
@@ -327,7 +404,14 @@ export function PDVConsumo({
 
   // Funções mocadas para adicionar item
   const handleAddItem = async (product: any) => {
-    if (!comanda) return;
+    if (!caixaAberto) {
+       alert("Você precisa abrir o caixa antes de adicionar um produto.");
+       return;
+    }
+    if (!comanda) {
+       alert("Selecione ou abra uma comanda primeiro.");
+       return;
+    }
     // Simulando a adição offline para ser rápido (na prática atualizar no Firebase)
     let newItem: any = {
       id: Math.random().toString(),
@@ -529,29 +613,43 @@ export function PDVConsumo({
                       const cleanPCat = (p.category || '').trim().toUpperCase();
                       const pCatColor = "#ff4d00";
                       return (
-                      <button
+                      <div
                         onClick={() => handleAddItem(p)}
                         key={p.id}
-                        className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden"
+                        className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer"
                         style={{ borderColor: pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)' }}
                       >
+                        <button
+                            onClick={(e) => openEditProductModal(p, e)}
+                            className="absolute top-2 right-2 w-8 h-8 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
+                            title="Editar Produto"
+                        >
+                            <PencilSimple size={16} />
+                        </button>
                         {p.imagemPDV && (
                            <div className="absolute right-2 bottom-2 w-16 h-16 opacity-30 group-hover:opacity-60 transition-opacity pointer-events-none">
                                <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
                            </div>
                         )}
-                        <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10">
+                        <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10 w-full pr-8">
                           {p.name}
                         </h3>
                         {p.description && (
-                          <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10">
+                          <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10 w-full pr-8">
                             {p.description}
                           </span>
                         )}
-                        <div className="font-barlow font-normal text-sm mt-1 relative z-10" style={{ color: pCatColor || '#ff4d00' }}>
-                          R$ {(p.price || 0).toFixed(2).replace(".", ",")}
+                        <div className="flex items-center gap-3 mt-2 relative z-10 w-full pr-8 justify-between">
+                            <div className="font-barlow font-bold text-lg" style={{ color: pCatColor || '#ff4d00' }}>
+                              R$ {(p.price || 0).toFixed(2).replace(".", ",")}
+                            </div>
+                            {p.estoqueAtual <= p.estoqueMinimo && (
+                               <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-1 rounded">
+                                  Estoque: {p.estoqueAtual || 0}
+                               </div>
+                            )}
                         </div>
-                      </button>
+                      </div>
                     )})}
                   </div>
                 </div>
@@ -564,29 +662,43 @@ export function PDVConsumo({
                   const cleanFilterCat = (p.category || '').trim().toUpperCase();
                   const filterCatColor = "#ff4d00";
                   return (
-                  <button
+                  <div
                     onClick={() => handleAddItem(p)}
                     key={p.id}
-                    className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden"
+                    className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer"
                     style={{ borderColor: filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)' }}
                   >
+                    <button
+                        onClick={(e) => openEditProductModal(p, e)}
+                        className="absolute top-2 right-2 w-8 h-8 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
+                        title="Editar Produto"
+                    >
+                        <PencilSimple size={16} />
+                    </button>
                     {p.imagemPDV && (
                        <div className="absolute right-2 bottom-2 w-16 h-16 opacity-30 group-hover:opacity-60 transition-opacity pointer-events-none">
                            <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
                        </div>
                     )}
-                    <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10">
+                    <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10 w-full pr-8">
                       {p.name}
                     </h3>
                     {p.description && (
-                      <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10">
+                      <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10 w-full pr-8">
                         {p.description}
                       </span>
                     )}
-                    <div className="font-barlow font-normal text-sm mt-1 relative z-10" style={{ color: filterCatColor || '#ff4d00' }}>
-                      R$ {(p.price || 0).toFixed(2).replace(".", ",")}
+                    <div className="flex items-center gap-3 mt-2 relative z-10 w-full pr-8 justify-between">
+                        <div className="font-barlow font-bold text-lg" style={{ color: filterCatColor || '#ff4d00' }}>
+                          R$ {(p.price || 0).toFixed(2).replace(".", ",")}
+                        </div>
+                        {p.estoqueAtual <= p.estoqueMinimo && (
+                           <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-1 rounded">
+                              Estoque: {p.estoqueAtual || 0}
+                           </div>
+                        )}
                     </div>
-                  </button>
+                  </div>
                 )})}
               </div>
             );
@@ -978,28 +1090,77 @@ export function PDVConsumo({
               
               <form onSubmit={handleEditClientSubmit} className="space-y-4">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
-                       <input type="text" value={editClientNome} onChange={e=>setEditClientNome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
-                    </div>
-                    <div>
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Sobrenome</label>
-                       <input type="text" value={editClientSobrenome} onChange={e=>setEditClientSobrenome(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
-                    </div>
+                    <ValidatedInput
+                       label="Nome *"
+                       value={editClientNome}
+                       onChange={e=>setEditClientNome(e.target.value)}
+                       required
+                       error={editClientErrors.nome}
+                       onClearError={() => setEditClientErrors({ ...editClientErrors, nome: '' })}
+                    />
+                    <ValidatedInput
+                       label="Sobrenome"
+                       value={editClientSobrenome}
+                       onChange={e=>setEditClientSobrenome(e.target.value)}
+                       error={editClientErrors.sobrenome}
+                       onClearError={() => setEditClientErrors({ ...editClientErrors, sobrenome: '' })}
+                    />
                  </div>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">WhatsApp *</label>
-                       <input type="text" value={editClientWhatsapp} onChange={e=>setEditClientWhatsapp(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required placeholder="(DD) 99999-9999" />
-                    </div>
-                    <div>
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">E-mail</label>
-                       <input type="email" value={editClientEmail} onChange={e=>setEditClientEmail(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
-                    </div>
+                    <ValidatedInput
+                       label="WhatsApp *"
+                       value={editClientWhatsapp}
+                       onChange={e=>setEditClientWhatsapp(e.target.value)}
+                       required
+                       placeholder="(DD) 99999-9999"
+                       error={editClientErrors.whatsapp}
+                       onClearError={() => setEditClientErrors({ ...editClientErrors, whatsapp: '' })}
+                    />
+                    <ValidatedInput
+                       label="E-mail"
+                       type="email"
+                       value={editClientEmail}
+                       onChange={e=>setEditClientEmail(e.target.value)}
+                       error={editClientErrors.email}
+                       onClearError={() => setEditClientErrors({ ...editClientErrors, email: '' })}
+                    />
                  </div>
                  
                  <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                     <button type="button" onClick={() => setShowEditClientModal(false)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
+                    <button type="submit" disabled={loading} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
+                       {loading ? 'Salvando...' : 'Salvar Alterações'}
+                    </button>
+                 </div>
+              </form>
+           </div>
+        </div>
+      )}
+
+      {showEditProductModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
+           <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-md shadow-2xl">
+              <h3 className="font-oswald font-bold text-2xl uppercase text-white mb-2">Editar Produto</h3>
+              <p className="font-barlow text-gray-400 text-sm mb-6">Altere as informações deste produto e atualize o estoque.</p>
+              
+              <form onSubmit={handleEditProductSubmit} className="space-y-4">
+                 <div>
+                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
+                    <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                 </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Valor Venda (R$) *</label>
+                       <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                    </div>
+                    <div>
+                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Estoque</label>
+                       <input type="number" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                    </div>
+                 </div>
+                 
+                 <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
+                    <button type="button" onClick={() => setShowEditProductModal(null)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
                     <button type="submit" disabled={loading} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
                        {loading ? 'Salvando...' : 'Salvar Alterações'}
                     </button>

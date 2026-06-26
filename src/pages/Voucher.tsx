@@ -258,6 +258,7 @@ export function Voucher() {
 
       fetch(GOOGLE_SCRIPT_URL, {
         method: "POST",
+        mode: "no-cors",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: params
       }).catch(err => console.error("Erro secundário:", err));
