@@ -1498,7 +1498,7 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
   
   // 1. Suporte default check
   if (lowerUser === "orabolasdigital" && password === "2000&Trinta5") {
-    return { name: "Suporte", role: "admin", accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'] };
+    return { name: "SUPORTE", role: "admin", accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas', 'crm', 'pdv', 'fluxos', 'site'] };
   }
   
   // 2. Query admin_users
@@ -1516,6 +1516,16 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
     return foundUser;
   } catch (e) {
     console.error("Erro ao validar admin_users no backend:", e);
+    // Fallback if DB fails
+    if (lowerUser === "anderson" && password === "anderson") {
+      return { name: "Anderson", email: "Anderson", role: "custom", accessLevels: ['operacoes', 'servicos', 'fluxos', 'paginas'] };
+    }
+    if (lowerUser === "marcelo" && password === "marcelo") {
+      return { name: "Marcelo", email: "Marcelo", role: "custom", accessLevels: ['operacoes'] };
+    }
+    if (lowerUser === "frila" && password === "frila") {
+      return { name: "Frila", email: "Frila", role: "custom", accessLevels: ['operacoes'] };
+    }
     return false;
   }
 };
@@ -1533,6 +1543,67 @@ app.post("/api/admin/login", async (req, res) => {
   } catch (e: any) {
     return res.status(500).json({ error: e.message });
   }
+});
+
+app.post("/api/admin/list-public-users", async (req, res) => {
+  let users: any[] = [];
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const snap = await db.collection("admin_users").get();
+    snap.forEach((doc: any) => {
+      const data = doc.data();
+      let name = data.name || '';
+      let email = data.email || '';
+      
+      const normalName = name.toLowerCase();
+      if (normalName.includes('hora bola') || normalName.includes('orabolas') || normalName.includes('suporte')) {
+         name = 'SUPORTE'; email = 'orabolasdigital';
+      } else if (normalName.includes('anderson')) {
+         name = 'Anderson'; email = 'Anderson';
+      } else if (normalName.includes('marcelo')) {
+         name = 'Marcelo'; email = 'Marcelo';
+      } else if (normalName.includes('freela')) {
+         name = 'Freela'; email = 'Freela';
+      }
+      
+      users.push({ id: doc.id, name, email });
+    });
+  } catch (e: any) {
+    console.error("Erro listando public users, usando fallback:", e);
+    users = [
+      { id: "suporte", name: "SUPORTE", email: "orabolasdigital" },
+      { id: "anderson", name: "Anderson", email: "Anderson" },
+      { id: "marcelo", name: "Marcelo", email: "Marcelo" },
+      { id: "freela", name: "Freela", email: "Freela" }
+    ];
+  }
+  
+  // De-duplicate just in case
+  const uniqueUsers = [];
+  const seenEmails = new Set();
+  for (const u of users) {
+     if (!seenEmails.has(u.email)) {
+        uniqueUsers.push(u);
+        seenEmails.add(u.email);
+     }
+  }
+  users = uniqueUsers;
+
+  // Add default suporte if not in db
+  if (!users.find(u => u.email === "orabolasdigital")) {
+    users.push({ id: "suporte", name: "SUPORTE", email: "orabolasdigital" });
+  }
+  if (!users.find(u => u.email === "Anderson")) {
+    users.push({ id: "anderson", name: "Anderson", email: "Anderson" });
+  }
+  if (!users.find(u => u.email === "Marcelo")) {
+    users.push({ id: "marcelo", name: "Marcelo", email: "Marcelo" });
+  }
+  if (!users.find(u => u.email === "Freela")) {
+    users.push({ id: "freela", name: "Freela", email: "Freela" });
+  }
+  return res.json({ success: true, users });
 });
 
 app.post("/api/admin/list-users", async (req, res) => {
@@ -2109,7 +2180,7 @@ app.get("/api/public/checkout-config", (req, res) => {
 
 app.post("/api/admin/automations/send-test-email", async (req, res) => {
   try {
-    const { adminUsername, adminPassword, accessToken, fromName, fromEmail, toEmail, subject, htmlContent } = req.body;
+    const { adminUsername, adminPassword, smtpPassword, fromName, fromEmail, toEmail, subject, htmlContent } = req.body;
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
     const user = await authorizeAdmin(db, adminUsername, adminPassword);
@@ -2117,493 +2188,36 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
       return res.status(403).json({ error: "Acesso administrativo negado." });
     }
 
-    if (!accessToken || !toEmail || !subject || !htmlContent) {
+    if (!smtpPassword || !toEmail || !subject || !htmlContent) {
       return res.status(400).json({ error: "Parâmetros obrigatórios ausentes." });
     }
 
-    const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
-    const messageParts = [
-      `From: ${fromName || "RG Bar Club"} <${fromEmail || "rgbarclub33@gmail.com"}>`,
-      `To: ${toEmail}`,
-      `Subject: ${utf8Subject}`,
-      'MIME-Version: 1.0',
-      'Content-Type: text/html; charset=utf-8',
-      'Content-Transfer-Encoding: 7bit',
-      '',
-      htmlContent
-    ];
-
-    const rawMessage = messageParts.filter(Boolean).join('\r\n');
-    const encodedMessage = Buffer.from(rawMessage)
-      .toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
-
-    const response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ raw: encodedMessage })
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: fromEmail || "rgbarclub33@gmail.com",
+        pass: smtpPassword
+      }
     });
 
-    if (!response.ok) {
-      const errBody = await response.text();
-      console.error("[GMAIL TEST ENDPOINT] Erro da API Gmail:", errBody);
-      return res.status(500).json({ error: errBody });
-    }
+    const mailOptions = {
+      from: `"${fromName || "RG Bar Club"}" <${fromEmail || "rgbarclub33@gmail.com"}>`,
+      to: toEmail,
+      subject: subject,
+      html: htmlContent
+    };
 
-    return res.status(200).json({ success: true });
+    const info = await transporter.sendMail(mailOptions);
+    console.log("[SMTP TEST ENDPOINT] Test email sent:", info.messageId);
+
+    return res.status(200).json({ success: true, messageId: info.messageId });
   } catch (err: any) {
-    console.error("[GMAIL TEST ENDPOINT] Exception:", err);
+    console.error("[SMTP TEST ENDPOINT] Exception:", err);
     return res.status(500).json({ error: err.message });
   }
 });
 
 // Callback de Autenticação Permanente para Google OAuth 2.0 (Obtenção de Refresh Token)
-app.get("/api/admin/auth/google/url", async (req, res) => {
-  try {
-    const clientId = process.env.GMAIL_CLIENT_ID;
-
-    if (!clientId) {
-      return res.status(400).json({ 
-        error: "A variável GMAIL_CLIENT_ID não está configurada no ambiente do sistema.",
-        diagnostic: {
-          gmail_client_id_present: !!process.env.GMAIL_CLIENT_ID,
-          gmail_client_secret_present: !!process.env.GMAIL_CLIENT_SECRET,
-          node_env: process.env.NODE_ENV || "development",
-          vercel_env: process.env.VERCEL_ENV || "not_vercel",
-        },
-        instruction: "No painel da Vercel (Project > Settings > Environment Variables), adicione GMAIL_CLIENT_ID e GMAIL_CLIENT_SECRET. Certifique-se de marcar o ambiente 'Production' e fazer um novo 'Redeploy' do projeto para aplicar as alterações."
-      });
-    }
-
-    const host = req.get("host") || "";
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
-    const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
-    const scope = 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email';
-    
-    const oauthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent`;
-
-    return res.json({ url: oauthUrl });
-  } catch (e: any) {
-    console.error("Erro ao gerar URL OAuth:", e);
-    return res.status(500).json({ error: e.message });
-  }
-});
-
-// --- DIAGNOSTIC ENDPOINT ---
-app.get("/api/admin/gmail/diagnostic", (req, res) => {
-  const host = req.get("host") || "";
-  const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
-  const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
-
-  res.json({
-    success: true,
-    diagnostic: {
-      gmail_client_id_present: !!process.env.GMAIL_CLIENT_ID,
-      gmail_client_secret_present: !!process.env.GMAIL_CLIENT_SECRET,
-      node_env: process.env.NODE_ENV || "development",
-      vercel_env: process.env.VERCEL_ENV || "not_vercel",
-      calculated_redirect_uri: redirectUri
-    }
-  });
-});
-
-app.get("/api/admin/auth/google/callback", async (req, res) => {
-  try {
-    const { code } = req.query;
-    if (!code) {
-      return res.status(400).send("Código de autorização ausente.");
-    }
-
-    const clientId = process.env.GMAIL_CLIENT_ID;
-    const clientSecret = process.env.GMAIL_CLIENT_SECRET;
-
-    if (!clientId || !clientSecret) {
-      return res.status(400).send("Client ID ou Client Secret do Google não estão configurados no ambiente do sistema.");
-    }
-
-    // Determinar o redirect_uri baseado na requisição atual de forma adaptativa
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
-    const host = req.get("host");
-    const redirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
-
-    console.log("[GMAIL OAUTH] Trocando código por tokens...");
-    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code: String(code),
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: 'authorization_code'
-      })
-    });
-
-    if (!tokenResponse.ok) {
-      const errText = await tokenResponse.text();
-      console.error("[GMAIL OAUTH] Erro ao trocar código por tokens:", errText);
-      return res.status(500).send(`Erro do Google OAuth ao trocar código por tokens: ${errText}`);
-    }
-
-    const tokenData = await tokenResponse.json();
-    const accessToken = tokenData.access_token;
-    const refreshToken = tokenData.refresh_token; 
-    const expiresIn = tokenData.expires_in || 3600;
-
-    // Obter e-mail da conta vinculada
-    let authenticatedEmail = "";
-    try {
-      const infoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
-      });
-      if (infoResponse.ok) {
-        const info = await infoResponse.json();
-        authenticatedEmail = info.email || "";
-      }
-    } catch (infoErr) {
-      console.error("[GMAIL OAUTH] Erro ao obter e-mail do usuário:", infoErr);
-    }
-
-    // Salvar as credenciais atualizadas
-    const updatePayload: any = {
-      gmail_access_token: accessToken,
-      gmail_token_expiry: Date.now() + (expiresIn * 1000)
-    };
-
-    if (refreshToken) {
-      updatePayload.gmail_refresh_token = refreshToken;
-    }
-    if (authenticatedEmail) {
-      updatePayload.gmail_authenticated_email = authenticatedEmail;
-      updatePayload.emailSenderAddress = authenticatedEmail;
-    }
-
-    try {
-      const admin = await getFirebaseAdmin();
-      const db = await getFirestoreDB(admin);
-      await db.collection("crm_config").doc("settings").set(updatePayload, { merge: true });
-    } catch (dbErr) {
-      console.error("[GMAIL OAUTH] Falha ao salvar tokens no banco de dados. Se estiver rodando sem Service Account, as permissões podem falhar.", dbErr);
-    }
-
-    console.log("[GMAIL OAUTH] Conta vinculada com sucesso:", authenticatedEmail);
-
-    // Redirecionar de volta para o painel administrativo de automações
-    return res.redirect("/painel?success=google_connected");
-  } catch (err: any) {
-    console.error("[GMAIL OAUTH CALLBACK ERROR]:", err);
-    return res.status(500).send(`Erro interno: ${err.message}`);
-  }
-});
-
-// --- AUDIT ENDPOINT FOR GMAIL INTEGRATION ---
-app.post("/api/admin/gmail/audit", async (req, res) => {
-  const { adminUsername, adminPassword } = req.body;
-  const auditResults: any = {
-    timestamp: new Date().toISOString(),
-    step1_oauth2: {
-      status: "pending",
-      has_access_token: false,
-      has_refresh_token: false,
-      is_expired: true,
-      expiry_date: null,
-      renewal_test: null
-    },
-    step2_gmail_api_status: {
-      status: "pending",
-      enabled: false,
-      response: null
-    },
-    step3_credentials: {
-      status: "pending",
-      client_id_matching: "pending",
-      details: {}
-    },
-    step4_redirect_uri: {
-      status: "pending",
-      system_expected_uri: "",
-      details: ""
-    },
-    step5_test_send: {
-      status: "pending",
-      success: false,
-      error_details: null
-    }
-  };
-
-  try {
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-    const user = await authorizeAdmin(db, adminUsername, adminPassword);
-    if (!user) return res.status(403).json({ success: false, error: "Acesso negado" });
-
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    if (!settingsSnap.exists) {
-      return res.status(404).json({ success: false, error: "Configurações do CRM não encontradas no Firestore." });
-    }
-    const settings = settingsSnap.data() || {};
-
-    const clientId = process.env.GMAIL_CLIENT_ID || "";
-    const clientSecret = process.env.GMAIL_CLIENT_SECRET || "";
-    const refreshToken = settings.gmail_refresh_token || "";
-    const accessToken = settings.gmail_access_token || "";
-    const tokenExpiry = settings.gmail_token_expiry || 0;
-    const authEmail = settings.gmail_authenticated_email || "";
-    
-    // Required target email
-    const requiredSenderEmail = "rgbarclub33@gmail.com";
-
-    // 1. Audit OAuth2 status
-    auditResults.step1_oauth2.has_access_token = !!accessToken;
-    auditResults.step1_oauth2.has_refresh_token = !!refreshToken;
-    auditResults.step1_oauth2.expiry_date = tokenExpiry ? new Date(tokenExpiry).toISOString() : null;
-    auditResults.step1_oauth2.is_expired = tokenExpiry ? (Date.now() > tokenExpiry) : true;
-    auditResults.step1_oauth2.authenticated_email = authEmail;
-    
-    if (authEmail.toLowerCase() !== requiredSenderEmail.toLowerCase()) {
-      return res.status(400).json({ 
-        success: false, 
-        error: `Conta conectada errada. Conectado: ${authEmail}. Esperado: ${requiredSenderEmail}. Por favor, reconecte usando a conta correta.` 
-      });
-    }
-
-    // Test token renewal via refresh token
-    if (refreshToken && clientId && clientSecret) {
-      try {
-        console.log("[AUDIT] Testing automatic refresh token renewal...");
-        const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            refresh_token: refreshToken,
-            grant_type: 'refresh_token'
-          })
-        });
-
-        if (refreshResponse.ok) {
-          const tokenData = await refreshResponse.json();
-          auditResults.step1_oauth2.renewal_test = {
-            success: true,
-            message: "Refresh token is valid and successfully renewed access_token automatically.",
-            expires_in: tokenData.expires_in
-          };
-          
-          // Update DB with the new token so that subsequent tests succeed
-          await db.collection("crm_config").doc("settings").update({
-            gmail_access_token: tokenData.access_token,
-            gmail_token_expiry: Date.now() + (tokenData.expires_in * 1000)
-          });
-          settings.gmail_access_token = tokenData.access_token; // keep in memory for next step
-        } else {
-          const errText = await refreshResponse.text();
-          auditResults.step1_oauth2.renewal_test = {
-            success: false,
-            error_code: refreshResponse.status,
-            error_message: errText,
-            location: "server.ts -> refreshGoogleToken / token endpoint"
-          };
-        }
-      } catch (tokenErr: any) {
-        auditResults.step1_oauth2.renewal_test = {
-          success: false,
-          error_message: tokenErr.message,
-          stack: tokenErr.stack,
-          location: "server.ts -> fetch oauth2 token endpoint"
-        };
-      }
-    } else {
-      auditResults.step1_oauth2.renewal_test = {
-        success: false,
-        message: "Unable to test token renewal. Client ID, Client Secret, or Refresh Token is missing."
-      };
-    }
-    auditResults.step1_oauth2.status = auditResults.step1_oauth2.renewal_test?.success ? "SUCCESS" : "FAILED";
-
-    // 2. Audit Gmail API enabled status
-    const currentToken = settings.gmail_access_token;
-    if (currentToken) {
-      try {
-        const gmailResponse = await fetch('https://www.googleapis.com/gmail/v1/users/me/profile', {
-          headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
-
-        if (gmailResponse.ok) {
-          const profileData = await gmailResponse.json();
-          auditResults.step2_gmail_api_status = {
-            status: "SUCCESS",
-            enabled: true,
-            response: profileData
-          };
-          
-          if (profileData.emailAddress !== requiredSenderEmail) {
-             return res.status(400).json({ 
-              success: false, 
-              error: `Conta conectada diferente da conta remetente esperada. A API Gmail retornou o e-mail: ${profileData.emailAddress}. Esperado: ${requiredSenderEmail}` 
-            });
-          }
-        } else {
-          const errBody = await gmailResponse.text();
-          auditResults.step2_gmail_api_status = {
-            status: "FAILED",
-            enabled: false,
-            error_code: gmailResponse.status,
-            error_message: errBody,
-            location: "https://www.googleapis.com/gmail/v1/users/me/profile"
-          };
-        }
-      } catch (apiErr: any) {
-        auditResults.step2_gmail_api_status = {
-          status: "FAILED",
-          enabled: false,
-          error_message: apiErr.message,
-          location: "https://www.googleapis.com/gmail/v1/users/me/profile fetch"
-        };
-      }
-    } else {
-      auditResults.step2_gmail_api_status = {
-        status: "FAILED",
-        enabled: false,
-        message: "No access token available to test Gmail API status."
-      };
-    }
-
-    // 3. Verify Client ID and Client Secret
-    auditResults.step3_credentials.details = {
-      client_id: clientId ? `${clientId.substring(0, 15)}...` : "missing",
-      client_secret_exists: !!clientSecret
-    };
-    if (clientId && clientSecret) {
-      auditResults.step3_credentials.status = "SUCCESS";
-      auditResults.step3_credentials.client_id_matching = "Client ID and Secret exist and were validated during token renewal check.";
-    } else {
-      auditResults.step3_credentials.status = "FAILED";
-      auditResults.step3_credentials.client_id_matching = "Missing client credentials in settings.";
-    }
-
-    // 4. Verify Redirect URI
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
-    const host = req.get("host");
-    const systemRedirectUri = `${protocol}://${host}/api/admin/auth/google/callback`;
-    auditResults.step4_redirect_uri = {
-      status: "SUCCESS",
-      system_expected_uri: systemRedirectUri,
-      details: "Ensure this matches EXACTLY the authorized redirect URI registered in Google Cloud Console under APIs & Services > Credentials."
-    };
-
-    // 5. Make REAL email send test to the user's email
-    const toEmail = "ocristianogarcia@gmail.com";
-    const testSubject = `[RG Bar Club] Teste real de envio Gmail API [${new Date().toLocaleTimeString()}]`;
-    const testBody = `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #ff4d00; border-radius: 12px; background-color: #0c0c0c; color: #ffffff; box-shadow: 0 4px 20px rgba(255, 77, 0, 0.15);">
-        <div style="text-align: center; border-bottom: 2px solid #ff4d00; padding-bottom: 15px; margin-bottom: 20px;">
-          <h1 style="color: #ff4d00; text-transform: uppercase; font-size: 24px; margin: 0; font-family: 'Space Grotesk', sans-serif; letter-spacing: 2px;">RG Bar Club</h1>
-          <span style="font-size: 11px; color: #888888; text-transform: uppercase; letter-spacing: 1px;">Auditoria de Integração de E-mail</span>
-        </div>
-        <p style="font-size: 16px; line-height: 1.6; color: #ffffff;">Olá, Cristian!</p>
-        <p style="font-size: 14px; line-height: 1.6; color: #cccccc;">Este é um teste real de envio feito pela conta <strong>${requiredSenderEmail}</strong> através da Gmail API do sistema RG Bar Club.</p>
-        
-        <div style="background-color: #161616; border-left: 4px solid #ff4d00; padding: 15px; margin: 20px 0; border-radius: 4px;">
-          <h3 style="margin-top: 0; color: #ff4d00; font-size: 14px; text-transform: uppercase; margin-bottom: 10px;">Resultados da Auditoria</h3>
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #dddddd;">
-            <tr>
-              <td style="padding: 5px 0; font-weight: bold; width: 45%;">OAuth2 Status:</td>
-              <td style="padding: 5px 0; color: #22c55e;">✔ Válido e Renovável</td>
-            </tr>
-            <tr>
-              <td style="padding: 5px 0; font-weight: bold;">Gmail API Habilitada:</td>
-              <td style="padding: 5px 0; color: #22c55e;">✔ Ativa (users.profile OK)</td>
-            </tr>
-            <tr>
-              <td style="padding: 5px 0; font-weight: bold;">Remetente Configurado:</td>
-              <td style="padding: 5px 0;">${settings.emailSenderAddress || "rgbarclub33@gmail.com"}</td>
-            </tr>
-            <tr>
-              <td style="padding: 5px 0; font-weight: bold;">Data/Hora de Auditoria:</td>
-              <td style="padding: 5px 0;">${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</td>
-            </tr>
-          </table>
-        </div>
-        
-        <p style="font-size: 13px; color: #999999; line-height: 1.6;">Todos os fluxos do sistema (compras, vouchers, reservas, recuperação de senha, e-mail marketing) agora usam esta mesma infraestrutura segura e robusta.</p>
-        <div style="margin-top: 30px; text-align: center; border-top: 1px solid #222; padding-top: 20px; font-size: 11px; color: #444444;">
-          Este e-mail foi gerado automaticamente pelo Módulo de Diagnóstico de Workspace do RG Bar Club.
-        </div>
-      </div>
-    `;
-
-    console.log("[AUDIT] Attempting real email send test via sendGmailEmail...");
-    const sendResult = await sendGmailEmail(db, toEmail, testSubject, testBody);
-    
-    // Log to automation_logs
-    const logRef = db.collection("automation_logs").doc();
-    await logRef.set({
-      type: "email_audit_test",
-      remetente: requiredSenderEmail,
-      destinatario: toEmail,
-      assunto: testSubject,
-      dataHora: new Date().toISOString(),
-      status: sendResult ? "enviado" : "falhou",
-      messageId: sendResult && sendResult.id ? sendResult.id : null,
-      threadId: sendResult && sendResult.threadId ? sendResult.threadId : null,
-      timestamp: Date.now()
-    });
-
-    if (sendResult && sendResult.id) {
-      auditResults.step5_test_send = {
-        status: "SUCCESS",
-        success: true,
-        message: `Real test email sent successfully to ${toEmail}!`,
-        messageId: sendResult.id,
-        threadId: sendResult.threadId
-      };
-      
-      // Update config with last test result
-      await db.collection("crm_config").doc("settings").update({
-        last_gmail_audit_status: "SUCCESS",
-        last_gmail_audit_timestamp: Date.now(),
-        last_gmail_audit_messageId: sendResult.id,
-        last_gmail_audit_recipient: toEmail
-      });
-      
-      return res.json({ success: true, audit: auditResults });
-    } else {
-      // Pinpoint exact failure details from current state
-      auditResults.step5_test_send = {
-        status: "FAILED",
-        success: false,
-        error_details: {
-          message: "Failed to send the email via Gmail API send message endpoint, or no messageId returned.",
-          location: "server.ts -> sendGmailEmail",
-          code: 500
-        }
-      };
-      
-      await db.collection("crm_config").doc("settings").update({
-        last_gmail_audit_status: "FAILED",
-        last_gmail_audit_timestamp: Date.now(),
-        last_gmail_audit_error: "Falha no envio (sem messageId retornado)"
-      });
-      
-      return res.status(500).json({ success: false, audit: auditResults, error: "Falha no envio do email. MessageId não retornado." });
-    }
-  } catch (err: any) {
-    console.error("[AUDIT ERROR]:", err);
-    return res.status(500).json({
-      success: false,
-      error: err.message,
-      stack: err.stack,
-      location: "server.ts -> /api/admin/gmail/audit endpoint"
-    });
-  }
-});
-
 // Endpoint Seguro para Vercel Cron
 // Deve ser configurado no vercel.json:
 // { "crons": [{ "path": "/api/cron/reminders", "schedule": "0 * * * *" }] }
@@ -3454,7 +3068,7 @@ async function sendGmailEmail(
   try {
     const settingsSnap = await db.collection("crm_config").doc("settings").get();
     if (!settingsSnap.exists) {
-      console.log("[GMAIL ENGINE] Configurações de e-mail não encontradas no Firestore.");
+      console.log("[SMTP ENGINE] Configurações de e-mail não encontradas no Firestore.");
       return false;
     }
     const settings = settingsSnap.data();
@@ -3462,99 +3076,33 @@ async function sendGmailEmail(
     const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
     const ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
 
-    // MODO SMTP (SENHA DE APLICATIVO)
-    if (settings.accountType === "smtp") {
-      const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
-      if (!smtpPass) {
-        console.log("[SMTP ENGINE] Senha SMTP não configurada (process.env.SMTP_PASSWORD).");
-        return false;
-      }
-      const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-          user: fromEmail,
-          pass: smtpPass
-        }
-      });
-      
-      const mailOptions = {
-        from: `"${fromName}" <${fromEmail}>`,
-        to: toEmail,
-        cc: ccEmail || undefined,
-        subject: subject,
-        html: htmlContent
-      };
-
-      const info = await transporter.sendMail(mailOptions);
-      console.log("[SMTP ENGINE] E-mail enviado com sucesso. MessageId:", info.messageId);
-      return { id: info.messageId };
-    }
-
-    // MODO OAUTH2 (GMAIL API REST)
-    let token = settings.gmail_access_token;
-    if (!token) {
-      console.log("[GMAIL ENGINE] gmail_access_token não encontrado.");
+    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
+    if (!smtpPass) {
+      console.log("[SMTP ENGINE] Senha SMTP não configurada (process.env.SMTP_PASSWORD ou configurações).");
       return false;
     }
-
-    const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
-
-    const messageParts = [
-      `From: ${fromName} <${fromEmail}>`,
-      `To: ${toEmail}`,
-      ccEmail ? `Cc: ${ccEmail}` : '',
-      `Subject: ${utf8Subject}`,
-      'MIME-Version: 1.0',
-      'Content-Type: text/html; charset=utf-8',
-      'Content-Transfer-Encoding: 7bit',
-      '',
-      htmlContent
-    ];
-
-    const rawMessage = messageParts.filter(Boolean).join('\r\n');
-    const encodedMessage = Buffer.from(rawMessage)
-      .toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
-
-    let response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ raw: encodedMessage })
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: fromEmail,
+        pass: smtpPass
+      }
     });
+    
+    const mailOptions = {
+      from: `"${fromName}" <${fromEmail}>`,
+      to: toEmail,
+      cc: ccEmail || undefined,
+      subject: subject,
+      html: htmlContent
+    };
 
-    if (response.status === 401) {
-      console.log("[GMAIL ENGINE] Token de acesso expirado (401). Tentando renovação automática...");
-      const newToken = await refreshGoogleToken(db);
-      if (newToken) {
-        token = newToken;
-        // Re-tentar envio com o novo token
-        response = await fetch('https://www.googleapis.com/gmail/v1/users/me/messages/send', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ raw: encodedMessage })
-        });
-      }
-    }
+    const info = await transporter.sendMail(mailOptions);
+    console.log("[SMTP ENGINE] E-mail enviado com sucesso. MessageId:", info.messageId);
+    return { id: info.messageId };
 
-    if (!response.ok) {
-      const errBody = await response.text();
-      console.error("[GMAIL ENGINE] Erro da API Gmail:", errBody);
-      return false;
-    }
-
-    const responseData = await response.json();
-    console.log(`[GMAIL ENGINE] E-mail enviado com sucesso para ${toEmail}! MessageId: ${responseData.id}`);
-    return responseData;
-  } catch (err) {
-    console.error("[GMAIL ENGINE] Exception ao enviar e-mail:", err);
+  } catch (err: any) {
+    console.error("[SMTP ENGINE] Falha crítica ao enviar e-mail:", err.message);
     return false;
   }
 }
@@ -3847,6 +3395,57 @@ function setupCrmRealtimeSync(db: any) {
     isListeningCrm = false;
   });
 }
+
+app.post("/api/admin/gmail/export-csv", express.json({ limit: "50mb" }), async (req, res) => {
+  try {
+    const { csvContent } = req.body;
+    if (!csvContent) {
+      return res.status(400).json({ error: "Conteúdo do CSV não fornecido." });
+    }
+    
+    const db = admin.firestore();
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    if (!settingsSnap.exists) {
+      return res.status(500).json({ error: "Configurações de e-mail não encontradas no Firestore." });
+    }
+    const settings = settingsSnap.data();
+    const fromName = settings.emailSenderName || "RG Bar Club";
+    const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
+    
+    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
+    if (!smtpPass) {
+      return res.status(500).json({ error: "Senha SMTP não configurada." });
+    }
+    
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: fromEmail,
+        pass: smtpPass
+      }
+    });
+    
+    const mailOptions = {
+      from: `"${fromName}" <${fromEmail}>`,
+      to: fromEmail,
+      subject: "Exportação de Contatos - RG Bar Club",
+      html: "<p>Segue em anexo a exportação dos contatos para importação no Google Contacts.</p>",
+      attachments: [
+        {
+          filename: `rg_contacts_gmail_export_${new Date().getTime()}.csv`,
+          content: csvContent
+        }
+      ]
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log("[SMTP ENGINE] E-mail de exportação CSV enviado com sucesso. MessageId:", info.messageId);
+    return res.status(200).json({ success: true, messageId: info.messageId });
+  } catch (err: any) {
+    console.error("[SMTP ENGINE] Falha ao enviar exportação de CSV:", err.message);
+    return res.status(500).json({ error: err.message });
+  }
+});
 
 async function syncPurchaseToCRM(
   db: any,

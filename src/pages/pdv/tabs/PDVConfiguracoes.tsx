@@ -432,17 +432,37 @@ export function PDVConfiguracoes() {
             );
          case 'estimativas':
             const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+            const METAS_PADRAO_CONF: Record<string, any> = {
+               '1': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
+               '2': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
+               '3': { novos: 3, cadastrados: 7, balcao: 4, promo: 3, vip: 1, site: 3 }, // Quarta
+               '4': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Quinta
+               '5': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Sexta
+               '6': { novos: 3, cadastrados: 22, balcao: 14, promo: 5, vip: 3, site: 3 }, // Sábado
+               '0': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }  // Domingo
+            };
+
             return (
                <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
                   <h3 className="font-oswald md:font-alfa font-bold text-xl mb-2 text-[#ff4d00]">Estimativas Diárias</h3>
-                  <p className="text-gray-400 mb-6 text-sm">Configure estimativas de metas e tickets médios por dia da semana para usar como base quando não houver histórico de 12 meses suficiente.</p>
+                  <p className="text-gray-400 mb-6 text-sm">Configure estimativas de metas, perfis de clientes e tipos de entrada por dia da semana para usar como base de cálculo.</p>
                   
                   <div className="space-y-6">
                      {diasSemana.map((dia, idx) => {
                         const est = estimativas[idx.toString()] || {};
+                        const padrao = METAS_PADRAO_CONF[idx.toString()];
+
+                        const valNovos = est.metaClientesNovos !== undefined ? est.metaClientesNovos : padrao.novos;
+                        const valCadastrados = est.metaClientesCadastrados !== undefined ? est.metaClientesCadastrados : padrao.cadastrados;
+                        const valBalcao = est.metaEntradaBalcao !== undefined ? est.metaEntradaBalcao : padrao.balcao;
+                        const valPromo = est.metaEntradaPromo !== undefined ? est.metaEntradaPromo : padrao.promo;
+                        const valVip = est.metaEntradaVip !== undefined ? est.metaEntradaVip : padrao.vip;
+                        const valSite = est.metaEntradaSite !== undefined ? est.metaEntradaSite : padrao.site;
+
                         return (
                            <div key={idx} className="bg-white/5 border border-white/10 p-4 rounded flex flex-col gap-4">
-                              <h4 className="font-oswald text-lg text-rg-orange uppercase tracking-wider">{dia}</h4>
+                              <h4 className="font-oswald text-lg text-rg-orange uppercase tracking-wider border-b border-white/5 pb-1">{dia}</h4>
+                              
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta Financeira (R$)</label>
@@ -463,6 +483,36 @@ export function PDVConfiguracoes() {
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">% Crescimento</label>
                                      <input type="number" value={est.crescimento || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, crescimento: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                 </div>
+                              </div>
+
+                              <div className="bg-black/30 p-3 rounded border border-white/5 flex flex-col gap-3">
+                                 <h5 className="font-oswald text-xs uppercase text-gray-400 tracking-wider">Metas Detalhadas (Clientes & Entradas)</h5>
+                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                    <div>
+                                        <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Clientes Novos</label>
+                                        <input type="number" value={valNovos} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientesNovos: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                    </div>
+                                    <div>
+                                        <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Clientes Cadastrados</label>
+                                        <input type="number" value={valCadastrados} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientesCadastrados: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                    </div>
+                                    <div>
+                                        <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada Balcão</label>
+                                        <input type="number" value={valBalcao} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaBalcao: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                    </div>
+                                    <div>
+                                        <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada Promo</label>
+                                        <input type="number" value={valPromo} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaPromo: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                    </div>
+                                    <div>
+                                        <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada VIP</label>
+                                        <input type="number" value={valVip} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaVip: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                    </div>
+                                    <div>
+                                        <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada Site (Antecipada)</label>
+                                        <input type="number" value={valSite} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaSite: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                    </div>
                                  </div>
                               </div>
                            </div>

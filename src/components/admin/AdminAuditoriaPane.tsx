@@ -16,7 +16,7 @@ interface AdminAuditoriaPaneProps {
   refreshContacts: () => Promise<void>;
 }
 
-type BaseType = 'WHATSAPP' | 'VOUCHER' | 'INGRESSOS' | 'PDV';
+type BaseType = 'WHATSAPP' | 'VOUCHER' | 'INGRESSOS' | 'PDV' | 'GMAIL';
 
 export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoriaPaneProps) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -27,6 +27,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
   const [voucherFile, setVoucherFile] = useState<File | null>(null);
   const [ingressosFile, setIngressosFile] = useState<File | null>(null);
   const [pdvFile, setPdvFile] = useState<File | null>(null);
+  const [gmailFile, setGmailFile] = useState<File | null>(null);
 
   const [parsedData, setParsedData] = useState<any[]>([]);
   const [report, setReport] = useState<any>(null);
@@ -48,6 +49,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
     if (type === 'VOUCHER') setVoucherFile(file);
     if (type === 'INGRESSOS') setIngressosFile(file);
     if (type === 'PDV') setPdvFile(file);
+    if (type === 'GMAIL') setGmailFile(file);
 
     const fileName = file.name.toLowerCase();
 
@@ -114,6 +116,80 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
     return { nome: firstWord, sobrenome: mergedSurname };
   };
 
+  const exportToGmail = async () => {
+    if (!contacts || contacts.length === 0) return;
+    const header = [
+      "Name Prefix",
+      "First Name",
+      "Middle Name",
+      "Last Name",
+      "Phone 1 - Value",
+      "E-mail 1 - Value",
+      "Event 1 - Label",
+      "Event 1 - Value",
+      "Labels",
+      "Group Membership",
+      "Notes"
+    ];
+
+    const rows = [header];
+    
+    contacts.forEach(c => {
+      const getHistoryText = () => {
+        if (!c.historico || c.historico.length === 0) return '';
+        return c.historico.map((h: any) => h.description).join('; ');
+      };
+      
+      const getJsDate = (ts: any) => {
+        if (!ts) return new Date();
+        if (ts.toDate && typeof ts.toDate === 'function') return ts.toDate();
+        if (ts.seconds) return new Date(ts.seconds * 1000);
+        return new Date(ts);
+      };
+
+      const cDate = getJsDate(c.dataCadastro || c.createdAt);
+      
+      rows.push([
+        "RGB",
+        c.nome || "",
+        c.sobrenome || "",
+        c.classificacao || (c.tags?.includes('VIP') ? 'VIP' : (c.tags?.includes('NEW') ? 'Novo' : '')),
+        c.whatsapp || "",
+        c.email || "",
+        "Cadastro",
+        c.dataCadastro || cDate.toLocaleDateString('pt-BR'),
+        c.status || "Ativo",
+        Array.isArray(c.canais) ? c.canais.join(', ') : "",
+        getHistoryText()
+      ]);
+    });
+
+    const csvContent = rows.map(e => e.map(item => `"${String(item).replace(/"/g, '""')}"`).join(",")).join("\n");
+    
+    try {
+      setIsProcessing(true);
+      setStatusMessage('Enviando exportação para o Gmail configurado...');
+      const response = await fetch('/api/admin/gmail/export-csv', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ csvContent })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setStatusMessage('Exportação enviada com sucesso para o e-mail configurado na aba automações!');
+      } else {
+        setStatusMessage(`Erro ao enviar exportação: ${data.error || 'Erro desconhecido'}`);
+      }
+    } catch (e: any) {
+      console.error(e);
+      setStatusMessage('Falha de rede ao tentar exportar: ' + e.message);
+    } finally {
+      setTimeout(() => setIsProcessing(false), 5000);
+    }
+  };
+
   const executeMappingAndMerge = () => {
     setIsProcessing(true);
     setStatusMessage('Iniciando mesclagem e higienização global baseada no PDV...');
@@ -124,6 +200,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         voucherLido: 0,
         ingressosLido: 0,
         pdvLido: 0,
+        gmailLido: 0,
         criados: 0,
         atualizados: 0,
         mesclados: 0,
@@ -162,7 +239,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       };
 
       const parsedLists: any[] = [];
-      const orderedTypes: BaseType[] = ['PDV', 'WHATSAPP', 'VOUCHER', 'INGRESSOS'];
+      const orderedTypes: BaseType[] = ['PDV', 'WHATSAPP', 'VOUCHER', 'INGRESSOS', 'GMAIL'];
 
       for (const t of orderedTypes) {
         const fileObj = parsedData.find(p => p.type === t);
@@ -173,15 +250,24 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
           if (t === 'VOUCHER') repStats.voucherLido++;
           if (t === 'INGRESSOS') repStats.ingressosLido++;
           if (t === 'PDV') repStats.pdvLido++;
+          if (t === 'GMAIL') repStats.gmailLido++;
 
-          const rawNome = String(findValue(row, ['nome', 'first', 'first name', 'nome completo', 'customer name', 'nome_completo']) || '').trim();
-          const rawSobrenome = String(findValue(row, ['sobrenome', 'last', 'last name', 'sobrenomes']) || '').trim();
+          let rawNome = '';
+          let rawSobrenome = '';
+
+          if (t === 'GMAIL') {
+            rawNome = String(findValue(row, ['first name']) || '').trim();
+            rawSobrenome = String(findValue(row, ['middle name']) || '').trim();
+          } else {
+            rawNome = String(findValue(row, ['nome', 'first', 'first name', 'nome completo', 'customer name', 'nome_completo']) || '').trim();
+            rawSobrenome = String(findValue(row, ['sobrenome', 'last', 'last name', 'sobrenomes']) || '').trim();
+          }
           
           if (!rawNome && !rawSobrenome) continue;
 
           const { nome, sobrenome } = cleanAndFormatName(rawNome, rawSobrenome);
 
-          const rawWpp = String(findValue(row, ['whatsapp', 'telefone', 'celular', 'phone', 'cel', 'phone_number', 'telefone_celular']) || '').trim();
+          const rawWpp = String(findValue(row, ['whatsapp', 'telefone', 'celular', 'phone', 'cel', 'phone_number', 'telefone_celular', 'phone 1 - value']) || '').trim();
           let wpp = rawWpp.replace(/\D/g, '');
           if (wpp && (wpp.length === 10 || wpp.length === 11)) {
             if (!wpp.startsWith('55')) {
@@ -195,7 +281,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
             repStats.whatsappInvalidos++;
           }
 
-          const rawEmail = String(findValue(row, ['email', 'e-mail', 'mail']) || '').trim();
+          const rawEmail = String(findValue(row, ['email', 'e-mail', 'mail', 'e-mail 1 - value']) || '').trim();
           const email = rawEmail.toLowerCase();
           if (email && !isBasicEmailValid(email)) {
              repStats.emailsInvalidos++;
@@ -212,7 +298,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
             }
           }
 
-          const rawData = String(findValue(row, ['cadastro', 'data_cadastro', 'created', 'data', 'date', 'data de cadastro', 'data_do_evento', 'data do evento', 'data do voucher']) || '').trim();
+          const rawData = String(findValue(row, ['cadastro', 'data_cadastro', 'created', 'data', 'date', 'data de cadastro', 'data_do_evento', 'data do evento', 'data do voucher', 'event 1 - value']) || '').trim();
 
           let assunto = '';
           let classificacao = '';
@@ -242,6 +328,9 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
                cStr = cStr.replace('R$', '').trim().replace(/\./g, '').replace(',', '.');
                eventoValor = parseFloat(cStr) || 0;
              }
+          } else if (t === 'GMAIL') {
+             classificacao = String(findValue(row, ['last name']) || '').trim();
+             observacoes = String(findValue(row, ['group membership']) || '').trim();
           }
 
           parsedLists.push({
@@ -272,6 +361,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         if (row.sourceType === 'WHATSAPP') return `Importado via Planilha WhatsApp. Assunto: ${row.assunto || 'Sem assunto'}`;
         if (row.sourceType === 'VOUCHER') return `Importado via Planilha Voucher. Código: ${row.codigoVoucher}. Validade: ${row.validadeVoucher}`;
         if (row.sourceType === 'INGRESSOS') return `Compra Ingresso: ${row.eventoNome} (R$ ${row.eventoValor})`;
+        if (row.sourceType === 'GMAIL') return `Importado via Planilha Gmail.`;
         return 'Importado via planilha';
       };
 
@@ -633,9 +723,17 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       </div>
 
       <div className="flex items-center justify-between border-b border-white/10 pb-4">
-        <h2 className="font-sans font-extrabold text-2xl tracking-tight text-white flex items-center gap-2">
-          Auditoria & Importador Universal
-        </h2>
+        <div className="flex items-center gap-4">
+          <h2 className="font-sans font-extrabold text-2xl tracking-tight text-white flex items-center gap-2">
+            Auditoria & Importador Universal
+          </h2>
+          <button 
+            onClick={exportToGmail}
+            className="bg-[#2a75d3] hover:bg-[#1a5baf] text-white px-4 py-2 rounded text-xs font-oswald uppercase tracking-wider shadow-md transition-colors"
+          >
+            Exportar GMAIL
+          </button>
+        </div>
         <div className="flex space-x-2">
           {[1, 2, 3, 4].map(s => (
             <div key={s} className={`w-8 h-8 rounded-full flex items-center justify-center font-bold font-mono text-xs ${step === s ? 'bg-[#ff4d00] text-white shadow-[0_0_10px_rgba(255,77,0,0.5)]' : step > s ? 'bg-green-500 text-white' : 'bg-[#1b1736] text-gray-400'}`}>
@@ -655,11 +753,11 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
       {step < 3 && (
         <div className="space-y-6">
           <p className="font-barlow text-gray-400 text-sm max-w-3xl">
-            Bem vindo ao módulo de importação e higienização. Envie simultaneamente as 4 bases de exportação para que o sistema realize o cruzamento semântico, mescle os dados duplicados sem perda de histórico e prepare o banco consolidado do RG Bar Club.
+            Bem vindo ao módulo de importação e higienização. Envie simultaneamente as 5 bases de exportação para que o sistema realize o cruzamento semântico, mescle os dados duplicados sem perda de histórico e prepare o banco consolidado do RG Bar Club.
           </p>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {(['WHATSAPP', 'VOUCHER', 'INGRESSOS', 'PDV'] as BaseType[]).map(type => {
+          <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
+            {(['WHATSAPP', 'VOUCHER', 'INGRESSOS', 'PDV', 'GMAIL'] as BaseType[]).map(type => {
                const pData = parsedData.find(p => p.type === type);
                return (
                  <div key={type} className="bg-[#141226] border border-white/5 p-4 rounded-lg flex flex-col justify-between">
@@ -724,7 +822,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
 
       {step >= 3 && report && (
         <div className="flex flex-col flex-1 h-full min-h-[500px]">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
              <div className="bg-[#141226] p-3 rounded border border-white/5 text-center">
                 <div className="text-xs text-gray-500 uppercase font-barlow tracking-widest leading-tight">ZAP Lido</div>
                 <div className="text-xl font-bold text-white">{report.stats.whatsappLido}</div>
@@ -740,6 +838,10 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
              <div className="bg-[#141226] p-3 rounded border border-white/5 text-center">
                 <div className="text-xs text-gray-500 uppercase font-barlow tracking-widest leading-tight">PDV Lido</div>
                 <div className="text-xl font-bold text-white">{report.stats.pdvLido}</div>
+             </div>
+             <div className="bg-[#141226] p-3 rounded border border-white/5 text-center">
+                <div className="text-xs text-gray-500 uppercase font-barlow tracking-widest leading-tight">Gmail Lido</div>
+                <div className="text-xl font-bold text-white">{report.stats.gmailLido}</div>
              </div>
              
              <div className="bg-emerald-500/10 p-3 rounded border border-emerald-500/30 text-center">

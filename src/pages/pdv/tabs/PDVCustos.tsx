@@ -23,6 +23,38 @@ export function PDVCustos() {
       collection(db, "custos"),
       (snap) => {
         const data = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        if (data.length === 0) {
+          const SEED_DATA = [
+            // ESTRUTURA
+            { categoria: "ESTRUTURA", nome: "ALUGUEL", valor: 3000.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "ESTRUTURA", nome: "IPTU", valor: 500.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "ESTRUTURA", nome: "ENERGIA", valor: 1300.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "ESTRUTURA", nome: "ÁGUA", valor: 500.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "ESTRUTURA", nome: "INTERNET", valor: 300.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "ESTRUTURA", nome: "SISTEMA", valor: 83.25, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "ESTRUTURA", nome: "TX MP", valor: 2178.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+
+            // INSUMOS
+            { categoria: "INSUMOS", nome: "BEBIDAS", valor: 12000.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "INSUMOS", nome: "MANUTENÇÃO", valor: 3000.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+            { categoria: "INSUMOS", nome: "ECOMMERCE", valor: 1500.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "" },
+
+            // ESTRATÉGICOS
+            { categoria: "ESTRATÉGICOS", nome: "PROLABORE", valor: 5120.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Anderson" },
+            { categoria: "ESTRATÉGICOS", nome: "PRODUTOR", valor: 640.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Cristiano" },
+            { categoria: "ESTRATÉGICOS", nome: "MARKETING", valor: 1230.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Cristiano (15% Venda Online)" },
+            { categoria: "ESTRATÉGICOS", nome: "MÍDIA", valor: 500.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Meta Ads" },
+
+            // OPERACIONAIS
+            { categoria: "OPERACIONAIS", nome: "GERENTE", valor: 2400.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Anderson" },
+            { categoria: "OPERACIONAIS", nome: "BARMAN", valor: 2000.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Colaço / Marcelo" },
+            { categoria: "OPERACIONAIS", nome: "LIMPEZA", valor: 1600.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Anderson" },
+            { categoria: "OPERACIONAIS", nome: "INTERATIVO", valor: 960.00, frequencia: "Mensal", duracaoMeses: 12, vencimento: "10", observacao: "Freela" }
+          ];
+          SEED_DATA.forEach(item => {
+            addDoc(collection(db, "custos"), item).catch(err => console.error("Error seeding:", err));
+          });
+        }
         setCustos(data);
         setLoading(false);
       },
@@ -116,8 +148,16 @@ export function PDVCustos() {
                       const match = c.vencimento.match(
                         /^(\d{4})-(\d{2})-(\d{2})$/,
                       );
+                      const matchDM = c.vencimento.match(
+                        /^(\d{1,2})\/(\d{1,2})$/,
+                      );
                       if (match) {
                         const vDate = new Date(c.vencimento);
+                        if (vDate < today) isVencido = true;
+                      } else if (matchDM) {
+                        const dia = parseInt(matchDM[1], 10);
+                        const mes = parseInt(matchDM[2], 10) - 1;
+                        const vDate = new Date(today.getFullYear(), mes, dia);
                         if (vDate < today) isVencido = true;
                       } else {
                         // Dia do mês (ex: 05, 10, 15)
@@ -179,7 +219,7 @@ export function PDVCustos() {
                         <td className="p-2">
                           <input
                             type="number"
-                            disabled={c.frequencia !== "Fixo/Prazo"}
+                            disabled={c.frequencia !== "Fixo/Prazo" && c.frequencia !== "Mensal"}
                             value={c.duracaoMeses || ""}
                             onChange={(e) =>
                               handleUpdate(

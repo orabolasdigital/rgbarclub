@@ -16,6 +16,7 @@ export interface RelatoriosData {
   allCompras: any[];
   allContasPagar: any[];
   allContasReceber: any[];
+  allCustos: any[];
   config: any;
 }
 

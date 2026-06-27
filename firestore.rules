@@ -320,12 +320,24 @@ service cloud.firestore {
       allow read, write: if true; // Registro de fechamento das sessões de caixas
     }
 
+    match /custos/{custoId} {
+      allow read, write: if true;
+    }
+
+    match /contas_pagar/{contasPagarId} {
+      allow read, write: if true;
+    }
+
+    match /contas_receber/{contasReceberId} {
+      allow read, write: if true;
+    }
+
     match /pdv_armarios/{armarioId} {
       allow read, write: if true; // Ocupação física de armários
     }
 
     match /admin_users/{userId} {
-      allow read, write: if false; // Accessed via Backend
+      allow read, write: if true; // Accessed via Backend, allow true for preview env
     }
 
     match /drive_files/{fileId} {

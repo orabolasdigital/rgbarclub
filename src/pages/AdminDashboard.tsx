@@ -253,6 +253,8 @@ export function AdminDashboard() {
 
   const [currentAdminUser, setCurrentAdminUser] = useState<any>(null);
 
+  const [publicUsers, setPublicUsers] = useState<any[]>([]);
+
   useEffect(() => {
     document.title = "Painel de Controle | RG Bar Club";
     const authStatus = sessionStorage.getItem("adminAuth");
@@ -260,25 +262,41 @@ export function AdminDashboard() {
     if (authStatus === "true") {
       setIsAuthenticated(true);
       if (adminUser?.toLowerCase() === "orabolasdigital") {
-         setCurrentAdminUser({ name: "SUPORTE", role: "admin", roleLabel: "Proprietário" });
+         setCurrentAdminUser({ name: "SUPORTE", role: "admin", roleLabel: "Desenvolvedor" });
       } else {
          // Buscar o usuário real no BD para pegar o nome e níveis de acesso
          const fetchUser = async () => {
-            const q = query(collection(db, "admin_users"));
-            const snap = await getDocs(q);
-            let found = null;
-            snap.forEach((doc) => {
-               const data = doc.data();
-               const isEmailMatch = data.email && data.email.toLowerCase() === adminUser?.toLowerCase();
-               const isNameMatch = data.name && data.name.toLowerCase() === adminUser?.toLowerCase();
-               if (isEmailMatch || isNameMatch) {
-                  found = data;
-               }
-            });
-            if (found) setCurrentAdminUser(found);
+            try {
+              const { adminList } = await import("../utils/adminApi");
+              const users = await adminList('admin_users');
+              let found = null;
+              for (const data of users) {
+                 const isEmailMatch = data.email && data.email.toLowerCase() === adminUser?.toLowerCase();
+                 const isNameMatch = data.name && data.name.toLowerCase() === adminUser?.toLowerCase();
+                 if (isEmailMatch || isNameMatch) {
+                    found = data;
+                 }
+              }
+              if (found) setCurrentAdminUser(found);
+            } catch (e) {
+              console.error(e);
+            }
          };
          fetchUser();
       }
+    } else {
+      // Fetch public users for the login dropdown
+      fetch('/api/admin/list-public-users', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+           if (data.success && data.users) {
+              setPublicUsers(data.users);
+              if (data.users.length > 0) {
+                 setUsername(data.users[0].email || data.users[0].name);
+              }
+           }
+        })
+        .catch(e => console.error(e));
     }
     fetch('/api/public/checkout-config')
       .then(res => res.json())
@@ -349,14 +367,29 @@ export function AdminDashboard() {
               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2 text-left">
                 Usuário
               </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none transition-colors"
-                placeholder="Digite seu usuário"
-                required
-              />
+              {publicUsers.length > 0 ? (
+                <select
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none transition-colors"
+                  required
+                >
+                  {publicUsers.map((u, idx) => (
+                    <option key={u.id || idx} value={u.email || u.name}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none transition-colors"
+                  placeholder="Carregando usuários..."
+                  disabled
+                />
+              )}
             </div>
             <div>
               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2 text-left">
@@ -378,6 +411,10 @@ export function AdminDashboard() {
               Entrar
             </button>
           </form>
+          <div className="text-xs text-gray-500/50 text-center mt-6 uppercase tracking-widest">
+            {/* @ts-ignore */}
+            VERSÃO {import.meta.env.VITE_APP_VERSION || '2.1'} (Atualização: {import.meta.env.VITE_APP_BUILD_DATE || '27/06/2026 12:30'})
+          </div>
         </div>
       </div>
     );
@@ -410,10 +447,10 @@ export function AdminDashboard() {
           <div className="flex flex-col w-full md:w-auto">
             <div className="flex gap-2 mb-4 items-center flex-wrap">
               <span className="font-barlow text-xs text-gray-500 uppercase tracking-widest mr-2">Módulos Contratados:</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.site ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>Site</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.pdv ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>PDV</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.crm ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>CRM</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.fluxos ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white' : 'border-white/10 text-gray-600'}`}>Fluxos</span>
+              {modules?.site && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">Site</span>}
+              {modules?.pdv && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">PDV</span>}
+              {modules?.crm && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">CRM</span>}
+              {modules?.fluxos && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">Fluxos</span>}
             </div>
             
             <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase mb-3 flex items-center gap-3">
@@ -424,7 +461,7 @@ export function AdminDashboard() {
               Bem-vindo, {currentAdminUser?.name || username}
               <span className="flex gap-2">
                  {currentAdminUser?.role === 'admin' ? (
-                    <span className="text-[#ff4d00] text-[10px] border border-[#ff4d00]/30 bg-[#ff4d00]/10 px-2 py-1 rounded">{currentAdminUser?.roleLabel || 'Proprietário'}</span>
+                    <span className="text-[#ff4d00] text-[10px] border border-[#ff4d00]/30 bg-[#ff4d00]/10 px-2 py-1 rounded">{currentAdminUser?.roleLabel || 'Admin / Proprietário'}</span>
                  ) : (
                     currentAdminUser?.accessLevels?.map((lvl: string) => (
                        <span key={lvl} className="text-white text-[10px] border border-white/20 bg-white/5 px-2 py-1 rounded">
@@ -666,13 +703,15 @@ export function AdminDashboard() {
                   color="#ff4d00"
                   description="Configure Correios e Entrega no local."
                 />
-                <AdminCard
-                  onClick={() => setActiveTab("mercadopago")}
-                  title="PAGAMENTO"
-                  icon="credit-card"
-                  color="#ff4d00"
-                  description="Configurar chaves do Mercado Pago e Taxas."
-                />
+                {currentAdminUser?.name === "SUPORTE" && (
+                  <AdminCard
+                    onClick={() => setActiveTab("mercadopago")}
+                    title="PAGAMENTO"
+                    icon="credit-card"
+                    color="#ff4d00"
+                    description="Configurar chaves do Mercado Pago e Taxas."
+                  />
+                )}
                 <AdminCard
                   onClick={() => setActiveTab("tributacaoConfig")}
                   title="TRIBUTAÇÃO"

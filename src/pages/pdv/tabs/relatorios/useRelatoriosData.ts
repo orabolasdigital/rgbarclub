@@ -13,6 +13,8 @@ export type DateFilterType =
   | 'ultimos_12m'
   | 'personalizado';
 
+import { parseDateAny } from '../../../../utils/dateUtils';
+
 export function useRelatoriosData() {
   const [loading, setLoading] = useState(true);
   const [dateFilter, setDateFilter] = useState<DateFilterType>('este_mes');
@@ -28,12 +30,13 @@ export function useRelatoriosData() {
   const [compras, setCompras] = useState<any[]>([]); // Site ingressos
   const [contasPagar, setContasPagar] = useState<any[]>([]);
   const [contasReceber, setContasReceber] = useState<any[]>([]);
+  const [custos, setCustos] = useState<any[]>([]);
   const [config, setConfig] = useState<any>({});
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [sCom, sCx, sProd, sCli, sEvt, sComp, sConfig, sContasPagar, sContasReceber] = await Promise.all([
+      const [sCom, sCx, sProd, sCli, sEvt, sComp, sConfig, sContasPagar, sContasReceber, sCustos] = await Promise.all([
         getDocs(collection(db, 'comandas')),
         getDocs(collection(db, 'caixas_fechados')),
         getDocs(collection(db, 'pdv_produtos')),
@@ -42,17 +45,58 @@ export function useRelatoriosData() {
         getDocs(collection(db, 'compras')),
         getDocs(collection(db, 'system_settings')),
         getDocs(collection(db, 'contas_pagar')).catch(() => ({ docs: [] })),
-        getDocs(collection(db, 'contas_receber')).catch(() => ({ docs: [] }))
+        getDocs(collection(db, 'contas_receber')).catch(() => ({ docs: [] })),
+        getDocs(collection(db, 'custos')).catch(() => ({ docs: [] }))
       ]);
 
-      setComandas(sCom.docs.map(d => ({ id: d.id, ...d.data() })));
+      const rawComandas = sCom.docs.map(d => ({ id: d.id, ...d.data() }));
+      const normalizedComandas = rawComandas.map((c: any) => {
+        const totalVal = c.valorTotal ?? c.totalPago ?? c.total ?? 0;
+        const dateVal = c.horaSaida ?? c.horaEntrada ?? c.dataPagamento ?? c.dataFechamento ?? c.dataHora ?? c.createdAt ?? c.updatedAt;
+        const rawItems = c.itens ?? c.items ?? [];
+        const normalizedItems = rawItems.map((it: any) => ({
+          ...it,
+          name: it.name ?? it.nome ?? 'Item',
+          quantity: it.quantity ?? it.qtd ?? 1,
+          price: it.price ?? it.preco ?? 0
+        }));
+        return {
+          ...c,
+          totalPago: totalVal,
+          total: totalVal,
+          valorTotal: totalVal,
+          dataPagamento: dateVal,
+          dataFechamento: dateVal,
+          dataHora: dateVal,
+          items: normalizedItems,
+          itens: normalizedItems
+        };
+      });
+
+      const rawCompras = sComp.docs.map(d => ({ id: d.id, ...d.data() }));
+      const normalizedCompras = rawCompras.map((c: any) => {
+        const val = c.ingresso?.valor ?? c.totalAmount ?? c.total ?? c.price ?? c.valor ?? 0;
+        const dateVal = c.dataCompra ?? c.dataHora ?? c.createdAt ?? c.timestamp;
+        return {
+          ...c,
+          totalAmount: val,
+          total: val,
+          price: val,
+          valor: val,
+          dataCompra: dateVal,
+          dataHora: dateVal
+        };
+      });
+
+      setComandas(normalizedComandas);
       setCaixas(sCx.docs.map(d => ({ id: d.id, ...d.data() })));
       setProdutos(sProd.docs.map(d => ({ id: d.id, ...d.data() })));
       setClientes(sCli.docs.map(d => ({ id: d.id, ...d.data() })));
       setEventos(sEvt.docs.map(d => ({ id: d.id, ...d.data() })));
-      setCompras(sComp.docs.map(d => ({ id: d.id, ...d.data() })));
+      setCompras(normalizedCompras);
       setContasPagar(sContasPagar.docs.map((d: any) => ({ id: d.id, ...d.data() })));
       setContasReceber(sContasReceber.docs.map((d: any) => ({ id: d.id, ...d.data() })));
+      setCustos(sCustos.docs.map((d: any) => ({ id: d.id, ...d.data() })));
       
       const conf = sConfig.docs.find(d => d.id === 'pdv')?.data() || {};
       setConfig(conf);
@@ -113,9 +157,13 @@ export function useRelatoriosData() {
 
   const isBetween = (dateStr: string, start: Date, end: Date) => {
     if (!dateStr) return false;
-    const t = new Date(dateStr).getTime();
+    const t = parseDateAny(dateStr).getTime();
+    if (isNaN(t)) return false;
     return t >= start.getTime() && t <= end.getTime();
   };
+
+  const getComandaDate = (c: any) => c.dataPagamento || c.dataFechamento || c.dataHora || c.createdAt || c.updatedAt;
+  const getCompraDate = (c: any) => c.dataHora || c.dataCompra || c.createdAt || c.timestamp;
 
   const getPeriodData = () => {
     const { start, end } = getDateRange();
@@ -128,10 +176,10 @@ export function useRelatoriosData() {
     return {
       start, end,
       prevStart, prevEnd,
-      comandas: comandas.filter(c => c.dataPagamento && isBetween(c.dataPagamento, start, end)),
-      prevComandas: comandas.filter(c => c.dataPagamento && isBetween(c.dataPagamento, prevStart, prevEnd)),
+      comandas: comandas.filter(c => getComandaDate(c) && isBetween(getComandaDate(c), start, end)),
+      prevComandas: comandas.filter(c => getComandaDate(c) && isBetween(getComandaDate(c), prevStart, prevEnd)),
       caixas: caixas.filter(c => c.dataFechamento && isBetween(c.dataFechamento, start, end)),
-      compras: compras.filter(c => c.dataHora && isBetween(c.dataHora, start, end)),
+      compras: compras.filter(c => getCompraDate(c) && isBetween(getCompraDate(c), start, end)),
       clientesCriados: clientes.filter(c => c.createdAt && isBetween(c.createdAt, start, end)),
       
       allComandas: comandas,
@@ -142,6 +190,7 @@ export function useRelatoriosData() {
       allCompras: compras,
       allContasPagar: contasPagar,
       allContasReceber: contasReceber,
+      allCustos: custos,
       config
     };
   };

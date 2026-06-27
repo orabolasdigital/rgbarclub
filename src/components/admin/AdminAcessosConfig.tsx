@@ -44,162 +44,97 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const { adminList, adminSave, adminDelete } = await import('../../utils/adminApi');
+      const { adminList, adminSave } = await import('../../utils/adminApi');
       let fetched = await adminList('admin_users');
       
-      const keepNames = ['anderson', 'marcelo', 'freela', 'suporte'];
-      const finalUsers = [];
-      
-      let hasSuporte = false;
+      let hasHoraBola = false;
       let hasAnderson = false;
       let hasMarcelo = false;
-      let hasFreela = false;
+      let hasFrila = false;
 
       for (const u of fetched) {
          const normalName = (u.name || '').toLowerCase();
-         if (normalName.includes('orabolas') || normalName.includes('hora bolas')) {
-            await adminDelete('admin_users', u.id);
-            continue;
+         if (normalName.includes('hora bola') || normalName.includes('orabolas') || normalName.includes('suporte')) {
+             hasHoraBola = true;
          }
-
-         let valid = false;
-         for (const kn of keepNames) {
-            if (normalName.includes(kn)) {
-               valid = true;
-               if (kn === 'suporte') hasSuporte = true;
-               if (kn === 'anderson') hasAnderson = true;
-               if (kn === 'marcelo') hasMarcelo = true;
-               if (kn === 'freela') hasFreela = true;
-               break;
-            }
+         if (normalName.includes('anderson')) {
+             hasAnderson = true;
          }
-         if (!valid) {
-            await adminDelete('admin_users', u.id);
-         } else {
-            finalUsers.push(u);
+         if (normalName.includes('marcelo')) {
+             hasMarcelo = true;
+         }
+         if (normalName.includes('frila') || normalName.includes('freela')) {
+             hasFrila = true;
          }
       }
       
-      if (!hasSuporte) {
-        const docRef = await adminSave('admin_users', null, {
-           name: 'Suporte',
+      const allLevels = ['operacoes', 'servicos', 'configuracoes', 'paginas', 'crm', 'pdv', 'fluxos', 'site'];
+
+      if (!hasHoraBola) {
+        const payload = {
+           name: 'SUPORTE',
            email: 'orabolasdigital',
            password: '2000&Trinta5',
            role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+           accessLevels: allLevels,
            createdAt: new Date().toISOString()
-        });
-        if (docRef.success) {
-          finalUsers.push({
-             id: docRef.id,
-             name: 'Suporte',
-             email: 'orabolasdigital',
-             password: '2000&Trinta5',
-             role: 'admin',
-             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-          } as AdminUser);
-        }
+        };
+        const docRef = await adminSave('admin_users', null, payload);
+        fetched.push({
+           id: docRef.success && docRef.id ? docRef.id : 'temp-suporte',
+           ...payload
+        } as any);
       }
 
       if (!hasAnderson) {
-        const docRef = await adminSave('admin_users', null, {
-           name: 'ANDERSON',
-           email: 'anderson@rgbarclub.com.br',
+        const payload = {
+           name: 'Anderson',
+           email: 'Anderson',
            password: 'anderson',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+           role: 'custom',
+           accessLevels: ['operacoes', 'servicos', 'fluxos', 'paginas'],
            createdAt: new Date().toISOString()
-        });
-        if (docRef.success) {
-          finalUsers.push({
-             id: docRef.id,
-             name: 'ANDERSON',
-             email: 'anderson@rgbarclub.com.br',
-             password: 'anderson',
-             role: 'admin',
-             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-          } as AdminUser);
-        }
+        };
+        const docRef = await adminSave('admin_users', null, payload);
+        fetched.push({
+           id: docRef.success && docRef.id ? docRef.id : 'temp-anderson',
+           ...payload
+        } as any);
       }
 
       if (!hasMarcelo) {
-        const docRef = await adminSave('admin_users', null, {
-           name: 'MARCELO',
-           email: 'marcelo@rgbarclub.com.br',
+        const payload = {
+           name: 'Marcelo',
+           email: 'Marcelo',
            password: 'marcelo',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+           role: 'custom',
+           accessLevels: ['operacoes'],
            createdAt: new Date().toISOString()
-        });
-        if (docRef.success) {
-          finalUsers.push({
-             id: docRef.id,
-             name: 'MARCELO',
-             email: 'marcelo@rgbarclub.com.br',
-             password: 'marcelo',
-             role: 'admin',
-             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-          } as AdminUser);
-        }
+        };
+        const docRef = await adminSave('admin_users', null, payload);
+        fetched.push({
+           id: docRef.success && docRef.id ? docRef.id : 'temp-marcelo',
+           ...payload
+        } as any);
       }
 
-      if (!hasFreela) {
-        const docRef = await adminSave('admin_users', null, {
-           name: 'FREELA',
-           email: 'freela@rgbarclub.com.br',
-           password: 'freela',
-           role: 'admin',
-           accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+      if (!hasFrila) {
+        const payload = {
+           name: 'Frila',
+           email: 'Frila',
+           password: 'frila',
+           role: 'custom',
+           accessLevels: ['operacoes'],
            createdAt: new Date().toISOString()
-        });
-        if (docRef.success) {
-          finalUsers.push({
-             id: docRef.id,
-             name: 'FREELA',
-             email: 'freela@rgbarclub.com.br',
-             password: 'freela',
-             role: 'admin',
-             accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas']
-          } as AdminUser);
-        }
-      }
-
-      const seen = new Set();
-      const deduplicatedUsers = [];
-      for (const u of finalUsers) {
-         let normalName = u.name.toLowerCase();
-         if (!seen.has(normalName)) {
-            seen.add(normalName);
-            if (normalName === 'suporte') {
-               if (u.email !== 'orabolasdigital' || u.password !== '2000&Trinta5') {
-                  await adminSave('admin_users', u.id, { ...u, email: 'orabolasdigital', password: '2000&Trinta5', role: 'admin' });
-                  u.email = 'orabolasdigital';
-                  u.password = '2000&Trinta5';
-                  u.role = 'admin';
-               }
-            } else if (normalName.includes('anderson')) {
-               if (u.password !== 'anderson') {
-                  await adminSave('admin_users', u.id, { ...u, password: 'anderson' });
-                  u.password = 'anderson';
-               }
-            } else if (normalName.includes('marcelo')) {
-               if (u.password !== 'marcelo') {
-                  await adminSave('admin_users', u.id, { ...u, password: 'marcelo' });
-                  u.password = 'marcelo';
-               }
-            } else if (normalName.includes('freela')) {
-               if (u.password !== 'freela') {
-                  await adminSave('admin_users', u.id, { ...u, password: 'freela' });
-                  u.password = 'freela';
-               }
-            }
-            deduplicatedUsers.push(u);
-         } else {
-            await adminDelete('admin_users', u.id);
-         }
+        };
+        const docRef = await adminSave('admin_users', null, payload);
+        fetched.push({
+           id: docRef.success && docRef.id ? docRef.id : 'temp-frila',
+           ...payload
+        } as any);
       }
       
-      setUsers(deduplicatedUsers);
+      setUsers(fetched);
     } catch(e) {
        console.error("Error fetching users", e);
     } finally {

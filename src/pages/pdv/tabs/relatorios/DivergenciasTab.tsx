@@ -2,11 +2,13 @@ import React from 'react';
 import { TabProps } from './types';
 import { FileCsv } from '@phosphor-icons/react';
 
+import { parseDateAny } from '../../../../utils/dateUtils';
+
 export function DivergenciasTab({ data }: TabProps) {
   
   const divergencias = data.caixas
     .filter(c => c.hasDivergence)
-    .sort((a,b) => new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime());
+    .sort((a,b) => parseDateAny(b.dataFechamento).getTime() - parseDateAny(a.dataFechamento).getTime());
 
   const handleExport = () => {
       let csv="DATA;OPERADOR;VALOR ESPERADO;VALOR INFORMADO;DIFERENCA;JUSTIFICATIVA\n";
@@ -14,7 +16,7 @@ export function DivergenciasTab({ data }: TabProps) {
           const sist = ((c.totalDinheiroSistema || 0) + (c.totalMaquininhaSistema || 0)).toFixed(2);
           const inf = ((c.totalDinheiroInformado || 0) + (c.totalMaquininhaInformado || 0)).toFixed(2);
           const diff = ((c.diffDinheiro || 0) + (c.diffMaquininha || 0)).toFixed(2);
-          csv+=`${new Date(c.dataFechamento).toLocaleString('pt-BR')};${c.funcionario || c.usuarioNome};R$ ${sist};R$ ${inf};R$ ${diff};${c.justificativaDivergencia || 'Sem observações'}\n`;
+          csv+=`${parseDateAny(c.dataFechamento).toLocaleString('pt-BR')};${c.funcionario || c.usuarioNome};R$ ${sist};R$ ${inf};R$ ${diff};${c.justificativaDivergencia || 'Sem observações'}\n`;
       });
       const blob = new Blob([csv], {type: 'text/csv'});
       const url = window.URL.createObjectURL(blob);
@@ -50,7 +52,7 @@ export function DivergenciasTab({ data }: TabProps) {
 
                        return (
                           <tr key={c.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                             <td className="p-4 whitespace-nowrap">{new Date(c.dataFechamento).toLocaleString('pt-BR')}</td>
+                             <td className="p-4 whitespace-nowrap">{parseDateAny(c.dataFechamento).toLocaleString('pt-BR')}</td>
                              <td className="p-4 whitespace-nowrap text-white">{c.funcionario || c.usuarioNome}</td>
                              <td className="p-4 text-right whitespace-nowrap text-gray-400">R$ {sist.toFixed(2).replace('.',',')}</td>
                              <td className="p-4 text-right whitespace-nowrap text-gray-400">R$ {inf.toFixed(2).replace('.',',')}</td>

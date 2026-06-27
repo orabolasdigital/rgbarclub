@@ -37,12 +37,22 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
   const hasCriticalStock = localStock.some(p => Number(p.novoEstoque || 0) <= 0);
 
+  const getMetaIndicator = (real: number, target: number) => {
+    if (target === undefined) return null;
+    const superou = real >= target;
+    return superou ? (
+      <CaretUp className="text-green-500 inline-block align-middle ml-1" size={14} weight="bold" />
+    ) : (
+      <CaretDown className="text-red-500 inline-block align-middle ml-1" size={14} weight="bold" />
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2 animate-in slide-in-from-bottom-4">
       
       {/* 1. FINANCEIRO */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
-         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">1. Financeiro</h2>
+         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Financeiro</h2>
          
          {/* META DO DIA / FATURAMENTO DO MÊS */}
          <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
@@ -104,7 +114,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
       {/* 2. MOVIMENTO */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
-         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">2. Movimento</h2>
+         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Movimento</h2>
          
          {/* META CLIENTES / CLIENTES DO MÊS */}
          <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
@@ -126,12 +136,20 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${movimento.progressoClientes}%` }}></div>
                </div>
             )}
-         </div>
-
-         {/* TIPOS DE CLIENTES & ENTRADAS */}
+                 {/* TIPOS DE CLIENTES & ENTRADAS */}
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* TIPOS DE CLIENTES */}
             <div className="bg-white/5 border border-white/10 rounded p-4">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Tipos de Clientes (Últimos 5 dias + Hoje)</h4>
+               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                     Tipos de Clientes
+                     {movimento.useHistoricalAverage && (
+                        <span className="text-[9px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                           Média 90 dias
+                        </span>
+                     )}
+                  </h4>
+               </div>
                <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm font-barlow">
                      <thead>
@@ -145,23 +163,60 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                      <tbody>
                         <tr className="border-b border-white/5 text-white">
                            <td className="py-2 flex items-center gap-2 whitespace-nowrap"><UserPlus className="text-[#ff4d00]"/> Novos</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <td key={idx} className="py-2 text-center text-rg-orange font-bold font-oswald text-lg">{d.novos}</td>
-                           ))}
+                           {movimento.last6Days?.map((d: any, idx: number) => {
+                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
+                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
+                              const target = metaDoDia.novos || 0;
+                              return (
+                                 <td key={idx} className="py-2 text-center text-rg-orange font-bold font-oswald text-lg">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center">
+                                          <span>{d.novos}</span>
+                                          {getMetaIndicator(d.novos, target)}
+                                       </div>
+                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </div>
+                                 </td>
+                              );
+                           })}
                         </tr>
                         <tr className="border-b border-white/5 text-white">
                            <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Users className="text-[#ff4d00]"/> Cadastrados</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.cadastrados}</td>
-                           ))}
+                           {movimento.last6Days?.map((d: any, idx: number) => {
+                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
+                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
+                              const target = metaDoDia.cadastrados || 0;
+                              return (
+                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center">
+                                          <span>{d.cadastrados}</span>
+                                          {getMetaIndicator(d.cadastrados, target)}
+                                       </div>
+                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </div>
+                                 </td>
+                              );
+                           })}
                         </tr>
+
                      </tbody>
                   </table>
                </div>
             </div>
 
+            {/* TIPOS DE ENTRADAS */}
             <div className="bg-white/5 border border-white/10 rounded p-4">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas (Últimos 5 dias + Hoje)</h4>
+               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                     Tipos de Entrada
+                     {movimento.useHistoricalAverage && (
+                        <span className="text-[9px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                           Média 90 dias
+                        </span>
+                     )}
+                  </h4>
+               </div>
                <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm font-barlow">
                      <thead>
@@ -175,27 +230,86 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                      <tbody>
                         <tr className="border-b border-white/5 text-white">
                            <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Ticket className="text-[#ff4d00]"/> Balcão</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.balcao}</td>
-                           ))}
+                           {movimento.last6Days?.map((d: any, idx: number) => {
+                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
+                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
+                              const target = metaDoDia.balcao || 0;
+                              return (
+                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center">
+                                          <span>{d.balcao}</span>
+                                          {getMetaIndicator(d.balcao, target)}
+                                       </div>
+                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </div>
+                                 </td>
+                              );
+                           })}
                         </tr>
                         <tr className="border-b border-white/5 text-white">
                            <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Tag className="text-[#ff4d00]"/> Promo</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.promo}</td>
-                           ))}
+                           {movimento.last6Days?.map((d: any, idx: number) => {
+                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
+                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
+                              const target = metaDoDia.promo || 0;
+                              return (
+                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center">
+                                          <span>{d.promo}</span>
+                                          {getMetaIndicator(d.promo, target)}
+                                       </div>
+                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </div>
+                                 </td>
+                              );
+                           })}
                         </tr>
                         <tr className="border-b border-white/5 text-white">
                            <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Star className="text-[#ff4d00]"/> VIP</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.vip}</td>
-                           ))}
+                           {movimento.last6Days?.map((d: any, idx: number) => {
+                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
+                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
+                              const target = metaDoDia.vip || 0;
+                              return (
+                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center">
+                                          <span>{d.vip}</span>
+                                          {getMetaIndicator(d.vip, target)}
+                                       </div>
+                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </div>
+                                 </td>
+                              );
+                           })}
+                        </tr>
+                        <tr className="border-b border-white/5 text-white">
+                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Monitor className="text-[#ff4d00]"/> Site</td>
+                           {movimento.last6Days?.map((d: any, idx: number) => {
+                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
+                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
+                              const target = metaDoDia.site || 0;
+                              const valSite = d.site || 0;
+                              return (
+                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center">
+                                          <span>{valSite}</span>
+                                          {getMetaIndicator(valSite, target)}
+                                       </div>
+                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </div>
+                                 </td>
+                              );
+                           })}
                         </tr>
                      </tbody>
                   </table>
                </div>
             </div>
-         </div>
+         </div>      </div>
 
          {/* ENTRADAS SITE */}
          <div className="bg-white/5 border border-white/10 rounded p-4">
@@ -216,7 +330,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                       {movimento.entradasSite.map((ing: any) => (
                          <tr key={ing.id} className={`border-b border-white/5 ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
                             <td className="py-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
-                            <td className="py-2">{ing.eventoNome} {ing.dataEvento !== 'N/A' && `(${ing.dataEvento})`}</td>
+                            <td className="py-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')} {ing.dataEvento !== 'N/A' && `(${ing.dataEvento})`}</td>
                             <td className="py-2">{ing.clienteNome}</td>
                             <td className="py-2">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
                             <td className="py-2 font-mono">{ing.codigo}</td>
@@ -236,7 +350,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
       {/* 3. OPERAÇÃO */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
-         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">3. Operação</h2>
+         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Operação</h2>
          
          <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-4">
              <div className="flex justify-between items-center border-b border-white/5 pb-2">
@@ -277,7 +391,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                   {Number(p.novoEstoque) <= 0 ? 'Zerado' : 'Baixo'}
                                </td>
                                <td className="py-2 text-center">
-                                  <button onClick={() => handleUpdateStock(idx)} disabled={updatingStock} className="bg-rg-orange text-black px-3 py-1 font-oswald text-xs uppercase rounded hover:bg-white transition-colors">Salvar</button>
+                                  <button onClick={() => handleUpdateStock(idx)} disabled={updatingStock} className="bg-[#ff4d00] text-black px-3 py-1 font-oswald text-xs uppercase rounded hover:bg-white transition-colors">Salvar</button>
                                </td>
                             </tr>
                          ))}
@@ -286,13 +400,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                 </div>
              )}
 
-             {!caixaAberto && !hasCriticalStock && (
-                 <div className="flex justify-end mt-4">
-                    <button onClick={() => setActiveTab('caixa')} className="bg-green-500 text-white px-6 py-2 rounded font-oswald uppercase tracking-wider text-sm hover:bg-green-400 transition-colors flex items-center gap-2">
-                       Abrir Caixa Agora
-                    </button>
-                 </div>
-             )}
+
          </div>
 
          <div className="bg-white/5 border border-white/10 rounded p-4">
@@ -352,7 +460,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
       {/* 4. EVENTOS */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
-         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">4. Eventos (Analítico 12m)</h2>
+         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Eventos</h2>
          
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white/5 border border-white/10 rounded p-4">

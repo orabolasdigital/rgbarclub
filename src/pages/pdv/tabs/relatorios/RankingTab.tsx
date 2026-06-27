@@ -9,20 +9,24 @@ export function RankingTab({ data }: TabProps) {
 
      if (rankingType === 'produto' || rankingType === 'categoria') {
         data.comandas.forEach(c => {
-           (c.items || []).forEach((it: any) => {
-              if (rankingType === 'produto') {
-                 map[it.name] = (map[it.name] || 0) + (it.price * it.quantity);
-              } else {
-                 const p = data.allProdutos.find(prod => prod.nome === it.name);
-                 const cat = p?.categoria || it.category || 'Geral';
-                 map[cat] = (map[cat] || 0) + (it.price * it.quantity);
-              }
-           });
+           if (c.status === 'paga' || c.status === 'fechada') {
+              (c.items || []).forEach((it: any) => {
+                 if (rankingType === 'produto') {
+                    map[it.name] = (map[it.name] || 0) + (it.price * it.quantity);
+                 } else {
+                    const p = data.allProdutos.find(prod => prod.nome === it.name);
+                    const cat = p?.categoria || it.category || 'Geral';
+                    map[cat] = (map[cat] || 0) + (it.price * it.quantity);
+                 }
+              });
+           }
         });
      } else if (rankingType === 'cliente') {
         data.comandas.forEach(c => {
-           const cli = c.clienteNome || c.codigoCliente || 'Cliente Balcão';
-           map[cli] = (map[cli] || 0) + (c.totalPago || c.total || 0);
+           if (c.status === 'paga' || c.status === 'fechada') {
+              const cli = c.clienteNome || c.codigoCliente || 'Cliente Balcão';
+              map[cli] = (map[cli] || 0) + (c.totalPago || c.total || 0);
+           }
         });
      } else if (rankingType === 'funcionario') {
         data.caixas.forEach(c => {
@@ -31,8 +35,10 @@ export function RankingTab({ data }: TabProps) {
         });
      } else if (rankingType === 'evento') {
         data.compras.forEach(c => {
-           const eventName = c.event?.name || 'Geral';
-           map[eventName] = (map[eventName] || 0) + (c.total || 0);
+           if (c.statusPagamento === 'approved' || c.status === 'approved' || c.statusPagamento === 'confirmed') {
+              const eventName = c.event?.name || c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site';
+              map[eventName] = (map[eventName] || 0) + (c.totalAmount || c.total || c.price || c.valor || 0);
+           }
         });
      }
 

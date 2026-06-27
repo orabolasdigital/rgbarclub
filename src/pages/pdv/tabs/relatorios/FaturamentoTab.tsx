@@ -2,25 +2,41 @@ import React, { useMemo } from 'react';
 import { TabProps } from './types';
 import { FileCsv } from '@phosphor-icons/react';
 
+import { parseDateAny } from '../../../../utils/dateUtils';
+
 export function FaturamentoTab({ data }: TabProps) {
   
   const aggrList = useMemo(() => {
     const aggr: Record<string, { count: number; fat: number }> = {};
     
+    const getComandaDateStr = (c: any) => c.dataPagamento || c.dataFechamento || c.dataHora || c.createdAt || c.updatedAt;
+    const getCompraDateStr = (c: any) => c.dataHora || c.dataCompra || c.createdAt || c.timestamp;
+
     data.comandas.forEach(c => {
-       const key = new Date(c.dataPagamento).toLocaleDateString('pt-BR');
-       if(!aggr[key]) aggr[key] = { fat: 0, count: 0 };
-       aggr[key].fat += (c.totalPago || c.total || 0);
-       aggr[key].count += 1;
+       if (c.status === 'paga' || c.status === 'fechada') {
+         const key = parseDateAny(getComandaDateStr(c)).toLocaleDateString('pt-BR');
+         if(!aggr[key]) aggr[key] = { fat: 0, count: 0 };
+         aggr[key].fat += (c.totalPago || c.total || 0);
+         aggr[key].count += 1;
+       }
+    });
+
+    data.compras.forEach(c => {
+       if (c.statusPagamento === 'approved' || c.status === 'approved' || c.statusPagamento === 'confirmed') {
+         const key = parseDateAny(getCompraDateStr(c)).toLocaleDateString('pt-BR');
+         if(!aggr[key]) aggr[key] = { fat: 0, count: 0 };
+         aggr[key].fat += (c.totalAmount || c.total || c.price || c.valor || 0);
+         aggr[key].count += 1;
+       }
     });
 
     return Object.entries(aggr)
       .map(([periodo, v]) => ({ periodo, ...v }))
-      .sort((a,b) => new Date(b.periodo.split('/').reverse().join('-')).getTime() - new Date(a.periodo.split('/').reverse().join('-')).getTime());
+      .sort((a,b) => parseDateAny(b.periodo.split('/').reverse().join('-')).getTime() - parseDateAny(a.periodo.split('/').reverse().join('-')).getTime());
   }, [data.comandas]);
 
   const handleExport = () => {
-      let csv="DATA;QTD COMANDAS;FATURAMENTO BRUTO\n";
+      let csv="DATA;QTD VENDAS;FATURAMENTO BRUTO\n";
       aggrList.forEach(s => csv+=`${s.periodo};${s.count};${s.fat}\n`);
       const blob = new Blob([csv], {type: 'text/csv'});
       const url = window.URL.createObjectURL(blob);
@@ -41,7 +57,7 @@ export function FaturamentoTab({ data }: TabProps) {
                 <thead className="bg-black text-rg-orange uppercase tracking-widest text-xs font-oswald border-b border-white/10 sticky top-0">
                    <tr>
                       <th className="p-4">Data</th>
-                      <th className="p-4 text-center">Volume (Comandas)</th>
+                      <th className="p-4 text-center">Volume (Vendas)</th>
                       <th className="p-4 text-right">Faturamento Bruto</th>
                    </tr>
                 </thead>

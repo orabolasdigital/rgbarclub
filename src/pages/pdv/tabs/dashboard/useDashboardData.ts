@@ -71,10 +71,42 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (crmData.whatsapp) crmMap.set(crmData.whatsapp, crmData);
       });
 
+      const dailyData: Record<string, {
+         dayOfWeek: number;
+         novos: number;
+         cadastrados: number;
+         balcao: number;
+         promo: number;
+         vip: number;
+         site: number;
+      }> = {};
+
+      const addDataToDay = (date: Date, isNew: boolean, type: string) => {
+         const dateKey = date.toISOString().split('T')[0];
+         if (!dailyData[dateKey]) {
+            dailyData[dateKey] = {
+               dayOfWeek: date.getDay(),
+               novos: 0,
+               cadastrados: 0,
+               balcao: 0,
+               promo: 0,
+               vip: 0,
+               site: 0
+            };
+         }
+         const day = dailyData[dateKey];
+         if (isNew) day.novos++; else day.cadastrados++;
+
+         if (type === 'balcao') day.balcao++;
+         else if (type === 'promo') day.promo++;
+         else if (type === 'vip') day.vip++;
+         else if (type === 'site') day.site++;
+      };
+
       const last6Days = Array.from({length: 6}, (_, i) => {
           const d = new Date(now);
           d.setDate(d.getDate() - i);
-          return { dateObj: d, dateStr: d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}), novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0 };
+          return { dateObj: d, dateStr: d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}), novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 };
       }).reverse();
 
       comandasSnap.docs.forEach(d => {
@@ -122,7 +154,16 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
                  if (tipoIngresso === 'balcão' || tipoIngresso === 'balcao') dayObj.balcao++;
                  else if (tipoIngresso === 'promo') dayObj.promo++;
                  else if (tipoIngresso === 'vip') dayObj.vip++;
+                 else if (tipoIngresso === 'site' || tipoIngresso === 'antecipado') dayObj.site++;
              }
+
+             // Adicionar dados para dailyData para cálculo de médias
+             let cleanTipo = 'balcao';
+             if (tipoIngresso === 'balcão' || tipoIngresso === 'balcao') cleanTipo = 'balcao';
+             else if (tipoIngresso === 'promo') cleanTipo = 'promo';
+             else if (tipoIngresso === 'vip') cleanTipo = 'vip';
+             else if (tipoIngresso === 'site' || tipoIngresso === 'antecipado') cleanTipo = 'site';
+             addDataToDay(comandaDate, isNewClient, cleanTipo);
          }
 
          if (isLast12Months) {
@@ -233,6 +274,26 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const isToday = eventDate >= todayStart && eventDate < new Date(todayStart.getTime() + 86400000);
          const isYesterday = eventDate >= yesterdayStart && eventDate <= yesterdayEnd;
 
+         let isNewClient = false;
+         const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
+         if (phone) {
+            const crmRef = crmMap.get(phone);
+            if (!crmRef) isNewClient = true;
+         } else {
+            isNewClient = true;
+         }
+
+         // Vincular vendas de site ao last6Days
+         const evDateStr = eventDate.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+         const dayObj = last6Days.find(x => x.dateStr === evDateStr);
+         if (dayObj) {
+            dayObj.site = (dayObj.site || 0) + 1;
+            if (isNewClient) dayObj.novos++; else dayObj.cadastrados++;
+         }
+
+         // Adicionar no dailyData para cálculo de médias
+         addDataToDay(eventDate, isNewClient, 'site');
+
          if (isToday) {
              currentTotalClientes++;
              currentReceitaEntrada += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
@@ -281,6 +342,91 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
       comprasSnap.docs.forEach(d => processTicket(d.data(), d.id, false));
       ordersSnap.docs.forEach(d => processTicket(d.data(), d.id, true));
+
+      // --- DETERMINE 90 DAYS AND COMPUTE DETAILED WEEKDAY GOALS ---
+      const dates = Object.keys(dailyData).sort();
+      let useHistoricalAverage = false;
+      let totalPeriodDays = 0;
+      if (dates.length > 0) {
+         const firstDate = new Date(dates[0]);
+         const lastDate = new Date();
+         const diffTime = Math.abs(lastDate.getTime() - firstDate.getTime());
+         totalPeriodDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+         if (totalPeriodDays >= 90) {
+            useHistoricalAverage = true;
+         }
+      }
+
+      const METAS_PADRAO: Record<string, any> = {
+         '1': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
+         '2': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
+         '3': { novos: 3, cadastrados: 7, balcao: 4, promo: 3, vip: 1, site: 3 }, // Quarta
+         '4': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Quinta
+         '5': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Sexta
+         '6': { novos: 3, cadastrados: 22, balcao: 14, promo: 5, vip: 3, site: 3 }, // Sábado
+         '0': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }  // Domingo
+      };
+
+      const metasDiaSemana: Record<string, any> = {};
+      const todayStrYYYYMMDD = now.toISOString().split('T')[0];
+
+      for (let i = 0; i <= 6; i++) {
+         const est = estimativas[i.toString()] || {};
+         const padrao = METAS_PADRAO[i.toString()];
+
+         if (useHistoricalAverage) {
+            const historicalDays = Object.keys(dailyData)
+               .filter(k => k !== todayStrYYYYMMDD && dailyData[k].dayOfWeek === i)
+               .map(k => dailyData[k]);
+
+            const qty = historicalDays.length;
+
+            if (qty > 0) {
+               const sumNovos = historicalDays.reduce((acc, curr) => acc + curr.novos, 0);
+               const sumCadastrados = historicalDays.reduce((acc, curr) => acc + curr.cadastrados, 0);
+               const sumBalcao = historicalDays.reduce((acc, curr) => acc + curr.balcao, 0);
+               const sumPromo = historicalDays.reduce((acc, curr) => acc + curr.promo, 0);
+               const sumVip = historicalDays.reduce((acc, curr) => acc + curr.vip, 0);
+               const sumSite = historicalDays.reduce((acc, curr) => acc + curr.site, 0);
+
+               metasDiaSemana[i.toString()] = {
+                  novos: Math.round(sumNovos / qty),
+                  cadastrados: Math.round(sumCadastrados / qty),
+                  balcao: Math.round(sumBalcao / qty),
+                  promo: Math.round(sumPromo / qty),
+                  vip: Math.round(sumVip / qty),
+                  site: Math.round(sumSite / qty),
+                  totalClientes: Math.round((sumNovos + sumCadastrados) / qty),
+                  totalEntradas: Math.round((sumBalcao + sumPromo + sumVip) / qty),
+                  isAverage: true
+               };
+            } else {
+               metasDiaSemana[i.toString()] = {
+                  novos: est.metaClientesNovos !== undefined ? est.metaClientesNovos : padrao.novos,
+                  cadastrados: est.metaClientesCadastrados !== undefined ? est.metaClientesCadastrados : padrao.cadastrados,
+                  balcao: est.metaEntradaBalcao !== undefined ? est.metaEntradaBalcao : padrao.balcao,
+                  promo: est.metaEntradaPromo !== undefined ? est.metaEntradaPromo : padrao.promo,
+                  vip: est.metaEntradaVip !== undefined ? est.metaEntradaVip : padrao.vip,
+                  site: est.metaEntradaSite !== undefined ? est.metaEntradaSite : padrao.site,
+                  totalClientes: est.metaClientes !== undefined ? est.metaClientes : (padrao.novos + padrao.cadastrados),
+                  totalEntradas: est.metaClientes !== undefined ? est.metaClientes : (padrao.balcao + padrao.promo + padrao.vip),
+                  isAverage: false
+               };
+            }
+         } else {
+            metasDiaSemana[i.toString()] = {
+               novos: est.metaClientesNovos !== undefined ? est.metaClientesNovos : padrao.novos,
+               cadastrados: est.metaClientesCadastrados !== undefined ? est.metaClientesCadastrados : padrao.cadastrados,
+               balcao: est.metaEntradaBalcao !== undefined ? est.metaEntradaBalcao : padrao.balcao,
+               promo: est.metaEntradaPromo !== undefined ? est.metaEntradaPromo : padrao.promo,
+               vip: est.metaEntradaVip !== undefined ? est.metaEntradaVip : padrao.vip,
+               site: est.metaEntradaSite !== undefined ? est.metaEntradaSite : padrao.site,
+               totalClientes: est.metaClientes !== undefined ? est.metaClientes : (padrao.novos + padrao.cadastrados),
+               totalEntradas: est.metaClientes !== undefined ? est.metaClientes : (padrao.balcao + padrao.promo + padrao.vip),
+               isAverage: false
+            };
+         }
+      }
 
       // --- FETCH ESTOQUE ---
       const prodSnap = await getDocs(collection(db, 'pdv_produtos'));
@@ -344,11 +490,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       }
       
       let clientesMesAtual = 0;
-      fechamentosFull.forEach(f => {
-         const date = new Date(f.dataFechamento || f.dataAbertura || new Date());
-         const mKey = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+      comandasSnap.docs.forEach(d => {
+         const c = d.data();
+         if (!c.horaEntrada) return;
+         if (c.status === 'cancelada') return;
+         const comandaDate = new Date(c.horaEntrada);
+         const mKey = `${comandaDate.getFullYear()}-${(comandaDate.getMonth() + 1).toString().padStart(2, '0')}`;
          if (mKey === currentMonthKey) {
-             clientesMesAtual += (f.qtdClientes || f.totalClientes || 0);
+             clientesMesAtual++;
          }
       });
 
@@ -361,28 +510,36 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             ticketMedioGeral,
             progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
          },
-         movimento: {
-            metaClientes,
-            currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
-            progressoClientes: caixaAberto ? (metaClientes > 0 ? Math.min(100, (currentTotalClientes / metaClientes) * 100) : 0) : 100,
-            
-            currentClientesNovos,
-            currentClientesCadastrados,
-            yesterdayClientesNovos,
-            yesterdayClientesCadastrados,
-            
-            currentEntradasBalcao,
-            currentEntradasPromo,
-            currentEntradasVIP,
-            currentEntradasSite,
-            yesterdayEntradasBalcao,
-            yesterdayEntradasPromo,
-            yesterdayEntradasVIP,
-            yesterdayEntradasSite,
-
-            entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime()),
-            last6Days
-         },
+          movimento: {
+             metaClientes: metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes,
+             currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
+             progressoClientes: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (currentTotalClientes / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 100,
+             
+             estimativaClientesHoje: metasDiaSemana[now.getDay().toString()].totalClientes,
+             estimativaFinanceiraHoje: currentEstimates.metaFinanceira || 0,
+             dayOfWeekName: ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][now.getDay()],
+             estimativas,
+             metasDiaSemana,
+             useHistoricalAverage,
+             totalPeriodDays,
+ 
+             currentClientesNovos,
+             currentClientesCadastrados,
+             yesterdayClientesNovos,
+             yesterdayClientesCadastrados,
+             
+             currentEntradasBalcao,
+             currentEntradasPromo,
+             currentEntradasVIP,
+             currentEntradasSite,
+             yesterdayEntradasBalcao,
+             yesterdayEntradasPromo,
+             yesterdayEntradasVIP,
+             yesterdayEntradasSite,
+ 
+             entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime()),
+             last6Days
+          },
          operacao: {
             estoqueBaixo,
             fechamentos

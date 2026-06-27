@@ -13,11 +13,13 @@ import {
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../../../lib/firebase";
 
+import { parseDateAny } from '../../../../utils/dateUtils';
+
 export function FechamentoTab({ data }: TabProps) {
   const caixas = data.caixas.sort(
     (a, b) =>
-      new Date(b.dataFechamento).getTime() -
-      new Date(a.dataFechamento).getTime(),
+      parseDateAny(b.dataFechamento).getTime() -
+      parseDateAny(a.dataFechamento).getTime(),
   );
 
   // One-off fix for yesterday's caixa
@@ -67,7 +69,7 @@ export function FechamentoTab({ data }: TabProps) {
                     className="border-b border-white/5 hover:bg-white/5 transition-colors"
                   >
                     <td className="p-4">
-                      {new Date(cx.dataFechamento).toLocaleString("pt-BR")}
+                      {parseDateAny(cx.dataFechamento).toLocaleString("pt-BR")}
                     </td>
                     <td className="p-4 text-white">
                       {cx.funcionario || cx.usuarioNome || "N/A"}

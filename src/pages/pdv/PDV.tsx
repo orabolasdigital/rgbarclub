@@ -284,7 +284,7 @@ export function PDV() {
             </Link>
             <div>
               <h2 className="font-oswald md:font-alfa text-2xl text-[#ff4d00] uppercase tracking-widest leading-none">
-                BALCÃO / PDV
+                BALCÃO PDV
               </h2>
               <p className="font-barlow text-gray-400 text-sm mt-1">
                 {caixaAberto ? (

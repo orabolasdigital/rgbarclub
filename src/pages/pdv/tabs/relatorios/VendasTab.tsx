@@ -1,49 +1,59 @@
 import React, { useState, useMemo } from 'react';
 import { TabProps } from './types';
 
+import { parseDateAny } from '../../../../utils/dateUtils';
+
 export function VendasTab({ data }: TabProps) {
   const [filterType, setFilterType] = useState('comanda');
   
   const list = useMemo(() => {
      let map: any[] = [];
      
+     const getComandaDateStr = (c: any) => c.dataPagamento || c.dataFechamento || c.dataHora || c.createdAt || c.updatedAt;
+     const getCompraDateStr = (c: any) => c.dataHora || c.dataCompra || c.createdAt || c.timestamp;
+
      if (filterType === 'comanda') {
-         map = data.comandas.map(c => ({
+         map = data.comandas.filter(c => c.status === 'paga' || c.status === 'fechada').map(c => ({
              id: c.id,
-             data: new Date(c.dataPagamento).toLocaleString('pt-BR'),
+             data: parseDateAny(getComandaDateStr(c)).toLocaleString('pt-BR'),
              tipo: 'Comanda / Bar',
              descricao: `Comanda ${c.codigoCliente || c.id.substring(0,8)}`,
              pagamento: c.formaPagamento,
              operador: c.operadorFechamento || '-',
-             valor: c.totalPago || c.total || 0
+             valor: c.totalPago || c.total || 0,
+             rawDate: getComandaDateStr(c)
          }));
      } else if (filterType === 'evento') {
-         map = data.compras.map(c => ({
+         map = data.compras.filter(c => c.statusPagamento === 'approved' || c.status === 'approved' || c.statusPagamento === 'confirmed').map(c => ({
              id: c.id,
-             data: new Date(c.dataHora).toLocaleString('pt-BR'),
+             data: parseDateAny(getCompraDateStr(c)).toLocaleString('pt-BR'),
              tipo: 'Ingresso / Evento',
-             descricao: c.event?.name || '-',
-             pagamento: 'Site / Digital',
+             descricao: c.event?.name || c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site',
+             pagamento: c.formaPagamento || 'Site / Digital',
              operador: 'Sistema',
-             valor: c.total || 0
+             valor: c.totalAmount || c.total || c.price || c.valor || 0,
+             rawDate: getCompraDateStr(c)
          }));
      } else if (filterType === 'produto') {
          data.comandas.forEach(c => {
-             (c.items || []).forEach((it: any) => {
-                 map.push({
-                     id: `${c.id}-${it.name}`,
-                     data: new Date(c.dataPagamento).toLocaleString('pt-BR'),
-                     tipo: 'Produto Bar',
-                     descricao: `${it.quantity}x ${it.name}`,
-                     pagamento: c.formaPagamento,
-                     operador: c.operadorFechamento || '-',
-                     valor: it.price * it.quantity
+             if (c.status === 'paga' || c.status === 'fechada') {
+                 (c.items || []).forEach((it: any) => {
+                     map.push({
+                         id: `${c.id}-${it.name}`,
+                         data: parseDateAny(getComandaDateStr(c)).toLocaleString('pt-BR'),
+                         tipo: 'Produto Bar',
+                         descricao: `${it.quantity}x ${it.name}`,
+                         pagamento: c.formaPagamento,
+                         operador: c.operadorFechamento || '-',
+                         valor: it.price * it.quantity,
+                         rawDate: getComandaDateStr(c)
+                     });
                  });
-             });
+             }
          });
      }
 
-     return map.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+     return map.sort((a, b) => parseDateAny(b.rawDate).getTime() - parseDateAny(a.rawDate).getTime());
   }, [data, filterType]);
 
   return (

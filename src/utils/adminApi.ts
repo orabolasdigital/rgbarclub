@@ -20,8 +20,8 @@ export async function adminGet(collectionName: string, docId: string): Promise<a
     if (!res.ok) throw new Error("Erro ao buscar documento");
     const data = await res.json();
     return data.success ? data.data : null;
-  } catch (e) {
-    console.error("Erro adminGet:", e);
+  } catch (e: any) {
+    console.warn("Aviso adminGet:", e.message);
     return null;
   }
 }
@@ -38,8 +38,8 @@ export async function adminList(collectionName: string): Promise<any[]> {
     if (!res.ok) throw new Error("Erro ao listar coleção");
     const data = await res.json();
     return data.success ? data.data : [];
-  } catch (e) {
-    console.error("Erro adminList:", e);
+  } catch (e: any) {
+    console.warn("Aviso adminList:", e.message);
     return [];
   }
 }

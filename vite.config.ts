@@ -4,7 +4,17 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const buildDate = new Date();
+  const monthsDiff = (buildDate.getFullYear() - 2026) * 12 + (buildDate.getMonth() - 5);
+  const minorVersion = Math.max(1, monthsDiff + 1);
+  const versionString = `2.${minorVersion}`;
+  const formattedDate = `${buildDate.getDate().toString().padStart(2, '0')}/${(buildDate.getMonth()+1).toString().padStart(2, '0')}/${buildDate.getFullYear()} ${buildDate.getHours().toString().padStart(2, '0')}:${buildDate.getMinutes().toString().padStart(2, '0')}`;
+
   return {
+    define: {
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(versionString),
+      'import.meta.env.VITE_APP_BUILD_DATE': JSON.stringify(formattedDate),
+    },
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

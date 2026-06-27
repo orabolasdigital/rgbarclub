@@ -27,11 +27,13 @@ export function EstoqueTab({ data }: TabProps) {
      // Calculate "giro" (sales) in the period
      const vendasMap: Record<string, { qtd: number; fat: number }> = {};
      data.comandas.forEach(c => {
-         (c.items || []).forEach((it: any) => {
-             if(!vendasMap[it.name]) vendasMap[it.name] = { qtd: 0, fat: 0 };
-             vendasMap[it.name].qtd += it.quantity;
-             vendasMap[it.name].fat += (it.price * it.quantity);
-         });
+         if (c.status === 'paga' || c.status === 'fechada') {
+             (c.items || []).forEach((it: any) => {
+                 if(!vendasMap[it.name]) vendasMap[it.name] = { qtd: 0, fat: 0 };
+                 vendasMap[it.name].qtd += it.quantity;
+                 vendasMap[it.name].fat += (it.price * it.quantity);
+             });
+         }
      });
 
      // Sem giro

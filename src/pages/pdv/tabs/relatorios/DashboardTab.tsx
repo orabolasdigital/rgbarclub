@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { TabProps } from './types';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend } from 'recharts';
 
+import { parseDateAny } from '../../../../utils/dateUtils';
+
 export function DashboardTab({ data, setTab }: TabProps) {
   
   const handleDrillDown = (tab: string) => {
@@ -15,18 +17,38 @@ export function DashboardTab({ data, setTab }: TabProps) {
     let receitaServicos = 0; // massagem, barbearia
     
     data.comandas.forEach(c => {
-       receitaBar += (c.totalPago || c.total || 0);
+       if (c.status === 'paga' || c.status === 'fechada') {
+         receitaBar += (c.totalPago || c.total || 0);
+       }
     });
     
     data.compras.forEach(c => {
-       receitaIngressos += (c.total || 0);
+       if (c.statusPagamento === 'approved' || c.status === 'approved' || c.statusPagamento === 'confirmed') {
+         receitaIngressos += (c.totalAmount || c.total || c.price || c.valor || 0);
+       }
     });
 
     const receitaTotal = receitaBar + receitaIngressos + receitaLoja + receitaServicos;
 
     let prevReceitaBar = 0;
     let prevReceitaIngressos = 0;
-    data.prevComandas.forEach(c => { prevReceitaBar += (c.totalPago || c.total || 0); });
+    data.prevComandas.forEach(c => { 
+       if (c.status === 'paga' || c.status === 'fechada') {
+         prevReceitaBar += (c.totalPago || c.total || 0); 
+       }
+    });
+    
+    data.allCompras.forEach(c => {
+       if (c.statusPagamento === 'approved' || c.status === 'approved' || c.statusPagamento === 'confirmed') {
+         if (c.dataHora || c.dataCompra || c.createdAt || c.timestamp) {
+           const dateStr = c.dataHora || c.dataCompra || c.createdAt || c.timestamp;
+           const t = parseDateAny(dateStr).getTime();
+           if (t >= data.prevStart.getTime() && t <= data.prevEnd.getTime()) {
+              prevReceitaIngressos += (c.totalAmount || c.total || c.price || c.valor || 0);
+           }
+         }
+       }
+    });
     
     const prevReceitaTotal = prevReceitaBar + prevReceitaIngressos;
 
@@ -39,19 +61,51 @@ export function DashboardTab({ data, setTab }: TabProps) {
 
     let custosBar = 0;
     data.comandas.forEach(c => {
-        (c.items || []).forEach((it: any) => {
-            const p = data.allProdutos.find(prod => prod.nome === it.name);
-            const custoItem = p?.custo || 0;
-            custosBar += custoItem * it.quantity;
-        });
+       if (c.status === 'paga' || c.status === 'fechada') {
+         (c.items || []).forEach((it: any) => {
+             const p = data.allProdutos.find(prod => prod.nome === it.name);
+             const custoItem = p?.custo || 0;
+             custosBar += custoItem * it.quantity;
+         });
+       }
     });
 
     const despesasTotais = data.allContasPagar
-      .filter(c => c.status === 'pago' && c.dataPagamento && new Date(c.dataPagamento) >= data.start && new Date(c.dataPagamento) <= data.end)
+      .filter(c => c.status === 'pago' && c.dataPagamento && parseDateAny(c.dataPagamento) >= data.start && parseDateAny(c.dataPagamento) <= data.end)
       .reduce((acc, c) => acc + (c.valor || 0), 0);
 
+    // Calcular custos fixos cadastrados proporcionais ao período selecionado
+    const daysInPeriod = Math.max(1, (data.end.getTime() - data.start.getTime()) / (1000 * 60 * 60 * 24));
+    const monthsFraction = daysInPeriod / 30.4; // Média de dias em um mês
+
+    let totalCustosFixos = 0;
+    let custosEstrutura = 0;
+    let custosInsumos = 0;
+    let custosEstrategicos = 0;
+    let custosOperacionais = 0;
+
+    (data.allCustos || []).forEach(c => {
+       const v = Number(c.valor || 0);
+       let mult = 0;
+       if (c.frequencia === 'Mensal') {
+          mult = monthsFraction;
+       } else if (c.frequencia === 'Semanal') {
+          mult = daysInPeriod / 7;
+       } else if (c.frequencia === 'Diário') {
+          mult = daysInPeriod;
+       } else {
+          mult = 1;
+       }
+       const totalCusto = v * mult;
+       if (c.categoria === 'ESTRUTURA') custosEstrutura += totalCusto;
+       else if (c.categoria === 'INSUMOS') custosInsumos += totalCusto;
+       else if (c.categoria === 'ESTRATÉGICOS') custosEstrategicos += totalCusto;
+       else if (c.categoria === 'OPERACIONAIS') custosOperacionais += totalCusto;
+       totalCustosFixos += totalCusto;
+    });
+
     const lucroOperacional = receitaTotal - custosBar;
-    const lucroLiquido = lucroOperacional - despesasTotais;
+    const lucroLiquido = lucroOperacional - despesasTotais - totalCustosFixos;
     const margemLiquida = receitaTotal > 0 ? (lucroLiquido / receitaTotal) * 100 : 0;
 
     // Meta Mensal
@@ -66,7 +120,7 @@ export function DashboardTab({ data, setTab }: TabProps) {
     let cpTotal = 0;
     const now = new Date();
     data.allContasPagar.filter(c => c.status !== 'pago').forEach(c => {
-       const v = new Date(c.vencimento);
+       const v = parseDateAny(c.vencimento);
        cpTotal += (c.valor || 0);
        if (v < new Date(now.getFullYear(), now.getMonth(), now.getDate())) cpVencidas += (c.valor || 0);
        else if (v.toDateString() === now.toDateString()) cpHoje += (c.valor || 0);
@@ -79,7 +133,7 @@ export function DashboardTab({ data, setTab }: TabProps) {
     let crProximas = 0;
     let crTotal = 0;
     data.allContasReceber.filter(c => c.status !== 'pago').forEach(c => {
-       const v = new Date(c.vencimento);
+       const v = parseDateAny(c.vencimento);
        crTotal += (c.valor || 0);
        if (v < new Date(now.getFullYear(), now.getMonth(), now.getDate())) crVencidas += (c.valor || 0);
        else if (v.toDateString() === now.toDateString()) crHoje += (c.valor || 0);
@@ -87,9 +141,9 @@ export function DashboardTab({ data, setTab }: TabProps) {
     });
 
     // Fluxo de Caixa (Simplificado)
-    const saldoInicial = 0; // Mock until we have a real saldo_contas collection
+    const saldoInicial = 0; // Calculado como zero para a simulação deste fluxo
     const entradasFC = receitaTotal;
-    const saidasFC = custosBar + despesasTotais;
+    const saidasFC = custosBar + despesasTotais + totalCustosFixos;
     const saldoAtual = saldoInicial + entradasFC - saidasFC;
 
     // Line Chart Compare
@@ -97,9 +151,9 @@ export function DashboardTab({ data, setTab }: TabProps) {
        { name: 'Período', Atual: receitaTotal, Anterior: prevReceitaTotal }
     ];
 
-    // Entradas no periodo (mock structure for now, using data from compras)
-    const entradasSite = data.compras.length;
-    const entradasBalcao = data.comandas.filter(c => c.isEntrada).length;
+    // Entradas no periodo
+    const entradasSite = data.compras.filter(c => c.statusPagamento === 'approved' || c.status === 'approved' || c.statusPagamento === 'confirmed').length;
+    const entradasBalcao = data.comandas.length;
     const entradasPorPeriodo = [
        { name: 'Site', value: entradasSite },
        { name: 'Balcão', value: entradasBalcao },
@@ -107,7 +161,7 @@ export function DashboardTab({ data, setTab }: TabProps) {
 
     // Clientes
     const clientesNovos = data.clientesCriados.length;
-    const clientesRecorrentes = data.comandas.filter(c => c.codigoCliente).length - clientesNovos; // approximation
+    const clientesRecorrentes = data.comandas.filter(c => c.codigoCliente || c.clienteNome).length - clientesNovos; // approximation
     const clientesPorPeriodo = [
        { name: 'Novos', value: Math.max(clientesNovos, 0) },
        { name: 'Recorrentes', value: Math.max(clientesRecorrentes, 0) },
@@ -117,6 +171,11 @@ export function DashboardTab({ data, setTab }: TabProps) {
       receitaTotal,
       custosBar,
       despesasTotais,
+      totalCustosFixos,
+      custosEstrutura,
+      custosInsumos,
+      custosEstrategicos,
+      custosOperacionais,
       lucroOperacional,
       lucroLiquido,
       margemLiquida,
@@ -180,7 +239,16 @@ export function DashboardTab({ data, setTab }: TabProps) {
                <div className="flex flex-col gap-2">
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">Receita Bruta</span><span className="text-[#ff4d00] font-bold">R$ {metrics.receitaTotal.toFixed(2).replace('.',',')}</span></div>
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">(-) Custos CMV</span><span className="text-red-400">R$ {metrics.custosBar.toFixed(2).replace('.',',')}</span></div>
-                   <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">(-) Despesas Pagas</span><span className="text-red-400">R$ {metrics.despesasTotais.toFixed(2).replace('.',',')}</span></div>
+                   <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">(-) Despesas Pagas (Contas Pagar)</span><span className="text-red-400">R$ {metrics.despesasTotais.toFixed(2).replace('.',',')}</span></div>
+                    <div className="flex justify-between py-1 border-b border-white/5">
+                        <div className="flex flex-col">
+                            <span className="text-gray-400">(-) Despesas Fixas (Custos)</span>
+                            <span className="text-[10px] text-gray-500">
+                                Estrutura: R$ {metrics.custosEstrutura.toFixed(0).replace('.',',')} | Insumos: R$ {metrics.custosInsumos.toFixed(0).replace('.',',')} | Estratégicos: R$ {metrics.custosEstrategicos.toFixed(0).replace('.',',')} | Operacionais: R$ {metrics.custosOperacionais.toFixed(0).replace('.',',')}
+                            </span>
+                        </div>
+                        <span className="text-red-400 font-bold self-center">R$ {metrics.totalCustosFixos.toFixed(2).replace('.',',')}</span>
+                    </div>
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">Lucro Operacional</span><span className="text-white font-bold">R$ {metrics.lucroOperacional.toFixed(2).replace('.',',')}</span></div>
                    <div className="flex justify-between py-1"><span className="text-white font-bold">Lucro Líquido</span><span className={`font-bold ${metrics.lucroLiquido >= 0 ? 'text-[#ff4d00]' : 'text-red-500'}`}>R$ {metrics.lucroLiquido.toFixed(2).replace('.',',')}</span></div>
                </div>

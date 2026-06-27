@@ -9,26 +9,30 @@ export function FinanceiroTab({ data }: TabProps) {
     const produtos: Record<string, number> = {};
 
     data.comandas.forEach(c => {
-       const val = c.totalPago || c.total || 0;
-       total += val;
-       if (c.formaPagamento) {
-          paymentForms[c.formaPagamento] = (paymentForms[c.formaPagamento] || 0) + val;
-       }
+       if (c.status === 'paga' || c.status === 'fechada') {
+         const val = c.totalPago || c.total || 0;
+         total += val;
+         if (c.formaPagamento) {
+            paymentForms[c.formaPagamento] = (paymentForms[c.formaPagamento] || 0) + val;
+         }
 
-       (c.items || []).forEach((it: any) => {
-          const itemVal = it.price * it.quantity;
-          produtos[it.name] = (produtos[it.name] || 0) + itemVal;
-          const p = data.allProdutos.find(prod => prod.nome === it.name);
-          const cat = p?.categoria || it.category || 'Geral';
-          categorias[cat] = (categorias[cat] || 0) + itemVal;
-       });
+         (c.items || []).forEach((it: any) => {
+            const itemVal = it.price * it.quantity;
+            produtos[it.name] = (produtos[it.name] || 0) + itemVal;
+            const p = data.allProdutos.find(prod => prod.nome === it.name);
+            const cat = p?.categoria || it.category || 'Geral';
+            categorias[cat] = (categorias[cat] || 0) + itemVal;
+         });
+       }
     });
 
-    const ticketMedio = data.comandas.length > 0 ? total / data.comandas.length : 0;
+    const closedComandas = data.comandas.filter(c => c.status === 'paga' || c.status === 'fechada');
+    const ticketMedio = closedComandas.length > 0 ? total / closedComandas.length : 0;
     
     return {
        total,
        ticketMedio,
+       closedCount: closedComandas.length,
        paymentForms: Object.entries(paymentForms).sort((a,b)=>b[1]-a[1]),
        categorias: Object.entries(categorias).sort((a,b)=>b[1]-a[1]),
        produtos: Object.entries(produtos).sort((a,b)=>b[1]-a[1]).slice(0, 10),
@@ -48,7 +52,7 @@ export function FinanceiroTab({ data }: TabProps) {
           </div>
           <div className="bg-[#111] p-6 rounded border border-white/10">
              <h3 className="font-oswald uppercase text-gray-400 text-xs tracking-widest mb-2">Qtd Vendas (Comandas)</h3>
-             <div className="text-3xl font-alfa text-white">{data.comandas.length}</div>
+             <div className="text-3xl font-alfa text-white">{metrics.closedCount}</div>
           </div>
           <div className="bg-[#111] p-6 rounded border border-white/10">
              <h3 className="font-oswald uppercase text-gray-400 text-xs tracking-widest mb-2">Divergências de Caixa</h3>
