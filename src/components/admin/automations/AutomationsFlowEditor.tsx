@@ -91,6 +91,130 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
     }
   };
 
+  const [testingEmail, setTestingEmail] = useState(false);
+
+  const handleTestEmail = async () => {
+    const target = prompt("Digite o e-mail para envio de teste:", "ocristianogarcia@gmail.com");
+    if (!target) return;
+    
+    setTestingEmail(true);
+    try {
+      const adminUsername = sessionStorage.getItem("adminUsername") || "";
+      const adminPassword = sessionStorage.getItem("adminPassword") || "";
+      
+      const { title, text1, text2, details, buttonText } = getTemplateContent();
+      
+      const cleanText1 = text1.replace("{{cliente.nome}}", "Cristiano");
+      const cleanText2 = text2
+        .replace(/{{evento.nome}}/g, "Festa de Lançamento")
+        .replace(/{{compra.codigo}}/g, "RG-9812-TX")
+        .replace(/{{compra.valor_total}}/g, "R$ 80,00")
+        .replace(/{{evento.horario_inicio}}/g, "22:00h")
+        .replace(/{{evento.local}}/g, "Sede RG Bar Club")
+        .replace(/{{evento.data_atualizada}}/g, "Próximo Sábado")
+        .replace(/{{locacao.data}}/g, "30/06/2026")
+        .replace(/{{locacao.horario}}/g, "19:00")
+        .replace(/{{compra.frete_tipo}}/g, "Retirada no Clube")
+        .replace(/{{compra.itens}}/g, "Cueca Slip, Chaveiro RG")
+        .replace(/{{compra.endereco}}/g, "Vila Mariana - SP")
+        .replace(/{{voucher.codigo}}/g, "NEW-30-RG")
+        .replace(/{{voucher.validade}}/g, "10/07/2026");
+
+      let detailsHtml = "";
+      for (const detail of details) {
+        const val = detail[1]
+          .replace(/{{evento.nome}}/g, "Festa Especial")
+          .replace(/{{compra.codigo}}/g, "RG-9812-TX")
+          .replace(/{{compra.valor_total}}/g, "R$ 80,00")
+          .replace(/{{evento.horario_inicio}}/g, "22:00h")
+          .replace(/{{evento.local}}/g, "Sede RG Bar Club")
+          .replace(/{{evento.data_atualizada}}/g, "Próximo Sábado")
+          .replace(/{{locacao.data}}/g, "30/06/2026")
+          .replace(/{{locacao.horario}}/g, "19:00")
+          .replace(/{{compra.frete_tipo}}/g, "Retirada no Clube")
+          .replace(/{{compra.itens}}/g, "Cueca Slip, Chaveiro RG")
+          .replace(/{{compra.endereco}}/g, "Vila Mariana - SP")
+          .replace(/{{voucher.codigo}}/g, "NEW-30-RG")
+          .replace(/{{voucher.validade}}/g, "10/07/2026");
+
+        detailsHtml += `
+          <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+            <td style="padding: 10px 0; color: #a3a3a3; font-size: 14px;">${detail[0]}</td>
+            <td style="padding: 10px 0; color: #ffffff; text-align: right; font-weight: bold; font-size: 14px;">${val}</td>
+          </tr>
+        `;
+      }
+
+      const finalSubject = emailSubject || title;
+
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <title>${finalSubject}</title>
+        </head>
+        <body style="background-color: #1a1a1a; margin: 0; padding: 40px 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background-color: #0A0A0A; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            <div style="text-align: center; padding: 30px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background-color: rgba(0,0,0,0.5);">
+              <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Bar Club" style="height: 64px; margin: 0 auto;" />
+            </div>
+            <div style="padding: 40px 30px; text-align: left;">
+              <h1 style="color: #ff4d00; font-size: 24px; margin-top: 0; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; text-align: center;">
+                ${finalSubject}
+              </h1>
+              <div style="color: #e5e5e5; font-size: 15px; line-height: 1.6; margin-bottom: 30px;">
+                <p style="margin-top: 0;">${cleanText1}</p>
+                <p style="white-space: pre-line;">${cleanText2}</p>
+              </div>
+              <div style="background-color: #111111; padding: 25px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 30px;">
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tbody>
+                    ${detailsHtml}
+                  </tbody>
+                </table>
+              </div>
+              <div style="text-align: center; padding-top: 10px; padding-bottom: 10px;">
+                <a href="https://rgbarclub.com.br" style="display: inline-block; background-color: #ff4d00; color: #000000; padding: 14px 35px; font-size: 14px; font-weight: bold; text-decoration: none; text-transform: uppercase; letter-spacing: 2px;">
+                  ${buttonText}
+                </a>
+              </div>
+            </div>
+            <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 40px 30px; text-align: center; font-size: 12px; color: #737373; line-height: 1.8;">
+              <p style="text-transform: uppercase; color: #a3a3a3; font-weight: bold; letter-spacing: 1px; margin-top: 0;">RG Bar Club</p>
+              <p>RUA RIO GRANDE, 33 - VILA MARIANA | SP</p>
+              <p>WhatsApp: (11) 92525-6659</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+
+      const res = await fetch("/api/admin/automations/send-test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminUsername,
+          adminPassword,
+          toEmail: target,
+          subject: finalSubject,
+          htmlContent,
+          flowId
+        })
+      });
+
+      const resData = await res.json();
+      if (!res.ok) throw new Error(resData.error || "Erro no envio.");
+      
+      alert(`E-mail de teste enviado com sucesso para ${target}!`);
+    } catch (err: any) {
+      console.error(err);
+      alert("Falha ao enviar e-mail de teste: " + err.message);
+    } finally {
+      setTestingEmail(false);
+    }
+  };
+
   const getTemplateContent = () => {
     let title = '';
     let text1 = `Fala <strong>{{cliente.nome}}</strong>, seu gostoso! 🔥`;
@@ -320,7 +444,13 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
           </button>
         </div>
         <div className="flex items-center gap-3">
-          <button className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold">Testar Envio</button>
+          <button 
+            onClick={handleTestEmail}
+            disabled={testingEmail}
+            className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold disabled:opacity-50"
+          >
+            {testingEmail ? 'ENVIANDO TESTE...' : 'Testar Envio'}
+          </button>
           <button onClick={handleSave} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold">
              Salvar e Ativar
           </button>

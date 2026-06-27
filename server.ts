@@ -2180,7 +2180,7 @@ app.get("/api/public/checkout-config", (req, res) => {
 
 app.post("/api/admin/automations/send-test-email", async (req, res) => {
   try {
-    const { adminUsername, adminPassword, smtpPassword, fromName, fromEmail, toEmail, subject, htmlContent } = req.body;
+    const { adminUsername, adminPassword, smtpPassword, fromName, fromEmail, toEmail, subject, htmlContent, flowId } = req.body;
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
     const user = await authorizeAdmin(db, adminUsername, adminPassword);
@@ -2188,27 +2188,59 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
       return res.status(403).json({ error: "Acesso administrativo negado." });
     }
 
-    if (!smtpPassword || !toEmail || !subject || !htmlContent) {
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    const settings = settingsSnap.exists ? settingsSnap.data() : {};
+
+    const finalSmtpPassword = smtpPassword || process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
+    const finalFromName = fromName || settings.emailSenderName || "RG Bar Club";
+    const finalFromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
+
+    if (!toEmail || !subject || !htmlContent) {
       return res.status(400).json({ error: "Parâmetros obrigatórios ausentes." });
+    }
+
+    if (!finalSmtpPassword) {
+      return res.status(400).json({ error: "Senha SMTP não configurada." });
+    }
+
+    const isNotifyFlow = (flowId && (
+      flowId === "pdv_fatura" ||
+      flowId === "pdv_estoque" ||
+      flowId.startsWith("n_")
+    )) || (subject && (
+      subject.includes("NOVO Ingresso Comprado") ||
+      subject.includes("NOVO Agendamento") ||
+      subject.includes("NOVO Whatsapp") ||
+      subject.includes("NOVO Compra") ||
+      subject.includes("Fechamento Caixa") ||
+      subject.includes("Estoque Atualizado") ||
+      subject.toLowerCase().includes("relatório diário") ||
+      subject.toLowerCase().includes("estoque diário") ||
+      subject.toLowerCase().includes("notificação interna")
+    ));
+
+    let finalToEmail = toEmail;
+    if (isNotifyFlow) {
+      finalToEmail = settings.emailCopyTo || "andergomes.sp@gmail.com";
     }
 
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
-        user: fromEmail || "rgbarclub33@gmail.com",
-        pass: smtpPassword
+        user: finalFromEmail,
+        pass: finalSmtpPassword
       }
     });
 
     const mailOptions = {
-      from: `"${fromName || "RG Bar Club"}" <${fromEmail || "rgbarclub33@gmail.com"}>`,
-      to: toEmail,
+      from: `"${finalFromName}" <${finalFromEmail}>`,
+      to: finalToEmail,
       subject: subject,
       html: htmlContent
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log("[SMTP TEST ENDPOINT] Test email sent:", info.messageId);
+    console.log("[SMTP TEST ENDPOINT] Test email sent to", finalToEmail, ":", info.messageId);
 
     return res.status(200).json({ success: true, messageId: info.messageId });
   } catch (err: any) {
@@ -3063,7 +3095,8 @@ async function sendGmailEmail(
   db: any,
   toEmail: string,
   subject: string,
-  htmlContent: string
+  htmlContent: string,
+  flowId?: string
 ): Promise<{ id: string, threadId?: string } | false> {
   try {
     const settingsSnap = await db.collection("crm_config").doc("settings").get();
@@ -3073,14 +3106,37 @@ async function sendGmailEmail(
     }
     const settings = settingsSnap.data();
     const fromName = settings.emailSenderName || "RG Bar Club";
-    const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
-    const ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
+    const fromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
+    let ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
 
     const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
     if (!smtpPass) {
       console.log("[SMTP ENGINE] Senha SMTP não configurada (process.env.SMTP_PASSWORD ou configurações).");
       return false;
     }
+
+    const isNotifyFlow = (flowId && (
+      flowId === "pdv_fatura" ||
+      flowId === "pdv_estoque" ||
+      flowId.startsWith("n_")
+    )) || (subject && (
+      subject.includes("NOVO Ingresso Comprado") ||
+      subject.includes("NOVO Agendamento") ||
+      subject.includes("NOVO Whatsapp") ||
+      subject.includes("NOVO Compra") ||
+      subject.includes("Fechamento Caixa") ||
+      subject.includes("Estoque Atualizado") ||
+      subject.toLowerCase().includes("relatório diário") ||
+      subject.toLowerCase().includes("estoque diário") ||
+      subject.toLowerCase().includes("notificação interna")
+    ));
+
+    let finalToEmail = toEmail;
+    if (isNotifyFlow) {
+      finalToEmail = settings.emailCopyTo || "andergomes.sp@gmail.com";
+      ccEmail = ""; // Clear CC since it's already going to the administrator's copy email
+    }
+
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
@@ -3091,14 +3147,14 @@ async function sendGmailEmail(
     
     const mailOptions = {
       from: `"${fromName}" <${fromEmail}>`,
-      to: toEmail,
+      to: finalToEmail,
       cc: ccEmail || undefined,
       subject: subject,
       html: htmlContent
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log("[SMTP ENGINE] E-mail enviado com sucesso. MessageId:", info.messageId);
+    console.log("[SMTP ENGINE] E-mail enviado com sucesso para", finalToEmail, ". MessageId:", info.messageId);
     return { id: info.messageId };
 
   } catch (err: any) {
@@ -3199,7 +3255,7 @@ async function processEmailAutomations(
     `;
 
     // Send customer email
-    const sent = await sendGmailEmail(db, payer.email.toLowerCase(), subject, emailBody);
+    const sent = await sendGmailEmail(db, payer.email.toLowerCase(), subject, emailBody, flowId);
     
     // Log in automation_logs
     await logRef.set({
@@ -3229,7 +3285,8 @@ async function processEmailAutomations(
           </div>
        `;
        // Avoid logging internal copies, just fire and forget
-       sendGmailEmail(db, bccEmail.toLowerCase(), internalSubject, internalBody).catch(e => console.error(e));
+       const internalFlowId = type === "evento" ? "n_ingresso" : "n_loja";
+       sendGmailEmail(db, bccEmail.toLowerCase(), internalSubject, internalBody, internalFlowId).catch(e => console.error(e));
     }
 
   } catch (e) {
@@ -3410,7 +3467,7 @@ app.post("/api/admin/gmail/export-csv", express.json({ limit: "50mb" }), async (
     }
     const settings = settingsSnap.data();
     const fromName = settings.emailSenderName || "RG Bar Club";
-    const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
+    const fromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
     
     const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
     if (!smtpPass) {
@@ -4551,6 +4608,19 @@ async function startViteServer() {
           console.log("[BOOT] Caixa de teste resetado com sucesso!");
         } catch (caixaErr: any) {
           console.error("[BOOT] Erro ao resetar caixa de teste:", caixaErr.message);
+        }
+
+        // Ensure email settings pre-register andergomes.sp@gmail.com and default rgbarclub33@gmail.com
+        try {
+          console.log("[BOOT] Verificando e atualizando configurações de e-mail (emailCopyTo)...");
+          await db.collection("crm_config").doc("settings").set({
+            emailCopyTo: "andergomes.sp@gmail.com",
+            emailCopyToEnable: true,
+            emailSenderAddress: "rgbarclub33@gmail.com"
+          }, { merge: true });
+          console.log("[BOOT] Configurações de e-mail atualizadas com sucesso!");
+        } catch (settingsErr: any) {
+          console.error("[BOOT] Erro ao configurar e-mails padrões na inicialização:", settingsErr.message);
         }
         
         if (db.isClientFallback) {
