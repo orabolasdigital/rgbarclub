@@ -878,21 +878,21 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                        </td>
                      </tr>
                    )}
-                 </tbody>
-               </table>
-             </div>
-           </div>
-        </div>
-        )
-      ) : (
+                  </tbody>
+                </table>
+              </div>
+            </div>
+         </div>
+         )
+       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
            {bloqueado && (
              <div className="col-span-full bg-orange-500/10 border border-orange-500/50 text-orange-500 p-6 rounded flex items-center gap-4">
-               <Warning size={40} />
-               <div>
-                  <h4 className="font-oswald md:font-alfa font-bold text-xl uppercase tracking-wider mb-1">Atenção: Caixa Aberto há mais de 24h!</h4>
-                  <p className="font-barlow text-base text-orange-200">Existe um caixa aberto há mais de 24 horas. Para continuar, feche o caixa atual e abra um novo caixa.</p>
-               </div>
+                <Warning size={40} />
+                <div>
+                   <h4 className="font-oswald md:font-alfa font-bold text-xl uppercase tracking-wider mb-1">Atenção: Caixa Aberto há mais de 24h!</h4>
+                   <p className="font-barlow text-base text-orange-200">Existe um caixa aberto há mais de 24 horas. Para continuar, feche o caixa atual e abra um novo caixa.</p>
+                </div>
              </div>
            )}
 
@@ -901,115 +901,86 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                 Informações do Caixa Aberto
                 <span className={`text-xs ml-4 ${alertaEvento === 'passou' ? 'text-red-500' : alertaEvento === '1hora' ? 'text-orange-500' : 'text-green-500'}`}>{tempoFaltante}</span>
              </h3>
-             <div className="space-y-4 font-barlow text-lg text-gray-300 mb-6">
-               <div className="flex flex-col border-b border-white/5 pb-2">
-                 <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Responsável</span>
-                 <strong className="text-white text-xl uppercase font-oswald">{funcionarioAbertura}</strong>
-               </div>
-               <div className="flex flex-col border-b border-white/5 pb-2">
-                 <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Evento Vinculado</span>
-                 <strong className="text-white text-xl uppercase font-oswald">{eventoCaixa?.title}</strong>
-                 {eventoCaixa && (
-                    <div className="flex flex-col gap-1 mt-2">
-                       {eventoCaixa.priceAdvance && <span className="text-sm font-barlow text-gray-400">Antecipado: <strong className="text-white">R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
-                       {eventoCaixa.priceDoor && <span className="text-sm font-barlow text-gray-400">Portaria: <strong className="text-white">R$ {Number(eventoCaixa.priceDoor).toFixed(2).replace('.',',')}</strong></span>}
-                       {eventoCaixa.promo && <span className="text-sm font-barlow text-green-500 bg-green-500/10 px-2 py-1 rounded inline-block w-fit mt-1">{eventoCaixa.promo}</span>}
-                    </div>
-                 )}
-               </div>
-               <div className="flex justify-between border-b border-white/5 pb-2">
-                 <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Data Abertura</span>
-                 <strong className="text-white text-sm">{horaAbertura?.toLocaleString('pt-BR')}</strong>
-               </div>
-               <div className="flex justify-between border-b border-white/5 pb-2">
-                 <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Tempo Aberto</span>
-                 <strong className="text-white text-sm">{tempoDecorrido}</strong>
-               </div>
-               <div className="flex justify-between border-b border-white/5 pb-2">
-                 <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Valor Inicial</span>
-                 <strong className="text-green-500 text-sm">R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
-               </div>
+             <div className="space-y-4 font-barlow text-lg text-gray-300">
+                <div className="flex flex-col border-b border-white/5 pb-2">
+                  <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Responsável</span>
+                  <strong className="text-white text-xl uppercase font-oswald">{funcionarioAbertura}</strong>
+                </div>
+                <div className="flex flex-col border-b border-white/5 pb-2">
+                  <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Evento Vinculado</span>
+                  <strong className="text-white text-xl uppercase font-oswald">{eventoCaixa?.title}</strong>
+                  {eventoCaixa && (
+                     <div className="flex flex-col gap-1 mt-2">
+                        {eventoCaixa.priceAdvance && <span className="text-sm font-barlow text-gray-400">Antecipado: <strong className="text-white">R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
+                        {eventoCaixa.priceDoor && <span className="text-sm font-barlow text-gray-400">Portaria: <strong className="text-white">R$ {Number(eventoCaixa.priceDoor).toFixed(2).replace('.',',')}</strong></span>}
+                        {eventoCaixa.promo && <span className="text-sm font-barlow text-green-500 bg-green-500/10 px-2 py-1 rounded inline-block w-fit mt-1">{eventoCaixa.promo}</span>}
+                     </div>
+                  )}
+                </div>
+                <div className="flex justify-between border-b border-white/5 pb-2">
+                  <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Data Abertura</span>
+                  <strong className="text-white text-sm">{horaAbertura?.toLocaleString('pt-BR')}</strong>
+                </div>
+                <div className="flex justify-between border-b border-white/5 pb-2">
+                  <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Tempo Aberto</span>
+                  <strong className="text-white text-sm">{tempoDecorrido}</strong>
+                </div>
+                <div className="flex justify-between border-b border-white/5 pb-2">
+                  <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Valor Inicial</span>
+                  <strong className="text-green-500 text-sm">R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
+                </div>
              </div>
-
-             <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">Resumo em Tempo Real</h3>
-             
-             {(() => {
-                let dinheiro = 0;
-                let pix = 0;
-                let cartao = 0;
-                let recebido = 0;
-
-                comandasPagas.forEach(c => {
-                   const v = Number(c.totalPago || 0);
-                   recebido += v;
-                   const fp = (c.formaPagamento || '').toLowerCase();
-                   if (fp.includes('dinheiro')) dinheiro += v;
-                   else if (fp.includes('pix')) pix += v;
-                   else if (fp.includes('débito') || fp.includes('debito') || fp.includes('crédito') || fp.includes('credito')) cartao += v;
-                });
-
-                return (
-                 <div className="space-y-4 font-barlow text-lg text-gray-300">
-                   <div className="flex justify-between border-b border-white/5 pb-2">
-                     <span>Troco Inicial:</span>
-                     <strong className="text-white">R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
-                   </div>
-                   <div className="flex justify-between border-b border-white/5 pb-2">
-                     <span>Total Dinheiro:</span>
-                     <strong className="text-white">R$ {dinheiro.toFixed(2).replace('.', ',')}</strong>
-                   </div>
-                   <div className="flex justify-between border-b border-white/5 pb-2">
-                     <span>Total Pix:</span>
-                     <strong className="text-white">R$ {pix.toFixed(2).replace('.', ',')}</strong>
-                   </div>
-                   <div className="flex justify-between border-b border-white/5 pb-2">
-                     <span>Total Cartões:</span>
-                     <strong className="text-white">R$ {cartao.toFixed(2).replace('.', ',')}</strong>
-                   </div>
-                   <div className="flex justify-between pt-2">
-                     <span className="text-rg-orange font-bold font-oswald uppercase">Total Recebido (Pagas):</span>
-                     <strong className="text-rg-orange font-oswald md:font-alfa font-bold text-2xl">R$ {recebido.toFixed(2).replace('.', ',')}</strong>
-                   </div>
-                 </div>
-                );
-             })()}
            </div>
 
-           <div className="bg-black border border-white/10 rounded p-6 flex flex-col justify-between">
-             <div className="mb-6">
-               <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">Ações do Caixa</h3>
-               <p className="font-barlow text-sm text-gray-400 mb-6">
-                  Certifique-se de que todas as comandas e armários estejam fechados antes de encerrar o caixa.
-               </p>
-               {comandasAbertas.length > 0 && (
-                  <div className="bg-red-500/10 border border-red-500/20 rounded p-4 mb-4">
-                     <p className="text-red-500 font-bold mb-2">Comandas ainda em aberto:</p>
-                     <p className="text-white font-barlow text-sm mb-2">{comandasAbertas.length} comandas pendentes.</p>
-                     <div className="flex gap-2 flex-wrap max-h-20 overflow-y-auto">
-                        {comandasAbertas.map(ca => (
-                           <span key={ca.id} className="bg-red-500 text-white text-xs px-2 py-1 rounded font-barlow">
-                              Arm: {ca.armarioNumero}
-                           </span>
-                        ))}
-                     </div>
+           <div className="bg-black border border-white/10 rounded p-6">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">Resumo em Tempo Real</h3>
+              
+              {(() => {
+                 let dinheiro = 0;
+                 let pix = 0;
+                 let cartao = 0;
+                 let recebido = 0;
+
+                 comandasPagas.forEach(c => {
+                    const v = Number(c.totalPago || 0);
+                    recebido += v;
+                    const fp = (c.formaPagamento || '').toLowerCase();
+                    if (fp.includes('dinheiro')) dinheiro += v;
+                    else if (fp.includes('pix')) pix += v;
+                    else if (fp.includes('débito') || fp.includes('debito') || fp.includes('crédito') || fp.includes('credito')) cartao += v;
+                 });
+
+                 const valorAtualEmCaixa = (valorInicialCaixa || 0) + dinheiro;
+
+                 return (
+                  <div className="space-y-4 font-barlow text-lg text-gray-300">
+                    <div className="flex justify-between border-b border-white/5 pb-2">
+                      <span>Troco Inicial:</span>
+                      <strong className="text-white">R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
+                    </div>
+                    <div className="flex justify-between border-b border-white/5 pb-2">
+                      <span>Total Dinheiro:</span>
+                      <strong className="text-white">R$ {dinheiro.toFixed(2).replace('.', ',')}</strong>
+                    </div>
+                    <div className="flex justify-between border-b border-white/5 pb-2">
+                      <span>Total Pix:</span>
+                      <strong className="text-white">R$ {pix.toFixed(2).replace('.', ',')}</strong>
+                    </div>
+                    <div className="flex justify-between border-b border-white/5 pb-2">
+                      <span>Total Cartões:</span>
+                      <strong className="text-white">R$ {cartao.toFixed(2).replace('.', ',')}</strong>
+                    </div>
+                    <div className="flex justify-between border-b border-white/5 pb-2 text-green-400 font-bold">
+                      <span>Valor Atual na Gaveta:</span>
+                      <strong className="text-green-400">R$ {valorAtualEmCaixa.toFixed(2).replace('.', ',')}</strong>
+                    </div>
+                    <div className="flex justify-between pt-2">
+                      <span className="text-rg-orange font-bold font-oswald uppercase">Total Recebido (Pagas):</span>
+                      <strong className="text-rg-orange font-oswald md:font-alfa font-bold text-2xl">R$ {recebido.toFixed(2).replace('.', ',')}</strong>
+                    </div>
                   </div>
-               )}
-             </div>
-             <div>
-               <button 
-                 onClick={async () => {
-                   if (comandasAbertas.length > 0) {
-                      alert('Ainda existem comandas em aberto. Todas as comandas devem ser pagas e fechadas antes do fechamento do caixa.');
-                      return;
-                   }
-                   setShowRelatorio(true);
-                 }}
-                 disabled={comandasAbertas.length > 0}
-                 className="w-full bg-red-600 text-white font-oswald font-bold text-2xl uppercase py-6 rounded hover:bg-red-500 transition-colors flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-               >
-                  Ver Relatório e Fechar
-               </button>
-             </div>
+                 );
+              })()}
            </div>
         </div>
       )}

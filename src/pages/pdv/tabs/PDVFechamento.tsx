@@ -40,6 +40,7 @@ export function PDVFechamento({
   const [searchTerm, setSearchTerm] = useState("");
   const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
   const [comandasPagas, setComandasPagas] = useState<any[]>([]);
+  const [armariosOcupados, setArmariosOcupados] = useState<any[]>([]);
   const [tempoDecorrido, setTempoDecorrido] = useState("");
   const [tempoFaltante, setTempoFaltante] = useState("");
   const [alertaEvento, setAlertaEvento] = useState("");
@@ -101,6 +102,18 @@ export function PDVFechamento({
   const hasDivergence =
     Math.abs(diffDinheiro) > 0.01 || Math.abs(diffMaq) > 0.01;
 
+  const comandasRealmenteAbertas = useMemo(() => {
+    return comandasAbertas.filter(c => c.status === "aberta");
+  }, [comandasAbertas]);
+
+  const armariosRealmenteOcupados = useMemo(() => {
+    return armariosOcupados.filter(a => a.status === "ocupado");
+  }, [armariosOcupados]);
+
+  const armariosReservadosNoShow = useMemo(() => {
+    return armariosOcupados.filter(a => a.status === "reservado");
+  }, [armariosOcupados]);
+
   const handleGerarRelatorio = async () => {
     if (hasDivergence && !justificativaDivergencia.trim()) {
       alert(
@@ -131,6 +144,75 @@ export function PDVFechamento({
       };
 
       await setDoc(doc(collection(db, "caixas_fechados")), relatorioObj);
+
+      // Reagendar reservas não utilizadas (no-show)
+      const reservados = armariosOcupados.filter((a: any) => a.status === "reservado");
+      for (const arm of reservados) {
+        if (arm.codigoSite) {
+          try {
+            let compraRef = doc(db, "compras", arm.codigoSite);
+            let compraSnap = await getDoc(compraRef);
+            
+            let docToUpdate = null;
+            if (compraSnap.exists()) {
+              docToUpdate = compraRef;
+            } else {
+              const qCode = query(
+                collection(db, "compras"),
+                where("codigoIngresso", "==", arm.codigoSite)
+              );
+              const qSnap = await getDocs(qCode);
+              if (!qSnap.empty) {
+                docToUpdate = qSnap.docs[0].ref;
+              }
+            }
+            
+            if (docToUpdate) {
+              const dataCompra = (await getDoc(docToUpdate)).data() as any;
+              const currentReschedules = Number(dataCompra?.adiamentosCount || 0);
+              
+              if (currentReschedules < 7) {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const tomorrowISO = tomorrow.toISOString().split("T")[0];
+                const tomorrowBR = tomorrowISO.split("-").reverse().join("/");
+                
+                await updateDoc(docToUpdate, {
+                  dateStr: tomorrowBR,
+                  eventDate: tomorrowBR,
+                  date: tomorrowBR,
+                  adiamentosCount: currentReschedules + 1,
+                  armarioAlocado: null
+                });
+                console.log(`Reserva ${arm.codigoSite} adiada para amanhã (${currentReschedules + 1}/7).`);
+              } else {
+                await updateDoc(docToUpdate, {
+                  expirado: true,
+                  usado: true,
+                  observacao: "Expirado após 7 adiamentos por no-show",
+                  armarioAlocado: null
+                });
+                console.log(`Reserva ${arm.codigoSite} expirada após 7 adiamentos.`);
+              }
+            }
+          } catch (errReschedule) {
+            console.error("Erro ao reagendar compra:", arm.codigoSite, errReschedule);
+          }
+        }
+        
+        try {
+          await updateDoc(doc(db, "pdv_armarios", arm.id), {
+            status: "livre",
+            clienteNome: "",
+            clienteEmail: "",
+            clienteWhatsapp: "",
+            codigoSite: "",
+            comandaAtualId: ""
+          });
+        } catch (errArmario) {
+          console.error("Erro ao liberar armário no fechamento:", arm.id, errArmario);
+        }
+      }
 
       // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
       await setDoc(
@@ -187,7 +269,6 @@ export function PDVFechamento({
     return () => clearInterval(t);
   }, [caixaAberto, horaAbertura, eventoCaixa]);
 
-  const [armariosOcupados, setArmariosOcupados] = useState<any[]>([]);
 
   const loadComandasShift = async () => {
     setLoading(true);
@@ -737,13 +818,23 @@ export function PDVFechamento({
 
         {caixaAberto && !loading && (
           <div className="mt-8 pt-8 border-t border-white/10 flex flex-col items-end">
-            {comandasAbertas.length === 0 && armariosOcupados.length === 0 ? (
-              <button
-                onClick={() => setShowFechamentoCaixaModal(true)}
-                className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
-              >
-                Fechar o Caixa
-              </button>
+            {comandasRealmenteAbertas.length === 0 && armariosRealmenteOcupados.length === 0 ? (
+              <div className="flex flex-col items-end">
+                {armariosReservadosNoShow.length > 0 && (
+                  <div className="w-full max-w-xl mb-4 bg-orange-500/10 border border-orange-500/30 text-orange-400 p-4 rounded text-left font-barlow text-sm">
+                    <p className="font-bold uppercase tracking-wider mb-1">📢 Reservas não utilizadas hoje (No-Show): {armariosReservadosNoShow.length}</p>
+                    <p className="text-gray-300">
+                      Estas reservas online não compareceram no evento. Ao fechar o caixa, elas serão <strong>automaticamente reagendadas</strong> para o próximo dia/evento e os armários correspondentes serão liberados.
+                    </p>
+                  </div>
+                )}
+                <button
+                  onClick={() => setShowFechamentoCaixaModal(true)}
+                  className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
+                >
+                  Fechar o Caixa
+                </button>
+              </div>
             ) : (
               <div className="text-right flex flex-col items-end">
                 <button
