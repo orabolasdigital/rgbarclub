@@ -82,10 +82,46 @@ export function PDV() {
   const [funcionarioCaixa, setFuncionarioCaixa] = useState("");
   const [eventoCaixa, setEventoCaixa] = useState<any>(null);
   const [valorInicialCaixa, setValorInicialCaixa] = useState(0);
+  const [passouDaHora, setPassouDaHora] = useState(false);
 
   useEffect(() => {
     document.title = "PDV | Frente de Caixa | RG Bar Club";
   }, []);
+
+  useEffect(() => {
+     if (!caixaAberto || !eventoCaixa?.closingTime) return;
+     const t = setInterval(() => {
+         const now = new Date();
+         const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
+         const closeDate = new Date(now);
+         closeDate.setHours(clH, clM, 0, 0);
+         if (clH < 12 && now.getHours() >= 12) {
+             closeDate.setDate(closeDate.getDate() + 1);
+         }
+         // Check if 1 hour has passed since the closing time (1h = 3600000ms)
+         const limitTime = closeDate.getTime() + 3600000;
+         if (now.getTime() >= limitTime) {
+             setPassouDaHora(true);
+             if (activeTab !== "fechamento") {
+                 setActiveTab("fechamento");
+             }
+         } else {
+             setPassouDaHora(false);
+         }
+     }, 60000);
+     // run immediately once
+     const now = new Date();
+     const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
+     const closeDate = new Date(now);
+     closeDate.setHours(clH, clM, 0, 0);
+     if (clH < 12 && now.getHours() >= 12) closeDate.setDate(closeDate.getDate() + 1);
+     if (now.getTime() >= closeDate.getTime() + 3600000) {
+         setPassouDaHora(true);
+         setActiveTab("fechamento");
+     }
+
+     return () => clearInterval(t);
+  }, [caixaAberto, eventoCaixa, activeTab]);
 
   const handleAbrirCaixa = (valor: number, func: string, evt: any) => {
     setCaixaAberto(true);
@@ -300,15 +336,20 @@ export function PDV() {
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               const IconComponent = tab.icon;
+              const isDisabled = passouDaHora && tab.id !== "fechamento";
+              
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                     if (!isDisabled) setActiveTab(tab.id);
+                  }}
+                  disabled={isDisabled}
                   className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
                     isActive
                       ? "border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5"
                       : "text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent"
-                  }`}
+                  } ${isDisabled ? "opacity-25 cursor-not-allowed" : ""}`}
                 >
                   <IconComponent
                     size={20}
@@ -321,6 +362,12 @@ export function PDV() {
             })}
           </div>
         </div>
+
+        {passouDaHora && (
+          <div className="bg-red-500 text-white font-oswald tracking-widest text-sm text-center py-2 px-4 shadow-md uppercase">
+            Passou 1h do fim do evento. Você deve fechar o caixa imediatamente. Outras operações estão bloqueadas.
+          </div>
+        )}
       </div>
 
       {/* ÁREA PRINCIPAL */}

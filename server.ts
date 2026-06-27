@@ -1592,6 +1592,24 @@ app.post("/api/admin/list", async (req, res) => {
   }
 });
 
+app.post("/api/admin/list-collections", async (req, res) => {
+  try {
+    const { adminUsername, adminPassword } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) {
+      return res.status(403).json({ error: "Acesso administrativo negado" });
+    }
+    const { getFirestore } = await import('firebase-admin/firestore');
+    const trueDb = getFirestore();
+    const collections = await trueDb.listCollections();
+    return res.json({ success: true, data: collections.map((c: any) => c.id) });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 // endpoints administrativos genéricos e seguros
 import fs from 'fs';
 import path from 'path';
@@ -2284,7 +2302,8 @@ app.get("/api/admin/auth/google/callback", async (req, res) => {
 });
 
 // --- AUDIT ENDPOINT FOR GMAIL INTEGRATION ---
-app.get("/api/admin/gmail/audit", async (req, res) => {
+app.post("/api/admin/gmail/audit", async (req, res) => {
+  const { adminUsername, adminPassword } = req.body;
   const auditResults: any = {
     timestamp: new Date().toISOString(),
     step1_oauth2: {
@@ -2320,6 +2339,8 @@ app.get("/api/admin/gmail/audit", async (req, res) => {
   try {
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
+    const user = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!user) return res.status(403).json({ success: false, error: "Acesso negado" });
 
     const settingsSnap = await db.collection("crm_config").doc("settings").get();
     if (!settingsSnap.exists) {
@@ -3422,6 +3443,8 @@ async function refreshGoogleToken(db: any) {
   }
 }
 
+import nodemailer from "nodemailer";
+
 async function sendGmailEmail(
   db: any,
   toEmail: string,
@@ -3435,15 +3458,44 @@ async function sendGmailEmail(
       return false;
     }
     const settings = settingsSnap.data();
+    const fromName = settings.emailSenderName || "RG Bar Club";
+    const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
+    const ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
+
+    // MODO SMTP (SENHA DE APLICATIVO)
+    if (settings.accountType === "smtp") {
+      const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
+      if (!smtpPass) {
+        console.log("[SMTP ENGINE] Senha SMTP não configurada (process.env.SMTP_PASSWORD).");
+        return false;
+      }
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: fromEmail,
+          pass: smtpPass
+        }
+      });
+      
+      const mailOptions = {
+        from: `"${fromName}" <${fromEmail}>`,
+        to: toEmail,
+        cc: ccEmail || undefined,
+        subject: subject,
+        html: htmlContent
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      console.log("[SMTP ENGINE] E-mail enviado com sucesso. MessageId:", info.messageId);
+      return { id: info.messageId };
+    }
+
+    // MODO OAUTH2 (GMAIL API REST)
     let token = settings.gmail_access_token;
     if (!token) {
       console.log("[GMAIL ENGINE] gmail_access_token não encontrado.");
       return false;
     }
-
-    const fromName = settings.emailSenderName || "RG Bar Club";
-    const fromEmail = settings.emailSenderAddress || "rgbarclub33@gmail.com";
-    const ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
 
     const utf8Subject = `=?utf-8?B?${Buffer.from(subject).toString('base64')}?=`;
 

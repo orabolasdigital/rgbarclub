@@ -44,34 +44,42 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">1. Financeiro</h2>
          
-         {/* META DO DIA */}
+         {/* META DO DIA / FATURAMENTO DO MÊS */}
          <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Target size={24} /> Meta do Dia (Real vs Estimado)
+                     <Target size={24} /> {caixaAberto ? 'Meta do Dia (Real vs Estimado)' : 'Faturamento do Mês'}
                   </h3>
                   <p className="font-barlow text-sm text-gray-400">
-                     {financeiro.faturamentoTurno < financeiro.metaFinanceira 
-                       ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta.` 
-                       : `Meta atingida! Parabéns!`}
+                     {caixaAberto 
+                       ? (financeiro.faturamentoTurno < financeiro.metaFinanceira 
+                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta.` 
+                         : `Meta atingida! Parabéns!`)
+                       : `Faturamento consolidado do mês vigente.`}
                   </p>
                </div>
                <div className="text-right">
                   <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white">
                      R$ {financeiro.faturamentoTurno.toFixed(2).replace('.', ',')}
                   </h2>
-                  <p className="font-barlow font-bold tracking-widest text-xs text-gray-500 uppercase mt-1">
-                     Meta: R$ {financeiro.metaFinanceira.toFixed(2).replace('.', ',')}
-                  </p>
+                  {caixaAberto && (
+                     <p className="font-barlow font-bold tracking-widest text-xs text-gray-500 uppercase mt-1">
+                        Meta: R$ {financeiro.metaFinanceira.toFixed(2).replace('.', ',')}
+                     </p>
+                  )}
                </div>
             </div>
-            <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
-               <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${financeiro.progressoMeta}%` }}></div>
-            </div>
-            <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold">
-               <span>0%</span><span>{financeiro.progressoMeta.toFixed(1)}%</span><span>100%</span>
-            </div>
+            {caixaAberto && (
+               <>
+                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
+                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${financeiro.progressoMeta}%` }}></div>
+                  </div>
+                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold">
+                     <span>0%</span><span>{financeiro.progressoMeta.toFixed(1)}%</span><span>100%</span>
+                  </div>
+               </>
+            )}
          </div>
 
          {/* TICKETS MÉDIOS */}
@@ -98,83 +106,100 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">2. Movimento</h2>
          
-         {/* META CLIENTES */}
+         {/* META CLIENTES / CLIENTES DO MÊS */}
          <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Users size={24} /> Meta de Clientes
+                     <Users size={24} /> {caixaAberto ? 'Meta de Clientes' : 'Clientes no Mês'}
                   </h3>
                </div>
                <div className="text-right">
-                  <h2 className="font-oswald font-bold text-3xl text-white">{movimento.currentTotalClientes} <span className="text-sm text-gray-500">/ {Math.round(movimento.metaClientes)}</span></h2>
+                  <h2 className="font-oswald font-bold text-3xl text-white">
+                     {movimento.currentTotalClientes} 
+                     {caixaAberto && <span className="text-sm text-gray-500">/ {Math.round(movimento.metaClientes)}</span>}
+                  </h2>
                </div>
             </div>
-            <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
-               <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${movimento.progressoClientes}%` }}></div>
-            </div>
+            {caixaAberto && (
+               <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
+                  <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${movimento.progressoClientes}%` }}></div>
+               </div>
+            )}
          </div>
 
-         {/* COMPARAÇÃO DIA ANTERIOR X ATUAL */}
+         {/* TIPOS DE CLIENTES & ENTRADAS */}
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white/5 border border-white/10 rounded p-4">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Tipos de Clientes</h4>
-               <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                     <div className="flex items-center gap-2 text-white font-barlow"><UserPlus className="text-[#ff4d00]"/> Novos</div>
-                     <div className="text-right font-oswald flex gap-4">
-                        <div className="text-gray-500 text-xs">Ontem<br/><span className="text-white text-lg">{movimento.yesterdayClientesNovos}</span></div>
-                        <div className="text-rg-orange text-xs">Hoje<br/><span className="text-white text-lg">{movimento.currentClientesNovos}</span></div>
-                     </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                     <div className="flex items-center gap-2 text-white font-barlow"><Users className="text-[#ff4d00]"/> Cadastrados</div>
-                     <div className="text-right font-oswald flex gap-4">
-                        <div className="text-gray-500 text-xs">Ontem<br/><span className="text-white text-lg">{movimento.yesterdayClientesCadastrados}</span></div>
-                        <div className="text-rg-orange text-xs">Hoje<br/><span className="text-white text-lg">{movimento.currentClientesCadastrados}</span></div>
-                     </div>
-                  </div>
+               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Tipos de Clientes (Últimos 5 dias + Hoje)</h4>
+               <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm font-barlow">
+                     <thead>
+                        <tr className="border-b border-white/10 text-gray-500">
+                           <th className="py-2">Perfil</th>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <th key={idx} className="py-2 text-center">{d.dateStr}</th>
+                           ))}
+                        </tr>
+                     </thead>
+                     <tbody>
+                        <tr className="border-b border-white/5 text-white">
+                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><UserPlus className="text-[#ff4d00]"/> Novos</td>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <td key={idx} className="py-2 text-center text-rg-orange font-bold font-oswald text-lg">{d.novos}</td>
+                           ))}
+                        </tr>
+                        <tr className="border-b border-white/5 text-white">
+                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Users className="text-[#ff4d00]"/> Cadastrados</td>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.cadastrados}</td>
+                           ))}
+                        </tr>
+                     </tbody>
+                  </table>
                </div>
             </div>
 
             <div className="bg-white/5 border border-white/10 rounded p-4">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas</h4>
-               <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                     <div className="flex items-center gap-2 text-white font-barlow"><Ticket className="text-[#ff4d00]"/> Balcão</div>
-                     <div className="text-right font-oswald flex gap-4">
-                        <div className="text-gray-500 text-xs">{movimento.yesterdayEntradasBalcao}</div>
-                        <div className="text-rg-orange text-xs">{movimento.currentEntradasBalcao}</div>
-                     </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                     <div className="flex items-center gap-2 text-white font-barlow"><Tag className="text-[#ff4d00]"/> Promo</div>
-                     <div className="text-right font-oswald flex gap-4">
-                        <div className="text-gray-500 text-xs">{movimento.yesterdayEntradasPromo}</div>
-                        <div className="text-rg-orange text-xs">{movimento.currentEntradasPromo}</div>
-                     </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                     <div className="flex items-center gap-2 text-white font-barlow"><Star className="text-[#ff4d00]"/> VIP</div>
-                     <div className="text-right font-oswald flex gap-4">
-                        <div className="text-gray-500 text-xs">{movimento.yesterdayEntradasVIP}</div>
-                        <div className="text-rg-orange text-xs">{movimento.currentEntradasVIP}</div>
-                     </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                     <div className="flex items-center gap-2 text-white font-barlow"><Ticket className="text-[#ff4d00]"/> Site/antecipado</div>
-                     <div className="text-right font-oswald flex gap-4">
-                        <div className="text-gray-500 text-xs">{movimento.yesterdayEntradasSite}</div>
-                        <div className="text-rg-orange text-xs">{movimento.currentEntradasSite}</div>
-                     </div>
-                  </div>
+               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas (Últimos 5 dias + Hoje)</h4>
+               <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm font-barlow">
+                     <thead>
+                        <tr className="border-b border-white/10 text-gray-500">
+                           <th className="py-2">Tipo</th>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <th key={idx} className="py-2 text-center">{d.dateStr}</th>
+                           ))}
+                        </tr>
+                     </thead>
+                     <tbody>
+                        <tr className="border-b border-white/5 text-white">
+                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Ticket className="text-[#ff4d00]"/> Balcão</td>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.balcao}</td>
+                           ))}
+                        </tr>
+                        <tr className="border-b border-white/5 text-white">
+                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Tag className="text-[#ff4d00]"/> Promo</td>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.promo}</td>
+                           ))}
+                        </tr>
+                        <tr className="border-b border-white/5 text-white">
+                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Star className="text-[#ff4d00]"/> VIP</td>
+                           {movimento.last6Days?.map((d: any, idx: number) => (
+                              <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">{d.vip}</td>
+                           ))}
+                        </tr>
+                     </tbody>
+                  </table>
                </div>
             </div>
          </div>
 
          {/* ENTRADAS SITE */}
          <div className="bg-white/5 border border-white/10 rounded p-4">
-             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Ingressos Antecipados Vendidos na Semana</h4>
+             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas</h4>
              <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm font-barlow">
                    <thead>
@@ -191,17 +216,17 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                       {movimento.entradasSite.map((ing: any) => (
                          <tr key={ing.id} className={`border-b border-white/5 ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
                             <td className="py-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
-                            <td className="py-2">{ing.eventoNome} ({ing.dataEvento})</td>
+                            <td className="py-2">{ing.eventoNome} {ing.dataEvento !== 'N/A' && `(${ing.dataEvento})`}</td>
                             <td className="py-2">{ing.clienteNome}</td>
                             <td className="py-2">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
                             <td className="py-2 font-mono">{ing.codigo}</td>
                             <td className="py-2">
-                               {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald">Vigente</span>}
+                               {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald">Pendente</span>}
                             </td>
                          </tr>
                       ))}
                       {movimento.entradasSite.length === 0 && (
-                         <tr><td colSpan={6} className="py-4 text-center text-gray-500">Nenhum ingresso comprado no site nesta semana.</td></tr>
+                         <tr><td colSpan={6} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado comprado no site ainda.</td></tr>
                       )}
                    </tbody>
                 </table>
@@ -376,13 +401,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                </ResponsiveContainer>
             </div>
             <div className="bg-white/5 border border-white/10 rounded p-4 h-64 flex flex-col">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Dias (Clientes)</h4>
+               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Dias (Faturamento)</h4>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartDias}>
                      <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
                      <XAxis dataKey="dia" stroke="#666" tick={{fill: '#666', fontSize: 10}} />
                      <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: '#111', borderColor: '#333'}} />
-                     <Bar dataKey="clientes" fill="#ff4d00" radius={[4,4,0,0]} />
+                     <Bar dataKey="faturamento" fill="#ff4d00" radius={[4,4,0,0]} />
                   </BarChart>
                </ResponsiveContainer>
             </div>

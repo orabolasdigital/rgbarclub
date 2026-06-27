@@ -71,6 +71,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (crmData.whatsapp) crmMap.set(crmData.whatsapp, crmData);
       });
 
+      const last6Days = Array.from({length: 6}, (_, i) => {
+          const d = new Date(now);
+          d.setDate(d.getDate() - i);
+          return { dateObj: d, dateStr: d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}), novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0 };
+      }).reverse();
+
       comandasSnap.docs.forEach(d => {
          const c = d.data();
          if (!c.horaEntrada) return;
@@ -86,23 +92,38 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const entradaTotal = c.ingresso?.tipo === 'site' ? 0 : Number(c.ingresso?.valor || 0);
          const total = itemsTotal + entradaTotal;
 
-         // Determine if new or existing client
-         // We consider new if created today or not in CRM
+         // Check if has consumption voucher in balcao, or no crm -> novo. Else if has crm before today -> cadastrado
          let isNewClient = false;
-         if (c.clienteWhatsapp) {
+         if (c.creditoVoucher > 0) { // All who have consumption voucher
+             isNewClient = true;
+         } else if (c.clienteWhatsapp) {
             const crmRef = crmMap.get(c.clienteWhatsapp);
             if (crmRef && crmRef.createdAt) {
                const createdDate = new Date(crmRef.createdAt);
-               if (createdDate >= todayStart && isToday) isNewClient = true;
-               if (createdDate >= yesterdayStart && createdDate <= yesterdayEnd && isYesterday) isNewClient = true;
+               const startOfComandaDay = new Date(comandaDate);
+               startOfComandaDay.setHours(0,0,0,0);
+               if (createdDate >= startOfComandaDay) isNewClient = true;
             } else if (!crmRef) {
                isNewClient = true;
             }
          } else {
-            isNewClient = true; // Without identity, assume new or generic
+            isNewClient = true; 
          }
 
          const tipoIngresso = c.ingresso?.tipo?.toLowerCase() || 'balcão';
+
+         // Group by last 6 days if closed/paid/open
+         if (c.status === 'aberta' || c.status === 'paga' || c.status === 'fechada') {
+             const cDateStr = comandaDate.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+             const dayObj = last6Days.find(x => x.dateStr === cDateStr);
+             if (dayObj) {
+                 if (isNewClient) dayObj.novos++; else dayObj.cadastrados++;
+                 
+                 if (tipoIngresso === 'balcão' || tipoIngresso === 'balcao') dayObj.balcao++;
+                 else if (tipoIngresso === 'promo') dayObj.promo++;
+                 else if (tipoIngresso === 'vip') dayObj.vip++;
+             }
+         }
 
          if (isLast12Months) {
             histReceitaEntrada += entradaTotal;
@@ -160,33 +181,47 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
       // --- CALCULATE FINANCEIRO ---
       const numDaysIn12Months = 365;
-      const calcTicketEntrada = histTotalClientes > 0 ? (histReceitaEntrada / histTotalClientes) : 0;
-      const calcTicketConsumo = histTotalClientes > 0 ? (histReceitaConsumo / histTotalClientes) : 0;
-      
-      const hasHistory = histTotalClientes > 50; // Arbitrary threshold to use history
-
-      const ticketMedioEntrada = hasHistory ? calcTicketEntrada : (currentEstimates.ticketEntrada || 0);
-      const ticketMedioConsumo = hasHistory ? calcTicketConsumo : (currentEstimates.ticketConsumo || 0);
+      const ticketMedioEntrada = histTotalClientes > 0 ? (histReceitaEntrada / histTotalClientes) : 0;
+      const ticketMedioConsumo = histTotalClientes > 0 ? (histReceitaConsumo / histTotalClientes) : 0;
       const ticketMedioGeral = ticketMedioEntrada + ticketMedioConsumo;
 
       const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
       
-      const histAverageDailyRevenue = hasHistory ? ((histReceitaEntrada + histReceitaConsumo) / numDaysIn12Months) : 0;
-      const metaFinanceira = hasHistory ? (histAverageDailyRevenue * growth) : (currentEstimates.metaFinanceira || 0);
+      const histAverageDailyRevenue = ((histReceitaEntrada + histReceitaConsumo) / numDaysIn12Months);
+      const metaFinanceira = histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : (currentEstimates.metaFinanceira || 0);
 
-      const histAverageDailyClients = hasHistory ? (histTotalClientes / numDaysIn12Months) : 0;
-      const metaClientes = hasHistory ? (histAverageDailyClients * growth) : (currentEstimates.metaClientes || 0);
+      const histAverageDailyClients = (histTotalClientes / numDaysIn12Months);
+      const metaClientes = histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : (currentEstimates.metaClientes || 0);
 
       let faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
 
-      // --- FETCH ENTRADAS SITE (COMPRAS) ---
-      const comprasSnap = await getDocs(collection(db, 'compras'));
+      // --- FETCH ENTRADAS SITE (COMPRAS & ORDERS) ---
       const entradasSite: any[] = [];
-      comprasSnap.docs.forEach(d => {
-         const c = d.data();
-         if (!c.dataHora) return;
-         const compraDate = new Date(c.dataHora);
+      const orderIds = new Set<string>(); // to avoid duplicates if mirrored
+
+      const [comprasSnap, ordersSnap] = await Promise.all([
+         getDocs(collection(db, 'compras')),
+         getDocs(collection(db, 'orders'))
+      ]);
+
+      console.log("comprasSnap size:", comprasSnap.size);
+      comprasSnap.docs.forEach(d => console.log("COMPRA:", d.id, d.data()));
+      console.log("ordersSnap size:", ordersSnap.size);
+      ordersSnap.docs.forEach(d => console.log("ORDER:", d.id, d.data()));
+
+      const processTicket = (c: any, dId: string, isOrder: boolean) => {
+         const dataHora = c.dataHora || c.dataCompra || c.createdAt;
+         if (!dataHora) return;
+
+         const compraDate = new Date(dataHora);
+         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
          
+         // Exibir todos os comprados no período do mês
+         if (compraDate < monthStart) return;
+
+         // if it's an order, make sure it's an event or ticket
+         if (isOrder && c.type !== 'evento' && !c.items?.title?.toLowerCase()?.includes('ingresso') && !c.ingresso) return;
+
          let eventDate = compraDate;
          if (c.dataEvento) {
              const parts = c.dataEvento.split("-");
@@ -200,12 +235,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
          if (isToday) {
              currentTotalClientes++;
-             currentReceitaEntrada += Number(c.valorTotal || c.valor || 0);
-             faturamentoTurno += Number(c.valorTotal || c.valor || 0);
+             currentReceitaEntrada += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
+             faturamentoTurno += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
              
              let isNewClient = false;
-             if (c.telefone || c.whatsapp) {
-                const phone = c.telefone || c.whatsapp;
+             const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
+             if (phone) {
                 const crmRef = crmMap.get(phone);
                 if (!crmRef) isNewClient = true;
              } else {
@@ -216,8 +251,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          
          if (isYesterday) {
              let isNewClient = false;
-             if (c.telefone || c.whatsapp) {
-                const phone = c.telefone || c.whatsapp;
+             const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
+             if (phone) {
                 const crmRef = crmMap.get(phone);
                 if (!crmRef) isNewClient = true;
              } else {
@@ -226,19 +261,26 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              if (isNewClient) yesterdayClientesNovos++; else yesterdayClientesCadastrados++;
          }
 
-         if (compraDate >= weekStart) {
-             entradasSite.push({
-                 id: d.id,
-                 dataCompra: c.dataHora,
-                 dataEvento: c.dataEvento || 'N/A',
-                 eventoNome: c.nomeEvento || 'Ingresso Site',
-                 clienteNome: c.nome || c.clienteNome || 'Desconhecido',
-                 valor: c.valorTotal || 0,
-                 codigo: c.codigoIngresso || 'N/A',
-                 status: c.validadoNoPDV ? 'usado' : 'vigente'
-             });
+         const orderId = c.orderId || (isOrder ? dId : null);
+         if (orderId) {
+             if (orderIds.has(orderId)) return;
+             orderIds.add(orderId);
          }
-      });
+
+         entradasSite.push({
+             id: dId,
+             dataCompra: dataHora,
+             dataEvento: c.dataEvento || c.ingresso?.dataEvento || 'N/A',
+             eventoNome: c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site',
+             clienteNome: c.nome || c.clienteNome || c.customer?.firstName || c.customerDetails?.firstName || 'Desconhecido',
+             valor: c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0,
+             codigo: c.codigoIngresso || c.voucherCode || c.orderId || c.ingresso?.codigoSite || dId || 'N/A',
+             status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV) ? 'usado' : 'pendente'
+         });
+      };
+
+      comprasSnap.docs.forEach(d => processTicket(d.data(), d.id, false));
+      ordersSnap.docs.forEach(d => processTicket(d.data(), d.id, true));
 
       // --- FETCH ESTOQUE ---
       const prodSnap = await getDocs(collection(db, 'pdv_produtos'));
@@ -254,33 +296,75 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
       // --- FETCH FECHAMENTOS ---
       const fechamentosSnap = await getDocs(collection(db, 'caixas_fechados'));
-      const fechamentos = fechamentosSnap.docs.map(d => ({ id: d.id, ...d.data() }) as any)
-         .sort((a,b) => new Date(b.dataFechamento || 0).getTime() - new Date(a.dataFechamento || 0).getTime())
-         .slice(0, 10);
+      const fechamentosFull = fechamentosSnap.docs.map(d => ({ id: d.id, ...d.data() }) as any)
+         .sort((a,b) => new Date(b.dataFechamento || 0).getTime() - new Date(a.dataFechamento || 0).getTime());
+      
+      const fechamentos = fechamentosFull.slice(0, 10);
 
-      // --- PROCESS EVENTS GRAPHS ---
-      const sortedEvents = Object.values(eventsStats).sort((a:any, b:any) => b.total - a.total);
+      // --- PROCESS EVENTS GRAPHS FROM FECHAMENTOS ---
+      const faturamentosEventos: Record<string, { name: string; clientes: number; total: number }> = {};
+      const faturamentosMensal: Record<string, number> = {};
+      const clientesPorDiaSemana: Record<string, number> = {};
+      const clientesPorHora: Record<string, number> = {}; // We might not have hour of entrance in fechamento, but we can use horaAbertura or we keep comandas logic for hours
+
+      fechamentosFull.forEach(f => {
+         const date = new Date(f.dataFechamento || f.dataAbertura || new Date());
+         const total = f.faturamentoLiquido || (f.totalDinheiroSistema + f.totalMaquininhaSistema) || 0;
+         const clientes = f.qtdClientes || f.totalClientes || 0;
+         
+         const evtName = f.evento || 'Sem Evento';
+         if (!faturamentosEventos[evtName]) {
+             faturamentosEventos[evtName] = { name: evtName, clientes: 0, total: 0 };
+         }
+         faturamentosEventos[evtName].clientes += clientes;
+         faturamentosEventos[evtName].total += total;
+
+         const monthKey = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+         faturamentosMensal[monthKey] = (faturamentosMensal[monthKey] || 0) + total;
+
+         const diasSemanaList = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+         const dayKey = diasSemanaList[date.getDay()];
+         clientesPorDiaSemana[dayKey] = (clientesPorDiaSemana[dayKey] || 0) + total; // Alterando para faturamento (Dias Maior Faturamento)
+      });
+
+      const sortedEvents = Object.values(faturamentosEventos).sort((a, b) => b.total - a.total);
       const top5Mais = sortedEvents.slice(0, 5);
-      const top5Menos = [...sortedEvents].sort((a:any, b:any) => a.total - b.total).slice(0, 5);
+      const top5Menos = [...sortedEvents].sort((a, b) => a.total - b.total).slice(0, 5);
 
-      const chartMeses = Object.keys(monthsStats).sort().map(k => ({ mes: k, receita: monthsStats[k] }));
+      const chartMeses = Object.keys(faturamentosMensal).sort().map(k => ({ mes: k, receita: faturamentosMensal[k] }));
       const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-      const chartDias = diasSemana.map(d => ({ dia: d, clientes: daysStats[d] || 0 }));
+      const chartDias = diasSemana.map(d => ({ dia: d, faturamento: clientesPorDiaSemana[d] || 0 }));
       const chartHorarios = Object.keys(hoursStats).sort().map(k => ({ hora: k, clientes: hoursStats[k] }));
+
+      // Faturamento do mês atual se caixa fechado
+      let faturamentoMesAtual = 0;
+      const currentMonthKey = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+      if (faturamentosMensal[currentMonthKey]) {
+          faturamentoMesAtual = faturamentosMensal[currentMonthKey];
+      }
+      
+      let clientesMesAtual = 0;
+      fechamentosFull.forEach(f => {
+         const date = new Date(f.dataFechamento || f.dataAbertura || new Date());
+         const mKey = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+         if (mKey === currentMonthKey) {
+             clientesMesAtual += (f.qtdClientes || f.totalClientes || 0);
+         }
+      });
 
       setData({
          financeiro: {
             metaFinanceira,
-            faturamentoTurno,
+            faturamentoTurno: caixaAberto ? faturamentoTurno : faturamentoMesAtual,
             ticketMedioEntrada,
             ticketMedioConsumo,
             ticketMedioGeral,
-            progressoMeta: metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0
+            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
          },
          movimento: {
             metaClientes,
-            currentTotalClientes,
-            progressoClientes: metaClientes > 0 ? Math.min(100, (currentTotalClientes / metaClientes) * 100) : 0,
+            currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
+            progressoClientes: caixaAberto ? (metaClientes > 0 ? Math.min(100, (currentTotalClientes / metaClientes) * 100) : 0) : 100,
             
             currentClientesNovos,
             currentClientesCadastrados,
@@ -296,7 +380,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             yesterdayEntradasVIP,
             yesterdayEntradasSite,
 
-            entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime())
+            entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime()),
+            last6Days
          },
          operacao: {
             estoqueBaixo,
