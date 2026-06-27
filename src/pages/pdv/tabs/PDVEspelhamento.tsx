@@ -18,16 +18,135 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
 
   // Fetch Armarios & Pulsing Logic
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, 'pdv_armarios'), (snap) => {
+    const unsub = onSnapshot(collection(db, 'pdv_armarios'), async (snap) => {
       let loadedArmarios: any[] = snap.docs.map((d) => ({
         id: d.id,
         ...d.data(),
       }));
       loadedArmarios.sort((a, b) => Number(a.id) - Number(b.id));
-      setArmarios(loadedArmarios);
+
+      const getActiveDate = () => {
+        if (eventoCaixa && eventoCaixa.date) {
+          return eventoCaixa.date;
+        }
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      };
+
+      const activeDate = getActiveDate();
+      const activeDateBR = activeDate.split('-').reverse().join('/');
+
+      // 1. RETRIEVE ALL EVENTS TO MAP TITLES TO DATES
+      const eventDateMap: Record<string, string> = {};
+      try {
+        const eventsSnap = await getDocs(collection(db, 'events'));
+        eventsSnap.docs.forEach(doc => {
+          const evData = doc.data();
+          if (evData.title && evData.date) {
+            eventDateMap[evData.title.toUpperCase().trim()] = evData.date;
+          }
+        });
+      } catch (errEv) {
+        console.error("Erro ao carregar eventos no espelhamento:", errEv);
+      }
+
+      // Helper to get eventDate from purchase/order document
+      const getEventDateOfDoc = (c: any) => {
+        if (c.eventDate) return c.eventDate;
+        if (c.dateStr) {
+          const parts = c.dateStr.split('/');
+          if (parts.length === 3) {
+            return `${parts[2]}-${parts[1]}-${parts[0]}`;
+          }
+        }
+        if (c.dataEvento) return c.dataEvento;
+        
+        const title = (c.ingresso?.eventoNome || c.eventoId || c.eventoNome || c.items?.title || "").toUpperCase().trim();
+        if (title && eventDateMap[title]) {
+          return eventDateMap[title];
+        }
+        const fallbackDate = c.dataCompra || c.createdAt;
+        if (fallbackDate) {
+          return fallbackDate.substring(0, 10);
+        }
+        return null;
+      };
+
+      // 2. FETCH DETAILED VOUCHERS FOR ALL CURRENTLY RESERVED LOCKERS TO VERIFY DATES
+      const reservedVouchers = loadedArmarios
+        .filter((a: any) => a.status === 'reservado' && a.codigoSite)
+        .map((a: any) => a.codigoSite);
+
+      const voucherDocMap: Record<string, any> = {};
+
+      if (reservedVouchers.length > 0) {
+        try {
+          const chunks: string[][] = [];
+          for (let i = 0; i < reservedVouchers.length; i += 30) {
+            chunks.push(reservedVouchers.slice(i, i + 30));
+          }
+
+          for (const chunk of chunks) {
+            const comprasQuery = query(collection(db, 'compras'), where('codigoIngresso', 'in', chunk));
+            const comprasRes = await getDocs(comprasQuery);
+            comprasRes.docs.forEach(doc => {
+              const d = doc.data();
+              if (d.codigoIngresso) {
+                voucherDocMap[d.codigoIngresso] = d;
+              }
+            });
+
+            const ordersQuery = query(collection(db, 'orders'), where('voucherCode', 'in', chunk));
+            const ordersRes = await getDocs(ordersQuery);
+            ordersRes.docs.forEach(doc => {
+              const d = doc.data();
+              if (d.voucherCode) {
+                voucherDocMap[d.voucherCode] = d;
+              }
+            });
+          }
+        } catch (err) {
+          console.error("Error fetching voucher documents for normalization:", err);
+        }
+      }
+
+      // 3. MAP AND FILTER RESERVATIONS THAT DO NOT BELONG TO TODAY
+      const normalized = loadedArmarios.map((arm: any) => {
+        if (arm.status === 'reservado') {
+          if (arm.codigoSite) {
+            const docData = voucherDocMap[arm.codigoSite];
+            if (docData) {
+              const evDate = getEventDateOfDoc(docData);
+              if (evDate) {
+                const isToday = evDate === activeDate || 
+                                evDate === activeDateBR || 
+                                evDate.split('-').reverse().join('/') === activeDateBR;
+
+                if (!isToday) {
+                  console.log(`[NORMALIZATION-ESPELHAMENTO] Freeing future locker #${arm.id} for ${arm.clienteNome} (Event Date: ${evDate}, Today: ${activeDate})`);
+                  return {
+                    ...arm,
+                    status: 'livre',
+                    clienteNome: '',
+                    clienteEmail: '',
+                    clienteWhatsapp: '',
+                    clienteCpf: '',
+                    codigoSite: '',
+                    eventDate: null,
+                    reservadoEm: null
+                  };
+                }
+              }
+            }
+          }
+        }
+        return arm;
+      });
+
+      setArmarios(normalized);
     });
     return () => unsub();
-  }, []);
+  }, [eventoCaixa]);
 
   const [fakeReservados, setFakeReservados] = useState<Record<string, boolean>>({});
 

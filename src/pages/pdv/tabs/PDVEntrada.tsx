@@ -40,7 +40,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     setCatConfig(configsArm);
 
     const snap = await getDocs(collection(db, 'pdv_armarios'));
-    let data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    let data = snap.docs.map(d => ({ id: d.id, ...d.data() })) as any[];
 
     const expectedTotal = configsArm.reduce((acc: number, c: any) => acc + (c.quantidade || 0), 0);
     const requiresRecreate = data.length === 0 || data.length !== expectedTotal || !data.some((a: any) => a.categoria === 'Fumante');
@@ -75,9 +75,190 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const cats = configsArm.map((c: any) => c.nome);
     setCategorias(cats);
     
+    // Normalize reservations so that only reservations matching the active date are displayed
+    const getActiveDate = () => {
+      if (eventoCaixa && eventoCaixa.date) {
+        return eventoCaixa.date;
+      }
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    };
+
+    const activeDate = getActiveDate();
+    const activeDateBR = activeDate.split('-').reverse().join('/');
+
+    // 1. AUTO-ALLOCATE LOCKERS FOR TODAY'S COMPRAS (APPROVED OR PENDING)
+    if (eventoCaixa) {
+      try {
+        const armariosDisponiveis = data.filter((a: any) => 
+          a.categoria === 'Armário' && 
+          a.status === 'livre' && 
+          parseInt(a.numero) >= 11 && 
+          parseInt(a.numero) <= 70
+        );
+
+        if (armariosDisponiveis.length > 0) {
+          const snapCompras = await getDocs(collection(db, 'compras'));
+          armariosDisponiveis.sort(() => Math.random() - 0.5);
+
+          for (const compDoc of snapCompras.docs) {
+            if (armariosDisponiveis.length === 0) break;
+            const c = compDoc.data();
+
+            const matchEvent = String(c.eventId || "") === String(eventoCaixa.id || "") || 
+                               String(c.eventoId || "") === String(eventoCaixa.id || "") || 
+                               String(c.nomeEvento || "").toUpperCase().includes(String(eventoCaixa.title || "").toUpperCase()) ||
+                               String(c.ingresso?.eventoNome || "").toUpperCase().includes(String(eventoCaixa.title || "").toUpperCase());
+
+            const matchDate = c.dateStr === activeDateBR || 
+                              c.dateStr === activeDate || 
+                              c.eventDate === activeDateBR || 
+                              c.eventDate === activeDate || 
+                              c.date === activeDateBR || 
+                              c.date === activeDate;
+
+            const isEligibleStatus = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
+
+            if (matchEvent && matchDate && isEligibleStatus && !c.usado && !c.armarioAlocado) {
+              const isAlreadyAllocated = data.some((a: any) => a.codigoSite === (c.codigoIngresso || compDoc.id));
+              if (isAlreadyAllocated) continue;
+
+              const armAlocado = armariosDisponiveis.pop();
+              if (armAlocado) {
+                console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
+                const updateObj = {
+                  status: 'reservado',
+                  clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
+                  clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                  clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                  codigoSite: c.codigoIngresso || compDoc.id
+                };
+                await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
+                await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
+
+                const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
+                if (localIdx !== -1) {
+                  data[localIdx] = { ...data[localIdx], ...updateObj };
+                }
+              }
+            }
+          }
+        }
+      } catch (errAlloc) {
+        console.error("Erro ao rodar auto alocacao em fetchArmarios:", errAlloc);
+      }
+    }
+
+    // 2. RETRIEVE ALL EVENTS TO MAP TITLES TO DATES
+    const eventDateMap: Record<string, string> = {};
+    try {
+      const eventsSnap = await getDocs(collection(db, 'events'));
+      eventsSnap.docs.forEach(doc => {
+        const evData = doc.data();
+        if (evData.title && evData.date) {
+          eventDateMap[evData.title.toUpperCase().trim()] = evData.date;
+        }
+      });
+    } catch (errEv) {
+      console.error("Erro ao carregar eventos:", errEv);
+    }
+
+    // Helper to get eventDate from purchase/order document
+    const getEventDateOfDoc = (c: any) => {
+      if (c.eventDate) return c.eventDate;
+      if (c.dateStr) {
+        const parts = c.dateStr.split('/');
+        if (parts.length === 3) {
+          return `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+      }
+      if (c.dataEvento) return c.dataEvento;
+      
+      const title = (c.ingresso?.eventoNome || c.eventoId || c.eventoNome || c.items?.title || "").toUpperCase().trim();
+      if (title && eventDateMap[title]) {
+        return eventDateMap[title];
+      }
+      const fallbackDate = c.dataCompra || c.createdAt;
+      if (fallbackDate) {
+        return fallbackDate.substring(0, 10);
+      }
+      return null;
+    };
+
+    // 3. FETCH DETAILED VOUCHERS FOR ALL CURRENTLY RESERVED LOCKERS TO VERIFY DATES
+    const reservedVouchers = data
+      .filter((a: any) => a.status === 'reservado' && a.codigoSite)
+      .map((a: any) => a.codigoSite);
+
+    const voucherDocMap: Record<string, any> = {};
+
+    if (reservedVouchers.length > 0) {
+      try {
+        const chunks: string[][] = [];
+        for (let i = 0; i < reservedVouchers.length; i += 30) {
+          chunks.push(reservedVouchers.slice(i, i + 30));
+        }
+
+        for (const chunk of chunks) {
+          const comprasQuery = query(collection(db, 'compras'), where('codigoIngresso', 'in', chunk));
+          const comprasRes = await getDocs(comprasQuery);
+          comprasRes.docs.forEach(doc => {
+            const d = doc.data();
+            if (d.codigoIngresso) {
+              voucherDocMap[d.codigoIngresso] = d;
+            }
+          });
+
+          const ordersQuery = query(collection(db, 'orders'), where('voucherCode', 'in', chunk));
+          const ordersRes = await getDocs(ordersQuery);
+          ordersRes.docs.forEach(doc => {
+            const d = doc.data();
+            if (d.voucherCode) {
+              voucherDocMap[d.voucherCode] = d;
+            }
+          });
+        }
+      } catch (err) {
+        console.error("Error fetching voucher documents for normalization:", err);
+      }
+    }
+
+    // 4. MAP AND FILTER RESERVATIONS THAT DO NOT BELONG TO TODAY
+    const normalizedData = data.map((arm: any) => {
+      if (arm.status === 'reservado') {
+        if (arm.codigoSite) {
+          const docData = voucherDocMap[arm.codigoSite];
+          if (docData) {
+            const evDate = getEventDateOfDoc(docData);
+            if (evDate) {
+              const isToday = evDate === activeDate || 
+                              evDate === activeDateBR || 
+                              evDate.split('-').reverse().join('/') === activeDateBR;
+
+              if (!isToday) {
+                console.log(`[NORMALIZATION] Freeing future locker #${arm.id} for ${arm.clienteNome} (Event Date: ${evDate}, Today: ${activeDate})`);
+                return {
+                  ...arm,
+                  status: 'livre',
+                  clienteNome: '',
+                  clienteEmail: '',
+                  clienteWhatsapp: '',
+                  clienteCpf: '',
+                  codigoSite: '',
+                  eventDate: null,
+                  reservadoEm: null
+                };
+              }
+            }
+          }
+        }
+      }
+      return arm;
+    });
+
     // Sort by numero
-    data.sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
-    setArmarios(data);
+    normalizedData.sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+    setArmarios(normalizedData);
     setLoading(false);
   };
 

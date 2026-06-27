@@ -303,14 +303,16 @@ export function EventDetails() {
   const checkoutItemData = useMemo(() => {
     const basePrice = parseFloat(event?.priceAdvance?.toString().replace(/[^\d.,]/g, '').replace(',', '.') || '0');
     const taxValue = basePrice * (adminFee / 100);
+    const targetDateStr = passedDate || event?.specificDate || event?.date || new Date().toISOString().split('T')[0];
     return {
       title: `Antecipado: ${event?.title}`,
       price: basePrice + taxValue,
       quantity: 1,
       basePrice,
-      taxValue
+      taxValue,
+      eventDate: targetDateStr
     };
-  }, [event?.title, event?.priceAdvance, adminFee]);
+  }, [event?.title, event?.priceAdvance, adminFee, passedDate, event?.specificDate, event?.date]);
 
   const scrollToCheckout = () => {
     const el = document.getElementById('checkout-section');

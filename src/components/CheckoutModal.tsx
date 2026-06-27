@@ -20,6 +20,7 @@ interface CheckoutModalProps {
     quantity: number;
     basePrice?: number;
     taxValue?: number;
+    eventDate?: string;
   };
 }
 
@@ -162,7 +163,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
             docType,
             document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
           },
-          totalAmount: amount
+          totalAmount: amount,
+          eventDate: itemData.eventDate || null
         }
       };
 

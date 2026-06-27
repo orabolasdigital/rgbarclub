@@ -214,7 +214,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                const c = compDoc.data();
                const matchEvent = String(c.eventId) === String(eventoSelecionado) || String(c.eventoId) === String(eventoSelecionado) || String(c.nomeEvento).includes(evt.title);
                const matchDate = c.dateStr === evtDateBR || c.dateStr === dataEdicaoEvento || c.eventDate === evtDateBR || c.eventDate === dataEdicaoEvento || c.date === evtDateBR || c.date === dataEdicaoEvento;
-               const isApproved = ['aprovado', 'approved', 'confirmed'].includes(c.statusPagamento || c.status);
+               const isApproved = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
                
                if (matchEvent && matchDate && isApproved && !c.usado && !c.armarioAlocado) {
                   const armAlocado = armariosDisponiveis.pop();

@@ -226,6 +226,30 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+app.get("/api/diagnose-tickets", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    const comprasSnap = await db.collection("compras").get();
+    const comprasList = comprasSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const armariosSnap = await db.collection("pdv_armarios").get();
+    const armariosList = armariosSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    const ordersSnap = await db.collection("orders").get();
+    const ordersList = ordersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    res.json({
+      compras: comprasList,
+      armarios: armariosList,
+      orders: ordersList
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, stack: err.stack });
+  }
+});
+
 // --- GOOGLE SHEETS INTEGRATION ---
 async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Voucher", data: any) {
   const SPREADSHEET_ID = process.env.GOOGLE_SHEETS_SPREADSHEET_ID || "1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g";
@@ -662,6 +686,116 @@ const runComandasCleanup = async (db: any) => {
     }
   } catch (err: any) {
     console.error("[BOOT LIMPEZA] Erro crítico na limpeza de comandas:", err.message);
+  }
+};
+
+// Routine to cleanup reservations whose eventDate is not today
+const runReservationsCleanup = async (db: any) => {
+  console.log("=== [BOOT] INICIANDO LIMPEZA DE RESERVAS DE OUTRAS DATAS ===");
+  try {
+    const spTime = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+    const [day, month, year] = spTime.split('/');
+    const todayISO = `${year}-${month}-${day}`;
+    const todayBR = spTime;
+
+    const armariosSnap = await db.collection("pdv_armarios").where("status", "==", "reservado").get();
+    console.log(`[BOOT RESERVAS] Encontrados ${armariosSnap.size} armários marcados como reservados.`);
+
+    for (const docObj of armariosSnap.docs) {
+      const armId = docObj.id;
+      const armData = docObj.data();
+      const voucherCode = armData.codigoSite;
+
+      if (!voucherCode) {
+        console.log(`[BOOT RESERVAS] Armário ${armId} está reservado mas não tem código de voucher associado. Liberando...`);
+        await docObj.ref.update({
+          status: "livre",
+          clienteNome: "",
+          clienteEmail: "",
+          clienteWhatsapp: "",
+          clienteCpf: "",
+          codigoSite: "",
+          reservadoEm: null,
+          eventDate: null
+        });
+        continue;
+      }
+
+      // Look up voucher in compras
+      const compSnap = await db.collection("compras").where("codigoIngresso", "==", voucherCode).limit(1).get();
+      if (!compSnap.empty) {
+        const compData = compSnap.docs[0].data();
+        const eventDate = compData.eventDate || armData.eventDate || null;
+        
+        if (eventDate) {
+          const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
+          if (!isToday) {
+            console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para ${armData.clienteNome || 'cliente'} no evento de ${eventDate}, que não é hoje (${todayISO} / ${todayBR}).`);
+            await docObj.ref.update({
+              status: "livre",
+              clienteNome: "",
+              clienteEmail: "",
+              clienteWhatsapp: "",
+              clienteCpf: "",
+              codigoSite: "",
+              reservadoEm: null,
+              eventDate: null
+            });
+          } else {
+            console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para hoje (${eventDate}).`);
+          }
+        } else {
+          console.log(`[BOOT RESERVAS] Armário ${armId} com voucher ${voucherCode} não possui data de evento definida. Mantendo para evitar falsos positivos.`);
+        }
+      } else {
+        // Look up voucher in orders
+        const orderSnap = await db.collection("orders").where("voucherCode", "==", voucherCode).limit(1).get();
+        if (!orderSnap.empty) {
+          const orderData = orderSnap.docs[0].data();
+          const eventDate = orderData.eventDate || null;
+          if (eventDate) {
+            const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
+            if (!isToday) {
+              console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para evento de ${eventDate}, que não é hoje.`);
+              await docObj.ref.update({
+                status: "livre",
+                clienteNome: "",
+                clienteEmail: "",
+                clienteWhatsapp: "",
+                clienteCpf: "",
+                codigoSite: "",
+                reservadoEm: null,
+                eventDate: null
+              });
+            } else {
+              console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para hoje (${eventDate}).`);
+            }
+          } else {
+            console.log(`[BOOT RESERVAS] Armário ${armId} com voucher ${voucherCode} na coleção 'orders' sem data de evento. Mantendo.`);
+          }
+        } else {
+          console.log(`[BOOT RESERVAS] Voucher ${voucherCode} do armário ${armId} não foi localizado no sistema. Liberando por segurança...`);
+          await docObj.ref.update({
+            status: "livre",
+            clienteNome: "",
+            clienteEmail: "",
+            clienteWhatsapp: "",
+            clienteCpf: "",
+            codigoSite: "",
+            reservadoEm: null,
+            eventDate: null
+          });
+        }
+      }
+    }
+    console.log("=== [BOOT] FINALIZADA LIMPEZA DE RESERVAS ===");
+  } catch (err: any) {
+    console.error("[BOOT RESERVAS] Erro ao limpar reservas:", err.message);
   }
 };
 
@@ -2509,7 +2643,7 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                     email: oData.customerDetails.email,
                     phone: oData.customerDetails.phone,
                     document: oData.customerDetails.document
-                  }, oData.voucherCode);
+                  }, oData.voucherCode, oData.eventDate);
                 }
               }
             } catch (errSync) {
@@ -3739,12 +3873,40 @@ async function syncPurchaseToCRM(
 async function reserveLockerForApprovedTicket(
   db: any,
   customerDetails: { firstName: string; lastName: string; email: string; phone: string; document: string },
-  voucherCode: string
+  voucherCode: string,
+  eventDate?: string
 ) {
   try {
     const fullName = `${customerDetails.firstName} ${customerDetails.lastName}`.toUpperCase();
     console.log(`[LOCKER RESERVATION] Buscando armário livre para reservar para: ${fullName}, voucher: ${voucherCode}...`);
     
+    let finalEventDate = eventDate;
+    if (!finalEventDate) {
+      const compSnap = await db.collection("compras").where("codigoIngresso", "==", voucherCode).limit(1).get();
+      if (!compSnap.empty) {
+        finalEventDate = compSnap.docs[0].data().eventDate || null;
+      }
+    }
+
+    if (finalEventDate) {
+      const spTime = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+      const [day, month, year] = spTime.split('/');
+      const todayISO = `${year}-${month}-${day}`;
+      const todayBR = spTime;
+
+      const isToday = finalEventDate === todayISO || finalEventDate === todayBR || finalEventDate.split('-').reverse().join('/') === todayBR;
+
+      if (!isToday) {
+        console.log(`[LOCKER RESERVATION] O evento deste ingresso (${finalEventDate}) não é hoje (Hoje é ${todayISO} / ${todayBR}). O armário físico em pdv_armarios NÃO será reservado hoje. Regra Geral Aplicada!`);
+        return;
+      }
+    }
+
     const existingRes = await db.collection("pdv_armarios").where("codigoSite", "==", voucherCode).limit(1).get();
     if (!existingRes.empty) {
       console.log(`[LOCKER RESERVATION] Armário já reservado anteriormente para este voucher: ${voucherCode}`);
@@ -3849,7 +4011,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       return res.status(400).json({ error: "payerConfig ausente." });
     }
 
-    const { type, items, customerDetails, totalAmount } = payerConfig;
+    const { type, items, customerDetails, totalAmount, eventDate } = payerConfig;
 
     if (!customerDetails || !customerDetails.email) {
       return res.status(400).json({ error: "Dados do pagador (email) ausentes." });
@@ -3925,7 +4087,8 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           status: 'pending',
           voucherCode: generatedVoucherCode,
           paymentId: null,
-          total: Number(totalAmount)
+          total: Number(totalAmount),
+          eventDate: eventDate || null
         });
         const compraRef = db.collection("compras").doc();
         await compraRef.set({
@@ -3944,7 +4107,9 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
              eventoNome: singleItem?.title || "Ingresso",
              codigoSite: generatedVoucherCode
           },
-          eventoId: singleItem?.title || "Ingresso"
+          eventoId: singleItem?.title || "Ingresso",
+          eventDate: eventDate || null,
+          dateStr: eventDate ? eventDate.split('-').reverse().join('/') : null
         });
       } else {
         console.log(`[${step}] Criando referencia de documents 'orders_store' (loja)...`);
@@ -4047,7 +4212,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
         // Se for aprovado, reservar armário
         if (createdPayment.status === 'approved') {
-          await reserveLockerForApprovedTicket(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, generatedVoucherCode);
+          await reserveLockerForApprovedTicket(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, generatedVoucherCode, eventDate);
         }
       } else {
         await db.collection("orders_store").doc(external_reference).update(orderUpdate);
@@ -4354,7 +4519,8 @@ app.get("/api/mercadopago/status", async (req, res) => {
               phone: orderData.customerDetails.phone,
               document: orderData.customerDetails.document
             },
-            orderData.voucherCode
+            orderData.voucherCode,
+            orderData.eventDate
           );
           console.log(`[STATUS CHECK APIS] Locker reservado.`);
         } catch (lockErr: any) {
@@ -4639,6 +4805,9 @@ async function startViteServer() {
 
           console.log("[BOOT] Iniciando limpeza de comandas duplicadas em aberto...");
           await runComandasCleanup(db);
+
+          console.log("[BOOT] Iniciando limpeza de reservas de armários de datas futuras...");
+          await runReservationsCleanup(db);
 
           console.log("[BOOT] Iniciando correção específica da comanda do Fabiano Nunes (armário 11)...");
           await runFabianoComandaCorrection(db);
