@@ -550,14 +550,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     let targetArmarioId = armario.id;
     let targetArmarioNumero = armario.numero;
 
-    if (tipoIngresso === 'site') {
+    if (tipoIngresso === 'site' && armario.status !== 'reservado') {
        // Buscar armário automático elegível livre
        try {
           const armSnap = await getDocs(collection(db, 'pdv_armarios'));
           const listArmarios = armSnap.docs.map(d => ({ id: d.id, ...d.data() as any }));
           
           const elegiveis = listArmarios.filter(p => {
-             if (p.status !== 'disponivel') return false;
+             if (p.status !== 'livre') return false;
              
              const catLower = (p.categoria || '').toLowerCase();
              const nomeLower = (p.nome || '').toLowerCase();

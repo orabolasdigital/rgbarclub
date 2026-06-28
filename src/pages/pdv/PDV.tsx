@@ -89,6 +89,46 @@ export function PDV() {
   }, []);
 
   useEffect(() => {
+    let unsub: any = null;
+    let isMounted = true;
+
+    Promise.all([
+      import('firebase/firestore'),
+      import('../../lib/firebase')
+    ]).then(([{ doc, onSnapshot }, { db }]) => {
+      if (!isMounted) return;
+      unsub = onSnapshot(doc(db, "admin_config", "pdv_caixa_atual"), (snap) => {
+        if (snap.exists() && snap.data().aberto) {
+           const data = snap.data();
+           setCaixaAberto(true);
+           setFuncionarioCaixa(data.funcionario || "");
+           setEventoCaixa(data.evento || null);
+           setValorInicialCaixa(data.valorInicial || 0);
+           
+           if (data.horaAbertura && data.horaAbertura.toDate) {
+             setHoraAbertura(data.horaAbertura.toDate());
+           } else if (data.horaAbertura) {
+             setHoraAbertura(new Date(data.horaAbertura));
+           } else {
+             setHoraAbertura(new Date());
+           }
+        } else {
+           setCaixaAberto(false);
+           setFuncionarioCaixa("");
+           setEventoCaixa(null);
+           setValorInicialCaixa(0);
+           setHoraAbertura(null);
+        }
+      });
+    });
+
+    return () => {
+      isMounted = false;
+      if (unsub) unsub();
+    };
+  }, []);
+
+  useEffect(() => {
      if (!caixaAberto || !eventoCaixa?.closingTime) return;
      const t = setInterval(() => {
          const now = new Date();
@@ -204,6 +244,7 @@ export function PDV() {
             horaAbertura={horaAbertura}
             funcionarioCaixa={funcionarioCaixa}
             eventoCaixa={eventoCaixa}
+            valorInicialCaixa={valorInicialCaixa}
             onFecharCaixa={handleFecharCaixa}
           />
         );

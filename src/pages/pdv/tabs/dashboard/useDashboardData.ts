@@ -63,7 +63,26 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const daysStats: Record<string, number> = {};
       const hoursStats: Record<string, number> = {};
 
-      const crmSnap = await getDocs(collection(db, 'crm_contatos'));
+      const [crmSnap, allEventsSnap] = await Promise.all([
+        getDocs(collection(db, 'crm_contatos')),
+        getDocs(collection(db, 'events'))
+      ]);
+      
+      const eventsDict = allEventsSnap.docs.reduce((acc, d) => {
+         const data = d.data();
+         if (data.title) {
+            let dt = data.date;
+            if (!dt && Array.isArray(data.selectedDates) && data.selectedDates.length > 0) {
+               const sorted = [...data.selectedDates].sort();
+               const today = new Date().toISOString().split('T')[0];
+               const upcoming = sorted.find((d: string) => d >= today);
+               dt = upcoming || sorted[0];
+            }
+            acc[data.title.toLowerCase().trim()] = dt || '';
+         }
+         return acc;
+      }, {} as Record<string, string>);
+
       const crmMap = new Map();
       crmSnap.docs.forEach(d => {
          const crmData = d.data();
@@ -264,8 +283,9 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (isOrder && c.type !== 'evento' && !c.items?.title?.toLowerCase()?.includes('ingresso') && !c.ingresso) return;
 
          let eventDate = compraDate;
-         if (c.dataEvento) {
-             const parts = c.dataEvento.split("-");
+         if (c.dataEvento || c.eventDate) {
+             const dtEvt = c.dataEvento || c.eventDate;
+             const parts = dtEvt.split("-");
              if (parts.length === 3) {
                  eventDate = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]), 12, 0, 0);
              }
@@ -328,11 +348,15 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              orderIds.add(orderId);
          }
 
+         const eventNameRaw = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site';
+         const cleanEventName = eventNameRaw.replace(/^Antecipado:\s*/i, '').toLowerCase().trim();
+         const correctEventDate = eventsDict[cleanEventName] || c.dataEvento || c.eventDate || c.ingresso?.dataEvento || c.ingresso?.eventDate || 'N/A';
+
          entradasSite.push({
              id: dId,
              dataCompra: dataHora,
-             dataEvento: c.dataEvento || c.ingresso?.dataEvento || 'N/A',
-             eventoNome: c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site',
+             dataEvento: correctEventDate,
+             eventoNome: eventNameRaw,
              clienteNome: c.nome || c.clienteNome || c.customer?.firstName || c.customerDetails?.firstName || 'Desconhecido',
              valor: c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0,
              codigo: c.codigoIngresso || c.voucherCode || c.orderId || c.ingresso?.codigoSite || dId || 'N/A',

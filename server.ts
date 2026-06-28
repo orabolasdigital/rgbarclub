@@ -3780,7 +3780,15 @@ async function syncPurchaseToCRM(
         let eventDate = "";
         const evSnap = await db.collection("events").where("title", "==", itemTitle).limit(1).get();
         if (!evSnap.empty) {
-          eventDate = evSnap.docs[0].data().date || "";
+          const evData = evSnap.docs[0].data();
+          if (evData.date) {
+            eventDate = evData.date;
+          } else if (Array.isArray(evData.selectedDates) && evData.selectedDates.length > 0) {
+            const today = new Date().toISOString().split('T')[0];
+            const sorted = [...evData.selectedDates].sort();
+            const upcoming = sorted.find(d => d >= today);
+            eventDate = upcoming || sorted[0];
+          }
         }
         await syncToGoogleSheets(db, "Ingressos", {
           nome: payer.firstName,

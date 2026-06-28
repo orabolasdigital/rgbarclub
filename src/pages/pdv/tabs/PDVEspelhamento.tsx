@@ -72,6 +72,22 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
         return null;
       };
 
+      const isDateWithin7Days = (evDateStr: string | null) => {
+        if (!evDateStr) return false;
+        let evD;
+        if (evDateStr.includes('/')) {
+          const [d, m, y] = evDateStr.split('/');
+          evD = new Date(Number(y), Number(m)-1, Number(d));
+        } else {
+          const [y, m, d] = evDateStr.split('-');
+          evD = new Date(Number(y), Number(m)-1, Number(d));
+        }
+        const actD = new Date(activeDate + 'T00:00:00'); 
+        const diffTime = actD.getTime() - evD.getTime();
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays >= 0 && diffDays <= 7;
+      };
+
       // 2. FETCH DETAILED VOUCHERS FOR ALL CURRENTLY RESERVED LOCKERS TO VERIFY DATES
       const reservedVouchers = loadedArmarios
         .filter((a: any) => a.status === 'reservado' && a.codigoSite)
@@ -118,11 +134,9 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
             if (docData) {
               const evDate = getEventDateOfDoc(docData);
               if (evDate) {
-                const isToday = evDate === activeDate || 
-                                evDate === activeDateBR || 
-                                evDate.split('-').reverse().join('/') === activeDateBR;
+                const isValid = isDateWithin7Days(evDate);
 
-                if (!isToday) {
+                if (!isValid) {
                   console.log(`[NORMALIZATION-ESPELHAMENTO] Freeing future locker #${arm.id} for ${arm.clienteNome} (Event Date: ${evDate}, Today: ${activeDate})`);
                   return {
                     ...arm,

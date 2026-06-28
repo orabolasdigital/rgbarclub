@@ -317,12 +317,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
              <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm font-barlow">
                    <thead>
-                      <tr className="border-b border-white/10 text-gray-500">
-                         <th className="py-2">Data Compra</th>
-                         <th className="py-2">Evento</th>
+                      <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
+                         <th className="py-2">Cadastro</th>
                          <th className="py-2">Cliente</th>
+                         <th className="py-2">Evento</th>
                          <th className="py-2">Valor</th>
                          <th className="py-2">Código</th>
+                         <th className="py-2">Data</th>
                          <th className="py-2">Status</th>
                       </tr>
                    </thead>
@@ -330,17 +331,20 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                       {movimento.entradasSite.map((ing: any) => (
                          <tr key={ing.id} className={`border-b border-white/5 ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
                             <td className="py-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
-                            <td className="py-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')} {ing.dataEvento !== 'N/A' && `(${ing.dataEvento})`}</td>
                             <td className="py-2">{ing.clienteNome}</td>
+                            <td className="py-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
                             <td className="py-2">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
                             <td className="py-2 font-mono">{ing.codigo}</td>
+                            <td className="py-2 text-gray-400">
+                               {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
+                            </td>
                             <td className="py-2">
                                {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald">Pendente</span>}
                             </td>
                          </tr>
                       ))}
                       {movimento.entradasSite.length === 0 && (
-                         <tr><td colSpan={6} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado comprado no site ainda.</td></tr>
+                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado comprado no site ainda.</td></tr>
                       )}
                    </tbody>
                 </table>

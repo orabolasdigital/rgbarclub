@@ -10,6 +10,7 @@ import {
   CheckSquare,
   Square,
   MonitorPlay,
+  Pencil,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -33,6 +34,7 @@ export function PDVFechamento({
   horaAbertura,
   funcionarioCaixa,
   eventoCaixa,
+  valorInicialCaixa,
   onFecharCaixa,
 }: any) {
   const [comanda, setComanda] = useState<any>(null);
@@ -48,9 +50,24 @@ export function PDVFechamento({
   const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] =
     useState(false);
   const [valorEspecieModal, setValorEspecieModal] = useState("");
+
+  useEffect(() => {
+    if (caixaAberto && valorInicialCaixa && !valorEspecieModal) {
+       setValorEspecieModal(valorInicialCaixa.toString());
+    }
+  }, [caixaAberto, valorInicialCaixa]);
+
   const [valorMaquininhaModal, setValorMaquininhaModal] = useState("");
   const [justificativaDivergencia, setJustificativaDivergencia] = useState("");
   const [historicoFechamentos, setHistoricoFechamentos] = useState<any[]>([]);
+  const [editableValorInicialCaixa, setEditableValorInicialCaixa] = useState(0);
+  const [editingTroco, setEditingTroco] = useState(false);
+
+  useEffect(() => {
+    if (caixaAberto && valorInicialCaixa !== undefined && editableValorInicialCaixa === 0) {
+      setEditableValorInicialCaixa(Number(valorInicialCaixa));
+    }
+  }, [caixaAberto, valorInicialCaixa]);
 
   useEffect(() => {
     if (!caixaAberto) {
@@ -75,7 +92,7 @@ export function PDVFechamento({
   }, [caixaAberto]);
 
   const totaisCaixa = useMemo(() => {
-    let totDinheiro = 0;
+    let totDinheiro = Number(editableValorInicialCaixa || 0);
     let totMaquininha = 0;
     comandasPagas.forEach((c) => {
       const isDivPg = c.formaPagamento === "Dividido";
@@ -94,13 +111,22 @@ export function PDVFechamento({
       }
     });
     return { totDinheiro, totMaquininha };
-  }, [comandasPagas]);
+  }, [comandasPagas, editableValorInicialCaixa]);
 
   const diffDinheiro = Number(valorEspecieModal || 0) - totaisCaixa.totDinheiro;
   const diffMaq = Number(valorMaquininhaModal || 0) - totaisCaixa.totMaquininha;
 
   const hasDivergence =
     Math.abs(diffDinheiro) > 0.01 || Math.abs(diffMaq) > 0.01;
+
+  const trocoEditado = editableValorInicialCaixa !== Number(valorInicialCaixa || 0);
+  const needsJustification = hasDivergence || trocoEditado;
+
+  useEffect(() => {
+    if (hasDivergence && valorEspecieModal && !justificativaDivergencia) {
+       setJustificativaDivergencia("");
+    }
+  }, [valorEspecieModal, valorMaquininhaModal, hasDivergence]);
 
   const comandasRealmenteAbertas = useMemo(() => {
     return comandasAbertas.filter(c => c.status === "aberta");
@@ -115,6 +141,14 @@ export function PDVFechamento({
   }, [armariosOcupados]);
 
   const handleGerarRelatorio = async () => {
+    let finalJustificativa = justificativaDivergencia;
+    if (trocoEditado) {
+       const trocoMsg = `Dinheiro Abertura alterado de R$ ${Number(valorInicialCaixa||0).toFixed(2)} para R$ ${editableValorInicialCaixa.toFixed(2)}.`;
+       if (!finalJustificativa.includes(trocoMsg)) {
+          finalJustificativa = trocoMsg + (finalJustificativa.trim() ? " | " + finalJustificativa.trim() : "");
+       }
+    }
+
     if (hasDivergence && !justificativaDivergencia.trim()) {
       alert(
         "Por favor, informe uma justificativa para a divergência de caixa.",
@@ -130,6 +164,7 @@ export function PDVFechamento({
         funcionarioAbertura: funcionarioCaixa,
         funcionarioFechamento: funcionarioCaixa,
         evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
+        valorInicialCaixa: editableValorInicialCaixa, // updated
         faturamentoTotal: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
         faturamentoLiquido: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
         totalDinheiroSistema: totaisCaixa.totDinheiro,
@@ -138,7 +173,7 @@ export function PDVFechamento({
         valorInformadoMaquininha: Number(valorMaquininhaModal),
         diffDinheiro,
         diffMaquininha: diffMaq,
-        justificativaDivergencia,
+        justificativaDivergencia: finalJustificativa,
         comandas: comandasPagas.length,
         hasDivergence,
       };
@@ -868,7 +903,7 @@ export function PDVFechamento({
 
         {showFechamentoCaixaModal && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100000] p-4 font-barlow backdrop-blur-sm">
-            <div className="bg-[#111] border border-white/10 p-8 rounded-xl max-w-lg w-full shadow-2xl">
+            <div className="bg-[#111] border border-white/10 p-8 rounded-xl max-w-2xl w-full shadow-2xl">
               <h3 className="font-alfa text-2xl text-[#ff4d00] uppercase tracking-wider mb-2">
                 Conferência de Caixa
               </h3>
@@ -878,84 +913,122 @@ export function PDVFechamento({
               </p>
 
               <div className="space-y-4 mb-8">
+                {/* Gaveta */}
                 <div>
-                  <div className="flex justify-between">
-                    <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
-                      Valor em Dinheiro (Gaveta)
-                    </label>
-                    <span className="text-[10px] text-gray-500">
-                      Sistema: R${" "}
-                      {totaisCaixa.totDinheiro.toFixed(2).replace(".", ",")}
-                    </span>
-                  </div>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
-                      R$
-                    </span>
-                    <input
-                      type="number"
-                      value={valorEspecieModal}
-                      onChange={(e) => setValorEspecieModal(e.target.value)}
-                      placeholder="0,00"
-                      className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
-                    />
-                  </div>
-                  {valorEspecieModal && (
-                    <div
-                      className={
-                        "text-xs mt-1 font-oswald tracking-widest uppercase " +
-                        (Math.abs(diffDinheiro) < 0.01
-                          ? "text-green-500"
-                          : diffDinheiro > 0
-                            ? "text-blue-400"
-                            : "text-red-500")
-                      }
-                    >
-                      Diferença: R$ {diffDinheiro.toFixed(2).replace(".", ",")}
-                    </div>
-                  )}
+                   <h4 className="font-oswald text-rg-orange uppercase tracking-widest text-sm mb-3">Dinheiro em Espécie (Gaveta)</h4>
+                   <div className="grid grid-cols-2 gap-4">
+                      {/* Left Column: System */}
+                      <div className="flex flex-col gap-2 p-4 bg-black border border-white/10 rounded">
+                        <label className="block text-gray-500 text-[10px] uppercase tracking-widest font-oswald flex justify-between items-center">
+                          <span>Dinheiro Abertura</span>
+                          <button onClick={() => setEditingTroco(true)} className="text-gray-400 hover:text-white transition-colors" title="Editar Dinheiro Abertura"><Pencil size={14}/></button>
+                        </label>
+                        {editingTroco ? (
+                            <div className="relative">
+                               <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">R$</span>
+                               <input 
+                                  type="number"
+                                  value={editableValorInicialCaixa || ""}
+                                  onChange={e => setEditableValorInicialCaixa(Number(e.target.value))}
+                                  onBlur={() => setEditingTroco(false)}
+                                  autoFocus
+                                  className="w-full bg-[#111] border border-rg-orange rounded p-2 pl-8 text-white font-bold outline-none"
+                               />
+                            </div>
+                        ) : (
+                            <div className="font-barlow text-white font-bold text-lg">
+                              R$ {Number(editableValorInicialCaixa).toFixed(2).replace(".", ",")}
+                            </div>
+                        )}
+                      </div>
+
+                      {/* Right Column: Physical */}
+                      <div className="flex flex-col justify-end p-4 bg-white/5 border border-white/10 rounded">
+                        <label className="block text-white text-[10px] uppercase tracking-widest font-oswald mb-2">
+                          Dinheiro Fechamento
+                        </label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">
+                            R$
+                          </span>
+                          <input
+                            type="number"
+                            value={valorEspecieModal}
+                            onChange={(e) => setValorEspecieModal(e.target.value)}
+                            placeholder="0,00"
+                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange text-lg font-bold font-barlow"
+                          />
+                        </div>
+                        {valorEspecieModal && (
+                          <div
+                            className={
+                              "text-[10px] mt-2 font-oswald tracking-widest uppercase " +
+                              (Math.abs(diffDinheiro) < 0.01
+                                ? "text-green-500"
+                                : diffDinheiro > 0
+                                  ? "text-blue-400"
+                                  : "text-red-500")
+                            }
+                          >
+                            Diferença: R$ {diffDinheiro.toFixed(2).replace(".", ",")}
+                          </div>
+                        )}
+                      </div>
+                   </div>
                 </div>
+
+                {/* Maquininhas */}
                 <div>
-                  <div className="flex justify-between">
-                    <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
-                      Faturamento Maquininha (Cartões/Pix)
-                    </label>
-                    <span className="text-[10px] text-gray-500">
-                      Sistema: R${" "}
-                      {totaisCaixa.totMaquininha.toFixed(2).replace(".", ",")}
-                    </span>
-                  </div>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
-                      R$
-                    </span>
-                    <input
-                      type="number"
-                      value={valorMaquininhaModal}
-                      onChange={(e) => setValorMaquininhaModal(e.target.value)}
-                      placeholder="0,00"
-                      className="w-full bg-black border border-white/10 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange"
-                    />
-                  </div>
-                  {valorMaquininhaModal && (
-                    <div
-                      className={
-                        "text-xs mt-1 font-oswald tracking-widest uppercase " +
-                        (Math.abs(diffMaq) < 0.01
-                          ? "text-green-500"
-                          : diffMaq > 0
-                            ? "text-blue-400"
-                            : "text-red-500")
-                      }
-                    >
-                      Diferença: R$ {diffMaq.toFixed(2).replace(".", ",")}
-                    </div>
-                  )}
+                   <h4 className="font-oswald text-rg-orange uppercase tracking-widest text-sm mb-3">Faturamento Maquininhas (Cartão/Pix)</h4>
+                   <div className="grid grid-cols-2 gap-4">
+                      {/* Left Column: System */}
+                      <div className="flex flex-col gap-2 p-4 bg-black border border-white/10 rounded">
+                        <label className="block text-gray-500 text-[10px] uppercase tracking-widest font-oswald flex items-center gap-1">
+                          Valor no Sistema
+                        </label>
+                        <div className="font-barlow text-white font-bold text-xl">
+                          R$ {totaisCaixa.totMaquininha.toFixed(2).replace(".", ",")}
+                        </div>
+                      </div>
+
+                      {/* Right Column: Physical */}
+                      <div className="flex flex-col justify-end p-4 bg-white/5 border border-white/10 rounded">
+                        <label className="block text-white text-[10px] uppercase tracking-widest font-oswald mb-2">
+                          Valor Registrado nas Maquininhas
+                        </label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">
+                            R$
+                          </span>
+                          <input
+                            type="number"
+                            value={valorMaquininhaModal}
+                            onChange={(e) => setValorMaquininhaModal(e.target.value)}
+                            placeholder="0,00"
+                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange text-lg font-bold font-barlow"
+                          />
+                        </div>
+                        {valorMaquininhaModal && (
+                          <div
+                            className={
+                              "text-[10px] mt-2 font-oswald tracking-widest uppercase " +
+                              (Math.abs(diffMaq) < 0.01
+                                ? "text-green-500"
+                                : diffMaq > 0
+                                  ? "text-blue-400"
+                                  : "text-red-500")
+                            }
+                          >
+                            Diferença: R$ {diffMaq.toFixed(2).replace(".", ",")}
+                          </div>
+                        )}
+                      </div>
+                   </div>
                 </div>
               </div>
 
               <div className="mb-8">
-                {!hasDivergence ? (
+                {!needsJustification ? (
                   <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-center">
                     <p className="font-oswald text-green-500 tracking-widest uppercase text-sm">
                       Caixa conciliado sem divergência.
@@ -964,19 +1037,30 @@ export function PDVFechamento({
                 ) : (
                   <div className="bg-red-500/10 border border-red-500/30 p-4 rounded">
                     <p className="font-oswald font-bold text-red-500 tracking-widest uppercase text-sm mb-3">
-                      Atenção: existe divergência no fechamento.
+                      Atenção: Existe divergência ou alteração no dinheiro de abertura.
                     </p>
-                    <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
-                      Justificativa (Obrigatória)
-                    </label>
-                    <textarea
-                      value={justificativaDivergencia}
-                      onChange={(e) =>
-                        setJustificativaDivergencia(e.target.value)
-                      }
-                      className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-rg-orange min-h-[80px]"
-                      placeholder="Explique o motivo da diferença..."
-                    />
+                    
+                    {trocoEditado && (
+                       <div className="mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded text-sm text-red-200 font-barlow">
+                         Dinheiro Abertura alterado de R$ {Number(valorInicialCaixa||0).toFixed(2).replace('.',',')} para R$ {editableValorInicialCaixa.toFixed(2).replace('.',',')}.
+                       </div>
+                    )}
+
+                    {hasDivergence && (
+                       <>
+                          <label className="block text-gray-400 text-xs uppercase tracking-widest font-oswald mb-1">
+                            Justificativa (Obrigatória)
+                          </label>
+                          <textarea
+                            value={justificativaDivergencia}
+                            onChange={(e) =>
+                              setJustificativaDivergencia(e.target.value)
+                            }
+                            className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-rg-orange min-h-[80px]"
+                            placeholder="Explique o motivo da diferença..."
+                          />
+                       </>
+                    )}
                   </div>
                 )}
               </div>

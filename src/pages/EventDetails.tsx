@@ -260,7 +260,22 @@ export function EventDetails() {
     if (!event) return;
     document.title = `${event.title} | RG Bar Club`;
 
-    const targetDateStr = passedDate || event.specificDate || event.date || new Date().toISOString().split('T')[0];
+    const getTargetDate = (ev: any) => {
+      if (passedDate) return passedDate;
+      if (ev.specificDate) return ev.specificDate;
+      if (ev.date) return ev.date;
+      if (Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0) {
+         // Sort dates and find the first one that is >= today
+         const today = new Date().toISOString().split('T')[0];
+         const sorted = [...ev.selectedDates].sort();
+         const upcoming = sorted.find(d => d >= today);
+         if (upcoming) return upcoming;
+         return sorted[0];
+      }
+      return new Date().toISOString().split('T')[0];
+    };
+
+    const targetDateStr = getTargetDate(event);
     const targetTimeStr = event.startTime || event.time || '18:00';
     const targetStr = `${targetDateStr}T${targetTimeStr.replace(/H/i, ':').substring(0, 5)}`;
     const fullDateStr = targetStr.split(':').length === 2 ? `${targetStr}:00` : targetStr;
@@ -303,7 +318,21 @@ export function EventDetails() {
   const checkoutItemData = useMemo(() => {
     const basePrice = parseFloat(event?.priceAdvance?.toString().replace(/[^\d.,]/g, '').replace(',', '.') || '0');
     const taxValue = basePrice * (adminFee / 100);
-    const targetDateStr = passedDate || event?.specificDate || event?.date || new Date().toISOString().split('T')[0];
+    const getTargetDate = (ev: any) => {
+      if (passedDate) return passedDate;
+      if (ev?.specificDate) return ev.specificDate;
+      if (ev?.date) return ev.date;
+      if (ev && Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0) {
+         const today = new Date().toISOString().split('T')[0];
+         const sorted = [...ev.selectedDates].sort();
+         const upcoming = sorted.find(d => d >= today);
+         if (upcoming) return upcoming;
+         return sorted[0];
+      }
+      return new Date().toISOString().split('T')[0];
+    };
+    
+    const targetDateStr = getTargetDate(event);
     return {
       title: `Antecipado: ${event?.title}`,
       price: basePrice + taxValue,
