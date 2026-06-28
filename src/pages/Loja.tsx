@@ -4,6 +4,7 @@ import { db } from '../lib/firebase';
 import { StoreCheckoutModal } from '../components/StoreCheckoutModal';
 import { ShoppingCart, ShoppingBagOpen, Funnel, X } from '@phosphor-icons/react';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 
 export function Loja() {
   const [products, setProducts] = useState<any[]>([]);
@@ -24,7 +25,6 @@ export function Loja() {
   const [selectedVariations, setSelectedVariations] = useState<{ [key: string]: { size: string, color: string } }>({});
 
   useEffect(() => {
-    document.title = "Loja | RG Bar Club";
     fetchData();
   }, []);
 
@@ -179,6 +179,10 @@ export function Loja() {
 
   return (
     <>
+      <SEO 
+         title="Loja Oficial" 
+         description="Produtos exclusivos RG Bar Club. Camisetas, acessórios e mais." 
+      />
       <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
             <PromoBannerRenderer page="loja" position="top" />

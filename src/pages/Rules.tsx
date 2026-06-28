@@ -7,6 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_RULES_DATA } from '../data/defaultRules';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 
 export function Rules() {
   const [blocks, setBlocks] = useState<any[]>([]);
@@ -47,7 +48,10 @@ export function Rules() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
-      
+      <SEO 
+         title="Regras" 
+         description="Conheça as regras e normas de convivência do RG Bar Club." 
+      />
       <section className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col gap-8">
          <PromoBannerRenderer page="regras" position="top" />
         

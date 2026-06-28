@@ -8,6 +8,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName } from '../utils/formValidation';
+import { SEO } from '../components/seo/SEO';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
 
@@ -333,7 +334,10 @@ export function Voucher() {
 
   return (
     <div className="w-full min-h-screen bg-black text-white pt-24 pb-20 relative overflow-hidden flex flex-col items-center justify-center">
-      
+      <SEO 
+         title="Voucher RG Bar Club" 
+         description="Resgate seu voucher de consumação para a sua primeira vez no RG Bar Club." 
+      />
       {/* Luzes de Atmo Fundo */}
       <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#594aa1]/5 via-black to-[#f22288]/5 pointer-events-none z-0"></div>
       <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#594aa1]/10 rounded-full blur-[100px] pointer-events-none z-0"></div>

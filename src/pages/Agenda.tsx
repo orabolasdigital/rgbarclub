@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { collection, query, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useNavigate } from 'react-router-dom';
+import { SEO } from '../components/seo/SEO';
 
 const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -452,6 +453,10 @@ export function Agenda() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
+      <SEO 
+         title="Agenda" 
+         description="Confira a agenda completa de eventos e festas do RG Bar Club."
+      />
       
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-8 min-h-screen">
          <PromoBannerRenderer page="agenda" position="top" />

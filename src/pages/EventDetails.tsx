@@ -3,6 +3,7 @@ import { useParams, Link, useLocation } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Check, Plus, MapPin, Info, TwitterLogo, WhatsappLogo } from '@phosphor-icons/react';
+import { SEO } from '../components/seo/SEO';
 
 interface Event {
   id: string;
@@ -258,7 +259,6 @@ export function EventDetails() {
 
   useEffect(() => {
     if (!event) return;
-    document.title = `${event.title} | RG Bar Club`;
 
     const getTargetDate = (ev: any) => {
       if (passedDate) return passedDate;
@@ -418,9 +418,71 @@ export function EventDetails() {
     }
   };
 
+  const getTargetDate = (ev: any) => {
+      if (passedDate) return passedDate;
+      if (ev?.specificDate) return ev.specificDate;
+      if (ev?.date) return ev.date;
+      if (ev && Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0) {
+         const today = new Date().toISOString().split('T')[0];
+         const sorted = [...ev.selectedDates].sort();
+         const upcoming = sorted.find(d => d >= today);
+         if (upcoming) return upcoming;
+         return sorted[0];
+      }
+      return new Date().toISOString().split('T')[0];
+  };
+
+  const targetDateStrForSeo = getTargetDate(event);
+  const targetTimeStrForSeo = event.startTime || event.time || '18:00';
+  const targetEndDateForSeo = event.endTime || '23:59';
+
+  const eventJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": event.title,
+    "startDate": `${targetDateStrForSeo}T${targetTimeStrForSeo}:00`,
+    "endDate": `${targetDateStrForSeo}T${targetEndDateForSeo}:00`,
+    "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+    "eventStatus": "https://schema.org/EventScheduled",
+    "location": {
+      "@type": "Place",
+      "name": "RG Bar Club",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Rua Rio Grande, 33",
+        "addressLocality": "São Paulo",
+        "postalCode": "04018-000",
+        "addressRegion": "SP",
+        "addressCountry": "BR"
+      }
+    },
+    "image": [
+      event.imageUrl || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"
+    ],
+    "description": event.description || `Evento ${event.title} no RG Bar Club`,
+    "offers": {
+      "@type": "Offer",
+      "url": window.location.href,
+      "price": event.priceAdvance || 50,
+      "priceCurrency": "BRL",
+      "availability": "https://schema.org/InStock",
+      "validFrom": new Date().toISOString()
+    },
+    "organizer": {
+      "@type": "Organization",
+      "name": "RG Bar Club",
+      "url": "https://www.rgbarclub.com"
+    }
+  };
+
   return (
     <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden -mt-20 md:mt-0 pt-0 md:pt-0">
-      
+      <SEO 
+         title={event.title} 
+         description={event.description || `Confira o evento ${event.title} no RG Bar Club. ${frequencyText}`}
+         image={event.imageUrl}
+         jsonLd={eventJsonLd}
+      />
       {/* Top Header Navigation Element */}
       <div className="absolute top-0 left-0 w-full p-6 z-50 flex justify-between items-center pointer-events-none hidden md:flex">
          <Link to="/agenda" className="pointer-events-auto inline-flex items-center gap-2 font-oswald text-white/50 hover:text-white uppercase tracking-widest text-sm transition-colors drop-shadow-md">

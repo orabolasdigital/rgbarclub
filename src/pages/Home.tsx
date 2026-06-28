@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { runHomeLogic } from '../lib/homeLogic2';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { AnimatedMemberCounter } from '../components/AnimatedMemberCounter';
+import { SEO } from '../components/seo/SEO';
 
 export function Home() {
   const [config, setConfig] = useState<any>(null);
@@ -371,8 +372,30 @@ export function Home() {
   const isVideo = hasBannerUrl ? config?.bannerVideo : true;
   const bannerUrl = hasBannerUrl ? config.bannerUrl.trim() : defaultBannerVideo;
 
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "RG Bar Club",
+    "image": "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
+    "@id": "https://www.rgbarclub.com",
+    "url": "https://www.rgbarclub.com",
+    "telephone": "+5511980295452",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Av. São João",
+      "addressLocality": "São Paulo",
+      "addressRegion": "SP",
+      "addressCountry": "BR"
+    }
+  };
+
   return (
     <div className="w-full flex flex-col items-center overflow-x-hidden bg-black text-white relative">
+        <SEO 
+          title="Início" 
+          description="RG Bar Club - O Clube dos seus fetiches. Agenda, ingressos, locais, loja e comunidades." 
+          jsonLd={homeJsonLd} 
+        />
         
         {errorObj && (
            <div className="w-full bg-red-500/10 border-b border-red-500 text-red-500 font-oswald text-center px-4 py-8 relative z-50">

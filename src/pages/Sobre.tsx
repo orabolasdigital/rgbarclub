@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { SEO } from '../components/seo/SEO';
 import { motion } from 'framer-motion';
 import { collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -265,11 +265,11 @@ export function Sobre() {
 
   return (
     <>
-      <Helmet>
-        <title>{config.seoTitle || "Sobre | RG Bar Club"}</title>
-        <meta name="description" content={config.seoDescription} />
-        <meta name="keywords" content={config.seoKeywords} />
-      </Helmet>
+      <SEO 
+        title={config.seoTitle || "Sobre | RG Bar Club"}
+        description={config.seoDescription}
+        keywords={config.seoKeywords}
+      />
 
       <div className="w-full bg-[#050505] min-h-screen text-white overflow-hidden">
         

@@ -28,6 +28,7 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { GalleryCategory, GalleryItem } from '../components/admin/AdminGalleryConfig';
+import { SEO } from '../components/seo/SEO';
 
 const LinkPreview = ({ url, title }: { url: string, title: string }) => {
   const [imgUrl, setImgUrl] = useState<string | null>(null);
@@ -176,7 +177,10 @@ export function Gallery() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center bg-rg-black font-barlow text-white">
-      
+      <SEO 
+         title="Galeria" 
+         description="Veja as fotos, vídeos e a estrutura incrível do RG Bar Club." 
+      />
       {/* Grid de Seções */}
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 min-h-[50vh]">
          <PromoBannerRenderer page="galeria" position="top" />

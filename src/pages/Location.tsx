@@ -12,6 +12,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
+import { SEO } from '../components/seo/SEO';
 
 const ICON_MAP: Record<string, any> = {
   VideoCamera, LockKey, UsersThree, Handshake, CheckCircle, Broom, Wallet,
@@ -295,7 +296,10 @@ export function LocationPage() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
-      
+      <SEO 
+         title="Locação" 
+         description="Reserve o RG Bar Club para locações privadas, gravação de conteúdo e eventos fechados." 
+      />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
          <PromoBannerRenderer page="locacao" position="top" />
         {config.categories?.map((cat: any) => (
