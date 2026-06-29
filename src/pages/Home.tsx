@@ -602,12 +602,7 @@ export function Home() {
                                         <span className="tracking-widest">NA ENTRADA</span><span className="font-alfa text-[15px] text-white">{op.priceDoor}</span>
                                     </div>
                                 </div>
-                                {op.resolvedPromo && op.resolvedPromo.trim() !== '' && (
-                                    <div className="font-oswald text-[10px] md:text-[11px] text-gray-400 text-left uppercase leading-snug tracking-wider flex items-start gap-2 bg-[#0c0c0c] p-3 mt-auto border border-white/5">
-                                        <i className="ph-fill ph-star text-[14px] mt-0.5 opacity-50"></i>
-                                        <span><strong className="text-gray-300 font-normal opacity-70">ENTRADA PROMOCIONAL:</strong><br/>{op.resolvedPromo}</span>
-                                    </div>
-                                )}
+
                             </div>
                         );
                     })}

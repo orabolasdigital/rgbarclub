@@ -261,29 +261,25 @@ export function AdminDashboard() {
     const adminUser = sessionStorage.getItem("adminUsername");
     if (authStatus === "true") {
       setIsAuthenticated(true);
-      if (adminUser?.toLowerCase() === "orabolasdigital") {
-         setCurrentAdminUser({ name: "SUPORTE", role: "admin", roleLabel: "Desenvolvedor" });
-      } else {
-         // Buscar o usuário real no BD para pegar o nome e níveis de acesso
-         const fetchUser = async () => {
-            try {
-              const { adminList } = await import("../utils/adminApi");
-              const users = await adminList('admin_users');
-              let found = null;
-              for (const data of users) {
-                 const isEmailMatch = data.email && data.email.toLowerCase() === adminUser?.toLowerCase();
-                 const isNameMatch = data.name && data.name.toLowerCase() === adminUser?.toLowerCase();
-                 if (isEmailMatch || isNameMatch) {
-                    found = data;
-                 }
+      // Buscar o usuário real no BD para pegar o nome e níveis de acesso
+      const fetchUser = async () => {
+         try {
+           const { adminList } = await import("../utils/adminApi");
+           const users = await adminList('admin_users');
+           let found = null;
+           for (const data of users) {
+              const isEmailMatch = data.email && data.email.toLowerCase() === adminUser?.toLowerCase();
+              const isNameMatch = data.name && data.name.toLowerCase() === adminUser?.toLowerCase();
+              if (isEmailMatch || isNameMatch) {
+                 found = data;
               }
-              if (found) setCurrentAdminUser(found);
-            } catch (e) {
-              console.error(e);
-            }
-         };
-         fetchUser();
-      }
+           }
+           if (found) setCurrentAdminUser(found);
+         } catch (e) {
+           console.error(e);
+         }
+      };
+      fetchUser();
     } else {
       // Fetch public users for the login dropdown
       fetch('/api/admin/list-public-users', { method: 'POST' })
@@ -422,8 +418,9 @@ export function AdminDashboard() {
 
   const checkAccess = (tab: string | null) => {
     if (!tab) return true;
-    const currentUsername = sessionStorage.getItem("adminUsername");
-    if (currentUsername === "orabolasdigital") return true;
+    const role = currentAdminUser?.role;
+    const name = currentAdminUser?.name;
+    if (role === "admin" || name === "SUPORTE") return true;
 
     const siteTabs = ['events', 'locationConfig', 'bar', 'produtos', 'massageConfig', 'barberConfig', 'homeConfig', 'sobreConfig', 'galleryConfig', 'eventDetailsConfig', 'guides', 'rules', 'compras', 'termos', 'membersConfig', 'storeConfig', 'accessories', 'menuItems'];
     const crmTabs = ['crm'];
@@ -592,7 +589,7 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  onClick={modules?.pdv || sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
+                  onClick={modules?.pdv || currentAdminUser?.role === "admin" || currentAdminUser?.name === "SUPORTE" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
                   title="BALCÃO PDV"
                   icon="monitor"
                   color="#ff4d00"

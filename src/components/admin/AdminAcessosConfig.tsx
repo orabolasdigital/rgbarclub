@@ -74,7 +74,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
         const payload = {
            name: 'SUPORTE',
            email: 'orabolasdigital',
-           password: '2000&Trinta5',
+           password: '63adb1da46afbcbaa2ca380e7fdd116644d94a42f20b8b56d9436a5aac18d080',
            role: 'admin',
            accessLevels: allLevels,
            createdAt: new Date().toISOString()
@@ -90,7 +90,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
         const payload = {
            name: 'Anderson',
            email: 'Anderson',
-           password: 'anderson',
+           password: 'c1d35cc3471fe509203d65b3e7a53fc82337ac9ae2c797b836621f706fe37df8',
            role: 'custom',
            accessLevels: ['operacoes', 'servicos', 'fluxos', 'paginas'],
            createdAt: new Date().toISOString()
@@ -106,7 +106,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
         const payload = {
            name: 'Marcelo',
            email: 'Marcelo',
-           password: 'marcelo',
+           password: '81a8ac0e4777eb62e69df464b49758c49d8ec7ba8b104210a0d62d0c2c0d4b5f',
            role: 'custom',
            accessLevels: ['operacoes'],
            createdAt: new Date().toISOString()
@@ -122,7 +122,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
         const payload = {
            name: 'Frila',
            email: 'Frila',
-           password: 'frila',
+           password: '01f94153fd56a60deddcfb5e48a761c22fc0923aa8c7a56a68c57c00c23b103c',
            role: 'custom',
            accessLevels: ['operacoes'],
            createdAt: new Date().toISOString()

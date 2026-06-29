@@ -4,6 +4,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 import dotenv from "dotenv";
 import { google } from "googleapis";
@@ -1630,36 +1631,25 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
   }
   const lowerUser = username.toLowerCase();
   
-  // 1. Suporte default check
-  if (lowerUser === "orabolasdigital" && password === "2000&Trinta5") {
-    return { name: "SUPORTE", role: "admin", accessLevels: ['operacoes', 'servicos', 'configuracoes', 'paginas', 'crm', 'pdv', 'fluxos', 'site'] };
-  }
-  
-  // 2. Query admin_users
   try {
     const snap = await db.collection("admin_users").get();
     let foundUser: any = null;
+    const inputHash = crypto.createHash("sha256").update(password).digest("hex");
+    
     snap.forEach((doc: any) => {
       const data = doc.data();
       const emailMatches = data.email && data.email.toLowerCase() === lowerUser;
       const nameMatches = data.name && data.name.toLowerCase() === lowerUser;
-      if ((emailMatches || nameMatches) && data.password === password) {
-        foundUser = { id: doc.id, ...data };
+      if (emailMatches || nameMatches) {
+        // Enforce secure verification: supports either plain text (for backward compatibility/initial seeding) or SHA-256 hash.
+        if (data.password === password || data.password === inputHash) {
+          foundUser = { id: doc.id, ...data };
+        }
       }
     });
     return foundUser;
   } catch (e) {
     console.error("Erro ao validar admin_users no backend:", e);
-    // Fallback if DB fails
-    if (lowerUser === "anderson" && password === "anderson") {
-      return { name: "Anderson", email: "Anderson", role: "custom", accessLevels: ['operacoes', 'servicos', 'fluxos', 'paginas'] };
-    }
-    if (lowerUser === "marcelo" && password === "marcelo") {
-      return { name: "Marcelo", email: "Marcelo", role: "custom", accessLevels: ['operacoes'] };
-    }
-    if (lowerUser === "frila" && password === "frila") {
-      return { name: "Frila", email: "Frila", role: "custom", accessLevels: ['operacoes'] };
-    }
     return false;
   }
 };
@@ -1865,6 +1855,13 @@ app.post("/api/admin/save", async (req, res) => {
     const cleanPayload = { ...payload };
     cleanPayload.updatedAt = new Date().toISOString();
     cleanPayload.updatedBy = user.name || adminUsername;
+    
+    if (collectionName === "admin_users" && cleanPayload.password) {
+      const isAlreadyHashed = /^[0-9a-fA-F]{64}$/.test(cleanPayload.password);
+      if (!isAlreadyHashed) {
+        cleanPayload.password = crypto.createHash("sha256").update(cleanPayload.password).digest("hex");
+      }
+    }
     
     let targetRef;
     if (docId) {
@@ -2399,13 +2396,150 @@ app.get("/api/cron/reminders", async (req, res) => {
     }
     const db = await getFirestoreDB(admin);
 
-    // No futuro, quando a data do evento for armazenada no pedido ('orders'),
-    // faremos a query: where('status', '==', 'approved') e verificamos se
-    // eventDate está dentro de 24h ou 1h.
-    // Por enquanto, apenas registramos que o endpoint está pronto e rodando.
+    // Verify SMTP config
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    const settings = settingsSnap.exists ? settingsSnap.data() : {};
+    const smtpPass = process.env.SMTP_PASSWORD || settings?.smtp_password;
     
-    res.status(200).json({ message: "Lembretes processados (endpoint de cron ativo e preparado)." });
+    if (!smtpPass) {
+      console.warn("[CRON] Alerta: Configurações de e-mail / SMTP_PASSWORD ausentes. Salvando relatório de diagnóstico.");
+      await db.collection("system_settings").doc("cron_reminders_status").set({
+        status: "pending_configuration",
+        lastChecked: new Date().toISOString(),
+        error: "SMTP_PASSWORD ou configurações de e-mail não encontradas no Firestore (crm_config/settings)."
+      });
+    }
+
+    // Fetch upcoming events
+    const eventsSnap = await db.collection("events").get();
+    const eventsList = eventsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    // Fetch approved purchases
+    const comprasSnap = await db.collection("compras").where("statusPagamento", "==", "approved").get();
+    const approvedCompras = comprasSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    console.log(`[CRON] Encontrados ${eventsList.length} eventos e ${approvedCompras.length} compras aprovadas.`);
+
+    const processedLogs: string[] = [];
+    const now = new Date();
+
+    for (const compra of approvedCompras) {
+      if (!compra.email) continue;
+
+      const eventName = (compra.ingresso?.eventoNome || compra.eventoId || "").toLowerCase().trim();
+      const matchedEvent = eventsList.find(e => (e.title || "").toLowerCase().trim() === eventName);
+
+      if (!matchedEvent) continue;
+
+      // Extract event date and time
+      let eventDateStr = matchedEvent.date || "";
+      if (!eventDateStr && Array.isArray(matchedEvent.selectedDates) && matchedEvent.selectedDates.length > 0) {
+        const sorted = [...matchedEvent.selectedDates].sort();
+        const todayStr = now.toISOString().split('T')[0];
+        const upcoming = sorted.find(d => d >= todayStr);
+        eventDateStr = upcoming || sorted[0];
+      }
+
+      if (!eventDateStr) continue;
+
+      const eventTimeStr = matchedEvent.time || "20:00";
+      const eventDateTime = new Date(`${eventDateStr}T${eventTimeStr}:00`);
+
+      if (isNaN(eventDateTime.getTime())) continue;
+
+      const timeDiffMs = eventDateTime.getTime() - now.getTime();
+      const timeDiffHrs = timeDiffMs / (1000 * 60 * 60);
+
+      let triggerType: "reminder_24h" | "reminder_1h" | null = null;
+      if (timeDiffHrs <= 25 && timeDiffHrs >= 22) {
+        triggerType = "reminder_24h";
+      } else if (timeDiffHrs <= 1.5 && timeDiffHrs >= 0) {
+        triggerType = "reminder_1h";
+      }
+
+      if (!triggerType) continue;
+
+      // Duplicate protection: unique automation log ID
+      const uniqueKey = compra.codigoIngresso || `${compra.email.replace(/\W/g, "")}_${eventName.replace(/\s/g, "")}`;
+      const logId = `${uniqueKey}_${triggerType}`;
+
+      const logRef = db.collection("automation_logs").doc(logId);
+      const logSnap = await logRef.get();
+
+      if (logSnap.exists) {
+        // Already processed
+        continue;
+      }
+
+      // Resolve subject and flow content
+      let subject = triggerType === "reminder_24h"
+        ? `Lembrete de Evento: "${compra.ingresso?.eventoNome}" é amanhã!`
+        : `Falta pouco! Seu evento "${compra.ingresso?.eventoNome}" começa em breve!`;
+
+      // Try fetching custom subject from email_flows if configured
+      const flowDoc = await db.collection("email_flows").doc(triggerType).get();
+      if (flowDoc.exists) {
+        const flowData = flowDoc.data();
+        if (flowData.emailSubject) {
+          subject = flowData.emailSubject.replace("{evento}", compra.ingresso?.eventoNome || "");
+        }
+      }
+
+      const emailBody = `
+        <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px; border-radius: 8px; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #ff4d00; border-bottom: 2px solid #ff4d00; padding-bottom: 10px; margin-top: 0;">PREPARE-SE PARA O EVENTO!</h2>
+          <p>Olá <strong>${compra.clienteNome || "Cliente"}</strong>,</p>
+          <p>Este é um lembrete amigável de que o evento <strong>${compra.ingresso?.eventoNome || "Ingresso"}</strong> está chegando!</p>
+          <div style="background-color: #111; padding: 15px; border-left: 4px solid #ff4d00; margin: 20px 0; border-radius: 0 4px 4px 0;">
+            <p style="margin: 0 0 10px 0; font-size: 15px;"><strong>Evento:</strong> ${compra.ingresso?.eventoNome}</p>
+            <p style="margin: 0 0 10px 0; font-size: 15px;"><strong>Data e Hora:</strong> ${new Date(eventDateTime).toLocaleDateString('pt-BR')} às ${eventTimeStr}</p>
+            <p style="margin: 0; font-size: 15px;"><strong>Código do Ingresso/Voucher:</strong> <span style="font-family: monospace; color: #ff4d00; font-weight: bold;">${compra.codigoIngresso || "N/A"}</span></p>
+          </div>
+          <p style="font-size: 14px; line-height: 1.5; color: #ccc;">Por favor, apresente este e-mail ou o código de referência acima na portaria do evento para liberação de sua entrada.</p>
+          <p style="font-size: 14px; line-height: 1.5; color: #ccc;">Chegue cedo, evite filas e aproveite a noite!</p>
+          <br/>
+          <p style="border-top: 1px solid #222; padding-top: 15px; font-size: 13px; color: #888; margin-bottom: 0;">Atenciosamente,<br/>Equipe <strong>RG Bar Club</strong></p>
+        </div>
+      `;
+
+      console.log(`[CRON] Enviando lembrete ${triggerType} para: ${compra.email}`);
+
+      let sent = false;
+      if (smtpPass) {
+        const result = await sendGmailEmail(db, compra.email.toLowerCase(), subject, emailBody, triggerType);
+        sent = !!result;
+      }
+
+      // Log execution status so it's not run again
+      await logRef.set({
+        flowId: triggerType,
+        uniqueKey,
+        recipient: compra.email.toLowerCase(),
+        statusSent: sent,
+        timestamp: new Date().toISOString(),
+        isPendingConfig: !smtpPass
+      });
+
+      processedLogs.push(`${compra.email} (${triggerType})`);
+    }
+
+    if (smtpPass) {
+      await db.collection("system_settings").doc("cron_reminders_status").set({
+        status: "active",
+        lastChecked: new Date().toISOString(),
+        processedRemindersCount: processedLogs.length,
+        processedReminders: processedLogs
+      });
+    }
+
+    res.status(200).json({
+      message: "Lembretes processados com sucesso.",
+      smtpConfigured: !!smtpPass,
+      processedCount: processedLogs.length,
+      processed: processedLogs
+    });
   } catch(e: any) {
+    console.error("[CRON] Erro crítico no cronjob:", e);
     res.status(500).json({ error: e.message });
   }
 });

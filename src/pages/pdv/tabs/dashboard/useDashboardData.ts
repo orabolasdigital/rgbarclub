@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getDocs, query, collection, doc, getDoc, updateDoc } from 'firebase/firestore';
+import { getDocs, query, collection, doc, getDoc, updateDoc, where, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 
 export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null) {
@@ -34,7 +34,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const currentEstimates = estimativas[dayOfWeek] || {};
 
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
-      const comandasSnap = await getDocs(collection(db, 'comandas'));
+      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
       let histReceitaEntrada = 0;
       let histReceitaConsumo = 0;
       let histTotalClientes = 0;
@@ -64,8 +64,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const hoursStats: Record<string, number> = {};
 
       const [crmSnap, allEventsSnap] = await Promise.all([
-        getDocs(collection(db, 'crm_contatos')),
-        getDocs(collection(db, 'events'))
+        getDocs(query(collection(db, 'crm_contatos'), where('createdAt', '>=', twelveMonthsAgo.toISOString()), limit(2000))),
+        getDocs(query(collection(db, 'events'), limit(100)))
       ]);
       
       const eventsDict = allEventsSnap.docs.reduce((acc, d) => {

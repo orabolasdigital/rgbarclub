@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc, getDocs, collection } from 'firebase/firestore';
+import { doc, getDoc, getDocs, collection, query, where, limit } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { WhatsappLogo, Desktop, Storefront, CalendarCheck, Smiley, Scissors, Money, ChartLineUp, EnvelopeSimple, MagnifyingGlass, CursorClick, Target } from '@phosphor-icons/react';
@@ -32,7 +32,10 @@ export function PDVAnalyticsDashboard() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const crmSnap = await getDocs(collection(db, 'crm_contatos'));
+      const ninetyDaysAgo = new Date();
+      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+
+      const crmSnap = await getDocs(query(collection(db, 'crm_contatos'), where('createdAt', '>=', ninetyDaysAgo.toISOString()), limit(1000)));
       const crmDocs = crmSnap.docs.map(d => d.data());
       
       let wpp = 0;
@@ -56,7 +59,10 @@ export function PDVAnalyticsDashboard() {
       setMassagemLeads(mass);
       setBarbeariaLeads(barb);
 
-      const cmdsSnap = await getDocs(collection(db, 'comandas'));
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      const cmdsSnap = await getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', startOfMonth.toISOString()), limit(2000)));
       const cmds = cmdsSnap.docs.map(d => d.data());
       let pdvTick = 0;
       let countPdv = 0;

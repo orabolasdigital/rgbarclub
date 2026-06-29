@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs } from 'firebase/firestore';
+import { collection, query, getDocs, where, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 
 export type DateFilterType = 
@@ -33,20 +33,67 @@ export function useRelatoriosData() {
   const [custos, setCustos] = useState<any[]>([]);
   const [config, setConfig] = useState<any>({});
 
+  const getDateRange = () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    let start = new Date(today);
+    let end = new Date(today);
+    end.setHours(23, 59, 59, 999);
+
+    switch (dateFilter) {
+      case 'hoje':
+        break;
+      case 'ontem':
+        start.setDate(start.getDate() - 1);
+        end.setDate(end.getDate() - 1);
+        break;
+      case 'esta_semana':
+        start.setDate(start.getDate() - start.getDay());
+        break;
+      case 'ultimos_7':
+        start.setDate(start.getDate() - 6); // today + 6 prev = 7 days
+        break;
+      case 'este_mes':
+        start.setDate(1);
+        break;
+      case 'ultimos_30':
+        start.setDate(start.getDate() - 29);
+        break;
+      case 'ultimos_90':
+        start.setDate(start.getDate() - 89);
+        break;
+      case 'ultimos_12m':
+        start.setFullYear(start.getFullYear() - 1);
+        break;
+      case 'personalizado':
+        if (customStart) start = new Date(customStart + 'T00:00:00');
+        if (customEnd) end = new Date(customEnd + 'T23:59:59');
+        break;
+    }
+    return { start, end };
+  };
+
   const fetchData = async () => {
     setLoading(true);
     try {
+      const { start, end } = getDateRange();
+      // To compare with the previous period, we fetch starting from the start of the previous period.
+      const diffTime = end.getTime() - start.getTime();
+      const prevStart = new Date(start.getTime() - diffTime);
+      const startISO = prevStart.toISOString();
+
       const [sCom, sCx, sProd, sCli, sEvt, sComp, sConfig, sContasPagar, sContasReceber, sCustos] = await Promise.all([
-        getDocs(collection(db, 'comandas')),
-        getDocs(collection(db, 'caixas_fechados')),
-        getDocs(collection(db, 'pdv_produtos')),
-        getDocs(collection(db, 'leads')),
-        getDocs(collection(db, 'events')),
-        getDocs(collection(db, 'compras')),
+        getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', startISO), limit(1000))),
+        getDocs(query(collection(db, 'caixas_fechados'), where('dataFechamento', '>=', startISO), limit(500))),
+        getDocs(query(collection(db, 'pdv_produtos'), limit(1000))),
+        getDocs(query(collection(db, 'leads'), where('createdAt', '>=', startISO), limit(1000))),
+        getDocs(query(collection(db, 'events'), limit(100))),
+        getDocs(query(collection(db, 'compras'), where('createdAt', '>=', startISO), limit(1000))),
         getDocs(collection(db, 'system_settings')),
-        getDocs(collection(db, 'contas_pagar')).catch(() => ({ docs: [] })),
-        getDocs(collection(db, 'contas_receber')).catch(() => ({ docs: [] })),
-        getDocs(collection(db, 'custos')).catch(() => ({ docs: [] }))
+        getDocs(query(collection(db, 'contas_pagar'), where('createdAt', '>=', startISO), limit(500))).catch(() => ({ docs: [] })),
+        getDocs(query(collection(db, 'contas_receber'), where('createdAt', '>=', startISO), limit(500))).catch(() => ({ docs: [] })),
+        getDocs(query(collection(db, 'custos'), where('createdAt', '>=', startISO), limit(500))).catch(() => ({ docs: [] }))
       ]);
 
       const rawComandas = sCom.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -101,9 +148,6 @@ export function useRelatoriosData() {
       const conf = sConfig.docs.find(d => d.id === 'pdv')?.data() || {};
       setConfig(conf);
       
-      // Additional standard collections for DRE / Financeiro
-      // We store them on a ref or state if needed, but since we are not persisting them in states yet, 
-      // wait, I need to add state variables for them.
     } catch (e) {
       console.error(e);
     }
@@ -112,48 +156,7 @@ export function useRelatoriosData() {
 
   useEffect(() => {
     fetchData();
-  }, []);
-
-  const getDateRange = () => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    
-    let start = new Date(today);
-    let end = new Date(today);
-    end.setHours(23, 59, 59, 999);
-
-    switch (dateFilter) {
-      case 'hoje':
-        break;
-      case 'ontem':
-        start.setDate(start.getDate() - 1);
-        end.setDate(end.getDate() - 1);
-        break;
-      case 'esta_semana':
-        start.setDate(start.getDate() - start.getDay());
-        break;
-      case 'ultimos_7':
-        start.setDate(start.getDate() - 6); // today + 6 prev = 7 days
-        break;
-      case 'este_mes':
-        start.setDate(1);
-        break;
-      case 'ultimos_30':
-        start.setDate(start.getDate() - 29);
-        break;
-      case 'ultimos_90':
-        start.setDate(start.getDate() - 89);
-        break;
-      case 'ultimos_12m':
-        start.setFullYear(start.getFullYear() - 1);
-        break;
-      case 'personalizado':
-        if (customStart) start = new Date(customStart + 'T00:00:00');
-        if (customEnd) end = new Date(customEnd + 'T23:59:59');
-        break;
-    }
-    return { start, end };
-  };
+  }, [dateFilter, customStart, customEnd]);
 
   const isBetween = (dateStr: string, start: Date, end: Date) => {
     if (!dateStr) return false;
