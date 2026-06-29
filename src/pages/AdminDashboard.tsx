@@ -237,6 +237,45 @@ import { PDVProdutosConsolidado } from "./pdv/tabs/PDVProdutosConsolidado";
 import { PDVRelatorios } from "./pdv/tabs/PDVRelatorios";
 import { AdminAcessosConfig } from "../components/admin/AdminAcessosConfig";
 import { AdminPageVisibility } from "../components/admin/AdminPageVisibility";
+import { AdminCommercialModulesConfig } from "../components/admin/AdminCommercialModulesConfig";
+
+const ITEM_MODULES: Record<string, { module: 'presenca' | 'operacoes' | 'retencao' | 'expansao'; label: string }> = {
+  // Presença
+  events: { module: 'presenca', label: 'Presença' },
+  mercadopago: { module: 'presenca', label: 'Presença' },
+  trackingConfig: { module: 'presenca', label: 'Presença' },
+  acessos: { module: 'presenca', label: 'Presença' },
+  media: { module: 'presenca', label: 'Presença' },
+  homeConfig: { module: 'presenca', label: 'Presença' },
+  sobreConfig: { module: 'presenca', label: 'Presença' },
+  galleryConfig: { module: 'presenca', label: 'Presença' },
+  guidesConfig: { module: 'presenca', label: 'Presença' },
+  rules: { module: 'presenca', label: 'Presença' },
+  membersConfig: { module: 'presenca', label: 'Presença' },
+  compras: { module: 'presenca', label: 'Presença' },
+  termos: { module: 'presenca', label: 'Presença' },
+  exibicao: { module: 'presenca', label: 'Presença' },
+  eventDetailsConfig: { module: 'presenca', label: 'Presença' },
+
+  // Operações
+  pdv: { module: 'operacoes', label: 'Operações' },
+  relatorios: { module: 'operacoes', label: 'Operações' },
+  bar: { module: 'operacoes', label: 'Operações' },
+  tributacaoConfig: { module: 'operacoes', label: 'Operações' },
+
+  // Retenção
+  crm: { module: 'retencao', label: 'Retenção' },
+  voucherConfig: { module: 'retencao', label: 'Retenção' },
+  emailConfig: { module: 'retencao', label: 'Retenção' },
+
+  // Expansão
+  locationConfig: { module: 'expansao', label: 'Expansão' },
+  produtos: { module: 'expansao', label: 'Expansão' },
+  massageConfig: { module: 'expansao', label: 'Expansão' },
+  barberConfig: { module: 'expansao', label: 'Expansão' },
+  pageBanners: { module: 'expansao', label: 'Expansão' },
+  shippingConfig: { module: 'expansao', label: 'Expansão' },
+};
 
 export function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -245,11 +284,12 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [modules, setModules] = useState<any>({
-    site: true,
-    crm: true,
-    pdv: true,
-    fluxos: true
+    presenca: true,
+    operacoes: true,
+    retencao: true,
+    expansao: true
   });
+  const [commercialModules, setCommercialModules] = useState<any>(null);
 
   const [currentAdminUser, setCurrentAdminUser] = useState<any>(null);
 
@@ -264,19 +304,19 @@ export function AdminDashboard() {
       // Buscar o usuário real no BD para pegar o nome e níveis de acesso
       const fetchUser = async () => {
          try {
-           const { adminList } = await import("../utils/adminApi");
-           const users = await adminList('admin_users');
-           let found = null;
-           for (const data of users) {
-              const isEmailMatch = data.email && data.email.toLowerCase() === adminUser?.toLowerCase();
-              const isNameMatch = data.name && data.name.toLowerCase() === adminUser?.toLowerCase();
-              if (isEmailMatch || isNameMatch) {
-                 found = data;
-              }
-           }
-           if (found) setCurrentAdminUser(found);
+            const { adminList } = await import("../utils/adminApi");
+            const users = await adminList('admin_users');
+            let found = null;
+            for (const data of users) {
+               const isEmailMatch = data.email && data.email.toLowerCase() === adminUser?.toLowerCase();
+               const isNameMatch = data.name && data.name.toLowerCase() === adminUser?.toLowerCase();
+               if (isEmailMatch || isNameMatch) {
+                  found = data;
+               }
+            }
+            if (found) setCurrentAdminUser(found);
          } catch (e) {
-           console.error(e);
+            console.error(e);
          }
       };
       fetchUser();
@@ -285,12 +325,12 @@ export function AdminDashboard() {
       fetch('/api/admin/list-public-users', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
-           if (data.success && data.users) {
-              setPublicUsers(data.users);
-              if (data.users.length > 0) {
-                 setUsername(data.users[0].email || data.users[0].name);
-              }
-           }
+            if (data.success && data.users) {
+               setPublicUsers(data.users);
+               if (data.users.length > 0) {
+                  setUsername(data.users[0].email || data.users[0].name);
+               }
+            }
         })
         .catch(e => console.error(e));
     }
@@ -300,10 +340,42 @@ export function AdminDashboard() {
         if (data && data.modules) {
           setModules(data.modules);
         }
+        if (data && data.commercialModules) {
+          setCommercialModules(data.commercialModules);
+        }
       })
       .catch(e => console.error(e))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleCardClick = (tab: string, bypassRedirect?: boolean) => {
+    return () => {
+      const itemConfig = ITEM_MODULES[tab];
+      if (itemConfig) {
+        const moduleKey = itemConfig.module;
+        const isModuleActive = modules?.[moduleKey];
+        
+        if (!isModuleActive) {
+          alert(`Este recurso pertence ao módulo ${itemConfig.label} e ainda não está habilitado para este cliente.\nEntre em contato com o suporte para ativar este módulo.`);
+          return;
+        }
+      }
+
+      // Restrição específica para PAGAMENTO (mercadopago)
+      if (tab === "mercadopago") {
+        if (currentAdminUser?.name !== "SUPORTE" && sessionStorage.getItem("adminUsername")?.toLowerCase() !== "orabolasdigital") {
+          alert("Apenas o suporte pode alterar as credenciais e configurações de pagamento.");
+          return;
+        }
+      }
+
+      if (bypassRedirect) {
+        window.location.href = '/pdv';
+      } else {
+        setActiveTab(tab);
+      }
+    };
+  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -416,22 +488,15 @@ export function AdminDashboard() {
     );
   }
 
+  const isSuporte = currentAdminUser?.name === "SUPORTE" || sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital";
+
   const checkAccess = (tab: string | null) => {
     if (!tab) return true;
-    const role = currentAdminUser?.role;
-    const name = currentAdminUser?.name;
-    if (role === "admin" || name === "SUPORTE") return true;
-
-    const siteTabs = ['events', 'locationConfig', 'bar', 'produtos', 'massageConfig', 'barberConfig', 'homeConfig', 'sobreConfig', 'galleryConfig', 'eventDetailsConfig', 'guides', 'rules', 'compras', 'termos', 'membersConfig', 'storeConfig', 'accessories', 'menuItems'];
-    const crmTabs = ['crm'];
-    const pdvTabs = ['relatorios', 'pdv_blocked']; 
-    const fluxosTabs = ['voucherConfig', 'emailConfig', 'pageBanners', 'shippingConfig', 'acessos', 'trackingConfig', 'media', 'tributacaoConfig', 'mercadopago'];
-
-    if (!modules?.site && siteTabs.includes(tab)) return false;
-    if (!modules?.crm && crmTabs.includes(tab)) return false;
-    if (!modules?.pdv && pdvTabs.includes(tab)) return false;
-    if (!modules?.fluxos && fluxosTabs.includes(tab)) return false;
-
+    const itemConfig = ITEM_MODULES[tab];
+    if (itemConfig) {
+      const isModuleActive = modules?.[itemConfig.module];
+      if (!isModuleActive) return false;
+    }
     return true;
   };
 
@@ -444,10 +509,18 @@ export function AdminDashboard() {
           <div className="flex flex-col w-full md:w-auto">
             <div className="flex gap-2 mb-4 items-center flex-wrap">
               <span className="font-barlow text-xs text-gray-500 uppercase tracking-widest mr-2">Módulos Contratados:</span>
-              {modules?.site && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">Site</span>}
-              {modules?.pdv && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">PDV</span>}
-              {modules?.crm && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">CRM</span>}
-              {modules?.fluxos && <span className="text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border border-[#ff4d00] bg-[#ff4d00]/10 text-white">Fluxos</span>}
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.presenca ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Presença</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.operacoes ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Operações</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.retencao ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Retenção</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.expansao ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Expansão</span>
+              {isSuporte && (
+                <button
+                  onClick={() => setActiveTab("comercial")}
+                  className="border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[10px] font-oswald uppercase tracking-widest px-2 py-1 rounded transition-all flex items-center gap-1.5 ml-2 cursor-pointer"
+                >
+                  <i className="ph ph-shield"></i> GERENCIAR MÓDULOS
+                </button>
+              )}
             </div>
             
             <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase mb-3 flex items-center gap-3">
@@ -477,7 +550,9 @@ export function AdminDashboard() {
           </button>
         </div>
 
-        {!currentAccess ? (
+        {activeTab === "comercial" ? (
+          <AdminCommercialModulesConfig onBack={() => setActiveTab(null)} />
+        ) : !currentAccess ? (
           <div className="flex flex-col items-center justify-center p-12 text-center border border-white/5 bg-[#0A0A0A] rounded-lg mt-8">
             <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
             <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">Módulo não contratado</h2>
@@ -589,28 +664,31 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  onClick={modules?.pdv || currentAdminUser?.role === "admin" || currentAdminUser?.name === "SUPORTE" ? () => window.location.href = '/pdv' : () => setActiveTab('pdv_blocked')}
+                  onClick={handleCardClick("pdv", true)}
                   title="BALCÃO PDV"
                   icon="monitor"
                   color="#ff4d00"
                   description="Controle de entrada, comandas, armários, bar e fechamentos."
                   variant="large"
+                  inactive={!modules?.operacoes}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("relatorios")}
+                  onClick={handleCardClick("relatorios")}
                   title="RELATÓRIOS"
                   icon="chart-line-up"
                   color="#ff4d00"
                   description="Visualizações detalhadas cruzando transações e dados consolidados."
                   variant="large"
+                  inactive={!modules?.operacoes}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("crm")}
+                  onClick={handleCardClick("crm")}
                   title="CADASTROS"
                   icon="users"
                   color="#ff4d00"
                   description="Visualizar e gerenciar cadastros, tags e histórico."
                   variant="large"
+                  inactive={!modules?.retencao}
                 />
               </div>
             </div>
@@ -622,46 +700,52 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  onClick={() => setActiveTab("events")}
+                  onClick={handleCardClick("events")}
                   title="EVENTOS"
                   icon="calendar-blank"
                   color="#ff4d00"
                   description="Gerencie a programação do clube."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("locationConfig")}
+                  onClick={handleCardClick("locationConfig")}
                   title="LOCAÇÕES"
                   icon="map-pin"
                   color="#ff4d00"
                   description="Configuração de reservas, parcerias e gravação."
+                  inactive={!modules?.expansao}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("bar")}
+                  onClick={handleCardClick("bar")}
                   title="BAR"
                   icon="brandy"
                   color="#ff4d00"
                   description="Gerencie as opções de vendas do Bar."
+                  inactive={!modules?.operacoes}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("produtos")}
+                  onClick={handleCardClick("produtos")}
                   title="LOJA"
                   icon="package"
                   color="#ff4d00"
                   description="Gerencie opções da Loja Oficial."
+                  inactive={!modules?.expansao}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("massageConfig")}
+                  onClick={handleCardClick("massageConfig")}
                   title="MASSAGEM"
                   icon="hand-palm"
                   color="#ff4d00"
                   description="Configuração de reservas de massagem e relaxamento."
+                  inactive={!modules?.expansao}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("barberConfig")}
+                  onClick={handleCardClick("barberConfig")}
                   title="BARBEARIA"
                   icon="scissors"
                   color="#ff4d00"
                   description="Configuração de agendamento de cabelo e barba."
+                  inactive={!modules?.expansao}
                 />
               </div>
             </div>
@@ -673,69 +757,76 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  onClick={() => setActiveTab("voucherConfig")}
+                  onClick={handleCardClick("voucherConfig")}
                   title="MENSAGENS"
                   icon="chats-circle"
                   color="#ff4d00"
                   description="WhatsApp, Voucher, Tags e Número Central."
+                  inactive={!modules?.retencao}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("emailConfig")}
+                  onClick={handleCardClick("emailConfig")}
                   title="AUTOMAÇÕES"
                   icon="envelope"
                   color="#ff4d00"
                   description="Edite fluxos de automações e e-mails."
+                  inactive={!modules?.retencao}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("pageBanners")}
+                  onClick={handleCardClick("pageBanners")}
                   title="BANNERS"
                   icon="flag"
                   color="#ff4d00"
                   description="Configure banners no topo/final das 15 páginas."
+                  inactive={!modules?.expansao}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("shippingConfig")}
+                  onClick={handleCardClick("shippingConfig")}
                   title="FRETE"
                   icon="truck"
                   color="#ff4d00"
                   description="Configure Correios e Entrega no local."
+                  inactive={!modules?.expansao}
                 />
-                {currentAdminUser?.name === "SUPORTE" && (
-                  <AdminCard
-                    onClick={() => setActiveTab("mercadopago")}
-                    title="PAGAMENTO"
-                    icon="credit-card"
-                    color="#ff4d00"
-                    description="Configurar chaves do Mercado Pago e Taxas."
-                  />
-                )}
                 <AdminCard
-                  onClick={() => setActiveTab("tributacaoConfig")}
+                  onClick={handleCardClick("mercadopago")}
+                  title="PAGAMENTO"
+                  icon="credit-card"
+                  color="#ff4d00"
+                  description="Configurar chaves do Mercado Pago e Taxas."
+                  inactive={!modules?.presenca}
+                />
+                <AdminCard
+                  onClick={handleCardClick("tributacaoConfig")}
                   title="TRIBUTAÇÃO"
                   icon="receipt"
                   color="#ff4d00"
                   description="Regras fiscais e exibição para todas categorias."
+                  inactive={!modules?.operacoes}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("trackingConfig")}
+                  onClick={handleCardClick("trackingConfig")}
                   title="VINCULAÇÕES"
                   icon="trend-up"
                   color="#ff4d00"
                   description="Google Analytics, Meta, TikTok e Catálogos XML."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("acessos")}
+                  onClick={handleCardClick("acessos")}
                   title="ACESSOS"
                   icon="users-three"
                   color="#ff4d00"
                   description="Gerenciar logins, senhas e níveis de permissão."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("media")}
+                  onClick={handleCardClick("media")}
                   title="DRIVE"
                   icon="hard-drives"
                   color="#ff4d00"
                   description="Banco de Imagens, Vídeos e Arquivos."
+                  inactive={!modules?.presenca}
                 />
               </div>
             </div>
@@ -747,67 +838,76 @@ export function AdminDashboard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <AdminCard
-                  onClick={() => setActiveTab("homeConfig")}
+                  onClick={handleCardClick("homeConfig")}
                   title="INÍCIO"
                   icon="house"
                   color="#ff4d00"
                   description="Textos, botões e grade da tela inicial."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("sobreConfig")}
+                  onClick={handleCardClick("sobreConfig")}
                   title="SOBRE"
                   icon="info"
                   color="#ff4d00"
                   description="SEO, Imagens e Textos da página sobre."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("galleryConfig")}
+                  onClick={handleCardClick("galleryConfig")}
                   title="GALERIA"
                   icon="images"
                   color="#ff4d00"
                   description="Gerencie Categorias, Fotos e Mídias."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("guidesConfig")}
+                  onClick={handleCardClick("guidesConfig")}
                   title="GUIAS"
                   icon="article"
                   color="#ff4d00"
                   description="Publique e edite conteúdos do blog."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("rules")}
+                  onClick={handleCardClick("rules")}
                   title="REGRAS"
                   icon="shield-check"
                   color="#ff4d00"
                   description="Adicione ou remova regras do clube."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("membersConfig")}
+                  onClick={handleCardClick("membersConfig")}
                   title="MEMBROS"
                   icon="users-three"
                   color="#ff4d00"
                   description="Configurar área de benefícios e acessos."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("compras")}
+                  onClick={handleCardClick("compras")}
                   title="POLÍTICA"
                   icon="ticket"
                   color="#ff4d00"
                   description="Configurar textos da página de compras e reservas."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("termos")}
+                  onClick={handleCardClick("termos")}
                   title="PRIVACIDADE"
                   icon="file-text"
                   color="#ff4d00"
                   description="Alterar e corrigir os textos legais."
+                  inactive={!modules?.presenca}
                 />
                 <AdminCard
-                  onClick={() => setActiveTab("exibicao")}
+                  onClick={handleCardClick("exibicao")}
                   title="EXIBIÇÃO"
                   icon="eye"
                   color="#ff4d00"
                   description="Ligar ou desligar o acesso público às páginas."
+                  inactive={!modules?.presenca}
                 />
               </div>
             </div>
@@ -825,7 +925,8 @@ function AdminCard({
   description,
   onClick,
   href,
-  variant = "compact"
+  variant = "compact",
+  inactive = false
 }: {
   title: string;
   icon: string;
@@ -833,34 +934,39 @@ function AdminCard({
   description: string;
   onClick?: () => void;
   href?: string;
-  variant?: "large" | "compact"
+  variant?: "large" | "compact";
+  inactive?: boolean;
 }) {
   const isLarge = variant === "large";
 
   const content = (
     <>
       <div
-        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} bg-[#ff4d00]/10 flex items-center justify-center shrink-0 border border-white/5 group-hover:border-transparent transition-colors`}
-        style={{ color: color }}
+        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} ${inactive ? 'bg-gray-800 text-gray-500' : 'bg-[#ff4d00]/10 border border-white/5 group-hover:border-transparent'} flex items-center justify-center shrink-0 transition-colors`}
+        style={inactive ? {} : { color: color }}
       >
         <i className={`ph ph-${icon} ${isLarge ? 'text-3xl' : 'text-2xl'}`}></i>
       </div>
       <div className={isLarge ? "text-center" : ""}>
-        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight text-[#ff4d00] transition-colors ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
+        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight transition-colors ${inactive ? 'text-gray-500' : 'text-[#ff4d00]'} ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
           {title}
         </h3>
-        <p className="font-barlow text-sm text-gray-400 leading-tight">
+        <p className={`font-barlow text-sm leading-tight ${inactive ? 'text-gray-600' : 'text-gray-400'}`}>
           {description}
         </p>
       </div>
     </>
   );
 
-  const className = `bg-[#0A0A0A] rounded-lg border border-white/5 hover:border-[#ff4d00]/50 p-6 flex transition-all cursor-pointer group shadow-sm hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-[#ff4d00]/5 h-full ${
-    isLarge ? "flex-col items-center justify-center gap-4 hover:-translate-y-1" : "items-start gap-4 hover:-translate-y-1"
+  const className = `rounded-lg border p-6 flex transition-all cursor-pointer group shadow-sm h-full ${
+    inactive
+      ? "bg-gray-950/20 border-gray-900 opacity-40 grayscale pointer-events-auto"
+      : `bg-[#0A0A0A] border-white/5 hover:border-[#ff4d00]/50 hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-[#ff4d00]/5 hover:-translate-y-1`
+  } ${
+    isLarge ? "flex-col items-center justify-center gap-4" : "items-start gap-4"
   }`;
 
-  if (href) {
+  if (href && !inactive) {
     return (
       <a href={href} className={className}>
         {content}

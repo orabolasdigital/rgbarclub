@@ -280,7 +280,7 @@ export function PDV() {
   const isSuporte =
     sessionStorage.getItem("adminUsername")?.toLowerCase() ===
     "orabolasdigital";
-  if (!modules?.pdv && !isSuporte) {
+  if (!modules?.operacoes && !isSuporte) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">
         <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>

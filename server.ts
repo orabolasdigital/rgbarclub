@@ -2296,16 +2296,67 @@ app.post("/api/public/shipping-calc", async (req, res) => {
 });
 
 // Public endpoint for checkout configurations
-app.get("/api/public/checkout-config", (req, res) => {
+app.get("/api/public/checkout-config", async (req, res) => {
   try {
     const config = getMPConfig();
+    let commercialModules = {
+      presenca: { active: true, price: 2500, status: "ativo" },
+      operacoes: { active: true, price: 3000, status: "ativo" },
+      retencao: { active: true, price: 2500, status: "ativo" },
+      expansao: { active: true, price: 2000, status: "ativo" }
+    };
+
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      const modulesDoc = await db.collection("settings").doc("commercial_modules").get();
+      if (modulesDoc.exists) {
+        commercialModules = modulesDoc.data();
+      } else {
+        await db.collection("settings").doc("commercial_modules").set(commercialModules);
+      }
+    } catch (dbErr) {
+      console.error("Failed to load commercial modules from Firestore:", dbErr);
+    }
+
+    const modulesObj: Record<string, boolean> = {};
+    Object.keys(commercialModules).forEach((key) => {
+      modulesObj[key] = !!(commercialModules as any)[key]?.active;
+    });
+
     res.json({
       adminFeePercentage: config.adminFeePercentage || "3",
       publicKey: config.publicKey,
-      modules: config.modules || DEFAULT_MP_CONFIG.modules,
+      modules: modulesObj,
+      commercialModules: commercialModules,
     });
   } catch (e) {
     res.status(500).json({ error: "Failed to load public config" });
+  }
+});
+
+// Update commercial modules configurations (Suporte only)
+app.post("/api/admin/config/commercial-modules", async (req, res) => {
+  try {
+    const adminUsername = req.headers["x-admin-username"];
+    if (!adminUsername || typeof adminUsername !== "string" || adminUsername.toLowerCase() !== "orabolasdigital") {
+      return res.status(403).json({ error: "Acesso restrito: Apenas Suporte" });
+    }
+
+    const { commercialModules } = req.body;
+    if (!commercialModules) {
+      return res.status(400).json({ error: "Parâmetros inválidos." });
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    await db.collection("settings").doc("commercial_modules").set(commercialModules);
+
+    res.json({ success: true });
+  } catch (e: any) {
+    console.error("Error saving commercial modules:", e);
+    res.status(500).json({ error: "Failed to save commercial modules", details: e?.message });
   }
 });
 
