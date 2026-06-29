@@ -52,7 +52,7 @@ const DEFAULT_MODULES: CommercialModules = {
   }
 };
 
-export function AdminCommercialModulesConfig({ onBack }: { onBack: () => void }) {
+export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onBack?: () => void; embedded?: boolean }) {
   const [modules, setModules] = useState<CommercialModules>(DEFAULT_MODULES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -134,14 +134,16 @@ export function AdminCommercialModulesConfig({ onBack }: { onBack: () => void })
 
   return (
     <div className="w-full relative">
-      <AdminHeader 
-        title="Módulos Comerciais" 
-        onBack={onBack} 
-        onSave={handleSave} 
-        saving={saving} 
-      />
+      {!embedded && onBack && (
+        <AdminHeader 
+          title="Módulos Comerciais" 
+          onBack={onBack} 
+          onSave={handleSave} 
+          saving={saving} 
+        />
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-6">
+      <div className={`grid grid-cols-1 lg:grid-cols-3 gap-8 ${embedded ? '' : 'mt-6'}`}>
         
         {/* Lado Esquerdo - Lista de Módulos */}
         <div className="space-y-4">

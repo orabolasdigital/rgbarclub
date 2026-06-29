@@ -513,14 +513,6 @@ export function AdminDashboard() {
               <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.operacoes ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Operações</span>
               <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.retencao ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Retenção</span>
               <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.expansao ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Expansão</span>
-              {isSuporte && (
-                <button
-                  onClick={() => setActiveTab("comercial")}
-                  className="border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[10px] font-oswald uppercase tracking-widest px-2 py-1 rounded transition-all flex items-center gap-1.5 ml-2 cursor-pointer"
-                >
-                  <i className="ph ph-shield"></i> GERENCIAR MÓDULOS
-                </button>
-              )}
             </div>
             
             <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase mb-3 flex items-center gap-3">

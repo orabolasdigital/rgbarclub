@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
+import { AdminCommercialModulesConfig } from './AdminCommercialModulesConfig';
 
 export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState('Credenciais');
@@ -81,7 +82,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full relative">
-      <AdminHeader title="Pagamento" onBack={onBack} onSave={isSuporte ? handleSave : undefined} saving={saving} />
+      <AdminHeader title="Pagamento" onBack={onBack} onSave={isSuporte && activeTab !== 'Módulos' ? handleSave : undefined} saving={saving} />
 
       <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 mt-6">
         
@@ -125,7 +126,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
           </div>
         )}
 
-        <form onSubmit={handleSave} className={`flex flex-col gap-6 ${isSuporte ? 'border-t border-white/10 pt-8' : ''}`}>
+        <div className={`flex flex-col gap-6 ${isSuporte ? 'border-t border-white/10 pt-8' : ''}`}>
            {isSuporte && activeTab === 'Credenciais' && (
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                <div className="md:col-span-2 flex justify-between items-end border-b border-white/10 pb-2">
@@ -293,101 +294,10 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
 
            {/* Módulos Contratados */}
            {isSuporte && activeTab === 'Módulos' && (
-           <div className="grid grid-cols-1 gap-6 mb-8 mt-2">
-              <div className="flex justify-between items-end border-b border-white/10 pb-2">
-                 <h4 className="font-oswald text-lg uppercase tracking-widest text-white">Módulos Contratados</h4>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-                 
-                 {/* Site */}
-                 <div className={`p-5 border text-left flex flex-col transition-all ${formData.modules?.site ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 bg-black opacity-80'}`}>
-                   <span className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2 flex items-center justify-between text-xl">
-                     Site 
-                     {isSuporte ? (
-                       <input type="checkbox" checked={formData.modules?.site} onChange={e => setFormData({...formData, modules: {...formData.modules, site: e.target.checked}})} className="ml-2 w-5 h-5 accent-[#ff4d00]" />
-                     ) : formData.modules?.site ? (
-                       <i className="ph-fill ph-check-circle text-green-500"></i>
-                     ) : (
-                       <i className="ph-fill ph-lock-key text-gray-500"></i>
-                     )}
-                   </span>
-                   <span className="font-barlow text-sm text-gray-400 flex-grow">Páginas Institucionais, Galeria, Agenda e Serviços base do estabelecimento.</span>
-                   {!formData.modules?.site && !isSuporte && (
-                     <div className="mt-4 pt-4 border-t border-white/10 flex flex-col gap-2">
-                       <span className="text-white font-oswald text-lg">R$ 3.000,00</span>
-                       <button onClick={() => alert('Entre em contato com o suporte para contratar.')} type="button" className="text-xs bg-[#ff4d00] text-black font-oswald font-bold py-2 px-4 uppercase tracking-widest hover:bg-white transition-colors w-full">Contratar Módulo</button>
-                     </div>
-                   )}
-                 </div>
-
-                 {/* PDV */}
-                 <div className={`p-5 border text-left flex flex-col transition-all ${formData.modules?.pdv ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 bg-black opacity-80'}`}>
-                   <span className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2 flex items-center justify-between text-xl">
-                     PDV 
-                     {isSuporte ? (
-                       <input type="checkbox" checked={formData.modules?.pdv} onChange={e => setFormData({...formData, modules: {...formData.modules, pdv: e.target.checked}})} className="ml-2 w-5 h-5 accent-[#ff4d00]" />
-                     ) : formData.modules?.pdv ? (
-                       <i className="ph-fill ph-check-circle text-green-500"></i>
-                     ) : (
-                       <i className="ph-fill ph-lock-key text-gray-500"></i>
-                     )}
-                   </span>
-                   <span className="font-barlow text-sm text-gray-400 flex-grow">Frente de Caixa para vendas presenciais, abertura/fechamento de conta e emissão de comandas.</span>
-                   {!formData.modules?.pdv && !isSuporte && (
-                     <div className="mt-4 pt-4 border-t border-white/10 flex flex-col gap-2">
-                       <span className="text-white font-oswald text-lg">R$ 3.000,00</span>
-                       <button onClick={() => alert('Entre em contato com o suporte para contratar.')} type="button" className="text-xs bg-[#ff4d00] text-black font-oswald font-bold py-2 px-4 uppercase tracking-widest hover:bg-white transition-colors w-full">Contratar Módulo</button>
-                     </div>
-                   )}
-                 </div>
-
-                 {/* CRM */}
-                 <div className={`p-5 border text-left flex flex-col transition-all ${formData.modules?.crm ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 bg-black opacity-80'}`}>
-                   <span className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2 flex items-center justify-between text-xl">
-                     CRM 
-                     {isSuporte ? (
-                       <input type="checkbox" checked={formData.modules?.crm} onChange={e => setFormData({...formData, modules: {...formData.modules, crm: e.target.checked}})} className="ml-2 w-5 h-5 accent-[#ff4d00]" />
-                     ) : formData.modules?.crm ? (
-                       <i className="ph-fill ph-check-circle text-green-500"></i>
-                     ) : (
-                       <i className="ph-fill ph-lock-key text-gray-500"></i>
-                     )}
-                   </span>
-                   <span className="font-barlow text-sm text-gray-400 flex-grow">Gestão avançada de clientes, membros e emissão de convites promocionais.</span>
-                   {!formData.modules?.crm && !isSuporte && (
-                     <div className="mt-4 pt-4 border-t border-white/10 flex flex-col gap-2">
-                       <span className="text-white font-oswald text-lg">R$ 2.000,00</span>
-                       <button onClick={() => alert('Entre em contato com o suporte para contratar.')} type="button" className="text-xs bg-[#ff4d00] text-black font-oswald font-bold py-2 px-4 uppercase tracking-widest hover:bg-white transition-colors w-full">Contratar Módulo</button>
-                     </div>
-                   )}
-                 </div>
-
-                 {/* Fluxos */}
-                 <div className={`p-5 border text-left flex flex-col transition-all ${formData.modules?.fluxos ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 bg-black opacity-80'}`}>
-                   <span className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2 flex items-center justify-between text-xl">
-                     Fluxos 
-                     {isSuporte ? (
-                       <input type="checkbox" checked={formData.modules?.fluxos} onChange={e => setFormData({...formData, modules: {...formData.modules, fluxos: e.target.checked}})} className="ml-2 w-5 h-5 accent-[#ff4d00]" />
-                     ) : formData.modules?.fluxos ? (
-                       <i className="ph-fill ph-check-circle text-green-500"></i>
-                     ) : (
-                       <i className="ph-fill ph-lock-key text-gray-500"></i>
-                     )}
-                   </span>
-                   <span className="font-barlow text-sm text-gray-400 flex-grow">Automações de emails, liberação de configuração de envios, gateways e rastreio.</span>
-                   {!formData.modules?.fluxos && !isSuporte && (
-                     <div className="mt-4 pt-4 border-t border-white/10 flex flex-col gap-2">
-                       <span className="text-white font-oswald text-lg">R$ 2.000,00</span>
-                       <button onClick={() => alert('Entre em contato com o suporte para contratar.')} type="button" className="text-xs bg-[#ff4d00] text-black font-oswald font-bold py-2 px-4 uppercase tracking-widest hover:bg-white transition-colors w-full">Contratar Módulo</button>
-                     </div>
-                   )}
-                 </div>
-
-              </div>
-           </div>
+             <AdminCommercialModulesConfig embedded={true} />
            )}
            
-        </form>
+        </div>
       </div>
     </div>
   );
