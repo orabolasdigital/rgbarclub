@@ -92,14 +92,31 @@ export function Aprovado() {
     ? `${order?.items?.quantity || 1}x - ${order?.items?.title || 'Ingresso'}`
     : (order?.items || []).map((i: any) => `${i.quantity}x - ${i.name || i.title}`).join(', ');
 
+  const formatEventDate = (dateStr?: string) => {
+    if (!dateStr) return new Date().toLocaleDateString('pt-BR');
+    if (dateStr.includes('-')) {
+      const parts = dateStr.split('T')[0].split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+    }
+    return dateStr;
+  };
+
   let whatsappMsg = '';
   if (orderType === 'evento') {
+    const eventDateFormatted = formatEventDate(order?.eventDate);
     whatsappMsg = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
+    
+    if (!whatsappMsg.includes('Orientações') && !whatsappMsg.includes('portaria')) {
+      whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+    }
+
     whatsappMsg = whatsappMsg.replace(/{nome}/gi, order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente')
       .replace(/{whatsapp}/gi, order?.customerDetails?.phone || '')
       .replace(/{email}/gi, order?.customerDetails?.email || '')
       .replace(/{evento}/gi, itemsText)
-      .replace(/{data}/gi, new Date().toLocaleDateString())
+      .replace(/{data}/gi, eventDateFormatted)
       .replace(/{codigo}/gi, String(voucherCodeStr));
   } else {
     whatsappMsg = wppConfig?.msgLoja || 'Oi Rick,\nFiz uma compra na loja pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}\n- Envio: {envio}\n- Prazo: {prazo}\n- Código: {codigo}';
@@ -138,7 +155,7 @@ export function Aprovado() {
           code={voucherCodeStr}
           whatsappMessage={whatsappMsg}
           eventName={itemsText}
-          eventDate={new Date().toLocaleDateString()}
+          eventDate={orderType === 'evento' ? formatEventDate(order?.eventDate) : new Date().toLocaleDateString('pt-BR')}
           customerName={order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente'}
           customerEmail={order?.customerDetails?.email || ''}
           customerPhone={order?.customerDetails?.phone || ''}

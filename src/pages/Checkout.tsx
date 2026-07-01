@@ -180,11 +180,29 @@ export function Checkout() {
                 if (data.status === 'approved') {
                   const itemsName = itemData.title;
                   let whatsappMsg = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
+                  
+                  const formatEventDate = (dateStr?: string) => {
+                    if (!dateStr) return new Date().toLocaleDateString('pt-BR');
+                    if (dateStr.includes('-')) {
+                      const parts = dateStr.split('T')[0].split('-');
+                      if (parts.length === 3) {
+                        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                      }
+                    }
+                    return dateStr;
+                  };
+
+                  const eventDateFormatted = formatEventDate(itemData.eventDate);
+
+                  if (!whatsappMsg.includes('Orientações') && !whatsappMsg.includes('portaria')) {
+                    whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                  }
+
                   whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
                     .replace(/{whatsapp}/gi, phone)
                     .replace(/{email}/gi, email)
                     .replace(/{evento}/gi, itemsName)
-                    .replace(/{data}/gi, new Date().toLocaleDateString())
+                    .replace(/{data}/gi, eventDateFormatted)
                     .replace(/{codigo}/gi, String(data.id));
 
                   setSuccessData({
@@ -193,7 +211,7 @@ export function Checkout() {
                     code: String(data.id),
                     whatsappMessage: whatsappMsg,
                     eventName: itemsName,
-                    eventDate: new Date().toLocaleDateString(),
+                    eventDate: eventDateFormatted,
                     customerName: `${firstName} ${lastName}`,
                     customerEmail: email,
                     customerPhone: phone,
