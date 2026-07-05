@@ -218,7 +218,7 @@ app.get("/api/proxy-image", async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 
 app.use(express.json());
 
@@ -734,9 +734,24 @@ const runReservationsCleanup = async (db: any) => {
         const eventDate = compData.eventDate || armData.eventDate || null;
         
         if (eventDate) {
-          const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
-          if (!isToday) {
-            console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para ${armData.clienteNome || 'cliente'} no evento de ${eventDate}, que não é hoje (${todayISO} / ${todayBR}).`);
+          let isPast = false;
+          let evD;
+          if (eventDate.includes('/')) {
+            const [d, m, y] = eventDate.split('/');
+            evD = new Date(Number(y), Number(m)-1, Number(d));
+          } else {
+            const [y, m, d] = eventDate.split('-');
+            evD = new Date(Number(y), Number(m)-1, Number(d));
+          }
+          const actD = new Date(todayISO + 'T00:00:00');
+          const diffDays = Math.floor((actD.getTime() - evD.getTime()) / (1000 * 60 * 60 * 24));
+          
+          if (diffDays > 0) {
+             isPast = true;
+          }
+
+          if (isPast) {
+            console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para ${armData.clienteNome || 'cliente'} no evento de ${eventDate}, que já passou.`);
             await docObj.ref.update({
               status: "livre",
               clienteNome: "",
@@ -748,7 +763,7 @@ const runReservationsCleanup = async (db: any) => {
               eventDate: null
             });
           } else {
-            console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para hoje (${eventDate}).`);
+            console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para data atual ou futura (${eventDate}).`);
           }
         } else {
           console.log(`[BOOT RESERVAS] Armário ${armId} com voucher ${voucherCode} não possui data de evento definida. Mantendo para evitar falsos positivos.`);
@@ -760,9 +775,24 @@ const runReservationsCleanup = async (db: any) => {
           const orderData = orderSnap.docs[0].data();
           const eventDate = orderData.eventDate || null;
           if (eventDate) {
-            const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
-            if (!isToday) {
-              console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para evento de ${eventDate}, que não é hoje.`);
+            let isPast = false;
+            let evD;
+            if (eventDate.includes('/')) {
+              const [d, m, y] = eventDate.split('/');
+              evD = new Date(Number(y), Number(m)-1, Number(d));
+            } else {
+              const [y, m, d] = eventDate.split('-');
+              evD = new Date(Number(y), Number(m)-1, Number(d));
+            }
+            const actD = new Date(todayISO + 'T00:00:00');
+            const diffDays = Math.floor((actD.getTime() - evD.getTime()) / (1000 * 60 * 60 * 24));
+            
+            if (diffDays > 0) {
+               isPast = true;
+            }
+            
+            if (isPast) {
+              console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para evento de ${eventDate}, que já passou.`);
               await docObj.ref.update({
                 status: "livre",
                 clienteNome: "",
@@ -774,7 +804,7 @@ const runReservationsCleanup = async (db: any) => {
                 eventDate: null
               });
             } else {
-              console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para hoje (${eventDate}).`);
+              console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para data atual ou futura (${eventDate}).`);
             }
           } else {
             console.log(`[BOOT RESERVAS] Armário ${armId} com voucher ${voucherCode} na coleção 'orders' sem data de evento. Mantendo.`);
