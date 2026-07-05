@@ -216,10 +216,17 @@ export function PDVFechamento({
                   dateStr: tomorrowBR,
                   eventDate: tomorrowBR,
                   date: tomorrowBR,
-                  adiamentosCount: currentReschedules + 1,
-                  armarioAlocado: null
+                  adiamentosCount: currentReschedules + 1
+                  // MANTÉM O ARMÁRIO ALOCADO (ativo por 7 dias)
                 });
-                console.log(`Reserva ${arm.codigoSite} adiada para amanhã (${currentReschedules + 1}/7).`);
+                
+                // MANTÉM O ARMÁRIO RESERVADO (atualizando a eventDate para não ser limpo no boot)
+                await updateDoc(doc(db, "pdv_armarios", arm.id), {
+                  eventDate: tomorrowBR
+                });
+                
+                console.log(`Reserva ${arm.codigoSite} (Armário ${arm.id}) adiada para amanhã (${currentReschedules + 1}/7). Armário mantido reservado.`);
+                continue; // NÃO LIBERA O ARMÁRIO!
               } else {
                 await updateDoc(docToUpdate, {
                   expirado: true,
@@ -242,7 +249,9 @@ export function PDVFechamento({
             clienteEmail: "",
             clienteWhatsapp: "",
             codigoSite: "",
-            comandaAtualId: ""
+            comandaAtualId: "",
+            eventDate: null,
+            reservadoEm: null
           });
         } catch (errArmario) {
           console.error("Erro ao liberar armário no fechamento:", arm.id, errArmario);

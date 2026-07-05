@@ -14,11 +14,11 @@ dotenv.config();
 const MP_CONFIG_PATH = path.join(process.cwd(), "mp-keys.json");
 
 const DEFAULT_MP_CONFIG = {
-  publicKey: "APP_USR-5f63ce2b-b2b1-4a82-b914-3aa3348f4227",
+  publicKey: "APP_USR-c24fbe65-5685-40e5-bea2-6eaa5764aee4",
   accessToken:
-    "APP_USR-3298653871920480-043014-da413b262bc75ea3d0fe162065765e79-62245601",
-  clientId: "3298653871920480",
-  clientSecret: "zdnkXxr04W05a3oTO6yIl0ADm9zGFdl1",
+    "APP_USR-2033980147017059-070514-358af2b29d0859a27fcdfd5437b5a5aa-3515597919",
+  clientId: "2033980147017059",
+  clientSecret: "exrimvAJhCyoboKfDYNYqzP7oempM7F3",
   webhookSecret: "",
   splitCollectorId: "",
   splitFeePercentage: "0",
@@ -37,16 +37,6 @@ const DEFAULT_MP_CONFIG = {
 // Get Mercado Pago Config securely
 const getMPConfig = () => {
   let config = { ...DEFAULT_MP_CONFIG };
-  
-  try {
-    if (fs.existsSync(MP_CONFIG_PATH)) {
-      const data = fs.readFileSync(MP_CONFIG_PATH, "utf-8");
-      const parsed = JSON.parse(data);
-      config = { ...config, ...parsed };
-    }
-  } catch (e) {
-    console.error("Error reading MP config file", e);
-  }
 
   // Override with environment variables if available
   if (process.env.MERCADOPAGO_ACCESS_TOKEN) {
@@ -58,9 +48,20 @@ const getMPConfig = () => {
   if (process.env.MERCADOPAGO_WEBHOOK_SECRET) {
     config.webhookSecret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
   }
-  
+
+  // Admin configurations in mp-keys.json take absolute precedence over environment variables
+  try {
+    if (fs.existsSync(MP_CONFIG_PATH)) {
+      const data = fs.readFileSync(MP_CONFIG_PATH, "utf-8");
+      const parsed = JSON.parse(data);
+      config = { ...config, ...parsed };
+    }
+  } catch (e) {
+    console.error("Error reading MP config file", e);
+  }
+
   return config;
-};
+};;
 
 const app = express();
 
@@ -2176,7 +2177,7 @@ app.get("/api/feed/products.xml", (req, res) => {
 });
 
 // Salvar Configuração do Mercado Pago (Painel Admin)
-app.post("/api/admin/config/mercadopago", (req, res) => {
+app.post("/api/admin/config/mercadopago", async (req, res) => {
   try {
     const adminUsername = req.headers["x-admin-username"];
     if (!adminUsername || typeof adminUsername !== "string" || adminUsername.toLowerCase() !== "orabolasdigital") {
@@ -2203,23 +2204,44 @@ app.post("/api/admin/config/mercadopago", (req, res) => {
 
     const config = getMPConfig(); // keep existing accumulated
 
+    const configData = {
+      publicKey,
+      accessToken,
+      clientId,
+      clientSecret,
+      splitCollectorId,
+      splitFeePercentage,
+      adminFeePercentage,
+      splitMode: splitMode || "percentage",
+      splitGoalAmount: splitGoalAmount || "",
+      splitAccumulatedAmount: config.splitAccumulatedAmount || "0",
+      modules: modules || config.modules || DEFAULT_MP_CONFIG.modules,
+    };
+
     fs.writeFileSync(
       MP_CONFIG_PATH,
-      JSON.stringify({
-        publicKey,
-        accessToken,
-        clientId,
-        clientSecret,
-        splitCollectorId,
-        splitFeePercentage,
-        adminFeePercentage,
-        splitMode: splitMode || "percentage",
-        splitGoalAmount: splitGoalAmount || "",
-        splitAccumulatedAmount: config.splitAccumulatedAmount || "0",
-        modules: modules || config.modules || DEFAULT_MP_CONFIG.modules,
-      }),
+      JSON.stringify(configData),
       "utf-8",
     );
+
+    // Sincronizar com Firestore se o Admin SDK estiver disponível (Produção/Vercel)
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      
+      // Salvar em admin_config/mercadopago
+      await db.collection("admin_config").doc("mercadopago").set(configData, { merge: true });
+      console.log("[FIREBASE CONFIG] admin_config/mercadopago atualizado com sucesso.");
+
+      // Salvar em settings/store_config
+      await db.collection("settings").doc("store_config").set({
+        mpPublicKey: publicKey
+      }, { merge: true });
+      console.log("[FIREBASE CONFIG] settings/store_config atualizado com sucesso.");
+    } catch (fsErr) {
+      console.warn("[FIREBASE CONFIG] Falha ao sincronizar com Firestore (comum em ambiente de desenvolvimento local sem Admin SDK):", fsErr);
+    }
+
     res.json({ success: true });
   } catch (e) {
     console.error(e);
@@ -4209,7 +4231,7 @@ app.get("/api/mercadopago/diagnostic/firebase", async (req, res) => {
 
 app.get("/api/mercadopago/config/public", async (req, res) => {
   try {
-    const publicKey = process.env.MERCADOPAGO_PUBLIC_KEY || process.env.MERCADOPAGO_TEST_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
+    const publicKey = getMPConfig().publicKey || process.env.MERCADOPAGO_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
     
     if (!publicKey) {
       return res.status(500).json({ error: "MERCADOPAGO_PUBLIC_KEY ausente na Vercel" });
@@ -4254,7 +4276,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
     step = "STEP 4: Leitura de admin_config";
     let mpConfigData = null;
-    let accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    let accessToken = getMPConfig().accessToken || process.env.MERCADOPAGO_ACCESS_TOKEN;
 
     try {
       console.log(`[${step}] Lendo collection('admin_config').doc('mercadopago')...`);

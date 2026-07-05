@@ -175,6 +175,18 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
        return;
     }
 
+    try {
+      const { collection, getDocs, query, where } = await import('firebase/firestore');
+      const qComandas = query(collection(db, 'comandas'), where('status', '==', 'aberta'));
+      const snapComandas = await getDocs(qComandas);
+      if (!snapComandas.empty) {
+        alert("Não é possível abrir um novo caixa: existem comandas em aberto. É obrigatório dar baixa em todas as comandas pendentes (do dia anterior) antes de iniciar um novo turno.");
+        return;
+      }
+    } catch(errComandas) {
+      console.error("Erro ao verificar comandas abertas:", errComandas);
+    }
+
     // SALVAR ESTOQUES DE FORMA AUTOMÁTICA
     const { doc, updateDoc } = await import('firebase/firestore');
     for (const p of produtosDB) {
@@ -229,10 +241,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               if (title && eventDateMap[title]) {
                 return eventDateMap[title];
               }
-              const fallbackDate = c.dataCompra || c.createdAt;
-              if (fallbackDate) {
-                return fallbackDate.substring(0, 10);
-              }
+              // NÃO deve fazer fallback para a data da compra (dataCompra ou createdAt)
+              // pois a data da compra não é a data do evento!
               return null;
             };
 

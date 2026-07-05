@@ -116,14 +116,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       if (title && eventDateMap[title]) {
         return eventDateMap[title];
       }
-      const fallbackDate = c.dataCompra || c.createdAt;
-      if (fallbackDate) {
-        return fallbackDate.substring(0, 10);
-      }
       return null;
     };
 
-    const isDateWithin7Days = (evDateStr: string | null) => {
+    const isEventToday = (evDateStr: string | null) => {
       if (!evDateStr) return false;
       let evD;
       if (evDateStr.includes('/')) {
@@ -136,7 +132,25 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const actD = new Date(activeDate + 'T00:00:00'); 
       const diffTime = actD.getTime() - evD.getTime();
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays >= 0 && diffDays <= 7;
+      return diffDays === 0;
+    };
+
+    const isDateValidForReservation = (evDateStr: string | null) => {
+      if (!evDateStr) return false;
+      let evD;
+      if (evDateStr.includes('/')) {
+        const [d, m, y] = evDateStr.split('/');
+        evD = new Date(Number(y), Number(m)-1, Number(d));
+      } else {
+        const [y, m, d] = evDateStr.split('-');
+        evD = new Date(Number(y), Number(m)-1, Number(d));
+      }
+      const actD = new Date(activeDate + 'T00:00:00'); 
+      const diffTime = actD.getTime() - evD.getTime();
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      // diffDays <= 0 significa que o evento é hoje ou no futuro (adiado pelo fechamento)
+      // Aceitamos até 7 dias no passado se por acaso não tiver sido limpo
+      return diffDays <= 7;
     };
 
     // 2. AUTO-ALLOCATE LOCKERS FOR TODAY'S COMPRAS (APPROVED OR PENDING)
@@ -163,7 +177,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                                String(c.ingresso?.eventoNome || "").toUpperCase().includes(String(eventoCaixa.title || "").toUpperCase());
 
             const evDateStr = getEventDateOfDoc(c);
-            const matchDate = isDateWithin7Days(evDateStr);
+            const matchDate = isEventToday(evDateStr);
 
             const isEligibleStatus = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
 
@@ -243,7 +257,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           if (docData) {
             const evDate = getEventDateOfDoc(docData);
             if (evDate) {
-              const isValid = isDateWithin7Days(evDate);
+              const isValid = isDateValidForReservation(evDate);
 
               if (!isValid) {
                 console.log(`[NORMALIZATION] Freeing invalid locker #${arm.id} for ${arm.clienteNome} (Event Date: ${evDate}, Today: ${activeDate})`);
