@@ -143,10 +143,10 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
            </h2>
         </div>
         <div className="flex gap-4">
-          <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-3 border-rg-orange text-rg-orange hover:bg-rg-orange/10">
+          <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-3 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00]/10">
             Restaurar Padrão
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-8 py-3 !bg-rg-orange !text-black !font-bold">
+          <Button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-8 py-3 !bg-[#ff4d00] !text-black !font-bold">
             <FloppyDisk size={20} />
             {saving ? 'Salvando...' : 'Salvar Alterações'}
           </Button>
@@ -163,7 +163,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
         {categories.map((cat, catIndex) => (
           <div key={cat.id || catIndex} className="bg-rg-black p-6 border border-white/10 rounded-sm shadow-xl">
             <div className="flex justify-between items-start mb-6 pb-4 border-b border-white/10">
-              <h3 className="text-xl font-bold text-rg-orange font-oswald tracking-wide uppercase">Categoria {catIndex + 1}</h3>
+              <h3 className="text-xl font-bold text-[#ff4d00] font-oswald tracking-wide uppercase">Categoria {catIndex + 1}</h3>
               <div className="flex gap-2">
                 <button onClick={() => moveCategory(catIndex, 'up')} className="p-2 bg-white/5 hover:bg-white/10 text-white rounded"><CaretUp size={16} /></button>
                 <button onClick={() => moveCategory(catIndex, 'down')} className="p-2 bg-white/5 hover:bg-white/10 text-white rounded"><CaretDown size={16} /></button>
@@ -178,7 +178,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
                   type="text" 
                   value={cat.title} 
                   onChange={e => updateCategory(catIndex, 'title', e.target.value)} 
-                  className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-rg-orange"
+                  className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]"
                 />
               </div>
               <div>
@@ -188,7 +188,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
                   value={cat.icon} 
                   onChange={e => updateCategory(catIndex, 'icon', e.target.value)} 
                   placeholder="Ex: BeerBottle, Wine, Martini"
-                  className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-rg-orange"
+                  className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]"
                 />
               </div>
             </div>
@@ -204,7 +204,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
                            type="text" 
                            value={item.name} 
                            onChange={e => updateItem(catIndex, itemIndex, 'name', e.target.value)} 
-                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-rg-orange text-sm font-oswald uppercase tracking-wide"
+                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-[#ff4d00] text-sm font-oswald uppercase tracking-wide"
                          />
                       </div>
                       <div>
@@ -213,7 +213,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
                            type="number" 
                            value={item.price} 
                            onChange={e => updateItem(catIndex, itemIndex, 'price', parseFloat(e.target.value) || 0)} 
-                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-rg-orange text-sm font-oswald"
+                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-[#ff4d00] text-sm font-oswald"
                          />
                       </div>
                       <div className="md:col-span-3">
@@ -222,7 +222,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
                            type="text" 
                            value={item.desc || ''} 
                            onChange={e => updateItem(catIndex, itemIndex, 'desc', e.target.value)} 
-                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-rg-orange text-sm"
+                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-[#ff4d00] text-sm"
                          />
                       </div>
                       <div>
@@ -232,7 +232,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
                            value={item.tributacao || ''} 
                            onChange={e => updateItem(catIndex, itemIndex, 'tributacao', e.target.value)} 
                            placeholder="Opcional"
-                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-rg-orange text-sm"
+                           className="w-full bg-black border border-white/10 p-2 text-white outline-none focus:border-[#ff4d00] text-sm"
                          />
                       </div>
                    </div>
@@ -252,7 +252,7 @@ export function AdminMenuConfig({ onBack }: { onBack: () => void }) {
           </div>
         ))}
 
-        <Button onClick={addCategory} variant="secondary" className="w-full py-4 flex items-center justify-center gap-2 border-dashed border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black mt-8">
+        <Button onClick={addCategory} variant="secondary" className="w-full py-4 flex items-center justify-center gap-2 border-dashed border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black mt-8">
           <Plus size={20} />
           Adicionar Nova Categoria
         </Button>

@@ -239,7 +239,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
   ];
 
   const currentUsername = sessionStorage.getItem("adminUsername");
-  const isGlobalAdmin = currentUsername === "orabolasdigital";
+  const isGlobalAdmin = currentUsername === "orabolasdigital" || currentUsername === "suporte";
   const sessionUser = users.find(u => u.email === currentUsername || u.name === currentUsername);
   const hasConfig = isGlobalAdmin || sessionUser?.accessLevels?.includes('configuracoes');
 
@@ -261,7 +261,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                 setEditingId(null); 
                 setOpenDrawer(true); 
               }}
-              className="flex items-center gap-2 bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00] px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
+              className="flex items-center gap-2 bg-black text-rg-orange hover:bg-rg-orange hover:text-black border border-rg-orange px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
             >
                <Plus size={16} /> Novo Usuário
             </button>
@@ -280,10 +280,10 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
               <Table className="min-w-[900px]">
                 <Thead className="sticky top-0 z-20 shadow-md">
                   <Tr className="text-xs font-oswald tracking-widest text-gray-500 uppercase text-center">
-                    <Th className="w-[25%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('name')}>Nome <span className={sortConfig?.key === 'name' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                    <Th className="w-[25%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>Login (E-mail) <span className={sortConfig?.key === 'email' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                    <Th className="w-[25%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('name')}>Nome <span className={sortConfig?.key === 'name' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                    <Th className="w-[25%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>Login (E-mail) <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                     <Th className="w-[15%] sticky top-0 bg-[#111] z-10">Senha</Th>
-                    <Th className="text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('role')}>Nível de Acesso <span className={sortConfig?.key === 'role' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'role' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                    <Th className="text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('role')}>Nível de Acesso <span className={sortConfig?.key === 'role' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'role' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                     {hasConfig && <Th className="sticky top-0 bg-[#111] z-10 w-[120px] text-right">Ações</Th>}
                   </Tr>
                 </Thead>
@@ -324,11 +324,11 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                              <Td className="text-gray-400 font-mono text-center">{u.password ? '••••••••' : <span className="italic text-gray-600">Não definida</span>}</Td>
                              <Td className="text-left">
                                 {u.role === 'admin' ? (
-                                   <Badge variant="primary" size="sm" className="uppercase font-oswald tracking-widest bg-[#ff4d00]/20 text-[#ff4d00] border-0">{displayRole}</Badge>
+                                   <Badge variant="primary" size="sm" className="uppercase font-oswald tracking-widest bg-rg-orange/20 text-rg-orange border-0">{displayRole}</Badge>
                                 ) : (
                                    <div className="flex gap-1.5 flex-wrap">
                                       {u.accessLevels && u.accessLevels.length > 0 ? u.accessLevels.map(lvl => (
-                                        <Badge key={lvl} variant="outline" size="sm" className="font-oswald text-[10px] uppercase border-[#ff4d00]/20 text-gray-400">
+                                        <Badge key={lvl} variant="outline" size="sm" className="font-oswald text-[10px] uppercase border-rg-orange/20 text-gray-400">
                                           {modules.find(m => m.id === lvl)?.label}
                                         </Badge>
                                       )) : <span className="text-gray-500 text-xs italic">Sem acessos</span>}
@@ -351,7 +351,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                                            <button 
                                               type="button"
                                               onClick={() => duplicateUser(u)} 
-                                              className="p-1.5 text-gray-400 hover:text-[#ff4d00] bg-white/5 hover:bg-white/10 rounded transition-colors"
+                                              className="p-1.5 text-gray-400 hover:text-rg-orange bg-white/5 hover:bg-white/10 rounded transition-colors"
                                               title="Duplicar"
                                            >
                                               <Copy size={15} />
@@ -396,7 +396,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                   <h2 className="font-oswald text-2xl text-white uppercase">
                      {editingId ? 'Editar Acesso' : 'Adicionar Acesso'}
                   </h2>
-                  <p className="text-xs font-barlow text-[#ff4d00] uppercase tracking-wider font-semibold">
+                  <p className="text-xs font-barlow text-rg-orange uppercase tracking-wider font-semibold">
                      {editingId ? 'Modificar credenciais e permissões' : 'Criar novo perfil operacional'}
                   </p>
                </div>
@@ -411,7 +411,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                   <button 
                      type="submit"
                      form="acesso-form"
-                     className="px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-wider shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                     className="px-3 py-1 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-wider shadow-[0_0_15px_rgba(255,77,0,0.3)]"
                   >
                      Salvar
                   </button>
@@ -422,12 +422,12 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                <div className="space-y-4">
                   <div className="flex flex-col gap-1.5">
                      <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest flex items-center gap-2">
-                        <User size={13} className="text-[#ff4d00]" /> Nome do Usuário
+                        <User size={13} className="text-rg-orange" /> Nome do Usuário
                      </label>
                      <input 
                         type="text" 
                         required
-                        className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00] font-barlow"
+                        className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange font-barlow"
                         value={formData.name || ''} 
                         onChange={e => setFormData({...formData, name: e.target.value})}
                         disabled={formData.role === 'admin' && editingId !== null}
@@ -436,11 +436,11 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
 
                   <div className="flex flex-col gap-1.5">
                      <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest flex items-center gap-2">
-                        <Envelope size={13} className="text-[#ff4d00]" /> login / e-mail
+                        <Envelope size={13} className="text-rg-orange" /> login / e-mail
                      </label>
                      <input 
                         type="text" 
-                        className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00] font-barlow"
+                        className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange font-barlow"
                         value={formData.email || ''} 
                         onChange={e => setFormData({...formData, email: e.target.value})}
                         placeholder="Deixe em branco para definir posteriormente"
@@ -449,11 +449,11 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
 
                   <div className="flex flex-col gap-1.5">
                      <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest flex items-center gap-2">
-                        <Key size={13} className="text-[#ff4d00]" /> Senha de acesso
+                        <Key size={13} className="text-rg-orange" /> Senha de acesso
                      </label>
                      <input 
                         type="text" 
-                        className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-[#ff4d00] font-mono"
+                        className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange font-mono"
                         value={formData.password || ''} 
                         onChange={e => setFormData({...formData, password: e.target.value})}
                         placeholder="Deixe em branco para definir posteriormente"
@@ -462,12 +462,12 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
 
                   <div className="flex flex-col gap-1.5">
                      <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest flex items-center gap-2">
-                        <Shield size={13} className="text-[#ff4d00]" /> Perfil operacional
+                        <Shield size={13} className="text-rg-orange" /> Perfil operacional
                      </label>
                      <select 
                        value={formData.role} 
                        onChange={e => setFormData({...formData, role: e.target.value as any})}
-                       className="w-full bg-black border border-white/20 p-3 text-white rounded focus:border-[#ff4d00] outline-none font-barlow disabled:opacity-50"
+                       className="w-full bg-black border border-white/20 p-3 text-white rounded focus:border-rg-orange outline-none font-barlow disabled:opacity-50"
                        disabled={formData.role === 'admin' && editingId !== null}
                      >
                         <option value="custom">Personalizado (Níveis Específicos)</option>
@@ -491,7 +491,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                               onClick={() => toggleAccess(mod.id)}
                               className={`flex items-center gap-3 p-3.5 border rounded cursor-pointer transition-all text-left ${
                                 isActive 
-                                  ? 'bg-[#ff4d00]/10 border-[#ff4d00] text-white shadow-[0_0_15px_rgba(255,77,0,0.15)]' 
+                                  ? 'bg-rg-orange/10 border-rg-orange text-white shadow-[0_0_15px_rgba(255,77,0,0.15)]' 
                                   : 'bg-black border-white/10 text-gray-500 hover:border-white/30'
                               }`}
                             >

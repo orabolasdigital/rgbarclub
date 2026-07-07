@@ -226,11 +226,11 @@ export function AdminVoucherDashboard() {
 
       {loading ? (
         <div className="text-center py-10">
-          <i className="ph ph-spinner animate-spin text-4xl text-rg-orange"></i>
+          <i className="ph ph-spinner animate-spin text-4xl text-[#ff4d00]"></i>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <StatCard title="Gerar Voucher" value={metrics.gerarVoucher} icon="ticket" color="text-rg-orange" />
+          <StatCard title="Gerar Voucher" value={metrics.gerarVoucher} icon="ticket" color="text-[#ff4d00]" />
           <StatCard title="Resgate VIP Fidelidade" value={metrics.resgateVip} icon="star" color="text-yellow-500" />
           <StatCard title="Compra de Ingressos" value={metrics.ingressos} icon="confetti" color="text-green-500" />
           <StatCard title="Reserva de Locação" value={metrics.locacao} icon="house" color="text-blue-500" />

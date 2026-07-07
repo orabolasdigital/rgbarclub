@@ -79,7 +79,7 @@ export function EstoqueTab({ data }: TabProps) {
     <div className="flex flex-col gap-6 font-barlow animate-in fade-in">
        
        <div className="flex justify-end">
-          <button onClick={handleExport} className="bg-rg-orange hover:bg-white text-black font-oswald tracking-widest text-sm px-4 py-2 rounded uppercase font-bold transition-colors flex items-center gap-2">
+          <button onClick={handleExport} className="bg-[#ff4d00] hover:bg-white text-black font-oswald tracking-widest text-sm px-4 py-2 rounded uppercase font-bold transition-colors flex items-center gap-2">
              <FileCsv size={18} /> Exportar Posição Atual (CSV)
           </button>
        </div>
@@ -114,7 +114,7 @@ export function EstoqueTab({ data }: TabProps) {
                 {metrics.maisVendidos.map((p, idx) => (
                    <div key={idx} className="flex justify-between border-b border-white/5 py-2">
                       <span className="text-gray-300">{p.nome}</span>
-                      <span className="text-rg-orange font-bold">{p.qtd} un.</span>
+                      <span className="text-[#ff4d00] font-bold">{p.qtd} un.</span>
                    </div>
                 ))}
                 {metrics.maisVendidos.length === 0 && <div className="text-gray-500 text-sm">Sem vendas no período</div>}

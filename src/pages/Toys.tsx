@@ -310,7 +310,7 @@ export function Toys() {
     return (
       <div className="w-full flex-grow flex flex-col items-center justify-center bg-[#0a0a0a] min-h-[70vh] px-4 py-20">
         <div className="max-w-md w-full text-center border border-white/10 bg-black/40 p-8 md:p-10 flex flex-col items-center gap-6">
-          <div className="w-16 h-16 rounded-full bg-rg-orange/10 flex items-center justify-center text-rg-orange">
+          <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00]">
              <i className="ph ph-fire text-4xl"></i>
           </div>
           <h2 className="font-oswald text-3xl md:text-4xl uppercase text-white tracking-widest leading-tight">Em Breve</h2>
@@ -333,7 +333,7 @@ export function Toys() {
           <Button 
             onClick={() => setIsSidebarOpen(true)}
             variant="outline"
-            className="relative border-rg-orange/50 hover:bg-rg-orange/10 text-rg-orange hidden md:flex"
+            className="relative border-[#ff4d00]/50 hover:bg-[#ff4d00]/10 text-[#ff4d00] hidden md:flex"
             icon={<ShoppingCart size={22} />}
           >
              Minha Seleção
@@ -377,7 +377,7 @@ export function Toys() {
         <section className="py-16 mt-20 bg-black/40 border border-white/10 p-8 md:p-12 w-full text-center md:text-left">
             <div className="max-w-4xl mx-auto w-full">
                 <h2 className="font-alfa text-3xl md:text-4xl text-white uppercase mb-8 flex flex-col md:flex-row items-center gap-3 justify-center md:justify-start">
-                    <ShieldCheck className="text-rg-orange" size={40} /> Segurança & Higiene
+                    <ShieldCheck className="text-[#ff4d00]" size={40} /> Segurança & Higiene
                 </h2>
                 <ul className="space-y-6 font-barlow text-base text-gray-300">
                     <li className="flex gap-4">

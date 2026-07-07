@@ -305,8 +305,8 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                     {valEntrada > 0 && (
                        <div className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded text-sm">
                           <div className="flex items-center gap-3">
-                             <div className="w-4 h-4 rounded-sm border bg-rg-orange border-rg-orange text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
-                             <span className="text-white font-bold">1 <span className="text-rg-orange font-normal ml-2 uppercase">INGRESSO {comanda?.ingresso?.tipo || 'BALCÃO'}</span></span>
+                             <div className="w-4 h-4 rounded-sm border bg-[#ff4d00] border-[#ff4d00] text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
+                             <span className="text-white font-bold">1 <span className="text-[#ff4d00] font-normal ml-2 uppercase">INGRESSO {comanda?.ingresso?.tipo || 'BALCÃO'}</span></span>
                           </div>
                           <div className="text-right flex gap-6 w-32 justify-end font-oswald">
                              <span className="text-gray-400">{valEntrada.toFixed(2).replace('.', ',')}</span>
@@ -320,7 +320,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                        return (
                          <div key={idx} className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded text-sm">
                             <div className="flex items-center gap-3">
-                               <div className="w-4 h-4 rounded-sm border bg-rg-orange border-rg-orange text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
+                               <div className="w-4 h-4 rounded-sm border bg-[#ff4d00] border-[#ff4d00] text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
                                <span className="text-white font-bold">{item.qtd} <span className="text-gray-300 font-normal ml-2">{item.nome}</span></span>
                             </div>
                             <div className="text-right flex gap-6 w-32 justify-end font-oswald">
@@ -462,7 +462,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                          <div key={idx} className={`flex justify-between items-center bg-white/5 border border-white/5 p-4 rounded-xl transition-all ${!isChecked ? 'opacity-40 grayscale' : ''}`}>
                             <div className="flex items-center gap-4">
                                {checkoutState?.checkedItems && (
-                                  <div className={`w-5 h-5 rounded-sm border flex items-center justify-center ${isChecked ? 'bg-rg-orange border-rg-orange text-black' : 'border-white/20'}`}>
+                                  <div className={`w-5 h-5 rounded-sm border flex items-center justify-center ${isChecked ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'}`}>
                                     {isChecked && <CheckCircle weight="bold" size={14} />}
                                   </div>
                                )}

@@ -157,7 +157,7 @@ export function PDVPromocoesManager() {
               <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00]">Promoções</h3>
               <p className="text-gray-400 text-sm">Gerencie todas as promoções, regras e benefícios em um único lugar.</p>
             </div>
-            <button onClick={handleCreateNew} className="bg-rg-orange text-black font-oswald font-bold px-4 py-2 uppercase rounded hover:bg-white transition-colors flex items-center gap-2">
+            <button onClick={handleCreateNew} className="bg-[#ff4d00] text-black font-oswald font-bold px-4 py-2 uppercase rounded hover:bg-white transition-colors flex items-center gap-2">
               <Plus /> Nova Promoção
             </button>
           </div>
@@ -318,7 +318,7 @@ export function PDVPromocoesManager() {
           </div>
 
           <div className="flex justify-end pt-6 border-t border-white/10">
-            <button type="submit" className="bg-rg-orange text-black font-oswald font-bold px-8 py-3 uppercase tracking-widest rounded hover:bg-white transition-colors flex items-center gap-2">
+            <button type="submit" className="bg-[#ff4d00] text-black font-oswald font-bold px-8 py-3 uppercase tracking-widest rounded hover:bg-white transition-colors flex items-center gap-2">
               <FloppyDisk size={20} /> Salvar Promoção
             </button>
           </div>

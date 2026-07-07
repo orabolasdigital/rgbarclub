@@ -18,7 +18,7 @@ export function AdminHeader({ title, onBack, onSave, saving, children }: AdminHe
            <Button 
              variant="outline"
              onClick={onBack} 
-             className="flex items-center gap-2 !px-4 !py-2 !bg-transparent border !border-[#ff4d00] !text-[#ff4d00] hover:!bg-[#ff4d00] hover:!text-black !font-oswald uppercase tracking-widest text-sm transition-colors rounded-none"
+             className="flex items-center gap-2 !px-4 !py-2 !bg-transparent border !border-rg-orange !text-rg-orange hover:!bg-rg-orange hover:!text-black !font-oswald uppercase tracking-widest text-sm transition-colors rounded-none"
            >
              <ArrowLeft size={20} /> Voltar
            </Button>
@@ -33,7 +33,7 @@ export function AdminHeader({ title, onBack, onSave, saving, children }: AdminHe
           <Button 
              onClick={onSave} 
              disabled={saving} 
-             className="flex items-center gap-2 !bg-[#ff4d00] !text-black hover:!bg-white !px-6 !py-3 !font-oswald uppercase tracking-widest text-sm transition-colors rounded-none"
+             className="flex items-center gap-2 !bg-rg-orange !text-black hover:!bg-white !px-6 !py-3 !font-oswald uppercase tracking-widest text-sm transition-colors rounded-none"
           >
             {saving ? <i className="ph ph-spinner animate-spin text-xl"></i> : <FloppyDisk size={20} />}
             Salvar

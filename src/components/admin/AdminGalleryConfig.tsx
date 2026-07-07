@@ -330,8 +330,8 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
       <div className="p-6 md:p-10">
         <form onSubmit={handleSave} className="space-y-12">
          {/* Banner Locação Config */}
-         <div className="border border-rg-orange/50 bg-[#111] p-6 lg:p-8 rounded-md shadow-[0_0_15px_rgba(255,77,0,0.1)]">
-             <div className="flex items-center gap-3 mb-6 border-b border-rg-orange/20 pb-4">
+         <div className="border border-[#ff4d00]/50 bg-[#111] p-6 lg:p-8 rounded-md shadow-[0_0_15px_rgba(255,77,0,0.1)]">
+             <div className="flex items-center gap-3 mb-6 border-b border-[#ff4d00]/20 pb-4">
                  <i className="ph ph-video-camera text-3xl text-white"></i>
                  <h3 className="font-oswald text-xl uppercase tracking-widest text-white">Configuração: Banner de Locações</h3>
              </div>

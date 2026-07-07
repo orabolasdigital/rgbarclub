@@ -86,7 +86,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const adminUser = typeof window !== 'undefined' ? sessionStorage.getItem("adminUsername") : null;
   const TABS = ['TODOS', 'WHATSAPP', 'VOUCHER', 'ANTECIPADO', 'BALCÃO', 'LOCAÇÃO', 'MASSAGEM', 'BARBEARIA', 'LOJA'];
-  if (adminUser === "orabolasdigital") {
+  if (adminUser === "orabolasdigital" || adminUser === "suporte") {
     TABS.push('AUDITORIA');
   }
   
@@ -885,19 +885,19 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     placeholder="Buscar por Nome, WhatsApp..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    inputClassName="focus:border-[#ff4d00]"
+                    inputClassName="focus:border-rg-orange"
                  />
               </div>
 
               {/* ACTION BUTTONS (1. Adicionar, 2. Importar, 3. Exportar, 4. Filtrar Tag, 5. Consolidar Base) */}
               <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                 <Button onClick={handleNovoContato} variant="outline" icon={<i className="ph ph-plus-circle text-xl text-[#ff4d00]"></i>}>
+                 <Button onClick={handleNovoContato} variant="outline" icon={<i className="ph ph-plus-circle text-xl text-rg-orange"></i>}>
                     Adicionar
                  </Button>
 
                  <input type="file" accept=".csv, .xlsx" className="hidden" ref={fileInputRef} onChange={handleImport} />
                  
-                 <Button onClick={() => fileInputRef.current?.click()} variant="outline" icon={<i className="ph ph-upload-simple text-xl text-[#ff4d00]"></i>}>
+                 <Button onClick={() => fileInputRef.current?.click()} variant="outline" icon={<i className="ph ph-upload-simple text-xl text-rg-orange"></i>}>
                     {isImporting ? 'Importando...' : 'Importar'}
                  </Button>
 
@@ -905,7 +905,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  <div className="relative">
                     <Button
                       variant="outline"
-                      icon={<i className="ph ph-download-simple text-xl text-[#ff4d00]"></i>}
+                      icon={<i className="ph ph-download-simple text-xl text-rg-orange"></i>}
                       onClick={() => { setShowExportDropdown(!showExportDropdown); setShowTagDropdown(false); }} 
                     >
                       Exportar
@@ -957,7 +957,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         <button 
                           disabled={exportSelectedTabs.length === 0}
                           onClick={() => { exportData(); setShowExportDropdown(false); setExportSelectedTabs([]); }} 
-                          className="w-full bg-[#ff4d00] hover:bg-orange-600 text-black p-2 font-oswald uppercase tracking-widest text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="w-full bg-rg-orange hover:bg-orange-600 text-black p-2 font-oswald uppercase tracking-widest text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Exportar Selecionadas
                         </button>
@@ -969,7 +969,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  <div className="relative">
                     <Button
                       variant={filterTag ? "primary" : "outline"}
-                      icon={<i className="ph ph-funnel text-xl text-[#ff4d00]"></i>}
+                      icon={<i className="ph ph-funnel text-xl text-rg-orange"></i>}
                       onClick={() => { setShowTagDropdown(!showTagDropdown); setShowExportDropdown(false); }} 
                     >
                       {filterTag || 'Filtrar Tag'}
@@ -985,7 +985,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                           <div className="space-y-1 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
                              <button 
                                 onClick={() => { setFilterTag(''); setShowTagDropdown(false); }}
-                                className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${!filterTag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                                className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${!filterTag ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
                              >
                                 Todas as Tags
                              </button>
@@ -993,7 +993,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                                 <button 
                                    key={tag}
                                    onClick={() => { setFilterTag(tag); setShowTagDropdown(false); }}
-                                   className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${filterTag === tag ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                                   className={`w-full text-left px-3 py-2 text-sm font-oswald tracking-widest uppercase rounded transition-colors ${filterTag === tag ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
                                 >
                                    {tag}
                                 </button>
@@ -1012,14 +1012,14 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-white/10">
               {/* DATE PERIOD SELECTOR */}
               <div className="flex flex-wrap items-center gap-2">
-                <i className="ph ph-calendar text-[#ff4d00] text-xl"></i>
+                <i className="ph ph-calendar text-rg-orange text-xl"></i>
                 <span className="font-oswald text-xs uppercase text-gray-400 tracking-wider">Período:</span>
                 <Input 
                    type="date" 
                    fullWidth={false}
                    value={startDate}
                    onChange={(e) => setStartDate(e.target.value)}
-                   inputClassName="min-w-[130px] !py-1.5 focus:border-[#ff4d00]"
+                   inputClassName="min-w-[130px] !py-1.5 focus:border-rg-orange"
                    style={{ colorScheme: 'dark' }}
                 />
                 <span className="text-gray-400 text-sm">até</span>
@@ -1028,14 +1028,14 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                    fullWidth={false}
                    value={endDate}
                    onChange={(e) => setEndDate(e.target.value)}
-                   inputClassName="min-w-[130px] !py-1.5 focus:border-[#ff4d00]"
+                   inputClassName="min-w-[130px] !py-1.5 focus:border-rg-orange"
                    style={{ colorScheme: 'dark' }}
                 />
                 
                 {(startDate || endDate) && (
                   <button 
                     onClick={() => { setStartDate(''); setEndDate(''); }} 
-                    className="text-xs font-oswald text-[#ff4d00] hover:text-white transition-colors underline uppercase tracking-wider ml-1"
+                    className="text-xs font-oswald text-rg-orange hover:text-white transition-colors underline uppercase tracking-wider ml-1"
                   >
                     Limpar
                   </button>
@@ -1044,9 +1044,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
               {/* TOTAL COUNTER */}
               <div className="flex items-center gap-3">
-                <div className="px-4 py-1.5 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded">
+                <div className="px-4 py-1.5 bg-rg-orange/10 border border-rg-orange/30 rounded">
                   <p className="font-oswald text-[10px] uppercase text-gray-400 tracking-widest">Exibindo nesta aba</p>
-                  <p className="font-oswald text-xl text-[#ff4d00] font-bold tracking-tight mt-0.5">
+                  <p className="font-oswald text-xl text-rg-orange font-bold tracking-tight mt-0.5">
                     {filteredContacts.length} {filteredContacts.length === 1 ? 'contato' : 'contatos'}
                   </p>
                 </div>
@@ -1158,7 +1158,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                    <input type="checkbox" className="accent-rg-orange" checked={selectedIds.length === filteredContacts.length && filteredContacts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? filteredContacts.map(c => c.id!) : [])} />
                  </Th>
                  <Th className="w-[110px] min-w-[110px] cursor-pointer select-none hover:text-white sticky left-[40px] top-0 bg-[#111] z-30 border-r border-white/5" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                 <Th className="w-[150px] min-w-[150px] cursor-pointer select-none hover:text-white sticky left-[150px] top-0 bg-[#111] z-30 border-r-2 border-[#ff4d00]/30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)]" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="w-[150px] min-w-[150px] cursor-pointer select-none hover:text-white sticky left-[150px] top-0 bg-[#111] z-30 border-r-2 border-rg-orange/30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)]" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
@@ -1224,7 +1224,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     </Td>
                     
                     {/* Nome (Editable) */}
-                    <Td className={`w-[150px] min-w-[150px] sticky left-[150px] z-20 ${selectedIds.includes(c.id!) ? 'bg-[#2a1306]' : 'bg-[#050505] group-hover:bg-[#1a1a1a]'} border-r-2 border-[#ff4d00]/30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)]`} onDoubleClick={() => handleEditStart(c, 'nome', c.nome)}>
+                    <Td className={`w-[150px] min-w-[150px] sticky left-[150px] z-20 ${selectedIds.includes(c.id!) ? 'bg-[#2a1306]' : 'bg-[#050505] group-hover:bg-[#1a1a1a]'} border-r-2 border-rg-orange/30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)]`} onDoubleClick={() => handleEditStart(c, 'nome', c.nome)}>
                        {editingCell?.id === c.id && editingCell?.field === 'nome' ? (
                           <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} onKeyDown={(e) => e.key === 'Enter' && handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
                        ) : ( <span className="text-white font-bold cursor-pointer hover:underline" onClick={() => setSelectedContact(c)}>{c.nome || '-'}</span> )}
@@ -1578,7 +1578,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                           <button
                             key={tag}
                             onClick={() => toggleTag(selectedContact.id!, tag)}
-                            className={`px-3 py-1.5 text-[11px] font-oswald uppercase tracking-widest rounded transition-colors border ${hasTag ? 'bg-[#ff4d00] text-white border-[#ff4d00]' : 'bg-transparent text-gray-500 border-gray-700 hover:border-gray-500 hover:text-white'}`}
+                            className={`px-3 py-1.5 text-[11px] font-oswald uppercase tracking-widest rounded transition-colors border ${hasTag ? 'bg-rg-orange text-white border-rg-orange' : 'bg-transparent text-gray-500 border-gray-700 hover:border-gray-500 hover:text-white'}`}
                           >
                             {tag}
                           </button>
@@ -1676,7 +1676,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                     (document.activeElement as HTMLElement)?.blur();
                     setSelectedContact(null);
                   }} 
-                  className="flex items-center gap-2 px-6 py-2 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                  className="flex items-center gap-2 px-6 py-2 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)]"
                 >
                   SALVAR CADASTRO
                 </button>

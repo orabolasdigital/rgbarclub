@@ -239,13 +239,13 @@ export default function MassagePage() {
   const getTodayStr = () => new Date().toISOString().split('T')[0];
 
   if (loadingConfig) {
-    return <div className="min-h-screen flex items-center justify-center text-[#ff4d00] bg-[#0a0a0a]"><Sparkle className="animate-spin text-4xl" /></div>;
+    return <div className="min-h-screen flex items-center justify-center text-rg-orange bg-rg-card"><Sparkle className="animate-spin text-4xl" /></div>;
   }
 
   // Handle case where service page is disabled/inactive
   if (!config.active) {
     return (
-      <div className="w-full flex-grow flex flex-col items-center justify-center bg-[#0a0a0a] min-h-[70vh] px-4 py-20">
+      <div className="w-full flex-grow flex flex-col items-center justify-center bg-rg-card min-h-[70vh] px-4 py-20">
         <div className="max-w-md w-full text-center border border-white/10 bg-black/40 p-8 md:p-10 flex flex-col items-center gap-6">
           <div className="w-16 h-16 rounded-full bg-rg-orange/10 flex items-center justify-center text-rg-orange">
              <Sparkle size={36} />
@@ -261,7 +261,7 @@ export default function MassagePage() {
              )}`}
              target="_blank" 
              rel="noreferrer"
-             className="w-full py-3 bg-[#ff4d00] hover:bg-white text-black font-oswald text-sm uppercase tracking-widest text-center transition-all inline-block font-semibold"
+             className="w-full py-3 bg-rg-orange hover:bg-white text-black font-oswald text-sm uppercase tracking-widest text-center transition-all inline-block font-semibold"
            >
              Falar no WhatsApp
            </a>
@@ -271,7 +271,7 @@ export default function MassagePage() {
   }
 
   return (
-    <div className="w-full flex-grow flex flex-col items-center bg-[#0a0a0a]">
+    <div className="w-full flex-grow flex flex-col items-center bg-rg-card">
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
          <PromoBannerRenderer page="massagem" position="top" />
         
@@ -348,17 +348,17 @@ export default function MassagePage() {
              onClick={closeModal}
            ></div>
            
-           <div className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101] global-responsive-modal">
+           <div className="relative w-full max-w-2xl bg-rg-card border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101] global-responsive-modal">
               <div className="flex items-center justify-between bg-[#111] p-4 border-b border-white/10">
                  <h2 className="font-oswald text-white tracking-widest uppercase">Reserva / Agendamento de Massagem</h2>
-                 <button onClick={closeModal} className="text-white hover:text-[#ff4d00] transition-colors"><X size={24} weight="bold" /></button>
+                 <button onClick={closeModal} className="text-white hover:text-rg-orange transition-colors"><X size={24} weight="bold" /></button>
               </div>
 
               <div className="p-6 md:p-8 max-h-[75vh] md:max-h-[85vh] overflow-y-auto custom-scrollbar">
                  {cooldown ? (
                     <div className="flex flex-col items-center text-center gap-6 py-8">
-                       <Clock size={64} className="text-[#ff4d00]" weight="duotone" />
-                       <h3 className="font-oswald text-3xl uppercase tracking-widest text-[#ff4d00]">Aguarde um momento</h3>
+                       <Clock size={64} className="text-rg-orange" weight="duotone" />
+                       <h3 className="font-oswald text-3xl uppercase tracking-widest text-rg-orange">Aguarde um momento</h3>
                        <p className="font-barlow text-gray-300 text-lg max-w-md">Para evitar spam e duplicidade, aguarde algumas horas para enviar uma nova solicitação de agendamento.</p>
                        <Button onClick={closeModal} className="mt-4">Entendi</Button>
                     </div>
@@ -369,33 +369,33 @@ export default function MassagePage() {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
-                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
+                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome</label>
-                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
+                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
                           </div>
                        </div>
 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
-                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
-                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
+                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
                           </div>
                        </div>
 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
-                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors [color-scheme:dark]" />
+                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors [color-scheme:dark]" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
-                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors">
+                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors">
                                  <option value="15:00">15:00</option>
                                  <option value="16:00">16:00</option>
                                  <option value="17:00">17:00</option>

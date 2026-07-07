@@ -109,7 +109,7 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
   return (
     <div>
       <AdminHeader title="Configuração: Combos e Drinks" onBack={onBack} onSave={handleSave} saving={saving}>
-        <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="h-[42px] px-6 border-rg-orange text-rg-orange hover:bg-rg-orange/10 font-oswald uppercase tracking-widest text-sm rounded">
+        <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="h-[42px] px-6 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00]/10 font-oswald uppercase tracking-widest text-sm rounded">
           Restaurar Padrão
         </Button>
       </AdminHeader>
@@ -145,24 +145,24 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Nome</label>
-                    <input type="text" value={item.nome || ''} onChange={(e) => updateItem(idx, 'nome', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="text" value={item.nome || ''} onChange={(e) => updateItem(idx, 'nome', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Preço</label>
-                    <input type="text" value={item.preco || ''} onChange={(e) => updateItem(idx, 'preco', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="text" value={item.preco || ''} onChange={(e) => updateItem(idx, 'preco', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                 </div>
 
                 {activeTab === 'combos' && (
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Itens (ex: 2 cervejas + 1 refri)</label>
-                    <input type="text" value={item.itens || ''} onChange={(e) => updateItem(idx, 'itens', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="text" value={item.itens || ''} onChange={(e) => updateItem(idx, 'itens', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                 )}
 
                 <div>
                   <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Descrição</label>
-                  <textarea value={item.desc || ''} onChange={(e) => updateItem(idx, 'desc', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm h-20" />
+                  <textarea value={item.desc || ''} onChange={(e) => updateItem(idx, 'desc', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm h-20" />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -187,12 +187,12 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                      <div>
                        <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Avaliação (1 a 5 Máx.)</label>
-                       <input type="number" step="0.5" value={item.rating || 5} onChange={(e) => updateItem(idx, 'rating', Number(e.target.value))} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                       <input type="number" step="0.5" value={item.rating || 5} onChange={(e) => updateItem(idx, 'rating', Number(e.target.value))} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                      </div>
                      <div className="flex flex-col justify-center gap-2 border border-white/5 bg-white/5 p-2 rounded">
                        <label className="block text-xs font-oswald text-gray-400 uppercase">Tags / Destaques</label>
                        <label className="flex items-center gap-2 text-sm text-white cursor-pointer">
-                         <input type="checkbox" checked={item.bestseller || false} onChange={(e) => updateItem(idx, 'bestseller', e.target.checked)} className="accent-rg-orange shrink-0" />
+                         <input type="checkbox" checked={item.bestseller || false} onChange={(e) => updateItem(idx, 'bestseller', e.target.checked)} className="accent-[#ff4d00] shrink-0" />
                          Ativar Tag Personalizada
                        </label>
                      </div>
@@ -200,7 +200,7 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
                   {item.bestseller && (
                     <div>
                       <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Texto da Tag (Ex: Mais Pedido)</label>
-                      <input type="text" placeholder="Mais Pedido" value={item.tagLabel || ''} onChange={(e) => updateItem(idx, 'tagLabel', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                      <input type="text" placeholder="Mais Pedido" value={item.tagLabel || ''} onChange={(e) => updateItem(idx, 'tagLabel', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                     </div>
                   )}
                 </div>
@@ -221,7 +221,7 @@ export function AdminCombosConfig({ onBack }: { onBack: () => void }) {
           </div>
         ))}
         
-        <Button onClick={addItem} variant="outline" className="w-full border-dashed border-white/20 text-white hover:text-rg-orange hover:border-rg-orange py-4">
+        <Button onClick={addItem} variant="outline" className="w-full border-dashed border-white/20 text-white hover:text-[#ff4d00] hover:border-[#ff4d00] py-4">
           <Plus size={20} className="mr-2" /> Adicionar Novo {activeTab === 'drinks' ? 'Drink' : 'Combo'}
         </Button>
       </div>

@@ -187,11 +187,11 @@ export function Loja() {
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
             <PromoBannerRenderer page="loja" position="top" />
             <div className="flex justify-between items-center mb-8 border-b border-white/5 pb-4 w-full">
-              <button onClick={() => setIsFiltersOpen(!isFiltersOpen)} className="flex items-center gap-2 border border-white/20 hover:border-rg-orange hover:text-rg-orange px-4 py-2 text-white font-oswald transition-colors uppercase tracking-widest text-sm">
+              <button onClick={() => setIsFiltersOpen(!isFiltersOpen)} className="flex items-center gap-2 border border-white/20 hover:border-[#ff4d00] hover:text-[#ff4d00] px-4 py-2 text-white font-oswald transition-colors uppercase tracking-widest text-sm">
                  <Funnel size={20} />
                  <span>Filtros</span>
               </button>
-              <button onClick={() => setIsSidebarOpen(true)} className="relative flex items-center gap-2 border border-rg-orange/50 hover:bg-rg-orange/10 px-4 py-2 text-rg-orange font-oswald transition-colors uppercase tracking-widest text-sm">
+              <button onClick={() => setIsSidebarOpen(true)} className="relative flex items-center gap-2 border border-[#ff4d00]/50 hover:bg-[#ff4d00]/10 px-4 py-2 text-[#ff4d00] font-oswald transition-colors uppercase tracking-widest text-sm">
                  <ShoppingCart size={20} />
                  <span>Carrinho</span>
                  {cart.length > 0 && <span className="absolute -top-2 -right-2 bg-white text-black text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold">{cart.reduce((a,c) => a + c.quantity, 0)}</span>}
@@ -201,20 +201,20 @@ export function Loja() {
             {/* Collapsible Filters */}
             {isFiltersOpen && (
                <div className="w-full bg-[#0a0a0a] border border-white/10 p-6 md:p-8 mb-8 shadow-2xl origin-top animate-[smoothBorderPulse_4s_ease-in-out]">
-                   <h3 className="font-alfa text-xl uppercase text-rg-orange mb-6">Configurações de Filtro</h3>
+                   <h3 className="font-alfa text-xl uppercase text-[#ff4d00] mb-6">Configurações de Filtro</h3>
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                        {/* Preço */}
                        <div>
                           <h4 className="font-oswald uppercase tracking-widest text-sm text-gray-400 mb-3">Por Preço</h4>
                           <div className="space-y-2 font-barlow text-xs md:text-sm">
-                            <label className="flex items-center gap-2 cursor-pointer hover:text-rg-orange transition-colors">
-                              <input type="radio" checked={priceFilter === 'all'} onChange={() => setPriceFilter('all')} className="accent-rg-orange"/> Todos
+                            <label className="flex items-center gap-2 cursor-pointer hover:text-[#ff4d00] transition-colors">
+                              <input type="radio" checked={priceFilter === 'all'} onChange={() => setPriceFilter('all')} className="accent-[#ff4d00]"/> Todos
                             </label>
-                            <label className="flex items-center gap-2 cursor-pointer hover:text-rg-orange transition-colors">
-                              <input type="radio" checked={priceFilter === 'under100'} onChange={() => setPriceFilter('under100')} className="accent-rg-orange"/> Até R$ 100
+                            <label className="flex items-center gap-2 cursor-pointer hover:text-[#ff4d00] transition-colors">
+                              <input type="radio" checked={priceFilter === 'under100'} onChange={() => setPriceFilter('under100')} className="accent-[#ff4d00]"/> Até R$ 100
                             </label>
-                            <label className="flex items-center gap-2 cursor-pointer hover:text-rg-orange transition-colors">
-                              <input type="radio" checked={priceFilter === 'over100'} onChange={() => setPriceFilter('over100')} className="accent-rg-orange"/> Acima de R$ 100
+                            <label className="flex items-center gap-2 cursor-pointer hover:text-[#ff4d00] transition-colors">
+                              <input type="radio" checked={priceFilter === 'over100'} onChange={() => setPriceFilter('over100')} className="accent-[#ff4d00]"/> Acima de R$ 100
                             </label>
                           </div>
                        </div>
@@ -223,9 +223,9 @@ export function Loja() {
                        <div>
                           <h4 className="font-oswald uppercase tracking-widest text-sm text-gray-400 mb-3">Tamanho</h4>
                           <div className="flex flex-wrap gap-2">
-                            <button onClick={() => setSizeFilter('all')} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${sizeFilter === 'all' ? 'border-rg-orange bg-rg-orange text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>Todos</button>
+                            <button onClick={() => setSizeFilter('all')} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${sizeFilter === 'all' ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>Todos</button>
                             {allSizes.map(size => (
-                              <button key={size} onClick={() => setSizeFilter(size as string)} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${sizeFilter === size ? 'border-rg-orange bg-rg-orange text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>{size as string}</button>
+                              <button key={size} onClick={() => setSizeFilter(size as string)} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${sizeFilter === size ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>{size as string}</button>
                             ))}
                           </div>
                        </div>
@@ -234,9 +234,9 @@ export function Loja() {
                        <div>
                           <h4 className="font-oswald uppercase tracking-widest text-sm text-gray-400 mb-3">Cor</h4>
                           <div className="flex flex-wrap gap-2 font-barlow text-sm">
-                            <button onClick={() => setColorFilter('all')} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${colorFilter === 'all' ? 'border-rg-orange bg-rg-orange text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>Todas</button>
+                            <button onClick={() => setColorFilter('all')} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${colorFilter === 'all' ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>Todas</button>
                             {allColors.map(color => (
-                              <button key={color} onClick={() => setColorFilter(color as string)} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${colorFilter === color ? 'border-rg-orange bg-rg-orange text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>{color as string}</button>
+                              <button key={color} onClick={() => setColorFilter(color as string)} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${colorFilter === color ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>{color as string}</button>
                             ))}
                           </div>
                        </div>
@@ -250,13 +250,13 @@ export function Loja() {
             )}
             
             {loading ? (
-              <div className="font-oswald text-rg-orange animate-pulse uppercase tracking-widest text-center mt-20">Lendo catálogo...</div>
+              <div className="font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest text-center mt-20">Lendo catálogo...</div>
             ) : filteredProducts.length === 0 ? (
               <div className="font-barlow text-gray-500 text-center mt-20">Nenhum produto atende aos filtros atuais.</div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 w-full">
                 {filteredProducts.map(product => (
-                  <div key={product.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-rg-orange/50 hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.1)]">
+                  <div key={product.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.1)]">
                     
                     {/* Imagem */}
                     <div className="w-full aspect-[4/5] bg-[#050505] overflow-hidden relative border-b border-white/5">
@@ -271,7 +271,7 @@ export function Loja() {
                     <div className="p-4 md:p-5 flex flex-col flex-grow">
                       <div className="mb-4">
                          <h2 className="font-oswald text-lg md:text-xl uppercase mb-1 text-white truncate" title={product.name}>{product.name}</h2>
-                         <div className="font-oswald text-lg md:text-xl text-rg-orange mb-1 font-bold tracking-wider">R$ {product.price.toFixed(2)}</div>
+                         <div className="font-oswald text-lg md:text-xl text-[#ff4d00] mb-1 font-bold tracking-wider">R$ {product.price.toFixed(2)}</div>
                       </div>
                       
                        {/* Selection */}
@@ -281,7 +281,7 @@ export function Loja() {
                             <select 
                                value={selectedVariations[product.id]?.size || ''} 
                                onChange={e => setSelectedVariations({...selectedVariations, [product.id]: { ...selectedVariations[product.id], size: e.target.value }})}
-                               className="w-full bg-black border border-white/20 text-white text-[11px] md:text-xs p-1.5 md:p-2 uppercase font-oswald outline-none focus:border-rg-orange"
+                               className="w-full bg-black border border-white/20 text-white text-[11px] md:text-xs p-1.5 md:p-2 uppercase font-oswald outline-none focus:border-[#ff4d00]"
                                disabled={product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0}
                             >
                                {product.sizes?.map((sz: string) => <option key={sz} value={sz}>{sz}</option>)}
@@ -292,7 +292,7 @@ export function Loja() {
                             <select 
                                value={selectedVariations[product.id]?.color || ''} 
                                onChange={e => setSelectedVariations({...selectedVariations, [product.id]: { ...selectedVariations[product.id], color: e.target.value }})}
-                               className="w-full bg-black border border-white/20 text-white text-[11px] md:text-xs p-1.5 md:p-2 uppercase font-oswald outline-none focus:border-rg-orange"
+                               className="w-full bg-black border border-white/20 text-white text-[11px] md:text-xs p-1.5 md:p-2 uppercase font-oswald outline-none focus:border-[#ff4d00]"
                                disabled={product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0}
                             >
                                {product.colors?.map((col: string) => <option key={col} value={col}>{col}</option>)}
@@ -311,7 +311,7 @@ export function Loja() {
                       <button 
                          onClick={() => handleAddToCart(product)}
                          disabled={product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0}
-                         className={`w-full py-2.5 md:py-3 font-oswald uppercase tracking-widest text-[11px] md:text-sm transition-all flex items-center justify-center gap-1.5 md:gap-2 border-2 ${(product.stock === undefined || product.stock === null || Number(product.stock) > 0) ? 'bg-transparent border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black' : 'border-gray-600 text-gray-600 cursor-not-allowed bg-black/20'}`}>
+                         className={`w-full py-2.5 md:py-3 font-oswald uppercase tracking-widest text-[11px] md:text-sm transition-all flex items-center justify-center gap-1.5 md:gap-2 border-2 ${(product.stock === undefined || product.stock === null || Number(product.stock) > 0) ? 'bg-transparent border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black' : 'border-gray-600 text-gray-600 cursor-not-allowed bg-black/20'}`}>
                         <ShoppingCart size={16} className="shrink-0" /> <span className="truncate">{(product.stock === undefined || product.stock === null || Number(product.stock) > 0) ? 'Add Carrinho' : 'Esgotado'}</span>
                       </button>
                     </div>
@@ -332,7 +332,7 @@ export function Loja() {
          {/* Sidebar */}
          <div className={`absolute right-0 top-0 bottom-0 w-[85vw] max-w-sm bg-[#050505] border-l border-white/10 shadow-2xl flex flex-col transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
             <div className="p-4 md:p-5 border-b border-white/10 flex justify-between items-center bg-[#0a0a0a]">
-               <h2 className="font-alfa text-lg md:text-xl uppercase tracking-widest text-rg-orange flex items-center gap-2"><ShoppingCart /> Meu Carrinho</h2>
+               <h2 className="font-alfa text-lg md:text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2"><ShoppingCart /> Meu Carrinho</h2>
                <button onClick={() => setIsSidebarOpen(false)} className="text-gray-400 hover:text-white p-2"><X size={24}/></button>
             </div>
             
@@ -350,7 +350,7 @@ export function Loja() {
                        <div className="flex-1 flex flex-col justify-center">
                           <h4 className="font-oswald text-sm text-white uppercase tracking-wider">{item.name}</h4>
                           <span className="text-xs text-gray-400 mb-2">Tamanho: {item.size} • Cor: {item.color}</span>
-                          <div className="font-barlow font-bold text-rg-orange text-sm mb-2">R$ {item.price.toFixed(2)}</div>
+                          <div className="font-barlow font-bold text-[#ff4d00] text-sm mb-2">R$ {item.price.toFixed(2)}</div>
                           <div className="flex items-center gap-3">
                              <button onClick={() => updateQuantity(idx, -1)} className="w-7 h-7 bg-white/5 hover:bg-white/10 flex items-center justify-center border border-white/10 text-white">-</button>
                              <span className="text-xs font-bold text-white w-4 text-center">{item.quantity}</span>
@@ -370,7 +370,7 @@ export function Loja() {
                  </div>
                  <button 
                    onClick={() => { setIsSidebarOpen(false); setIsCheckoutOpen(true); }}
-                   className="w-full bg-rg-orange text-black font-oswald font-bold py-4 hover:bg-white transition-colors uppercase tracking-widest"
+                   className="w-full bg-[#ff4d00] text-black font-oswald font-bold py-4 hover:bg-white transition-colors uppercase tracking-widest"
                  >
                     Finalizar Compra
                  </button>

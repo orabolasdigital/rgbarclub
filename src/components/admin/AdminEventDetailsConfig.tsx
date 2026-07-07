@@ -81,31 +81,31 @@ export function AdminEventDetailsConfig({
         
         <div>
           <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Incluso no Valor (1 por linha)</label>
-          <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+          <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
             value={formData.includedList} onChange={e => setFormData({...formData, includedList: e.target.value})} />
         </div>
 
         <div>
           <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Pago à Parte (1 por linha)</label>
-          <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+          <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
             value={formData.notIncludedList} onChange={e => setFormData({...formData, notIncludedList: e.target.value})} />
         </div>
 
         <div>
           <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Estrutura do Clube (1 por linha)</label>
-          <textarea rows={6} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+          <textarea rows={6} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
             value={formData.structureList} onChange={e => setFormData({...formData, structureList: e.target.value})} />
         </div>
 
         <div>
           <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Avisos Importantes (1 por linha)</label>
-          <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+          <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
             value={formData.noticesList} onChange={e => setFormData({...formData, noticesList: e.target.value})} />
         </div>
 
         <div>
            <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Restrições do Clube (1 por linha)</label>
-           <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+           <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
              value={formData.restrictionsList} onChange={e => setFormData({...formData, restrictionsList: e.target.value})} />
         </div>
 
@@ -115,26 +115,26 @@ export function AdminEventDetailsConfig({
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
              <div>
                <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Título do Bloco de Ingresso</label>
-               <input type="text" className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+               <input type="text" className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
                  value={formData.ticketBlockTitle} onChange={e => setFormData({...formData, ticketBlockTitle: e.target.value})} />
              </div>
              
              <div>
                <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Texto/Descrição do Bloco</label>
-               <input type="text" className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+               <input type="text" className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
                  value={formData.ticketBlockText} onChange={e => setFormData({...formData, ticketBlockText: e.target.value})} />
              </div>
            </div>
 
            <div className="mb-4">
              <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Lista de Regras do Ingresso (1 por linha)</label>
-             <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+             <textarea rows={4} className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
                value={formData.ticketRulesList} onChange={e => setFormData({...formData, ticketRulesList: e.target.value})} />
            </div>
 
            <div>
              <label className="block font-oswald text-white uppercase tracking-widest mb-2 text-sm">Texto Auxiliar Opcional</label>
-             <input type="text" className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-rg-orange"
+             <input type="text" className="w-full bg-black border border-white/20 p-3 text-gray-300 font-barlow outline-none focus:border-[#ff4d00]"
                value={formData.ticketAuxText || ''} onChange={e => setFormData({...formData, ticketAuxText: e.target.value})} placeholder="Ex: Entrada permitida para maiores de 18 anos" />
            </div>
         </div>

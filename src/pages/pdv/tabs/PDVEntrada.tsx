@@ -513,16 +513,16 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       </div>
 
       {transferLockerMode && (
-         <div className="bg-rg-orange/20 border border-rg-orange/50 p-4 rounded text-rg-orange font-oswald flex items-center justify-between mb-6 shadow-[0_0_15px_rgba(255,77,0,0.2)] animate-pulse">
+         <div className="bg-[#ff4d00]/20 border border-[#ff4d00]/50 p-4 rounded text-[#ff4d00] font-oswald flex items-center justify-between mb-6 shadow-[0_0_15px_rgba(255,77,0,0.2)] animate-pulse">
             <div>
                <span className="font-bold uppercase tracking-widest text-sm md:text-base">Modo Transferência:</span> <span className="font-barlow text-sm">Selecione o NOVO armário LIVRE para transferir o cliente <span className="text-white bg-black/50 px-2 py-1 rounded">Armário {transferLockerMode.numero} - {transferLockerMode.clienteNome || 'Desconhecido'}</span></span>
             </div>
-            <button onClick={() => setTransferLockerMode(null)} className="text-xs uppercase tracking-widest border border-rg-orange px-3 py-1.5 rounded hover:bg-rg-orange hover:text-black transition">Cancelar</button>
+            <button onClick={() => setTransferLockerMode(null)} className="text-xs uppercase tracking-widest border border-[#ff4d00] px-3 py-1.5 rounded hover:bg-[#ff4d00] hover:text-black transition">Cancelar</button>
          </div>
       )}
 
       {loading ? (
-        <div className="flex-1 flex items-center justify-center text-rg-orange font-oswald font-bold animate-pulse">Carregando Armários...</div>
+        <div className="flex-1 flex items-center justify-center text-[#ff4d00] font-oswald font-bold animate-pulse">Carregando Armários...</div>
       ) : (
         <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12 gap-3">
           {filteredArmarios.map(arm => {
@@ -609,7 +609,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                         setActiveTab('consumo');
                         setShowOccupiedActionModal(null);
                      }}
-                     className="bg-rg-orange text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition"
+                     className="bg-[#ff4d00] text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition"
                   >
                      Acessar Comanda
                   </button>
@@ -638,7 +638,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   <button onClick={() => setConfirmTransfer(null)} className="flex-1 bg-white/5 text-white font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-white/10 transition">
                      Cancelar
                   </button>
-                  <button onClick={executeTransfer} className="flex-1 bg-rg-orange text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition">
+                  <button onClick={executeTransfer} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition">
                      Confirmar Transferência
                   </button>
                </div>

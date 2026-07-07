@@ -672,14 +672,14 @@ export function PDVFechamento({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar Cliente ou Armário..."
-                  className="bg-black border border-white/10 p-3 pl-12 text-white outline-none w-80 rounded focus:border-rg-orange"
+                  className="bg-black border border-white/10 p-3 pl-12 text-white outline-none w-80 rounded focus:border-[#ff4d00]"
                 />
               </div>
             </div>
 
             {/* Comandas Abertas */}
             <div className="mt-6">
-              <h4 className="font-oswald text-xs uppercase tracking-widest text-rg-orange mb-4 flex items-center gap-2">
+              <h4 className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] mb-4 flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse"></span>
                 Comandas Abertas ({comandasAbertas.filter(c => c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) || String(c.armarioNumero).includes(searchTerm)).length})
               </h4>
@@ -707,9 +707,9 @@ export function PDVFechamento({
                       <button
                         key={c.id}
                         onClick={() => setActiveComandaId(c.id)}
-                        className="bg-black border border-white/10 p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-rg-orange hover:bg-rg-orange/5 transition-all text-center aspect-square shadow-md group relative overflow-hidden"
+                        className="bg-black border border-white/10 p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all text-center aspect-square shadow-md group relative overflow-hidden"
                       >
-                        <Receipt size={24} className="text-rg-orange opacity-80 group-hover:scale-110 transition-transform" />
+                        <Receipt size={24} className="text-[#ff4d00] opacity-80 group-hover:scale-110 transition-transform" />
                         <h3 className="font-alfa font-bold text-3xl text-white leading-none">
                           {c.armarioNumero}
                         </h3>
@@ -837,7 +837,7 @@ export function PDVFechamento({
                         <td className="py-3 px-4">
                           <button
                             onClick={() => generateFechamentoPDF(f)}
-                            className="text-rg-orange hover:text-white underline font-oswald tracking-widest text-xs uppercase"
+                            className="text-[#ff4d00] hover:text-white underline font-oswald tracking-widest text-xs uppercase"
                           >
                             Baixar PDF
                           </button>
@@ -894,13 +894,13 @@ export function PDVFechamento({
                 <div className="flex gap-4 mt-2">
                   <button
                     onClick={() => setActiveTab("entrada")}
-                    className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs"
+                    className="font-oswald uppercase text-[#ff4d00] underline hover:text-white transition-colors text-xs"
                   >
                     Ir para Armários
                   </button>
                   <button
                     onClick={() => setActiveTab("consumo")}
-                    className="font-oswald uppercase text-rg-orange underline hover:text-white transition-colors text-xs"
+                    className="font-oswald uppercase text-[#ff4d00] underline hover:text-white transition-colors text-xs"
                   >
                     Ir para Comandas
                   </button>
@@ -924,7 +924,7 @@ export function PDVFechamento({
               <div className="space-y-4 mb-8">
                 {/* Gaveta */}
                 <div>
-                   <h4 className="font-oswald text-rg-orange uppercase tracking-widest text-sm mb-3">Dinheiro em Espécie (Gaveta)</h4>
+                   <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-3">Dinheiro em Espécie (Gaveta)</h4>
                    <div className="grid grid-cols-2 gap-4">
                       {/* Left Column: System */}
                       <div className="flex flex-col gap-2 p-4 bg-black border border-white/10 rounded">
@@ -941,7 +941,7 @@ export function PDVFechamento({
                                   onChange={e => setEditableValorInicialCaixa(Number(e.target.value))}
                                   onBlur={() => setEditingTroco(false)}
                                   autoFocus
-                                  className="w-full bg-[#111] border border-rg-orange rounded p-2 pl-8 text-white font-bold outline-none"
+                                  className="w-full bg-[#111] border border-[#ff4d00] rounded p-2 pl-8 text-white font-bold outline-none"
                                />
                             </div>
                         ) : (
@@ -965,7 +965,7 @@ export function PDVFechamento({
                             value={valorEspecieModal}
                             onChange={(e) => setValorEspecieModal(e.target.value)}
                             placeholder="0,00"
-                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange text-lg font-bold font-barlow"
+                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-[#ff4d00] text-lg font-bold font-barlow"
                           />
                         </div>
                         {valorEspecieModal && (
@@ -988,7 +988,7 @@ export function PDVFechamento({
 
                 {/* Maquininhas */}
                 <div>
-                   <h4 className="font-oswald text-rg-orange uppercase tracking-widest text-sm mb-3">Faturamento Maquininhas (Cartão/Pix)</h4>
+                   <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-3">Faturamento Maquininhas (Cartão/Pix)</h4>
                    <div className="grid grid-cols-2 gap-4">
                       {/* Left Column: System */}
                       <div className="flex flex-col gap-2 p-4 bg-black border border-white/10 rounded">
@@ -1014,7 +1014,7 @@ export function PDVFechamento({
                             value={valorMaquininhaModal}
                             onChange={(e) => setValorMaquininhaModal(e.target.value)}
                             placeholder="0,00"
-                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-rg-orange text-lg font-bold font-barlow"
+                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-[#ff4d00] text-lg font-bold font-barlow"
                           />
                         </div>
                         {valorMaquininhaModal && (
@@ -1065,7 +1065,7 @@ export function PDVFechamento({
                             onChange={(e) =>
                               setJustificativaDivergencia(e.target.value)
                             }
-                            className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-rg-orange min-h-[80px]"
+                            className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-[#ff4d00] min-h-[80px]"
                             placeholder="Explique o motivo da diferença..."
                           />
                        </>
@@ -1084,7 +1084,7 @@ export function PDVFechamento({
                 <button
                   onClick={handleGerarRelatorio}
                   disabled={!valorEspecieModal || !valorMaquininhaModal}
-                  className="flex-1 bg-rg-orange hover:bg-white text-black font-oswald uppercase tracking-widest text-sm px-4 py-3 rounded transition-colors disabled:opacity-50 font-bold"
+                  className="flex-1 bg-[#ff4d00] hover:bg-white text-black font-oswald uppercase tracking-widest text-sm px-4 py-3 rounded transition-colors disabled:opacity-50 font-bold"
                 >
                   Conferir e Gerar Relatório
                 </button>
@@ -1153,7 +1153,7 @@ export function PDVFechamento({
               </button>
               <button
                 onClick={() => setActiveComandaId(null)}
-                className="bg-rg-orange hover:bg-white text-black px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                className="bg-[#ff4d00] hover:bg-white text-black px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-[0_0_15px_rgba(255,77,0,0.3)]"
               >
                 Voltar para o caixa
               </button>
@@ -1178,7 +1178,7 @@ export function PDVFechamento({
             </div>
             <div className="flex flex-col text-right">
               <span className="uppercase text-gray-500">Armário</span>
-              <span className="text-rg-orange text-sm relative">
+              <span className="text-[#ff4d00] text-sm relative">
                 {comanda?.armarioNumero}
               </span>
             </div>
@@ -1240,7 +1240,7 @@ export function PDVFechamento({
                     />
                   </td>
                   <td className="py-3 px-2 rounded-l">1</td>
-                  <td className="py-3 text-rg-orange uppercase font-bold text-xs sm:text-sm">
+                  <td className="py-3 text-[#ff4d00] uppercase font-bold text-xs sm:text-sm">
                     Ingresso {comanda?.ingresso?.tipo}{" "}
                     {comanda?.ingresso?.subTipo
                       ? `- ${comanda?.ingresso?.subTipo}`
@@ -1274,7 +1274,7 @@ export function PDVFechamento({
                         <CheckSquare
                           size={16}
                           weight="fill"
-                          className="text-rg-orange"
+                          className="text-[#ff4d00]"
                         />
                       ) : (
                         <Square
@@ -1323,7 +1323,7 @@ export function PDVFechamento({
               <span>R$ {totalBruto.toFixed(2).replace(".", ",")}</span>
             </div>
             {desconto > 0 && (
-              <div className="flex justify-between font-barlow items-center text-rg-orange">
+              <div className="flex justify-between font-barlow items-center text-[#ff4d00]">
                 <span>Desconto Aplicado (R$):</span>
                 <span>- R$ {desconto.toFixed(2).replace(".", ",")}</span>
               </div>
@@ -1372,7 +1372,7 @@ export function PDVFechamento({
                       )
                     : true)
                     ? "bg-white/10 text-white/30 cursor-not-allowed"
-                    : "bg-rg-orange text-black hover:bg-white shadow-[0_0_20px_rgba(255,77,0,0.3)]"
+                    : "bg-[#ff4d00] text-black hover:bg-white shadow-[0_0_20px_rgba(255,77,0,0.3)]"
                 }`}
               >
                 PAGAR AGORA
@@ -1415,7 +1415,7 @@ export function PDVFechamento({
                   } else {
                     IconComponent = CreditCard;
                     activeColor =
-                      "border-rg-orange text-rg-orange bg-rg-orange/10";
+                      "border-[#ff4d00] text-[#ff4d00] bg-[#ff4d00]/10";
                   }
 
                   return (
@@ -1465,7 +1465,7 @@ export function PDVFechamento({
                 <div className="flex gap-4 w-full">
                   <button
                     onClick={() => setAskDiscount(true)}
-                    className="flex-1 border border-white/20 hover:border-rg-orange hover:bg-rg-orange/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
+                    className="flex-1 border border-white/20 hover:border-[#ff4d00] hover:bg-[#ff4d00]/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
                   >
                     Sim
                   </button>
@@ -1475,7 +1475,7 @@ export function PDVFechamento({
                       setDesconto(0);
                       setCheckoutStep("ready");
                     }}
-                    className="flex-1 bg-black border border-white/20 hover:border-rg-orange hover:bg-rg-orange/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
+                    className="flex-1 bg-black border border-white/20 hover:border-[#ff4d00] hover:bg-[#ff4d00]/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
                   >
                     Não
                   </button>
@@ -1491,12 +1491,12 @@ export function PDVFechamento({
                     type="number"
                     value={desconto === 0 ? "" : desconto}
                     onChange={(e) => setDesconto(Number(e.target.value) || 0)}
-                    className="w-full bg-black border border-white/20 p-4 font-oswald md:font-alfa font-bold text-2xl text-white outline-none rounded mb-6 focus:border-rg-orange"
+                    className="w-full bg-black border border-white/20 p-4 font-oswald md:font-alfa font-bold text-2xl text-white outline-none rounded mb-6 focus:border-[#ff4d00]"
                     placeholder="0.00"
                   />
                   <button
                     onClick={() => setCheckoutStep("ready")}
-                    className="w-full bg-rg-orange text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+                    className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
                   >
                     Confirmar Desconto
                   </button>
@@ -1532,10 +1532,10 @@ export function PDVFechamento({
                 </div>
                 {desconto > 0 && (
                   <div className="flex justify-between items-center mb-4 pb-4 border-b border-white/10">
-                    <span className="font-barlow text-rg-orange">
+                    <span className="font-barlow text-[#ff4d00]">
                       Desconto Aplicado:
                     </span>
-                    <span className="font-barlow text-rg-orange">
+                    <span className="font-barlow text-[#ff4d00]">
                       - R$ {desconto.toFixed(2).replace(".", ",")}
                     </span>
                   </div>
@@ -1586,7 +1586,7 @@ export function PDVFechamento({
                         onChange={(e) =>
                           setDesconto(Math.max(0, Number(e.target.value) || 0))
                         }
-                        className="bg-black border border-white/20 px-3 py-1.5 font-oswald text-sm text-white outline-none rounded focus:border-rg-orange max-w-[120px] text-right"
+                        className="bg-black border border-white/20 px-3 py-1.5 font-oswald text-sm text-white outline-none rounded focus:border-[#ff4d00] max-w-[120px] text-right"
                         placeholder="0,00"
                         min="0"
                       />
@@ -1665,7 +1665,7 @@ export function PDVFechamento({
                 setFinished(false);
                 setActiveTab("entrada");
               }}
-              className="w-full bg-rg-orange text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+              className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
             >
               Fechar
             </button>

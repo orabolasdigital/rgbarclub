@@ -29,7 +29,7 @@ export function Badge({ children, variant = 'primary', color, className = '', ..
   }
 
   const variantClasses = {
-    primary: "bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30",
+    primary: "bg-rg-orange/10 text-rg-orange border border-rg-orange/30",
     secondary: "bg-white/10 text-gray-300 border border-white/20",
     success: "bg-green-500/10 text-green-500 border border-green-500/30",
     danger: "bg-red-500/10 text-red-500 border border-red-500/30",

@@ -1672,7 +1672,6 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
       const emailMatches = data.email && data.email.toLowerCase() === lowerUser;
       const nameMatches = data.name && data.name.toLowerCase() === lowerUser;
       if (emailMatches || nameMatches) {
-        // Enforce secure verification: supports either plain text (for backward compatibility/initial seeding) or SHA-256 hash.
         if (data.password === password || data.password === inputHash) {
           foundUser = { id: doc.id, ...data };
         }
@@ -1682,6 +1681,28 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
   } catch (e) {
     console.error("Erro ao validar admin_users no backend:", e);
     return false;
+  }
+};
+
+const checkIsSuporte = async (db: any, adminUsername?: string) => {
+  if (!adminUsername || typeof adminUsername !== "string") return false;
+  const lowerUser = adminUsername.toLowerCase();
+  
+  try {
+    const snap = await db.collection("admin_users").get();
+    let found = false;
+    snap.forEach((doc: any) => {
+      const data = doc.data();
+      const emailMatches = data.email && data.email.toLowerCase() === lowerUser;
+      const nameMatches = data.name && data.name.toLowerCase() === lowerUser;
+      if (emailMatches || nameMatches) {
+        found = true;
+      }
+    });
+    return found;
+  } catch (e) {
+    console.error("Erro checkIsSuporte:", e);
+    return lowerUser === "orabolasdigital" || lowerUser === "suporte";
   }
 };
 
@@ -2180,7 +2201,10 @@ app.get("/api/feed/products.xml", (req, res) => {
 app.post("/api/admin/config/mercadopago", async (req, res) => {
   try {
     const adminUsername = req.headers["x-admin-username"];
-    if (!adminUsername || typeof adminUsername !== "string" || adminUsername.toLowerCase() !== "orabolasdigital") {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const isSuporte = await checkIsSuporte(db, adminUsername as string);
+    if (!isSuporte) {
       return res.status(403).json({ error: "Acesso restrito: Apenas Suporte" });
     }
 
@@ -2250,11 +2274,13 @@ app.post("/api/admin/config/mercadopago", async (req, res) => {
 });
 
 // Recuperar Configuração (Apenas para exibir status no painel, omitindo a chave)
-app.get("/api/admin/config/mercadopago", (req, res) => {
+app.get("/api/admin/config/mercadopago", async (req, res) => {
   try {
     const config = getMPConfig();
     const adminUsername = req.headers["x-admin-username"];
-    const isSuporte = typeof adminUsername === "string" && adminUsername.toLowerCase() === "orabolasdigital";
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const isSuporte = await checkIsSuporte(db, adminUsername as string);
 
     res.json({
       configured: !!config.accessToken,
@@ -2391,7 +2417,10 @@ app.get("/api/public/checkout-config", async (req, res) => {
 app.post("/api/admin/config/commercial-modules", async (req, res) => {
   try {
     const adminUsername = req.headers["x-admin-username"];
-    if (!adminUsername || typeof adminUsername !== "string" || adminUsername.toLowerCase() !== "orabolasdigital") {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const isSuporte = await checkIsSuporte(db, adminUsername as string);
+    if (!isSuporte) {
       return res.status(403).json({ error: "Acesso restrito: Apenas Suporte" });
     }
 
@@ -2399,9 +2428,6 @@ app.post("/api/admin/config/commercial-modules", async (req, res) => {
     if (!commercialModules) {
       return res.status(400).json({ error: "Parâmetros inválidos." });
     }
-
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
 
     await db.collection("settings").doc("commercial_modules").set(commercialModules);
 
@@ -3371,12 +3397,25 @@ const getFirestoreDB = async (admin: any) => {
   }
 
   let dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID || config.firestoreDatabaseId;
-  if (!dbId && !process.env.FIREBASE_PROJECT_ID) {
-    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
-  } else if (!dbId && process.env.FIREBASE_PROJECT_ID === "rgbarclub") {
-    dbId = "rgbarclub";
-  } else if (!dbId) {
-    dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+  const isTemplateMode = process.env.APP_MODE === 'template';
+
+  if (isTemplateMode) {
+    // No modo template, NUNCA conecta à base de dados do rgbarclub. Usamos a base padrão ou customizada do cliente.
+    dbId = process.env.FIREBASE_DATABASE_ID || process.env.FIRESTORE_DATABASE_ID || "";
+  } else {
+    // Se não for modo template (ou seja, produção/RG Bar Club original)
+    // Se dbId não estiver definido, vamos verificar se estamos no ambiente do RG Bar Club
+    const hasRGInEnv = (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PROJECT_ID.includes("rgbarclub")) ||
+                       (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_CLIENT_EMAIL.includes("rgbarclub"));
+    
+    if (!dbId) {
+      // Por padrão em produção, se estivermos no ambiente do RG ou se nenhuma variável específica estiver definida, usamos "rgbarclub"
+      if (hasRGInEnv || !process.env.FIREBASE_PROJECT_ID) {
+        dbId = "rgbarclub";
+      } else {
+        dbId = "ai-studio-2ef709c0-b960-4288-948f-13cd703217a6";
+      }
+    }
   }
 
   // Se o private key existir, tentar inicializar com Admin SDK normalmente

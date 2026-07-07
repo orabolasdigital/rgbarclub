@@ -104,7 +104,7 @@ export function AdminDocumentConfig({
         {blocks.map((block, index) => (
           <div key={block.id} className="bg-rg-black p-6 border border-white/10 rounded-md">
             <div className="flex justify-between items-start mb-4">
-              <h3 className="text-lg font-bold text-rg-orange">Bloco {index + 1}</h3>
+              <h3 className="text-lg font-bold text-[#ff4d00]">Bloco {index + 1}</h3>
               <div className="flex gap-2">
                 <button onClick={() => moveBlock(index, 'up')} className="p-2 bg-white/5 hover:bg-white/10 text-white rounded"><CaretUp size={16} /></button>
                 <button onClick={() => moveBlock(index, 'down')} className="p-2 bg-white/5 hover:bg-white/10 text-white rounded"><CaretDown size={16} /></button>
@@ -119,7 +119,7 @@ export function AdminDocumentConfig({
                   type="text" 
                   value={block.title || ''} 
                   onChange={e => updateBlock(index, 'title', e.target.value)} 
-                  className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-rg-orange"
+                  className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]"
                 />
               </div>
               <div>
@@ -129,7 +129,7 @@ export function AdminDocumentConfig({
                   value={block.icon || ''} 
                   onChange={e => updateBlock(index, 'icon', e.target.value)} 
                   placeholder="Ex: ShieldCheck, TShirt"
-                  className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-rg-orange"
+                  className="w-full bg-black border border-white/20 p-3 text-white outline-none focus:border-[#ff4d00]"
                 />
               </div>
             </div>
@@ -147,7 +147,7 @@ export function AdminDocumentConfig({
                   value={block.buttonText || ''} 
                   onChange={e => updateBlock(index, 'buttonText', e.target.value)} 
                   placeholder="Deixe em branco para ocultar"
-                  className="w-full bg-black border border-white/20 p-2 text-white outline-none focus:border-rg-orange"
+                  className="w-full bg-black border border-white/20 p-2 text-white outline-none focus:border-[#ff4d00]"
                 />
               </div>
               <div>
@@ -157,7 +157,7 @@ export function AdminDocumentConfig({
                   value={block.buttonLink || ''} 
                   onChange={e => updateBlock(index, 'buttonLink', e.target.value)} 
                   placeholder="/rota ou https://..."
-                  className="w-full bg-black border border-white/20 p-2 text-white outline-none focus:border-rg-orange"
+                  className="w-full bg-black border border-white/20 p-2 text-white outline-none focus:border-[#ff4d00]"
                 />
               </div>
             </div>
@@ -166,7 +166,7 @@ export function AdminDocumentConfig({
       </div>
 
       <div className="mt-8 flex justify-center">
-        <Button onClick={addBlock} className="flex items-center gap-2 font-oswald tracking-widest text-rg-orange border-rg-orange hover:bg-rg-orange hover:text-black">
+        <Button onClick={addBlock} className="flex items-center gap-2 font-oswald tracking-widest text-[#ff4d00] border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black">
           <Plus size={20} />
           Adicionar Novo Bloco
         </Button>

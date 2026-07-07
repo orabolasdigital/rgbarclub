@@ -12,35 +12,48 @@ interface SEOProps {
 }
 
 export const SEO: React.FC<SEOProps> = ({ 
-  title = "RG Bar Club", 
-  description = "RG Bar Club - Clube de encontros, bar e diversão em São Paulo.",
-  keywords = "RG Bar Club, clube, bar, balada, festas, encontros",
-  image = "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
-  url = "https://www.rgbarclub.com",
+  title, 
+  description,
+  keywords,
+  image,
+  url,
   type = "website",
   jsonLd
 }) => {
-  const fullTitle = title === "RG Bar Club" ? title : `${title} | RG Bar Club`;
+  const metaEnv = (import.meta as any).env || {};
+  const defaultTitle = metaEnv.VITE_SEO_TITLE || "Modelo Template";
+  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "Clube de encontros, bar e diversão.";
+  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "clube, bar, balada, festas, encontros";
+  const defaultImage = metaEnv.VITE_SEO_IMAGE || "";
+  const defaultUrl = metaEnv.VITE_SEO_URL || (typeof window !== 'undefined' ? window.location.origin : "");
+
+  const activeTitle = title || defaultTitle;
+  const activeDesc = description || defaultDesc;
+  const activeKeywords = keywords || defaultKeywords;
+  const activeImage = image || defaultImage;
+  const activeUrl = url || defaultUrl;
+
+  const fullTitle = activeTitle === defaultTitle ? activeTitle : `${activeTitle} | ${defaultTitle}`;
   
   return (
     <Helmet>
       <title>{fullTitle}</title>
-      <meta name="description" content={description} />
-      <meta name="keywords" content={keywords} />
+      <meta name="description" content={activeDesc} />
+      <meta name="keywords" content={activeKeywords} />
       
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={type} />
-      <meta property="og:url" content={url} />
+      <meta property="og:url" content={activeUrl} />
       <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={description} />
-      <meta property="og:image" content={image} />
+      <meta property="og:description" content={activeDesc} />
+      {activeImage && <meta property="og:image" content={activeImage} />}
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={url} />
+      <meta property="twitter:url" content={activeUrl} />
       <meta property="twitter:title" content={fullTitle} />
-      <meta property="twitter:description" content={description} />
-      <meta property="twitter:image" content={image} />
+      <meta property="twitter:description" content={activeDesc} />
+      {activeImage && <meta property="twitter:image" content={activeImage} />}
 
       {/* Structured Data (JSON-LD) for GEO/SEO */}
       {jsonLd && (

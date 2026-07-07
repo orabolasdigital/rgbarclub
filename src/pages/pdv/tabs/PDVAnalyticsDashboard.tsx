@@ -119,7 +119,7 @@ export function PDVAnalyticsDashboard() {
   };
 
   if (loading) {
-     return <div className="text-rg-orange font-oswald font-bold py-10 text-center uppercase tracking-widest text-lg">Carregando dashboard analítico...</div>;
+     return <div className="text-[#ff4d00] font-oswald font-bold py-10 text-center uppercase tracking-widest text-lg">Carregando dashboard analítico...</div>;
   }
 
   const percMeta = metaFaturamento > 0 ? (faturamentoMensal / metaFaturamento) * 100 : 0;
@@ -140,7 +140,7 @@ export function PDVAnalyticsDashboard() {
             <p className="text-xs text-gray-500 uppercase mt-1 tracking-widest">Compras Antecipadas</p>
         </div>
         <div className="bg-[#111] border border-white/10 rounded p-6">
-            <h4 className="font-oswald uppercase tracking-widest text-white text-xs flex items-center gap-2 mb-4"><Storefront size={16} className="text-rg-orange" /> Ingressos Balcão</h4>
+            <h4 className="font-oswald uppercase tracking-widest text-white text-xs flex items-center gap-2 mb-4"><Storefront size={16} className="text-[#ff4d00]" /> Ingressos Balcão</h4>
             <div className="text-3xl font-alfa text-white">{counterTickets}</div>
             <p className="text-xs text-gray-500 uppercase mt-1 tracking-widest">Compras no PDV</p>
         </div>
@@ -167,13 +167,13 @@ export function PDVAnalyticsDashboard() {
         {/* Meta e PDV */}
         <div className="bg-[#111] border border-white/10 rounded p-6 flex flex-col justify-center gap-6">
           <div>
-              <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><Target size={18} className="text-rg-orange"/> Acompanhamento de Meta Mensal</h4>
+              <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><Target size={18} className="text-[#ff4d00]"/> Acompanhamento de Meta Mensal</h4>
               <div className="flex justify-between items-end mb-2">
                  <div className="text-3xl font-alfa text-white">R$ {faturamentoMensal.toFixed(2).replace('.', ',')}</div>
                  <div className="text-sm font-oswald text-gray-500 uppercase tracking-widest">Meta: R$ {metaFaturamento.toFixed(2).replace('.', ',')}</div>
               </div>
               <div className="w-full bg-black h-3 rounded-full overflow-hidden border border-white/10 relative">
-                 <div className="h-full bg-rg-orange" style={{ width: `${percText}%` }}></div>
+                 <div className="h-full bg-[#ff4d00]" style={{ width: `${percText}%` }}></div>
               </div>
               <p className="text-xs text-gray-400 mt-2 font-barlow">{percMeta.toFixed(1)}% da meta atingida no mês vigente.</p>
           </div>
@@ -210,7 +210,7 @@ export function PDVAnalyticsDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Analytics Site */}
         <div className="bg-[#111] border border-white/10 rounded p-6">
-            <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><CursorClick size={18} className="text-rg-orange"/> Páginas Mais Acessadas</h4>
+            <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><CursorClick size={18} className="text-[#ff4d00]"/> Páginas Mais Acessadas</h4>
             {pageViewsMock.length > 0 ? (
               <div className="space-y-3">
                  {pageViewsMock.map((p, i) => (
@@ -228,7 +228,7 @@ export function PDVAnalyticsDashboard() {
         </div>
 
         <div className="bg-[#111] border border-white/10 rounded p-6">
-            <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><MagnifyingGlass size={18} className="text-rg-orange"/> Palavras-chave Mais Buscadas</h4>
+            <h4 className="font-oswald uppercase tracking-widest text-white text-sm mb-4 flex items-center gap-2"><MagnifyingGlass size={18} className="text-[#ff4d00]"/> Palavras-chave Mais Buscadas</h4>
             {searchKeywordsMock.length > 0 ? (
               <div className="space-y-3">
                  {searchKeywordsMock.map((s, i) => (

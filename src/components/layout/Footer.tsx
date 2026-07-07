@@ -145,7 +145,7 @@ export function Footer() {
                 <div className="text-gray-300 leading-relaxed uppercase space-y-1">
                     {hoursText.split('\n').map((line: string, i: number) => <React.Fragment key={i}><span className="block">{line}</span></React.Fragment>)}
                     {hoursWarning && (
-                        <strong className="mt-3 block text-[#ff4d00] text-[11px] leading-tight">{hoursWarning}</strong>
+                        <strong className="mt-3 block text-rg-orange text-[11px] leading-tight">{hoursWarning}</strong>
                     )}
                 </div>
             </div>
@@ -153,7 +153,7 @@ export function Footer() {
             <div className="flex flex-col col-onde-estamos justify-center items-center md:items-start text-center md:text-left pt-2 md:pt-0">
                 <h4 className="font-barlow text-gray-500 uppercase flex items-center justify-center md:justify-start gap-2 tracking-widest font-bold border-b border-white/5 md:border-b-0 pb-2 mb-3 md:mb-4"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> Onde Estamos</h4>
                 <div className="mb-4">
-                    <a href={`mailto:${email}`} className="text-gray-300 hover:text-[#ff4d00] transition-colors lowercase">{email}</a>
+                    <a href={`mailto:${email}`} className="text-gray-300 hover:text-rg-orange transition-colors lowercase">{email}</a>
                 </div>
                 <div className="text-gray-300 uppercase leading-relaxed space-y-1">
                     {address.split('\n').map((line: string, i: number) => <React.Fragment key={i}><span className="block">{line}</span></React.Fragment>)}

@@ -153,19 +153,19 @@ export function Pendente() {
 
       {/* Fundo oficial de checkout */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />
-      <div className="absolute top-1/4 left-10 w-80 h-80 bg-[#ff4d00]/5 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-10 w-80 h-80 bg-[#ff4d00]/5 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute top-1/4 left-10 w-80 h-80 bg-rg-orange/5 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-10 w-80 h-80 bg-rg-orange/5 rounded-full blur-[100px] pointer-events-none" />
 
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-[500px] bg-[#0a0a0a]/95 border border-[#ff4d00]/30 p-8 rounded-sm z-10 shadow-[0_0_40px_rgba(255,77,0,0.2)] flex flex-col items-center text-center relative"
+        className="w-full max-w-[500px] bg-rg-card/95 border border-rg-orange/30 p-8 rounded-sm z-10 shadow-[0_0_40px_rgba(255,77,0,0.2)] flex flex-col items-center text-center relative"
       >
         <div className="w-full h-2 bg-gradient-to-r from-[#594aa1] via-[#f22288] to-[#ff4d00] absolute top-0 left-0"></div>
 
         {/* Ícone */}
-        <div className="my-6 mt-8 w-16 h-16 bg-[#ff4d00]/10 rounded-full border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00]">
+        <div className="my-6 mt-8 w-16 h-16 bg-rg-orange/10 rounded-full border border-rg-orange/30 flex items-center justify-center text-rg-orange">
           <i className="ph-fill ph-clock text-3xl animate-pulse"></i>
         </div>
 
@@ -191,7 +191,7 @@ export function Pendente() {
                 </div>
                 <button 
                   onClick={handleCopy}
-                  className="bg-[#ff4d00]/10 hover:bg-[#ff4d00]/20 text-[#ff4d00] px-5 font-oswald text-xs font-bold uppercase tracking-wider transition duration-300 flex items-center border-l border-white/5"
+                  className="bg-rg-orange/10 hover:bg-rg-orange/20 text-rg-orange px-5 font-oswald text-xs font-bold uppercase tracking-wider transition duration-300 flex items-center border-l border-white/5"
                 >
                   {copied ? 'Copiado!' : 'Copiar'}
                 </button>
@@ -215,7 +215,7 @@ export function Pendente() {
           <button
             onClick={() => checkStatus(true)}
             disabled={checking}
-            className="w-full bg-[#ff4d00] hover:bg-[#e64600] text-black font-oswald font-bold text-sm uppercase tracking-widest py-4 px-6 rounded transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(255,77,0,0.25)] disabled:opacity-50"
+            className="w-full bg-rg-orange hover:bg-[#e64600] text-black font-oswald font-bold text-sm uppercase tracking-widest py-4 px-6 rounded transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_20px_rgba(255,77,0,0.25)] disabled:opacity-50"
           >
             {checking ? 'Atualizando Status...' : 'Verificar Status Agora'}
           </button>

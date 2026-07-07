@@ -56,7 +56,7 @@ export function Modal({ isOpen, onClose, title, children, width = 'md' }: ModalP
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 10 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className={`relative w-full ${widthClasses[width]} bg-[#0a0a0a] border border-[#ff4d00]/30 shadow-[0_0_40px_rgba(255,77,0,0.15)] flex flex-col max-h-[90vh] global-responsive-modal`}
+            className={`relative w-full ${widthClasses[width]} bg-rg-card border border-rg-orange/30 shadow-[0_0_40px_rgba(255,77,0,0.15)] flex flex-col max-h-[90vh] global-responsive-modal`}
           >
             <div className="flex items-center justify-between p-4 md:p-6 border-b border-white/10 shrink-0">
               {title && (

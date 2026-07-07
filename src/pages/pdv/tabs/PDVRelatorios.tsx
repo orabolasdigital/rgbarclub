@@ -105,7 +105,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
 
       {/* Global Filter */}
       <div className="bg-black border border-white/10 p-4 rounded-lg flex flex-wrap gap-4 items-center shadow-lg">
-        <div className="text-rg-orange font-oswald tracking-widest uppercase text-sm mr-2">
+        <div className="text-[#ff4d00] font-oswald tracking-widest uppercase text-sm mr-2">
           Período Selecionado:
         </div>
         <select

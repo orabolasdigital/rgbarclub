@@ -168,7 +168,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                               const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
                               const target = metaDoDia.novos || 0;
                               return (
-                                 <td key={idx} className="py-2 text-center text-rg-orange font-bold font-oswald text-lg">
+                                 <td key={idx} className="py-2 text-center text-[#ff4d00] font-bold font-oswald text-lg">
                                     <div className="flex flex-col items-center">
                                        <div className="flex items-center justify-center">
                                           <span>{d.novos}</span>

@@ -172,7 +172,7 @@ export function AutomationsDashboard() {
     
     return (
       <div className="mb-8">
-        <h3 className="font-oswald uppercase text-rg-orange tracking-widest mb-4 border-b border-white/10 pb-2">{categoryName}</h3>
+        <h3 className="font-oswald uppercase text-[#ff4d00] tracking-widest mb-4 border-b border-white/10 pb-2">{categoryName}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {flows.map((f, i) => (
              <div key={i} className="bg-[#111] border border-white/10 p-4 hover:border-white/30 transition-colors">
@@ -227,7 +227,7 @@ export function AutomationsDashboard() {
 
       {loading ? (
         <div className="text-center py-10">
-          <i className="ph ph-spinner animate-spin text-4xl text-rg-orange"></i>
+          <i className="ph ph-spinner animate-spin text-4xl text-[#ff4d00]"></i>
         </div>
       ) : (
         <>

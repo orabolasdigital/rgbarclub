@@ -116,7 +116,7 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
   return (
     <div>
       <AdminHeader title="Produtos Loja" onBack={onBack} onSave={handleSave} saving={saving}>
-        <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-2 border-rg-orange text-rg-orange hover:bg-rg-orange/10 rounded-none font-oswald uppercase tracking-widest text-sm transition-colors">
+        <Button onClick={handleRestoreDefaults} disabled={saving} variant="outline" className="px-6 py-2 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00]/10 rounded-none font-oswald uppercase tracking-widest text-sm transition-colors">
           Restaurar Padrão
         </Button>
       </AdminHeader>
@@ -135,52 +135,52 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Nome Completo</label>
-                    <input type="text" value={item.name} onChange={(e) => updateItem(idx, 'name', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="text" value={item.name} onChange={(e) => updateItem(idx, 'name', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Categoria</label>
-                    <input type="text" value={item.category || ''} onChange={(e) => updateItem(idx, 'category', e.target.value)} placeholder="Ex: Vestuário, Acessórios" className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="text" value={item.category || ''} onChange={(e) => updateItem(idx, 'category', e.target.value)} placeholder="Ex: Vestuário, Acessórios" className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Preço Atual (R$)</label>
-                    <input type="number" step="0.01" value={item.price} onChange={(e) => updateItem(idx, 'price', Number(e.target.value))} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="number" step="0.01" value={item.price} onChange={(e) => updateItem(idx, 'price', Number(e.target.value))} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Estoque Físico</label>
-                    <input type="number" value={item.stock || 0} onChange={(e) => updateItem(idx, 'stock', Number(e.target.value))} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" min="0" />
+                    <input type="number" value={item.stock || 0} onChange={(e) => updateItem(idx, 'stock', Number(e.target.value))} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" min="0" />
                   </div>
                   <div>
                      <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Preço Promocional (R$)</label>
-                     <input type="number" step="0.01" value={item.promoPrice || ''} onChange={(e) => updateItem(idx, 'promoPrice', e.target.value ? Number(e.target.value) : undefined)} placeholder="Deixe vazio se não tiver" className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" min="0" />
+                     <input type="number" step="0.01" value={item.promoPrice || ''} onChange={(e) => updateItem(idx, 'promoPrice', e.target.value ? Number(e.target.value) : undefined)} placeholder="Deixe vazio se não tiver" className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" min="0" />
                   </div>
                   <div>
                      <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Validade da Promoção</label>
-                     <input type="date" value={item.promoExpiration || ''} onChange={(e) => updateItem(idx, 'promoExpiration', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                     <input type="date" value={item.promoExpiration || ''} onChange={(e) => updateItem(idx, 'promoExpiration', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">ID da Categoria Tributária</label>
-                    <input type="text" value={item.tributacao || ''} onChange={(e) => updateItem(idx, 'tributacao', e.target.value)} placeholder="Opcional" className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" />
+                    <input type="text" value={item.tributacao || ''} onChange={(e) => updateItem(idx, 'tributacao', e.target.value)} placeholder="Opcional" className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Descrição do Produto</label>
-                  <textarea value={item.description} onChange={(e) => updateItem(idx, 'description', e.target.value)} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm h-20" />
+                  <textarea value={item.description} onChange={(e) => updateItem(idx, 'description', e.target.value)} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm h-20" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Fotos (Links URL - separe por vírgula)</label>
-                  <input type="text" value={item.images?.join(', ')} onChange={(e) => updateItem(idx, 'images', e.target.value.split(',').map((s: string) => s.trim()))} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" placeholder="URL da imagem..." />
+                  <input type="text" value={item.images?.join(', ')} onChange={(e) => updateItem(idx, 'images', e.target.value.split(',').map((s: string) => s.trim()))} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" placeholder="URL da imagem..." />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Tamanhos Disponíveis (separe por vírgula)</label>
-                    <input type="text" value={item.sizes?.join(', ')} onChange={(e) => updateItem(idx, 'sizes', e.target.value.split(',').map((s: string) => s.trim()))} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" placeholder="P, M, G, GG..." />
+                    <input type="text" value={item.sizes?.join(', ')} onChange={(e) => updateItem(idx, 'sizes', e.target.value.split(',').map((s: string) => s.trim()))} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" placeholder="P, M, G, GG..." />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Cores Disponíveis (separe por vírgula)</label>
-                    <input type="text" value={item.colors?.join(', ')} onChange={(e) => updateItem(idx, 'colors', e.target.value.split(',').map((s: string) => s.trim()))} className="w-full bg-black border border-white/20 focus:border-rg-orange text-white px-3 py-2 text-sm" placeholder="Preto, Branco, Laranja..." />
+                    <input type="text" value={item.colors?.join(', ')} onChange={(e) => updateItem(idx, 'colors', e.target.value.split(',').map((s: string) => s.trim()))} className="w-full bg-black border border-white/20 focus:border-[#ff4d00] text-white px-3 py-2 text-sm" placeholder="Preto, Branco, Laranja..." />
                   </div>
                 </div>
               </div>
@@ -194,7 +194,7 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
           </div>
         ))}
         
-        <Button onClick={addItem} variant="outline" className="w-full border-dashed border-white/20 text-white hover:text-rg-orange hover:border-rg-orange py-4">
+        <Button onClick={addItem} variant="outline" className="w-full border-dashed border-white/20 text-white hover:text-[#ff4d00] hover:border-[#ff4d00] py-4">
           <Plus size={20} className="mr-2" /> Adicionar Novo Produto
         </Button>
       </div>

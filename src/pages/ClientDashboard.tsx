@@ -1380,7 +1380,7 @@ export function ClientDashboard() {
                 Ingressos Ativos
               </h2>
               {loadingHistory ? (
-                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
                   Carregando Seus Ingressos...
                 </div>
               ) : realTickets.length === 0 ? (
@@ -1460,7 +1460,7 @@ export function ClientDashboard() {
               Minhas Compras na Loja
             </h2>
             {loadingHistory ? (
-              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
                 Carregando Suas Compras...
               </div>
             ) : realProductPurchases.length === 0 ? (
@@ -1491,7 +1491,7 @@ export function ClientDashboard() {
                       </p>
                     </div>
                     <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                      <span className="font-mono text-rg-orange font-bold text-sm">
+                      <span className="font-mono text-[#ff4d00] font-bold text-sm">
                         R$ {Number(p.totalAmount || p.total || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                       </span>
                       <Badge variant={p.status === "approved" || p.status === "confirmed" ? "success" : "warning"}>
@@ -1511,7 +1511,7 @@ export function ClientDashboard() {
               Minhas Reservas
             </h2>
             {loadingHistory ? (
-              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
                 Carregando Suas Reservas...
               </div>
             ) : realReservations.length === 0 ? (
@@ -1557,7 +1557,7 @@ export function ClientDashboard() {
               Histórico de Consumo (Clube)
             </h2>
             {loadingHistory ? (
-              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-rg-orange animate-pulse uppercase tracking-widest">
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
                 Carregando Seu Consumo...
               </div>
             ) : realConsumption.length === 0 ? (
@@ -1588,7 +1588,7 @@ export function ClientDashboard() {
                       </p>
                     </div>
                     <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                      <span className="font-mono text-rg-orange font-bold text-sm">
+                      <span className="font-mono text-[#ff4d00] font-bold text-sm">
                         R$ {Number(c.totalPaid || c.total || c.totalAmount || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                       </span>
                       <Badge variant={c.status === "paga" || c.status === "fechada" ? "success" : "warning"}>

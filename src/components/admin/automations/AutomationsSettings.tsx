@@ -294,7 +294,7 @@ export function AutomationsSettings() {
       )}
 
             <div className="bg-[#0A0A0A] border border-white/10 p-6">
-        <h3 className="font-oswald uppercase text-[#ff4d00] tracking-widest mb-2 border-b border-white/10 pb-2">
+        <h3 className="font-oswald uppercase text-rg-orange tracking-widest mb-2 border-b border-white/10 pb-2">
           Remetente Principal
         </h3>
         <p className="text-sm text-gray-400 mb-6 font-barlow">
@@ -309,7 +309,7 @@ export function AutomationsSettings() {
                 type="text" 
                 value={formData.emailSenderName}
                 onChange={e => setFormData(prev => ({ ...prev, emailSenderName: e.target.value }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow" 
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
                 placeholder="RG Bar Club" 
               />
             </div>
@@ -319,7 +319,7 @@ export function AutomationsSettings() {
                 type="email" 
                 value={formData.emailSenderAddress}
                 onChange={e => setFormData(prev => ({ ...prev, emailSenderAddress: e.target.value }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow" 
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
                 placeholder="rgbarclub33@gmail.com" 
               />
             </div>
@@ -331,7 +331,7 @@ export function AutomationsSettings() {
                 type={showPassword ? "text" : "password"}
                 value={formData.smtp_password}
                 onChange={e => setFormData(prev => ({ ...prev, smtp_password: e.target.value }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow pr-12"
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow pr-12"
                 placeholder="xxxx xxxx xxxx xxxx"
               />
               <button
@@ -363,7 +363,7 @@ export function AutomationsSettings() {
               type="button"
               disabled={saving}
               onClick={handleTestConnection}
-              className="bg-[#ff4d00] text-black px-6 py-2 font-oswald tracking-widest uppercase text-sm hover:bg-white transition-colors cursor-pointer"
+              className="bg-rg-orange text-black px-6 py-2 font-oswald tracking-widest uppercase text-sm hover:bg-white transition-colors cursor-pointer"
             >
                Atestar Conexão
              </button>
@@ -380,7 +380,7 @@ export function AutomationsSettings() {
       </div>
 
       <div className="bg-[#0A0A0A] border border-white/10 p-6">
-        <h3 className="font-oswald uppercase text-[#ff4d00] tracking-widest mb-2 border-b border-white/10 pb-2">
+        <h3 className="font-oswald uppercase text-rg-orange tracking-widest mb-2 border-b border-white/10 pb-2">
           E-mail Secundário / Cópias Internas
         </h3>
         <div className="space-y-4 mt-4">
@@ -391,7 +391,7 @@ export function AutomationsSettings() {
                 type="email" 
                 value={formData.emailCopyTo}
                 onChange={e => setFormData(prev => ({ ...prev, emailCopyTo: e.target.value }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow" 
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
                 placeholder="admin@rgbarclub.com" 
               />
             </div>
@@ -411,7 +411,7 @@ export function AutomationsSettings() {
       </div>
 
       <div className="bg-[#0A0A0A] border border-white/10 p-6">
-        <h3 className="font-oswald uppercase text-[#ff4d00] tracking-widest mb-2 border-b border-white/10 pb-2">
+        <h3 className="font-oswald uppercase text-rg-orange tracking-widest mb-2 border-b border-white/10 pb-2">
           Controle de Prazos e Limites (Anti-Spam)
         </h3>
         <p className="text-sm text-gray-400 mb-6 font-barlow">
@@ -425,7 +425,7 @@ export function AutomationsSettings() {
                 type="number" 
                 value={formData.dailyLimit}
                 onChange={e => setFormData(prev => ({ ...prev, dailyLimit: Number(e.target.value) }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow" 
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
               />
             </div>
             <div>
@@ -434,7 +434,7 @@ export function AutomationsSettings() {
                 type="number" 
                 value={formData.limitSafe}
                 onChange={e => setFormData(prev => ({ ...prev, limitSafe: Number(e.target.value) }))}
-                className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow" 
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
               />
             </div>
           </div>
@@ -469,7 +469,7 @@ export function AutomationsSettings() {
           type="button"
           disabled={saving}
           onClick={handleSaveConfigs}
-          className="bg-[#ff4d00] text-black px-8 py-3 font-oswald tracking-widest uppercase hover:bg-white transition-colors cursor-pointer"
+          className="bg-rg-orange text-black px-8 py-3 font-oswald tracking-widest uppercase hover:bg-white transition-colors cursor-pointer"
          >
             {saving ? 'Gravando...' : 'Salvar Configurações Gerais'}
          </button>

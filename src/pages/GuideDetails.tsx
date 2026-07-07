@@ -162,7 +162,7 @@ export function GuideDetails() {
   if (loading) {
     return (
       <div className="w-full min-h-screen bg-black flex items-center justify-center">
-        <div className="font-alfa text-[#ff4d00] animate-pulse">CARREGANDO CURIOSIDADE...</div>
+        <div className="font-alfa text-rg-orange animate-pulse">CARREGANDO CURIOSIDADE...</div>
       </div>
     );
   }
@@ -234,17 +234,17 @@ export function GuideDetails() {
       </Helmet>
 
       {/* Reading Progress Bar */}
-      <div className="fixed top-0 left-0 h-1 bg-[#ff4d00] z-50 transition-all duration-100 ease-out" style={{ width: `${scrollProgress}%` }}></div>
+      <div className="fixed top-0 left-0 h-1 bg-rg-orange z-50 transition-all duration-100 ease-out" style={{ width: `${scrollProgress}%` }}></div>
 
       <div className="w-full flex-grow flex flex-col items-center bg-black min-h-screen text-white pb-20">
         
         {/* Banner Hero */}
-        <div className="w-full h-[40vh] md:h-[50vh] xl:h-[60vh] relative border-b border-[#ff4d00]/20">
+        <div className="w-full h-[40vh] md:h-[50vh] xl:h-[60vh] relative border-b border-rg-orange/20">
           {guide.imageUrl ? (
             <img src={guide.imageUrl} alt={guide.title} className="w-full h-full object-cover opacity-60" />
           ) : (
             <div className="w-full h-full bg-[#050505] flex items-center justify-center">
-               <i className="ph ph-article text-6xl text-[#ff4d00]/30"></i>
+               <i className="ph ph-article text-6xl text-rg-orange/30"></i>
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
@@ -253,7 +253,7 @@ export function GuideDetails() {
             <span className="font-oswald uppercase tracking-widest text-xs text-[#00ff00] mb-2 px-2 py-1 border border-[#00ff00]/30 bg-[#00ff00]/10 rounded">
                {guide.category || 'CURIOSIDADES'}
             </span>
-            <h1 className="font-alfa text-2xl md:text-4xl lg:text-5xl text-[#ff4d00] uppercase tracking-tighter drop-shadow-lg leading-none mb-4">
+            <h1 className="font-alfa text-2xl md:text-4xl lg:text-5xl text-rg-orange uppercase tracking-tighter drop-shadow-lg leading-none mb-4">
                {guide.title}
             </h1>
             <div className="font-oswald text-xs md:text-sm text-gray-300 uppercase tracking-widest flex items-center gap-3">
@@ -269,7 +269,7 @@ export function GuideDetails() {
         {/* Barra de Voltar */}
         <div className="w-full border-b border-white/5 bg-[#050505] sticky top-0 z-40">
            <div className="max-w-[1000px] mx-auto px-4 py-3">
-              <Link to="/guias" className="flex items-center gap-2 text-gray-400 hover:text-[#ff4d00] font-oswald text-sm uppercase tracking-widest transition-colors w-fit">
+              <Link to="/guias" className="flex items-center gap-2 text-gray-400 hover:text-rg-orange font-oswald text-sm uppercase tracking-widest transition-colors w-fit">
                  <CaretLeft size={16} />
                  VOLTAR PARA CURIOSIDADES
               </Link>
@@ -281,16 +281,16 @@ export function GuideDetails() {
             {(guide.status === 'subscriber' && !user) ? (
                 <div className="relative">
                    <div 
-                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-[#ff4d00] prose-a:text-[#ff4d00] max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content blur-sm select-none"
+                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-rg-orange prose-a:text-rg-orange max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content blur-sm select-none"
                       dangerouslySetInnerHTML={{ __html: guide.content.substring(0, 1000) + '...' }} 
                    />
-                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-md rounded-lg border border-[#ff4d00]/30 p-8 text-center mt-20">
-                      <i className="ph ph-lock-key text-5xl text-[#ff4d00] mb-4"></i>
+                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-md rounded-lg border border-rg-orange/30 p-8 text-center mt-20">
+                      <i className="ph ph-lock-key text-5xl text-rg-orange mb-4"></i>
                       <h3 className="font-oswald text-2xl uppercase text-white mb-2">Conteúdo Exclusivo</h3>
                       <p className="font-barlow text-gray-300 mb-6 max-w-md">
                          Este artigo contém conteúdo sensível e é reservado para membros cadastrados. Faça o login ou cadastre-se gratuitamente para liberar a leitura.
                       </p>
-                      <Link to="/login" className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold py-3 px-8 rounded hover:bg-white hover:text-[#ff4d00] transition-colors inline-block">
+                      <Link to="/login" className="bg-rg-orange text-black font-oswald uppercase tracking-widest font-bold py-3 px-8 rounded hover:bg-white hover:text-rg-orange transition-colors inline-block">
                          FAZER LOGIN OU CADASTRO
                       </Link>
                    </div>
@@ -298,7 +298,7 @@ export function GuideDetails() {
             ) : (
                 <>
                    <div 
-                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-[#ff4d00] prose-a:text-[#ff4d00] max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-rg-orange prose-a:text-rg-orange max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
                       dangerouslySetInnerHTML={{ __html: guide.content }} 
                    />
                    {guide.html && (
@@ -317,7 +317,7 @@ export function GuideDetails() {
            )}
            <div className="flex flex-col md:flex-row items-start gap-8">
                <div className="flex-1 w-full">
-                   <h3 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-widest mb-1">Envie seu comentário</h3>
+                   <h3 className="font-oswald text-lg text-rg-orange uppercase tracking-widest mb-1">Envie seu comentário</h3>
                    <p className="font-barlow text-sm text-gray-500 mb-4">
                       Sua mensagem será enviada para o nosso WhatsApp e registrada.
                    </p>
@@ -328,7 +328,7 @@ export function GuideDetails() {
                          onChange={e => setCommentText(e.target.value)}
                          placeholder="Escreva sua sugestão ou comentário..." 
                          required
-                         className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-[#ff4d00] transition-colors"
+                         className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-rg-orange transition-colors"
                        />
                        <button 
                          type="submit" 
@@ -342,8 +342,8 @@ export function GuideDetails() {
                </div>
                
                {/* Contatos Reais Discretos */}
-               <div className="md:w-1/3 w-full flex flex-col gap-1 font-mono text-[10px] text-[#ff4d00]">
-                  <div className="font-alfa text-[#ff4d00] text-xs uppercase mb-1">RG BAR CLUB</div>
+               <div className="md:w-1/3 w-full flex flex-col gap-1 font-mono text-[10px] text-rg-orange">
+                  <div className="font-alfa text-rg-orange text-xs uppercase mb-1">RG BAR CLUB</div>
                   <div className="flex items-center gap-2"><i className="ph ph-whatsapp-logo text-sm"></i> (11) 92525-6659</div>
                   <div className="flex items-center gap-2"><i className="ph ph-envelope-simple text-sm"></i> rgbarclubx@gmail.com</div>
                   <div className="flex items-center gap-2"><i className="ph ph-map-pin text-sm"></i> Rua Rio Grande, 33 - Vila Mariana</div>
@@ -379,7 +379,7 @@ export function GuideDetails() {
               <div className="flex items-center gap-6 mt-4 md:mt-0">
                  <button 
                     onClick={handleLike}
-                    className={`flex items-center gap-2 font-oswald uppercase tracking-widest text-sm transition-colors ${hasLiked ? 'text-[#ff4d00]' : 'text-gray-400 hover:text-[#ff4d00]'}`}
+                    className={`flex items-center gap-2 font-oswald uppercase tracking-widest text-sm transition-colors ${hasLiked ? 'text-rg-orange' : 'text-gray-400 hover:text-rg-orange'}`}
                  >
                     <Heart size={24} weight={hasLiked ? "fill" : "regular"} className={hasLiked ? 'animate-bounce' : ''} />
                     <span>{likesCount} curtidas</span>
@@ -415,13 +415,13 @@ export function GuideDetails() {
                     if (!rel) return null;
                     const relSlug = rel.slug || (rel.title ? rel.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() : rel.id);
                     return (
-                       <Link key={rel.id} to={`/guias/${relSlug}`} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 transition-colors flex flex-col h-full">
+                       <Link key={rel.id} to={`/guias/${relSlug}`} className="bg-[#0A0A0A] border border-white/10 group hover:border-rg-orange/50 transition-colors flex flex-col h-full">
                           <div className="w-full h-32 bg-black overflow-hidden relative">
                               {rel.imageUrl ? (
                                 <img src={rel.imageUrl} alt={rel.title} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-[#050505]">
-                                  <i className="ph ph-article text-3xl text-[#ff4d00]/30"></i>
+                                  <i className="ph ph-article text-3xl text-rg-orange/30"></i>
                                 </div>
                               )}
                           </div>
@@ -430,7 +430,7 @@ export function GuideDetails() {
                                <span>{new Date(rel.dataPublicacaoOriginal || rel.createdAt).toLocaleDateString('pt-BR')}</span>
                                <span className="text-[#00ff00]">{rel.category || 'CURIOSIDADES'}</span>
                              </div>
-                             <h4 className="font-oswald font-bold text-lg uppercase mb-2 text-white group-hover:text-[#ff4d00] transition-colors line-clamp-2">{rel.title}</h4>
+                             <h4 className="font-oswald font-bold text-lg uppercase mb-2 text-white group-hover:text-rg-orange transition-colors line-clamp-2">{rel.title}</h4>
                              <p className="font-barlow text-xs text-gray-400 line-clamp-2 flex-grow">
                                 {(rel.excerpt || (rel.content ? rel.content.replace(/<[^>]*>?/gm, '') : ''))}
                              </p>

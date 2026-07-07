@@ -418,12 +418,12 @@ export function Home() {
 
         {/* RADAR DE LOTAÇÃO */}
         <div className="w-full pt-32 pb-16 flex flex-col items-center bg-transparent relative z-10 text-center px-4">
-            <div className="flex flex-col md:flex-row items-center justify-center text-[#ff4d00]" style={{fontFamily: 'var(--font-alfa)'}}>
+            <div className="flex flex-col md:flex-row items-center justify-center text-rg-orange" style={{fontFamily: 'var(--font-alfa)'}}>
                 <div className="flex items-center">
                     <span id="time-display" className="text-5xl md:text-[5.5rem] tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,77,0,0.5)]">00:00</span> 
-                    <span className="text-2xl md:text-5xl mx-3 md:mx-5 text-[#ff4d00]/80 mt-1">•</span> 
+                    <span className="text-2xl md:text-5xl mx-3 md:mx-5 text-rg-orange/80 mt-1">•</span> 
                 </div>
-                <div id="live-status-tag" className="border border-[#ff4d00] px-6 py-2 md:px-8 md:py-2.5 text-xs md:text-lg lg:text-xl rounded-full font-oswald uppercase text-white transition-colors duration-300 bg-transparent flex items-center justify-center mt-4 md:mt-0" style={{marginTop: '0.2rem', letterSpacing: '2px'}}>
+                <div id="live-status-tag" className="border border-rg-orange px-6 py-2 md:px-8 md:py-2.5 text-xs md:text-lg lg:text-xl rounded-full font-oswald uppercase text-white transition-colors duration-300 bg-transparent flex items-center justify-center mt-4 md:mt-0" style={{marginTop: '0.2rem', letterSpacing: '2px'}}>
                    {config?.radarText || 'ESTAMOS NOS PREPARANDO'}
                 </div>
             </div>
@@ -467,19 +467,19 @@ export function Home() {
                 {/* Conteudo */}
                 <div className="w-full md:w-[55%] md:ml-auto p-6 md:p-10 flex flex-col justify-center relative z-10 pt-44 sm:pt-48 md:pt-10">
                     <div className="absolute top-6 right-6 lg:top-8 lg:right-8 flex items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2.5 py-1.5 shadow-xl hidden md:flex">
-                        <span className="w-2 h-2 rounded-full bg-[#ff4d00] animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
-                        <span id="countdownBanner" className="font-oswald text-[11px] text-[#ff4d00] tracking-widest uppercase">CARREGANDO...</span>
+                        <span className="w-2 h-2 rounded-full bg-rg-orange animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
+                        <span id="countdownBanner" className="font-oswald text-[11px] text-rg-orange tracking-widest uppercase">CARREGANDO...</span>
                     </div>
                 
                     <div className="font-oswald text-[11px] md:text-[12px] text-gray-500 uppercase tracking-widest mb-8 flex flex-col md:flex-row md:items-center justify-between gap-1.5">
                         <span id="txtDia">BUSCANDO EVENTO...</span>
                         <div className="flex md:hidden items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2 py-1 shadow-xl mt-1 w-fit">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
-                            <span id="countdownBannerMobile" className="font-oswald text-[10px] text-[#ff4d00] tracking-widest uppercase">CARREGANDO...</span>
+                            <span className="w-1.5 h-1.5 rounded-full bg-rg-orange animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
+                            <span id="countdownBannerMobile" className="font-oswald text-[10px] text-rg-orange tracking-widest uppercase">CARREGANDO...</span>
                         </div>
                     </div>
                     
-                    <h2 className="font-alfa text-4xl md:text-5xl text-[#ff4d00] uppercase leading-[0.9] md:leading-[0.9] mb-4 tracking-[-0.05em] title-glow-hover" id="txtTitulo" style={{ color: 'var(--evento-cor-atual)' }}>AGUARDE...</h2>
+                    <h2 className="font-alfa text-4xl md:text-5xl text-rg-orange uppercase leading-[0.9] md:leading-[0.9] mb-4 tracking-[-0.05em] title-glow-hover" id="txtTitulo" style={{ color: 'var(--evento-cor-atual)' }}>AGUARDE...</h2>
                     
                     <p className="font-barlow text-gray-300 text-[14px] md:text-[16px] mb-6 line-clamp-3 leading-relaxed" id="txtDescricao">
                         Carregando informações do evento em destaque diretamente da agenda.
@@ -530,7 +530,7 @@ export function Home() {
         {/* PRÓXIMOS EVENTOS CAROUSEL FETCHED FROM JS */}
         <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative z-20" id="proximosEventos">
             <div className="text-center mb-10 md:mb-12">
-                <h2 className="font-alfa text-4xl md:text-5xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-3">{(config?.carouselTitle === 'Eventos Fetichistas' ? 'PRÓXIMOS EVENTOS' : config?.carouselTitle) || 'PRÓXIMOS EVENTOS'}</h2>
+                <h2 className="font-alfa text-4xl md:text-5xl text-rg-orange uppercase tracking-tighter leading-none mb-3">{(config?.carouselTitle === 'Eventos Fetichistas' ? 'PRÓXIMOS EVENTOS' : config?.carouselTitle) || 'PRÓXIMOS EVENTOS'}</h2>
             </div>
 
             <div className="relative w-full">
@@ -554,9 +554,9 @@ export function Home() {
                config?.linksGridColsDesktop === '8' ? 'md:grid-cols-8' : 'md:grid-cols-5')
             }`}>
                {gridLinks.map((item: any, i: number) => (
-                   <a href={item.link} key={i} className="flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-[#ff4d00] hover:bg-[#ff4d00] hover:border-[#000] transition-colors duration-300 group p-4 w-full">
-                       {renderIcon(item, "text-[42px] md:text-[50px] text-[#ff4d00] group-hover:text-[#000] group-hover:scale-110 transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:drop-shadow-none")}
-                       <span className="font-alfa text-[14px] md:text-[16px] text-[#ff4d00] group-hover:text-[#000] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
+                   <a href={item.link} key={i} className="flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-rg-orange hover:bg-rg-orange hover:border-[#000] transition-colors duration-300 group p-4 w-full">
+                       {renderIcon(item, "text-[42px] md:text-[50px] text-rg-orange group-hover:text-[#000] group-hover:scale-110 transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:drop-shadow-none")}
+                       <span className="font-alfa text-[14px] md:text-[16px] text-rg-orange group-hover:text-[#000] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
                    </a>
                ))}
             </div>
@@ -564,7 +564,7 @@ export function Home() {
 
         {/* FUNCIONAMENTO */}
         <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
-            <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-6 text-center">{config?.operationTitle || 'FUNCIONAMENTO'}</h2>
+            <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-6 text-center">{config?.operationTitle || 'FUNCIONAMENTO'}</h2>
             <div className="font-oswald text-[11px] md:text-[13px] text-amber-500 tracking-widest uppercase flex items-center justify-center gap-2 mb-12 px-4 py-2 bg-amber-500/10 border border-amber-500/30">
                <i className="ph ph-warning text-[20px] md:text-[24px]"></i> {config?.operationClosedDays || 'SEGUNDA E TERÇA FECHADOS PARA MANUTENÇÃO'}
             </div>
@@ -595,7 +595,7 @@ export function Home() {
                                     <h3 className="font-alfa text-3xl md:text-4xl mb-6 tracking-wide" style={{color: '#ff4d00'}}>{op.day}</h3>
                                     <div className="font-alfa text-2xl md:text-[26px] text-white mb-2 tracking-wide leading-none">{op.openText}</div>
                                     <div className="font-oswald text-[11px] text-gray-500 mb-8 pb-6 border-b border-white/10 uppercase tracking-widest">ENTRADA PERMITIDA ATÉ ÀS {entryLimit}</div>
-                                    <div className="flex justify-between items-center text-[13px] font-oswald uppercase text-[#ff4d00] mb-4">
+                                    <div className="flex justify-between items-center text-[13px] font-oswald uppercase text-rg-orange mb-4">
                                         <span className="tracking-widest">ANTECIPADO</span><span className="font-alfa text-[18px]">{op.priceAdv}</span>
                                     </div>
                                     <div className="flex justify-between items-center text-[12px] font-oswald uppercase text-gray-400 mb-8">
@@ -612,7 +612,7 @@ export function Home() {
 
         {/* COMUNIDADES OFICIAIS */}
         <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
-            <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-12 md:mb-16 text-center">{config?.communitiesTitle || 'COMUNIDADES OFICIAIS'}</h2>
+            <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-12 md:mb-16 text-center">{config?.communitiesTitle || 'COMUNIDADES OFICIAIS'}</h2>
 
             <div className="relative group w-full max-w-[1400px] flex justify-center">
                 <div className="flex xl:grid xl:grid-cols-3 gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start w-full px-4 md:px-0" id="comunidadesScroll">
@@ -629,9 +629,9 @@ export function Home() {
                         const targetCount = getTargetMembers(c.title);
 
                         return (
-                            <div key={i} className="min-w-[280px] md:min-w-[320px] xl:min-w-0 border border-white/10 bg-[#060606] flex flex-col items-center p-7 text-center hover:border-[#ff4d00]/50 transition-all relative h-full snap-center group">
-                                {renderIcon(c, "text-[44px] md:text-[50px] text-[#ff4d00] mb-5 group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)]")}
-                                <h3 className="font-oswald text-xl md:text-2xl text-[#ff4d00] uppercase tracking-widest leading-tight mb-3 text-center">{c.title}</h3>
+                            <div key={i} className="min-w-[280px] md:min-w-[320px] xl:min-w-0 border border-white/10 bg-[#060606] flex flex-col items-center p-7 text-center hover:border-rg-orange/50 transition-all relative h-full snap-center group">
+                                {renderIcon(c, "text-[44px] md:text-[50px] text-rg-orange mb-5 group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)]")}
+                                <h3 className="font-oswald text-xl md:text-2xl text-rg-orange uppercase tracking-widest leading-tight mb-3 text-center">{c.title}</h3>
                                 <AnimatedMemberCounter targetCount={targetCount} />
                                 <a href={c.link} target="_blank" rel="noreferrer" className="w-full btn-ingresso-hover text-center py-4 font-oswald text-[14px] md:text-[15px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2 mt-auto" style={{borderWidth: '1px'}}>
                                     ACESSAR
@@ -646,11 +646,11 @@ export function Home() {
         {/* NA MÍDIA / FEED EXTERNO */}
         <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative mb-10 z-20" id="noticiasSecrect">
             <div className="text-center mb-10 md:mb-16">
-                <h2 className="font-alfa text-5xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter leading-none mb-3">{config?.mediaTitle || 'NA MÍDIA'}</h2>
+                <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-3">{config?.mediaTitle || 'NA MÍDIA'}</h2>
             </div>
 
             <div className="relative group w-full">
-                <button className="absolute -left-2 md:-left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-[#ff4d00]/50 rounded-full hidden md:flex items-center justify-center text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black z-10 transition-all bg-black" aria-label="Anterior" onClick={() => scrollCarousel('noticiasScroll', -1)}>
+                <button className="absolute -left-2 md:-left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-rg-orange/50 rounded-full hidden md:flex items-center justify-center text-rg-orange hover:bg-rg-orange hover:text-black z-10 transition-all bg-black" aria-label="Anterior" onClick={() => scrollCarousel('noticiasScroll', -1)}>
                     <i className="ph ph-caret-left font-bold text-sm md:text-base"></i>
                 </button>
                 <div className="flex px-4 md:px-0 hide-scrollbar snap-x snap-mandatory pb-4 gap-4 md:gap-5 overflow-x-auto w-full" id="noticiasScroll">
@@ -699,17 +699,17 @@ export function Home() {
                             const props = m.type === 'internal' ? { to: m.url } : { href: m.url, target: '_blank', rel: 'noreferrer' };
                             
                             return (
-                               <Component {...props as any} key={i} className="relative min-w-[80vw] w-[80vw] md:w-auto md:min-w-[340px] xl:min-w-[calc(33.3333%-13.33px)] shrink-0 h-[400px] md:h-[450px] snap-center flex flex-col bg-[#0a0a0a] border border-[#ff4d00]/20 hover:border-[#ff4d00] transition-colors duration-300 rounded-none overflow-hidden group">
+                               <Component {...props as any} key={i} className="relative min-w-[80vw] w-[80vw] md:w-auto md:min-w-[340px] xl:min-w-[calc(33.3333%-13.33px)] shrink-0 h-[400px] md:h-[450px] snap-center flex flex-col bg-rg-card border border-rg-orange/20 hover:border-rg-orange transition-colors duration-300 rounded-none overflow-hidden group">
                                   <div className="absolute inset-0 w-full h-full bg-black">
                                       <img src={m.img || 'https://images.unsplash.com/photo-1542204165-65bf26472b9b?auto=format&fit=crop&q=80'} className="w-full h-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700" alt="Mídia" />
                                       <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-black/80 to-transparent opacity-90"></div>
                                   </div>
                                   <div className="relative z-10 p-6 md:p-8 flex flex-col h-full justify-end">
                                       <div className="mt-auto text-left flex flex-col items-start">
-                                          <div className={`mb-4 font-oswald text-[10px] md:text-[11px] font-bold tracking-widest px-3 py-1.5 uppercase ${m.type === 'internal' ? 'bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30' : 'bg-white/10 text-white border border-white/20'}`}>
+                                          <div className={`mb-4 font-oswald text-[10px] md:text-[11px] font-bold tracking-widest px-3 py-1.5 uppercase ${m.type === 'internal' ? 'bg-rg-orange/10 text-rg-orange border border-rg-orange/30' : 'bg-white/10 text-white border border-white/20'}`}>
                                               {m.portal}
                                           </div>
-                                          <h3 className="font-oswald font-medium text-[1.4rem] md:text-[1.6rem] text-white uppercase tracking-wide mb-3 leading-tight line-clamp-3 group-hover:text-[#ff4d00] transition-colors duration-300">{m.title}</h3>
+                                          <h3 className="font-oswald font-medium text-[1.4rem] md:text-[1.6rem] text-white uppercase tracking-wide mb-3 leading-tight line-clamp-3 group-hover:text-rg-orange transition-colors duration-300">{m.title}</h3>
                                           {m.excerpt && <p className="font-barlow text-gray-300 text-[14px] md:text-[15px] line-clamp-3 leading-relaxed">{m.excerpt}</p>}
                                       </div>
                                   </div>
@@ -718,7 +718,7 @@ export function Home() {
                         });
                     })()}
                 </div>
-                <button className="absolute -right-2 md:-right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-[#ff4d00]/50 rounded-full hidden md:flex items-center justify-center text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black z-10 transition-all bg-black" aria-label="Próximo" onClick={() => scrollCarousel('noticiasScroll', 1)}>
+                <button className="absolute -right-2 md:-right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-rg-orange/50 rounded-full hidden md:flex items-center justify-center text-rg-orange hover:bg-rg-orange hover:text-black z-10 transition-all bg-black" aria-label="Próximo" onClick={() => scrollCarousel('noticiasScroll', 1)}>
                     <i className="ph ph-caret-right font-bold text-sm md:text-base"></i>
                 </button>
             </div>

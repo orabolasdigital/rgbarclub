@@ -4,26 +4,31 @@ import { initializeFirestore, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 // @ts-ignore
-// import appletConfig from "../../firebase-applet-config.json";
+import appletConfig from "../../firebase-applet-config.json";
 
-// Configuração do Firebase do cliente (rgbarclub)
+// Configuração do Firebase dinâmica com fallbacks seguros
+const metaEnv = (import.meta as any).env || {};
+const isTemplateMode = metaEnv.VITE_APP_MODE === 'template';
+
+// Se for modo de produção/site oficial do RG Bar Club, priorizamos as credenciais reais do RG Bar Club sobre o arquivo de configuração local do AI Studio
+const isProductionRG = !isTemplateMode;
+
 const firebaseConfig = {
-  apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
-  authDomain: "rgbarclub.firebaseapp.com",
-  projectId: "rgbarclub",
-  storageBucket: "rgbarclub.firebasestorage.app",
-  messagingSenderId: "714023951034",
-  appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
-  measurementId: "G-5MN6Q706MV"
+  apiKey: metaEnv.VITE_FIREBASE_API_KEY || (isProductionRG ? "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI" : (appletConfig as any)?.apiKey || "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI"),
+  authDomain: metaEnv.VITE_FIREBASE_AUTH_DOMAIN || (isProductionRG ? "rgbarclub.firebaseapp.com" : (appletConfig as any)?.authDomain || "rgbarclub.firebaseapp.com"),
+  projectId: metaEnv.VITE_FIREBASE_PROJECT_ID || (isProductionRG ? "rgbarclub" : (appletConfig as any)?.projectId || "rgbarclub"),
+  storageBucket: metaEnv.VITE_FIREBASE_STORAGE_BUCKET || (isProductionRG ? "rgbarclub.firebasestorage.app" : (appletConfig as any)?.storageBucket || "rgbarclub.firebasestorage.app"),
+  messagingSenderId: metaEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || (isProductionRG ? "714023951034" : (appletConfig as any)?.messagingSenderId || "714023951034"),
+  appId: metaEnv.VITE_FIREBASE_APP_ID || (isProductionRG ? "1:714023951034:web:90fd7f32d3fc148f0dc083" : (appletConfig as any)?.appId || "1:714023951034:web:90fd7f32d3fc148f0dc083"),
+  measurementId: metaEnv.VITE_FIREBASE_MEASUREMENT_ID || (isProductionRG ? "G-5MN6Q706MV" : (appletConfig as any)?.measurementId || "G-5MN6Q706MV")
 };
 
-const dbId = "rgbarclub";
-
-// Forçando a mesma base de dados em Preview e Produção para leitura de eventos reais.
-// O override do appletConfig foi desativado.
+// No site oficial do RG Bar Club, o banco de dados oficial é "rgbarclub".
+// Se o APP_MODE for 'template', conectamos ao banco customizado do cliente, caso contrário forçamos "rgbarclub" como default.
+const dbId = metaEnv.VITE_FIREBASE_DATABASE_ID || (isProductionRG ? "rgbarclub" : (appletConfig as any)?.databaseId || "");
 
 const app = initializeApp(firebaseConfig);
-export const db = dbId ? getFirestore(app, dbId) : getFirestore(app);
+export const db = (dbId && dbId !== "(default)") ? getFirestore(app, dbId) : getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

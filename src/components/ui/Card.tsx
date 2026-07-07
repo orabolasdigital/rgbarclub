@@ -29,12 +29,12 @@ export function Card({
 }: CardProps) {
   const CardWrapper = href ? (props: any) => <Link to={href} {...props} /> : (props: any) => <div {...props} />;
   
-  const baseClasses = "group bg-rg-card border transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] flex flex-col";
+  const baseClasses = "group bg-[#0a0a0a] border transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] flex flex-col";
   
   const variantClasses = {
-    default: "border-white/10 hover:border-rg-orange p-6 md:p-8 cursor-pointer",
+    default: "border-white/10 hover:border-[#ff4d00] p-6 md:p-8 cursor-pointer",
     info: "border-rg-blue/30 p-4 md:p-6",
-    product: "border-white/10 hover:border-rg-orange p-0 overflow-hidden cursor-pointer",
+    product: "border-white/10 hover:border-[#ff4d00] p-0 overflow-hidden cursor-pointer",
   };
   
   const defaultBorderColorStyle = variant === 'default' && borderColor ? { borderColor, borderTopWidth: 2 } : {};
@@ -51,13 +51,13 @@ export function Card({
 
       <div className={variant === 'product' ? 'p-6 flex flex-col flex-1' : 'flex flex-col flex-1'}>
         {icon && (
-          <div className="mb-4 text-rg-orange group-hover:scale-110 group-hover:-translate-y-1 transition-transform">
+          <div className="mb-4 text-[#ff4d00] group-hover:scale-110 group-hover:-translate-y-1 transition-transform">
             {icon}
           </div>
         )}
 
         {title && (
-          <h3 className="font-alfa text-xl md:text-2xl text-rg-white uppercase tracking-wide mb-2 group-hover:text-rg-orange transition-colors">
+          <h3 className="font-alfa text-xl md:text-2xl text-rg-white uppercase tracking-wide mb-2 group-hover:text-[#ff4d00] transition-colors">
             {title}
           </h3>
         )}
@@ -71,7 +71,7 @@ export function Card({
         {children}
 
         {href && !children && variant !== 'info' && (
-          <div className="mt-auto pt-4 flex items-center text-rg-gray text-xs font-oswald uppercase tracking-widest group-hover:text-rg-orange transition-colors">
+          <div className="mt-auto pt-4 flex items-center text-rg-gray text-xs font-oswald uppercase tracking-widest group-hover:text-[#ff4d00] transition-colors">
             <span>Acessar</span>
             <CaretRight weight="bold" className="ml-1" />
           </div>

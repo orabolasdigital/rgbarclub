@@ -140,7 +140,7 @@ export function AdminPageAnalytics() {
           <select 
             value={period} 
             onChange={e => setPeriod(e.target.value as Period)}
-            className="bg-[#111] border border-white/20 text-white p-2 rounded text-sm outline-none focus:border-[#ff4d00]"
+            className="bg-[#111] border border-white/20 text-white p-2 rounded text-sm outline-none focus:border-rg-orange"
           >
             <option value="Hoje">Hoje</option>
             <option value="Ontem">Ontem</option>
@@ -158,24 +158,24 @@ export function AdminPageAnalytics() {
            <div className="flex gap-2">
              <div>
                <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Início</label>
-               <input type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} className="bg-[#111] border border-white/20 text-white p-2 rounded text-sm outline-none focus:border-[#ff4d00]" />
+               <input type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} className="bg-[#111] border border-white/20 text-white p-2 rounded text-sm outline-none focus:border-rg-orange" />
              </div>
              <div>
                <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Fim</label>
-               <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="bg-[#111] border border-white/20 text-white p-2 rounded text-sm outline-none focus:border-[#ff4d00]" />
+               <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="bg-[#111] border border-white/20 text-white p-2 rounded text-sm outline-none focus:border-rg-orange" />
              </div>
            </div>
         )}
       </div>
 
       {/* Info Source Warning */}
-      <div className="bg-[#111] border border-[#ff4d00]/20 p-4 rounded text-sm text-gray-300">
-        <p><strong className="text-[#ff4d00]">Aviso sobre a Fonte de Dados:</strong> O sistema está lendo primeiramente os dados registrados pelo banco interno (quando disponíveis). O Google Analytics 4 será utilizado complementarmente assim que estiver configurado e conectado.</p>
+      <div className="bg-[#111] border border-rg-orange/20 p-4 rounded text-sm text-gray-300">
+        <p><strong className="text-rg-orange">Aviso sobre a Fonte de Dados:</strong> O sistema está lendo primeiramente os dados registrados pelo banco interno (quando disponíveis). O Google Analytics 4 será utilizado complementarmente assim que estiver configurado e conectado.</p>
       </div>
 
       {loading ? (
         <div className="text-center py-20">
-          <i className="ph ph-spinner animate-spin text-4xl text-[#ff4d00]"></i>
+          <i className="ph ph-spinner animate-spin text-4xl text-rg-orange"></i>
         </div>
       ) : (
         <>

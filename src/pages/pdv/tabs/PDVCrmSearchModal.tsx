@@ -753,7 +753,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           </button>
           
           <div className="flex items-center gap-3 mb-6">
-             <div className="w-12 h-12 rounded-full bg-rg-orange/20 text-rg-orange flex items-center justify-center">
+             <div className="w-12 h-12 rounded-full bg-[#ff4d00]/20 text-[#ff4d00] flex items-center justify-center">
                <Target size={24} />
              </div>
              <div>
@@ -772,10 +772,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                        value={searchTerm}
                        onChange={e => setSearchTerm(e.target.value)}
                        placeholder="Buscar por Nome, CPF, WhatsApp ou E-mail..." 
-                       className="w-full bg-black border border-white/20 p-4 pl-12 text-white font-barlow focus:border-rg-orange outline-none rounded"
+                       className="w-full bg-black border border-white/20 p-4 pl-12 text-white font-barlow focus:border-[#ff4d00] outline-none rounded"
                      />
                   </div>
-                  <button type="button" onClick={() => setView('new')} className="bg-rg-orange text-black border border-rg-orange flex items-center justify-center px-4 py-4 rounded hover:bg-white transition-colors shadow-lg" title="Cadastrar Novo Cliente">
+                  <button type="button" onClick={() => setView('new')} className="bg-[#ff4d00] text-black border border-[#ff4d00] flex items-center justify-center px-4 py-4 rounded hover:bg-white transition-colors shadow-lg" title="Cadastrar Novo Cliente">
                      <User size={24} />
                      <span className="ml-1 font-oswald md:font-alfa font-bold font-bold text-xl uppercase leading-none">+</span>
                   </button>
@@ -791,7 +791,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   {!isSearching && searchResults.length > 0 && (
                      <div className="flex flex-col gap-2">
                         {searchResults.map(res => (
-                           <button onClick={() => handleSelectClient(res)} key={res.id} className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white/5 p-4 rounded hover:bg-white/10 hover:border-rg-orange border border-transparent transition-all text-left gap-2">
+                           <button onClick={() => handleSelectClient(res)} key={res.id} className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white/5 p-4 rounded hover:bg-white/10 hover:border-[#ff4d00] border border-transparent transition-all text-left gap-2">
                               <div>
                                 <h4 className="font-oswald md:font-alfa font-bold text-lg text-white">{cleanClientName(res.name)}</h4>
                                 <div className="flex gap-4 font-barlow text-sm text-gray-400 mt-1">
@@ -799,7 +799,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                    {res.email && <span className="flex items-center gap-1"><EnvelopeSimple /> {res.email}</span>}
                                 </div>
                               </div>
-                              <div className="text-rg-orange font-oswald uppercase text-sm tracking-widest">Avançar</div>
+                              <div className="text-[#ff4d00] font-oswald uppercase text-sm tracking-widest">Avançar</div>
                            </button>
                         ))}
                      </div>
@@ -863,7 +863,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
-                  <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
+                  <button type="submit" className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
                </div>
             </form>
           )}
@@ -937,7 +937,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                }
             }} className="space-y-4">
                <div className="bg-white/5 p-4 rounded mb-4">
-                  <h4 className="font-oswald text-rg-orange uppercase tracking-widest text-sm mb-2">Confirme os Dados do Cliente</h4>
+                  <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-2">Confirme os Dados do Cliente</h4>
                   <p className="font-barlow text-gray-400 text-sm">Altere o que for necessário. Os dados serão atualizados no sistema ao avançar.</p>
                </div>
                
@@ -994,7 +994,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
-                  <button type="submit" className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Confirmar & Avançar</button>
+                  <button type="submit" className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Confirmar & Avançar</button>
                </div>
             </form>
           )}
@@ -1014,10 +1014,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                         if (isInactiveOrUtilized) {
                            return "bg-red-500/5 border border-red-500/20 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
                         }
-                        return "bg-rg-orange/10 border border-rg-orange/50 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
+                        return "bg-[#ff4d00]/10 border border-[#ff4d00]/50 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
                      })()}>
                        <div className="flex justify-between items-center">
-                          <span className="font-oswald uppercase tracking-widest text-rg-orange font-bold text-xs">
+                          <span className="font-oswald uppercase tracking-widest text-[#ff4d00] font-bold text-xs">
                               {(() => {
                                  const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
                                  let expired = false;
@@ -1072,7 +1072,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           </span>
                        </div>
                        <p className="font-barlow text-white text-xs sm:text-sm">
-                          Código do Voucher: <strong className="font-mono text-rg-orange">{selectedClient.codigoVoucher}</strong><br />
+                          Código do Voucher: <strong className="font-mono text-[#ff4d00]">{selectedClient.codigoVoucher}</strong><br />
                           Validade de Utilização: <strong className="text-gray-300">{selectedClient.validadeVoucher}</strong>
                        </p>
 
@@ -1100,7 +1100,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                    placeholder="Digite o código"
                                    value={inputCodigoVoucher}
                                    onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
-                                   className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-rg-orange outline-none"
+                                   className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-[#ff4d00] outline-none"
                                 />
                                 <button
                                    type="button"
@@ -1127,7 +1127,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                          setVoucherError('Código incorreto!');
                                       }
                                    }}
-                                   className="bg-rg-orange hover:bg-white text-black px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transitions-all font-bold"
+                                   className="bg-[#ff4d00] hover:bg-white text-black px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transitions-all font-bold"
                                 >
                                    Validar
                                 </button>
@@ -1240,7 +1240,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      <button
                        type="button"
                        onClick={() => setTipoIngresso('balcao')}
-                       className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'balcao' ? 'bg-rg-orange/20 border-rg-orange text-rg-orange' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
+                       className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'balcao' ? 'bg-[#ff4d00]/20 border-[#ff4d00] text-[#ff4d00]' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Storefront size={32} weight={tipoIngresso === 'balcao' ? 'fill' : 'regular'} />
                        <span className="font-oswald font-bold text-sm uppercase">Balcão</span>
@@ -1333,7 +1333,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                       value={codigoSite}
                       onChange={e => setCodigoSite(e.target.value)}
                       placeholder="Ex: #7492A"
-                      className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded"
+                      className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded"
                     />
                   </div>
                 )}
@@ -1345,19 +1345,19 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                       type="date" 
                       value={dataNasc}
                       onChange={e => setDataNasc(e.target.value)}
-                      className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded"
+                      className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded"
                     />
                   </div>
                 )}
 
-                <div className="bg-rg-orange/10 border border-rg-orange/30 p-4 rounded text-center">
-                   <p className="font-oswald uppercase tracking-widest text-sm text-rg-orange mb-1">Valor da Entrada a ser Adicionado:</p>
-                   <p className="font-oswald md:font-alfa font-bold text-4xl text-rg-orange">R$ {getValorIngresso().toFixed(2).replace('.', ',')}</p>
+                <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded text-center">
+                   <p className="font-oswald uppercase tracking-widest text-sm text-[#ff4d00] mb-1">Valor da Entrada a ser Adicionado:</p>
+                   <p className="font-oswald md:font-alfa font-bold text-4xl text-[#ff4d00]">R$ {getValorIngresso().toFixed(2).replace('.', ',')}</p>
                 </div>
 
                 <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Trocar Cliente</button>
-                  <button onClick={handleConfirmarEntrada} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors flex items-center justify-center gap-2">
+                  <button onClick={handleConfirmarEntrada} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors flex items-center justify-center gap-2">
                     <Ticket size={24} weight="fill" /> Confirmar e Abrir
                   </button>
                </div>

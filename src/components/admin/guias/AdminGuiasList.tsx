@@ -33,13 +33,13 @@ export function AdminGuiasList({ onEdit, onDuplicate }: { onEdit: (guide: any) =
   return (
     <div className="w-full">
       <div className="flex justify-end mb-4">
-        <button onClick={() => onEdit(null)} className="px-4 py-2 bg-[#ff4d00] text-black font-bold uppercase font-oswald text-sm rounded hover:bg-white hover:text-[#ff4d00] transition-colors">
+        <button onClick={() => onEdit(null)} className="px-4 py-2 bg-rg-orange text-black font-bold uppercase font-oswald text-sm rounded hover:bg-white hover:text-rg-orange transition-colors">
           + Novo Post
         </button>
       </div>
 
       {loading ? (
-        <div className="text-[#ff4d00] font-alfa animate-pulse">CARREGANDO...</div>
+        <div className="text-rg-orange font-alfa animate-pulse">CARREGANDO...</div>
       ) : guides.length === 0 ? (
         <div className="text-gray-500 font-barlow text-center p-8 bg-[#050505] border border-white/5">Nenhum post encontrado.</div>
       ) : (
@@ -59,7 +59,7 @@ export function AdminGuiasList({ onEdit, onDuplicate }: { onEdit: (guide: any) =
               {guides.map((item, index) => (
                 <tr key={item.id} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${index % 2 === 0 ? 'bg-[#0A0A0A]' : 'bg-[#050505]'}`}>
                   <td className="p-4">
-                    <button onClick={() => onEdit(item)} className="font-oswald text-base text-[#ff4d00] hover:text-white uppercase transition-colors text-left font-bold">
+                    <button onClick={() => onEdit(item)} className="font-oswald text-base text-rg-orange hover:text-white uppercase transition-colors text-left font-bold">
                        {item.title || 'Sem Título'}
                     </button>
                     <div className="text-xs text-gray-500 mt-1">{item.category || 'Curiosidades'}</div>
@@ -74,7 +74,7 @@ export function AdminGuiasList({ onEdit, onDuplicate }: { onEdit: (guide: any) =
                     {item.likes || 0}
                   </td>
                   <td className="p-4">
-                     <span className={`px-2 py-1 text-xs uppercase font-oswald rounded border ${item.status === 'draft' ? 'border-gray-500 text-gray-500' : item.status === 'subscriber' ? 'border-[#00ff00] text-[#00ff00]' : 'border-[#ff4d00] text-[#ff4d00]'}`}>
+                     <span className={`px-2 py-1 text-xs uppercase font-oswald rounded border ${item.status === 'draft' ? 'border-gray-500 text-gray-500' : item.status === 'subscriber' ? 'border-[#00ff00] text-[#00ff00]' : 'border-rg-orange text-rg-orange'}`}>
                         {item.status === 'draft' ? 'Rascunho' : item.status === 'subscriber' ? 'Cadastrados' : 'Publicado'}
                      </span>
                   </td>

@@ -1,0 +1,246 @@
+import { initializeApp } from 'firebase/app';
+import { getFirestore, doc, setDoc } from 'firebase/firestore';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as crypto from 'crypto';
+
+const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+if (!fs.existsSync(configPath)) {
+  console.error("Erro: O arquivo 'firebase-applet-config.json' não existe. Por favor, configure o Firebase primeiro.");
+  process.exit(1);
+}
+
+const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || "");
+
+// 1. Configurações de Temas e Layout (Estrutural)
+const defaultLayout = {
+  preset: 'orange-black-straight-line',
+  colors: {
+    primary: '#ff4d00',
+    secondary: '#ff002c',
+    backgroundPrimary: '#000000',
+    backgroundSecondary: '#0a0a0a',
+    textPrimary: '#ffffff',
+    textSecondary: '#cccccc',
+    lines: '#333333',
+  },
+  fonts: {
+    h1: { family: 'Oswald, sans-serif', weight: '700', style: 'normal' },
+    h2: { family: 'Oswald, sans-serif', weight: '600', style: 'normal' },
+    h3: { family: 'Oswald, sans-serif', weight: '500', style: 'normal' },
+    body: { family: 'Barlow Condensed, sans-serif', weight: '400', style: 'normal' },
+    heading: 'Oswald, sans-serif',
+  },
+  buttons: {
+    primary: { shape: 'straight', radius: '0px', fill: 'solid', outlineThickness: '0px', outlineColor: '#ff4d00', border: 'none', bg: '#ff4d00', text: '#000000', hoverBg: '#ffffff', hoverText: '#000000' },
+    secondary: { shape: 'straight', radius: '0px', fill: 'solid', outlineThickness: '1px', outlineColor: '#ff4d00', border: '1px solid #ff4d00', bg: 'transparent', text: '#ff4d00', hoverBg: '#ff4d00', hoverText: '#000000' },
+  },
+  icons: {
+    style: 'outline'
+  },
+  boxes: {
+    radius: '0px',
+    fillType: 'solid',
+    fillColor: '#0a0a0a',
+    borderThickness: '0px',
+    borderColor: '#333333'
+  },
+  panels: {
+    theme: 'dark'
+  },
+  animations: {
+    transition: 'none',
+  },
+  background: {
+    type: 'dark',
+    value: '#000000',
+  }
+};
+
+// 2. Módulos comerciais padrão
+const defaultCommercialModules = {
+  presenca: { active: true, price: 2500, status: "ativo" },
+  operacoes: { active: true, price: 3000, status: "ativo" },
+  retencao: { active: true, price: 2500, status: "ativo" },
+  expansao: { active: true, price: 2000, status: "ativo" }
+};
+
+// 3. Configurações padrão do PDV
+const defaultPdvConfig = {
+  entradas: [],
+  armarios: [
+     { nome: 'Fumante', quantidade: 10, icone: 'Wind', cor: '#164e63', valor: 0, regras: '' },
+     { nome: 'Armário', quantidade: 60, icone: 'LockKey', cor: '#713f12', valor: 0, regras: '' },
+     { nome: 'Grande', quantidade: 10, icone: 'Backpack', cor: '#881337', valor: 0, regras: '' },
+     { nome: 'Extra', quantidade: 20, icone: 'Package', cor: '#3b0764', valor: 0, regras: '' }
+  ],
+  pagamentos: [
+     { categoria: 'Dinheiro', icone: 'Money', cor: '#14532d' },
+     { categoria: 'Pix', icone: 'QrCode', cor: '#164e63' },
+     { categoria: 'Débito', icone: 'CreditCard', cor: '#1e3a8a' },
+     { categoria: 'Crédito', icone: 'CreditCard', cor: '#4c1d95' }
+  ],
+  sistema: {
+    fechamentoAutomatico: false,
+    tempoLimiteComanda: 12 // horas
+  },
+  estimativas: {
+     tempoMedioConsumo: 45 // minutos
+  },
+  categorias: ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"],
+  tributacao: {
+      "Cervejas": {ncm: "22030000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#ca8a04"},
+      "Refrigerantes": {ncm: "22021000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#16a34a"},
+      "Doses": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#ea580c"},
+      "Drinques": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#db2777"},
+      "Águas Energéticos": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#2563eb"},
+      "Serviços": {ncm: "00000000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#9333ea"},
+      "Coquetéis": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#d97706"},
+      "Combos": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#4f46e5"},
+      "Toys": {ncm: "00000000", cest: "0", cfop: "5102", csosn: "102", cstPis: "0", cstCofins: "0", cor: "#e11d48"}
+  }
+};
+
+// 4. Configuração Padrão do Mercado Pago
+const defaultMercadoPagoConfig = {
+  publicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "APP_USR-c24fbe65-5685-40e5-bea2-6eaa5764aee4",
+  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || "APP_USR-2033980147017059-070514-358af2b29d0859a27fcdfd5437b5a5aa-3515597919",
+  clientId: process.env.MERCADOPAGO_CLIENT_ID || "2033980147017059",
+  clientSecret: process.env.MERCADOPAGO_CLIENT_SECRET || "exrimvAJhCyoboKfDYNYqzP7oempM7F3",
+  webhookSecret: process.env.MERCADOPAGO_WEBHOOK_SECRET || "",
+  splitCollectorId: "",
+  splitFeePercentage: "0",
+  adminFeePercentage: "5",
+  splitMode: "percentage",
+  splitGoalAmount: "",
+  splitAccumulatedAmount: "0",
+  modules: {
+    site: true,
+    crm: true,
+    pdv: true,
+    fluxos: true
+  }
+};
+
+// 5. Configurações gerais da loja
+const defaultStoreConfig = {
+  mpPublicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "APP_USR-c24fbe65-5685-40e5-bea2-6eaa5764aee4",
+  projectName: process.env.PROJECT_NAME || "Novo Template Duplicado",
+  logoUrl: "",
+  theme: "dark",
+  primaryColor: "#ff4d00"
+};
+
+// 6. Páginas padrão (Guias)
+const defaultGuides = [
+  {
+    title: "Quem Somos",
+    slug: "quem-somos",
+    excerpt: "Conheça mais sobre nossa história e valores.",
+    content: "<h1>Quem Somos</h1><p>Esta é uma página institucional do seu novo clube ou estabelecimento. Você pode editar este conteúdo livremente no painel administrativo.</p>",
+    imageUrl: "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    title: "Termos de Uso",
+    slug: "termos-de-uso",
+    excerpt: "Termos e condições gerais de uso da plataforma.",
+    content: "<h1>Termos de Uso</h1><p>Esta página descreve os termos e condições aplicáveis ao uso do nosso serviço e estabelecimento. Edite as regras de acordo com as necessidades do seu estabelecimento.</p>",
+    imageUrl: "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    title: "Política de Privacidade",
+    slug: "politica-privacidade",
+    excerpt: "Sua privacidade é importante para nós. Leia nossa política.",
+    content: "<h1>Política de Privacidade</h1><p>Esta página estabelece os termos de proteção de dados pessoais para os seus clientes, em conformidade com as leis vigentes (LGPD). Por favor, customize este documento antes do lançamento.</p>",
+    imageUrl: "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  }
+];
+
+// 7. Usuário Suporte Inicial
+const adminUsername = process.env.ADMIN_USER || "suporte";
+const adminPasswordRaw = process.env.ADMIN_PASSWORD || "Suporte123";
+const adminPasswordHash = crypto.createHash("sha256").update(adminPasswordRaw).digest("hex");
+
+const initialAdmin = {
+  name: adminUsername.toUpperCase(),
+  email: adminUsername.toLowerCase(),
+  password: adminPasswordHash,
+  role: "suporte",
+  createdAt: new Date().toISOString()
+};
+
+async function seedClient() {
+  console.log("=========================================");
+  console.log(" INICIANDO SEED DE CLIENTE LIMPO ");
+  console.log("=========================================");
+  console.log(`Firebase Project ID: ${firebaseConfig.projectId}`);
+  console.log(`Database ID: ${firebaseConfig.firestoreDatabaseId || "(default)"}`);
+  console.log("-----------------------------------------");
+
+  try {
+    // 1. Criar layout padrão
+    console.log("[-] Salvando configurações de layout padrão...");
+    await setDoc(doc(db, 'settings', 'layout_config'), defaultLayout);
+
+    // 2. Criar módulos comerciais
+    console.log("[-] Salvando módulos comerciais padrão...");
+    await setDoc(doc(db, 'settings', 'commercial_modules'), defaultCommercialModules);
+
+    // 3. Criar configurações do PDV
+    console.log("[-] Salvando configurações de PDV...");
+    await setDoc(doc(db, 'system_settings', 'pdv'), defaultPdvConfig);
+
+    // 4. Criar configurações gerais da loja
+    console.log("[-] Salvando configurações gerais da loja...");
+    await setDoc(doc(db, 'settings', 'store_config'), defaultStoreConfig);
+
+    // 5. Criar configurações padrão do Mercado Pago no Admin
+    console.log("[-] Salvando credenciais do Mercado Pago compartilhadas...");
+    await setDoc(doc(db, 'admin_config', 'mercadopago'), defaultMercadoPagoConfig);
+
+    // 6. Criar páginas de exemplo (Guias)
+    console.log("[-] Criando páginas padrão de guias...");
+    for (const guide of defaultGuides) {
+      await setDoc(doc(db, 'guides', guide.slug), guide);
+    }
+
+    // 7. Criar usuário administrador de suporte padrão
+    console.log(`[-] Criando usuário suporte inicial: '${adminUsername}' com a senha fornecida...`);
+    await setDoc(doc(db, 'admin_users', 'suporte'), initialAdmin);
+
+    // 8. Inicializar armários de exemplo adicionais
+    console.log("[-] Criando armários padrão na base de dados...");
+    for (let i = 1; i <= 20; i++) {
+      const armId = `armario_${i}`;
+      await setDoc(doc(db, 'pdv_armarios', armId), {
+        numero: i.toString(),
+        status: "disponivel",
+        clienteNome: "",
+        clienteId: "",
+        desde: ""
+      });
+    }
+
+    console.log("=========================================");
+    console.log(" SEED DE TEMPLATE LIMPO CONCLUÍDO ");
+    console.log(`Usuário Admin: ${adminUsername}`);
+    console.log(`Senha Admin: ${adminPasswordRaw}`);
+    console.log("=========================================");
+    process.exit(0);
+
+  } catch (err) {
+    console.error("\n❌ FALHA NO SEED DE CLIENTE:");
+    console.error(err);
+    process.exit(1);
+  }
+}
+
+seedClient();

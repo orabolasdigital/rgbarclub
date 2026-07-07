@@ -17,7 +17,7 @@ export const ValidatedInput: React.FC<ValidatedInputProps> = ({
     <div className="w-full">
       {label && <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest mb-1">{label}</label>}
       <input
-        className={`w-full bg-[#111] border ${error ? 'border-red-500 bg-red-500/5' : 'border-white/10 focus:border-rg-orange'} px-3 py-2 text-white font-barlow outline-none rounded transition-colors ${className}`}
+        className={`w-full bg-[#111] border ${error ? 'border-red-500 bg-red-500/5' : 'border-white/10 focus:border-[#ff4d00]'} px-3 py-2 text-white font-barlow outline-none rounded transition-colors ${className}`}
         {...props}
         onChange={(e) => {
           if (error && onClearError) onClearError();

@@ -68,7 +68,7 @@ export function Layout({ children }: LayoutProps) {
               <button className="popup-close" onClick={closePopup} aria-label="Fechar popup">
                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
               </button>
-              <h3 className="font-alfa text-rg-orange text-2xl mt-4">Em Breve!</h3>
+              <h3 className="font-alfa text-[#ff4d00] text-2xl mt-4">Em Breve!</h3>
               <p className="mt-4 font-barlow text-gray-300 text-lg">Nós vamos inaugurar a nossa loja oficial muito em breve. Aguarde as novidades!</p>
           </div>
       </div>

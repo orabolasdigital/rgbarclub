@@ -439,10 +439,10 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                     const isCurrent = stepAbertura === stepItem.key;
                     return (
                        <div key={stepItem.key} className="flex flex-col items-center gap-1 shrink-0">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-oswald text-xs font-bold transition-all ${isCurrent ? 'bg-rg-orange text-black font-extrabold ring-4 ring-rg-orange/20 scale-110' : isPassed ? 'bg-green-500 text-black' : 'bg-[#0f0f0f] border border-white/20 text-gray-400'}`}>
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-oswald text-xs font-bold transition-all ${isCurrent ? 'bg-[#ff4d00] text-black font-extrabold ring-4 ring-[#ff4d00]/20 scale-110' : isPassed ? 'bg-green-500 text-black' : 'bg-[#0f0f0f] border border-white/20 text-gray-400'}`}>
                              {isPassed && !isCurrent ? '✓' : idx + 1}
                           </div>
-                          <span className={`text-[10px] md:text-xs font-oswald uppercase tracking-wider ${isCurrent ? 'text-rg-orange font-bold' : isPassed ? 'text-green-500' : 'text-gray-500'}`}>
+                          <span className={`text-[10px] md:text-xs font-oswald uppercase tracking-wider ${isCurrent ? 'text-[#ff4d00] font-bold' : isPassed ? 'text-green-500' : 'text-gray-500'}`}>
                              {stepItem.label.split('. ')[1]}
                           </span>
                        </div>
@@ -453,7 +453,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               {/* PASSO 1 - RESPONSÁVEL */}
               {stepAbertura === 'responsavel' && (
                  <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
                        <span>👤</span> Escolha o Responsável pelo Caixa
                     </h3>
                     <p className="font-barlow text-gray-400 text-sm mb-6">Selecione o operador responsável pelo turno atual.</p>
@@ -465,7 +465,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            <button 
                               key={f.id}
                               onClick={() => setFuncionario(mNome)}
-                              className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-rg-orange bg-rg-orange/15 text-rg-orange font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500'}`}
+                              className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500'}`}
                            >
                               
                               <span>{mNome}</span>
@@ -483,7 +483,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                              }
                              setStepAbertura('evento');
                           }}
-                          className="bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                          className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
                        >
                           Continuar <ArrowRight size={16} />
                        </button>
@@ -494,7 +494,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               {/* PASSO 2 - EVENTO */}
               {stepAbertura === 'evento' && (
                  <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
                        <span>📅</span> Selecione o Evento do Turno
                     </h3>
                     <p className="font-barlow text-gray-400 text-sm mb-6">Defina o evento e a edição/data correspondente para realizar as vendas.</p>
@@ -512,7 +512,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                              <button
                                 key={d.id}
                                 onClick={() => { setDiaSemanaSelecionado(d.id); setEventoSelecionado(''); }}
-                                className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-rg-orange text-black border-rg-orange font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
+                                className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
                              >
                                 {d.label}
                              </button>
@@ -535,7 +535,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                   <button 
                                     key={evt.id} 
                                     onClick={() => { setEventoSelecionado(evt.id); setDataEdicaoEvento(''); }}
-                                    className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-rg-orange bg-rg-orange/10 text-rg-orange' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
+                                    className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-[#ff4d00]' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
                                   >
                                      <span className="font-oswald uppercase tracking-widest text-lg">{evt.emoji || '📅'} {evt.title}</span>
                                      <span className="font-barlow text-sm text-gray-400">{datesStr} ( {evtDayStr} )</span>
@@ -549,8 +549,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                           </div>
                        ) : (
                           <div className="flex flex-col gap-4">
-                             <div className="bg-[#0a0a0a] p-4 border border-rg-orange rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
-                                <div className="flex gap-3 text-rg-orange items-start">
+                             <div className="bg-[#0a0a0a] p-4 border border-[#ff4d00] rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
+                                <div className="flex gap-3 text-[#ff4d00] items-start">
                                   <CalendarBlank size={24} className="mt-1 shrink-0" />
                                   <div className="flex flex-col items-start text-left">
                                      <p className="font-oswald uppercase tracking-widest leading-none mb-1 text-base">{eventos.find(e => e.id === eventoSelecionado)?.title}</p>
@@ -571,7 +571,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                         <button 
                                            key={d}
                                            onClick={() => { if (!isPast) setDataEdicaoEvento(d) }}
-                                           className={`p-3 rounded border font-oswald font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-rg-orange text-black border-rg-orange font-extrabold shadow-sm' : 'bg-black text-white border-white/10 hover:border-rg-orange'}`}
+                                           className={`p-3 rounded border font-oswald font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-extrabold shadow-sm' : 'bg-black text-white border-white/10 hover:border-[#ff4d00]'}`}
                                            disabled={isPast}
                                         >
                                            {day}/{m}
@@ -603,7 +603,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                              }
                              setStepAbertura('valor_inicial');
                           }}
-                          className="bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                          className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
                        >
                           Continuar <ArrowRight size={16} />
                        </button>
@@ -614,7 +614,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               {/* PASSO 3 - VALOR INICIAL */}
               {stepAbertura === 'valor_inicial' && (
                  <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
                        <span>💵</span> Defina o Saldo Inicial em Caixa
                     </h3>
                     <p className="font-barlow text-gray-400 text-sm mb-6">Com quanto em dinheiro (troco inicial) o caixa está iniciando as operações de hoje?</p>
@@ -628,7 +628,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                             value={valorInicial}
                             onChange={e => setValorInicial(e.target.value)}
                             placeholder="0,00"
-                            className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-2xl focus:border-rg-orange outline-none transition-colors"
+                            className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-2xl focus:border-[#ff4d00] outline-none transition-colors"
                           />
                        </div>
                     </div>
@@ -649,7 +649,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                              }
                              setStepAbertura('estoque');
                           }}
-                          className="bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                          className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
                        >
                           Continuar <ArrowRight size={16} />
                        </button>
@@ -660,7 +660,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               {/* PASSO 4 - ESTOQUE & CONFIRMAR */}
               {stepAbertura === 'estoque' && (
                  <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase mb-4 flex items-center gap-2">
+                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
                        <span>📦</span> Verificação de Estoque Mínimo
                     </h3>
                     <p className="font-barlow text-gray-400 text-sm mb-4">
@@ -703,13 +703,13 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                              value={searchStockTerm}
                              onChange={e => setSearchStockTerm(e.target.value)}
                              placeholder="Pesquisar produto no estoque..."
-                             className="w-full bg-black/40 border border-white/10 pl-9 pr-3 py-2 rounded text-xs text-white outline-none focus:border-rg-orange"
+                             className="w-full bg-black/40 border border-white/10 pl-9 pr-3 py-2 rounded text-xs text-white outline-none focus:border-[#ff4d00]"
                           />
                        </div>
                        <button
                           type="button"
                           onClick={() => setFilterLowStockOnly(!filterLowStockOnly)}
-                          className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border ${filterLowStockOnly ? 'bg-rg-orange/20 border-rg-orange text-rg-orange' : 'bg-black/20 border-white/10 text-gray-400 hover:border-white/30'}`}
+                          className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border ${filterLowStockOnly ? 'bg-[#ff4d00]/20 border-[#ff4d00] text-[#ff4d00]' : 'bg-black/20 border-white/10 text-gray-400 hover:border-white/30'}`}
                        >
                           {filterLowStockOnly ? '⚠️ Abaixo do Mínimo' : '📦 Todos os Produtos'}
                        </button>
@@ -780,7 +780,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                                         handleUpdateEstoque(p.id, valNum);
                                                      }
                                                   }}
-                                                  className="hidden p-1 px-2 border border-white/10 rounded hover:border-rg-orange bg-[#0a0a0a] text-gray-400 hover:text-rg-orange transition-colors items-center justify-center gap-1 shrink-0"
+                                                  className="hidden p-1 px-2 border border-white/10 rounded hover:border-[#ff4d00] bg-[#0a0a0a] text-gray-400 hover:text-[#ff4d00] transition-colors items-center justify-center gap-1 shrink-0"
                                                >
                                                   {savingEstoqueId === p.id ? (
                                                      <span className="text-[9px] font-barlow">...</span>
@@ -810,7 +810,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                        </button>
                        <button 
                          onClick={handleConfirmaAbertura}
-                         className="bg-rg-orange text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
+                         className="bg-[#ff4d00] text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
                        >
                          <Wallet size={18} /> Abrir Caixa com Sucesso
                        </button>
@@ -822,7 +822,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
            {/* Painel Histórico de Fechamentos */}
            <div className="mt-6 flex flex-col gap-4">
              <h3 className="font-oswald text-xl uppercase tracking-widest text-white flex items-center gap-2">
-               <Article size={24} className="text-rg-orange" /> Histórico de Fechamentos
+               <Article size={24} className="text-[#ff4d00]" /> Histórico de Fechamentos
              </h3>
              <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
                <table className="w-full text-left border-collapse">
@@ -863,7 +863,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                          <td className="py-3 px-4">
                            <button
                              onClick={() => generateFechamentoPDF(f)}
-                             className="text-rg-orange hover:text-white underline font-oswald tracking-widest text-xs uppercase"
+                             className="text-[#ff4d00] hover:text-white underline font-oswald tracking-widest text-xs uppercase"
                            >
                              Baixar PDF
                            </button>
@@ -973,8 +973,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                       <strong className="text-green-400">R$ {valorAtualEmCaixa.toFixed(2).replace('.', ',')}</strong>
                     </div>
                     <div className="flex justify-between pt-2">
-                      <span className="text-rg-orange font-bold font-oswald uppercase">Total Recebido (Pagas):</span>
-                      <strong className="text-rg-orange font-oswald md:font-alfa font-bold text-2xl">R$ {recebido.toFixed(2).replace('.', ',')}</strong>
+                      <span className="text-[#ff4d00] font-bold font-oswald uppercase">Total Recebido (Pagas):</span>
+                      <strong className="text-[#ff4d00] font-oswald md:font-alfa font-bold text-2xl">R$ {recebido.toFixed(2).replace('.', ',')}</strong>
                     </div>
                   </div>
                  );
@@ -991,7 +991,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
            
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
               <div>
-                 <h4 className="font-oswald text-lg text-rg-orange uppercase tracking-widest mb-4">Por Pessoa/Armário</h4>
+                 <h4 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-widest mb-4">Por Pessoa/Armário</h4>
                  <div className="bg-[#111] p-4 rounded border border-white/5 max-h-[300px] overflow-y-auto">
                     {comandasPagas.map(c => (
                        <div key={c.id} className="flex justify-between items-center py-2 border-b border-white/5 last:border-0">
@@ -1008,7 +1008,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               </div>
 
               <div>
-                 <h4 className="font-oswald text-lg text-rg-orange uppercase tracking-widest mb-4">Por Categoria / Serviços</h4>
+                 <h4 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-widest mb-4">Por Categoria / Serviços</h4>
                  <div className="bg-[#111] p-4 rounded border border-white/5 max-h-[300px] overflow-y-auto">
                     {(() => {
                        const ingressos: Record<string, {qtd: number, total: number}> = {};

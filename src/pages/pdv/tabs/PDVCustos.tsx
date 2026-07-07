@@ -119,7 +119,7 @@ export function PDVCustos() {
             className="bg-[#111] border border-white/10 rounded-lg overflow-hidden"
           >
             <div className="bg-black border-b border-white/10 p-4 flex justify-between items-center">
-              <h3 className="font-oswald text-rg-orange text-lg uppercase tracking-widest">
+              <h3 className="font-oswald text-[#ff4d00] text-lg uppercase tracking-widest">
                 CUSTOS {cat}
               </h3>
               <div className="font-bold text-white text-lg">
@@ -183,7 +183,7 @@ export function PDVCustos() {
                               handleUpdate(c.id, "nome", e.target.value)
                             }
                             placeholder="Ex: Aluguel"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-rg-orange transition-colors"
+                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-[#ff4d00] transition-colors"
                           />
                         </td>
                         <td className="p-2">
@@ -198,7 +198,7 @@ export function PDVCustos() {
                               )
                             }
                             placeholder="0.00"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-24 outline-none focus:border-rg-orange transition-colors"
+                            className="bg-black border border-white/10 p-2 rounded text-white w-24 outline-none focus:border-[#ff4d00] transition-colors"
                           />
                         </td>
                         <td className="p-2">
@@ -207,7 +207,7 @@ export function PDVCustos() {
                             onChange={(e) =>
                               handleUpdate(c.id, "frequencia", e.target.value)
                             }
-                            className="bg-black border border-white/10 p-2 rounded text-white outline-none focus:border-rg-orange transition-colors"
+                            className="bg-black border border-white/10 p-2 rounded text-white outline-none focus:border-[#ff4d00] transition-colors"
                           >
                             {FREQUENCIAS.map((f) => (
                               <option key={f} value={f}>
@@ -229,7 +229,7 @@ export function PDVCustos() {
                               )
                             }
                             placeholder="N/A"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-20 outline-none focus:border-rg-orange transition-colors disabled:opacity-50"
+                            className="bg-black border border-white/10 p-2 rounded text-white w-20 outline-none focus:border-[#ff4d00] transition-colors disabled:opacity-50"
                           />
                         </td>
                         <td className="p-2 relative">
@@ -240,7 +240,7 @@ export function PDVCustos() {
                               handleUpdate(c.id, "vencimento", e.target.value)
                             }
                             placeholder="Ex: 05, ou 2026-07-15"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-rg-orange transition-colors"
+                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-[#ff4d00] transition-colors"
                           />
                           {isVencido && (
                             <span
@@ -259,7 +259,7 @@ export function PDVCustos() {
                               handleUpdate(c.id, "observacao", e.target.value)
                             }
                             placeholder="Detalhes..."
-                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-rg-orange transition-colors"
+                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-[#ff4d00] transition-colors"
                           />
                         </td>
                         <td className="p-2 text-center">
@@ -279,7 +279,7 @@ export function PDVCustos() {
             <div className="p-4 border-t border-white/10">
               <button
                 onClick={() => handleAdd(cat)}
-                className="flex items-center gap-2 text-rg-orange font-oswald uppercase tracking-widest text-sm hover:text-white transition-colors"
+                className="flex items-center gap-2 text-[#ff4d00] font-oswald uppercase tracking-widest text-sm hover:text-white transition-colors"
               >
                 <Plus size={16} /> Adicionar Custo
               </button>

@@ -234,7 +234,7 @@ export function Gallery() {
                     </div>
 
                     <div className="flex-shrink-0 origin-center group-hover:scale-105 transition-transform duration-500 mt-4 lg:mt-0">
-                       <button className="pointer-events-none bg-red-600 text-white font-oswald font-medium px-6 py-4 md:px-10 md:py-5 text-sm md:text-lg tracking-widest shadow-[0_0_30px_rgba(255,0,0,0.4)] rounded-none transition-all uppercase whitespace-nowrap group-hover:bg-[#ff4d00] group-hover:shadow-[0_0_30px_rgba(255,77,0,0.6)]">
+                       <button className="pointer-events-none bg-red-600 text-white font-oswald font-medium px-6 py-4 md:px-10 md:py-5 text-sm md:text-lg tracking-widest shadow-[0_0_30px_rgba(255,0,0,0.4)] rounded-none transition-all uppercase whitespace-nowrap group-hover:bg-rg-orange group-hover:shadow-[0_0_30px_rgba(255,77,0,0.6)]">
                           {bButton}
                        </button>
                     </div>
@@ -254,7 +254,7 @@ export function Gallery() {
                          <div className="hidden md:block">
                            {getIconForCategory(section.title)}
                          </div>
-                         <h2 className="text-[#ff4d00] text-3xl font-oswald font-bold tracking-wide uppercase text-center md:text-left">{section.title}</h2>
+                         <h2 className="text-rg-orange text-3xl font-oswald font-bold tracking-wide uppercase text-center md:text-left">{section.title}</h2>
                        </div>
                        
                        {(() => {

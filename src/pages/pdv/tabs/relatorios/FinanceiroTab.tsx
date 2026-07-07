@@ -67,7 +67,7 @@ export function FinanceiroTab({ data }: TabProps) {
                 {metrics.paymentForms.map(([k, v]) => (
                    <div key={k} className="flex justify-between border-b border-white/5 py-2">
                       <span className="text-gray-300">{k}</span>
-                      <span className="text-rg-orange font-bold">R$ {v.toFixed(2).replace('.',',')}</span>
+                      <span className="text-[#ff4d00] font-bold">R$ {v.toFixed(2).replace('.',',')}</span>
                    </div>
                 ))}
              </div>

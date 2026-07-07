@@ -233,7 +233,7 @@ export default function BarberPage() {
     return (
       <div className="w-full flex-grow flex flex-col items-center justify-center bg-[#0a0a0a] min-h-[70vh] px-4 py-20">
         <div className="max-w-md w-full text-center border border-white/10 bg-black/40 p-8 md:p-10 flex flex-col items-center gap-6">
-          <div className="w-16 h-16 rounded-full bg-rg-orange/10 flex items-center justify-center text-rg-orange">
+          <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00]">
              <Scissors size={36} />
           </div>
           <h2 className="font-oswald text-3xl md:text-4xl uppercase text-white tracking-widest leading-tight">Em Breve</h2>
@@ -270,26 +270,26 @@ export default function BarberPage() {
                 {cat.items?.map((item: any) => {
                   const ItemIcon = ICON_MAP[item.icon] || Scissors;
                   return (
-                    <div key={item.id || item.name} className="bg-rg-card border border-rg-orange/20 p-6 md:p-8 flex flex-col hover:border-rg-orange transition-colors group">
+                    <div key={item.id || item.name} className="bg-[#0a0a0a] border border-[#ff4d00]/20 p-6 md:p-8 flex flex-col hover:border-[#ff4d00] transition-colors group">
                       <div className="flex flex-col items-center md:items-start gap-3 mb-4">
                           <div className="flex items-center gap-3">
-                            <ItemIcon size={32} className="text-rg-orange shrink-0" />
+                            <ItemIcon size={32} className="text-[#ff4d00] shrink-0" />
                             <h3 className="font-oswald text-2xl md:text-3xl font-bold uppercase text-white">{item.name}</h3>
                           </div>
                       </div>
                       
                       <div className="bg-rg-black p-4 mb-6 border border-white/5 shadow-inner">
                           <ul className="font-barlow space-y-2 text-sm md:text-base text-gray-300">
-                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.valor}</span></span></li>}
-                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.duracao}</span></span></li>}
-                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Atendimento:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.capacidade}</span></span></li>}
+                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.valor}</span></span></li>}
+                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.duracao}</span></span></li>}
+                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Atendimento:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.capacidade}</span></span></li>}
                           </ul>
                       </div>
 
                       <div className="flex flex-col gap-6 mb-8 font-barlow text-sm md:text-base text-gray-300">
                           {item.incluso && item.incluso.length > 0 && (
                             <div>
-                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Incluso:</h4>
+                              <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Incluso:</h4>
                               <ul className="space-y-3">
                                 {item.incluso.map((text: string, i: number) => (
                                   <li key={i} className="flex items-start gap-3"><CheckCircle size={20} className="text-[#39b54a] shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
@@ -300,7 +300,7 @@ export default function BarberPage() {
 
                           {item.regras && item.regras.length > 0 && (
                             <div>
-                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Regras Gerais:</h4>
+                              <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Regras Gerais:</h4>
                               <ul className="space-y-3">
                                 {item.regras.map((text: string, i: number) => (
                                   <li key={i} className="flex items-start gap-3"><Info size={20} className="text-gray-400 shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
@@ -311,7 +311,7 @@ export default function BarberPage() {
                       </div>
 
                       <div className="mt-auto">
-                          <Button onClick={() => openModal(item.name, item.valor || '')} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR HORÁRIO</Button>
+                          <Button onClick={() => openModal(item.name, item.valor || '')} className="w-full !bg-[#ff4d00] !text-black hover:!bg-black hover:!text-[#ff4d00] border-[#ff4d00] transition-colors">RESERVAR HORÁRIO</Button>
                       </div>
                     </div>
                   );
@@ -355,33 +355,33 @@ export default function BarberPage() {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome *</label>
-                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
+                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="Nome" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome *</label>
-                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
+                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="Sobrenome" />
                           </div>
                        </div>
 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp (com DDD) *</label>
-                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="(11) 90000-0000" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>
-                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
+                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="seu@email.com" />
                           </div>
                        </div>
 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
-                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors [color-scheme:dark]" />
+                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors [color-scheme:dark]" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
-                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors">
+                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors">
                                  <option value="15:00">15:00</option>
                                  <option value="16:00">16:00</option>
                                  <option value="17:00">17:00</option>

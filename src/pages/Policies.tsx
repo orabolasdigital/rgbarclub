@@ -36,7 +36,7 @@ export function Policies() {
 
   if (loading) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center text-rg-orange font-alfa uppercase tracking-widest text-xl animate-pulse">
+      <div className="min-h-[80vh] flex flex-col items-center justify-center text-[#ff4d00] font-alfa uppercase tracking-widest text-xl animate-pulse">
         Carregando Políticas...
       </div>
     );
@@ -45,7 +45,7 @@ export function Policies() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <header className="mb-8 md:mb-12 mt-20 md:mt-24 flex flex-col items-center text-center px-4 w-full pt-10">
-          <h1 className="font-alfa text-rg-orange uppercase text-4xl md:text-5xl lg:text-[64px] tracking-wide text-glow leading-tight mb-4 md:mb-6">
+          <h1 className="font-alfa text-[#ff4d00] uppercase text-4xl md:text-5xl lg:text-[64px] tracking-wide text-glow leading-tight mb-4 md:mb-6">
               Políticas Oficiais
           </h1>
           <p className="font-oswald text-rg-gray text-xs md:text-sm uppercase tracking-[0.2em]">
@@ -67,10 +67,10 @@ export function Policies() {
                 whileInView="visible" 
                 viewport={{ once: true, margin: "-50px" }} 
                 variants={fadeUpVariant} 
-                className="bg-rg-card border border-white/10 hover:border-rg-orange/50 shadow-inner hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] transition-all duration-300 p-8 flex flex-col gap-6 rounded-md"
+                className="bg-[#0a0a0a] border border-white/10 hover:border-[#ff4d00]/50 shadow-inner hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] transition-all duration-300 p-8 flex flex-col gap-6 rounded-md"
               >
                   <div className="flex flex-row items-center gap-3 border-b border-white/10 pb-4 w-full justify-start">
-                      <div className="flex items-center justify-center shrink-0 text-rg-orange">
+                      <div className="flex items-center justify-center shrink-0 text-[#ff4d00]">
                         <IconComponent className="w-6 h-6 md:w-8 md:h-8" weight="duotone" />
                       </div>
                       <h2 className="text-xl md:text-2xl font-barlow font-bold text-white uppercase leading-none tracking-wide">

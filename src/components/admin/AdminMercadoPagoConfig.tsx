@@ -78,7 +78,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const isSuporte = adminUsername?.toLowerCase() === "orabolasdigital";
+  const isSuporte = adminUsername?.toLowerCase() === "orabolasdigital" || adminUsername?.toLowerCase() === "suporte";
 
   return (
     <div className="w-full relative">
@@ -148,7 +148,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     value={formData.publicKey}
                     onChange={e => setFormData({...formData, publicKey: e.target.value})}
                     placeholder="APP_USR-..."
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                </div>
 
@@ -159,7 +159,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     value={formData.accessToken}
                     onChange={e => setFormData({...formData, accessToken: e.target.value})}
                     placeholder="APP_USR-..."
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                </div>
 
@@ -169,7 +169,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     type={showKeys ? "text" : "password"} 
                     value={formData.clientId}
                     onChange={e => setFormData({...formData, clientId: e.target.value})}
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                </div>
 
@@ -179,7 +179,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     type={showKeys ? "text" : "password"} 
                     value={formData.clientSecret}
                     onChange={e => setFormData({...formData, clientSecret: e.target.value})}
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                </div>
 
@@ -191,7 +191,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     onChange={e => setFormData({...formData, adminFeePercentage: e.target.value})}
                     min="0"
                     step="0.01"
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                   <p className="text-xs text-gray-500 font-barlow mt-2">
                      Essa taxa (ex: 3) é somada ao valor no momento do checkout e cobre seus custos com cartões/PIX.
@@ -205,7 +205,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                <div className="md:col-span-2 mt-2">
                   <h4 className="font-oswald text-lg uppercase tracking-widest text-white mb-4 border-b border-white/10 pb-2 flex items-center gap-2">
                      Split Automático de Pagamento 
-                     <span className="bg-[#ff4d00]/20 text-white text-xs font-oswald px-2 py-1 rounded">Opcional</span>
+                     <span className="bg-rg-orange/20 text-white text-xs font-oswald px-2 py-1 rounded">Opcional</span>
                   </h4>
                </div>
 
@@ -216,7 +216,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     value={formData.splitCollectorId}
                     onChange={e => setFormData({...formData, splitCollectorId: e.target.value})}
                     placeholder="ID da conta secundária"
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                   <p className="text-xs text-gray-500 font-barlow mt-2">
                      Deixe em branco se não quiser usar divisão automática.
@@ -229,7 +229,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     <button 
                       type="button"
                       onClick={() => setFormData({...formData, splitMode: 'percentage'})}
-                      className={`p-4 border text-left flex flex-col transition-all ${formData.splitMode === 'percentage' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black'}`}
+                      className={`p-4 border text-left flex flex-col transition-all ${formData.splitMode === 'percentage' ? 'border-rg-orange bg-rg-orange/10' : 'border-white/10 hover:border-white/30 bg-black'}`}
                     >
                       <span className="font-oswald uppercase tracking-widest text-white mb-1"><i className="ph ph-percent mr-2"></i>Porcentagem Fixa</span>
                       <span className="font-barlow text-sm text-gray-500">Descontato indefinidamente</span>
@@ -237,7 +237,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     <button 
                       type="button"
                       onClick={() => setFormData({...formData, splitMode: 'percentage_with_goal'})}
-                      className={`p-4 border text-left flex flex-col transition-all ${formData.splitMode === 'percentage_with_goal' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black'}`}
+                      className={`p-4 border text-left flex flex-col transition-all ${formData.splitMode === 'percentage_with_goal' ? 'border-rg-orange bg-rg-orange/10' : 'border-white/10 hover:border-white/30 bg-black'}`}
                     >
                       <span className="font-oswald uppercase tracking-widest text-white mb-1"><i className="ph ph-target mr-2"></i>Porcentagem com Meta de Valor</span>
                       <span className="font-barlow text-sm text-gray-500">Encerra o split ao atingir a meta</span>
@@ -253,7 +253,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                     onChange={e => setFormData({...formData, splitFeePercentage: e.target.value})}
                     min="0"
                     max="100"
-                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-[#ff4d00] outline-none"
+                    className="w-full bg-black border border-white/20 p-4 text-white font-mono focus:border-rg-orange outline-none"
                   />
                </div>
 
@@ -267,7 +267,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                         onChange={e => setFormData({...formData, splitGoalAmount: e.target.value})}
                         min="0"
                         placeholder="Ex: 7000"
-                        className="w-full bg-black border border-[#ff4d00]/50 p-4 text-[#ff4d00] font-mono focus:border-[#ff4d00] outline-none text-xl"
+                        className="w-full bg-black border border-rg-orange/50 p-4 text-rg-orange font-mono focus:border-rg-orange outline-none text-xl"
                       />
                       <p className="text-xs text-gray-500 font-barlow mt-2">
                          Quando os repasses atingirem este valor, o split automático deixará de realizar cobranças.
@@ -280,7 +280,7 @@ export function AdminMercadoPagoConfig({ onBack }: { onBack: () => void }) {
                          {formData.splitGoalAmount && Number(formData.splitGoalAmount) > 0 && (
                            <div className="w-full bg-black h-2 mt-4 rounded-full overflow-hidden">
                              <div 
-                               className="h-full bg-[#ff4d00]" 
+                               className="h-full bg-rg-orange" 
                                style={{width: `${Math.min(100, (Number(formData.splitAccumulatedAmount || 0) / Number(formData.splitGoalAmount)) * 100)}%`}}
                              ></div>
                            </div>

@@ -227,7 +227,7 @@ export function Combos() {
             // Interactive mode
             return (
                 <div 
-                    className="flex text-rg-orange text-sm md:text-base gap-1 cursor-pointer"
+                    className="flex text-[#ff4d00] text-sm md:text-base gap-1 cursor-pointer"
                     onMouseLeave={() => setHoveredStar(0)}
                 >
                     {[1, 2, 3, 4, 5].map((star) => (
@@ -245,7 +245,7 @@ export function Combos() {
 
         if (isAvaliado) {
             return (
-                <div className="flex text-rg-orange text-sm md:text-base gap-0.5 shadow-[0_0_10px_rgba(255,77,0,0.5)] bg-black/50 rounded-full px-1">
+                <div className="flex text-[#ff4d00] text-sm md:text-base gap-0.5 shadow-[0_0_10px_rgba(255,77,0,0.5)] bg-black/50 rounded-full px-1">
                     {[1, 2, 3, 4, 5].map((_, i) => (
                         <Star key={i} weight="fill" className="animate-pulse" />
                     ))}
@@ -263,15 +263,15 @@ export function Combos() {
                 stars.push(<Star key={i} />);
             }
         }
-        return <div className="flex text-rg-orange text-sm md:text-base gap-0.5">{stars}</div>;
+        return <div className="flex text-[#ff4d00] text-sm md:text-base gap-0.5">{stars}</div>;
     };
 
     const ProductCard: React.FC<{item: any}> = ({ item }) => {
         const isAvaliado = avaliados.includes(item.id);
 
         return (
-            <article className="bg-[#050505] border border-rg-orange/20 hover:border-rg-orange hover:shadow-[0_0_20px_rgba(255,77,0,0.2)] hover:-translate-y-1 transition-all duration-300 group flex flex-col w-full h-full">
-                <div className="relative w-full aspect-square overflow-hidden bg-[#111111] border-b border-rg-orange/20 flex flex-col items-center justify-center">
+            <article className="bg-[#050505] border border-[#ff4d00]/20 hover:border-[#ff4d00] hover:shadow-[0_0_20px_rgba(255,77,0,0.2)] hover:-translate-y-1 transition-all duration-300 group flex flex-col w-full h-full">
+                <div className="relative w-full aspect-square overflow-hidden bg-[#111111] border-b border-[#ff4d00]/20 flex flex-col items-center justify-center">
                     {item.bestseller && (
                         <div 
                             className="absolute top-2 left-2 md:top-3 md:left-3 bg-black/80 backdrop-blur-md border border-[#ff4d00]/30 font-oswald text-[#ff4d00] text-[9px] md:text-[11px] px-2 py-0.5 md:px-3 md:py-1 flex items-center gap-1 uppercase tracking-widest z-10"
@@ -295,12 +295,12 @@ export function Combos() {
                             <h3 className="font-oswald text-sm md:text-2xl uppercase text-left text-white leading-tight">
                                 {item.nome}
                             </h3>
-                            <span className="font-oswald text-xs md:text-xl text-rg-orange font-bold whitespace-nowrap mt-0.5 md:mt-1">
+                            <span className="font-oswald text-xs md:text-xl text-[#ff4d00] font-bold whitespace-nowrap mt-0.5 md:mt-1">
                                 {item.preco}
                             </span>
                         </div>
                         {item.itens && (
-                            <p className="font-oswald text-rg-orange text-[9px] md:text-xs tracking-widest uppercase mb-2 md:mb-4 mobile-center text-center md:text-left">
+                            <p className="font-oswald text-[#ff4d00] text-[9px] md:text-xs tracking-widest uppercase mb-2 md:mb-4 mobile-center text-center md:text-left">
                                 {item.itens}
                             </p>
                         )}
@@ -320,14 +320,14 @@ export function Combos() {
                                 disabled={isAvaliado}
                                 className={`w-full md:w-auto font-oswald text-[10px] md:text-xs px-2 py-1.5 md:px-3 md:py-2 uppercase transition-colors flex items-center justify-center gap-1 border
                                     ${isAvaliado 
-                                        ? 'border-rg-orange text-rg-orange cursor-default' 
-                                        : 'border-white/10 hover:border-rg-orange text-white hover:text-rg-orange'}`}
+                                        ? 'border-[#ff4d00] text-[#ff4d00] cursor-default' 
+                                        : 'border-white/10 hover:border-[#ff4d00] text-white hover:text-[#ff4d00]'}`}
                             >
-                                {isAvaliado ? <><Check weight="bold" className="text-rg-orange" /> OK</> : <><Star /> Avaliar</>}
+                                {isAvaliado ? <><Check weight="bold" className="text-[#ff4d00]" /> OK</> : <><Star /> Avaliar</>}
                             </button>
                         )}
                         {ratingItemId === item.id && (
-                            <span className="text-xs text-rg-orange/70 animate-pulse font-oswald uppercase hidden md:block">
+                            <span className="text-xs text-[#ff4d00]/70 animate-pulse font-oswald uppercase hidden md:block">
                                 Selecione as estrelas...
                             </span>
                         )}
@@ -338,7 +338,7 @@ export function Combos() {
     };
 
     return (
-        <div className="w-full flex-grow flex flex-col items-center pb-24 pt-32 selection:bg-rg-orange selection:text-black">
+        <div className="w-full flex-grow flex flex-col items-center pb-24 pt-32 selection:bg-[#ff4d00] selection:text-black">
             <Helmet>
                 <title>Combos e Drinks Autorais | RG Bar Club</title>
                 <meta name="description" content="Conheça os nossos combos e drinks autorais." />
@@ -349,9 +349,9 @@ export function Combos() {
                 
                 {/* DRINKS AUTORAIS */}
                 <section className="mt-8 mb-16 md:mb-24">
-                    <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 border-b border-rg-orange/20 pb-4 mb-8">
+                    <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 border-b border-[#ff4d00]/20 pb-4 mb-8">
                         <div className="hidden md:block">
-                            <Martini size={32} weight="duotone" className="text-rg-orange" />
+                            <Martini size={32} weight="duotone" className="text-[#ff4d00]" />
                         </div>
                         <h2 className="text-[#ff4d00] text-3xl font-oswald font-bold tracking-wide uppercase text-center md:text-left">Drinks Autorais</h2>
                     </div>
@@ -367,9 +367,9 @@ export function Combos() {
 
                 {/* COMBOS */}
                 <section className="mb-16 md:mb-24">
-                    <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 border-b border-rg-orange/20 pb-4 mb-8">
+                    <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 border-b border-[#ff4d00]/20 pb-4 mb-8">
                         <div className="hidden md:block">
-                            <Package size={32} weight="duotone" className="text-rg-orange" />
+                            <Package size={32} weight="duotone" className="text-[#ff4d00]" />
                         </div>
                         <h2 className="text-[#ff4d00] text-3xl font-oswald font-bold tracking-wide uppercase text-center md:text-left">Combos do Clube</h2>
                     </div>
@@ -385,8 +385,8 @@ export function Combos() {
             </main>
 
             {/* TOAST MSG */}
-            <div className={`fixed bottom-5 lg:bottom-10 left-1/2 -translate-x-1/2 bg-black border-2 border-rg-orange text-white font-oswald px-6 py-3 flex items-center gap-3 shadow-[0_0_20px_rgba(255,77,0,0.5)] transition-all duration-500 z-50 pointer-events-none ${showToast ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0'}`}>
-                <CheckCircle className="text-rg-orange text-xl" />
+            <div className={`fixed bottom-5 lg:bottom-10 left-1/2 -translate-x-1/2 bg-black border-2 border-[#ff4d00] text-white font-oswald px-6 py-3 flex items-center gap-3 shadow-[0_0_20px_rgba(255,77,0,0.5)] transition-all duration-500 z-50 pointer-events-none ${showToast ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0'}`}>
+                <CheckCircle className="text-[#ff4d00] text-xl" />
                 <span className="uppercase tracking-widest text-sm">Avaliação registrada!</span>
             </div>
         </div>

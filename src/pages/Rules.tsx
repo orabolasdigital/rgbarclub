@@ -40,7 +40,7 @@ export function Rules() {
 
   if (loading) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center text-rg-orange font-alfa uppercase tracking-widest text-xl animate-pulse">
+      <div className="min-h-[80vh] flex flex-col items-center justify-center text-[#ff4d00] font-alfa uppercase tracking-widest text-xl animate-pulse">
         Carregando Regras...
       </div>
     );
@@ -63,10 +63,10 @@ export function Rules() {
             return (
               <article 
                 key={block.id}
-                className="bg-rg-card border border-white/10 hover:border-rg-orange/50 shadow-inner hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] transition-all duration-300 p-8 flex flex-col gap-6 rounded-md"
+                className="bg-[#0a0a0a] border border-white/10 hover:border-[#ff4d00]/50 shadow-inner hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] transition-all duration-300 p-8 flex flex-col gap-6 rounded-md"
               >
                   <div className="flex flex-row items-center gap-3 border-b border-white/10 pb-4 w-full justify-start">
-                      <div className="flex items-center justify-center shrink-0 text-rg-orange">
+                      <div className="flex items-center justify-center shrink-0 text-[#ff4d00]">
                         <IconComponent className="w-6 h-6 md:w-8 md:h-8" weight="duotone" />
                       </div>
                       <h2 className="text-xl md:text-2xl font-barlow font-bold text-white uppercase leading-none tracking-wide">
@@ -80,7 +80,7 @@ export function Rules() {
                     <div className="mt-4 pt-4 flex justify-start">
                       <Button 
                         href={block.buttonLink} 
-                        className="w-full md:w-auto !py-4 !text-base !bg-black !text-rg-orange border border-rg-orange hover:!bg-rg-orange hover:!text-black transition-colors duration-300 whitespace-nowrap"
+                        className="w-full md:w-auto !py-4 !text-base !bg-black !text-[#ff4d00] border border-[#ff4d00] hover:!bg-[#ff4d00] hover:!text-black transition-colors duration-300 whitespace-nowrap"
                       >
                         {block.buttonText}
                       </Button>

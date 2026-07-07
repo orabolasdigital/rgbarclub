@@ -208,7 +208,7 @@ export function PDVConfiguracoes() {
                       {eventos.map((evt, idx) => (
                          <div key={idx} className="flex flex-col md:flex-row gap-4 bg-white/5 p-4 rounded items-center">
                             <div className="flex-1 w-full text-sm">
-                                <p className="font-bold text-rg-orange uppercase">{evt.title}</p>
+                                <p className="font-bold text-[#ff4d00] uppercase">{evt.title}</p>
                                 {evt.date && <p className="text-gray-400 font-oswald text-xs">{evt.date}</p>}
                             </div>
                             <div className="w-full md:w-40 flex flex-col items-start md:items-end">
@@ -461,7 +461,7 @@ export function PDVConfiguracoes() {
 
                         return (
                            <div key={idx} className="bg-white/5 border border-white/10 p-4 rounded flex flex-col gap-4">
-                              <h4 className="font-oswald text-lg text-rg-orange uppercase tracking-wider border-b border-white/5 pb-1">{dia}</h4>
+                              <h4 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-wider border-b border-white/5 pb-1">{dia}</h4>
                               
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                  <div>
@@ -551,7 +551,7 @@ export function PDVConfiguracoes() {
                   onClick={() => setActiveConfig(c.id)}
                   className="bg-black border border-white/10 p-6 rounded hover:border-[#ff4d00]/50 transition-colors text-left flex flex-col justify-between"
                >
-                  <h3 className="font-oswald uppercase tracking-widest text-rg-orange mb-2">{c.title}</h3>
+                  <h3 className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2">{c.title}</h3>
                   <p className="font-barlow text-gray-400 text-sm">{c.desc}</p>
                </button>
             ))}

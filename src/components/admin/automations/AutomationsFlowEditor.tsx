@@ -426,19 +426,19 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
           <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> RETORNAR</button>
           <div>
             <h3 className="font-oswald text-lg text-white uppercase tracking-widest leading-tight">{flowName}</h3>
-            <span className="text-xs text-rg-orange font-barlow">Editando Fluxo #{flowId}</span>
+            <span className="text-xs text-[#ff4d00] font-barlow">Editando Fluxo #{flowId}</span>
           </div>
         </div>
         <div className="flex bg-black border border-white/10 p-1 rounded">
           <button 
             onClick={() => setActiveTab('config')}
-            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'config' ? 'bg-rg-orange text-black' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'config' ? 'bg-[#ff4d00] text-black' : 'text-gray-400 hover:text-white'}`}
           >
             1. Regras do Gatilho
           </button>
           <button 
             onClick={() => setActiveTab('editor')}
-            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'editor' ? 'bg-rg-orange text-black' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'editor' ? 'bg-[#ff4d00] text-black' : 'text-gray-400 hover:text-white'}`}
           >
             2. Editor / Design
           </button>
@@ -471,7 +471,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       <select 
                         value={triggerType} 
                         onChange={(e) => setTriggerType(e.target.value)}
-                        className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow text-sm"
+                        className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"
                       >
                          <option value="default">Pré-selecionado pelo sistema (Fixo para este fluxo)</option>
                          <option value="tag_added">Quando a Tag for Adicionada no CRM</option>
@@ -480,11 +480,11 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
                       {triggerType !== 'default' && (
                         <div className="animate-in fade-in slide-in-from-top-2 p-4 border border-white/10 bg-[#111] rounded mt-2">
-                           <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest text-rg-orange">Ação via Tag no CRM</label>
+                           <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest text-[#ff4d00]">Ação via Tag no CRM</label>
                            <select 
                              value={triggerTag} 
                              onChange={(e) => setTriggerTag(e.target.value)}
-                             className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow text-sm"
+                             className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"
                            >
                               <option value="">-- Selecione uma Tag --</option>
                               {tagOptions.map(tag => (
@@ -504,7 +504,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                     <select 
                       value={waitTime}
                       onChange={e => setWaitTime(e.target.value)}
-                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow"
+                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow"
                     >
                        <option value="Imediatamente">Imediatamente</option>
                        <option value="2 horas depois">2 horas depois</option>
@@ -518,8 +518,8 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                   <div>
                     <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Restrições (Opcional)</label>
                     <div className="space-y-3">
-                       <label className="flex items-center gap-3 text-sm font-barlow"><input type="checkbox" className="w-4 h-4 accent-rg-orange" /> Não enviar se contato optou por não receber MKT</label>
-                       <label className="flex items-center gap-3 text-sm font-barlow"><input type="checkbox" className="w-4 h-4 accent-rg-orange" defaultChecked/> Não enviar se já tiver recebido este fluxo nos últimos 7 dias</label>
+                       <label className="flex items-center gap-3 text-sm font-barlow"><input type="checkbox" className="w-4 h-4 accent-[#ff4d00]" /> Não enviar se contato optou por não receber MKT</label>
+                       <label className="flex items-center gap-3 text-sm font-barlow"><input type="checkbox" className="w-4 h-4 accent-[#ff4d00]" defaultChecked/> Não enviar se já tiver recebido este fluxo nos últimos 7 dias</label>
                     </div>
                   </div>
 
@@ -529,7 +529,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       type="text" 
                       value={emailSubject}
                       onChange={e => setEmailSubject(e.target.value)}
-                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none font-barlow" 
+                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow" 
                       placeholder="Ex: Informações Importantes - {{evento.nome}}" 
                     />
                     <p className="text-xs text-gray-500 mt-2">Dica: Use {"{{variaveis}}"} para tornar o assunto dinâmico.</p>
@@ -565,7 +565,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                 {/* Canvas Editor */}
                 <div className="bg-[#0A0A0A] border border-white/10 w-full max-w-[600px] min-h-[600px] shadow-2xl relative group pb-10">
                    {/* Overlay mock builder */}
-                   <div className="absolute top-0 right-0 left-0 bg-rg-orange text-black p-2 text-center font-oswald text-xs uppercase tracking-widest select-none z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                   <div className="absolute top-0 right-0 left-0 bg-[#ff4d00] text-black p-2 text-center font-oswald text-xs uppercase tracking-widest select-none z-10 opacity-0 group-hover:opacity-100 transition-opacity">
                       Área de Edição Visual (Padrão RG Bar Club)
                    </div>
                    
@@ -577,7 +577,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       </div>
 
                       <div className="text-center">
-                         <h1 className="text-2xl font-bold font-oswald text-rg-orange uppercase tracking-wider">{templateContent.title}</h1>
+                         <h1 className="text-2xl font-bold font-oswald text-[#ff4d00] uppercase tracking-wider">{templateContent.title}</h1>
                       </div>
 
                       {/* Text Box */}
@@ -588,8 +588,8 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       </div>
 
                       {/* Detail Box */}
-                      <div className="bg-[#111111] p-6 rounded border border-white/5 hover:border-rg-orange/50 transition-colors cursor-pointer relative group/box">
-                         <div className="absolute -top-3 -right-3 bg-rg-orange text-black p-2 rounded-full opacity-0 group-hover/box:opacity-100 transition-opacity"><i className="ph ph-pencil-simple p-1"></i></div>
+                      <div className="bg-[#111111] p-6 rounded border border-white/5 hover:border-[#ff4d00]/50 transition-colors cursor-pointer relative group/box">
+                         <div className="absolute -top-3 -right-3 bg-[#ff4d00] text-black p-2 rounded-full opacity-0 group-hover/box:opacity-100 transition-opacity"><i className="ph ph-pencil-simple p-1"></i></div>
                          <ul className="space-y-3 text-sm text-gray-400 font-barlow">
                            {templateContent.details.map((detail, idx) => (
                              <li key={idx} className={`flex justify-between ${idx !== templateContent.details.length - 1 ? 'border-b border-white/5 pb-2' : ''}`}>
@@ -602,7 +602,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       {/* Button */}
                       <div className="text-center pt-4 relative group/btn cursor-pointer">
                          <div className="absolute -top-3 -right-3 bg-green-500 text-white p-2 rounded-full opacity-0 group-hover/btn:opacity-100 z-10 transition-opacity"><i className="ph ph-pencil-simple p-1"></i></div>
-                         <a href="#" className="inline-block bg-rg-orange text-black px-10 py-3 font-oswald font-bold uppercase tracking-widest text-sm hover:scale-105 transition-transform">
+                         <a href="#" className="inline-block bg-[#ff4d00] text-black px-10 py-3 font-oswald font-bold uppercase tracking-widest text-sm hover:scale-105 transition-transform">
                             {templateContent.buttonText}
                          </a>
                       </div>
@@ -641,7 +641,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
 function BlockItem({ icon, label }: { icon: string, label: string }) {
   return (
-    <div className="bg-white/5 border border-white/10 p-3 rounded flex flex-col items-center justify-center gap-2 cursor-grab hover:bg-white/10 hover:border-rg-orange transition-colors">
+    <div className="bg-white/5 border border-white/10 p-3 rounded flex flex-col items-center justify-center gap-2 cursor-grab hover:bg-white/10 hover:border-[#ff4d00] transition-colors">
        <i className={`ph ph-${icon} text-xl text-gray-300`}></i>
        <span className="text-[10px] uppercase font-oswald tracking-widest text-gray-400">{label}</span>
     </div>
@@ -658,7 +658,7 @@ function VarItem({ label, vars }: { label: string, vars: string[] }) {
       {open && (
         <div className="p-2 bg-black/50 space-y-1">
           {vars.map(v => (
-            <div key={v} className="bg-black border border-white/5 p-1.5 text-[10px] font-mono text-rg-orange cursor-copy hover:border-rg-orange/50 relative group">
+            <div key={v} className="bg-black border border-white/5 p-1.5 text-[10px] font-mono text-[#ff4d00] cursor-copy hover:border-[#ff4d00]/50 relative group">
                {v}
                <span className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 text-white"><i className="ph ph-copy"></i></span>
             </div>

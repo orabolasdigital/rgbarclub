@@ -26,7 +26,7 @@ export function DivergenciasTab({ data }: TabProps) {
   return (
     <div className="flex flex-col gap-6 font-barlow animate-in fade-in">
        <div className="flex justify-end">
-          <button onClick={handleExport} className="bg-rg-orange hover:bg-white text-black font-oswald tracking-widest text-sm px-4 py-2 rounded uppercase font-bold transition-colors flex items-center gap-2">
+          <button onClick={handleExport} className="bg-[#ff4d00] hover:bg-white text-black font-oswald tracking-widest text-sm px-4 py-2 rounded uppercase font-bold transition-colors flex items-center gap-2">
              <FileCsv size={18} /> Exportar CSV
           </button>
        </div>
@@ -34,7 +34,7 @@ export function DivergenciasTab({ data }: TabProps) {
        <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
           <div className="max-h-[70vh] overflow-y-auto custom-scrollbar">
              <table className="w-full text-left text-sm text-gray-300">
-                <thead className="bg-black text-rg-orange uppercase tracking-widest text-xs font-oswald border-b border-white/10 sticky top-0 z-10 whitespace-nowrap">
+                <thead className="bg-black text-[#ff4d00] uppercase tracking-widest text-xs font-oswald border-b border-white/10 sticky top-0 z-10 whitespace-nowrap">
                    <tr>
                       <th className="p-4">Data / Hora</th>
                       <th className="p-4">Operador</th>

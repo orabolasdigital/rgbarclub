@@ -27,6 +27,7 @@ import { DEFAULT_POLICIES_DATA } from "../data/defaultPolicies";
 import { DEFAULT_PRIVACY_DATA } from "../data/defaultPrivacy";
 
 import { AdminMenuConfig } from "../components/admin/AdminMenuConfig";
+import AdminLayoutConfig from "../components/admin/AdminLayoutConfig";
 import { AdminBarConfig } from "../components/admin/AdminBarConfig";
 import { AdminProdutosConfig } from "../components/admin/AdminProdutosConfig";
 import { AdminTributacaoConfig } from "../components/admin/AdminTributacaoConfig";
@@ -281,6 +282,7 @@ export function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>(null);
   const [modules, setModules] = useState<any>({
@@ -363,7 +365,7 @@ export function AdminDashboard() {
 
       // Restrição específica para PAGAMENTO (mercadopago)
       if (tab === "mercadopago") {
-        if (currentAdminUser?.name !== "SUPORTE" && sessionStorage.getItem("adminUsername")?.toLowerCase() !== "orabolasdigital") {
+        if (currentAdminUser?.name?.toUpperCase() !== "SUPORTE" && currentAdminUser?.role !== "suporte") {
           alert("Apenas o suporte pode alterar as credenciais e configurações de pagamento.");
           return;
         }
@@ -408,7 +410,7 @@ export function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-[#ff4d00] font-oswald text-xl uppercase animate-pulse">
+      <div className="min-h-screen bg-black flex items-center justify-center text-rg-orange font-oswald text-xl uppercase animate-pulse">
         Carregando painel...
       </div>
     );
@@ -423,7 +425,7 @@ export function AdminDashboard() {
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-[#f22288]/15 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
         <div className="max-w-md w-full bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10">
-          <i className="ph ph-shield-check text-6xl text-[#ff4d00] mb-6 relative z-10 animate-pulse"></i>
+          <i className="ph ph-shield-check text-6xl text-rg-orange mb-6 relative z-10 animate-pulse"></i>
           <h1 className="font-oswald font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">
             Painel Interno
           </h1>
@@ -439,7 +441,7 @@ export function AdminDashboard() {
                 <select
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none transition-colors"
+                  className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none transition-colors"
                   required
                 >
                   {publicUsers.map((u, idx) => (
@@ -453,7 +455,7 @@ export function AdminDashboard() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none transition-colors"
+                  className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none transition-colors"
                   placeholder="Carregando usuários..."
                   disabled
                 />
@@ -463,18 +465,27 @@ export function AdminDashboard() {
               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2 text-left">
                 Senha
               </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none transition-colors"
-                placeholder="Digite sua senha"
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-black border border-white/20 p-4 pr-12 text-white focus:border-rg-orange outline-none transition-colors"
+                  placeholder="Digite sua senha"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                >
+                  <i className={`ph ${showPassword ? 'ph-eye-slash' : 'ph-eye'} text-xl`}></i>
+                </button>
+              </div>
             </div>
             <button
               type="submit"
-              className="w-full bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest py-4 mt-2 hover:bg-white transition-colors cursor-pointer"
+              className="w-full bg-rg-orange text-black font-oswald font-bold uppercase tracking-widest py-4 mt-2 hover:bg-white transition-colors cursor-pointer"
             >
               Entrar
             </button>
@@ -488,7 +499,12 @@ export function AdminDashboard() {
     );
   }
 
-  const isSuporte = currentAdminUser?.name === "SUPORTE" || sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital";
+  const isSuporte = currentAdminUser?.name?.toUpperCase() === "SUPORTE" || 
+                    currentAdminUser?.role === "suporte" || 
+                    username?.toLowerCase() === "orabolasdigital" || 
+                    username?.toLowerCase() === "suporte" || 
+                    sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital" || 
+                    sessionStorage.getItem("adminUsername")?.toLowerCase() === "suporte";
 
   const checkAccess = (tab: string | null) => {
     if (!tab) return true;
@@ -509,13 +525,13 @@ export function AdminDashboard() {
           <div className="flex flex-col w-full md:w-auto">
             <div className="flex gap-2 mb-4 items-center flex-wrap">
               <span className="font-barlow text-xs text-gray-500 uppercase tracking-widest mr-2">Módulos Contratados:</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.presenca ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Presença</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.operacoes ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Operações</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.retencao ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Retenção</span>
-              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.expansao ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Expansão</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.presenca ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Presença</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.operacoes ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Operações</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.retencao ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Retenção</span>
+              <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.expansao ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Expansão</span>
             </div>
             
-            <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase mb-3 flex items-center gap-3">
+            <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-rg-orange uppercase mb-3 flex items-center gap-3">
               <i className="ph-fill ph-gear"></i> PAINEL DE CONTROLES
             </h1>
             
@@ -523,7 +539,7 @@ export function AdminDashboard() {
               Bem-vindo, {currentAdminUser?.name || username}
               <span className="flex gap-2">
                  {currentAdminUser?.role === 'admin' ? (
-                    <span className="text-[#ff4d00] text-[10px] border border-[#ff4d00]/30 bg-[#ff4d00]/10 px-2 py-1 rounded">{currentAdminUser?.roleLabel || 'Admin / Proprietário'}</span>
+                    <span className="text-rg-orange text-[10px] border border-rg-orange/30 bg-rg-orange/10 px-2 py-1 rounded">{currentAdminUser?.roleLabel || 'Admin / Proprietário'}</span>
                  ) : (
                     currentAdminUser?.accessLevels?.map((lvl: string) => (
                        <span key={lvl} className="text-white text-[10px] border border-white/20 bg-white/5 px-2 py-1 rounded">
@@ -546,14 +562,14 @@ export function AdminDashboard() {
           <AdminCommercialModulesConfig onBack={() => setActiveTab(null)} />
         ) : !currentAccess ? (
           <div className="flex flex-col items-center justify-center p-12 text-center border border-white/5 bg-[#0A0A0A] rounded-lg mt-8">
-            <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
+            <i className="ph-fill ph-lock-key text-6xl text-rg-orange mb-6"></i>
             <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">Módulo não contratado</h2>
             <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">Esta funcionalidade faz parte de um módulo adicional que não está ativo no seu plano atual.</p>
             <div className="flex gap-4">
               <button onClick={() => setActiveTab(null)} className="btn-admin-secondary">
                 RETORNAR
               </button>
-              <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
+              <button onClick={() => alert('Entre em contato com o suporte para assinar este módulo.')} className="bg-rg-orange text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors">
                 Fazer Upgrade do Projeto
               </button>
             </div>
@@ -603,6 +619,8 @@ export function AdminDashboard() {
             documentId="privacy"
             defaultData={DEFAULT_PRIVACY_DATA}
           />
+        ) : activeTab?.startsWith("layout_") ? (
+          <AdminLayoutConfig activeTabId={activeTab.replace("layout_", "")} onBack={() => setActiveTab(null)} />
         ) : activeTab === "bar" ? (
           <AdminBarConfig
             onBack={() => setActiveTab(null)}
@@ -903,6 +921,81 @@ export function AdminDashboard() {
                 />
               </div>
             </div>
+
+
+            {isSuporte && (
+              <div className="mb-16">
+                <h2 className="font-oswald text-2xl text-white uppercase tracking-widest mb-6 flex items-center gap-3">
+                  <i className="ph ph-paint-brush text-rg-orange"></i>
+                  Layout
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <AdminCard
+                    onClick={handleCardClick("layout_colors")}
+                    title="PALETA DE CORES"
+                    icon="palette"
+                    color="#ff4d00"
+                    description="Configurar paleta de cores primárias e secundárias."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_fonts")}
+                    title="FONTES E TÍTULOS"
+                    icon="text-aa"
+                    color="#ff4d00"
+                    description="Configurar estilo das fontes do sistema."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_buttons")}
+                    title="ESTILO DE BOTÕES"
+                    icon="rectangle"
+                    color="#ff4d00"
+                    description="Configurar formato e estilo dos botões."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_icons")}
+                    title="ESTILO DE ÍCONES"
+                    icon="star"
+                    color="#ff4d00"
+                    description="Configurar estilo dos ícones."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_boxes")}
+                    title="ESTILO DE BOXES"
+                    icon="bounding-box"
+                    color="#ff4d00"
+                    description="Configurar caixas de textos e cartões."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_bg")}
+                    title="ESTILO DE FUNDO"
+                    icon="image-square"
+                    color="#ff4d00"
+                    description="Configurar fundo de tela."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_anim")}
+                    title="ESTILO DE ANIMAÇÕES"
+                    icon="film-strip"
+                    color="#ff4d00"
+                    description="Configurar transições e animações."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_panels")}
+                    title="LAYOUT PAINÉIS"
+                    icon="layout"
+                    color="#ff4d00"
+                    description="Configurar visual dos painéis de controle e cliente."
+                  />
+                  <AdminCard
+                    onClick={handleCardClick("layout_preset")}
+                    title="BANCO DE LAYOUTS"
+                    icon="swatches"
+                    color="#ff4d00"
+                    description="Pré-definições de layout salvas."
+                  />
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -934,13 +1027,13 @@ function AdminCard({
   const content = (
     <>
       <div
-        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} ${inactive ? 'bg-gray-800 text-gray-500' : 'bg-[#ff4d00]/10 border border-white/5 group-hover:border-transparent'} flex items-center justify-center shrink-0 transition-colors`}
+        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} ${inactive ? 'bg-gray-800 text-gray-500' : 'bg-rg-orange/10 border border-white/5 group-hover:border-transparent'} flex items-center justify-center shrink-0 transition-colors`}
         style={inactive ? {} : { color: color }}
       >
         <i className={`ph ph-${icon} ${isLarge ? 'text-3xl' : 'text-2xl'}`}></i>
       </div>
       <div className={isLarge ? "text-center" : ""}>
-        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight transition-colors ${inactive ? 'text-gray-500' : 'text-[#ff4d00]'} ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
+        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight transition-colors ${inactive ? 'text-gray-500' : 'text-rg-orange'} ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
           {title}
         </h3>
         <p className={`font-barlow text-sm leading-tight ${inactive ? 'text-gray-600' : 'text-gray-400'}`}>
@@ -953,7 +1046,7 @@ function AdminCard({
   const className = `rounded-lg border p-6 flex transition-all cursor-pointer group shadow-sm h-full ${
     inactive
       ? "bg-gray-950/20 border-gray-900 opacity-40 grayscale pointer-events-auto"
-      : `bg-[#0A0A0A] border-white/5 hover:border-[#ff4d00]/50 hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-[#ff4d00]/5 hover:-translate-y-1`
+      : `bg-[#0A0A0A] border-white/5 hover:border-rg-orange/50 hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-rg-orange/5 hover:-translate-y-1`
   } ${
     isLarge ? "flex-col items-center justify-center gap-4" : "items-start gap-4"
   }`;

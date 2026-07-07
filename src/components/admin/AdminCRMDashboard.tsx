@@ -167,7 +167,7 @@ export function AdminCRMDashboard() {
   const pdvChartData = Object.entries(byDate).map(([d,v]) => ({ date: d, novos: v })).slice(0, 10);
 
   if (loading) {
-    return <div className="text-rg-orange font-oswald font-bold py-10 text-center uppercase tracking-widest text-lg">Carregando analytics...</div>;
+    return <div className="text-[#ff4d00] font-oswald font-bold py-10 text-center uppercase tracking-widest text-lg">Carregando analytics...</div>;
   }
 
   return (
@@ -175,7 +175,7 @@ export function AdminCRMDashboard() {
       
       {/* HEADER SECTION */}
       <div className="flex flex-col md:flex-row justify-between items-center bg-[#111] p-4 rounded border border-white/10 gap-4">
-        <h2 className="font-oswald text-rg-orange uppercase tracking-widest text-xl">Monitoramento e Analytics</h2>
+        <h2 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-xl">Monitoramento e Analytics</h2>
         <div className="flex gap-4">
           <input
             type="date"
@@ -211,7 +211,7 @@ export function AdminCRMDashboard() {
          </div>
          <div className="bg-[#111] border border-white/10 rounded p-6 opacity-50">
             <h4 className="font-oswald uppercase tracking-widest text-[#9ca3af] text-xs">Conversão Média (E-Commerce)</h4>
-            <div className="text-4xl font-alfa text-rg-orange mt-4">0%</div>
+            <div className="text-4xl font-alfa text-[#ff4d00] mt-4">0%</div>
             <p className="text-xs text-[#9ca3af] mt-2">Aguardando integração GA4</p>
          </div>
       </div>

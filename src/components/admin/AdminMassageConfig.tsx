@@ -204,11 +204,11 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
 
           <div className="space-y-12">
             {categories.map((cat, cIndex) => (
-              <div key={cat.id} className="border border-[#ff4d00]/30 bg-black/50 p-6 relative">
+              <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative">
                 <div className="flex items-center gap-4 mb-6">
                   <input 
                     type="text"
-                    className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-[#ff4d00] px-1 py-1 w-full max-w-md"
+                    className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md"
                     value={cat.name}
                     onChange={(e) => updateCategoryName(cIndex, e.target.value)}
                   />
@@ -237,7 +237,7 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
                     </div>
                   ))}
 
-                  <button onClick={() => addItemToEdit(cIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4">
+                  <button onClick={() => addItemToEdit(cIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4">
                     <Plus weight="bold" /> Adicionar Serviço
                   </button>
                 </div>
@@ -261,7 +261,7 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
                   </button>
                   <button 
                      onClick={handleSaveItemEdit} 
-                     className="px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)] animate-fade-in"
+                     className="px-3 py-1 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)] animate-fade-in"
                   >
                      Salvar
                   </button>
@@ -270,34 +270,34 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
             
             <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6">
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
-                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" value={editingItem.data.name} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, name: e.target.value}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Nome da Modalidade</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" value={editingItem.data.name} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, name: e.target.value}})} />
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
-                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: Sparkles, Drop, Star, Info" value={editingItem.data.icon || 'Sparkles'} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, icon: e.target.value}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Ícone (Nome Phosphor)</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: Sparkles, Drop, Star, Info" value={editingItem.data.icon || 'Sparkles'} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, icon: e.target.value}})} />
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex flex-col gap-2">
-                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
-                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: R$ 150,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: R$ 150,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
                   </div>
                   <div className="flex flex-col gap-2">
-                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
-                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: 1 hora" value={editingItem.data.duracao} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, duracao: e.target.value}})} />
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Duração</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: 1 hora" value={editingItem.data.duracao} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, duracao: e.target.value}})} />
                   </div>
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
-                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Capacidade</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
-                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-[#ff4d00]" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Incluso (Um por linha)</label>
+                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-rg-orange" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
-                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-[#ff4d00]" value={(editingItem.data.regras || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, regras: e.target.value.split('\n')}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Regras Gerais (Uma por linha)</label>
+                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-rg-orange" value={(editingItem.data.regras || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, regras: e.target.value.split('\n')}})} />
                </div>
             </div>
             
@@ -312,7 +312,7 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
                 <button 
                    type="button" 
                    onClick={handleSaveItemEdit} 
-                   className="flex-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                   className="flex-1 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
                 >
                    Salvar
                 </button>

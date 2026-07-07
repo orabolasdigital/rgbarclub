@@ -225,21 +225,21 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                      placeholder="Buscar serviços, preços..." 
                      value={busca} 
                      onChange={(e) => setBusca(e.target.value)}
-                     className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-[#ff4d00] font-barlow text-sm"
+                     className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-rg-orange font-barlow text-sm"
                   />
                   <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
                </div>
 
                {/* REPOSITIONED ACTIONS: Adicionar | Filtrar Tag | Salvar */}
                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                  <button onClick={addCategory} className="flex items-center gap-2 bg-black text-[#ff4d00] border border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold">
+                  <button onClick={addCategory} className="flex items-center gap-2 bg-black text-rg-orange border border-rg-orange hover:bg-rg-orange hover:text-black px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold">
                      <Plus size={16} /> Nova Categoria
                   </button>
 
                   <div className="relative">
                      <button
                         onClick={() => setShowTagDropdown(!showTagDropdown)}
-                        className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterCategory ? 'bg-[#ff4d00]/20 text-[#ff4d00] border-[#ff4d00]' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
+                        className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterCategory ? 'bg-rg-orange/20 text-rg-orange border-rg-orange' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
                      >
                         <Funnel size={16} /> {activeCategoryName || 'Filtrar Categoria'}
                      </button>
@@ -254,7 +254,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                            <div className="space-y-1 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar">
                               <button 
                                  onClick={() => { setFilterCategory(''); setShowTagDropdown(false); }}
-                                 className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterCategory ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                                 className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterCategory ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
                               >
                                  Todas
                               </button>
@@ -262,7 +262,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                                  <button 
                                     key={cat.id}
                                     onClick={() => { setFilterCategory(cat.id); setShowTagDropdown(false); }}
-                                    className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterCategory === cat.id ? 'bg-[#ff4d00]/20 text-[#ff4d00]' : 'text-gray-300 hover:bg-white/5'}`}
+                                    className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterCategory === cat.id ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
                                  >
                                     {cat.name}
                                  </button>
@@ -275,7 +275,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                   <button 
                      onClick={handleSave} 
                      disabled={saving} 
-                     className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${saving ? 'opacity-50' : 'text-black bg-[#ff4d00] hover:bg-white'}`}
+                     className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${saving ? 'opacity-50' : 'text-black bg-rg-orange hover:bg-white'}`}
                   >
                      <FloppyDisk size={16} /> {saving ? 'Salvando...' : 'Salvar Alterações'}
                   </button>
@@ -290,11 +290,11 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                // Must find original index in categories state to update correctly
                const originalIndex = categories.findIndex(c => c.id === cat.id);
                return (
-                 <div key={cat.id} className="border border-[#ff4d00]/30 bg-black/50 p-6 relative">
+                 <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative">
                    <div className="flex items-center gap-4 mb-6">
                      <input 
                        type="text"
-                       className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-[#ff4d00] px-1 py-1 w-full max-w-md font-bold"
+                       className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md font-bold"
                        value={cat.name}
                        onChange={(e) => updateCategoryName(originalIndex, e.target.value)}
                      />
@@ -323,7 +323,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                        </div>
                      ))}
 
-                     <button onClick={() => addItemToEdit(originalIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4 font-bold">
+                     <button onClick={() => addItemToEdit(originalIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4 font-bold">
                        <Plus weight="bold" /> Adicionar Serviço
                      </button>
                    </div>
@@ -354,7 +354,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                   </button>
                   <button 
                      onClick={handleSaveItemEdit} 
-                     className="px-3 py-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)] animate-fade-in"
+                     className="px-3 py-1 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold rounded transition-colors font-oswald text-sm uppercase tracking-widest shadow-[0_0_15px_rgba(255,77,0,0.3)] animate-fade-in"
                   >
                      Salvar
                   </button>
@@ -363,34 +363,34 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
             
             <div className="p-6 overflow-y-auto flex-1 custom-scrollbar flex flex-col gap-6">
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
-                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" value={editingItem.data.name} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, name: e.target.value}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Nome da Modalidade</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" value={editingItem.data.name} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, name: e.target.value}})} />
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Ícone (Nome Phosphor)</label>
-                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: Scissors, Star, CheckCircle, Info" value={editingItem.data.icon || 'Scissors'} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, icon: e.target.value}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Ícone (Nome Phosphor)</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: Scissors, Star, CheckCircle, Info" value={editingItem.data.icon || 'Scissors'} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, icon: e.target.value}})} />
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex flex-col gap-2">
-                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
-                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: R$ 60,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: R$ 60,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
                   </div>
                   <div className="flex flex-col gap-2">
-                     <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
-                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: 40 minutos" value={editingItem.data.duracao} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, duracao: e.target.value}})} />
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Duração</label>
+                     <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: 40 minutos" value={editingItem.data.duracao} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, duracao: e.target.value}})} />
                   </div>
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
-                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-[#ff4d00]" placeholder="Ex: Atendimento Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Capacidade</label>
+                  <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: Atendimento Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
-                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-[#ff4d00]" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Incluso (Um por linha)</label>
+                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-rg-orange" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />
                </div>
                <div className="flex flex-col gap-2">
-                  <label className="text-sm uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
-                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-[#ff4d00]" value={(editingItem.data.regras || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, regras: e.target.value.split('\n')}})} />
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Regras Gerais (Uma por linha)</label>
+                  <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-rg-orange" value={(editingItem.data.regras || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, regras: e.target.value.split('\n')}})} />
                </div>
             </div>
             
@@ -405,7 +405,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                 <button 
                    type="button" 
                    onClick={handleSaveItemEdit} 
-                   className="flex-1 bg-[#ff4d00] hover:bg-[#ff4d00]/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                   className="flex-1 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
                 >
                    Salvar
                 </button>

@@ -722,7 +722,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                       <th className="p-3 w-10 text-center sticky top-0 bg-[#111] z-10">
                          <input 
                             type="checkbox" 
-                            className="w-4 h-4 accent-rg-orange cursor-pointer"
+                            className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
                             checked={filteredProd.length > 0 && selectedIds.length === filteredProd.length}
                             onChange={(e) => {
                                if (e.target.checked) {
@@ -845,7 +845,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                               </span>
                             </td>
                             <td className="p-3 text-right text-sm text-gray-300 font-mono">R$ {Number(p.custo || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td className="p-3 text-right text-sm text-rg-orange font-mono font-bold">R$ {Number(p.venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td className="p-3 text-right text-sm text-[#ff4d00] font-mono font-bold">R$ {Number(p.venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td className="p-3 text-center">
                                {Number(lucro) > 0 ? (
                                   <span className="text-green-500 font-bold font-mono text-xs bg-green-500/10 px-2 py-1 rounded">{lucro}%</span>
@@ -1172,7 +1172,7 @@ export const PDVProdutosConsolidado = forwardRef(({
        {configComboId && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
            <div className="bg-[#111] border border-white/10 rounded-lg p-6 max-w-2xl w-full flex flex-col gap-4">
-               <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange">Configurar Combo</h3>
+               <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00]">Configurar Combo</h3>
                <p className="text-sm text-gray-400">Adicione os produtos que fazem parte deste combo. O valor do combo pode ser definido aqui.</p>
                
                {(() => {
@@ -1212,7 +1212,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                                   placeholder="Buscar produto para adicionar..." 
                                   value={buscaCombo} 
                                   onChange={(e) => setBuscaCombo(e.target.value)}
-                                  className="w-full bg-black border border-white/20 p-2 pl-10 rounded outline-none text-white focus:border-rg-orange"
+                                  className="w-full bg-black border border-white/20 p-2 pl-10 rounded outline-none text-white focus:border-[#ff4d00]"
                                />
                                <MagnifyingGlass size={18} className="absolute left-3 top-3 text-gray-400" />
                                
@@ -1254,20 +1254,20 @@ export const PDVProdutosConsolidado = forwardRef(({
                                <div className="flex justify-between items-center text-lg">
                                    <span>Valor Final do Combo:</span>
                                    <div className="flex items-center gap-2">
-                                       <span className="text-rg-orange">R$</span>
+                                       <span className="text-[#ff4d00]">R$</span>
                                        <input 
                                            type="number" 
                                            step="0.01" 
                                            value={comboProd.venda || 0} 
                                            onChange={(e) => handleChangeRow(configComboId, 'venda', Number(e.target.value))}
-                                           className="w-24 bg-black border border-white/20 p-1 rounded text-right outline-none focus:border-rg-orange text-rg-orange font-bold"
+                                           className="w-24 bg-black border border-white/20 p-1 rounded text-right outline-none focus:border-[#ff4d00] text-[#ff4d00] font-bold"
                                        />
                                    </div>
                                </div>
                            </div>
                            
                            <div className="flex justify-end pt-2">
-                               <button onClick={() => setConfigComboId(null)} className="bg-rg-orange text-black font-bold px-4 py-2 rounded hover:bg-white transition-colors">Concluído</button>
+                               <button onClick={() => setConfigComboId(null)} className="bg-[#ff4d00] text-black font-bold px-4 py-2 rounded hover:bg-white transition-colors">Concluído</button>
                            </div>
                        </div>
                    );
@@ -1316,7 +1316,7 @@ export const PDVProdutosConsolidado = forwardRef(({
             <div className="fixed top-0 right-0 h-full w-[500px] z-[150] bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 flex flex-col gap-6">
               <div className="flex justify-between items-center border-b border-white/10 pb-4 shrink-0">
                 <h3 className="font-oswald text-2xl text-white uppercase tracking-wider flex items-center gap-2">
-                   <Pencil className="text-rg-orange" /> Editar Produto
+                   <Pencil className="text-[#ff4d00]" /> Editar Produto
                 </h3>
                 <div className="flex gap-2 shrink-0">
                   <button 
@@ -1360,7 +1360,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                       handleChangeRow(editingItem.id, 'nome', val);
                       setIsSaved(false);
                     }} 
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" 
                   />
                 </div>
 
@@ -1375,7 +1375,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                       handleChangeRow(editingItem.id, 'descricao', val);
                       setIsSaved(false);
                     }} 
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded resize-none" 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded resize-none" 
                   />
                 </div>
 
@@ -1392,7 +1392,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         handleChangeRow(editingItem.id, 'custo', val);
                         setIsSaved(false);
                       }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
                     />
                   </div>
                   <div>
@@ -1407,7 +1407,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         handleChangeRow(editingItem.id, 'venda', val);
                         setIsSaved(false);
                       }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
                     />
                   </div>
                 </div>
@@ -1439,7 +1439,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         setIsSaved(false);
                       }} 
                       list={`panel_cats_${editingItem.id}`}
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white rounded uppercase font-bold text-xs tracking-wider outline-none focus:border-rg-orange" 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white rounded uppercase font-bold text-xs tracking-wider outline-none focus:border-[#ff4d00]" 
                     />
                     <datalist id={`panel_cats_${editingItem.id}`}>
                       {categoriasMenu.map(c => <option key={c} value={c} />)}
@@ -1450,7 +1450,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                             setConfigComboId(editingItem.id);
                             setEditingItem(null);
                           }} 
-                          className="bg-rg-orange/20 text-rg-orange hover:bg-rg-orange hover:text-black border border-rg-orange/50 px-3 py-2 rounded text-xs uppercase font-bold transition-colors"
+                          className="bg-[#ff4d00]/20 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00]/50 px-3 py-2 rounded text-xs uppercase font-bold transition-colors"
                         >
                             Configurar
                         </button>
@@ -1468,7 +1468,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                       handleChangeRow(editingItem.id, 'tipo_produto', val);
                       setIsSaved(false);
                     }}
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white rounded outline-none text-xs font-bold uppercase focus:border-rg-orange"
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white rounded outline-none text-xs font-bold uppercase focus:border-[#ff4d00]"
                   >
                     <option value="Consumível">Consumível</option>
                     <option value="Retornável">Retornável</option>
@@ -1541,7 +1541,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         handleChangeRow(editingItem.id, 'images', val ? [val] : []);
                         setIsSaved(false);
                       }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded text-xs" 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs" 
                     />
                   </div>
                   <div>
@@ -1555,7 +1555,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         handleChangeRow(editingItem.id, 'emoji', val);
                         setIsSaved(false);
                       }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded text-center text-lg" 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-center text-lg" 
                       placeholder="😊"
                     />
                   </div>
@@ -1572,7 +1572,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                       handleChangeRow(editingItem.id, 'imagemPDV', val);
                       setIsSaved(false);
                     }} 
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded text-xs" 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs" 
                     placeholder="URL para PDV..."
                   />
                 </div>
@@ -1589,7 +1589,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         handleChangeRow(editingItem.id, 'estoqueAtual', val);
                         setIsSaved(false);
                       }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-rg-orange outline-none rounded" 
+                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
                     />
                   </div>
                   {editingItem.tipo_produto !== 'Retornável' ? (
@@ -1642,7 +1642,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                       handleChangeRow(editingItem.id, 'tributacao', val);
                       setIsSaved(false);
                     }} 
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" 
                   />
                 </div>
               </div>

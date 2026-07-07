@@ -562,7 +562,7 @@ export function PDVConsumo({
           <input
             type="text"
             placeholder="Buscar produto por nome..."
-            className="flex-1 bg-[#111] border border-white/10 p-3 text-white focus:border-rg-orange outline-none font-barlow"
+            className="flex-1 bg-[#111] border border-white/10 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow"
             value={productSearch}
             onChange={(e) => setProductSearch(e.target.value)}
           />
@@ -718,7 +718,7 @@ export function PDVConsumo({
                 <h3 className="font-barlow font-bold text-2xl md:text-3xl text-white leading-none mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
                   Armário {comanda?.armarioNumero || "..."}
                 </h3>
-                <p className={`font-oswald uppercase tracking-widest text-sm flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis ${timeLeftWarning ? 'text-red-500 animate-pulse' : 'text-rg-orange'}`}>
+                <p className={`font-oswald uppercase tracking-widest text-sm flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis ${timeLeftWarning ? 'text-red-500 animate-pulse' : 'text-[#ff4d00]'}`}>
                   <Clock size={16} className="shrink-0" /> <span className="truncate">Tempo: {elapsed || "00:00:00"}</span>
                   {timeLeftWarning && <span className="ml-2 text-xs bg-red-500/20 px-2 py-0.5 rounded text-red-500 shrink-0">{"<"} 1H</span>}
                 </p>
@@ -745,7 +745,7 @@ export function PDVConsumo({
                 </button>
                 <button
                   onClick={() => setShowComandasList(true)}
-                  className="bg-rg-orange hover:bg-white text-black text-[11px] uppercase font-bold font-oswald px-3 py-2 rounded transition-colors tracking-widest border border-rg-orange whitespace-nowrap"
+                  className="bg-[#ff4d00] hover:bg-white text-black text-[11px] uppercase font-bold font-oswald px-3 py-2 rounded transition-colors tracking-widest border border-[#ff4d00] whitespace-nowrap"
                 >
                   Ver Tudo
                 </button>
@@ -812,7 +812,7 @@ export function PDVConsumo({
                     <span className="font-barlow text-gray-400 text-sm">
                       Voucher:
                     </span>
-                    <span className="font-oswald uppercase text-rg-orange tracking-widest text-sm">
+                    <span className="font-oswald uppercase text-[#ff4d00] tracking-widest text-sm">
                       #{comanda.ingresso.codigoSite}
                     </span>
                   </div>
@@ -835,7 +835,7 @@ export function PDVConsumo({
                       <span className="font-barlow text-gray-400 text-sm">
                         Valor Entrada:
                       </span>
-                      <span className="font-oswald md:font-alfa font-bold text-rg-orange">
+                      <span className="font-oswald md:font-alfa font-bold text-[#ff4d00]">
                         R${" "}
                         {(comanda?.ingresso?.valor || 0)
                           .toFixed(2)
@@ -878,12 +878,12 @@ export function PDVConsumo({
                         <h4 className="font-barlow text-white text-sm">
                           {item.nome}{" "}
                           {item.isCombo && (
-                            <span className="text-rg-orange text-xs bg-rg-orange/10 px-1 py-0.5 rounded ml-2 uppercase font-bold">
+                            <span className="text-[#ff4d00] text-xs bg-[#ff4d00]/10 px-1 py-0.5 rounded ml-2 uppercase font-bold">
                               Combo
                             </span>
                           )}
                         </h4>
-                        <span className="font-oswald md:font-alfa font-bold text-gray-400 text-xs text-rg-orange">
+                        <span className="font-oswald md:font-alfa font-bold text-gray-400 text-xs text-[#ff4d00]">
                           R$ {item.preco.toFixed(2).replace(".", ",")}
                         </span>
                       </div>
@@ -958,7 +958,7 @@ export function PDVConsumo({
                                             i + 1,
                                           )
                                         }
-                                        className={`w-6 h-6 rounded-sm border cursor-pointer flex items-center justify-center transition-colors ${i < ci.qtdEntregue ? "bg-rg-orange border-rg-orange" : "border-white/20 bg-black hover:border-white/40"}`}
+                                        className={`w-6 h-6 rounded-sm border cursor-pointer flex items-center justify-center transition-colors ${i < ci.qtdEntregue ? "bg-[#ff4d00] border-[#ff4d00]" : "border-white/20 bg-black hover:border-white/40"}`}
                                       >
                                         {i < ci.qtdEntregue && (
                                           <Check
@@ -1000,13 +1000,13 @@ export function PDVConsumo({
                 </span>
               </div>
             )}
-            <div className="flex justify-between font-oswald md:font-alfa font-bold text-2xl text-rg-orange border-t border-white/10 pt-2">
+            <div className="flex justify-between font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] border-t border-white/10 pt-2">
               <span>Total:</span>
               <span>R$ {totalGeral.toFixed(2).replace(".", ",")}</span>
             </div>
             <button
               onClick={() => setActiveTab("fechamento")}
-              className="w-full bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-4 rounded hover:bg-white transition-colors mt-2"
+              className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-4 rounded hover:bg-white transition-colors mt-2"
             >
               Fechar Comanda
             </button>
@@ -1024,7 +1024,7 @@ export function PDVConsumo({
             {activeComandaId && (
               <button
                 onClick={() => setShowComandasList(false)}
-                className="bg-rg-orange text-black hover:bg-white px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded shadow-[0_0_15px_rgba(255,77,0,0.3)] transition-colors text-center inline-flex items-center"
+                className="bg-[#ff4d00] text-black hover:bg-white px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded shadow-[0_0_15px_rgba(255,77,0,0.3)] transition-colors text-center inline-flex items-center"
               >
                 Voltar
               </button>
@@ -1042,7 +1042,7 @@ export function PDVConsumo({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar Cliente ou Armário..."
-                className="w-full bg-[#111] border border-white/10 p-3 pl-10 text-white outline-none rounded focus:border-rg-orange text-sm font-barlow"
+                className="w-full bg-[#111] border border-white/10 p-3 pl-10 text-white outline-none rounded focus:border-[#ff4d00] text-sm font-barlow"
               />
             </div>
           </div>
@@ -1061,9 +1061,9 @@ export function PDVConsumo({
                   <button
                     key={c.id}
                     onClick={() => setActiveComandaId(c.id)}
-                    className="bg-black border border-white/10 p-4 rounded flex flex-col items-center justify-center gap-2 hover:border-rg-orange hover:bg-rg-orange/5 transition-all text-center aspect-square"
+                    className="bg-black border border-white/10 p-4 rounded flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all text-center aspect-square"
                   >
-                    <Receipt size={24} className="text-rg-orange opacity-80" />
+                    <Receipt size={24} className="text-[#ff4d00] opacity-80" />
                     <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white leading-none">
                       {c.armarioNumero}
                     </h3>
@@ -1128,7 +1128,7 @@ export function PDVConsumo({
                  
                  <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                     <button type="button" onClick={() => setShowEditClientModal(false)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
-                    <button type="submit" disabled={loading} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
+                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
                        {loading ? 'Salvando...' : 'Salvar Alterações'}
                     </button>
                  </div>
@@ -1146,22 +1146,22 @@ export function PDVConsumo({
               <form onSubmit={handleEditProductSubmit} className="space-y-4">
                  <div>
                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
-                    <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                    <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" required />
                  </div>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                        <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Valor Venda (R$) *</label>
-                       <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" required />
+                       <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" required />
                     </div>
                     <div>
                        <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Estoque</label>
-                       <input type="number" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                       <input type="number" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" />
                     </div>
                  </div>
                  
                  <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                     <button type="button" onClick={() => setShowEditProductModal(null)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
-                    <button type="submit" disabled={loading} className="flex-1 bg-rg-orange text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
+                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
                        {loading ? 'Salvando...' : 'Salvar Alterações'}
                     </button>
                  </div>

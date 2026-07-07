@@ -109,7 +109,7 @@ export function Menu() {
          <PromoBannerRenderer page="cardapio" position="top" />
             
          {loading ? (
-          <div className="w-full text-center mt-24 text-rg-orange font-barlow uppercase tracking-widest">
+          <div className="w-full text-center mt-24 text-[#ff4d00] font-barlow uppercase tracking-widest">
              Carregando cardápio...
           </div>
         ) : (
@@ -118,19 +118,19 @@ export function Menu() {
               const IconComponent = ICONS_MAP[cat.icon] || Martini;
               return (
                 <div key={idx} className="w-full break-inside-avoid mb-12">
-                  <div className="flex justify-center md:justify-start items-center gap-3 mb-6 border-b border-rg-orange/20 pb-4">
-                     <IconComponent size={32} weight="duotone" className="text-rg-orange" />
-                     <h2 className="font-barlow font-bold text-2xl md:text-3xl text-rg-orange uppercase tracking-wide">{cat.title}</h2>
+                  <div className="flex justify-center md:justify-start items-center gap-3 mb-6 border-b border-[#ff4d00]/20 pb-4">
+                     <IconComponent size={32} weight="duotone" className="text-[#ff4d00]" />
+                     <h2 className="font-barlow font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase tracking-wide">{cat.title}</h2>
                   </div>
                   <div className="flex flex-col gap-0 border border-white/5 bg-[#0a0a0a] rounded-sm overflow-hidden">
                     {cat.items && cat.items.map((item: any, itemIdx: number) => (
                       <div key={itemIdx} className="group flex flex-col p-4 border-b border-white/5 last:border-b-0 hover:bg-[#1a1a1a] transition-colors duration-300">
                         <div className="w-full flex justify-between items-baseline gap-4">
-                          <h3 className="font-oswald text-base md:text-lg text-white uppercase tracking-wide group-hover:text-rg-orange transition-colors">
+                          <h3 className="font-oswald text-base md:text-lg text-white uppercase tracking-wide group-hover:text-[#ff4d00] transition-colors">
                             {item.name}
                           </h3>
                           <div className="flex-grow border-b border-dashed border-white/20 relative -top-1 opacity-50"></div>
-                          <span className="font-oswald text-lg text-rg-orange font-bold whitespace-nowrap">
+                          <span className="font-oswald text-lg text-[#ff4d00] font-bold whitespace-nowrap">
                             R$ {item.price}
                           </span>
                         </div>

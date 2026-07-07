@@ -94,7 +94,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
                     <h3 className="font-oswald uppercase text-white tracking-widest text-xl mb-1">Biblioteca de Modelos</h3>
                     <p className="text-gray-400 font-barlow text-sm">Modelos padrão gerados pela Inteligência Artificial. Edite o visual aqui para refletir em todos os envios.</p>
                   </div>
-                  <div className="w-12 h-12 rounded bg-white/5 flex items-center justify-center text-rg-orange">
+                  <div className="w-12 h-12 rounded bg-white/5 flex items-center justify-center text-[#ff4d00]">
                      <i className="ph ph-paint-brush-broad text-2xl"></i>
                   </div>
                </div>
@@ -102,9 +102,9 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {Object.entries(FLOWS_MOCK).flatMap(([category, flows]) => 
                      flows.map(f => (
-                        <div key={`model_${f.id}`} className="bg-black/50 border border-white/10 p-5 hover:border-rg-orange group transition-colors">
+                        <div key={`model_${f.id}`} className="bg-black/50 border border-white/10 p-5 hover:border-[#ff4d00] group transition-colors">
                            <div className="flex items-center gap-3 mb-4">
-                              <i className={`ph ph-${f.icon} text-2xl text-gray-400 group-hover:text-rg-orange transition-colors`}></i>
+                              <i className={`ph ph-${f.icon} text-2xl text-gray-400 group-hover:text-[#ff4d00] transition-colors`}></i>
                               <div>
                                  <h4 className="font-oswald text-white uppercase tracking-widest text-sm">{f.name}</h4>
                                  <p className="font-barlow text-[10px] text-gray-500 uppercase">{category}</p>
@@ -113,12 +113,12 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
                            <div className="h-24 bg-[#111] border border-white/5 rounded relative overflow-hidden mb-4 opacity-50 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2">
                               {/* Miniature preview */}
                               <div className="w-8 h-2 bg-white/20 mb-2"></div>
-                              <div className="w-16 h-2 bg-rg-orange/50 mb-1"></div>
+                              <div className="w-16 h-2 bg-[#ff4d00]/50 mb-1"></div>
                               <div className="w-20 h-1 bg-white/10 mb-1"></div>
                               <div className="w-20 h-1 bg-white/10 mb-2"></div>
-                              <div className="w-12 h-3 bg-rg-orange mt-1"></div>
+                              <div className="w-12 h-3 bg-[#ff4d00] mt-1"></div>
                            </div>
-                           <button onClick={() => setEditingFlow({id: f.id, name: `${category} > ${f.name} (Modelo)`})} className="w-full py-2 bg-white/5 hover:bg-rg-orange hover:text-black transition-colors font-oswald uppercase tracking-widest text-xs border border-white/10 hover:border-rg-orange flex items-center justify-center gap-2">
+                           <button onClick={() => setEditingFlow({id: f.id, name: `${category} > ${f.name} (Modelo)`})} className="w-full py-2 bg-white/5 hover:bg-[#ff4d00] hover:text-black transition-colors font-oswald uppercase tracking-widest text-xs border border-white/10 hover:border-[#ff4d00] flex items-center justify-center gap-2">
                               <i className="ph ph-paint-brush"></i> Editar Visual Padrão
                            </button>
                         </div>
@@ -137,13 +137,13 @@ function FlowCategoryList({ category, flows = [], hideTitle = false, onEdit }: {
   if (!flows.length) return null;
   return (
     <div>
-       {!hideTitle && <h3 className="font-oswald text-rg-orange uppercase tracking-widest text-xl mb-4 border-b border-white/10 pb-2">{category}</h3>}
+       {!hideTitle && <h3 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-xl mb-4 border-b border-white/10 pb-2">{category}</h3>}
        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {flows.map(f => (
-             <div key={f.id} className="bg-[#0A0A0A] border border-white/10 p-5 hover:border-rg-orange group transition-colors flex flex-col justify-between">
+             <div key={f.id} className="bg-[#0A0A0A] border border-white/10 p-5 hover:border-[#ff4d00] group transition-colors flex flex-col justify-between">
                 <div>
                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded bg-white/5 flex items-center justify-center text-white group-hover:text-rg-orange transition-colors">
+                      <div className="w-10 h-10 rounded bg-white/5 flex items-center justify-center text-white group-hover:text-[#ff4d00] transition-colors">
                         <i className={`ph ph-${f.icon} text-xl`}></i>
                       </div>
                       <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ function FlowCategoryList({ category, flows = [], hideTitle = false, onEdit }: {
                    <p className="font-barlow text-gray-500 text-xs min-h-[32px]">{f.desc}</p>
                 </div>
                 <div className="mt-4 pt-4 border-t border-white/5 flex justify-between items-center">
-                   <button onClick={() => onEdit(f.id, `${category} > ${f.name}`)} className="text-xs font-oswald uppercase tracking-widest text-gray-400 hover:text-rg-orange transition-colors flex items-center gap-1">
+                   <button onClick={() => onEdit(f.id, `${category} > ${f.name}`)} className="text-xs font-oswald uppercase tracking-widest text-gray-400 hover:text-[#ff4d00] transition-colors flex items-center gap-1">
                       <i className="ph ph-sliders"></i> Configurar
                    </button>
                    <button onClick={() => onEdit(f.id, `${category} > ${f.name}`)} className="text-xs font-oswald uppercase tracking-widest text-gray-400 hover:text-[#ff4d00] transition-colors flex items-center gap-1">

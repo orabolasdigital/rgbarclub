@@ -278,12 +278,12 @@ export function PDV() {
     );
 
   const isSuporte =
-    sessionStorage.getItem("adminUsername")?.toLowerCase() ===
-    "orabolasdigital";
+    sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital" ||
+    sessionStorage.getItem("adminUsername")?.toLowerCase() === "suporte";
   if (!modules?.operacoes && !isSuporte) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">
-        <i className="ph-fill ph-lock-key text-6xl text-[#ff4d00] mb-6"></i>
+        <i className="ph-fill ph-lock-key text-6xl text-rg-orange mb-6"></i>
         <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">
           Módulo não contratado
         </h2>
@@ -302,7 +302,7 @@ export function PDV() {
             onClick={() =>
               alert("Entre em contato com o suporte para assinar este módulo.")
             }
-            className="bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors"
+            className="bg-rg-orange text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors"
           >
             Fazer Upgrade do PDV
           </button>
@@ -324,12 +324,12 @@ export function PDV() {
               <ArrowLeft className="text-xl" />
             </Link>
             <div>
-              <h2 className="font-oswald md:font-alfa text-2xl text-[#ff4d00] uppercase tracking-widest leading-none">
+              <h2 className="font-oswald md:font-alfa text-2xl text-rg-orange uppercase tracking-widest leading-none">
                 BALCÃO PDV
               </h2>
               <p className="font-barlow text-gray-400 text-sm mt-1">
                 {caixaAberto ? (
-                  <span className="text-[#ff4d00] font-bold">
+                  <span className="text-rg-orange font-bold">
                     ● CAIXA ABERTO
                   </span>
                 ) : (
@@ -346,7 +346,7 @@ export function PDV() {
                 e.stopPropagation();
                 window.open("/pdv/espelho", "_blank");
               }}
-              className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+              className="text-gray-400 hover:text-rg-orange p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
               title="Abrir Exibição Espelhada"
             >
               <ArrowSquareOut size={20} /> ESPELHAR
@@ -364,7 +364,7 @@ export function PDV() {
                   document.exitFullscreen();
                 }
               }}
-              className="text-gray-400 hover:text-[#ff4d00] p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+              className="text-gray-400 hover:text-rg-orange p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
               title="Alternar Tela Cheia"
             >
               <CornersOut size={20} /> TELA CHEIA
@@ -388,7 +388,7 @@ export function PDV() {
                   disabled={isDisabled}
                   className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
                     isActive
-                      ? "border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5"
+                      ? "border-b-2 border-rg-orange text-rg-orange bg-white/5"
                       : "text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent"
                   } ${isDisabled ? "opacity-25 cursor-not-allowed" : ""}`}
                 >

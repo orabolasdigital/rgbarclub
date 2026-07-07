@@ -51,7 +51,7 @@ export function RankingTab({ data }: TabProps) {
           <select 
             value={rankingType} 
             onChange={(e) => setRankingType(e.target.value)}
-            className="bg-black border border-white/20 p-2 rounded text-white font-barlow text-sm outline-none focus:border-rg-orange"
+            className="bg-black border border-white/20 p-2 rounded text-white font-barlow text-sm outline-none focus:border-[#ff4d00]"
           >
              <option value="produto">Produtos Mais Vendidos (Bar)</option>
              <option value="categoria">Categorias Mais Vendidas (Bar)</option>
@@ -63,7 +63,7 @@ export function RankingTab({ data }: TabProps) {
 
        <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
           <table className="w-full text-left whitespace-nowrap text-sm text-gray-300">
-             <thead className="bg-black text-rg-orange uppercase tracking-widest text-xs font-oswald border-b border-white/10">
+             <thead className="bg-black text-[#ff4d00] uppercase tracking-widest text-xs font-oswald border-b border-white/10">
                 <tr>
                    <th className="p-4 w-16 text-center">Posição</th>
                    <th className="p-4">Nome</th>

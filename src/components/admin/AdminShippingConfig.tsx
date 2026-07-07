@@ -258,11 +258,11 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
             <label className="block text-sm font-oswald text-white uppercase mb-2">Aplicar desconto local até 5 km?</label>
             <div className="flex items-center gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={shipping.discount5kmEnabled} onChange={() => setShipping({...shipping, discount5kmEnabled: true})} className="accent-rg-orange" />
+                <input type="radio" checked={shipping.discount5kmEnabled} onChange={() => setShipping({...shipping, discount5kmEnabled: true})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Sim</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={!shipping.discount5kmEnabled} onChange={() => setShipping({...shipping, discount5kmEnabled: false})} className="accent-rg-orange" />
+                <input type="radio" checked={!shipping.discount5kmEnabled} onChange={() => setShipping({...shipping, discount5kmEnabled: false})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Não</span>
               </label>
             </div>
@@ -282,11 +282,11 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
             <label className="block text-sm font-oswald text-white uppercase mb-2">Aplicar frete grátis até 10 km?</label>
             <div className="flex items-center gap-4 mt-2 mb-3">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={shipping.free10kmEnabled} onChange={() => setShipping({...shipping, free10kmEnabled: true})} className="accent-rg-orange" />
+                <input type="radio" checked={shipping.free10kmEnabled} onChange={() => setShipping({...shipping, free10kmEnabled: true})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Sim</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={!shipping.free10kmEnabled} onChange={() => setShipping({...shipping, free10kmEnabled: false})} className="accent-rg-orange" />
+                <input type="radio" checked={!shipping.free10kmEnabled} onChange={() => setShipping({...shipping, free10kmEnabled: false})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Não</span>
               </label>
             </div>
@@ -297,11 +297,11 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
             <label className="block text-sm font-oswald text-white uppercase mb-2">Exibir modalidades sob consulta no checkout?</label>
             <div className="flex items-center gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={shipping.showSobConsulta} onChange={() => setShipping({...shipping, showSobConsulta: true})} className="accent-rg-orange" />
+                <input type="radio" checked={shipping.showSobConsulta} onChange={() => setShipping({...shipping, showSobConsulta: true})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Sim</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={!shipping.showSobConsulta} onChange={() => setShipping({...shipping, showSobConsulta: false})} className="accent-rg-orange" />
+                <input type="radio" checked={!shipping.showSobConsulta} onChange={() => setShipping({...shipping, showSobConsulta: false})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Não (ocultar)</span>
               </label>
             </div>
@@ -312,15 +312,15 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
             <label className="block text-sm font-oswald text-white uppercase mb-2">Ativar / Desativar Modalidades Globais</label>
             <div className="flex flex-col gap-3 mt-2">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={shipping.globalPacEnabled} onChange={(e) => setShipping({...shipping, globalPacEnabled: e.target.checked})} className="accent-rg-orange" />
+                <input type="checkbox" checked={shipping.globalPacEnabled} onChange={(e) => setShipping({...shipping, globalPacEnabled: e.target.checked})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Ativar Encomenda Normal (PAC) Site Todo</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={shipping.globalSedexEnabled} onChange={(e) => setShipping({...shipping, globalSedexEnabled: e.target.checked})} className="accent-rg-orange" />
+                <input type="checkbox" checked={shipping.globalSedexEnabled} onChange={(e) => setShipping({...shipping, globalSedexEnabled: e.target.checked})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Ativar Entrega Expressa (Sedex) Site Todo</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={shipping.globalSedex10Enabled} onChange={(e) => setShipping({...shipping, globalSedex10Enabled: e.target.checked})} className="accent-rg-orange" />
+                <input type="checkbox" checked={shipping.globalSedex10Enabled} onChange={(e) => setShipping({...shipping, globalSedex10Enabled: e.target.checked})} className="accent-[#ff4d00]" />
                 <span className="text-gray-300 font-barlow text-sm">Ativar Expressa Super Rápida (Sedex 10) Site Todo</span>
               </label>
             </div>
@@ -443,7 +443,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
            <div className="p-3 bg-[#0a0a0a] border-t border-white/10">
               <button 
                  onClick={handleAddRate} 
-                 className="flex items-center justify-center w-full py-2 gap-2 text-white hover:bg-rg-orange hover:text-black font-oswald uppercase tracking-widest text-xs transition-colors rounded border border-rg-orange/20"
+                 className="flex items-center justify-center w-full py-2 gap-2 text-white hover:bg-[#ff4d00] hover:text-black font-oswald uppercase tracking-widest text-xs transition-colors rounded border border-[#ff4d00]/20"
               >
                  <Plus size={16} /> Adicionar Nova Região
               </button>
@@ -492,7 +492,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                </div>
                
                <label className="flex items-center gap-2 cursor-pointer w-fit">
-                  <input type="checkbox" checked={editingRate.statusActive} onChange={(e) => setEditingRate({...editingRate, statusActive: e.target.checked})} className="accent-rg-orange" />
+                  <input type="checkbox" checked={editingRate.statusActive} onChange={(e) => setEditingRate({...editingRate, statusActive: e.target.checked})} className="accent-[#ff4d00]" />
                   <span className="text-white uppercase font-oswald">Região Ativa</span>
                </label>
 
@@ -500,7 +500,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                   <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
                      <h4 className="font-oswald text-[#ff4d00] uppercase">Internacional</h4>
                      <label className="flex items-center gap-2 cursor-pointer w-fit">
-                        <input type="checkbox" checked={editingRate.intlActive} onChange={(e) => setEditingRate({...editingRate, intlActive: e.target.checked})} className="accent-rg-orange" />
+                        <input type="checkbox" checked={editingRate.intlActive} onChange={(e) => setEditingRate({...editingRate, intlActive: e.target.checked})} className="accent-[#ff4d00]" />
                         <span className="text-white">Ativar Modalidade</span>
                      </label>
                      <div className="grid grid-cols-2 gap-4">
@@ -519,7 +519,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                      <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
                         <h4 className="font-oswald text-[#ff4d00] uppercase">PAC</h4>
                         <label className="flex items-center gap-2 cursor-pointer w-fit">
-                           <input type="checkbox" checked={editingRate.pacActive} onChange={(e) => setEditingRate({...editingRate, pacActive: e.target.checked})} className="accent-rg-orange" />
+                           <input type="checkbox" checked={editingRate.pacActive} onChange={(e) => setEditingRate({...editingRate, pacActive: e.target.checked})} className="accent-[#ff4d00]" />
                            <span className="text-white">Ativar PAC</span>
                         </label>
                         <div className="grid grid-cols-2 gap-4">
@@ -537,7 +537,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                      <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
                         <h4 className="font-oswald text-[#ff4d00] uppercase">SEDEX</h4>
                         <label className="flex items-center gap-2 cursor-pointer w-fit">
-                           <input type="checkbox" checked={editingRate.sedexActive} onChange={(e) => setEditingRate({...editingRate, sedexActive: e.target.checked})} className="accent-rg-orange" />
+                           <input type="checkbox" checked={editingRate.sedexActive} onChange={(e) => setEditingRate({...editingRate, sedexActive: e.target.checked})} className="accent-[#ff4d00]" />
                            <span className="text-white">Ativar SEDEX</span>
                         </label>
                         <div className="grid grid-cols-2 gap-4">
@@ -555,7 +555,7 @@ export function AdminShippingConfig({ onBack }: { onBack: () => void }) {
                      <div className="bg-[#111] border border-white/10 p-4 space-y-4 rounded">
                         <h4 className="font-oswald text-[#ff4d00] uppercase">SEDEX 10</h4>
                         <label className="flex items-center gap-2 cursor-pointer w-fit">
-                           <input type="checkbox" checked={editingRate.sedex10Active} onChange={(e) => setEditingRate({...editingRate, sedex10Active: e.target.checked})} className="accent-rg-orange" />
+                           <input type="checkbox" checked={editingRate.sedex10Active} onChange={(e) => setEditingRate({...editingRate, sedex10Active: e.target.checked})} className="accent-[#ff4d00]" />
                            <span className="text-white">Ativar SEDEX 10</span>
                         </label>
                         <div className="grid grid-cols-2 gap-4">

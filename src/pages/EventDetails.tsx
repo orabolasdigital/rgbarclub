@@ -349,13 +349,13 @@ export function EventDetails() {
   };
 
   if (loading) {
-    return <div className="min-h-screen bg-black flex items-center justify-center text-[#ff4d00] font-alfa text-xl uppercase animate-pulse">Carregando evento...</div>;
+    return <div className="min-h-screen bg-black flex items-center justify-center text-rg-orange font-alfa text-xl uppercase animate-pulse">Carregando evento...</div>;
   }
 
   if (!event) {
     return (
       <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white">
-        <h1 className="font-oswald text-4xl text-[#ff4d00] mb-4">EVENTO NÃO ENCONTRADO</h1>
+        <h1 className="font-oswald text-4xl text-rg-orange mb-4">EVENTO NÃO ENCONTRADO</h1>
         {errorObj && (
            <div className="bg-red-500/10 border border-red-500 text-red-500 font-oswald text-center p-4 mb-8">
               Atenção: {errorObj}
@@ -534,7 +534,7 @@ export function EventDetails() {
               </div>
             )}
             <div className={`flex items-center gap-3 bg-[#000000]/80 border border-white/10 backdrop-blur-md px-4 py-2 font-oswald text-[11px] md:text-[13px] uppercase tracking-widest shadow-2xl ${hasStarted ? 'text-gray-400' : 'text-white'}`}>
-               <span className={`w-2.5 h-2.5 rounded-full ${hasStarted ? 'bg-gray-400' : 'bg-[#ff4d00] shadow-[0_0_10px_#ff4d00] animate-pulse'}`}></span>
+               <span className={`w-2.5 h-2.5 rounded-full ${hasStarted ? 'bg-gray-400' : 'bg-rg-orange shadow-[0_0_10px_#ff4d00] animate-pulse'}`}></span>
                <span>{hasStarted ? (countdown === 'ENCERRADO' ? 'ENCERRADO' : 'EVENTO EM ANDAMENTO') : countdown || 'CARREGANDO TEMPO...'}</span>
             </div>
           </div>
@@ -557,7 +557,7 @@ export function EventDetails() {
           <p className="font-oswald text-gray-300 text-sm md:text-base uppercase tracking-widest text-center mb-8 bg-black/60 backdrop-blur-sm border border-white/10 py-3 px-6 rounded-md shadow-[0_0_20px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center justify-center gap-2">
             <span>{event.time || event.startTime} às {event.endTime || '23:00'} | Entrada até {event.endTime ? parseInt(event.endTime.split(':')[0]) - 1 + ':00' : '22:00'}</span>
             <span className="hidden md:inline opacity-50 mx-2">|</span>
-            <span className="text-[#ff4d00] font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            <span className="text-rg-orange font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
           </p>
 
           <Button 
@@ -565,7 +565,7 @@ export function EventDetails() {
             variant="outline"
             fullWidth
             size="lg"
-            className="max-w-[400px] border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black py-5 text-lg"
+            className="max-w-[400px] border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black py-5 text-lg"
             icon={<i className="ph ph-ticket text-xl group-hover:rotate-12 transition-transform"></i>}
           >
              COMPRAR AGORA
@@ -581,40 +581,40 @@ export function EventDetails() {
         {/* Row 1: Included & Separated */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Incluso */}
-          <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-[#ff4d00]/30 transition-colors shadow-2xl">
+          <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-rg-orange/30 transition-colors shadow-2xl">
             <div className="flex items-center gap-3 mb-6">
-               <Check size={28} weight="bold" className="text-[#ff4d00]" />
+               <Check size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Incluso no Valor</h3>
             </div>
             <ul className="flex flex-col gap-4 font-barlow text-gray-400 text-sm md:text-base">
               {eventConfig?.includedList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
-                <li key={idx} className="flex items-start gap-3"><Check size={20} className="text-[#ff4d00] shrink-0 mt-0.5" /> {item}</li>
+                <li key={idx} className="flex items-start gap-3"><Check size={20} className="text-rg-orange shrink-0 mt-0.5" /> {item}</li>
               ))}
             </ul>
           </div>
           
           {/* Pago à Parte */}
-          <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-[#ff4d00]/30 transition-colors shadow-2xl">
+          <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-rg-orange/30 transition-colors shadow-2xl">
             <div className="flex items-center gap-3 mb-6">
-               <Plus size={28} weight="bold" className="text-[#ff4d00]" />
+               <Plus size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Pago à parte</h3>
             </div>
             <ul className="flex flex-col gap-4 font-barlow text-gray-400 text-sm md:text-base">
               {eventConfig?.notIncludedList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
-                <li key={idx} className="flex items-start gap-3"><Plus size={20} className="text-[#ff4d00] shrink-0 mt-0.5" /> {item}</li>
+                <li key={idx} className="flex items-start gap-3"><Plus size={20} className="text-rg-orange shrink-0 mt-0.5" /> {item}</li>
               ))}
             </ul>
           </div>
         </div>
 
         {/* Checkout Section CTA */}
-        <div id="checkout-section" className="bg-black border border-[#ff4d00] p-4 md:p-8 flex flex-col relative shadow-[0_0_30px_rgba(255,77,0,0.15)] scroll-m-24 mt-2 md:mt-4 mb-4">
+        <div id="checkout-section" className="bg-black border border-rg-orange p-4 md:p-8 flex flex-col relative shadow-[0_0_30px_rgba(255,77,0,0.15)] scroll-m-24 mt-2 md:mt-4 mb-4">
           
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8 h-full">
             
             <div className="flex flex-col gap-2 w-full md:w-3/5">
               <span className="font-barlow text-gray-400 italic text-sm text-center md:text-left">{eventConfig?.ticketBlockText || 'Tipo de ingresso'}</span>
-              <h2 className="font-oswald text-2xl md:text-4xl text-[#ff4d00] font-bold uppercase tracking-wide text-center md:text-left">{eventConfig?.ticketBlockTitle || 'Entrada Antecipada'}</h2>
+              <h2 className="font-oswald text-2xl md:text-4xl text-rg-orange font-bold uppercase tracking-wide text-center md:text-left">{eventConfig?.ticketBlockTitle || 'Entrada Antecipada'}</h2>
               <ul className="text-gray-400 font-barlow text-xs md:text-sm mt-1 md:mt-3 flex flex-col gap-1 md:gap-1.5 italic w-full text-center md:text-left">
                 {eventConfig?.ticketRulesList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((rule: string, rIdx: number) => (
                   <li key={rIdx}>• {rule}</li>
@@ -627,10 +627,10 @@ export function EventDetails() {
               )}
             </div>
 
-            <div className="flex flex-col items-center md:items-end justify-center w-full md:w-2/5 gap-3 border-t border-[#ff4d00]/30 pt-6 md:border-t-0 md:pt-0 mt-4 md:mt-0">
+            <div className="flex flex-col items-center md:items-end justify-center w-full md:w-2/5 gap-3 border-t border-rg-orange/30 pt-6 md:border-t-0 md:pt-0 mt-4 md:mt-0">
                <span className="font-barlow text-gray-400 italic text-sm w-full text-center md:text-right hidden md:block">Preço</span>
                <div className="flex items-center md:items-end justify-center md:justify-end gap-2 flex-wrap w-full mb-6 md:mb-4">
-                  <span className="font-oswald text-2xl md:text-4xl text-[#ff4d00] font-bold">R$ {Number(event.priceAdvance || 0).toFixed(2).replace('.', ',')}</span>
+                  <span className="font-oswald text-2xl md:text-4xl text-rg-orange font-bold">R$ {Number(event.priceAdvance || 0).toFixed(2).replace('.', ',')}</span>
                   <span className="font-barlow text-gray-400 text-xs md:text-lg pb-0.5 md:pb-1">+ taxa R$ {(Number(event.priceAdvance || 0) * (adminFee / 100)).toFixed(2).replace('.', ',')}</span>
                </div>
                
@@ -651,12 +651,12 @@ export function EventDetails() {
         {/* Structure */}
         <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden shadow-2xl">
           <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
-             <i className="ph ph-buildings text-3xl text-[#ff4d00]"></i>
+             <i className="ph ph-buildings text-3xl text-rg-orange"></i>
              <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Estrutura do Clube</h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-400 text-sm md:text-base">
              {eventConfig?.structureList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
-               <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00]"></span> {item}</div>
+               <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rg-orange"></span> {item}</div>
              ))}
           </div>
         </div>
@@ -664,11 +664,11 @@ export function EventDetails() {
         {/* Buttons: Members & Rules */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
            {/* Members Button */}
-           <Link to="/membros" className="w-full flex items-center justify-center gap-3 border border-[#ff4d00]/30 hover:border-[#ff4d00] bg-[#ff4d00]/5 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
+           <Link to="/membros" className="w-full flex items-center justify-center gap-3 border border-rg-orange/30 hover:border-rg-orange bg-rg-orange/5 hover:bg-rg-orange text-rg-orange hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
               <i className="ph ph-star text-2xl"></i> Vantagens de Membros
            </Link>
            {/* Rules Button */}
-           <Link to="/regras" className="w-full flex items-center justify-center gap-3 border border-[#ff4d00]/30 hover:border-[#ff4d00] bg-[#ff4d00]/5 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
+           <Link to="/regras" className="w-full flex items-center justify-center gap-3 border border-rg-orange/30 hover:border-rg-orange bg-rg-orange/5 hover:bg-rg-orange text-rg-orange hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
               <i className="ph ph-scroll text-2xl"></i> Ler Regras do Clube
            </Link>
         </div>
@@ -678,12 +678,12 @@ export function EventDetails() {
           {/* Location */}
           <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden shadow-2xl">
             <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
-               <MapPin size={28} weight="bold" className="text-[#ff4d00]" />
+               <MapPin size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Onde Estamos</h3>
             </div>
             <div className="grid grid-cols-1 font-barlow text-gray-400 text-sm md:text-base">
                <div className="flex items-center gap-3 bg-white/5 p-3 rounded-sm">
-                  <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00]"></span> 
+                  <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rg-orange"></span> 
                   <span><strong className="text-white">Rua Rio Grande, 33</strong> - Vila Mariana (8 min a pé do Metrô Ana Rosa)</span>
                </div>
             </div>
@@ -692,12 +692,12 @@ export function EventDetails() {
           {/* Notices */}
           <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden shadow-2xl">
             <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
-               <Info size={28} weight="bold" className="text-[#ff4d00]" />
+               <Info size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Avisos Importantes</h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-400 text-sm md:text-base">
                {eventConfig?.noticesList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
-                 <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00]"></span> {item}</div>
+                 <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rg-orange"></span> {item}</div>
                ))}
             </div>
           </div>
@@ -706,14 +706,14 @@ export function EventDetails() {
         {/* Restrictions */}
         <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden shadow-2xl mt-2">
           <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
-             <i className="ph ph-warning-circle text-3xl text-[#ff4d00]"></i>
+             <i className="ph ph-warning-circle text-3xl text-rg-orange"></i>
              <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Restrições do Clube</h3>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-barlow text-gray-300 text-sm md:text-base">
              {eventConfig?.restrictionsList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                <div key={idx} className="flex items-start gap-4 bg-white/5 p-4 rounded-sm hover:bg-white/10 transition-colors">
-                  <span className="w-1.5 h-1.5 shrink-0 mt-2 rounded-full bg-[#ff4d00] shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span> 
+                  <span className="w-1.5 h-1.5 shrink-0 mt-2 rounded-full bg-rg-orange shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span> 
                   <p dangerouslySetInnerHTML={{ __html: item.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>') }}></p>
                </div>
              ))}

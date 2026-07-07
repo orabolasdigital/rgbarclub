@@ -219,7 +219,7 @@ export function PDVDrive() {
        {/* Sidebar Folders */}
        <div className="w-full md:w-64 bg-[#0a0a0a] border-r border-white/5 flex flex-col pt-4">
           <div className="px-4 mb-4 flex justify-between items-center">
-             <h3 className="font-oswald md:font-alfa font-bold text-xl text-rg-orange uppercase tracking-wider">Drive</h3>
+             <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase tracking-wider">Drive</h3>
              <button onClick={addNewFolder} className="text-[#ff4d00] hover:text-white" title="Nova Pasta"><Plus size={20}/></button>
           </div>
           <div className="flex-1 overflow-y-auto space-y-1">
@@ -336,7 +336,7 @@ export function PDVDrive() {
             <button onClick={() => setPreviewFile(null)} className="absolute top-6 right-6 text-white hover:text-[#ff4d00] transition-colors"><X size={32} /></button>
             <div className="max-w-4xl w-full max-h-[90vh] flex flex-col border border-white/10 bg-[#050505] rounded-lg overflow-hidden shadow-2xl">
                <div className="p-4 border-b border-white/10 flex justify-between items-center bg-[#0a0a0a]">
-                  <h3 className="font-oswald uppercase text-rg-orange tracking-wider truncate mr-4">{previewFile.name}</h3>
+                  <h3 className="font-oswald uppercase text-[#ff4d00] tracking-wider truncate mr-4">{previewFile.name}</h3>
                   <div className="text-xs text-gray-500 font-barlow whitespace-nowrap">{formatSize(previewFile.size)}</div>
                </div>
                <div className="flex-1 overflow-hidden bg-black flex items-center justify-center p-4 min-h-[400px]">
