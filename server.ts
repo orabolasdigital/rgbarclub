@@ -3418,6 +3418,18 @@ const getFirestoreDB = async (admin: any) => {
     }
   }
 
+  if (dbId === "rgbarclub") {
+    config = {
+      apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+      authDomain: "rgbarclub.firebaseapp.com",
+      projectId: "rgbarclub",
+      storageBucket: "rgbarclub.firebasestorage.app",
+      messagingSenderId: "714023951034",
+      appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
+      measurementId: "G-5MN6Q706MV"
+    };
+  }
+
   // Se o private key existir, tentar inicializar com Admin SDK normalmente
   if (process.env.FIREBASE_PRIVATE_KEY) {
     try {
