@@ -4325,6 +4325,65 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     const db = await getFirestoreDB(admin);
     console.log(`[${step}] getFirestoreDB() concluído com sucesso.`);
 
+    // ==========================================
+    // BACKEND VALIDATION & FRAUD PROTECTION
+    // ==========================================
+    let calculatedTotal = 0;
+    if (type === "evento") {
+      const singleItem = Array.isArray(items) ? items[0] : items;
+      if (!singleItem) {
+        return res.status(400).json({ error: "Nenhum ingresso selecionado." });
+      }
+      
+      const eventSnap = await db.collection("events").where("title", "==", singleItem.title).get();
+      if (eventSnap.empty) {
+        return res.status(400).json({ error: `Evento '${singleItem.title}' não encontrado no banco de dados.` });
+      }
+      const eventDoc = eventSnap.docs[0];
+      const eventData = eventDoc.data();
+      
+      const priceAdvance = Number(eventData.priceAdvance) || 0;
+      const priceDoor = Number(eventData.priceDoor) || 0;
+      const expectedPrice = priceAdvance || priceDoor;
+      
+      if (Math.abs(Number(singleItem.price) - expectedPrice) > 0.01) {
+        console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}'. Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
+        return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
+      }
+      calculatedTotal = expectedPrice;
+    } else {
+      const itemsList = Array.isArray(items) ? items : [items];
+      for (const item of itemsList) {
+        if (!item) continue;
+        const itemId = item.id || item.produtoId || "";
+        const productSnap = await db.collection("products").doc(itemId).get();
+        if (!productSnap.exists) {
+          return res.status(400).json({ error: `Produto '${item.title || item.name}' não encontrado no banco de dados.` });
+        }
+        const productData = productSnap.data()!;
+        const expectedPrice = Number(productData.price || productData.venda) || 0;
+        const sentPrice = Number(item.price || item.venda) || 0;
+        
+        if (Math.abs(sentPrice - expectedPrice) > 0.01) {
+          console.error(`[FRAUD ALERT] Preço incorreto para o produto '${item.title || item.name}'. Enviado: ${sentPrice}, Esperado: ${expectedPrice}`);
+          return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
+        }
+        
+        const stockCount = Number(productData.stock || productData.estoqueAtual) || 0;
+        const requestedQty = Number(item.quantity || item.qtd || 1);
+        if (stockCount < requestedQty) {
+          return res.status(400).json({ error: `Estoque insuficiente para o produto '${item.title || item.name}'.` });
+        }
+        calculatedTotal += expectedPrice * requestedQty;
+      }
+    }
+
+    if (Math.abs(Number(totalAmount) - calculatedTotal) > 0.01 || Math.abs(Number(formData.transaction_amount) - calculatedTotal) > 0.01) {
+       console.error(`[FRAUD ALERT] Total incorreto detectado. Enviado totalAmount: ${totalAmount}, transaction_amount: ${formData.transaction_amount}, Recalculado: ${calculatedTotal}`);
+       return res.status(400).json({ error: "Preço total inconsistente. Operação cancelada por segurança." });
+    }
+    // ==========================================
+
     step = "STEP 4: Leitura de admin_config";
     let mpConfigData = null;
     let accessToken = getMPConfig().accessToken || process.env.MERCADOPAGO_ACCESS_TOKEN;

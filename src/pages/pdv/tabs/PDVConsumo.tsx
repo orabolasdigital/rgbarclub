@@ -21,6 +21,7 @@ import {
   where,
   getDocs,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 
@@ -130,7 +131,11 @@ export function PDVConsumo({
      try {
         setLoading(true);
         const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
-        await updateDoc(doc(db, "comandas", comanda.id), {
+        
+        const batch = writeBatch(db);
+        const comandaRef = doc(db, "comandas", comanda.id);
+        
+        batch.update(comandaRef, {
            clienteNome: fullName,
            clienteWhatsapp: phoneValidation.formatted,
            clienteEmail: emailValidation.formatted
@@ -140,12 +145,14 @@ export function PDVConsumo({
         if (comanda.armarioNumero) {
            const qs = await getDocs(query(collection(db, 'pdv_armarios'), where('numero', '==', comanda.armarioNumero)));
            if (!qs.empty) {
-              await updateDoc(doc(db, 'pdv_armarios', qs.docs[0].id), {
+              batch.update(doc(db, 'pdv_armarios', qs.docs[0].id), {
                  clienteNome: fullName,
                  clienteWhatsapp: editClientWhatsapp.trim()
               });
            }
         }
+        
+        await batch.commit();
         
         setComanda({
            ...comanda,
@@ -412,6 +419,21 @@ export function PDVConsumo({
        alert("Selecione ou abra uma comanda primeiro.");
        return;
     }
+
+    // 3. VALIDAÇÃO DAS COMANDAS: Evitar consumos negativos, validar o produto e a comanda
+    if (product.price < 0) {
+       alert("ERRO CRÍTICO: Preço do produto não pode ser negativo!");
+       return;
+    }
+    if (!product.id || !product.name) {
+       alert("ERRO CRÍTICO: Produto inválido ou inexistente!");
+       return;
+    }
+    if (comanda.status !== 'aberta') {
+       alert("ERRO CRÍTICO: Esta comanda não está ativa (Status: " + comanda.status + ")!");
+       return;
+    }
+
     // Simulando a adição offline para ser rápido (na prática atualizar no Firebase)
     let newItem: any = {
       id: Math.random().toString(),

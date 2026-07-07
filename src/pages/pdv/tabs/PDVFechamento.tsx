@@ -21,6 +21,7 @@ import {
   getDocs,
   updateDoc,
   setDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 
@@ -324,7 +325,13 @@ export function PDVFechamento({
       collection(db, "comandas"),
       where("status", "==", "reservado"),
     );
-    const q3 = query(collection(db, "comandas"), where("status", "==", "paga"));
+    const q3 = horaAbertura
+      ? query(
+          collection(db, "comandas"),
+          where("status", "==", "paga"),
+          where("horaSaida", ">=", horaAbertura.toISOString()),
+        )
+      : query(collection(db, "comandas"), where("status", "==", "paga"));
 
     const qArmarios = query(
       collection(db, "pdv_armarios"),
@@ -537,8 +544,11 @@ export function PDVFechamento({
         cSubtotal + vEntrada - descSafe - creditoVoucher,
       );
 
-      await setDoc(
-        doc(db, "comandas", comanda.id),
+      const batch = writeBatch(db);
+
+      const comandaRef = doc(db, "comandas", comanda.id);
+      batch.set(
+        comandaRef,
         {
           status: "paga",
           formaPagamento: formaPgto,
@@ -559,10 +569,8 @@ export function PDVFechamento({
           if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp)
             updates.whatsapp = whatsappMsg;
           if (Object.keys(updates).length > 0) {
-            await updateDoc(
-              doc(db, "crm_contatos", comanda.clienteId),
-              updates,
-            );
+            const crmRef = doc(db, "crm_contatos", comanda.clienteId);
+            batch.update(crmRef, updates);
             console.log("Cadastro do cliente atualizado:", updates);
           }
         } catch (eOnCRM) {
@@ -577,8 +585,9 @@ export function PDVFechamento({
         const targetArmarioStr = String(
           comanda.armarioId || comanda.armarioNumero,
         ).padStart(3, "0");
-        await setDoc(
-          doc(db, "pdv_armarios", targetArmarioStr),
+        const armRef = doc(db, "pdv_armarios", targetArmarioStr);
+        batch.set(
+          armRef,
           {
             status: "livre",
             clienteNome: "",
@@ -587,6 +596,8 @@ export function PDVFechamento({
           { merge: true },
         );
       }
+
+      await batch.commit();
 
       setFinished(true);
     } catch (err: any) {

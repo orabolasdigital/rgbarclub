@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
 
@@ -195,8 +195,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
                   codigoSite: c.codigoIngresso || compDoc.id
                 };
-                await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
-                await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
+                const batch = writeBatch(db);
+                batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
+                batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
+                await batch.commit();
 
                 const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
                 if (localIdx !== -1) {
@@ -348,13 +350,15 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            }
         }
 
+        const batch = writeBatch(db);
+
         // 1. Update comanda to point to new armário
         const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
-        await updateDoc(comandaRef, { armarioNumero: toArm.numero });
+        batch.update(comandaRef, { armarioNumero: toArm.numero });
         
         // 2. Update new armário with client/comanda info
         const novoArmRef = doc(db, 'pdv_armarios', toArm.id);
-        await updateDoc(novoArmRef, {
+        batch.update(novoArmRef, {
            status: 'ocupado',
            clienteNome: fromArm.clienteNome || '',
            clienteWhatsapp: fromArm.clienteWhatsapp || '',
@@ -364,7 +368,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
         // 3. Clear old armário
         const velhoArmRef = doc(db, 'pdv_armarios', fromArm.id);
-        await updateDoc(velhoArmRef, {
+        batch.update(velhoArmRef, {
            status: 'livre',
            clienteNome: '',
            clienteWhatsapp: '',
@@ -373,7 +377,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         });
 
         // 4. Log transfer
-        await addDoc(collection(db, 'pdv_logs'), {
+        const logRef = doc(collection(db, 'pdv_logs'));
+        batch.set(logRef, {
            type: 'transfer_comanda',
            armarioAntigo: fromArm.numero,
            armarioNovo: toArm.numero,
@@ -382,6 +387,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            dataHora: new Date().toISOString(),
            operador: localStorage.getItem('pdv_funcionarioCaixa') || 'Operador',
         });
+
+        await batch.commit();
 
         setConfirmTransfer(null);
         setTransferLockerMode(null);

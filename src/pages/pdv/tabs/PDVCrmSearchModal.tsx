@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
-import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion } from 'firebase/firestore';
+import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
@@ -631,8 +631,19 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        return;
     }
 
+    // 4. VALIDAÇÃO DAS COMANDAS: Verificar se cliente e armário existem
+    if (!clienteId || clienteId.length < 5) {
+       alert("ERRO CRÍTICO: Cliente inexistente ou inválido!");
+       return;
+    }
+    if (!targetArmarioId) {
+       alert("ERRO CRÍTICO: Armário inexistente ou inválido!");
+       return;
+    }
+
+    const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
-    await setDoc(comandaRef, {
+    batch.set(comandaRef, {
        clienteId,
        clienteNome,
        clienteWhatsapp,
@@ -652,7 +663,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
     });
 
-    await updateDoc(doc(db, 'pdv_armarios', targetArmarioId), {
+    batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
        status: 'ocupado',
        clienteNome,
        comandaAtualId: comandaRef.id,
@@ -662,32 +673,30 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     // Se o armario selecionado automaticamente for diferente do armario clicado originally,
     // garantimos devolver o original como disponivel
     if (targetArmarioId !== armario.id) {
-       try {
-          await updateDoc(doc(db, 'pdv_armarios', armario.id), {
-             status: 'disponivel',
-             clienteNome: null,
-             comandaAtualId: null,
-             horaEntrada: null
-          });
-       } catch (e) {
-          console.error("Erro ao liberar armário original clicado:", e);
-       }
+       batch.update(doc(db, 'pdv_armarios', armario.id), {
+          status: 'disponivel',
+          clienteNome: null,
+          comandaAtualId: null,
+          horaEntrada: null
+       });
     }
 
     if (voucherValidado && clienteId && clienteId.length > 5) { // Ensure it's a real document ID
-       try {
-           const { arrayRemove, arrayUnion } = await import('firebase/firestore');
-           await updateDoc(doc(db, 'crm_contatos', clienteId), {
-               voucherStatus: 'Utilizado',
-               tags: arrayRemove('NEW')
-           });
-           await updateDoc(doc(db, 'crm_contatos', clienteId), {
-               tags: arrayUnion('MEMBROS'),
-               status: 'ATIVO'
-           });
-       } catch (e) {
-           console.error("Erro ao atualizar status do voucher", e);
-       }
+       const { arrayUnion } = await import('firebase/firestore');
+       batch.update(doc(db, 'crm_contatos', clienteId), {
+          voucherStatus: 'Utilizado',
+          tags: arrayUnion('MEMBROS'),
+          status: 'ATIVO'
+       });
+    }
+
+    try {
+       await batch.commit();
+       console.log("Comanda aberta e armários atualizados de forma atômica!");
+    } catch (eBatch: any) {
+       console.error("Erro ao commitar batch de abertura de comanda:", eBatch);
+       alert("Erro ao salvar dados de abertura de comanda.");
+       return;
     }
 
     try {
