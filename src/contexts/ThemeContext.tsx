@@ -95,21 +95,54 @@ const ThemeContext = createContext<{theme: ThemeConfig; loading: boolean}>({
   loading: true
 });
 
+const getStoredTheme = (): ThemeConfig => {
+  try {
+    const stored = localStorage.getItem('rg_bar_club_theme');
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return {
+        ...DEFAULT_THEME,
+        ...parsed,
+        colors: { ...DEFAULT_THEME.colors, ...parsed.colors },
+        fonts: { ...DEFAULT_THEME.fonts, ...parsed.fonts },
+        buttons: { ...DEFAULT_THEME.buttons, ...parsed.buttons },
+        boxes: parsed.boxes ? { ...DEFAULT_THEME.boxes, ...parsed.boxes } : DEFAULT_THEME.boxes,
+        background: parsed.background ? { ...DEFAULT_THEME.background, ...parsed.background } : DEFAULT_THEME.background,
+      };
+    }
+  } catch (e) {
+    console.error("Error reading stored theme from localStorage:", e);
+  }
+  return DEFAULT_THEME;
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeConfig>(DEFAULT_THEME);
-  const [loading, setLoading] = useState(true);
+  const [theme, setTheme] = useState<ThemeConfig>(getStoredTheme);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !localStorage.getItem('rg_bar_club_theme');
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     const unsub = onSnapshot(doc(db, 'settings', 'layout_config'), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data() as Partial<ThemeConfig>;
-        setTheme(prev => ({ 
+        const mergedTheme = { 
             ...DEFAULT_THEME, 
             ...data,
             fonts: { ...DEFAULT_THEME.fonts, ...data.fonts },
             buttons: { ...DEFAULT_THEME.buttons, ...data.buttons },
             colors: { ...DEFAULT_THEME.colors, ...data.colors }
-        }));
+        };
+        setTheme(mergedTheme);
+        try {
+          localStorage.setItem('rg_bar_club_theme', JSON.stringify(mergedTheme));
+        } catch (e) {
+          console.error("Error saving theme to localStorage:", e);
+        }
       }
       setLoading(false);
     }, (error) => {

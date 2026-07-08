@@ -131,7 +131,7 @@
 
   @keyframes borderPulse {
     0% { border-color: rgba(255, 77, 0, 0.1); box-shadow: 0 0 0 transparent; }
-    100% { border-color: #ff4d00; box-shadow: 0 0 15px rgba(255, 77, 0, 0.4); }
+    100% { border-color: var(--theme-color-primary, #ff4d00); box-shadow: 0 0 15px rgba(255, 77, 0, 0.4); }
   }
 
   .hide-scrollbar::-webkit-scrollbar {
@@ -151,7 +151,7 @@
     border-radius: 4px;
   }
   *::-webkit-scrollbar-thumb {
-    background: #ff4d00;
+    background: var(--theme-color-primary, #ff4d00);
     border-radius: 4px;
   }
   *::-webkit-scrollbar-corner {
@@ -168,10 +168,28 @@
   
   /* ADMIN CONTROL PANEL BUTTONS */
   .btn-admin-primary {
-    @apply border border-[#ff4d00] bg-black text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors flex items-center justify-center gap-2 font-oswald tracking-widest text-sm uppercase py-2 px-4 shadow-[0_0_10px_rgba(255,77,0,0.1)] hover:shadow-[0_0_15px_rgba(255,77,0,0.4)];
+    border: 1px solid var(--theme-color-primary, #ff4d00);
+    background-color: black;
+    color: var(--theme-color-primary, #ff4d00);
+    transition: all 0.3s ease;
+    @apply flex items-center justify-center gap-2 font-oswald tracking-widest text-sm uppercase py-2 px-4;
+  }
+  .btn-admin-primary:hover {
+    background-color: var(--theme-color-primary, #ff4d00);
+    color: black;
+    box-shadow: 0 0 15px rgba(255, 77, 0, 0.4);
   }
   .btn-admin-secondary {
-    @apply border border-[#ff4d00] bg-[#ff4d00] text-black hover:bg-black hover:text-[#ff4d00] transition-colors flex items-center justify-center gap-2 font-oswald tracking-widest text-sm uppercase py-2 px-4 shadow-[0_0_10px_rgba(255,77,0,0.2)] hover:shadow-[0_0_15px_rgba(255,77,0,0.4)];
+    border: 1px solid var(--theme-color-primary, #ff4d00);
+    background-color: var(--theme-color-primary, #ff4d00);
+    color: black;
+    transition: all 0.3s ease;
+    @apply flex items-center justify-center gap-2 font-oswald tracking-widest text-sm uppercase py-2 px-4;
+  }
+  .btn-admin-secondary:hover {
+    background-color: black;
+    color: var(--theme-color-primary, #ff4d00);
+    box-shadow: 0 0 15px rgba(255, 77, 0, 0.4);
   }
 }
 
@@ -378,13 +396,13 @@ input, textarea { -webkit-user-select: auto; user-select: auto; }
 
 .btn-ingresso-hover {
   background-color: transparent;
-  color: #ff4d00;
-  border: 2px solid #ff4d00;
+  color: var(--theme-color-primary, #ff4d00);
+  border: 2px solid var(--theme-color-primary, #ff4d00);
   box-shadow: none;
   transition: all 0.3s ease;
 }
 .btn-ingresso-hover:hover {
-  background-color: #ff4d00 !important;
+  background-color: var(--theme-color-primary, #ff4d00) !important;
   color: #0a0a0a !important;
   box-shadow: 0 0 15px rgba(255, 77, 0, 0.4);
 }

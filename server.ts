@@ -2672,10 +2672,161 @@ app.get("/api/cron/reminders", async (req, res) => {
   }
 });
 
+// Endpoint para Backup Automatizado do CRM Contatos
+// Deve ser configurado no vercel.json ou chamado diariamente:
+// { "crons": [{ "path": "/api/cron/backup-crm", "schedule": "0 3 * * *" }] }
+app.get("/api/cron/backup-crm", async (req, res) => {
+  try {
+    console.log("[CRON] Iniciando backup automatizado da coleção crm_contatos...");
+    let admin;
+    try {
+      admin = await getFirebaseAdmin();
+    } catch (e) {
+      console.error("[CRON BACKUP] Falha ao inicializar o firebase-admin:", e);
+      return res.status(500).json({ error: "DB init failed" });
+    }
+    const db = await getFirestoreDB(admin);
+
+    // Buscar todos os contatos da coleção crm_contatos
+    const snapshot = await db.collection("crm_contatos").get();
+    const contacts: any[] = [];
+    snapshot.forEach((doc) => {
+      contacts.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
+
+    console.log(`[CRON BACKUP] Total de contatos recuperados para backup: ${contacts.length}`);
+
+    // Criar diretório de backups se não existir
+    const backupDir = path.join(process.cwd(), "backups");
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const filename = `backup_crm_contatos_${today}.json`;
+    const filePath = path.join(backupDir, filename);
+
+    // Salvar arquivo JSON localmente
+    fs.writeFileSync(filePath, JSON.stringify(contacts, null, 2), "utf-8");
+    console.log(`[CRON BACKUP] Backup salvo localmente em: ${filePath}`);
+
+    // Manutenção de backup (manter apenas os últimos 7 dias)
+    try {
+      const files = fs.readdirSync(backupDir);
+      const backupFiles = files
+        .filter(f => f.startsWith("backup_crm_contatos_") && f.endsWith(".json"))
+        .map(f => ({ name: f, path: path.join(backupDir, f) }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      if (backupFiles.length > 7) {
+        const toDelete = backupFiles.slice(0, backupFiles.length - 7);
+        for (const file of toDelete) {
+          fs.unlinkSync(file.path);
+          console.log(`[CRON BACKUP] Backup antigo removido para reciclagem de espaço: ${file.name}`);
+        }
+      }
+    } catch (maintenanceErr) {
+      console.error("[CRON BACKUP] Erro durante a limpeza de backups antigos:", maintenanceErr);
+    }
+
+    // Salvar status do backup no Firestore para visibilidade do administrador
+    await db.collection("system_settings").doc("crm_backup_status").set({
+      lastBackupDate: new Date().toISOString(),
+      contactsCount: contacts.length,
+      filename,
+      status: "success",
+    }, { merge: true });
+
+    return res.status(200).json({
+      success: true,
+      message: "Backup do CRM concluído com sucesso.",
+      filename,
+      contactsCount: contacts.length
+    });
+  } catch (e: any) {
+    console.error("[CRON BACKUP] Erro crítico ao processar o backup do CRM:", e);
+    // Tentar registrar falha no Firestore se o DB estiver acessível
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      await db.collection("system_settings").doc("crm_backup_status").set({
+        lastAttemptDate: new Date().toISOString(),
+        status: "failed",
+        error: e.message
+      }, { merge: true });
+    } catch (_) {}
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 // Webhook do Mercado Pago (Notificações)
 app.post("/api/mercadopago/webhook", async (req, res) => {
   try {
     console.log("Recebida notificação Mercado Pago:", req.body);
+    
+    // Validação de assinatura se configurado
+    const xSignature = req.headers["x-signature"] || req.headers["X-Signature"];
+    const xRequestId = req.headers["x-request-id"] || req.headers["X-Request-Id"];
+    const mpConfig = getMPConfig();
+    const webhookSecret = mpConfig.webhookSecret || process.env.MERCADOPAGO_WEBHOOK_SECRET;
+
+    if (webhookSecret) {
+      if (!xSignature || !xRequestId) {
+        console.error("[WEBHOOK MP] Assinatura ou Request ID ausente nos cabeçalhos da requisição.");
+        return res.status(400).send("Signature headers missing");
+      }
+
+      // Extrair ts e v1
+      const parts = String(xSignature).split(",");
+      let ts = "";
+      let v1 = "";
+      for (const part of parts) {
+        const [k, v] = part.trim().split("=");
+        if (k === "ts") ts = v;
+        if (k === "v1") v1 = v;
+      }
+
+      if (!ts || !v1) {
+        console.error("[WEBHOOK MP] Formato inválido do cabeçalho x-signature:", xSignature);
+        return res.status(400).send("Invalid x-signature format");
+      }
+
+      // Obter o id do recurso
+      const id = (req.body?.data?.id) || (req.query?.id);
+      if (!id) {
+        console.error("[WEBHOOK MP] ID do recurso ausente na notificação.");
+        return res.status(400).send("Missing resource ID");
+      }
+
+      // Montar a string do manifesto
+      const manifest = `id:${id};request-id:${xRequestId};ts:${ts};`;
+      
+      // Calcular o HMAC-SHA256
+      const calculatedSignature = crypto
+        .createHmac("sha256", webhookSecret)
+        .update(manifest)
+        .digest("hex");
+
+      try {
+        const bufCalculated = Buffer.from(calculatedSignature, "hex");
+        const bufReceived = Buffer.from(v1, "hex");
+        
+        if (bufCalculated.length !== bufReceived.length || !crypto.timingSafeEqual(bufCalculated, bufReceived)) {
+          console.error("[WEBHOOK MP] Assinatura inválida! Recebida:", v1, "Calculada:", calculatedSignature);
+          return res.status(403).send("Unauthorized: Invalid signature");
+        }
+        console.log("[WEBHOOK MP] Assinatura verificada com sucesso.");
+      } catch (errSig) {
+        console.error("[WEBHOOK MP] Erro ao validar a assinatura:", errSig);
+        return res.status(403).send("Unauthorized: Signature mismatch error");
+      }
+    } else {
+      console.warn("[WEBHOOK MP] MERCADOPAGO_WEBHOOK_SECRET não configurado. Ignorando validação de assinatura por segurança.");
+    }
+
     const { action, type, data } = req.body;
 
     const isPaymentAction =
