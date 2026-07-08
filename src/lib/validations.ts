@@ -1,30 +1,31 @@
 export const formatName = (name: string): string => {
-  return name
-    .trim()
-    .replace(/\s+/g, ' ')
-    .split(' ')
+  if (!name) return '';
+  const cleaned = name.replace(/[^a-zA-Z\u00C0-\u00FF\s]/g, '');
+  const words = cleaned.trim().replace(/\s+/g, ' ').split(' ');
+  const formatted = words
     .map(word => {
-      if (word.length <= 2) return word.toLowerCase();
+      if (word.length === 0) return '';
       return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
     })
     .join(' ');
+  
+  return formatted.substring(0, 15);
 };
 
 export const validateName = (name: string): { isValid: boolean; message: string; formatted: string } => {
   const formatted = formatName(name);
-  if (formatted.length < 3) {
-    return { isValid: false, message: 'Nome deve ter pelo menos 3 caracteres', formatted };
+  if (!name || name.trim().length === 0) {
+    return { isValid: false, message: 'Campo obrigatório', formatted };
   }
-  if (/[0-9]/.test(formatted)) {
-    return { isValid: false, message: 'Nome não pode conter números', formatted };
+  const cleanLetters = formatted.replace(/\s/g, '');
+  if (cleanLetters.length < 4) {
+    return { isValid: false, message: 'Nome/Sobrenome deve conter no mínimo 4 letras', formatted };
   }
-  const emojiRegex = /[\uD800-\uDBFF][\uDC00-\uDFFF]|\u2600-\u27FF|\u2B50|\u2B06/;
-  if (emojiRegex.test(formatted)) {
-    return { isValid: false, message: 'Nome não pode conter emojis', formatted };
+  if (cleanLetters.length > 15) {
+    return { isValid: false, message: 'Nome/Sobrenome deve conter no máximo 15 letras', formatted };
   }
-  const specialCharsRegex = /[!@#$%^&*()_+=\[\]{};':"\\|,.<>\/?]+/;
-  if (specialCharsRegex.test(formatted)) {
-    return { isValid: false, message: 'Nome não pode conter caracteres especiais', formatted };
+  if (!/^[a-zA-Z\u00C0-\u00FF\s]+$/.test(formatted)) {
+    return { isValid: false, message: 'Deve conter apenas letras e acentuação', formatted };
   }
   return { isValid: true, message: '', formatted };
 };
@@ -35,7 +36,7 @@ export const formatEmail = (email: string): string => {
 
 export const validateEmail = (email: string): { isValid: boolean; message: string; formatted: string } => {
   const formatted = formatEmail(email);
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   if (!emailRegex.test(formatted)) {
     return { isValid: false, message: 'E-mail inválido', formatted };
   }
@@ -44,11 +45,8 @@ export const validateEmail = (email: string): { isValid: boolean; message: strin
 
 export const formatPhone = (phone: string): string => {
   let cleaned = phone.replace(/\D/g, '');
-  if (cleaned.length === 10 || cleaned.length === 11) {
+  if ((cleaned.length === 10 || cleaned.length === 11) && !cleaned.startsWith('55')) {
     cleaned = '55' + cleaned;
-  }
-  if (cleaned.length > 0 && !cleaned.startsWith('+')) {
-    cleaned = '+' + cleaned;
   }
   return cleaned;
 };
@@ -57,27 +55,29 @@ export const validatePhone = (phone: string): { isValid: boolean; message: strin
   const cleaned = phone.replace(/\D/g, '');
   const formatted = formatPhone(phone);
   
-  const fakeSequences = [
-    '11111111111', '22222222222', '33333333333', '44444444444', 
-    '55555555555', '66666666666', '77777777777', '88888888888', 
-    '99999999999', '00000000000', '123456789'
-  ];
-
-  if (cleaned.length < 10) {
-    return { isValid: false, message: 'Telefone deve ter código de área e número', formatted };
+  if (!phone || cleaned.length === 0) {
+    return { isValid: false, message: 'WhatsApp é obrigatório', formatted };
   }
-  
-  let numberToCheck = cleaned;
-  if (cleaned.startsWith('55') && cleaned.length > 11) {
-    numberToCheck = cleaned.substring(2);
+  if (/(.)\1{5,}/.test(cleaned)) {
+    return { isValid: false, message: 'Número inválido (dígitos repetidos)', formatted };
   }
-
-  for (const seq of fakeSequences) {
-    if (numberToCheck.includes(seq)) {
-      return { isValid: false, message: 'Telefone inválido (sequência repetida)', formatted };
+  if (formatted.startsWith('55')) {
+    const localNumber = formatted.substring(2);
+    if (localNumber.length !== 10 && localNumber.length !== 11) {
+      return { isValid: false, message: 'Número brasileiro inválido', formatted };
+    }
+    const ddd = parseInt(localNumber.substring(0, 2), 10);
+    if (ddd < 11 || ddd > 99) {
+      return { isValid: false, message: 'DDD inválido', formatted };
+    }
+    if (localNumber.length === 11 && localNumber[2] !== '9') {
+      return { isValid: false, message: 'Celular deve iniciar com o dígito 9', formatted };
+    }
+  } else {
+    if (cleaned.length < 10 || cleaned.length > 15) {
+      return { isValid: false, message: 'Número de WhatsApp inválido', formatted };
     }
   }
-
   return { isValid: true, message: '', formatted };
 };
 

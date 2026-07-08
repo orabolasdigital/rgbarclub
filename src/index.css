@@ -2,13 +2,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-rg-black: #000000;
-  --color-rg-white: #ffffff;
-  --color-rg-orange: #ff4d00;
-  --color-rg-gray: #333333;
-  --color-rg-muted: #a0a0a0;
+  --color-rg-black: var(--theme-bg-primary, #000000);
+  --color-rg-white: var(--theme-text-primary, #ffffff);
+  --color-rg-orange: var(--theme-color-primary, #ff4d00);
+  --color-rg-gray: var(--theme-color-lines, #333333);
+  --color-rg-muted: var(--theme-text-secondary, #a0a0a0);
   --color-rg-success: #39b54a;
-  --color-rg-card: #0c0c0c;
+  --color-rg-card: var(--theme-bg-secondary, #0c0c0c);
 
   --font-alfa: 'Alfa Slab One', cursive;
   --font-oswald: var(--theme-font-heading, 'Oswald', sans-serif);
@@ -48,12 +48,12 @@
 @layer base {
   :root {
       /* Paleta Oficial */
-      --primary-orange: #ff4d00;
-      --primary-glow: #ff9b0d;
-      --bg-dark: #000000;
-      --text-light: #ffffff;
-      --text-muted: #a0a0a0;
-      --text-gray: #888888;
+      --primary-orange: var(--theme-color-primary, #ff4d00);
+      --primary-glow: var(--theme-color-secondary, #ff9b0d);
+      --bg-dark: var(--theme-bg-primary, #000000);
+      --text-light: var(--theme-text-primary, #ffffff);
+      --text-muted: var(--theme-text-secondary, #a0a0a0);
+      --text-gray: var(--theme-text-secondary, #888888);
       
       /* Fontes */
       --font-alfa: 'Alfa Slab One', cursive;
@@ -206,12 +206,20 @@ input, textarea { -webkit-user-select: auto; user-select: auto; }
 }
 .card-consent:hover { border-color: var(--primary-orange); }
 .btn-rg {
-    background-color: var(--primary-orange); color: #000;
-    border: 1px solid transparent; font-family: var(--font-oswald);
+    background-color: var(--theme-btn-primary-bg, var(--primary-orange));
+    color: var(--theme-btn-primary-text, #000);
+    border-radius: var(--theme-btn-primary-radius, 0px);
+    border: var(--theme-btn-primary-border, 1px solid transparent);
+    font-family: var(--font-oswald);
     font-size: 16px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px;
     transition: all 0.3s ease; cursor: pointer;
 }
-.btn-rg:hover { background-color: #000; color: var(--primary-orange); border-color: var(--primary-orange); box-shadow: 0 0 15px rgba(255, 77, 0, 0.8); }
+.btn-rg:hover {
+    background-color: var(--theme-btn-primary-hover-bg, #000);
+    color: var(--theme-btn-primary-hover-text, var(--primary-orange));
+    border-color: var(--theme-btn-primary-hover-bg, var(--primary-orange));
+    box-shadow: 0 0 15px rgba(255, 77, 0, 0.4);
+}
 .icon-outline { stroke: var(--primary-orange); fill: none; stroke-width: 2; }
 @keyframes fadeUpConsent { 
     to { opacity: 1; transform: translateY(0) scale(var(--consent-scale, 1)); } 

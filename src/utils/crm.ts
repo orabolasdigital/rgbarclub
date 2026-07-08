@@ -38,16 +38,12 @@ const normalize = (str: string | undefined) => {
 export function standardizeNameAndSurname(fullName: string | undefined): { nome: string; sobrenome: string } {
   if (!fullName) return { nome: '', sobrenome: '' };
   
-  // Replace multiple spaces and trim
-  const trimmed = fullName.trim().replace(/\s+/g, ' ');
+  const cleaned = fullName.replace(/[^a-zA-Z\u00C0-\u00FF\s]/g, '');
+  const trimmed = cleaned.trim().replace(/\s+/g, ' ');
   
-  // Brazilian connectors to exclude
   const connectors = new Set(['de', 'da', 'do', 'das', 'dos', 'des']);
   
-  // Split into words
   const words = trimmed.split(' ');
-  
-  // Filter out connectors and apply capitalisation (first char upper, rest lower)
   const filteredWords = words
     .map(w => w.toLowerCase())
     .filter(w => !connectors.has(w))
@@ -61,12 +57,11 @@ export function standardizeNameAndSurname(fullName: string | undefined): { nome:
     return { nome: '', sobrenome: '' };
   }
   
-  // Examples:
-  // "CARLOS DOS SANTOS" -> nome: "Carlos", sobrenome: "Santos"
-  // "JOAO DA SILVA" -> nome: "Joao", sobrenome: "Silva"
-  // "MARIA APARECIDA" -> nome: "Maria", sobrenome: "Aparecida"
-  const nome = filteredWords[0] || '';
-  const sobrenome = filteredWords.slice(1).join(' ') || '';
+  let nome = filteredWords[0] || '';
+  let sobrenome = filteredWords.slice(1).join(' ') || '';
+  
+  if (nome.length > 15) nome = nome.substring(0, 15);
+  if (sobrenome.length > 15) sobrenome = sobrenome.substring(0, 15);
   
   return { nome, sobrenome };
 }
@@ -74,15 +69,11 @@ export function standardizeNameAndSurname(fullName: string | undefined): { nome:
 // Standardization logic for Phone / WhatsApp
 export function standardizeWhatsApp(phone: string | undefined): string {
   if (!phone) return '';
-  // Keep only numbers
   let cleaned = phone.replace(/\D/g, '');
   if (!cleaned) return '';
   
-  // If Brazilian format and no DGI (10 or 11 digits), prepend '55'
-  if (cleaned.length === 10 || cleaned.length === 11) {
-    if (!cleaned.startsWith('55')) {
-      cleaned = '55' + cleaned;
-    }
+  if ((cleaned.length === 10 || cleaned.length === 11) && !cleaned.startsWith('55')) {
+    cleaned = '55' + cleaned;
   }
   return cleaned;
 }

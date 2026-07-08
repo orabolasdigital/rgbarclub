@@ -157,6 +157,26 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.setProperty('--theme-box-border', theme.boxes.borderThickness === '0px' ? 'none' : `${theme.boxes.borderThickness} solid ${theme.boxes.borderColor}`);
     }
 
+    // Apply Button styling
+    if (theme.buttons) {
+      if (theme.buttons.primary) {
+        root.style.setProperty('--theme-btn-primary-radius', theme.buttons.primary.radius || '0px');
+        root.style.setProperty('--theme-btn-primary-border', theme.buttons.primary.border || 'none');
+        root.style.setProperty('--theme-btn-primary-bg', theme.buttons.primary.bg || theme.colors.primary);
+        root.style.setProperty('--theme-btn-primary-text', theme.buttons.primary.text || '#000000');
+        root.style.setProperty('--theme-btn-primary-hover-bg', theme.buttons.primary.hoverBg || '#ffffff');
+        root.style.setProperty('--theme-btn-primary-hover-text', theme.buttons.primary.hoverText || '#000000');
+      }
+      if (theme.buttons.secondary) {
+        root.style.setProperty('--theme-btn-secondary-radius', theme.buttons.secondary.radius || '0px');
+        root.style.setProperty('--theme-btn-secondary-border', theme.buttons.secondary.border || `1px solid ${theme.colors.primary}`);
+        root.style.setProperty('--theme-btn-secondary-bg', theme.buttons.secondary.bg || 'transparent');
+        root.style.setProperty('--theme-btn-secondary-text', theme.buttons.secondary.text || theme.colors.primary);
+        root.style.setProperty('--theme-btn-secondary-hover-bg', theme.buttons.secondary.hoverBg || theme.colors.primary);
+        root.style.setProperty('--theme-btn-secondary-hover-text', theme.buttons.secondary.hoverText || '#000000');
+      }
+    }
+
   }, [theme]);
 
   return (

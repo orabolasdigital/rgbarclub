@@ -4,16 +4,45 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { WhatsAppWidget } from '../WhatsAppWidget';
 import { Headset } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'motion/react';
+import { useThemeConfig } from '../../contexts/ThemeContext';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
+
+const getTransitionVariants = (type: string) => {
+  switch (type) {
+    case 'horizontal':
+      return {
+        initial: { opacity: 0, x: 50 },
+        animate: { opacity: 1, x: 0 },
+        exit: { opacity: 0, x: -50 }
+      };
+    case 'vertical':
+      return {
+        initial: { opacity: 0, y: 50 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: -50 }
+      };
+    case 'crossfade':
+    case 'out-in':
+    default:
+      return {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 }
+      };
+  }
+};
 
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const isPDV = location.pathname.startsWith('/pdv');
   const isAdmin = location.pathname.startsWith('/painel');
   const [hasActiveDrawer, setHasActiveDrawer] = useState(false);
+  const { theme } = useThemeConfig();
+  const transitionType = theme?.animations?.transition || 'none';
 
   useEffect(() => {
     const checkDrawer = () => {
@@ -86,7 +115,22 @@ export function Layout({ children }: LayoutProps) {
       {!isPDV && <Header />}
       
       <main className="flex-grow flex flex-col relative z-20 overflow-x-hidden">
-        {children}
+        {transitionType === 'none' ? (
+          children
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={getTransitionVariants(transitionType).initial}
+              animate={getTransitionVariants(transitionType).animate}
+              exit={getTransitionVariants(transitionType).exit}
+              transition={{ duration: 0.3 }}
+              className="flex-grow flex flex-col w-full"
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
+        )}
         {isAdmin && !hasActiveDrawer && (
            <>
              <a href="https://wa.me/5511980295452?text=Olá, desejo solicitar suporte para o sistema." target="_blank" rel="noopener noreferrer" className="hidden md:flex fixed top-1/2 -translate-y-1/2 right-0 bg-black border-2 border-r-0 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all duration-300 z-[100] items-center justify-end p-3 gap-3 overflow-hidden group max-w-[52px] hover:max-w-[200px] rounded-l-lg shadow-[0_0_15px_rgba(255,77,0,0.3)]">

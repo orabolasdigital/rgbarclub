@@ -14,11 +14,10 @@ dotenv.config();
 const MP_CONFIG_PATH = path.join(process.cwd(), "mp-keys.json");
 
 const DEFAULT_MP_CONFIG = {
-  publicKey: "APP_USR-c24fbe65-5685-40e5-bea2-6eaa5764aee4",
-  accessToken:
-    "APP_USR-2033980147017059-070514-358af2b29d0859a27fcdfd5437b5a5aa-3515597919",
-  clientId: "2033980147017059",
-  clientSecret: "exrimvAJhCyoboKfDYNYqzP7oempM7F3",
+  publicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "",
+  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || "",
+  clientId: process.env.MERCADOPAGO_CLIENT_ID || "",
+  clientSecret: process.env.MERCADOPAGO_CLIENT_SECRET || "",
   webhookSecret: "",
   splitCollectorId: "",
   splitFeePercentage: "0",
@@ -3018,6 +3017,47 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
 
     const db = await getFirestoreDB(admin);
 
+    // ==========================================
+    // BACKEND PRICE VALIDATION & FRAUD PROTECTION
+    // ==========================================
+    if (type === "evento") {
+      const singleItem = Array.isArray(items) ? items[0] : items;
+      if (!singleItem) {
+        return res.status(400).json({ error: "Nenhum ingresso selecionado." });
+      }
+
+      const eventSnap = await db.collection("events").where("title", "==", singleItem.title).get();
+      if (!eventSnap.empty) {
+        const eventDoc = eventSnap.docs[0];
+        const eventData = eventDoc.data();
+        const priceAdvance = Number(eventData.priceAdvance) || 0;
+        const priceDoor = Number(eventData.priceDoor) || 0;
+        const expectedPrice = priceAdvance || priceDoor;
+
+        if (expectedPrice > 0 && Math.abs(Number(singleItem.price) - expectedPrice) > 0.01) {
+          console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' em create-preference. Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
+          return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
+        }
+      }
+    } else {
+      const itemsList = Array.isArray(items) ? items : [items];
+      for (const item of itemsList) {
+        if (!item) continue;
+        const itemId = item.id || item.produtoId || "";
+        if (itemId) {
+          const productSnap = await db.collection("products").doc(itemId).get();
+          if (productSnap.exists) {
+            const productData = productSnap.data()!;
+            const expectedPrice = Number(productData.price || productData.venda) || 0;
+            if (expectedPrice > 0 && Math.abs(Number(item.price) - expectedPrice) > 0.01) {
+              console.error(`[FRAUD ALERT] Preço incorreto para o produto '${item.name || item.title}' em create-preference. Enviado: ${item.price}, Esperado: ${expectedPrice}`);
+              return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
+            }
+          }
+        }
+      }
+    }
+
     // 3. Gerar código de voucher único
     const first3Cpf = cleanCpf ? String(cleanCpf).replace(/\D/g, "").substring(0, 3) : "";
     const first3 = first3Cpf.length === 3 ? first3Cpf : Math.floor(100 + Math.random() * 900).toString();
@@ -3420,13 +3460,13 @@ const getFirestoreDB = async (admin: any) => {
 
   if (dbId === "rgbarclub") {
     config = {
-      apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
-      authDomain: "rgbarclub.firebaseapp.com",
-      projectId: "rgbarclub",
-      storageBucket: "rgbarclub.firebasestorage.app",
-      messagingSenderId: "714023951034",
-      appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
-      measurementId: "G-5MN6Q706MV"
+      apiKey: process.env.VITE_FIREBASE_API_KEY || "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+      authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN || "rgbarclub.firebaseapp.com",
+      projectId: process.env.VITE_FIREBASE_PROJECT_ID || "rgbarclub",
+      storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET || "rgbarclub.firebasestorage.app",
+      messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "714023951034",
+      appId: process.env.VITE_FIREBASE_APP_ID || "1:714023951034:web:90fd7f32d3fc148f0dc083",
+      measurementId: process.env.VITE_FIREBASE_MEASUREMENT_ID || "G-5MN6Q706MV"
     };
   }
 
@@ -3832,97 +3872,114 @@ async function syncContactToGoogleContacts(
 
 
 let isListeningCaixas = false;
-
 function setupCaixasFechadosRealtimeSync(db: any) {
   if (isListeningCaixas) return;
   isListeningCaixas = true;
-
-  console.log("[BOOT] Ativando listener em tempo real para Relatórios de Fechamento de Caixa...");
-
+  console.log("[BOOT] Ativando listener em tempo real para Relatório de Fechamento de Caixa...");
   db.collection("caixas_fechados").onSnapshot((snapshot: any) => {
     snapshot.docChanges().forEach(async (change: any) => {
-      if (change.type === "added" || change.type === "modified") {
-        const data = change.doc.data();
-        const docId = change.doc.id;
-
-        if (data.emailSent) {
+      if (change.type === "added") {
+        const reportData = change.doc.data();
+        const reportId = change.doc.id;
+        // Evita duplicidade no disparo de e-mails
+        if (reportData.emailSent) {
           return;
         }
-
-        console.log(`[REALTIME CAIXA] Novo fechamento detectado: ${docId}. Gerando e-mail...`);
-
-        const faturamentoBruto = data.totais?.faturamentoBruto || 0;
-        const faturamentoLiquido = data.totais?.faturamentoLiquido || 0;
-        const subtotal = data.totais?.subtotal || 0;
-
-        // Formatação HTML da tabela
-        const html = `
-          <h2>Relatório de Fechamento de Caixa</h2>
-          <p><strong>Operador:</strong> ${data.operador || 'Desconhecido'}</p>
-          <p><strong>Abertura:</strong> ${data.dataAbertura ? new Date(data.dataAbertura).toLocaleString('pt-BR') : 'N/A'}</p>
-          <p><strong>Fechamento:</strong> ${data.dataFechamento ? new Date(data.dataFechamento).toLocaleString('pt-BR') : 'N/A'}</p>
-          
-          <h3>Totais Registrados</h3>
-          <table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse; width: 100%; max-width: 600px;">
-            <tr><td><strong>Faturamento Líquido (PDV + Reservas):</strong></td><td>R$ ${faturamentoLiquido.toFixed(2)}</td></tr>
-            <tr><td><strong>Valores Conferidos (Geral):</strong></td><td>R$ ${(data.totais_conferidos?.geral || 0).toFixed(2)}</td></tr>
-            <tr><td><strong>Diferença/Divergência:</strong></td><td>R$ ${(data.totais_conferidos?.diferenca_geral || 0).toFixed(2)}</td></tr>
-          </table>
-
-          ${data.justificativa ? `<h3>Justificativa de Divergência</h3><p>${data.justificativa}</p>` : ''}
-
-          <h3>Detalhamento por Método de Pagamento</h3>
-          <table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse; width: 100%; max-width: 600px;">
-            <tr style="background-color: #f2f2f2;">
-              <th>Método</th>
-              <th>Sistema (Líquido)</th>
-              <th>Conferido</th>
-              <th>Diferença</th>
-            </tr>
-            <tr>
-              <td>Pix</td>
-              <td>R$ ${(data.metodos_pagamento?.pix || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.pix || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.diferenca_pix || 0).toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td>Cartão de Crédito</td>
-              <td>R$ ${(data.metodos_pagamento?.credito || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.credito || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.diferenca_credito || 0).toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td>Cartão de Débito</td>
-              <td>R$ ${(data.metodos_pagamento?.debito || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.debito || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.diferenca_debito || 0).toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td>Dinheiro</td>
-              <td>R$ ${(data.metodos_pagamento?.dinheiro || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.dinheiro || 0).toFixed(2)}</td>
-              <td>R$ ${(data.totais_conferidos?.diferenca_dinheiro || 0).toFixed(2)}</td>
-            </tr>
-          </table>
+        console.log(`[REALTIME CAIXA SYNC] Novo fechamento de caixa detectado: ${reportId}. Preparando envio de e-mail...`);
+        const formatCurrency = (val: number) => {
+          return "R$ " + (val || 0).toFixed(2).replace(".", ",");
+        };
+        const subject = `[PDV] Fechamento Caixa - Evento: ${reportData.evento || "Sem Evento"}`;
+        
+        const emailBody = `
+          <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #222;">
+            <h2 style="color: #ff4d00; text-align: center; border-bottom: 2px solid #ff4d00; padding-bottom: 10px; margin-bottom: 20px;">
+              RELATÓRIO DE FECHAMENTO DE CAIXA
+            </h2>
+            <div style="background-color: #111; padding: 15px; border-left: 4px solid #ff4d00; margin-bottom: 20px;">
+              <p style="margin: 5px 0;"><strong>Evento:</strong> ${reportData.evento || "Sem Evento"}</p>
+              <p style="margin: 5px 0;"><strong>Abertura:</strong> ${reportData.dataAbertura ? new Date(reportData.dataAbertura).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "N/A"}</p>
+              <p style="margin: 5px 0;"><strong>Fechamento:</strong> ${reportData.dataFechamento ? new Date(reportData.dataFechamento).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "N/A"}</p>
+              <p style="margin: 5px 0;"><strong>Operador:</strong> ${reportData.funcionarioFechamento || "N/A"}</p>
+            </div>
+            
+            <h3 style="color: #ff4d00; margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">VALORES DO SISTEMA</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Fundo de Caixa (Inicial):</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold;">${formatCurrency(reportData.valorInicialCaixa)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Dinheiro Registrado:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold;">${formatCurrency(reportData.totalDinheiroSistema)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Cartão/Maquininha Registrado:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold;">${formatCurrency(reportData.totalMaquininhaSistema)}</td>
+              </tr>
+              <tr style="border-top: 1px solid #333;">
+                <td style="padding: 8px 0; font-weight: bold; color: #ff4d00;">Faturamento Líquido:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #ff4d00;">${formatCurrency(reportData.faturamentoLiquido)}</td>
+              </tr>
+            </table>
+            <h3 style="color: #ff4d00; margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">VALORES CONFERIDOS (INFORMADOS)</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Dinheiro em Caixa:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold;">${formatCurrency(reportData.valorInformadoDinheiro)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Maquininha (Total):</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold;">${formatCurrency(reportData.valorInformadoMaquininha)}</td>
+              </tr>
+            </table>
+            <h3 style="color: #ff4d00; margin-top: 20px; border-bottom: 1px solid #333; padding-bottom: 5px;">DIVERGÊNCIAS</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Diferença em Dinheiro:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold; color: ${reportData.diffDinheiro < 0 ? '#ff3333' : '#33ff33'}">${formatCurrency(reportData.diffDinheiro)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Diferença em Cartão:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold; color: ${reportData.diffMaquininha < 0 ? '#ff3333' : '#33ff33'}">${formatCurrency(reportData.diffMaquininha)}</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #aaa;">Total de Comandas Pagas:</td>
+                <td style="padding: 8px 0; text-align: right; font-weight: bold;">${reportData.comandas || 0}</td>
+              </tr>
+            </table>
+            ${reportData.hasDivergence ? `
+              <div style="background-color: #221111; padding: 15px; border-left: 4px solid #ff3333; margin-top: 15px;">
+                <p style="margin: 0 0 5px 0; color: #ff3333; font-weight: bold;">JUSTIFICATIVA DA DIVERGÊNCIA:</p>
+                <p style="margin: 0; font-style: italic; color: #ddd;">"${reportData.justificativaDivergencia || "Sem justificativa informada."}"</p>
+              </div>
+            ` : `
+              <div style="background-color: #112211; padding: 15px; border-left: 4px solid #33ff33; margin-top: 15px; text-align: center; font-weight: bold; color: #33ff33;">
+                CAIXA FECHADO SEM DIVERGÊNCIAS!
+              </div>
+            `}
+            
+            <p style="text-align: center; color: #666; font-size: 11px; margin-top: 30px; border-top: 1px solid #222; padding-top: 15px;">
+              Este é um e-mail automático gerado pelo sistema PDV do RG Bar Club.
+            </p>
+          </div>
         `;
-
-        const subject = `Fechamento de Caixa - ${new Date(data.dataFechamento || Date.now()).toLocaleDateString('pt-BR')}`;
+        const sent = await sendGmailEmail(db, "andergomes.sp@gmail.com", subject, emailBody, "pdv_fatura");
         
         try {
-          const sent = await sendGmailEmail(db, "andergomes.sp@gmail.com", subject, html);
-          if (sent) {
-            console.log(`[REALTIME CAIXA] E-mail enviado com sucesso para andergomes.sp@gmail.com (${docId})`);
-            await db.collection("caixas_fechados").doc(docId).update({ emailSent: true });
-          } else {
-            console.log(`[REALTIME CAIXA] Falha ao enviar e-mail para ${docId}`);
-          }
-        } catch (err: any) {
-          console.error(`[REALTIME CAIXA] Erro ao enviar e-mail ou atualizar doc ${docId}:`, err.message);
+          await db.collection("caixas_fechados").doc(reportId).update({
+            emailSent: !!sent,
+            emailSentAt: new Date().toISOString()
+          });
+          console.log(`[REALTIME CAIXA SYNC] Fechamento ${reportId} atualizado com emailSent: ${!!sent}`);
+        } catch (updateErr: any) {
+          console.error(`[REALTIME CAIXA SYNC] Erro ao atualizar status de e-mail no doc ${reportId}:`, updateErr.message);
         }
       }
     });
   }, (error: any) => {
-    console.error("[REALTIME CAIXA] Erro no listener do caixas_fechados:", error);
+    console.error("[REALTIME CAIXA SYNC] Erro no listener caixas_fechados:", error);
+    isListeningCaixas = false;
   });
 }
 
