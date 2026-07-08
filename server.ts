@@ -3531,7 +3531,7 @@ async function sendGmailEmail(
     const fromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
     let ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
 
-    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
+    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
     if (!smtpPass) {
       console.log("[SMTP ENGINE] Senha SMTP não configurada (process.env.SMTP_PASSWORD ou configurações).");
       return false;
@@ -3830,6 +3830,103 @@ async function syncContactToGoogleContacts(
   }
 }
 
+
+let isListeningCaixas = false;
+
+function setupCaixasFechadosRealtimeSync(db: any) {
+  if (isListeningCaixas) return;
+  isListeningCaixas = true;
+
+  console.log("[BOOT] Ativando listener em tempo real para Relatórios de Fechamento de Caixa...");
+
+  db.collection("caixas_fechados").onSnapshot((snapshot: any) => {
+    snapshot.docChanges().forEach(async (change: any) => {
+      if (change.type === "added" || change.type === "modified") {
+        const data = change.doc.data();
+        const docId = change.doc.id;
+
+        if (data.emailSent) {
+          return;
+        }
+
+        console.log(`[REALTIME CAIXA] Novo fechamento detectado: ${docId}. Gerando e-mail...`);
+
+        const faturamentoBruto = data.totais?.faturamentoBruto || 0;
+        const faturamentoLiquido = data.totais?.faturamentoLiquido || 0;
+        const subtotal = data.totais?.subtotal || 0;
+
+        // Formatação HTML da tabela
+        const html = `
+          <h2>Relatório de Fechamento de Caixa</h2>
+          <p><strong>Operador:</strong> ${data.operador || 'Desconhecido'}</p>
+          <p><strong>Abertura:</strong> ${data.dataAbertura ? new Date(data.dataAbertura).toLocaleString('pt-BR') : 'N/A'}</p>
+          <p><strong>Fechamento:</strong> ${data.dataFechamento ? new Date(data.dataFechamento).toLocaleString('pt-BR') : 'N/A'}</p>
+          
+          <h3>Totais Registrados</h3>
+          <table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+            <tr><td><strong>Faturamento Líquido (PDV + Reservas):</strong></td><td>R$ ${faturamentoLiquido.toFixed(2)}</td></tr>
+            <tr><td><strong>Valores Conferidos (Geral):</strong></td><td>R$ ${(data.totais_conferidos?.geral || 0).toFixed(2)}</td></tr>
+            <tr><td><strong>Diferença/Divergência:</strong></td><td>R$ ${(data.totais_conferidos?.diferenca_geral || 0).toFixed(2)}</td></tr>
+          </table>
+
+          ${data.justificativa ? `<h3>Justificativa de Divergência</h3><p>${data.justificativa}</p>` : ''}
+
+          <h3>Detalhamento por Método de Pagamento</h3>
+          <table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse; width: 100%; max-width: 600px;">
+            <tr style="background-color: #f2f2f2;">
+              <th>Método</th>
+              <th>Sistema (Líquido)</th>
+              <th>Conferido</th>
+              <th>Diferença</th>
+            </tr>
+            <tr>
+              <td>Pix</td>
+              <td>R$ ${(data.metodos_pagamento?.pix || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.pix || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.diferenca_pix || 0).toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td>Cartão de Crédito</td>
+              <td>R$ ${(data.metodos_pagamento?.credito || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.credito || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.diferenca_credito || 0).toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td>Cartão de Débito</td>
+              <td>R$ ${(data.metodos_pagamento?.debito || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.debito || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.diferenca_debito || 0).toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td>Dinheiro</td>
+              <td>R$ ${(data.metodos_pagamento?.dinheiro || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.dinheiro || 0).toFixed(2)}</td>
+              <td>R$ ${(data.totais_conferidos?.diferenca_dinheiro || 0).toFixed(2)}</td>
+            </tr>
+          </table>
+        `;
+
+        const subject = `Fechamento de Caixa - ${new Date(data.dataFechamento || Date.now()).toLocaleDateString('pt-BR')}`;
+        
+        try {
+          const sent = await sendGmailEmail(db, "andergomes.sp@gmail.com", subject, html);
+          if (sent) {
+            console.log(`[REALTIME CAIXA] E-mail enviado com sucesso para andergomes.sp@gmail.com (${docId})`);
+            await db.collection("caixas_fechados").doc(docId).update({ emailSent: true });
+          } else {
+            console.log(`[REALTIME CAIXA] Falha ao enviar e-mail para ${docId}`);
+          }
+        } catch (err: any) {
+          console.error(`[REALTIME CAIXA] Erro ao enviar e-mail ou atualizar doc ${docId}:`, err.message);
+        }
+      }
+    });
+  }, (error: any) => {
+    console.error("[REALTIME CAIXA] Erro no listener do caixas_fechados:", error);
+  });
+}
+
+
 let isListeningCrm = false;
 
 function setupCrmRealtimeSync(db: any) {
@@ -3891,7 +3988,7 @@ app.post("/api/admin/gmail/export-csv", express.json({ limit: "50mb" }), async (
     const fromName = settings.emailSenderName || "RG Bar Club";
     const fromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
     
-    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password;
+    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
     if (!smtpPass) {
       return res.status(500).json({ error: "Senha SMTP não configurada." });
     }
@@ -5151,6 +5248,7 @@ async function startViteServer() {
           const result = await executeCrmConsolidation(db);
           console.log("[BOOT] Auto-consolidação finalizada com sucesso! Resumo:", result);
           setupCrmRealtimeSync(db);
+          setupCaixasFechadosRealtimeSync(db);
           
           console.log("[BOOT] Iniciando rotina de padronização de vouchers e códigos...");
           await runVoucherStandardization(db);
