@@ -145,6 +145,38 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--theme-font-body', bodyFont);
     root.style.setProperty('--font-oswald', headingFont);
     root.style.setProperty('--font-barlow', bodyFont);
+
+    // Load Google Fonts dynamically
+    try {
+      const fontFamiliesToLoad = new Set<string>();
+      ['h1', 'h2', 'h3', 'body'].forEach((type) => {
+        const f = (theme.fonts[type as keyof ThemeConfig['fonts']] as any)?.family;
+        if (f) {
+          const name = f.split(',')[0].replace(/['"]/g, '').trim();
+          if (name) fontFamiliesToLoad.add(name);
+        }
+      });
+      
+      fontFamiliesToLoad.add('Oswald');
+      fontFamiliesToLoad.add('Barlow Condensed');
+      fontFamiliesToLoad.add('Inter');
+
+      const fontString = Array.from(fontFamiliesToLoad)
+        .map(name => `family=${name.replace(/\s+/g, '+')}:wght@300;400;500;600;700`)
+        .join('&');
+
+      const linkId = 'dynamic-google-fonts';
+      let link = document.getElementById(linkId) as HTMLLinkElement;
+      if (!link) {
+        link = document.createElement('link');
+        link.id = linkId;
+        link.rel = 'stylesheet';
+        document.head.appendChild(link);
+      }
+      link.href = `https://fonts.googleapis.com/css2?${fontString}&display=swap`;
+    } catch (e) {
+      console.error('Error loading dynamic fonts', e);
+    }
     
     // Background type mapping for the CSS or main wrapper
     root.style.setProperty('--theme-bg-type', theme.background.type);

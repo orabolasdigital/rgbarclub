@@ -564,13 +564,37 @@ export default function AdminLayoutConfig({ onBack, activeTabId }: { onBack: () 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div 
                 className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'orange-black-straight-line' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
-                onClick={() => setTheme({...DEFAULT_THEME, preset: 'orange-black-straight-line'})}
+                onClick={() => setTheme({
+                  ...theme,
+                  preset: 'orange-black-straight-line',
+                  colors: {
+                    primary: '#ff4d00',
+                    secondary: '#ff002c',
+                    backgroundPrimary: '#000000',
+                    backgroundSecondary: '#0a0a0a',
+                    textPrimary: '#ffffff',
+                    textSecondary: '#cccccc',
+                    lines: '#333333'
+                  },
+                  panels: { theme: 'dark' },
+                  fonts: {
+                    h1: { family: 'Oswald, sans-serif', weight: '700', style: 'normal' },
+                    h2: { family: 'Oswald, sans-serif', weight: '600', style: 'normal' },
+                    h3: { family: 'Oswald, sans-serif', weight: '500', style: 'normal' },
+                    body: { family: 'Barlow Condensed, sans-serif', weight: '400', style: 'normal' }
+                  },
+                  buttons: {
+                    primary: { shape: 'straight', radius: '0px', fill: 'solid', outlineThickness: '0px', outlineColor: '#ff4d00', border: 'none', bg: '#ff4d00', text: '#000000', hoverBg: '#ffffff', hoverText: '#000000' },
+                    secondary: { shape: 'straight', radius: '0px', fill: 'solid', outlineThickness: '1px', outlineColor: '#ff4d00', border: '1px solid #ff4d00', bg: 'transparent', text: '#ff4d00', hoverBg: '#ff4d00', hoverText: '#000000' }
+                  },
+                  background: { type: 'dark', value: '#000000' }
+                })}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h5 className="text-white font-oswald tracking-widest uppercase">RG Bar Club Original</h5>
+                  <h5 className="text-white font-oswald tracking-widest uppercase">RG Black Orange</h5>
                   {theme.preset === 'orange-black-straight-line' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
                 </div>
-                <p className="text-gray-400 text-xs mb-4">Pré-definição do site original</p>
+                <p className="text-gray-400 text-xs mb-4">Pré-definição clássica e vibrante da RG</p>
                 <div className="flex gap-2">
                   <div className="w-8 h-8 bg-black border border-white/20"></div>
                   <div className="w-8 h-8 bg-[#ff4d00]"></div>
@@ -578,71 +602,126 @@ export default function AdminLayoutConfig({ onBack, activeTabId }: { onBack: () 
                 </div>
               </div>
               
-                            <div 
-                className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'minimal-light' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
+              {/* The Mans */}
+              <div 
+                className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'the-mans' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
                 onClick={() => setTheme({
                   ...theme, 
-                  preset: 'minimal-light', 
-                  colors: {...theme.colors, primary: '#3b82f6', secondary: '#60a5fa', backgroundPrimary: '#ffffff', backgroundSecondary: '#f3f4f6', textPrimary: '#111827', textSecondary: '#4b5563', lines: '#e5e7eb'},
-                  panels: { theme: 'light' },
-                  fonts: { ...theme.fonts, h1: { family: 'Inter, sans-serif', weight: '700', style: 'normal' }, body: { family: 'Inter, sans-serif', weight: '400', style: 'normal' } }
+                  preset: 'the-mans', 
+                  colors: {
+                    primary: '#d4af37',
+                    secondary: '#8c6239',
+                    backgroundPrimary: '#0f0f0e',
+                    backgroundSecondary: '#181816',
+                    textPrimary: '#f4f4f0',
+                    textSecondary: '#a09c95',
+                    lines: '#2c2824'
+                  },
+                  panels: { theme: 'dark' },
+                  fonts: {
+                    h1: { family: 'Playfair Display, serif', weight: '700', style: 'normal' },
+                    h2: { family: 'Playfair Display, serif', weight: '600', style: 'normal' },
+                    h3: { family: 'Playfair Display, serif', weight: '500', style: 'normal' },
+                    body: { family: 'Inter, sans-serif', weight: '400', style: 'normal' }
+                  },
+                  buttons: {
+                    primary: { shape: 'rounded', radius: '6px', fill: 'solid', outlineThickness: '0px', outlineColor: '#d4af37', border: 'none', bg: '#d4af37', text: '#000000', hoverBg: '#f4f4f0', hoverText: '#000000' },
+                    secondary: { shape: 'rounded', radius: '6px', fill: 'solid', outlineThickness: '1px', outlineColor: '#d4af37', border: '1px solid #d4af37', bg: 'transparent', text: '#d4af37', hoverBg: '#d4af37', hoverText: '#000000' }
+                  },
+                  background: { type: 'dark', value: '#0f0f0e' }
                 })}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h5 className="text-white font-oswald tracking-widest uppercase">Minimal Light</h5>
-                  {theme.preset === 'minimal-light' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
+                  <h5 className="text-white font-oswald tracking-widest uppercase">The Mans</h5>
+                  {theme.preset === 'the-mans' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
                 </div>
-                <p className="text-gray-400 text-xs mb-4">Clean e moderno, estilo SaaS</p>
+                <p className="text-gray-400 text-xs mb-4">Masculino, sóbrio e sofisticado</p>
                 <div className="flex gap-2">
-                  <div className="w-8 h-8 bg-white border border-gray-300"></div>
-                  <div className="w-8 h-8 bg-[#3b82f6]"></div>
-                  <div className="w-8 h-8 bg-[#f3f4f6]"></div>
+                  <div className="w-8 h-8 bg-[#0f0f0e] border border-white/20"></div>
+                  <div className="w-8 h-8 bg-[#d4af37]"></div>
+                  <div className="w-8 h-8 bg-[#8c6239]"></div>
                 </div>
               </div>
 
+              {/* Champion Blue Red */}
               <div 
-                className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'cyberpunk' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
+                className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'champion-blue-red' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
                 onClick={() => setTheme({
                   ...theme, 
-                  preset: 'cyberpunk', 
-                  colors: {...theme.colors, primary: '#fdfb23', secondary: '#ff003c', backgroundPrimary: '#0f0f13', backgroundSecondary: '#1a1a24', textPrimary: '#ffffff', textSecondary: '#a5a5b5', lines: '#323242'},
+                  preset: 'champion-blue-red', 
+                  colors: {
+                    primary: '#0052cc',
+                    secondary: '#ff003c',
+                    backgroundPrimary: '#0a0f1d',
+                    backgroundSecondary: '#111827',
+                    textPrimary: '#ffffff',
+                    textSecondary: '#9ca3af',
+                    lines: '#1f2937'
+                  },
                   panels: { theme: 'dark' },
-                  fonts: { ...theme.fonts, h1: { family: 'Space Grotesk, sans-serif', weight: '700', style: 'normal' }, body: { family: 'Space Grotesk, sans-serif', weight: '400', style: 'normal' } },
-                  buttons: { ...theme.buttons, primary: { ...theme.buttons.primary, shape: 'straight' } }
+                  fonts: {
+                    h1: { family: 'Oswald, sans-serif', weight: '700', style: 'normal' },
+                    h2: { family: 'Oswald, sans-serif', weight: '600', style: 'normal' },
+                    h3: { family: 'Oswald, sans-serif', weight: '500', style: 'normal' },
+                    body: { family: 'Inter, sans-serif', weight: '400', style: 'normal' }
+                  },
+                  buttons: {
+                    primary: { shape: 'pill', radius: '9999px', fill: 'solid', outlineThickness: '0px', outlineColor: '#0052cc', border: 'none', bg: '#0052cc', text: '#ffffff', hoverBg: '#ff003c', hoverText: '#ffffff' },
+                    secondary: { shape: 'pill', radius: '9999px', fill: 'solid', outlineThickness: '1px', outlineColor: '#0052cc', border: '1px solid #0052cc', bg: 'transparent', text: '#0052cc', hoverBg: '#0052cc', hoverText: '#ffffff' }
+                  },
+                  background: { type: 'dark', value: '#0a0f1d' }
                 })}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h5 className="text-white font-oswald tracking-widest uppercase">Cyber Neon</h5>
-                  {theme.preset === 'cyberpunk' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
+                  <h5 className="text-white font-oswald tracking-widest uppercase">Champion Blue Red</h5>
+                  {theme.preset === 'champion-blue-red' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
                 </div>
-                <p className="text-gray-400 text-xs mb-4">Futurista, vibrante e alto contraste</p>
+                <p className="text-gray-400 text-xs mb-4">Esportivo, dinâmico e de alto impacto</p>
                 <div className="flex gap-2">
-                  <div className="w-8 h-8 bg-[#0f0f13] border border-white/20"></div>
-                  <div className="w-8 h-8 bg-[#fdfb23]"></div>
+                  <div className="w-8 h-8 bg-[#0a0f1d] border border-white/20"></div>
+                  <div className="w-8 h-8 bg-[#0052cc]"></div>
                   <div className="w-8 h-8 bg-[#ff003c]"></div>
                 </div>
               </div>
               
+              {/* Rhinos Green Gold */}
               <div 
-                className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'luxury' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
+                className={`border rounded-lg p-4 cursor-pointer transition-all ${theme.preset === 'rhinos-green-gold' ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-white/10 hover:border-white/30 bg-black/30'}`}
                 onClick={() => setTheme({
                   ...theme, 
-                  preset: 'luxury', 
-                  colors: {...theme.colors, primary: '#d4af37', secondary: '#9c8121', backgroundPrimary: '#141414', backgroundSecondary: '#1c1c1c', textPrimary: '#f5f5f5', textSecondary: '#a0a0a0', lines: '#332a0d'},
+                  preset: 'rhinos-green-gold', 
+                  colors: {
+                    primary: '#c5a059',
+                    secondary: '#1b4332',
+                    backgroundPrimary: '#081c15',
+                    backgroundSecondary: '#0f2b20',
+                    textPrimary: '#f4f9f4',
+                    textSecondary: '#74c69d',
+                    lines: '#1b4332'
+                  },
                   panels: { theme: 'dark' },
-                  fonts: { ...theme.fonts, h1: { family: 'Playfair Display, serif', weight: '700', style: 'normal' }, body: { family: 'Inter, sans-serif', weight: '400', style: 'normal' } },
-                  buttons: { ...theme.buttons, primary: { ...theme.buttons.primary, shape: 'rounded', radius: '4px' } }
+                  fonts: {
+                    h1: { family: 'Space Grotesk, sans-serif', weight: '700', style: 'normal' },
+                    h2: { family: 'Space Grotesk, sans-serif', weight: '600', style: 'normal' },
+                    h3: { family: 'Space Grotesk, sans-serif', weight: '500', style: 'normal' },
+                    body: { family: 'Inter, sans-serif', weight: '400', style: 'normal' }
+                  },
+                  buttons: {
+                    primary: { shape: 'rounded', radius: '8px', fill: 'solid', outlineThickness: '0px', outlineColor: '#c5a059', border: 'none', bg: '#c5a059', text: '#081c15', hoverBg: '#1b4332', hoverText: '#f4f9f4' },
+                    secondary: { shape: 'rounded', radius: '8px', fill: 'solid', outlineThickness: '1px', outlineColor: '#c5a059', border: '1px solid #c5a059', bg: 'transparent', text: '#c5a059', hoverBg: '#c5a059', hoverText: '#081c15' }
+                  },
+                  background: { type: 'dark', value: '#081c15' }
                 })}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h5 className="text-white font-oswald tracking-widest uppercase">Luxury Gold</h5>
-                  {theme.preset === 'luxury' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
+                  <h5 className="text-white font-oswald tracking-widest uppercase">Rhinos Green Gold</h5>
+                  {theme.preset === 'rhinos-green-gold' && <i className="ph-fill ph-check-circle text-[#ff4d00]"></i>}
                 </div>
-                <p className="text-gray-400 text-xs mb-4">Elegante, clássico e sofisticado</p>
+                <p className="text-gray-400 text-xs mb-4">Poderoso, clássico e marcante</p>
                 <div className="flex gap-2">
-                  <div className="w-8 h-8 bg-[#141414] border border-[#d4af37]"></div>
-                  <div className="w-8 h-8 bg-[#d4af37]"></div>
-                  <div className="w-8 h-8 bg-[#f5f5f5]"></div>
+                  <div className="w-8 h-8 bg-[#081c15] border border-white/20"></div>
+                  <div className="w-8 h-8 bg-[#c5a059]"></div>
+                  <div className="w-8 h-8 bg-[#1b4332]"></div>
                 </div>
               </div>
               {presets.map(p => (

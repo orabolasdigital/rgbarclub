@@ -88,8 +88,28 @@ export function Layout({ children }: LayoutProps) {
     ? w.HOME_CONFIG.footerLogo 
     : '/media/wix_1781725028931_dv8245.png';
 
+    const bgType = theme?.background?.type || 'dark';
+    const bgValue = theme?.background?.value || '';
+
     return (
-    <div className={`flex flex-col min-h-screen relative ${isPDV ? 'bg-[#050505]' : 'pt-20'}`}>
+    <div 
+      className={`flex flex-col min-h-screen relative ${isPDV ? 'bg-[#050505]' : 'pt-20'}`}
+      style={(!isPDV && bgType === 'color' && bgValue) ? { backgroundColor: bgValue } : undefined}
+    >
+
+      {/* Plano de Fundo Dinâmico */}
+      {!isPDV && bgType === 'image' && bgValue && (
+        <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+          <img src={bgValue} alt="" className="w-full h-full object-cover opacity-30" referrerPolicy="no-referrer" />
+          <div className="absolute inset-0 bg-black/70" />
+        </div>
+      )}
+      {!isPDV && bgType === 'video' && bgValue && (
+        <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+          <video src={bgValue} autoPlay loop muted playsInline className="w-full h-full object-cover opacity-30" />
+          <div className="absolute inset-0 bg-black/70" />
+        </div>
+      )}
 
       {/* Popups globais */}
       <div id="lojaPopup" className="popup-overlay" onClick={closePopup}>
