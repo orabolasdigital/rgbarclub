@@ -185,6 +185,20 @@ export function Voucher() {
            setDuplicateUser(dup);
            setIsSafadinhoOpen(true);
            setLoading(false);
+           
+           const diffTime = Math.abs(emitDate.getTime() - now.getTime());
+           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+           fetch('/api/vouchers/send-email', {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify({
+               email: emailF,
+               nome: nomeF,
+               type: 'safadinho',
+               diasRestantes: diffDays
+             })
+           }).catch(err => console.error("Erro ao enviar email safadinho:", err));
+
            // Track the attempt
            try {
               const { addOrUpdateCRMContact } = await import('../utils/crm');
@@ -305,9 +319,25 @@ export function Voucher() {
           const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
           await updateDoc(doc(db, 'crm_contatos', updatedContact.id), {
             createdAt: serverTimestamp(),
-            dataCadastro: new Date().toISOString()
+            dataCadastro: new Date().toISOString(),
+            codigoVoucher: codigo,
+            validadeVoucher: fD(dtV),
+            voucherStatus: 'Ativo'
           });
         }
+
+        // Enviar e-mail de confirmação de voucher emitido
+        fetch('/api/vouchers/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: emailF,
+            nome: nomeF,
+            type: 'success',
+            codigo: codigo,
+            validade: fD(dtV)
+          })
+        }).catch(err => console.error("Erro ao enviar email de voucher:", err));
       } catch (err) {
         console.error("Erro ao salvar no banco local", err);
       }

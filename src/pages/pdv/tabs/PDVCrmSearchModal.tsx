@@ -682,10 +682,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     if (voucherValidado && clienteId && clienteId.length > 5) { // Ensure it's a real document ID
-       const { arrayUnion } = await import('firebase/firestore');
+       const currentTags: string[] = selectedClient.tags || [];
+       const updatedTags = Array.from(new Set([
+          ...currentTags.filter((t: string) => t !== 'NEW'),
+          'MEMBROS'
+       ]));
        batch.update(doc(db, 'crm_contatos', clienteId), {
           voucherStatus: 'Utilizado',
-          tags: arrayUnion('MEMBROS'),
+          tags: updatedTags,
           status: 'ATIVO'
        });
     }
@@ -1041,7 +1045,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                  }
                                  if (selectedClient.voucherStatus === 'Utilizado') return '❌ VOUCHER JÁ UTILIZADO';
                                  if (selectedClient.voucherStatus === 'Inativo' || expired) return '⚠️ VOUCHER INATIVO / EXPIRADO';
-                                 return '🎁 VOUCHER NOVO DISPONÍVEL!';
+                                 return '🎁 VOUCHER DE R$ 30,00 DE CONSUMAÇÃO DISPONÍVEL!';
                               })()}
                            </span>
                           <span className={(() => {
@@ -1184,6 +1188,19 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                              ✅ CÓDIGO VALIDADO! CRÉDITO DE R$ 30 ADICIONADO.
                           </div>
                        )}
+                    </div>
+                 )}
+
+                 {selectedClient && !selectedClient.codigoVoucher && (
+                    <div className="bg-white/5 border border-white/10 p-4 rounded-lg flex flex-col gap-2 my-4">
+                       <div className="flex justify-between items-center">
+                          <span className="font-oswald uppercase tracking-widest text-[#ff4d00] font-bold text-xs">
+                             ℹ️ VOUCHER DE CONSUMAÇÃO
+                          </span>
+                       </div>
+                       <p className="font-barlow text-gray-400 text-xs sm:text-sm">
+                          Este cliente não possui ou não resgatou um voucher de boas-vindas de R$ 30,00.
+                       </p>
                     </div>
                  )}
 

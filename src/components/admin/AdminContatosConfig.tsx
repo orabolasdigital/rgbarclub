@@ -307,6 +307,47 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         const db = b.updatedAt?.toMillis ? b.updatedAt.toMillis() : 0;
         return db - da;
       });
+
+      // Varredura de vouchers expirados em tempo real no carregamento do Painel
+      const nowTime = new Date();
+      items.forEach(async (c) => {
+        let currentTags = c.tags || [];
+        const hasNew = currentTags.some(t => t.toUpperCase() === 'NEW');
+        const hasSite = currentTags.some(t => t.toUpperCase() === 'SITE');
+
+        if (hasNew && !hasSite && c.validadeVoucher && c.id) {
+          const parts = c.validadeVoucher.split('/');
+          if (parts.length === 3) {
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const year = parseInt(parts[2], 10);
+            const validDate = new Date(year, month, day, 23, 59, 59);
+
+            if (validDate.getTime() < nowTime.getTime()) {
+              // Filtrar 'NEW' e adicionar 'SITE'
+              const updatedTags = Array.from(new Set([
+                ...currentTags.filter(t => t.toUpperCase() !== 'NEW'),
+                'SITE'
+              ]));
+              
+              // Atualizar na memória para exibição em tempo real imediata
+              c.tags = updatedTags;
+
+              // Atualizar no Firestore de forma assíncrona
+              try {
+                await updateDoc(doc(db, 'crm_contatos', c.id), {
+                  tags: updatedTags,
+                  updatedAt: serverTimestamp()
+                });
+                console.log(`[REAL-TIME EXPIRE] Contato ${c.nome} teve voucher expirado. Tag NEW removida e tag SITE adicionada.`);
+              } catch (errUpdate) {
+                console.error("[REAL-TIME EXPIRE] Erro ao atualizar contato no Firestore:", errUpdate);
+              }
+            }
+          }
+        }
+      });
+
       setContacts(items);
     } catch(e) {
       console.error(e);

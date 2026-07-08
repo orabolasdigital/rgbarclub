@@ -2660,6 +2660,43 @@ app.get("/api/cron/reminders", async (req, res) => {
       });
     }
 
+    // Varredura de vouchers expirados
+    try {
+      console.log("[CRON] Varrendo contatos do CRM para detectar vouchers expirados...");
+      const contactsSnap = await db.collection("crm_contatos").get();
+      const nowTime = new Date();
+      let expiredCount = 0;
+
+      for (const d of contactsSnap.docs) {
+        const data = d.data();
+        let currentTags: string[] = data.tags || [];
+        const hasNew = currentTags.includes('NEW');
+        const hasSite = currentTags.includes('SITE');
+
+        if (hasNew && !hasSite && data.validadeVoucher) {
+          const parts = data.validadeVoucher.split('/');
+          if (parts.length === 3) {
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const year = parseInt(parts[2], 10);
+            const validDate = new Date(year, month, day, 23, 59, 59);
+
+            if (validDate.getTime() < nowTime.getTime()) {
+              const updatedTags = Array.from(new Set([...currentTags, 'SITE']));
+              await db.collection("crm_contatos").doc(d.id).update({
+                tags: updatedTags,
+                updatedAt: new Date().toISOString()
+              });
+              expiredCount++;
+            }
+          }
+        }
+      }
+      console.log(`[CRON] Varredura concluída. ${expiredCount} contatos atualizados com a tag SITE.`);
+    } catch (errExp: any) {
+      console.error("[CRON] Erro ao varrer vouchers expirados:", errExp);
+    }
+
     res.status(200).json({
       message: "Lembretes processados com sucesso.",
       smtpConfigured: !!smtpPass,
@@ -2759,6 +2796,88 @@ app.get("/api/cron/backup-crm", async (req, res) => {
       }, { merge: true });
     } catch (_) {}
     return res.status(500).json({ error: e.message });
+  }
+});
+
+// Endpoint para envio de e-mails de Voucher (Sucesso / Safadinho)
+app.post("/api/vouchers/send-email", async (req, res) => {
+  try {
+    const { email, nome, type, codigo, validade, diasRestantes } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: "E-mail obrigatório." });
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    const settings = settingsSnap.exists ? settingsSnap.data() : {};
+
+    const finalSmtpPassword = process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
+    const finalFromName = settings.emailSenderName || "RG Bar Club";
+    const finalFromEmail = "rgbarclub33@gmail.com";
+
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: finalFromEmail,
+        pass: finalSmtpPassword
+      }
+    });
+
+    let subject = "";
+    let htmlContent = "";
+
+    if (type === 'success') {
+      subject = "Seu voucher de boas-vindas do RG Bar Club chegou! 🎁";
+      htmlContent = `
+        <div style="font-family: Arial, sans-serif; background-color: #0d0d0d; color: #ffffff; padding: 40px; text-align: center; border-radius: 8px; max-width: 600px; margin: 0 auto; border: 1px solid #1a1a1a;">
+          <h1 style="color: #ff4d00; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG Bar Club</h1>
+          <p style="font-size: 16px; color: #cccccc; margin-top: 20px;">Olá <strong>${nome || "Cliente"}</strong>,</p>
+          <p style="font-size: 16px; color: #cccccc;">Seja muito bem-vindo ao RG Bar Club!</p>
+          <div style="background-color: #1a1a1a; border: 1px solid #ff4d00; border-radius: 6px; padding: 20px; margin: 30px 0; display: inline-block;">
+            <p style="font-size: 14px; text-transform: uppercase; margin: 0 0 10px 0; color: #888888; letter-spacing: 1px;">Voucher de Consumação</p>
+            <p style="font-size: 32px; font-weight: bold; color: #ff4d00; margin: 0 0 10px 0;">R$ 30,00</p>
+            <p style="font-size: 18px; font-family: monospace; font-weight: bold; color: #ffffff; background-color: #000000; padding: 8px 15px; border-radius: 4px; display: inline-block; margin: 0;">${codigo}</p>
+          </div>
+          <p style="font-size: 14px; color: #888888; margin-bottom: 30px;">Validade de utilização: <strong>${validade}</strong></p>
+          <hr style="border: 0; border-top: 1px solid #222222; margin: 30px 0;" />
+          <p style="font-size: 12px; color: #666666; line-height: 1.5;">Este é um voucher de boas-vindas de uso individual e exclusivo para clientes em sua primeira visita. Apresente o código impresso ou no celular ao operador do balcão PDV para validação.</p>
+        </div>
+      `;
+    } else if (type === 'safadinho') {
+      subject = "Aviso importante sobre emissão de voucher - RG Bar Club ⚠️";
+      htmlContent = `
+        <div style="font-family: Arial, sans-serif; background-color: #0d0d0d; color: #ffffff; padding: 40px; text-align: center; border-radius: 8px; max-width: 600px; margin: 0 auto; border: 1px solid #1a1a1a;">
+          <h1 style="color: #ff4d00; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG Bar Club</h1>
+          <p style="font-size: 16px; color: #cccccc; margin-top: 20px;">Olá <strong>${nome || "Cliente"}</strong>,</p>
+          <p style="font-size: 16px; color: #cccccc; line-height: 1.6;">Identificamos que você já possui um cadastro recente em nosso banco de dados. Para garantir o uso justo do nosso benefício de boas-vindas, limitamos a emissão de novos vouchers a um período de carência de <strong>90 dias</strong>.</p>
+          <div style="background-color: #1a1a1a; border: 1px solid #333333; border-radius: 6px; padding: 20px; margin: 30px 0; display: inline-block;">
+            <p style="font-size: 14px; text-transform: uppercase; margin: 0 0 10px 0; color: #888888; letter-spacing: 1px;">Carência Restante</p>
+            <p style="font-size: 28px; font-weight: bold; color: #ff4d00; margin: 0;">${diasRestantes} dias</p>
+          </div>
+          <p style="font-size: 14px; color: #888888; margin-bottom: 30px;">Após este período, você poderá solicitar um novo voucher promocional.</p>
+          <hr style="border: 0; border-top: 1px solid #222222; margin: 30px 0;" />
+          <p style="font-size: 12px; color: #666666; line-height: 1.5;">Se você acredita que isso foi um erro ou deseja consultar seus dados de cadastro, entre em contato com nosso atendimento via WhatsApp.</p>
+        </div>
+      `;
+    } else {
+      return res.status(400).json({ error: "Tipo de email inválido." });
+    }
+
+    const mailOptions = {
+      from: `"${finalFromName}" <${finalFromEmail}>`,
+      to: email,
+      subject: subject,
+      html: htmlContent
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`[VOUCHER EMAIL] E-mail ${type} enviado com sucesso para ${email}: ${info.messageId}`);
+    return res.status(200).json({ success: true, messageId: info.messageId });
+  } catch (err: any) {
+    console.error("[VOUCHER EMAIL] Erro ao enviar e-mail:", err);
+    return res.status(500).json({ error: err.message });
   }
 });
 

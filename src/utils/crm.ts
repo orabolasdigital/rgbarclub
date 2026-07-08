@@ -286,6 +286,12 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           if (data.email && !existing.email) updates.email = data.email;
           if (data.documento && !existing.documento) updates.documento = data.documento;
 
+          if (data.codigoVoucher) {
+              updates.codigoVoucher = data.codigoVoucher;
+              updates.validadeVoucher = data.validadeVoucher || '';
+              updates.voucherStatus = data.voucherStatus || 'Ativo';
+          }
+
           const testObj = { ...existing, ...updates };
           updates.status = determineStatus(testObj);
 
@@ -318,7 +324,10 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
               canais: [targetCanal],
               valorTotalGasto: addValue,
               historico: [historicoEntry],
-              status: proposedStatus
+              status: proposedStatus,
+              codigoVoucher: data.codigoVoucher || '',
+              validadeVoucher: data.validadeVoucher || '',
+              voucherStatus: data.codigoVoucher ? (data.voucherStatus || 'Ativo') : ''
           };
           const docRef = await addDoc(collection(db, 'crm_contatos'), newContact);
           return { id: docRef.id, ...newContact };
