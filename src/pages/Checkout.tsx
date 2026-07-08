@@ -32,6 +32,12 @@ export function Checkout() {
   const [docType, setDocType] = useState('CPF');
   const [document, setDocument] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState({
+    age: false,
+    personal: false,
+    noShow: false,
+    privacy: false
+  });
 
   // Receber detalhes do ingresso enviado pela Agenda/EventDetails
   const itemData = location.state || {
@@ -311,154 +317,219 @@ export function Checkout() {
           </div>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Input
-                  label="Nome *"
-                  type="text"
-                  value={firstName}
-                  onChange={e => setFirstName(e.target.value)}
-                  placeholder="Ex: Cristiano"
-                  required
-                />
-              </div>
-              <div>
-                <Input
-                  label="Sobrenome *"
-                  type="text"
-                  value={lastName}
-                  onChange={e => setLastName(e.target.value)}
-                  placeholder="Ex: Silva"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <Input
-                label="E-mail de Contato *"
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="Ex: cristiano@exemplo.com"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Input
-                  label="WhatsApp *"
-                  type="tel"
-                  value={phone}
-                  onChange={e => handlePhoneChange(e.target.value)}
-                  placeholder="(11) 90000-0000"
-                  required
-                />
-              </div>
-              
-              <div>
-                 <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-2 font-oswald">Tipo de Documento *</label>
-                 <div className="flex items-center gap-6 mb-3">
-                   <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="radio" checked={docType === 'CPF'} onChange={() => {setDocType('CPF'); setDocument('');}} className="w-4 h-4 accent-[#ff4d00]" />
-                      <span className="text-sm">CPF</span>
-                   </label>
-                   <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="radio" checked={docType === 'Passaporte'} onChange={() => {setDocType('Passaporte'); setDocument('');}} className="w-4 h-4 accent-[#ff4d00]" />
-                      <span className="text-sm">Passaporte</span>
-                   </label>
-                 </div>
-
-                 <Input
-                  label="Número do Documento *"
-                  type="text"
-                  value={document}
-                  onChange={e => handleDocChange(e.target.value)}
-                  placeholder={docType === 'CPF' ? "000.000.000-00" : "Passaporte"}
-                  required
-                />
-              </div>
-            </div>
-
             {step === 1 && (
-            <>
-            <p className="text-gray-500 text-3xs italic leading-snug pt-2">
-              * O preenchimento do CPF/Passaporte é exigido diretamente pela regulamentação do Mercado Pago para liquidação segura e prevenção de fraudes.
-            </p>
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Input
+                      label="Nome *"
+                      type="text"
+                      value={firstName}
+                      onChange={e => setFirstName(e.target.value)}
+                      placeholder="Ex: Cristiano"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Input
+                      label="Sobrenome *"
+                      type="text"
+                      value={lastName}
+                      onChange={e => setLastName(e.target.value)}
+                      placeholder="Ex: Silva"
+                      required
+                    />
+                  </div>
+                </div>
 
-            <div className="pt-6 border-t border-white/5 mt-4">
-              <Button
-                onClick={handleProceedPayment}
-                variant="primary"
-                fullWidth={true}
-                className="py-4 shadow-[0_4px_25px_rgba(255,77,0,0.3)]"
-              >
-                Avançar para Pagamento
-              </Button>
-              
-              <Link
-                to="/agenda"
-                className="block text-center text-gray-500 hover:text-white font-bold uppercase tracking-wider text-xs mt-4 transition-colors font-oswald"
-              >
-                Voltar à Agenda
-              </Link>
-            </div>
-            </>
+                <div>
+                  <Input
+                    label="E-mail de Contato *"
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="Ex: cristiano@exemplo.com"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Input
+                      label="WhatsApp *"
+                      type="tel"
+                      value={phone}
+                      onChange={e => handlePhoneChange(e.target.value)}
+                      placeholder="(11) 90000-0000"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                     <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-2 font-oswald">Tipo de Documento *</label>
+                     <div className="flex items-center gap-6 mb-3">
+                       <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" checked={docType === 'CPF'} onChange={() => {setDocType('CPF'); setDocument('');}} className="w-4 h-4 accent-[#ff4d00]" />
+                          <span className="text-sm">CPF</span>
+                       </label>
+                       <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="radio" checked={docType === 'Passaporte'} onChange={() => {setDocType('Passaporte'); setDocument('');}} className="w-4 h-4 accent-[#ff4d00]" />
+                          <span className="text-sm">Passaporte</span>
+                       </label>
+                     </div>
+
+                     <Input
+                      label="Número do Documento *"
+                      type="text"
+                      value={document}
+                      onChange={e => handleDocChange(e.target.value)}
+                      placeholder={docType === 'CPF' ? "000.000.000-00" : "Passaporte"}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <p className="text-gray-500 text-3xs italic leading-snug pt-2">
+                  * O preenchimento do CPF/Passaporte é exigido diretamente pela regulamentação do Mercado Pago para liquidação segura e prevenção de fraudes.
+                </p>
+
+                <div className="pt-6 border-t border-white/5 mt-4">
+                  <Button
+                    onClick={handleProceedPayment}
+                    variant="primary"
+                    fullWidth={true}
+                    className="py-4 shadow-[0_4px_25px_rgba(255,77,0,0.3)]"
+                  >
+                    Avançar para Pagamento
+                  </Button>
+                  
+                  <Link
+                    to="/agenda"
+                    className="block text-center text-gray-500 hover:text-white font-bold uppercase tracking-wider text-xs mt-4 transition-colors font-oswald"
+                  >
+                    Voltar à Agenda
+                  </Link>
+                </div>
+              </>
             )}
 
             {step === 2 && (
+              <div className="pt-6 border-t border-white/5 mt-4 flex flex-col gap-6 text-left">
+                <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] font-black border-b border-white/10 pb-2">
+                  TERMOS E CONDIÇÕES DE COMPRA
+                </h3>
+                <p className="font-barlow text-gray-400 text-xs sm:text-sm leading-relaxed mb-2">
+                  Por favor, leia atentamente e marque todas as opções abaixo para prosseguir com a compra do seu ingresso antecipado de forma segura:
+                </p>
+                
+                <div className="flex flex-col gap-4 font-barlow text-sm text-gray-300">
+                  <label className="flex gap-3 items-start cursor-pointer hover:text-white transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted.age}
+                      onChange={(e) => setTermsAccepted(prev => ({ ...prev, age: e.target.checked }))}
+                      className="mt-1 cursor-pointer accent-[#ff4d00] w-4 h-4"
+                    />
+                    <span>Confirmo que sou maior de 18 anos de idade e portador de documento de identificação oficial com foto.</span>
+                  </label>
+                  <label className="flex gap-3 items-start cursor-pointer hover:text-white transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted.personal}
+                      onChange={(e) => setTermsAccepted(prev => ({ ...prev, personal: e.target.checked }))}
+                      className="mt-1 cursor-pointer accent-[#ff4d00] w-4 h-4"
+                    />
+                    <span>Declaro estar ciente de que este ingresso antecipado é nominal, pessoal e intransferível.</span>
+                  </label>
+                  <label className="flex gap-3 items-start cursor-pointer hover:text-white transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted.noShow}
+                      onChange={(e) => setTermsAccepted(prev => ({ ...prev, noShow: e.target.checked }))}
+                      className="mt-1 cursor-pointer accent-[#ff4d00] w-4 h-4"
+                    />
+                    <span>Estou ciente de que caso eu não compareça no dia do evento, a comanda/armário ficará reservada por 7 dias. Após esse prazo, o voucher será cancelado automaticamente sem direito a reembolso.</span>
+                  </label>
+                  <label className="flex gap-3 items-start cursor-pointer hover:text-white transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted.privacy}
+                      onChange={(e) => setTermsAccepted(prev => ({ ...prev, privacy: e.target.checked }))}
+                      className="mt-1 cursor-pointer accent-[#ff4d00] w-4 h-4"
+                    />
+                    <span>Li e aceito as Regras da Casa, os Termos de Uso e a Política de Privacidade do RG Bar Club.</span>
+                  </label>
+                </div>
+                <div className="flex gap-4 mt-6">
+                  <button
+                    onClick={() => setStep(1)}
+                    className="flex-1 py-3 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-oswald text-xs uppercase tracking-widest transition-colors font-bold rounded"
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    onClick={() => setStep(3)}
+                    disabled={!(termsAccepted.age && termsAccepted.personal && termsAccepted.noShow && termsAccepted.privacy)}
+                    className="flex-1 py-3 bg-[#ff4d00] hover:bg-[#ff4d00]/80 disabled:opacity-30 disabled:cursor-not-allowed text-black font-oswald text-xs uppercase tracking-widest transition-all font-black rounded shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                  >
+                    Avançar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {step === 3 && (
               <div className="pt-6 border-t border-white/5 mt-4">
                 {paymentStatus === 'approved' ? (
-                    <div className="text-center py-10 text-[#39b54a] font-oswald text-xl uppercase tracking-widest">
-                       <i className="ph-fill ph-check-circle text-5xl mb-4"></i>
-                       <p>Pagamento Aprovado!</p>
-                       <p className="text-xs font-barlow text-white mt-2">Você será redirecionado em instantes...</p>
-                    </div>
+                     <div className="text-center py-10 text-[#39b54a] font-oswald text-xl uppercase tracking-widest">
+                        <i className="ph-fill ph-check-circle text-5xl mb-4"></i>
+                        <p>Pagamento Aprovado!</p>
+                        <p className="text-xs font-barlow text-white mt-2">Você será redirecionado em instantes...</p>
+                     </div>
                 ) : paymentStatus === 'pending' ? (
-                    <div className="text-center py-10 text-[#ff4d00] font-oswald text-xl uppercase tracking-widest">
-                       <i className="ph-fill ph-clock text-5xl mb-4"></i>
-                       <p>Aguardando Pagamento!</p>
-                       <p className="text-xs font-barlow text-white mt-2">Você será redirecionado para as instruções...</p>
-                    </div>
+                     <div className="text-center py-10 text-[#ff4d00] font-oswald text-xl uppercase tracking-widest">
+                        <i className="ph-fill ph-clock text-5xl mb-4"></i>
+                        <p>Aguardando Pagamento!</p>
+                        <p className="text-xs font-barlow text-white mt-2">Você será redirecionado para as instruções...</p>
+                     </div>
                 ) : (
-                    <div className="bg-white rounded p-1 text-black" id="mp-brick-container-checkout">
-                       {mpPublicKey ? (
-                         <Payment
-                             initialization={{ 
-                               amount, 
-                               payer: { 
-                                 email, 
-                                 firstName, 
-                                 lastName,
-                                 identification: {
-                                   type: docType === 'CPF' ? 'CPF' : 'Outro',
-                                   number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
-                                 }
-                               } 
-                             }}
-                             customization={{
-                               paymentMethods: ENABLED_PAYMENT_METHODS
-                             }}
-                             onSubmit={onSubmitPayment}
-                             onReady={async () => {
-                               console.log("[MP BRICKS] Payment Brick montado", { amount });
-                             }}
-                             onError={(error: any) => {
-                               console.error("[MP BRICKS] Erro interno no Brick (onError):", error);
-                             }}
-                         />
-                       ) : (
-                         <div className="py-8 text-center text-sm font-oswald text-gray-500 uppercase tracking-widest">
-                           Carregando sistema de pagamento...
-                         </div>
-                       )}
-                    </div>
+                     <div className="bg-white rounded p-1 text-black" id="mp-brick-container-checkout">
+                        {mpPublicKey ? (
+                          <Payment
+                              initialization={{ 
+                                amount, 
+                                payer: { 
+                                  email, 
+                                  firstName, 
+                                  lastName,
+                                  identification: {
+                                    type: docType === 'CPF' ? 'CPF' : 'Outro',
+                                    number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
+                                  }
+                                } 
+                              }}
+                              customization={{
+                                paymentMethods: ENABLED_PAYMENT_METHODS
+                              }}
+                              onSubmit={onSubmitPayment}
+                              onReady={async () => {
+                                console.log("[MP BRICKS] Payment Brick montado", { amount });
+                              }}
+                              onError={(error: any) => {
+                                console.error("[MP BRICKS] Erro interno no Brick (onError):", error);
+                              }}
+                          />
+                        ) : (
+                          <div className="py-8 text-center text-sm font-oswald text-gray-500 uppercase tracking-widest">
+                            Carregando sistema de pagamento...
+                          </div>
+                        )}
+                     </div>
                 )}
                 
                 {paymentStatus === 'idle' && (
-                  <button onClick={() => setStep(1)} className="text-[#ff4d00] text-xs font-oswald font-bold uppercase tracking-wider hover:text-white flex items-center gap-1 cursor-pointer mt-4">
-                    ← VOLTAR PARA EDIÇÃO DE DADOS
+                  <button onClick={() => setStep(2)} className="text-[#ff4d00] text-xs font-oswald font-bold uppercase tracking-wider hover:text-white flex items-center gap-1 cursor-pointer mt-4">
+                    ← VOLTAR PARA TERMOS E CONDIÇÕES
                   </button>
                 )}
               </div>

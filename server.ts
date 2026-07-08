@@ -690,9 +690,9 @@ const runComandasCleanup = async (db: any) => {
   }
 };
 
-// Routine to cleanup reservations whose eventDate is not today
+// Routine to cleanup reservations whose eventDate is older than 7 days
 const runReservationsCleanup = async (db: any) => {
-  console.log("=== [BOOT] INICIANDO LIMPEZA DE RESERVAS DE OUTRAS DATAS ===");
+  console.log("=== [BOOT] INICIANDO LIMPEZA DE RESERVAS DE OUTRAS DATAS (NO-SHOW 7 DIAS) ===");
   try {
     const spTime = new Intl.DateTimeFormat('pt-BR', {
       timeZone: 'America/Sao_Paulo',
@@ -702,39 +702,23 @@ const runReservationsCleanup = async (db: any) => {
     }).format(new Date());
     const [day, month, year] = spTime.split('/');
     const todayISO = `${year}-${month}-${day}`;
-    const todayBR = spTime;
-
     const armariosSnap = await db.collection("pdv_armarios").where("status", "==", "reservado").get();
-    console.log(`[BOOT RESERVAS] Encontrados ${armariosSnap.size} armários marcados como reservados.`);
-
+    
     for (const docObj of armariosSnap.docs) {
       const armId = docObj.id;
       const armData = docObj.data();
       const voucherCode = armData.codigoSite;
-
       if (!voucherCode) {
-        console.log(`[BOOT RESERVAS] Armário ${armId} está reservado mas não tem código de voucher associado. Liberando...`);
         await docObj.ref.update({
-          status: "livre",
-          clienteNome: "",
-          clienteEmail: "",
-          clienteWhatsapp: "",
-          clienteCpf: "",
-          codigoSite: "",
-          reservadoEm: null,
-          eventDate: null
+          status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null
         });
         continue;
       }
-
-      // Look up voucher in compras
       const compSnap = await db.collection("compras").where("codigoIngresso", "==", voucherCode).limit(1).get();
       if (!compSnap.empty) {
         const compData = compSnap.docs[0].data();
         const eventDate = compData.eventDate || armData.eventDate || null;
-        
         if (eventDate) {
-          let isPast = false;
           let evD;
           if (eventDate.includes('/')) {
             const [d, m, y] = eventDate.split('/');
@@ -746,36 +730,23 @@ const runReservationsCleanup = async (db: any) => {
           const actD = new Date(todayISO + 'T00:00:00');
           const diffDays = Math.floor((actD.getTime() - evD.getTime()) / (1000 * 60 * 60 * 24));
           
-          if (diffDays > 0) {
-             isPast = true;
-          }
-
-          if (isPast) {
-            console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para ${armData.clienteNome || 'cliente'} no evento de ${eventDate}, que já passou.`);
-            await docObj.ref.update({
-              status: "livre",
-              clienteNome: "",
-              clienteEmail: "",
-              clienteWhatsapp: "",
-              clienteCpf: "",
-              codigoSite: "",
-              reservadoEm: null,
-              eventDate: null
+          if (diffDays > 7) {
+            await compSnap.docs[0].ref.update({
+              statusPagamento: "cancelled", status: "cancelado", usado: true,
+              observacoes: `Cancelado automaticamente por não comparecimento após 7 dias.`
             });
-          } else {
-            console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para data atual ou futura (${eventDate}).`);
+            await docObj.ref.update({
+              status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null
+            });
+            console.log(`[BOOT RESERVAS] Armário ${armId} liberado e comanda de compra cancelada após 7 dias de no-show.`);
           }
-        } else {
-          console.log(`[BOOT RESERVAS] Armário ${armId} com voucher ${voucherCode} não possui data de evento definida. Mantendo para evitar falsos positivos.`);
         }
       } else {
-        // Look up voucher in orders
         const orderSnap = await db.collection("orders").where("voucherCode", "==", voucherCode).limit(1).get();
         if (!orderSnap.empty) {
           const orderData = orderSnap.docs[0].data();
           const eventDate = orderData.eventDate || null;
           if (eventDate) {
-            let isPast = false;
             let evD;
             if (eventDate.includes('/')) {
               const [d, m, y] = eventDate.split('/');
@@ -787,46 +758,102 @@ const runReservationsCleanup = async (db: any) => {
             const actD = new Date(todayISO + 'T00:00:00');
             const diffDays = Math.floor((actD.getTime() - evD.getTime()) / (1000 * 60 * 60 * 24));
             
-            if (diffDays > 0) {
-               isPast = true;
-            }
-            
-            if (isPast) {
-              console.log(`[BOOT RESERVAS] Liberando armário ${armId}: Reservado para evento de ${eventDate}, que já passou.`);
-              await docObj.ref.update({
-                status: "livre",
-                clienteNome: "",
-                clienteEmail: "",
-                clienteWhatsapp: "",
-                clienteCpf: "",
-                codigoSite: "",
-                reservadoEm: null,
-                eventDate: null
+            if (diffDays > 7) {
+              await orderSnap.docs[0].ref.update({
+                status: "cancelled", usado: true,
+                observacoes: `Cancelado automaticamente por não comparecimento após 7 dias.`
               });
-            } else {
-              console.log(`[BOOT RESERVAS] Mantendo armário ${armId}: Reservado para data atual ou futura (${eventDate}).`);
+              await docObj.ref.update({
+                status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null
+              });
+              console.log(`[BOOT RESERVAS] Armário ${armId} liberado e pedido cancelado após 7 dias de no-show.`);
             }
-          } else {
-            console.log(`[BOOT RESERVAS] Armário ${armId} com voucher ${voucherCode} na coleção 'orders' sem data de evento. Mantendo.`);
           }
-        } else {
-          console.log(`[BOOT RESERVAS] Voucher ${voucherCode} do armário ${armId} não foi localizado no sistema. Liberando por segurança...`);
-          await docObj.ref.update({
-            status: "livre",
-            clienteNome: "",
-            clienteEmail: "",
-            clienteWhatsapp: "",
-            clienteCpf: "",
-            codigoSite: "",
-            reservadoEm: null,
-            eventDate: null
-          });
         }
       }
     }
-    console.log("=== [BOOT] FINALIZADA LIMPEZA DE RESERVAS ===");
   } catch (err: any) {
-    console.error("[BOOT RESERVAS] Erro ao limpar reservas:", err.message);
+    console.error("[BOOT RESERVAS] Erro ao limpar no-shows de 7 dias:", err);
+  }
+};
+
+const runAutoReservationsForToday = async (db: any) => {
+  console.log("=== [BOOT] RUNNING AUTO-RESERVATIONS FOR TODAY'S EVENTS ===");
+  try {
+    const spTime = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+    const [day, month, year] = spTime.split('/');
+    const todayISO = `${year}-${month}-${day}`;
+    const todayBR = spTime;
+
+    const comprasSnap = await db.collection("compras").where("statusPagamento", "==", "approved").get();
+    let count = 0;
+
+    for (const docObj of comprasSnap.docs) {
+      const data = docObj.data();
+      const eventDate = data.eventDate || null;
+      if (!eventDate) continue;
+
+      const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
+      if (isToday) {
+        const voucherCode = data.codigoIngresso;
+        if (!voucherCode) continue;
+
+        const names = (data.clienteNome || "").split(" ");
+        const firstName = names[0] || "Cliente";
+        const lastName = names.slice(1).join(" ") || "Site";
+        await reserveLockerForApprovedTicket(
+          db,
+          {
+            firstName,
+            lastName,
+            email: data.clienteEmail || "",
+            phone: data.clienteWhatsapp || "",
+            document: data.clienteCpf || ""
+          },
+          voucherCode,
+          eventDate
+        );
+        count++;
+      }
+    }
+
+    const ordersSnap = await db.collection("orders").where("status", "==", "approved").get();
+    for (const docObj of ordersSnap.docs) {
+      const data = docObj.data();
+      const eventDate = data.eventDate || null;
+      if (!eventDate) continue;
+
+      const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
+      if (isToday) {
+        const voucherCode = data.voucherCode;
+        if (!voucherCode) continue;
+
+        const names = (data.customerName || "").split(" ");
+        const firstName = names[0] || "Cliente";
+        const lastName = names.slice(1).join(" ") || "Site";
+        await reserveLockerForApprovedTicket(
+          db,
+          {
+            firstName,
+            lastName,
+            email: data.customerEmail || "",
+            phone: data.customerPhone || "",
+            document: data.customerCpf || ""
+          },
+          voucherCode,
+          eventDate
+        );
+        count++;
+      }
+    }
+    console.log(`[BOOT] Reservas automáticas de armários para hoje concluídas. ${count} armários reservados.`);
+  } catch (err: any) {
+    console.error("[BOOT] Erro ao executar reservas automáticas:", err.message);
   }
 };
 
@@ -4398,6 +4425,14 @@ async function syncPurchaseToCRM(
     const implicitTags: string[] = ["ATIVO", "MEMBRO", originCanal.toUpperCase()];
     if (type === "evento") {
       implicitTags.push("SITE");
+      const evUpper = String(itemTitle || "").toUpperCase();
+      if (evUpper.includes('HOT MAN') || evUpper.includes('STANK GEAR') || evUpper.includes('HARD PLAY')) implicitTags.push('FRQ');
+      if (evUpper.includes('FULL FISTERS') || evUpper.includes('FISTING NIGHT') || evUpper.includes('FIST')) implicitTags.push('FIST');
+      if (evUpper.includes('ALL LEATHER') || evUpper.includes('LEATHER')) implicitTags.push('LEATHER');
+      if (evUpper.includes('PISS PARTY') || evUpper.includes('PIG RUSH') || evUpper.includes('PISS')) implicitTags.push('PISS');
+      if (evUpper.includes('SCAT RAW') || evUpper.includes('SCAT')) implicitTags.push('SCAT');
+      if (evUpper.includes('BLIND CONTROL') || evUpper.includes('THE HUNTERS') || evUpper.includes('BDSM')) implicitTags.push('BDSM');
+      if (evUpper.includes('TRUCK BEERS') || evUpper.includes('BEAR')) implicitTags.push('BEAR');
     } else {
       implicitTags.push("LOJA");
     }
@@ -5588,6 +5623,9 @@ async function startViteServer() {
 
           console.log("[BOOT] Iniciando limpeza de reservas de armários de datas futuras...");
           await runReservationsCleanup(db);
+
+          console.log("[BOOT] Iniciando reservas automáticas de armários para os eventos de hoje...");
+          await runAutoReservationsForToday(db);
 
           console.log("[BOOT] Iniciando correção específica da comanda do Fabiano Nunes (armário 11)...");
           await runFabianoComandaCorrection(db);
