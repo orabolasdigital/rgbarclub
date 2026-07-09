@@ -10,10 +10,11 @@ import { motion } from 'motion/react';
 
 export function Pendente() {
   const [searchParams] = useSearchParams();
-  const externalReference = searchParams.get('external_reference');
-  const paymentId = searchParams.get('payment_id');
   const navigate = useNavigate();
   const location = useLocation();
+  // Mapear todas as variações possíveis de parâmetros de URL
+  const paymentId = searchParams.get('payment_id') || searchParams.get('paymentId');
+  const externalReference = searchParams.get('external_reference') || searchParams.get('externalReference') || searchParams.get('order_id') || searchParams.get('orderId') || searchParams.get('ref');
 
   const [qrCode, setQrCode] = useState(location.state?.qr_code || sessionStorage.getItem('mp_qr_code') || '');
   const [qrCodeBase64, setQrCodeBase64] = useState(location.state?.qr_code_base64 || sessionStorage.getItem('mp_qr_code_base64') || '');
@@ -22,6 +23,24 @@ export function Pendente() {
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected' | 'unknown'>('pending');
   const [attempts, setAttempts] = useState(0);
   const [copied, setCopied] = useState(false);
+
+  // Logs obrigatórios no carregamento para auditar parâmetros recebidos na URL
+  useEffect(() => {
+    console.log("=== [PENDENTE DIAGNÓSTICO DE URL] ===");
+    console.log("URL Completa:", window.location.href);
+    console.log("Parâmetros mapeados:");
+    console.log("- payment_id (URL):", searchParams.get('payment_id'));
+    console.log("- paymentId (URL):", searchParams.get('paymentId'));
+    console.log("- external_reference (URL):", searchParams.get('external_reference'));
+    console.log("- externalReference (URL):", searchParams.get('externalReference'));
+    console.log("- order_id (URL):", searchParams.get('order_id'));
+    console.log("- orderId (URL):", searchParams.get('orderId'));
+    console.log("- ref (URL):", searchParams.get('ref'));
+    console.log("Valores Resolvidos finais:");
+    console.log("- externalReference:", externalReference);
+    console.log("- paymentId:", paymentId);
+    console.log("=====================================");
+  }, [searchParams, externalReference, paymentId]);
 
   // Buscar dados PIX se não tiverem vindo pela navegação
   useEffect(() => {
@@ -143,14 +162,14 @@ export function Pendente() {
 
     const interval = setInterval(() => {
       setAttempts(prev => {
-        if (prev >= 60) { // Estende limite para até ~4 minutos
+        if (prev >= 80) { // Estende limite para até 4 minutos (80 tentativas * 3 segundos)
           clearInterval(interval);
           return prev;
         }
         checkStatus();
         return prev + 1;
       });
-    }, 4000);
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [externalReference, paymentId]);

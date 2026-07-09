@@ -122,7 +122,7 @@ export function Checkout() {
     console.log("[MP DEBUG] formData recebido:", param?.formData);
     console.log("[MP DEBUG] additionalData:", additionalData);
     const { selectedPaymentMethod, formData } = param || {};
-    return new Promise((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
       console.log("[MP ONSUBMIT] Payload base formData:", formData);
       const payload = {
         formData,

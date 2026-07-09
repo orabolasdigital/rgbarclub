@@ -147,7 +147,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const onSubmit = async (
     { selectedPaymentMethod, formData }: any
   ) => {
-    return new Promise((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
       const payload = {
         formData,
         payerConfig: {

@@ -211,7 +211,7 @@ app.get("/api/local-media-files", (req, res) => {
     }
     const files = fs.readdirSync(mediaDir);
     res.json({ files });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error listing media files:", error);
     res.status(500).json({ files: [] });
   }
@@ -232,7 +232,7 @@ app.get("/api/proxy-image", async (req, res) => {
     
     res.setHeader("Content-Type", response.headers.get("content-type") || "image/jpeg");
     res.send(buffer);
-  } catch (error) {
+  } catch (error: any) {
     console.error("Proxy image error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
@@ -827,7 +827,7 @@ const runComandasCleanup = async (db: any) => {
                 clienteNome: keptComanda.clienteNome || ''
               });
             }
-          } catch (err) {
+          } catch (err: any) {
             console.error(`[BOOT LIMPEZA] Erro ao sincronizar armário ${pid}:`, err);
           }
         }
@@ -1175,7 +1175,7 @@ const executeCrmConsolidation = async (db: any) => {
     // Suffixes list from spreadsheet imports (e.g. ROBERTO CARIBE FRQ -> Roberto Caribe)
     const suffixes = ['FRQ', 'BKP', 'SEC', 'NOV', 'DKP', 'VIP', 'CLI'];
     for (const suff of suffixes) {
-      const regex = new RegExp(`\\b${suff}\\b$`, 'gi');
+      const regex = new RegExp(`\\b${suff}\\b`, 'gi');
       text = text.replace(regex, '').trim();
     }
     
@@ -1831,7 +1831,7 @@ const runVoucherStandardization = async (db: any) => {
     }
 
     console.log("[PADRONIZAÇÃO] Executado com sucesso! Total de códigos mapeados e corrigidos:", Object.keys(codeMapping).length);
-  } catch (error) {
+  } catch (error: any) {
     console.error("[PADRONIZAÇÃO] Erro ao executar padronização da base de dados:", error);
   }
 };
@@ -3278,7 +3278,7 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                       await storeDocRef.update({ products: updatedProducts });
                       console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura.`);
                     }
-                  } catch (stockErr) {
+                  } catch (stockErr: any) {
                     console.error("Falha ao decrementar estoque de produto:", stockErr);
                   }
                 }
@@ -3322,7 +3322,7 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                         await storeDocRef.update({ products: updatedProducts });
                         console.log(`[WEBHOOK LOJA] Estoque decrementado para produtos de forma segura (query).`);
                       }
-                    } catch (stockErr) {
+                    } catch (stockErr: any) {
                       console.error("Erro decremento de estoque:", stockErr);
                     }
                   }
@@ -3899,7 +3899,7 @@ export const getFirestoreDB = async (admin: any) => {
   try {
     const fs = await import("fs");
     config = JSON.parse(fs.readFileSync('./firebase-applet-config.json', 'utf8'));
-  } catch (err) {
+  } catch (err: any) {
     // ignore
   }
 
@@ -4012,7 +4012,7 @@ async function refreshGoogleToken(db: any) {
 
     console.log("[GMAIL ENGINE] Access token renovado com sucesso!");
     return newAccessToken;
-  } catch (err) {
+  } catch (err: any) {
     console.error("[GMAIL ENGINE] Erro na renovação de token:", err);
     return null;
   }
@@ -4332,7 +4332,7 @@ async function syncContactToGoogleContacts(
         console.error(`[GOOGLE CONTACTS SYNC] Falha ao criar contato:`, errTxt);
       }
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error("[GOOGLE CONTACTS SYNC] Exception ao sincronizar com Google Contacts:", err);
   }
 }
@@ -4791,7 +4791,7 @@ async function syncPurchaseToCRM(
           });
       }
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error("[CRM SERVER SYNC] Erro ao sincronizar compra no CRM:", err);
   }
 }
@@ -4859,7 +4859,7 @@ async function reserveLockerForApprovedTicket(
     } else {
       console.log("[LOCKER RESERVATION] Nenhum armário livre foi localizado para reservar.");
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error("[LOCKER RESERVATION] Erro ao reservar armário:", err);
   }
 }
@@ -5313,15 +5313,15 @@ app.get("/api/mercadopago/payment/:id", async (req, res) => {
 app.get("/api/mercadopago/status", async (req, res) => {
   try {
     const queryPaymentId = (req.query.payment_id || req.query.paymentId) as string | undefined;
-    let extRef = req.query.external_reference as string | undefined;
+    let extRef = (req.query.external_reference || req.query.externalReference || req.query.order_id || req.query.orderId || req.query.ref) as string | undefined;
 
     console.log(`[STATUS CHECK APIS] Chamado status com external_reference: '${extRef}', payment_id: '${queryPaymentId}'`);
 
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
 
-    let mpPayment = null;
-    let newStatus = null;
+    let mpPayment: any = null;
+    let newStatus: string | null = null;
     const config = await getMPConfigAsync(db);
     const client = new MercadoPagoConfig({ accessToken: config.accessToken });
     const paymentClient = new Payment(client);
@@ -5345,30 +5345,124 @@ app.get("/api/mercadopago/status", async (req, res) => {
     // B) Consultar banco de dados orders/compras pelo external_reference (ou queryPaymentId)
     let orderDocRef = null;
     let storeDocRef = null;
-    let orderData = null;
+    let orderData: any = null;
     let dbStatus = "pending";
     let foundType = ""; // "evento" ou "produto"
     let dbPaymentId = queryPaymentId || null;
 
     if (extRef) {
-      // Tentar evento
-      orderDocRef = db.collection("orders").doc(extRef);
-      const orderSnap = await orderDocRef.get();
+      // 1. Tentar carregar em orders por document ID
+      const orderDocRefDirect = db.collection("orders").doc(extRef);
+      const orderSnap = await orderDocRefDirect.get();
       if (orderSnap.exists) {
+        orderDocRef = orderDocRefDirect;
         foundType = "evento";
         orderData = orderSnap.data();
-        dbStatus = orderData.status || "pending";
-        dbPaymentId = orderData.paymentId || dbPaymentId;
       } else {
-        // Tentar loja
-        storeDocRef = db.collection("orders_store").doc(extRef);
-        const storeSnap = await storeDocRef.get();
+        // 2. Tentar query where em orders
+        const queries = [
+          db.collection("orders").where("external_reference", "==", extRef),
+          db.collection("orders").where("externalReference", "==", extRef),
+          db.collection("orders").where("orderId", "==", extRef),
+          db.collection("orders").where("voucherCode", "==", extRef)
+        ];
+        for (const q of queries) {
+          const snap = await q.limit(1).get();
+          if (!snap.empty) {
+            orderDocRef = snap.docs[0].ref;
+            foundType = "evento";
+            orderData = snap.docs[0].data();
+            break;
+          }
+        }
+      }
+      // 3. Se não achou em orders, tentar em orders_store
+      if (!foundType) {
+        const storeDocRefDirect = db.collection("orders_store").doc(extRef);
+        const storeSnap = await storeDocRefDirect.get();
         if (storeSnap.exists) {
+          storeDocRef = storeDocRefDirect;
           foundType = "produto";
           orderData = storeSnap.data();
-          dbStatus = orderData.status || "pending";
-          dbPaymentId = orderData.paymentId || dbPaymentId;
+        } else {
+          const queriesStore = [
+            db.collection("orders_store").where("external_reference", "==", extRef),
+            db.collection("orders_store").where("externalReference", "==", extRef),
+            db.collection("orders_store").where("orderId", "==", extRef)
+          ];
+          for (const q of queriesStore) {
+            const snap = await q.limit(1).get();
+            if (!snap.empty) {
+              storeDocRef = snap.docs[0].ref;
+              foundType = "produto";
+              orderData = snap.docs[0].data();
+              break;
+            }
+          }
         }
+      }
+      
+      if (orderData) {
+        dbStatus = orderData.status || "pending";
+        dbPaymentId = orderData.paymentId || dbPaymentId;
+      }
+    }
+
+    // Caso o pedido não exista no banco mas tenhamos dados do MP, recriamos
+    if (!foundType && mpPayment) {
+      console.log(`[STATUS CHECK APIS] Documento '${extRef}' não encontrado no banco. Recriando de forma autônoma...`);
+      const description = mpPayment.description || "";
+      const isStore = description.toLowerCase().includes("loja") || description.toLowerCase().includes("produto") || description.toLowerCase().includes("store");
+      
+      foundType = isStore ? "produto" : "evento";
+      dbStatus = mpPayment.status || "pending";
+      dbPaymentId = String(mpPayment.id);
+      const payerInfo = mpPayment.additional_info?.payer || {};
+      const firstName = payerInfo.first_name || "Cliente";
+      const lastName = payerInfo.last_name || "";
+      const email = mpPayment.payer?.email || "";
+      const phone = payerInfo.phone?.number || "";
+      const documentStr = mpPayment.payer?.identification?.number || "00000000000";
+      const first3Cpf = documentStr ? String(documentStr).replace(/\D/g, "").substring(0, 3) : "";
+      const first3 = first3Cpf.length === 3 ? first3Cpf : Math.floor(100 + Math.random() * 900).toString();
+      const dtH = new Date(mpPayment.date_created || Date.now());
+      const yy = dtH.getFullYear().toString().substring(2);
+      const mm = String(dtH.getMonth() + 1).padStart(2, '0');
+      const dd = String(dtH.getDate()).padStart(2, '0');
+      const typeIndicator = foundType === "evento" ? "E" : "L";
+      const generatedVoucherCode = `RG${yy}${mm}${dd}-${first3}${typeIndicator}`;
+      const totalVal = Number(mpPayment.transaction_amount || 0);
+      orderData = {
+        customerDetails: { firstName, lastName, email, phone, docType: "CPF", document: documentStr },
+        createdAt: mpPayment.date_created || new Date().toISOString(),
+        status: dbStatus,
+        voucherCode: generatedVoucherCode,
+        paymentId: dbPaymentId,
+        total: totalVal
+      };
+      if (foundType === "evento") {
+        orderData.items = { title: description || "Ingresso", price: totalVal, quantity: 1 };
+        orderDocRef = db.collection("orders").doc(extRef);
+        await orderDocRef.set(orderData);
+        
+        await db.collection("compras").doc().set({
+          orderId: extRef,
+          codigoIngresso: generatedVoucherCode,
+          statusPagamento: dbStatus === "approved" ? "approved" : "pendente",
+          paymentId: dbPaymentId,
+          usado: false,
+          clienteNome: `${firstName} ${lastName}`.toUpperCase(),
+          email, whatsapp: phone,
+          dataCompra: mpPayment.date_approved || mpPayment.date_created || new Date().toISOString(),
+          ingresso: { valor: totalVal, tipo: 'site', eventoNome: description || "Ingresso", codigoSite: generatedVoucherCode },
+          eventoId: description || "Ingresso",
+          createdAt: new Date().toISOString()
+        });
+      } else {
+        orderData.items = [{ title: description || "Produto", price: totalVal, quantity: 1 }];
+        orderData.totalAmount = totalVal;
+        storeDocRef = db.collection("orders_store").doc(extRef);
+        await storeDocRef.set(orderData);
       }
     }
 
