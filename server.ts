@@ -3464,10 +3464,17 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
         const eventData = eventDoc.data();
         const priceAdvance = Number(eventData.priceAdvance) || 0;
         const priceDoor = Number(eventData.priceDoor) || 0;
-        const expectedPrice = priceAdvance || priceDoor;
+        const basePrice = priceAdvance || priceDoor;
 
-        if (expectedPrice > 0 && Math.abs(Number(singleItem.price) - expectedPrice) > 0.01) {
-          console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' (limpo: '${cleanTitle}') em create-preference. Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
+        const mpConfig = getMPConfig();
+        const adminFeePercentage = parseFloat(mpConfig.adminFeePercentage || "3") || 3;
+        const expectedPriceWithFee = basePrice * (1 + adminFeePercentage / 100);
+
+        const isMatch = Math.abs(Number(singleItem.price) - basePrice) <= 0.05 || 
+                        Math.abs(Number(singleItem.price) - expectedPriceWithFee) <= 0.05;
+
+        if (basePrice > 0 && !isMatch) {
+          console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' (limpo: '${cleanTitle}') em create-preference. Enviado: ${singleItem.price}, Esperado Base: ${basePrice}, Esperado com Taxa: ${expectedPriceWithFee}`);
           return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
         }
       }
@@ -3477,7 +3484,7 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
         if (!item) continue;
         const itemId = item.id || item.produtoId || "";
         if (itemId) {
-          const productSnap = await db.collection("products").doc(itemId).get();
+          const productSnap = await db.collection("pdv_produtos").doc(itemId).get();
           if (productSnap.exists) {
             const productData = productSnap.data()!;
             const expectedPrice = Number(productData.price || productData.venda) || 0;
@@ -4902,7 +4909,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       return res.status(400).json({ error: "payerConfig ausente." });
     }
 
-    const { type, items, customerDetails, totalAmount, eventDate } = payerConfig;
+    const { type, items, customerDetails, totalAmount, eventDate, shippingOption } = payerConfig;
 
     if (!customerDetails || !customerDetails.email) {
       return res.status(400).json({ error: "Dados do pagador (email) ausentes." });
@@ -4940,19 +4947,31 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       
       const priceAdvance = Number(eventData.priceAdvance) || 0;
       const priceDoor = Number(eventData.priceDoor) || 0;
-      const expectedPrice = priceAdvance || priceDoor;
-      
-      if (Math.abs(Number(singleItem.price) - expectedPrice) > 0.01) {
-        console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' (limpo: '${cleanTitle}'). Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
+      const basePrice = priceAdvance || priceDoor;
+
+      const mpConfig = getMPConfig();
+      const adminFeePercentage = parseFloat(mpConfig.adminFeePercentage || "3") || 3;
+      const expectedPriceWithFee = basePrice * (1 + adminFeePercentage / 100);
+
+      let matchedPrice = 0;
+      if (Math.abs(Number(singleItem.price) - basePrice) <= 0.05) {
+        matchedPrice = basePrice;
+      } else if (Math.abs(Number(singleItem.price) - expectedPriceWithFee) <= 0.05) {
+        matchedPrice = expectedPriceWithFee;
+      }
+
+      if (basePrice > 0 && matchedPrice === 0) {
+        console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' (limpo: '${cleanTitle}'). Enviado: ${singleItem.price}, Esperado Base: ${basePrice}, Esperado com Taxa: ${expectedPriceWithFee}`);
         return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
       }
-      calculatedTotal = expectedPrice;
+
+      calculatedTotal = matchedPrice || basePrice;
     } else {
       const itemsList = Array.isArray(items) ? items : [items];
       for (const item of itemsList) {
         if (!item) continue;
         const itemId = item.id || item.produtoId || "";
-        const productSnap = await db.collection("products").doc(itemId).get();
+        const productSnap = await db.collection("pdv_produtos").doc(itemId).get();
         if (!productSnap.exists) {
           return res.status(400).json({ error: `Produto '${item.title || item.name}' não encontrado no banco de dados.` });
         }
@@ -4972,10 +4991,13 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         }
         calculatedTotal += expectedPrice * requestedQty;
       }
+      if (shippingOption && typeof shippingOption.price === "number") {
+        calculatedTotal += shippingOption.price;
+      }
     }
 
     if (Math.abs(Number(totalAmount) - calculatedTotal) > 0.01 || Math.abs(Number(formData.transaction_amount) - calculatedTotal) > 0.01) {
-       console.error(`[FRAUD ALERT] Total incorreto detectado. Enviado totalAmount: ${totalAmount}, transaction_amount: ${formData.transaction_amount}, Recalculado: ${calculatedTotal}`);
+       console.error(`[FRAUD ALERT] Total incorreto detectado. Enviado totalAmount: ${totalAmount}, transaction_amount: ${formData.transaction_amount}, Recalculado: ${calculatedTotal} (incluindo frete se aplicável)`);
        return res.status(400).json({ error: "Preço total inconsistente. Operação cancelada por segurança." });
     }
     // ==========================================
