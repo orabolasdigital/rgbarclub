@@ -60,6 +60,26 @@ const getMPConfig = () => {
   }
 
   return config;
+};
+
+const getMPConfigAsync = async (db: any) => {
+  const config = getMPConfig();
+  if (!config.accessToken || !config.publicKey) {
+    try {
+      const snap = await db.collection("admin_config").doc("mercadopago").get();
+      if (snap.exists) {
+        const dbData = snap.data();
+        if (dbData.accessToken) config.accessToken = dbData.accessToken;
+        if (dbData.publicKey) config.publicKey = dbData.publicKey;
+        if (dbData.webhookSecret) config.webhookSecret = dbData.webhookSecret;
+        if (dbData.adminFeePercentage) config.adminFeePercentage = dbData.adminFeePercentage;
+        if (dbData.modules) config.modules = dbData.modules;
+      }
+    } catch (e) {
+      console.warn("[getMPConfigAsync] Failed to read fallback from Firestore:", e);
+    }
+  }
+  return config;
 };;
 
 const app = express();
@@ -2436,10 +2456,10 @@ app.post("/api/admin/config/mercadopago", async (req, res) => {
 // Recuperar Configuração (Apenas para exibir status no painel, omitindo a chave)
 app.get("/api/admin/config/mercadopago", async (req, res) => {
   try {
-    const config = getMPConfig();
     const adminUsername = req.headers["x-admin-username"];
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
+    const config = await getMPConfigAsync(db);
     const isSuporte = await checkIsSuporte(db, adminUsername as string);
 
     res.json({
@@ -2536,7 +2556,9 @@ app.post("/api/public/shipping-calc", async (req, res) => {
 // Public endpoint for checkout configurations
 app.get("/api/public/checkout-config", async (req, res) => {
   try {
-    const config = getMPConfig();
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const config = await getMPConfigAsync(db);
     let commercialModules = {
       presenca: { active: true, price: 2500, status: "ativo" },
       operacoes: { active: true, price: 3000, status: "ativo" },
@@ -2545,8 +2567,6 @@ app.get("/api/public/checkout-config", async (req, res) => {
     };
 
     try {
-      const admin = await getFirebaseAdmin();
-      const db = await getFirestoreDB(admin);
       const modulesDoc = await db.collection("settings").doc("commercial_modules").get();
       if (modulesDoc.exists) {
         commercialModules = modulesDoc.data();
@@ -3050,7 +3070,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
     // Validação de assinatura se configurado
     const xSignature = req.headers["x-signature"] || req.headers["X-Signature"];
     const xRequestId = req.headers["x-request-id"] || req.headers["X-Request-Id"];
-    const mpConfig = getMPConfig();
+    
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const mpConfig = await getMPConfigAsync(db);
+    
     const webhookSecret = mpConfig.webhookSecret || process.env.MERCADOPAGO_WEBHOOK_SECRET;
 
     if (webhookSecret) {
@@ -3115,7 +3139,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
       type === "payment";
     if (isPaymentAction && data && data.id) {
       console.log(`Processando notificação do pagamento ID: ${data.id}`);
-      const config = getMPConfig();
+      
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      const config = await getMPConfigAsync(db);
+      
       if (!config.accessToken) {
         console.error("AccessToken MP ausente");
         return res.status(200).send("No Config");
@@ -3466,7 +3494,7 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
         const priceDoor = Number(eventData.priceDoor) || 0;
         const basePrice = priceAdvance || priceDoor;
 
-        const mpConfig = getMPConfig();
+        const mpConfig = await getMPConfigAsync(db);
         const adminFeePercentage = parseFloat(mpConfig.adminFeePercentage || "3") || 3;
         const expectedPriceWithFee = basePrice * (1 + adminFeePercentage / 100);
 
@@ -3565,7 +3593,7 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
     }
 
     // 5. Configurar Mercado Pago e Preferência
-    const config = getMPConfig();
+    const config = await getMPConfigAsync(db);
     const client = new MercadoPagoConfig({
       accessToken: config.accessToken,
       options: { timeout: 10000 },
@@ -4884,7 +4912,7 @@ app.get("/api/mercadopago/diagnostic/firebase", async (req, res) => {
 
 app.get("/api/mercadopago/config/public", async (req, res) => {
   try {
-    let publicKey = getMPConfig().publicKey || process.env.MERCADOPAGO_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
+    let publicKey = process.env.MERCADOPAGO_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
     
     try {
       const admin = await getFirebaseAdmin();
@@ -4963,7 +4991,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       const priceDoor = Number(eventData.priceDoor) || 0;
       const basePrice = priceAdvance || priceDoor;
 
-      const mpConfig = getMPConfig();
+      const mpConfig = await getMPConfigAsync(db);
       const adminFeePercentage = parseFloat(mpConfig.adminFeePercentage || "3") || 3;
       const expectedPriceWithFee = basePrice * (1 + adminFeePercentage / 100);
 
@@ -5019,7 +5047,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
     step = "STEP 4: Leitura de admin_config";
     let mpConfigData = null;
-    let accessToken = getMPConfig().accessToken || process.env.MERCADOPAGO_ACCESS_TOKEN;
+    let accessToken = (await getMPConfigAsync(db)).accessToken || process.env.MERCADOPAGO_ACCESS_TOKEN;
 
     try {
       console.log(`[${step}] Lendo collection('admin_config').doc('mercadopago')...`);
@@ -5260,7 +5288,9 @@ app.get("/api/mercadopago/payment/:id", async (req, res) => {
       return res.status(400).json({ error: "Missing payment ID" });
     }
 
-    const config = getMPConfig();
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const config = await getMPConfigAsync(db);
     const client = new MercadoPagoConfig({ accessToken: config.accessToken });
     const paymentClient = new Payment(client);
     
@@ -5292,7 +5322,7 @@ app.get("/api/mercadopago/status", async (req, res) => {
 
     let mpPayment = null;
     let newStatus = null;
-    const config = getMPConfig();
+    const config = await getMPConfigAsync(db);
     const client = new MercadoPagoConfig({ accessToken: config.accessToken });
     const paymentClient = new Payment(client);
 

@@ -143,14 +143,14 @@ export function Pendente() {
 
     const interval = setInterval(() => {
       setAttempts(prev => {
-        if (prev >= 60) { // Estende limite
+        if (prev >= 60) { // Estende limite para até ~4 minutos
           clearInterval(interval);
           return prev;
         }
         checkStatus();
         return prev + 1;
       });
-    }, 3000);
+    }, 4000);
 
     return () => clearInterval(interval);
   }, [externalReference, paymentId]);
