@@ -126,7 +126,7 @@ export function Pendente() {
 
   // Polling automático no primeiro período de processamento (polling leve e estendido)
   useEffect(() => {
-    if (!externalReference) return;
+    if (!externalReference && !paymentId) return;
 
     checkStatus();
 
@@ -142,7 +142,7 @@ export function Pendente() {
     }, 4000);
 
     return () => clearInterval(interval);
-  }, [externalReference]);
+  }, [externalReference, paymentId]);
 
   return (
     <div className="min-h-screen bg-[#020202] text-white flex flex-col items-center justify-center p-4 relative font-barlow">

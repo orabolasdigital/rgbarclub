@@ -5218,7 +5218,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       ...(typeof (createdPayment as any).toJSON === 'function' ? (createdPayment as any).toJSON() : createdPayment),
       id: createdPayment.id,
       status: createdPayment.status,
-      external_reference: createdPayment.external_reference,
+      external_reference: createdPayment.external_reference || external_reference,
       point_of_interaction: createdPayment.point_of_interaction,
       debugStatus: createdPayment?.status,
       debugPaymentMethod: createdPayment?.payment_method_id,
