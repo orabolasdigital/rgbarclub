@@ -4884,10 +4884,24 @@ app.get("/api/mercadopago/diagnostic/firebase", async (req, res) => {
 
 app.get("/api/mercadopago/config/public", async (req, res) => {
   try {
-    const publicKey = getMPConfig().publicKey || process.env.MERCADOPAGO_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
+    let publicKey = getMPConfig().publicKey || process.env.MERCADOPAGO_PUBLIC_KEY || process.env.VITE_MERCADOPAGO_PUBLIC_KEY; 
     
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      const configDoc = await db.collection("admin_config").doc("mercadopago").get();
+      if (configDoc.exists) {
+        const mpConfigData = configDoc.data();
+        if (mpConfigData && mpConfigData.publicKey) {
+          publicKey = mpConfigData.publicKey;
+        }
+      }
+    } catch (e) {
+      console.warn("[MP BRICKS API] Falhou ao ler admin_config do firestore para publicKey, usando env vars:", e);
+    }
+
     if (!publicKey) {
-      return res.status(500).json({ error: "MERCADOPAGO_PUBLIC_KEY ausente na Vercel" });
+      return res.status(500).json({ error: "MERCADOPAGO_PUBLIC_KEY ausente na Vercel e no Firestore" });
     }
     
     res.json({ publicKey });

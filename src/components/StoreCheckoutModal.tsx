@@ -385,7 +385,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
              if (data.status === 'approved') {
                onClearCart();
              }
-             resolve(true);
+             resolve();
              setTimeout(() => {
                 let routeChosen = "";
                 if (data.status === 'approved') {

@@ -183,7 +183,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
           if (response.ok && data.id) {
              setPaymentStatus(data.status);
-             resolve(true);
+             resolve();
              setTimeout(() => {
                 let routeChosen = "";
                 if (data.status === 'approved') {
