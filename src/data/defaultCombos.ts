@@ -23,32 +23,32 @@ export const DEFAULT_DRINKS_DATA = [
 
 export const DEFAULT_COMBOS_DATA = [
     {
-        id: 'piss', nome: 'COMBO PISS', img: 'https://static.wixstatic.com/media/02c8e0_c1ff552d8bb9443dbe3691148376ee05~mv2.png',
+        id: 'piss', nome: 'COMBO PISS', img: '/images/@rgbarclub-combo-piss.webp',
         preco: 'R$ 70', itens: '6 cervejas de 350ml', desc: 'Amarelo é ouro! O esquenta perfeito pra quem gosta de mijar e ser mijado com estilo. Vem gelado, mas te deixa quente.',
         rating: 5, color: '#ddbe17', bestseller: true
     },
     {
-        id: 'hot', nome: 'COMBO HOT', img: 'https://static.wixstatic.com/media/02c8e0_1fecd3b8757b418fbee50f42bde7a601~mv2.png',
+        id: 'hot', nome: 'COMBO HOT', img: '/images/@rgbarclub-combo-hot.webp',
         preco: 'R$ 40', itens: '2 refris + 1 Smirnoff Ice + amendoim', desc: 'A introdução perfeita. Você finge que tá de boa, mas quando vê já tá de quatro no escuro. Energia pra entrar no jogo.',
         rating: 5, color: '#50b8e9', bestseller: true
     },
     {
-        id: 'fist', nome: 'COMBO FIST', img: 'https://static.wixstatic.com/media/02c8e0_381dbae36aaf416fb4b854bb7c955182~mv2.png',
+        id: 'fist', nome: 'COMBO FIST', img: '/images/@rgbarclub-combo-fist.webp',
         preco: 'R$ 80', itens: '2 Absolut + 1 Red Bull', desc: 'Pra quem gosta de ser invadido até a alma. Dose de coragem, energia pra durar, e um caminho sem volta pro prazer extremo.',
         rating: 4.5, color: '#e00000'
     },
     {
-        id: 'hard', nome: 'COMBO HARD', img: 'https://static.wixstatic.com/media/02c8e0_0bbffe34d5bd48979e5bf25986c1b0bd~mv2.png',
+        id: 'hard', nome: 'COMBO HARD', img: '/images/@rgbarclub-combo-hard.webp',
         preco: 'R$ 90', itens: '2 Tanqueray + 1 Xeque-Mate', desc: 'Se você já chega armado até os dentes e quer dar trabalho. Amargo, potente e cheio de personalidade — igual ao tranco que gosta de levar.',
         rating: 4.5, color: '#a114b8'
     },
     {
-        id: 'dom', nome: 'COMBO DOM', img: 'https://static.wixstatic.com/media/02c8e0_1f4eb550d742439dac829bac02492b83~mv2.png',
+        id: 'dom', nome: 'COMBO DOM', img: '/images/@rgbarclub-combo-dom.webp',
         preco: 'R$ 60', itens: '2 pingas com limão + 1 Schweppes', desc: 'Forte, direto. Esse combo é pra quem entra, pega o cinto e assume o comando da noite. Já começa dominando no copo.',
         rating: 4, color: '#3d0094'
     },
     {
-        id: 'sub', nome: 'COMBO SUB', img: 'https://static.wixstatic.com/media/02c8e0_2015fccdc39d4f01aa413e7dafc84140~mv2.png',
+        id: 'sub', nome: 'COMBO SUB', img: '/images/@rgbarclub-combo-sub.webp',
         preco: 'R$ 50', itens: '2 caipiroskas saborizadas + 1 H2OH', desc: 'Pra você que adora dizer "sim, senhor!". Leve e perfeito pra deixar sua língua solta e a resistência baixa. Bebe, abaixa e obedece.',
         rating: 4, color: '#e81e85'
     }

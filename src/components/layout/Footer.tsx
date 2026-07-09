@@ -23,7 +23,7 @@ export function Footer() {
     loadConfig();
   }, []);
 
-  const logoUrl = config?.footerLogo || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
+  const logoUrl = config?.footerLogo || "/images/@rgbarclub-geral-logo.webp";
 
   const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
   
@@ -164,7 +164,7 @@ export function Footer() {
         <div className="copyright text-center py-4 md:py-6 flex flex-col items-center">
             <p className="font-barlow text-gray-500 text-[10px] md:text-sm whitespace-nowrap overflow-hidden text-ellipsis w-full px-2">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2024</p>
             <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex opacity-30 hover:opacity-100 transition-all duration-500 grayscale hover:grayscale-0">
-                   <img src="https://static.wixstatic.com/media/02c8e0_c854629dfb254da99b483fbb44330349~mv2.png/v1/fill/w_320,h_100,al_c,q_90/orabolasdigital-logo-sem-fundo.png" alt="Orabolas Digital" className="h-[20px] object-contain" />
+                   <img src="/images/@rgbarclub-geral-c854629dfb254da99b483fbb44330349.webp" alt="Orabolas Digital" className="h-[20px] object-contain" />
             </a>
         </div>
     </footer>

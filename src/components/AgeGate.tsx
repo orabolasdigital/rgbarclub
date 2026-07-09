@@ -109,7 +109,7 @@ export function AgeGate() {
           >
             {/* Logo */}
             <div className="mb-8">
-               <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[120px] md:w-[150px] object-contain mx-auto" />
+               <img src={config?.ageGateLogo || config?.logo || "/images/@rgbarclub-geral-logo.webp"} alt="RG Logo" className="w-[120px] md:w-[150px] object-contain mx-auto" />
             </div>
 
             {/* Title */}

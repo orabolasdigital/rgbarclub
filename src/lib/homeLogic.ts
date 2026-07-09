@@ -37,7 +37,7 @@ export function initHomeLogic() {
       'Full Fisters': { emoji: '👊', freq: '1ª Sexta do Mês', entry: '22h', color: '#e00000', price: 'R$60 | R$70', time: '18h às 23h', img: '/media/wix_1781725028395_57t14l.jpg', highlight: 'Os 15 primeiros pagam R$50.', audience: 'Fisters, fist lovers e curiosos.', desc: 'Para quem se identifica com o universo do fisting e quer começar a sexta com mais intensidade.' },
       'Blind Control': { emoji: '🍑', freq: '2ª Sexta do Mês', entry: '22h', color: '#e81e85', price: 'R$60 | R$70', time: '18h às 23h', img: '/media/wix_1781725028433_j6f2ka.jpeg', highlight: 'Dinâmica vendada.', audience: 'Submissos, dominadores e voyeurs.', desc: 'Uma noite voltada para fetiches de dominação, entrega, controle e voyeurismo.' },
       'All Leather': { emoji: '🖤', freq: '3ª Sexta do Mês', entry: '22h', color: '#a855f7', price: 'R$60 | R$70', time: '18h às 23h', img: '/media/wix_1781725028457_0pxwef.jpeg', highlight: 'Bazar Leather.', audience: 'Leather lovers.', desc: 'A noite ideal para quem vive ou admira o universo leather e a cultura do couro.' },
-      'Truck Beer': { emoji: '🍺', freq: '4ª Sexta do Mês', entry: '22h', color: '#ff9b0d', price: 'R$60 | R$70', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg', highlight: 'Combos especiais de bebidas.', audience: 'Bears, maduros e admiradores.', desc: 'Uma noite para quem curte homens corpulentos e a energia da comunidade ursina.' },
+      'Truck Beer': { emoji: '🍺', freq: '4ª Sexta do Mês', entry: '22h', color: '#ff9b0d', price: 'R$60 | R$70', time: '18h às 23h', img: '/images/@rgbarclub-agenda-truckbeer.webp', highlight: 'Combos especiais de bebidas.', audience: 'Bears, maduros e admiradores.', desc: 'Uma noite para quem curte homens corpulentos e a energia da comunidade ursina.' },
       'The Hunters': { emoji: '😈', freq: '1º Sábado do Mês', entry: '01h', color: '#3d0094', price: 'R$60 | R$70', time: '18h às 02h', img: '/media/wix_1781725028538_z1cclj.jpeg', highlight: 'Bondage e disciplina.', audience: 'Dominadores, submissos e BDSM.', desc: 'Uma noite inspirada em dinâmicas de poder, caça e provocação.' },
       'Piss Party': { emoji: '💦', freq: '2º Sábado do Mês', entry: '01h', color: '#ddbe17', price: 'R$60 | R$70', time: '18h às 02h', img: '/media/wix_1781725028565_18wkhd.jpeg', highlight: 'Corredor piss.', audience: 'Pigs, piss lovers, mijadores.', desc: 'Voltada para quem se identifica com o universo piss watersports.' },
       'Fisting Night': { emoji: '👊', freq: '3º Sábado do Mês', entry: '01h', color: '#e00000', price: 'R$60 | R$70', time: '18h às 02h', img: '/media/wix_1781725028582_erz4vv.jpeg', highlight: 'O encontro oficial da comunidade.', audience: 'Fisters e curiosos.', desc: 'Uma noite voltada para quem já frequenta esse universo e busca imersão total.' },
@@ -84,19 +84,19 @@ export function initHomeLogic() {
               
               const titleLower = key.toLowerCase();
               if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                  eventInfo.img = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+                  eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
                   eventInfo.imageUrl = eventInfo.img;
                   eventInfo.image = eventInfo.img;
               } else if (editionTag) {
                   const tagLower = editionTag.toLowerCase();
                   if (tagLower.includes('malhado')) {
-                      eventInfo.img = 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                      eventInfo.img = '/images/@rgbarclub-agenda-hardplay.webp';
                   } else if (tagLower.includes('executivo')) {
-                      eventInfo.img = 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                      eventInfo.img = '/images/@rgbarclub-agenda-thehunters.webp';
                   } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-                      eventInfo.img = 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                      eventInfo.img = '/images/@rgbarclub-agenda-pissparty.webp';
                   } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-                      eventInfo.img = 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                      eventInfo.img = '/images/@rgbarclub-agenda-blindcontrol.webp';
                   }
                   eventInfo.imageUrl = eventInfo.img;
                   eventInfo.image = eventInfo.img;

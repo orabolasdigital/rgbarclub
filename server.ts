@@ -227,6 +227,140 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
+app.get("/api/inspect-drinks", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const snap = await db.collection("pdv_produtos").get();
+    const products = snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+    const autorais = products.filter((p: any) => p.categoria?.toLowerCase() === 'autorais' || p.grupo === 'Drinks Autorais' || p.tags?.includes('autorais'));
+    res.json({ success: true, count: autorais.length, autorais });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/fix-config", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    
+    const results: any = { home_config: {}, sobre_config: {} };
+
+    // 1. home_config
+    const homeRef = db.collection('settings').doc('home_config');
+    const homeSnap = await homeRef.get();
+    if (homeSnap.exists) {
+      const homeData = homeSnap.data() || {};
+      results.home_config.before = {
+        logo: homeData.logo,
+        footerLogo: homeData.footerLogo,
+        ageGateLogo: homeData.ageGateLogo
+      };
+
+      let needsUpdate = false;
+      const updates: any = {};
+
+      if (!homeData.logo || homeData.logo.includes('wixstatic.com')) {
+        updates.logo = '/images/@rgbarclub-geral-logo.webp';
+        needsUpdate = true;
+      }
+      if (!homeData.footerLogo || homeData.footerLogo.includes('wixstatic.com')) {
+        updates.footerLogo = '/images/@rgbarclub-geral-logo.webp';
+        needsUpdate = true;
+      }
+      if (!homeData.ageGateLogo || homeData.ageGateLogo.includes('wixstatic.com')) {
+        updates.ageGateLogo = '/images/@rgbarclub-geral-logo.webp';
+        needsUpdate = true;
+      }
+
+      if (needsUpdate) {
+        await homeRef.update(updates);
+        results.home_config.updated = true;
+        results.home_config.after = updates;
+      } else {
+        results.home_config.updated = false;
+      }
+    } else {
+      results.home_config.exists = false;
+    }
+
+    // 2. sobre_config
+    const sobreRef = db.collection('settings').doc('sobre_config');
+    const sobreSnap = await sobreRef.get();
+    if (sobreSnap.exists) {
+      const sobreData = sobreSnap.data() || {};
+      results.sobre_config.before = {
+        historyImage: sobreData.historyImage,
+        discreteImage: sobreData.discreteImage,
+        spaces: sobreData.spaces,
+        team: sobreData.team
+      };
+
+      let needsUpdate = false;
+      const updates: any = {};
+
+      if (!sobreData.historyImage || sobreData.historyImage.includes('wixstatic.com') || sobreData.historyImage.includes('unsplash.com')) {
+        updates.historyImage = '/images/@rgbarclub-sobre-fachada.webp';
+        needsUpdate = true;
+      }
+      if (!sobreData.discreteImage || sobreData.discreteImage.includes('wixstatic.com') || !sobreData.discreteImage.startsWith('/images/')) {
+        updates.discreteImage = '/images/@rgbarclub-sobre-entrada.webp';
+        needsUpdate = true;
+      }
+
+      // Check spaces
+      if (sobreData.spaces && Array.isArray(sobreData.spaces)) {
+        const newSpaces = sobreData.spaces.map((space: any) => {
+          let updatedImage = space.image;
+          if (!space.image || space.image.includes('wixstatic.com')) {
+            if (space.name.includes('BAR')) updatedImage = '/images/@rgbarclub-sobre-barsocial.webp';
+            else if (space.name.includes('LOUNGE')) updatedImage = '/images/@rgbarclub-sobre-loungeprive.webp';
+            else if (space.name.includes('SLING')) updatedImage = '/images/@rgbarclub-sobre-arenasling.webp';
+            else if (space.name.includes('HARD')) updatedImage = '/images/@rgbarclub-sobre-arenahard.webp';
+          }
+          return { ...space, image: updatedImage };
+        });
+        if (JSON.stringify(newSpaces) !== JSON.stringify(sobreData.spaces)) {
+          updates.spaces = newSpaces;
+          needsUpdate = true;
+        }
+      }
+
+      // Check team
+      if (sobreData.team && Array.isArray(sobreData.team)) {
+        const newTeam = sobreData.team.map((member: any) => {
+          let updatedImage = member.image;
+          if (!member.image || member.image.includes('wixstatic.com')) {
+            if (member.name.includes('ANDER')) updatedImage = '/images/@rgbarclub-sobre-anderson.webp';
+            else if (member.name.includes('MARCELO') || member.name.includes('DOGÃO')) updatedImage = '/images/@rgbarclub-sobre-marcelo.webp';
+            else if (member.name.includes('RICK')) updatedImage = '/images/@rgbarclub-sobre-rick.webp';
+          }
+          return { ...member, image: updatedImage };
+        });
+        if (JSON.stringify(newTeam) !== JSON.stringify(sobreData.team)) {
+          updates.team = newTeam;
+          needsUpdate = true;
+        }
+      }
+
+      if (needsUpdate) {
+        await sobreRef.update(updates);
+        results.sobre_config.updated = true;
+        results.sobre_config.after = updates;
+      } else {
+        results.sobre_config.updated = false;
+      }
+    } else {
+      results.sobre_config.exists = false;
+    }
+
+    res.json({ success: true, results });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message, stack: err.stack });
+  }
+});
+
 app.get("/api/diagnose-tickets", async (req, res) => {
   try {
     const admin = await getFirebaseAdmin();
@@ -3323,7 +3457,8 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
         return res.status(400).json({ error: "Nenhum ingresso selecionado." });
       }
 
-      const eventSnap = await db.collection("events").where("title", "==", singleItem.title).get();
+      const cleanTitle = String(singleItem.title || "").replace(/^Antecipado:\s*/i, '');
+      const eventSnap = await db.collection("events").where("title", "==", cleanTitle).get();
       if (!eventSnap.empty) {
         const eventDoc = eventSnap.docs[0];
         const eventData = eventDoc.data();
@@ -3332,7 +3467,7 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
         const expectedPrice = priceAdvance || priceDoor;
 
         if (expectedPrice > 0 && Math.abs(Number(singleItem.price) - expectedPrice) > 0.01) {
-          console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' em create-preference. Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
+          console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' (limpo: '${cleanTitle}') em create-preference. Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
           return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
         }
       }
@@ -3537,7 +3672,7 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
   }
 });
 
-const getFirebaseAdmin = async () => {
+export const getFirebaseAdmin = async () => {
   const adminApp = await import("firebase-admin/app");
   const { initializeApp, cert, getApps } = adminApp;
   
@@ -3724,7 +3859,7 @@ class ClientDbAsAdmin {
   }
 }
 
-const getFirestoreDB = async (admin: any) => {
+export const getFirestoreDB = async (admin: any) => {
   let config: any = {};
   try {
     const fs = await import("fs");
@@ -4525,7 +4660,8 @@ async function syncPurchaseToCRM(
     if (type === "evento" && isApproved) {
       try {
         let eventDate = "";
-        const evSnap = await db.collection("events").where("title", "==", itemTitle).limit(1).get();
+        const cleanTitle = String(itemTitle || "").replace(/^Antecipado:\s*/i, '');
+        const evSnap = await db.collection("events").where("title", "==", cleanTitle).limit(1).get();
         if (!evSnap.empty) {
           const evData = evSnap.docs[0].data();
           if (evData.date) {
@@ -4794,9 +4930,10 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         return res.status(400).json({ error: "Nenhum ingresso selecionado." });
       }
       
-      const eventSnap = await db.collection("events").where("title", "==", singleItem.title).get();
+      const cleanTitle = String(singleItem.title || "").replace(/^Antecipado:\s*/i, '');
+      const eventSnap = await db.collection("events").where("title", "==", cleanTitle).get();
       if (eventSnap.empty) {
-        return res.status(400).json({ error: `Evento '${singleItem.title}' não encontrado no banco de dados.` });
+        return res.status(400).json({ error: `Evento '${singleItem.title}' (limpo: '${cleanTitle}') não encontrado no banco de dados.` });
       }
       const eventDoc = eventSnap.docs[0];
       const eventData = eventDoc.data();
@@ -4806,7 +4943,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       const expectedPrice = priceAdvance || priceDoor;
       
       if (Math.abs(Number(singleItem.price) - expectedPrice) > 0.01) {
-        console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}'. Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
+        console.error(`[FRAUD ALERT] Preço incorreto para o evento '${singleItem.title}' (limpo: '${cleanTitle}'). Enviado: ${singleItem.price}, Esperado: ${expectedPrice}`);
         return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
       }
       calculatedTotal = expectedPrice;
@@ -5428,7 +5565,7 @@ app.get([
     
     let title = "RG Bar Club";
     let description = "Clube de fetiche e social para homens em São Paulo.";
-    let image = "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
+    let image = "/images/@rgbarclub-geral-logo.webp";
     let url = "https://" + req.get("host") + req.originalUrl;
 
     const pathParts = req.path.split("/").filter(Boolean);

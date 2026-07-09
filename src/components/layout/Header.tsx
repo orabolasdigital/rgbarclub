@@ -74,7 +74,7 @@ export function Header() {
     };
   }, []);
 
-  const logoUrl = config?.footerLogo || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
+  const logoUrl = config?.footerLogo || "/images/@rgbarclub-geral-logo.webp";
 
 
   const toggleMenu = () => setMobileMenuOpen(!mobileMenuOpen);

@@ -275,7 +275,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
 
       {(!activeComandaId || !comanda) ? (
         <div className="flex w-full h-full bg-black items-center justify-center rounded-xl border border-white/10">
-           <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
+           <img src="/images/@rgbarclub-geral-logo.webp" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
         </div>
       ) : checkoutState?.checkoutStep && !isPaga ? (
         <div className="w-full flex h-full max-w-6xl mx-auto gap-1 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">

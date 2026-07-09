@@ -77,7 +77,7 @@ export function Home() {
                  img: (() => {
                      const titleLower = (selected.title || '').toLowerCase();
                      if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                         return 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+                         return '/images/@rgbarclub-agenda-truckbeer.webp';
                      }
                      const baseImg = selected.imageUrl || selected.img || selected.image;
                      const m_one = month + 1;
@@ -94,13 +94,13 @@ export function Home() {
                      if (tag) {
                          const tagLower = tag.toLowerCase();
                          if (tagLower.includes('malhado')) {
-                             return 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                             return '/images/@rgbarclub-agenda-hardplay.webp';
                          } else if (tagLower.includes('executivo')) {
-                             return 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                             return '/images/@rgbarclub-agenda-thehunters.webp';
                          } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-                             return 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                             return '/images/@rgbarclub-agenda-pissparty.webp';
                          } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-                             return 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                             return '/images/@rgbarclub-agenda-blindcontrol.webp';
                          }
                      }
                      return baseImg;
@@ -333,7 +333,7 @@ export function Home() {
     }
   }, [loading, opDaysEnriched]);
 
-  const defaultBannerVideo = 'https://video.wixstatic.com/video/02c8e0_e033922eeb3a4982a6e0c02b02f3adcb/1080p/mp4/file.mp4';
+  const defaultBannerVideo = '/images/@rgbarclub-inicio-video.mp4';
   const fallbackCommunities = [
       { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
       { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat' },
@@ -376,7 +376,7 @@ export function Home() {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "name": "RG Bar Club",
-    "image": "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
+    "image": "/images/@rgbarclub-geral-logo.webp",
     "@id": "https://www.rgbarclub.com",
     "url": "https://www.rgbarclub.com",
     "telephone": "+5511980295452",

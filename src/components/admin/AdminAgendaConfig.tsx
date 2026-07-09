@@ -67,8 +67,8 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
         let correctUrl = ev.imageUrl;
 
         if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-          if (ev.imageUrl !== 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg') {
-            correctUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+          if (ev.imageUrl !== '/images/@rgbarclub-agenda-truckbeer.webp') {
+            correctUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
             changed = true;
           }
         }
@@ -131,7 +131,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     const titleLower = (ev.title || '').toLowerCase();
     
     if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-      updatedEv.imageUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+      updatedEv.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
     }
     
     setFormData(updatedEv);

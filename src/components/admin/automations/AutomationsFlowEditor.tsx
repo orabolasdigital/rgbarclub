@@ -157,7 +157,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
         <body style="background-color: #1a1a1a; margin: 0; padding: 40px 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
           <div style="max-width: 600px; margin: 0 auto; background-color: #0A0A0A; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
             <div style="text-align: center; padding: 30px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background-color: rgba(0,0,0,0.5);">
-              <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Bar Club" style="height: 64px; margin: 0 auto;" />
+              <img src="/images/@rgbarclub-geral-logo.webp" alt="RG Bar Club" style="height: 64px; margin: 0 auto;" />
             </div>
             <div style="padding: 40px 30px; text-align: left;">
               <h1 style="color: #ff4d00; font-size: 24px; margin-top: 0; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; text-align: center;">
@@ -572,7 +572,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                    <div className="p-8 text-white font-sans space-y-8 mt-4">
                       {/* Logo Header */}
                       <div className="text-center pb-6 border-b border-white/10 relative group/logo cursor-pointer">
-                         <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Bar Club" className="h-16 mx-auto mb-2" />
+                         <img src="/images/@rgbarclub-geral-logo.webp" alt="RG Bar Club" className="h-16 mx-auto mb-2" />
                          <div className="absolute inset-0 bg-black/80 text-white font-oswald text-xs uppercase flex items-center justify-center opacity-0 group-hover/logo:opacity-100 transition-opacity">Editar Logo Cabeçalho</div>
                       </div>
 

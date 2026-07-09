@@ -55,7 +55,7 @@ const DEFAULT_CONFIG: SobreConfig = {
   historyImage: 'https://images.unsplash.com/photo-1544254881-224422204cc1?q=80&w=800&auto=format&fit=crop',
   discreteTitle: 'DISCRETO POR FORA, MARCANTE POR DENTRO',
   discreteText: 'A sede funciona em um prédio amarelo discreto, com porta preta e identificação sutil pelo número. O nome do clube não aparece de forma ostensiva na fachada, preservando a proposta de sigilo. Quem conhece o RG sabe exatamente onde fica. Quem chega pela primeira vez entende logo na entrada que ali a DISCRIÇÃO NÃO É DETALHE, É PARTE DA CULTURA.',
-  discreteImage: 'https://static.wixstatic.com/media/02c8e0_5db20ea4bfff41b38e0f6c2dc28abac9~mv2.jpg',
+  discreteImage: '/images/@rgbarclub-sobre-entrada.webp',
   legacyTitle: 'COMUNIDADE E LEGADO',
   legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\n\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens.',
   impactPhrase: 'O que se faz aqui, \nfica aqui',
@@ -65,17 +65,17 @@ const DEFAULT_CONFIG: SobreConfig = {
   openingDate: '1999-04-25',
   spacesTitle: 'OS ESPAÇOS',
   spaces: [
-      { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: 'https://static.wixstatic.com/media/02c8e0_677eb9d13e004cc79fb2beec9df2252a~mv2.jpg' },
-      { name: 'LOUNGE PRIVÊ', description: 'Ainda no primeiro piso, oferece uma atmosfera mais escura e intimista, com TV, pufes de couro e uma propostas versátil.', image: 'https://static.wixstatic.com/media/02c8e0_60a3bb31eaf847cb8f0b784aa94e82d7~mv2.jpg' },
-      { name: 'ARENA SLING', description: 'No 2º andar, concentra o sling principal e a cruz de Santo André, compondo o ambiente associado às noites temáticas mais conhecidas.', image: 'https://static.wixstatic.com/media/02c8e0_b026ae462d7c48f8aa4fa4bed0123cb1~mv2.jpg' },
-      { name: 'ARENA HARD', description: 'Também no segundo piso, reúne pequena arquibancada e mobiliários criando um espaço dinâmico com circulação fluida e interação.', image: 'https://static.wixstatic.com/media/02c8e0_8eec7bf2db9645f78cde727c087961b7~mv2.jpg' },
+      { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: '/images/@rgbarclub-sobre-barsocial.webp' },
+      { name: 'LOUNGE PRIVÊ', description: 'Ainda no primeiro piso, oferece uma atmosfera mais escura e intimista, com TV, pufes de couro e uma propostas versátil.', image: '/images/@rgbarclub-sobre-loungeprive.webp' },
+      { name: 'ARENA SLING', description: 'No 2º andar, concentra o sling principal e a cruz de Santo André, compondo o ambiente associado às noites temáticas mais conhecidas.', image: '/images/@rgbarclub-sobre-arenasling.webp' },
+      { name: 'ARENA HARD', description: 'Também no segundo piso, reúne pequena arquibancada e mobiliários criando um espaço dinâmico com circulação fluida e interação.', image: '/images/@rgbarclub-sobre-arenahard.webp' },
   ],
   teamTitle: 'QUEM FAZ O RG',
   teamSubtitle: 'Parte da força do RG está nas pessoas que sustentam sua história no dia a dia.',
   team: [
-      { name: 'ANDERSON GOMES', role: 'PROPRIETÁRIO', description: 'Um dos frequentadores que ajudaram a transformar o antigo ponto de encontro em uma casa reconhecida nacional e internacionalmente.', image: 'https://static.wixstatic.com/media/02c8e0_cdfe50de4ee8490a880ab02a11b66802~mv2.jpg' },
-      { name: 'MARCELO (DOGÃO)', role: 'BAR E ROTINA', description: 'Nome essencial nessa trajetória. À frente do bar, tornou-se figura querida, representando o lado acolhedor e humano do clube.', image: 'https://static.wixstatic.com/media/02c8e0_611eaf9ea33e4f71a74d754b2fc5d5d8~mv2.png' },
-      { name: 'RICK GUERRA', role: 'ATENDIMENTO DIGITAL', description: 'Papel fundamental na gestão das comunidades, aproximando o clube de quem acompanha a programação antes mesmo de cruzar a porta.', image: 'https://static.wixstatic.com/media/02c8e0_5d5b7a1dfa0b41c69c6ac9041a0e9805~mv2.jpg' }
+      { name: 'ANDERSON GOMES', role: 'PROPRIETÁRIO', description: 'Um dos frequentadores que ajudaram a transformar o antigo ponto de encontro em uma casa reconhecida nacional e internacionalmente.', image: '/images/@rgbarclub-sobre-anderson.webp' },
+      { name: 'MARCELO (DOGÃO)', role: 'BAR E ROTINA', description: 'Nome essencial nessa trajetória. À frente do bar, tornou-se figura querida, representando o lado acolhedor e humano do clube.', image: '/images/@rgbarclub-sobre-marcelo.webp' },
+      { name: 'RICK GUERRA', role: 'ATENDIMENTO DIGITAL', description: 'Papel fundamental na gestão das comunidades, aproximando o clube de quem acompanha a programação antes mesmo de cruzar a porta.', image: '/images/@rgbarclub-sobre-rick.webp' }
   ]
 };
 

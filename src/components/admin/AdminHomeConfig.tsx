@@ -140,7 +140,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     ],
 
     // FOOTER REFS
-    footerLogo: 'https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png',
+    footerLogo: '/images/@rgbarclub-geral-logo.webp',
     footerText: '🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.',
     footerSocials: [
       { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },

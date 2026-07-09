@@ -200,7 +200,7 @@ export function Gallery() {
               const bText = locationBanner?.text || 'O cenário perfeito para criadores de conteúdo. Atmosfera underground autêntica, liberdade total e privacidade para as suas gravações.';
               const bButton = locationBanner?.buttonText || 'FAÇA SUA RESERVA';
               const bLink = locationBanner?.buttonLink || '/locacao';
-              const bImg = locationBanner?.bgImage || locationBanner?.image || "https://static.wixstatic.com/media/02c8e0_13129f3ee51543ca8cdc823611a952e3~mv2.png";
+              const bImg = locationBanner?.bgImage || locationBanner?.image || "/images/@rgbarclub-galeria-banner.webp";
 
               return (
               <section className="w-full mb-16 md:mb-24 mt-8">

@@ -60,31 +60,31 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
         // Initialize with default categories if missing
         setCategories([
           { title: 'Entrada', items: [
-              { image: 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png', label: 'fachada do clube' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_22d67b31907e4feea645409b7d37dfad~mv2.png', label: 'escada de entrada' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_721825a8629b47ab9605890832545426~mv2.png', label: 'entrada do clube' }
+              { image: '/images/@rgbarclub-sobre-fachada.webp', label: 'fachada do clube' },
+              { image: '/images/@rgbarclub-geral-22d67b31907e4feea645409b7d37dfad.webp', label: 'escada de entrada' },
+              { image: '/images/@rgbarclub-sobre-entrada-antigo.webp', label: 'entrada do clube' }
           ]},
           { title: 'Recepção', items: [
-              { image: 'https://static.wixstatic.com/media/02c8e0_1c69752008da4d7881259c144517fb82~mv2.png', label: 'decoração da administração' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_2fb0db76e43c4895a48a66a2f3b5aa6e~mv2.png', label: 'recepção' }
+              { image: '/images/@rgbarclub-geral-1c69752008da4d7881259c144517fb82.webp', label: 'decoração da administração' },
+              { image: '/images/@rgbarclub-geral-2fb0db76e43c4895a48a66a2f3b5aa6e.webp', label: 'recepção' }
           ]},
           { title: 'Bar', items: [
-              { image: 'https://static.wixstatic.com/media/02c8e0_569ca6e10a9a426e9514fc8035ce7fae~mv2.png', label: 'área do bar' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_f70e5063e9574623809c17e7a49c4e92~mv2.png', label: 'área social do bar' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_315abb343fa74b1dae3922ea8364d6af~mv2.png', label: 'vista principal da entrada' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_e7eb3078b2d041faba89daa0d351651a~mv2.png', label: 'escadaria piso superior' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_92e66290349d407f8d4ba326b0c5e04e~mv2.png', label: 'vista da entrada do bar' }
+              { image: '/images/@rgbarclub-sobre-barsocial-antigo.webp', label: 'área do bar' },
+              { image: '/images/@rgbarclub-geral-f70e5063e9574623809c17e7a49c4e92.webp', label: 'área social do bar' },
+              { image: '/images/@rgbarclub-geral-315abb343fa74b1dae3922ea8364d6af.webp', label: 'vista principal da entrada' },
+              { image: '/images/@rgbarclub-geral-e7eb3078b2d041faba89daa0d351651a.webp', label: 'escadaria piso superior' },
+              { image: '/images/@rgbarclub-geral-92e66290349d407f8d4ba326b0c5e04e.webp', label: 'vista da entrada do bar' }
           ]},
           { title: 'Vestiário', items: [
-              { image: 'https://static.wixstatic.com/media/02c8e0_fb337c9f2d8b43b1a06fddf27a3f6fc6~mv2.png', label: 'vestiário e recepção' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_c1dc31f8a5cd48d49a97aaac728d32ee~mv2.png', label: 'vestiário' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_3dd7a81441244449a9e1efb26e04fa24~mv2.png', label: 'corredor do vestiário' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_cc4448f0f0254220a067c24641fce24c~mv2.png', label: 'corredor vestiário' }
+              { image: '/images/@rgbarclub-sobre-vestiario.webp', label: 'vestiário e recepção' },
+              { image: '/images/@rgbarclub-geral-c1dc31f8a5cd48d49a97aaac728d32ee.webp', label: 'vestiário' },
+              { image: '/images/@rgbarclub-geral-3dd7a81441244449a9e1efb26e04fa24.webp', label: 'corredor do vestiário' },
+              { image: '/images/@rgbarclub-geral-cc4448f0f0254220a067c24641fce24c.webp', label: 'corredor vestiário' }
           ]},
           { title: 'Banheiros e banho', items: [
-              { image: 'https://static.wixstatic.com/media/02c8e0_860daff2482b418891f302941530b922~mv2.png', label: 'mictório térreo' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_d637af708a2e4f11bf109c4918a49420~mv2.png', label: 'mictório térreo' },
-              { image: 'https://static.wixstatic.com/media/02c8e0_4b3b3167aeeb48bcba5b9601da67dadf~mv2.jpg', label: 'área de banho' }
+              { image: '/images/@rgbarclub-geral-860daff2482b418891f302941530b922.webp', label: 'mictório térreo' },
+              { image: '/images/@rgbarclub-geral-d637af708a2e4f11bf109c4918a49420.webp', label: 'mictório térreo' },
+              { image: '/images/@rgbarclub-sobre-banho.webp', label: 'área de banho' }
           ]},
           { title: 'Fumódromo', items: [
               { image: '/drive/Gallery/d67fd8e16aa64dcf896bce8673dbafa3.webp', label: 'fumódromo' },

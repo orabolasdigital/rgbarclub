@@ -45,7 +45,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         doorPrice: 60,
         promo: 'R$40 das 18h às 19h',
         color: '#50b8e9',
-        image: 'https://static.wixstatic.com/media/02c8e0_dce67a0a8ec34c01ba34a89a2661161a~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-hotmen-alt.webp',
         highlight: 'Combos de bebidas para compartilhar com seu affair da noite.',
         audience: 'Executivos, maduros, discretos, casados no sigilo e curiosos.',
         theme: 'Uma noite pensada para executivos, engravatados, trabalhadores, homens casados e discretos que procuram uma pausa reservada depois do expediente.',
@@ -61,7 +61,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 50,
         doorPrice: 60,
         color: '#44cd14',
-        image: 'https://static.wixstatic.com/media/02c8e0_16307c78b6e542cc95814f31d2c78dbf~mv2.png',
+        image: '/images/@rgbarclub-agenda-stankgear-avatar.webp',
         highlight: 'O famoso troca troca de cuecas entre os frequentadores durante o evento.',
         audience: 'Fetichistas, admiradores de cheiro natural e público pig.',
         theme: 'Uma noite voltada para quem curte o universo gear, o contato físico e a energia bruta de uma vibe mais viril.',
@@ -78,7 +78,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         doorPrice: 70,
         promo: 'R$50 Membros Grupo Fist',
         color: '#e00000',
-        image: 'https://static.wixstatic.com/media/02c8e0_e60a2bb834894462aef8f4697432bd04~mv2.jpg',
+        image: '/images/@rgbarclub-agenda-fullfisters-avatar.webp',
         highlight: 'Participantes do grupo de WhatsApp de fisting do RG têm condição especial: os 15 primeiros pagam R$50. Para entrar no grupo VIP, basta se cadastrar no balcão.',
         audience: 'Fisters, fist lovers e curiosos que querem iniciar no fist.',
         theme: 'Para quem se identifica com o universo do fisting e quer começar a sexta com mais intensidade.',
@@ -94,7 +94,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#e81e85',
-        image: 'https://static.wixstatic.com/media/02c8e0_0f142ffee2444f7f965df7fca76b71d3~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-blindcontrol-avatar.webp',
         highlight: 'Até 3 participantes são selecionados para viver uma dinâmica vendada. Os participantes da dinâmica precisam se inscrever previamente pelo WhatsApp.',
         audience: 'Submissos, dominadores, voyeurs e homens que curtem interação em grupo.',
         theme: 'Uma noite voltada para fetiches de dominação, entrega, controle, voyeurismo e interação. Participantes são vendados, com interação conduzida dentro de limites.',
@@ -111,7 +111,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         doorPrice: 70,
         promo: 'Vip Dress Code All Leather',
         color: '#a855f7',
-        image: 'https://static.wixstatic.com/media/02c8e0_4b6ceef1140349a8b32d6275d2dcbc25~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-allleather.webp',
         highlight: 'Presença de grupos leathers, e o tradicional Bazar Leather com venda, troca e garimpo de peças.',
         audience: 'Leather lovers, tops fetichistas e iniciantes curiosos.',
         theme: 'A noite ideal para quem vive ou admira o universo leather. Couro, látex, máscaras, harness, jockstrap e acessórios.',
@@ -127,7 +127,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#ff9b0d',
-        image: 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-truckbeer.webp',
         highlight: 'Combos especiais de bebidas e aperitivos para deixar a noite ainda melhor.',
         audience: 'Bears, maduros, admiradores da comunidade ursina, tops dominadores.',
         theme: 'Uma noite para quem curte homens corpulentos, peludos, barbudos e a energia da comunidade ursina.',
@@ -144,7 +144,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         doorPrice: 70,
         promo: 'Vip Dress Code All Leather',
         color: '#3d0094',
-        image: 'https://static.wixstatic.com/media/02c8e0_68a62aa018cc4b1fa6a65442b4043639~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-thehunters-avatar.webp',
         highlight: 'Edição para quem curte dominação, submissão, disciplina e imobilização.',
         audience: 'Dominadores, submissos, praticantes de BDSM e admiradores de fetiches visuais.',
         theme: 'Uma noite inspirada em dinâmicas de poder, caça e provocação. Voltada para quem curte o universo BDSM.',
@@ -160,7 +160,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#ddbe17',
-        image: 'https://static.wixstatic.com/media/02c8e0_7d8df224e8ab4d4a896ca6b81b9b6a23~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-gangbang.webp',
         highlight: 'Corredor piss, copos de confraternização para troca de mijo e o drink especial KIWIR.',
         audience: 'Pigs, piss lovers, mijadores.',
         theme: 'Uma das noites mais conhecidas do clube, voltada para quem se identifica com o universo piss, seja como praticante ou voyeur.',
@@ -177,7 +177,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         doorPrice: 70,
         promo: 'R$50 Membros Grupo Fist',
         color: '#e00000',
-        image: 'https://static.wixstatic.com/media/02c8e0_9576a965f6384942802f0b0205e961f5~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-stankgear.webp',
         highlight: 'Participantes do grupo de WhatsApp de fisting do RG têm condição especial: os 15 primeiros pagam R$50.',
         audience: 'Fisters, fist lovers e curiosos que querem iniciar no fist.',
         theme: 'O encontro oficial da comunidade de fisting do RG. Uma noite voltada para quem já frequenta esse universo.',
@@ -193,7 +193,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#925300',
-        image: 'https://static.wixstatic.com/media/02c8e0_0fec8ce8eb9d45f89d3eaf93178ecdfd~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-hotmen.webp',
         highlight: 'Edição indicada também para curiosos e iniciantes no universo pig, com área de banho disponível após o evento.',
         audience: 'Pigs, voyeurs, submissos e fetichistas de sujeira.',
         theme: 'Voltada para quem curte o universo pig, sujeira consentida, intensidade e liberdade de expressão fetichista.',
@@ -209,7 +209,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 90,
         doorPrice: 100,
         color: '#d97706',
-        image: 'https://static.wixstatic.com/media/02c8e0_d418f3d22a2247038bfa14a75eb3ab1c~mv2.jpg',
+        image: '/images/@rgbarclub-agenda-fullfisters.webp',
         highlight: 'Evento com limite de participantes. Participantes do grupo VIP de Scat do WhatsApp podem receber benefícios em edições especiais.',
         audience: 'Praticantes de scat e fetiches escatológicos e voyeurs experientes.',
         theme: 'Evento exclusivo e restrito, voltado para praticantes de fetiches extremos e para um público que já conhece a proposta da noite.',
@@ -226,7 +226,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         doorPrice: 60,
         promo: 'R$40 das 18h às 19h',
         color: '#a114b8',
-        image: 'https://static.wixstatic.com/media/02c8e0_a4090525057640618db8853369efec4f~mv2.jpg',
+        image: '/images/@rgbarclub-agenda-pigrush.webp',
         highlight: 'Vale tudo com consentimento, respeito aos limites e muita entrega.',
         audience: 'Fetichistas diversos, curiosos, maduros e casais gays.',
         theme: 'Uma noite para quem gosta de variedade, intensidade e liberdade para explorar diferentes fetiches em um ambiente sigiloso, masculino e sem julgamentos.',
@@ -242,7 +242,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#ff9b0d',
-        image: 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-blindcontrol.webp',
         highlight: 'Interação em grupo e energia coletiva focada no prazer sem restrições.',
         audience: 'Praticantes experientes, voyeurs e entusiastas do contato coletivo.',
         theme: 'Uma edição especial dedicada à dinâmica de múltiplos parceiros e interação grupal intensa.',
@@ -258,7 +258,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 60,
         doorPrice: 70,
         color: '#ff0a54',
-        image: 'https://static.wixstatic.com/media/02c8e0_b80a4b15c87048089d9ac4a5b031c94d~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-fistingnight.webp',
         highlight: 'Iluminação especial vermelha criando um ambiente ainda mais fetichista e provocativo.',
         audience: 'Todos os públicos frequentadores da casa.',
         theme: 'Edição especial com clima imersivo, marcado pela cor vermelha e por uma trilha sonora e atmosfera que elevam a experiência sensorial.',
@@ -274,7 +274,7 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         sitePrice: 50,
         doorPrice: 60,
         color: '#00e5ff',
-        image: 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg',
+        image: '/images/@rgbarclub-agenda-blindcontrol.webp',
         highlight: 'Clima acolhedor e informativo para quem deseja conhecer o clube pela primeira vez sem pressões.',
         audience: 'Curiosos, novatos, e veteranos dispostos a serem guias.',
         theme: 'A porta de entrada ideal para o universo do RG Bar Club e do fetiche masculino.',
@@ -383,20 +383,20 @@ export function getEventForDate(dateObj: Date): EventData | null {
         const ev = { ...EVENTS_DB[key] };
         const titleLower = key.toLowerCase();
         if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-            ev.image = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+            ev.image = '/images/@rgbarclub-agenda-truckbeer.webp';
             ev.imageUrl = ev.image;
         } else {
             const editionTag = getEditionTagForDate(dateObj);
             if (editionTag) {
                 const tagLower = editionTag.toLowerCase();
                 if (tagLower.includes('malhado')) {
-                    ev.image = 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                    ev.image = '/images/@rgbarclub-agenda-hardplay.webp';
                 } else if (tagLower.includes('executivo')) {
-                    ev.image = 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                    ev.image = '/images/@rgbarclub-agenda-thehunters.webp';
                 } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-                    ev.image = 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                    ev.image = '/images/@rgbarclub-agenda-pissparty.webp';
                 } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-                    ev.image = 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                    ev.image = '/images/@rgbarclub-agenda-blindcontrol.webp';
                 }
                 ev.imageUrl = ev.image;
             }

@@ -177,7 +177,7 @@ export function EventDetails() {
           try {
             const titleLower = (ev.title || '').toLowerCase();
             if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-              ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_71023937154447e6bb18413719d38cc0~mv2.jpeg';
+              ev.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
             } else {
               const dateObj = new Date(eventOverrideDateStr + "T12:00:00");
               if (!isNaN(dateObj.getTime())) {
@@ -196,13 +196,13 @@ export function EventDetails() {
                 if (tag) {
                   const tagLower = tag.toLowerCase();
                   if (tagLower.includes('malhado')) {
-                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_24b3567a82094963bec57ddc376feafd~mv2.jpeg';
+                    ev.imageUrl = '/images/@rgbarclub-agenda-hardplay.webp';
                   } else if (tagLower.includes('executivo')) {
-                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_ad2cd01c17114d93aaed3f7880d65d0d~mv2.jpeg';
+                    ev.imageUrl = '/images/@rgbarclub-agenda-thehunters.webp';
                   } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_bc56b0500f434b3c83f8a0e3f0bfb143~mv2.jpeg';
+                    ev.imageUrl = '/images/@rgbarclub-agenda-pissparty.webp';
                   } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-                    ev.imageUrl = 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg';
+                    ev.imageUrl = '/images/@rgbarclub-agenda-blindcontrol.webp';
                   }
                 }
               }
@@ -457,7 +457,7 @@ export function EventDetails() {
       }
     },
     "image": [
-      event.imageUrl || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"
+      event.imageUrl || "/images/@rgbarclub-geral-logo.webp"
     ],
     "description": event.description || `Evento ${event.title} no RG Bar Club`,
     "offers": {
