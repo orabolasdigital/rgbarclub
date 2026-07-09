@@ -65,7 +65,7 @@ export function Pendente() {
           setChecking(false);
           navigate(`/aprovado?external_reference=${realRef}&status=approved&payment_id=${paymentId || data.paymentId || ''}`);
           return;
-        } else if (currentStatus === 'rejected' || currentStatus === 'failed') {
+        } else if (currentStatus === 'rejected' || currentStatus === 'failed' || currentStatus === 'cancelled' || currentStatus === 'refunded') {
           setStatus('rejected');
           setChecking(false);
           navigate(`/falhou?external_reference=${realRef}`);
@@ -88,7 +88,7 @@ export function Pendente() {
             setChecking(false);
             navigate(`/aprovado?external_reference=${externalReference}&status=approved&payment_id=${paymentId || ''}`);
             return;
-          } else if (orderData.status === 'rejected' || orderData.status === 'failed') {
+          } else if (orderData.status === 'rejected' || orderData.status === 'failed' || orderData.status === 'cancelled' || orderData.status === 'refunded') {
             setStatus('rejected');
             setChecking(false);
             navigate(`/falhou?external_reference=${externalReference}`);
@@ -107,7 +107,7 @@ export function Pendente() {
             setChecking(false);
             navigate(`/aprovado?external_reference=${externalReference}&status=approved&payment_id=${paymentId || ''}`);
             return;
-          } else if (sData.status === 'rejected' || sData.status === 'failed') {
+          } else if (sData.status === 'rejected' || sData.status === 'failed' || sData.status === 'cancelled' || sData.status === 'refunded') {
             setStatus('rejected');
             setChecking(false);
             navigate(`/falhou?external_reference=${externalReference}`);

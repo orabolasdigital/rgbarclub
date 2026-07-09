@@ -2,6 +2,7 @@
  * FLUXO DE PAGAMENTO ESTÁVEL — NÃO ALTERAR SEM AUTORIZAÇÃO
  */
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF } from '../utils/formValidation';
@@ -25,6 +26,7 @@ interface CheckoutModalProps {
 }
 
 export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose, itemData }: CheckoutModalProps) {
+  const navigate = useNavigate();
   const { config: wppConfig } = useWhatsApp();
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1); // 1: Info, 2: Terms, 3: Payment
@@ -243,14 +245,20 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                   });
                   setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
-                  window.location.href = `/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
+                  onClose();
+                  navigate(`/falhou?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`);
                 } else {
-                  // Pass QR Code using sessionStorage since window.location.href doesn't support state like react-router navigate
                   if (data.point_of_interaction?.transaction_data) {
                     sessionStorage.setItem('mp_qr_code', data.point_of_interaction.transaction_data.qr_code || '');
                     sessionStorage.setItem('mp_qr_code_base64', data.point_of_interaction.transaction_data.qr_code_base64 || '');
                   }
-                  window.location.href = `/pendente?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`;
+                  onClose();
+                  navigate(`/pendente?payment_id=${data.id}&status=${data.status}&external_reference=${data.external_reference || ''}`, {
+                    state: {
+                      qr_code: data.point_of_interaction?.transaction_data?.qr_code,
+                      qr_code_base64: data.point_of_interaction?.transaction_data?.qr_code_base64,
+                    }
+                  });
                 }
              }, 1500);
           } else {

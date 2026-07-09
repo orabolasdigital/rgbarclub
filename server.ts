@@ -4965,7 +4965,8 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
       }
 
-      calculatedTotal = matchedPrice || basePrice;
+      const requestedQty = Number(singleItem.quantity) || 1;
+      calculatedTotal = (matchedPrice || basePrice) * requestedQty;
     } else {
       const itemsList = Array.isArray(items) ? items : [items];
       for (const item of itemsList) {
@@ -5408,16 +5409,19 @@ app.get("/api/mercadopago/status", async (req, res) => {
 
     console.log(`[STATUS CHECK APIS] Pedido encontrado do tipo '${foundType}'. Status no DB: ${dbStatus}, paymentId: ${paymentId}`);
 
-    // Se o status retornado do MP for 'approved' e no DB ainda for 'pending', executamos a rotina completa de aprovação
-    if (mpPayment && mpPayment.status === "approved" && dbStatus !== "approved") {
-      console.log(`[STATUS CHECK APIS] Transação faturada no Mercado Pago como approved! Atualizando Firestore...`);
+    // Sincronizar qualquer mudança de status do MP para o Firestore
+    if (mpPayment && mpPayment.status && mpPayment.status !== dbStatus) {
+      console.log(`[STATUS CHECK APIS] Transação no Mercado Pago atualizou de ${dbStatus} para ${mpPayment.status}! Atualizando Firestore...`);
       const paymentIdStr = String(mpPayment.id);
-      const updateData = { status: "approved", paymentId: paymentIdStr };
+      const newStatus = mpPayment.status;
+      const updateData = { status: newStatus, paymentId: paymentIdStr };
 
-      if (foundType === "evento") {
-        // Atualiza orders
-        await orderDocRef.update(updateData);
-        console.log(`[STATUS CHECK APIS] Doc 'orders/${extRef}' atualizado para approved.`);
+      if (newStatus === "approved" && dbStatus !== "approved") {
+        // Rotina completa de aprovação
+        if (foundType === "evento") {
+          // Atualiza orders
+          await orderDocRef.update(updateData);
+          console.log(`[STATUS CHECK APIS] Doc 'orders/${extRef}' atualizado para approved.`);
 
         // Atualiza compras
         let pSnapshot = await db.collection("compras").where("orderId", "==", extRef).get();
@@ -5552,15 +5556,25 @@ app.get("/api/mercadopago/status", async (req, res) => {
           console.error("[STATUS CHECK APIS] Erro ao atualizar estoque:", stockErr.message);
         }
       }
-
+      
       dbStatus = "approved";
+    } else {
+      // Para qualquer outro status (rejected, in_process, cancelled), apenas atualizar o campo status
+      if (foundType === "evento") {
+        await orderDocRef.update(updateData);
+      } else {
+        await db.collection("orders_store").doc(extRef).update(updateData);
+      }
+      dbStatus = newStatus;
+      console.log(`[STATUS CHECK APIS] Pedido atualizado para status: ${newStatus}`);
     }
+  }
 
-    return res.status(200).json({ 
-      status: dbStatus, 
-      paymentId: paymentId, 
-      external_reference: extRef 
-    });
+  return res.status(200).json({ 
+    status: dbStatus, 
+    paymentId: paymentId, 
+    external_reference: extRef 
+  });
 
   } catch (error: any) {
     console.error("[STATUS CHECK API ERROR]", error);
