@@ -49,30 +49,41 @@ export function Pendente() {
 
   // Função para checar o status atualizado no Firestore (através do nosso backend seguro)
   const checkStatus = async (isManual = false) => {
-    if (!externalReference && !paymentId) return;
+    console.log("[PENDENTE] checkStatus iniciado. externalReference:", externalReference, "paymentId:", paymentId);
+    if (!externalReference && !paymentId) {
+      console.log("[PENDENTE] Sem ref ou paymentId, cancelando.");
+      return;
+    }
     if (isManual) setChecking(true);
 
     try {
       // 1. Prioridade: Chamar o endpoint seguro de fallback do nosso backend
-      const response = await fetch(`/api/mercadopago/status?external_reference=${externalReference || ''}&payment_id=${paymentId || ''}`);
+      const cacheBuster = new Date().getTime();
+      const url = `/api/mercadopago/status?external_reference=${externalReference || ''}&payment_id=${paymentId || ''}&_t=${cacheBuster}`;
+      console.log("[PENDENTE] Fazendo fetch para:", url);
+      const response = await fetch(url, { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
+      console.log("[PENDENTE] Resposta fetch:", response.status, response.ok);
       if (response.ok) {
         const data = await response.json();
+        console.log("[PENDENTE] Dados recebidos da API:", data);
         const currentStatus = data.status;
         const realRef = data.external_reference || externalReference;
 
         if (currentStatus === 'approved') {
+          console.log("[PENDENTE] Redirecionando para /aprovado com realRef:", realRef);
           setStatus('approved');
           setChecking(false);
           navigate(`/aprovado?external_reference=${realRef}&status=approved&payment_id=${paymentId || data.paymentId || ''}`);
           return;
         } else if (currentStatus === 'rejected' || currentStatus === 'failed' || currentStatus === 'cancelled' || currentStatus === 'refunded') {
+          console.log("[PENDENTE] Pagamento falhou/rejeitado.");
           setStatus('rejected');
           setChecking(false);
           navigate(`/falhou?external_reference=${realRef}`);
           return;
         }
       } else {
-        console.warn("Retorno de status não-OK da API, tentando Firestore como fallback...");
+        console.warn("[PENDENTE] Retorno de status não-OK da API, tentando Firestore como fallback...");
       }
 
       // 2. Fallback: Checar Firestore localmente caso o backend tenha problemas ou timeouts de conexão
@@ -132,14 +143,14 @@ export function Pendente() {
 
     const interval = setInterval(() => {
       setAttempts(prev => {
-        if (prev >= 60) { // Estende limite para até ~4 minutos (60 tentativas * 4 segundos)
+        if (prev >= 60) { // Estende limite
           clearInterval(interval);
           return prev;
         }
         checkStatus();
         return prev + 1;
       });
-    }, 4000);
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [externalReference, paymentId]);
