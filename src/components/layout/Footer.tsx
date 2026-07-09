@@ -23,7 +23,7 @@ export function Footer() {
     loadConfig();
   }, []);
 
-  const logoUrl = config?.footerLogo || "/images/@rgbarclub-geral-logo.webp";
+  const logoUrl = config?.footerLogo || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
 
   const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
   

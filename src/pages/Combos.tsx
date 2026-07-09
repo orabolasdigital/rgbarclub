@@ -154,20 +154,53 @@ export function Combos() {
             }
             
             // Format for display
-            const formatForDisplay = (p: any) => ({
-                id: p.id,
-                nome: p.nome,
-                img: p.imagem,
-                emoji: p.emoji || '',
-                preco: `R$ ${Number(p.venda || 0).toFixed(2).replace('.', ',')}`,
-                desc: p.descricao,
-                rating: p.rating || 5,
-                bestseller: p.bestseller,
-                itens: p.itensComboDesc || ''
-            });
+            const formatForDisplay = (p: any) => {
+                let finalImg = p.imagem;
+                const nomeLower = (p.nome || '').toLowerCase();
+                
+                if (nomeLower.includes('kiwir')) finalImg = 'https://static.wixstatic.com/media/02c8e0_6b432159620c47b0bd7ae48457fae42a~mv2.png';
+                else if (nomeLower.includes('semew')) finalImg = 'https://static.wixstatic.com/media/02c8e0_ee15f3ef427a46449b5bdafdbc4a96a0~mv2.png';
+                else if (nomeLower.includes('dogão') || nomeLower.includes('dogao')) finalImg = 'https://static.wixstatic.com/media/02c8e0_08a16f3d2aa54bc895968b8c9b9f3c90~mv2.png';
+                else if (nomeLower.includes('monte')) finalImg = 'https://static.wixstatic.com/media/02c8e0_96a5f3a26eca42e49905a9d2000b9ffc~mv2.png';
+                else if (nomeLower.includes('piss')) finalImg = 'https://static.wixstatic.com/media/02c8e0_c1ff552d8bb9443dbe3691148376ee05~mv2.png';
+                else if (nomeLower.includes('hot')) finalImg = 'https://static.wixstatic.com/media/02c8e0_1fecd3b8757b418fbee50f42bde7a601~mv2.png';
+                else if (nomeLower.includes('fist')) finalImg = 'https://static.wixstatic.com/media/02c8e0_381dbae36aaf416fb4b854bb7c955182~mv2.png';
+                else if (nomeLower.includes('hard')) finalImg = 'https://static.wixstatic.com/media/02c8e0_0bbffe34d5bd48979e5bf25986c1b0bd~mv2.png';
+                else if (nomeLower.includes('dom')) finalImg = 'https://static.wixstatic.com/media/02c8e0_1f4eb550d742439dac829bac02492b83~mv2.png';
+                else if (nomeLower.includes('sub')) finalImg = 'https://static.wixstatic.com/media/02c8e0_2015fccdc39d4f01aa413e7dafc84140~mv2.png';
 
-            if (foundCombos.length > 0) setCombos(foundCombos.map(formatForDisplay));
-            if (foundDrinks.length > 0) setDrinks(foundDrinks.map(formatForDisplay));
+                return {
+                    id: p.id,
+                    nome: p.nome,
+                    img: finalImg,
+                    emoji: p.emoji || '',
+                    preco: `R$ ${Number(p.venda || 0).toFixed(2).replace('.', ',')}`,
+                    desc: p.descricao,
+                    rating: p.rating || 5,
+                    bestseller: p.bestseller,
+                    itens: p.itensComboDesc || ''
+                };
+            };
+
+            if (foundCombos.length > 0) {
+                const uniqueMap = new Map();
+                foundCombos.forEach(c => {
+                    const key = (c.nome || '').toUpperCase().replace(/COMBO/g, '').replace(/[0-9\-]/g, '').trim() || c.id;
+                    if (!uniqueMap.has(key)) {
+                        uniqueMap.set(key, c);
+                    } else {
+                        const existing = uniqueMap.get(key);
+                        if (/[0-9]/.test(existing.nome || '') && !/[0-9]/.test(c.nome || '')) {
+                            uniqueMap.set(key, c);
+                        }
+                    }
+                });
+                setCombos(Array.from(uniqueMap.values()).map(formatForDisplay));
+            }
+            if (foundDrinks.length > 0) {
+                const uniqueDrinks = Array.from(new Map(foundDrinks.map(c => [c.nome?.trim().toLowerCase() || c.id, c])).values());
+                setDrinks(uniqueDrinks.map(formatForDisplay));
+            }
             
         } catch (error) {
             console.error('Error fetching combos from pdv_produtos:', error);

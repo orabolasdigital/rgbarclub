@@ -333,7 +333,7 @@ export function Home() {
     }
   }, [loading, opDaysEnriched]);
 
-  const defaultBannerVideo = '/images/@rgbarclub-inicio-video.mp4';
+  const defaultBannerVideo = 'https://video.wixstatic.com/video/02c8e0_e0732cc281a84af88a08c690e311f1ea/1080p/mp4/file.mp4';
   const fallbackCommunities = [
       { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
       { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat' },
@@ -369,14 +369,23 @@ export function Home() {
       }
   }
   const hasBannerUrl = !!config?.bannerUrl && config.bannerUrl.trim() !== '';
-  const isVideo = hasBannerUrl ? config?.bannerVideo : true;
-  const bannerUrl = hasBannerUrl ? config.bannerUrl.trim() : defaultBannerVideo;
+  // Force the default video URL
+  let isVideo = true;
+  let bannerUrl = 'https://video.wixstatic.com/video/02c8e0_e0732cc281a84af88a08c690e311f1ea/1080p/mp4/file.mp4';
+  
+  if (hasBannerUrl) {
+      const url = config.bannerUrl.trim();
+      if (!url.includes('/images/@rgbarclub') && !url.includes('rgbarclub-inicio-video.mp4') && !url.includes('c90f85f3ee824087b9ceecf8f898c700')) {
+          bannerUrl = url;
+          isVideo = url.endsWith('.mp4') ? (config?.bannerVideo ?? true) : false;
+      }
+  }
 
   const homeJsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "name": "RG Bar Club",
-    "image": "/images/@rgbarclub-geral-logo.webp",
+    "image": "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
     "@id": "https://www.rgbarclub.com",
     "url": "https://www.rgbarclub.com",
     "telephone": "+5511980295452",

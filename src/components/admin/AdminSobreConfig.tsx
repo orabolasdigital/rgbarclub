@@ -247,7 +247,7 @@ export function AdminSobreConfig({ onBack }: { onBack: () => void }) {
                   <textarea value={formData.discreteText} onChange={e => setFormData({...formData, discreteText: e.target.value})} className="w-full h-48 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
                </div>
                <div>
-                  <ImageInput value={formData.discreteImage} onChange={url => setFormData({...formData, discreteImage: url})} folder="Sobre" label="Imagem (WebP)" />
+                  <ImageInput value={Array.isArray(formData.discreteImage) ? formData.discreteImage[0] : formData.discreteImage} onChange={url => setFormData({...formData, discreteImage: url})} folder="Sobre" label="Imagem (WebP)" />
                </div>
             </div>
          </section>

@@ -29,7 +29,7 @@ interface SobreConfig {
   historyImage: string;
   discreteTitle: string;
   discreteText: string;
-  discreteImage: string;
+  discreteImage: string | string[];
   legacyTitle: string;
   legacyText: string;
   impactPhrase: string;
@@ -52,10 +52,14 @@ const DEFAULT_CONFIG: SobreConfig = {
   introText2: 'Mais do que um endereço, construímos ao longo do tempo uma trajetória marcada por fraternidade, respeito aos limites de cada um e um compromisso permanente com o CONSENTIMENTO.',
   historyTitle: 'NOSSA HISTÓRIA',
   historyText: 'Sua história começou nos anos 90, quando encontros privados reuniam homens em busca de um ambiente reservado, sem julgamentos e com liberdade para viver a noite do próprio jeito. O que nasceu de forma discreta cresceu com força entre frequentadores que buscavam um espaço masculino, naturista e seguro.\n\nEm ABRIL DE 1999, o RG deu um passo definitivo e passou a ocupar seu primeiro espaço físico oficial, na Rua Rio Grande (por isso RG), na Vila Mariana. Funcionava no número 31 e, entre 2002 e 2003, transferiu-se para o prédio ao lado, no número 33, endereço que se tornou sua sede definitiva.',
-  historyImage: 'https://images.unsplash.com/photo-1544254881-224422204cc1?q=80&w=800&auto=format&fit=crop',
+  historyImage: 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png',
   discreteTitle: 'DISCRETO POR FORA, MARCANTE POR DENTRO',
   discreteText: 'A sede funciona em um prédio amarelo discreto, com porta preta e identificação sutil pelo número. O nome do clube não aparece de forma ostensiva na fachada, preservando a proposta de sigilo. Quem conhece o RG sabe exatamente onde fica. Quem chega pela primeira vez entende logo na entrada que ali a DISCRIÇÃO NÃO É DETALHE, É PARTE DA CULTURA.',
-  discreteImage: '/images/@rgbarclub-sobre-entrada.webp',
+  discreteImage: [
+    'https://static.wixstatic.com/media/02c8e0_315abb343fa74b1dae3922ea8364d6af~mv2.png',
+    'https://static.wixstatic.com/media/02c8e0_2fb0db76e43c4895a48a66a2f3b5aa6e~mv2.png',
+    'https://static.wixstatic.com/media/02c8e0_c30174535e184b948c2e19308f081809~mv2.png'
+  ],
   legacyTitle: 'COMUNIDADE E LEGADO',
   legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\n\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens.',
   impactPhrase: 'O que se faz aqui, \nfica aqui',
@@ -65,17 +69,17 @@ const DEFAULT_CONFIG: SobreConfig = {
   openingDate: '1999-04-25',
   spacesTitle: 'OS ESPAÇOS',
   spaces: [
-      { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: '/images/@rgbarclub-sobre-barsocial.webp' },
-      { name: 'LOUNGE PRIVÊ', description: 'Ainda no primeiro piso, oferece uma atmosfera mais escura e intimista, com TV, pufes de couro e uma propostas versátil.', image: '/images/@rgbarclub-sobre-loungeprive.webp' },
-      { name: 'ARENA SLING', description: 'No 2º andar, concentra o sling principal e a cruz de Santo André, compondo o ambiente associado às noites temáticas mais conhecidas.', image: '/images/@rgbarclub-sobre-arenasling.webp' },
-      { name: 'ARENA HARD', description: 'Também no segundo piso, reúne pequena arquibancada e mobiliários criando um espaço dinâmico com circulação fluida e interação.', image: '/images/@rgbarclub-sobre-arenahard.webp' },
+      { name: 'BAR E ÁREA SOCIAL', description: 'No 1º andar, funciona como ponto de encontro e acolhimento. É o espaço ideal para tomar uma cerveja e entrar no clima antes de circular.', image: 'https://static.wixstatic.com/media/02c8e0_e88b81dc357943d0b27b38d3876e5c54~mv2.png' },
+      { name: 'LOUNGE PRIVÊ', description: 'Ainda no primeiro piso, oferece uma atmosfera mais escura e intimista, com TV, pufes de couro e uma propostas versátil.', image: 'https://static.wixstatic.com/media/02c8e0_d4b76df9a44944b2af8d31518f8e0258~mv2.png' },
+      { name: 'ARENA SLING', description: 'No 2º andar, concentra o sling principal e a cruz de Santo André, compondo o ambiente associado às noites temáticas mais conhecidas.', image: 'https://static.wixstatic.com/media/02c8e0_a30647cbf2bd4999ab5ab7e1b9bbf5cb~mv2.png' },
+      { name: 'ARENA HARD', description: 'Também no segundo piso, reúne pequena arquibancada e mobiliários criando um espaço dinâmico com circulação fluida e interação.', image: 'https://static.wixstatic.com/media/02c8e0_7431c4f51e5f410aba0dae3b6ebf4e66~mv2.png' },
   ],
   teamTitle: 'QUEM FAZ O RG',
   teamSubtitle: 'Parte da força do RG está nas pessoas que sustentam sua história no dia a dia.',
   team: [
-      { name: 'ANDERSON GOMES', role: 'PROPRIETÁRIO', description: 'Um dos frequentadores que ajudaram a transformar o antigo ponto de encontro em uma casa reconhecida nacional e internacionalmente.', image: '/images/@rgbarclub-sobre-anderson.webp' },
-      { name: 'MARCELO (DOGÃO)', role: 'BAR E ROTINA', description: 'Nome essencial nessa trajetória. À frente do bar, tornou-se figura querida, representando o lado acolhedor e humano do clube.', image: '/images/@rgbarclub-sobre-marcelo.webp' },
-      { name: 'RICK GUERRA', role: 'ATENDIMENTO DIGITAL', description: 'Papel fundamental na gestão das comunidades, aproximando o clube de quem acompanha a programação antes mesmo de cruzar a porta.', image: '/images/@rgbarclub-sobre-rick.webp' }
+      { name: 'ANDERSON GOMES', role: 'PROPRIETÁRIO', description: 'Um dos frequentadores que ajudaram a transformar o antigo ponto de encontro em uma casa reconhecida nacional e internacionalmente.', image: 'https://static.wixstatic.com/media/02c8e0_81be3184fe70431095ba6d6100713ea3~mv2.png' },
+      { name: 'MARCELO (DOGÃO)', role: 'BAR E ROTINA', description: 'Nome essencial nessa trajetória. À frente do bar, tornou-se figura querida, representando o lado acolhedor e humano do clube.', image: 'https://static.wixstatic.com/media/02c8e0_47958aeb77974790b407fb4e8dbc991e~mv2.png' },
+      { name: 'RICK GUERRA', role: 'ATENDIMENTO DIGITAL', description: 'Papel fundamental na gestão das comunidades, aproximando o clube de quem acompanha a programação antes mesmo de cruzar a porta.', image: 'https://static.wixstatic.com/media/02c8e0_00bf771362cf4af1a8dfe92399626435~mv2.png' }
   ]
 };
 
@@ -214,7 +218,37 @@ export function Sobre() {
         const docRef = doc(db, 'settings', 'sobre_config');
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
-          setConfig({ ...DEFAULT_CONFIG, ...docSnap.data() as SobreConfig });
+          const data = docSnap.data() as SobreConfig;
+          
+          if (data.historyImage && (data.historyImage.includes('/images/@rgbarclub') || data.historyImage.includes('unsplash.com') || data.historyImage.includes('c90f85f3ee824087b9ceecf8f898c700'))) {
+             data.historyImage = 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png';
+          }
+          if (data.discreteImage && !Array.isArray(data.discreteImage) && data.discreteImage.includes('/images/@rgbarclub')) {
+             data.discreteImage = [
+                'https://static.wixstatic.com/media/02c8e0_315abb343fa74b1dae3922ea8364d6af~mv2.png',
+                'https://static.wixstatic.com/media/02c8e0_2fb0db76e43c4895a48a66a2f3b5aa6e~mv2.png',
+                'https://static.wixstatic.com/media/02c8e0_c30174535e184b948c2e19308f081809~mv2.png'
+             ];
+          }
+          if (data.team) {
+              data.team = data.team.map(member => {
+                  if (member.image && member.image.includes('anderson')) member.image = 'https://static.wixstatic.com/media/02c8e0_81be3184fe70431095ba6d6100713ea3~mv2.png';
+                  else if (member.image && member.image.includes('marcelo')) member.image = 'https://static.wixstatic.com/media/02c8e0_47958aeb77974790b407fb4e8dbc991e~mv2.png';
+                  else if (member.image && member.image.includes('rick')) member.image = 'https://static.wixstatic.com/media/02c8e0_00bf771362cf4af1a8dfe92399626435~mv2.png';
+                  return member;
+              });
+          }
+          if (data.spaces) {
+              data.spaces = data.spaces.map(space => {
+                  if (space.image && space.image.includes('barsocial')) space.image = 'https://static.wixstatic.com/media/02c8e0_e88b81dc357943d0b27b38d3876e5c54~mv2.png';
+                  else if (space.image && space.image.includes('loungeprive')) space.image = 'https://static.wixstatic.com/media/02c8e0_d4b76df9a44944b2af8d31518f8e0258~mv2.png';
+                  else if (space.image && space.image.includes('arenasling')) space.image = 'https://static.wixstatic.com/media/02c8e0_a30647cbf2bd4999ab5ab7e1b9bbf5cb~mv2.png';
+                  else if (space.image && space.image.includes('arenahard')) space.image = 'https://static.wixstatic.com/media/02c8e0_7431c4f51e5f410aba0dae3b6ebf4e66~mv2.png';
+                  return space;
+              });
+          }
+
+          setConfig({ ...DEFAULT_CONFIG, ...data });
         }
       } catch (error) {
         console.error("Erro ao carregar configurações da página sobre:", error);
@@ -342,12 +376,31 @@ export function Sobre() {
                 </div>
 
                 <div
-                   className="w-full lg:w-1/2 p-2 border border-[#ff4d00]/30 bg-black"
+                   className="w-full lg:w-1/2 flex flex-col gap-4"
                 >
-                    <div className="relative aspect-[4/3] overflow-hidden group">
-                       <img src={config.discreteImage || null} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
-                       <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
-                    </div>
+                    {Array.isArray(config.discreteImage) ? (
+                        <div className="grid grid-cols-2 gap-2">
+                           <div className="col-span-2 relative aspect-[2/1] overflow-hidden group p-1 border border-[#ff4d00]/30 bg-black">
+                               <img src={config.discreteImage[0]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
+                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                           </div>
+                           <div className="relative aspect-[4/3] overflow-hidden group p-1 border border-[#ff4d00]/30 bg-black">
+                               <img src={config.discreteImage[1]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
+                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                           </div>
+                           <div className="relative aspect-[4/3] overflow-hidden group p-1 border border-[#ff4d00]/30 bg-black">
+                               <img src={config.discreteImage[2]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
+                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                           </div>
+                        </div>
+                    ) : (
+                        <div className="p-2 border border-[#ff4d00]/30 bg-black">
+                            <div className="relative aspect-[4/3] overflow-hidden group">
+                               <img src={config.discreteImage || ''} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
+                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -396,7 +449,7 @@ export function Sobre() {
                              key={idx}
                              className="flex flex-col items-center min-w-[280px] w-[280px] md:min-w-[300px] shrink-0 snap-center pb-8"
                           >
-                             <div className="w-56 h-56 md:w-64 md:h-64 rounded-sm overflow-hidden mb-6 border-4 border-[#111] group relative">
+                             <div className="w-56 aspect-[3/4] md:w-64 md:aspect-[3/4] rounded-sm overflow-hidden mb-6 border-4 border-[#111] group relative">
                                 {member.image ? (
                                    <img src={member.image} alt={member.name} className="w-full h-full object-cover grayscale transition-all duration-500 group-hover:grayscale-0 group-hover:scale-105" />
                                 ) : (

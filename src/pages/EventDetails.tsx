@@ -457,7 +457,7 @@ export function EventDetails() {
       }
     },
     "image": [
-      event.imageUrl || "/images/@rgbarclub-geral-logo.webp"
+      event.imageUrl || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"
     ],
     "description": event.description || `Evento ${event.title} no RG Bar Club`,
     "offers": {

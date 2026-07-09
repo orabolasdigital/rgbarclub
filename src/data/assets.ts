@@ -14,7 +14,7 @@ export const LINKS = {
 };
 
 export const IMAGES = {
-    logo: '/images/@rgbarclub-geral-logo.webp',
+    logo: 'https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png',
     favicon: '/images/@rgbarclub-geral-favicon.webp',
     banner: '/images/@rgbarclub-geral-banner.webp',
     team: {

@@ -455,7 +455,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
 export async function generateFechamentoPDF(relatorio: any, isFinalizing = false) {
   try {
     const data = await getReportData(relatorio, isFinalizing);
-    const logoB64 = await getBase64ImageFromURL("/images/@rgbarclub-geral-logo.webp");
+    const logoB64 = await getBase64ImageFromURL("https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png");
     
     const doc = new jsPDF('landscape', 'mm', 'a4');
     const pageWidth = doc.internal.pageSize.getWidth();
