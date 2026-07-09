@@ -11,6 +11,8 @@ export function Header() {
   const [config, setConfig] = useState<any>(null);
   const navigate = useNavigate();
 
+  const [visibility, setVisibility] = useState<any>(null);
+
   useEffect(() => {
     async function loadConfig() {
       try {
@@ -22,7 +24,40 @@ export function Header() {
         console.error("Erro ao carregar header config:", e);
       }
     }
+    
+    async function loadVisibility() {
+      try {
+        const visSnap = await getDoc(doc(db, 'system_settings', 'page_visibility'));
+        if (visSnap.exists()) {
+          setVisibility(visSnap.data());
+        } else {
+          setVisibility({
+            Home: true,
+            Sobre: true,
+            Galeria: true,
+            Agenda: true,
+            Locacao: true,
+            Guias: true,
+            Regras: true,
+            Cardapio: true,
+            Loja: true,
+            Massagem: false,
+            Barbearia: false,
+            Voucher: true,
+            Combo: true,
+            Toy: true,
+            Membro: true,
+            Politicas: true,
+            Privacidade: true,
+          });
+        }
+      } catch (e) {
+        console.error("Erro ao carregar visibilidade:", e);
+      }
+    }
+
     loadConfig();
+    loadVisibility();
 
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50);
@@ -149,38 +184,66 @@ export function Header() {
           </Link>
 
           <nav className="rg-nav-desktop">
-              <Link to="/sobre" className="nav-item">
-                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-                  <span>Sobre</span>
-              </Link>
-              <Link to="/galeria" className="nav-item">
-                  <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 14l4-4 5 5 3-3 5 5"/></svg>
-                  <span>Galeria</span>
-              </Link>
-              <Link to="/agenda" className="nav-item">
-                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                  <span>Agenda</span>
-              </Link>
-              <Link to="/locacao" className="nav-item">
-                  <svg viewBox="0 0 24 24"><path d="M16 3H8L6 7h12l-2-4zM3 7h18v11a3 3 0 01-3 3H6a3 3 0 01-3-3V7z"/></svg>
-                  <span>Locação</span>
-              </Link>
-              <Link to="/guias" className="nav-item">
-                  <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
-                  <span>Guias</span>
-              </Link>
-              <Link to="/regras" className="nav-item">
-                  <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                  <span>Regras</span>
-              </Link>
-              <Link to="/cardapio" className="nav-item">
-                  <svg viewBox="0 0 24 24"><path d="M18 8v12M15 20h6M5 4h5v12H5zm13 0h3"/></svg>
-                  <span>Cardápio</span>
-              </Link>
-              <Link to="/loja" className="nav-item">
-                  <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
-                  <span>Loja</span>
-              </Link>
+              {(!visibility || visibility.Sobre) && (
+                <Link to="/sobre" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+                    <span>Sobre</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Galeria) && (
+                <Link to="/galeria" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 14l4-4 5 5 3-3 5 5"/></svg>
+                    <span>Galeria</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Agenda) && (
+                <Link to="/agenda" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    <span>Agenda</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Locacao) && (
+                <Link to="/locacao" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3H8L6 7h12l-2-4zM3 7h18v11a3 3 0 01-3 3H6a3 3 0 01-3-3V7z"/></svg>
+                    <span>Locação</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Massagem) && (
+                <Link to="/massagem" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+                    <span>Massagem</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Barbearia) && (
+                <Link to="/barbearia" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Barbearia</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Guias) && (
+                <Link to="/guias" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                    <span>Guias</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Regras) && (
+                <Link to="/regras" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Regras</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Cardapio) && (
+                <Link to="/cardapio" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8v12M15 20h6M5 4h5v12H5zm13 0h3"/></svg>
+                    <span>Cardápio</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Loja) && (
+                <Link to="/loja" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
+                    <span>Loja</span>
+                </Link>
+              )}
           </nav>
 
           <div className="flex items-center gap-4">
@@ -211,38 +274,66 @@ export function Header() {
               
               <hr className="border-white/10 w-full my-2" />
               
-              <Link to="/sobre" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Sobre</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-              </Link>
-              <Link to="/galeria" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Galeria</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 14l4-4 5 5 3-3 5 5"/></svg>
-              </Link>
-              <Link to="/agenda" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Agenda</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-              </Link>
-              <Link to="/locacao" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Locação</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M16 3H8L6 7h12l-2-4zM3 7h18v11a3 3 0 01-3 3H6a3 3 0 01-3-3V7z"/></svg>
-              </Link>
-              <Link to="/guias" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Guias</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
-              </Link>
-              <Link to="/regras" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Regras</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </Link>
-              <Link to="/cardapio" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Cardápio</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M18 8v12M15 20h6M5 4h5v12H5zm13 0h3"/></svg>
-              </Link>
-              <Link to="/loja" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
-                  <span>Loja</span>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
-              </Link>
+              {(!visibility || visibility.Sobre) && (
+                <Link to="/sobre" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Sobre</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Galeria) && (
+                <Link to="/galeria" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Galeria</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 14l4-4 5 5 3-3 5 5"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Agenda) && (
+                <Link to="/agenda" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Agenda</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Locacao) && (
+                <Link to="/locacao" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Locação</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M16 3H8L6 7h12l-2-4zM3 7h18v11a3 3 0 01-3 3H6a3 3 0 01-3-3V7z"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Massagem) && (
+                <Link to="/massagem" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Massagem</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Barbearia) && (
+                <Link to="/barbearia" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Barbearia</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Guias) && (
+                <Link to="/guias" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Guias</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Regras) && (
+                <Link to="/regras" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Regras</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Cardapio) && (
+                <Link to="/cardapio" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Cardápio</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M18 8v12M15 20h6M5 4h5v12H5zm13 0h3"/></svg>
+                </Link>
+              )}
+              {(!visibility || visibility.Loja) && (
+                <Link to="/loja" className="nav-item text-right justify-end w-full flex items-center gap-3" onClick={toggleMenu}>
+                    <span>Loja</span>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
+                </Link>
+              )}
               
               <hr className="border-white/10 w-full my-2" />
               

@@ -55,6 +55,13 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [active, setActive] = useState<boolean>(false);
+  
+  // Tabs and Dashboard state
+  const [activeTab, setActiveTab] = useState<'servicos' | 'dashboard'>('servicos');
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [selectedProfFilter, setSelectedProfFilter] = useState('');
+  const [selectedServiceFilter, setSelectedServiceFilter] = useState('');
 
   useEffect(() => {
     async function loadData() {
@@ -77,6 +84,43 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
     }
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'dashboard') {
+      const fetchContacts = async () => {
+        setLoadingContacts(true);
+        try {
+          const { collection, getDocs } = await import('firebase/firestore');
+          const snap = await getDocs(collection(db, 'crm_contatos'));
+          const list = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          // Filter for Massage contacts
+          const filtered = list.filter((c: any) => {
+             const hasAgendamento = !!c.dataAgendamento;
+             const isMassage = c.tags?.includes('MASS') || c.tags?.includes('RES_MASSAGEM') || c.canais?.includes('Massagem') || c.tipoAgendamento?.toLowerCase().includes('massagem');
+             return hasAgendamento && isMassage;
+          });
+          setContacts(filtered);
+        } catch (err) {
+          console.error("Erro ao carregar contatos para o dashboard:", err);
+        } finally {
+          setLoadingContacts(false);
+        }
+      };
+      fetchContacts();
+    }
+  }, [activeTab]);
+
+  const handleToggleConcluido = async (contactId: string, currentVal: boolean) => {
+     try {
+        const { doc, updateDoc } = await import('firebase/firestore');
+        await updateDoc(doc(db, 'crm_contatos', contactId), {
+           concluido: !currentVal
+        });
+        setContacts(prev => prev.map(c => c.id === contactId ? { ...c, concluido: !currentVal } : c));
+     } catch (err) {
+        console.error("Erro ao atualizar status concluído:", err);
+     }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -124,7 +168,12 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
       duracao: '',
       capacidade: '',
       incluso: [],
-      regras: []
+      regras: [],
+      profissional: '',
+      comissao: 0,
+      valorNumerico: 0,
+      diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+      horariosDisponiveis: []
     });
     setCategories(updated);
   };
@@ -182,69 +231,247 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
       duracao: '',
       capacidade: 'Individual',
       incluso: [],
-      regras: []
+      regras: [],
+      profissional: '',
+      comissao: 0,
+      valorNumerico: 0,
+      diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+      horariosDisponiveis: []
     };
     setEditingItem({ cIndex, iIndex: -1, data: newItem });
   };
 
+  // Filter computations for the Dashboard
+  const professionals = Array.from(new Set(contacts.map(c => c.profissional).filter(Boolean))) as string[];
+  const services = Array.from(new Set(contacts.map(c => c.tipoAgendamento).filter(Boolean))) as string[];
+
+  const filteredContacts = contacts.filter((c: any) => {
+     if (selectedProfFilter && c.profissional !== selectedProfFilter) return false;
+     if (selectedServiceFilter && c.tipoAgendamento !== selectedServiceFilter) return false;
+     return true;
+  });
+
+  // Financial calculations
+  const totalFaturamento = filteredContacts.reduce((acc, c) => acc + (Number(c.valorNumerico) || 0), 0);
+  const totalRepasse = filteredContacts.reduce((acc, c) => {
+     const val = Number(c.valorNumerico) || 0;
+     const pct = Number(c.comissao) || 0;
+     return acc + (val * pct / 100);
+  }, 0);
+  const totalRetido = totalFaturamento - totalRepasse;
+
+  const completedContacts = filteredContacts.filter(c => c.concluido);
+  const completedFaturamento = completedContacts.reduce((acc, c) => acc + (Number(c.valorNumerico) || 0), 0);
+  const completedRepasse = completedContacts.reduce((acc, c) => {
+     const val = Number(c.valorNumerico) || 0;
+     const pct = Number(c.comissao) || 0;
+     return acc + (val * pct / 100);
+  }, 0);
+  const completedRetido = completedFaturamento - completedRepasse;
+
   if (loading) return <div className="p-8 text-white">Carregando...</div>;
 
   return (
-    <div className="bg-[#050505] min-h-screen relative">
+    <div className="bg-[#050505] min-h-screen relative text-white font-barlow">
       <AdminHeader title="Configuração de Massagem" onBack={onBack} onSave={handleSave} saving={saving} />
       
       <div className="p-6 md:p-10 space-y-8">
-        <div className="bg-[#111] p-6 border border-white/5 shadow-md">
-          <div className="flex justify-between items-center pb-4 mb-6 border-b border-white/10">
-            <h3 className="text-xl font-oswald uppercase text-white">Categorias e Serviços</h3>
-            <button onClick={addCategory} className="flex items-center gap-2 text-[#fff] bg-[#222] hover:bg-[#333] px-3 py-1.5 font-barlow text-sm transition-colors border border-white/10">
-              <Plus weight="bold" /> Nova Categoria
-            </button>
-          </div>
-
-          <div className="space-y-12">
-            {categories.map((cat, cIndex) => (
-              <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative">
-                <div className="flex items-center gap-4 mb-6">
-                  <input 
-                    type="text"
-                    className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md"
-                    value={cat.name}
-                    onChange={(e) => updateCategoryName(cIndex, e.target.value)}
-                  />
-                  <button onClick={() => removeCategory(cIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
-                    <Trash size={20} />
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  {cat.items.map((item: any, iIndex: number) => (
-                    <div key={item.id} onClick={() => setEditingItem({ cIndex, iIndex, data: { ...item } })} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors cursor-pointer ml-4">
-                       <div className="flex-1">
-                          <h3 className="font-oswald md:font-alfa font-bold text-xl text-white uppercase">{item.name || 'Sem título'}</h3>
-                          <p className="font-oswald text-gray-500 text-sm tracking-widest uppercase mt-1">
-                             {item.valor && `R$ ${item.valor}`} {item.duracao && `| ${item.duracao}`}
-                          </p>
-                       </div>
-                       <div className="flex items-center gap-3 w-full md:w-auto">
-                          <Button onClick={(e) => { e.stopPropagation(); duplicateItem(cIndex, iIndex, item); }} variant="outline" className="flex-1 md:flex-none" title="Duplicar">
-                             <i className="ph ph-copy text-lg"></i>
-                          </Button>
-                          <Button onClick={(e) => { e.stopPropagation(); removeItem(cIndex, iIndex); }} variant="danger" className="flex-1 md:flex-none" title="Excluir">
-                             <i className="ph ph-trash text-lg"></i>
-                          </Button>
-                       </div>
-                    </div>
-                  ))}
-
-                  <button onClick={() => addItemToEdit(cIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4">
-                    <Plus weight="bold" /> Adicionar Serviço
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+        
+        {/* TABS BAR */}
+        <div className="flex border-b border-white/10 mb-8 gap-2">
+           <button 
+              onClick={() => setActiveTab('servicos')} 
+              className={`px-6 py-3 font-oswald text-sm uppercase tracking-widest border-b-2 transition-colors ${activeTab === 'servicos' ? 'border-rg-orange text-white' : 'border-transparent text-gray-400 hover:text-white'}`}
+           >
+              Serviços Configurados
+           </button>
+           <button 
+              onClick={() => setActiveTab('dashboard')} 
+              className={`px-6 py-3 font-oswald text-sm uppercase tracking-widest border-b-2 transition-colors ${activeTab === 'dashboard' ? 'border-rg-orange text-white' : 'border-transparent text-gray-400 hover:text-white'}`}
+           >
+              Dashboard de Repasse
+           </button>
         </div>
+
+        {activeTab === 'servicos' ? (
+          <div className="bg-[#111] p-6 border border-white/5 shadow-md">
+            <div className="flex justify-between items-center pb-4 mb-6 border-b border-white/10">
+              <h3 className="text-xl font-oswald uppercase text-white">Categorias e Serviços</h3>
+              <button onClick={addCategory} className="flex items-center gap-2 text-[#fff] bg-[#222] hover:bg-[#333] px-3 py-1.5 font-barlow text-sm transition-colors border border-white/10">
+                <Plus weight="bold" /> Nova Categoria
+              </button>
+            </div>
+
+            <div className="space-y-12">
+              {categories.map((cat, cIndex) => (
+                <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative">
+                  <div className="flex items-center gap-4 mb-6">
+                    <input 
+                      type="text"
+                      className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md"
+                      value={cat.name}
+                      onChange={(e) => updateCategoryName(cIndex, e.target.value)}
+                    />
+                    <button onClick={() => removeCategory(cIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
+                      <Trash size={20} />
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {cat.items.map((item: any, iIndex: number) => (
+                      <div key={item.id} onClick={() => setEditingItem({ cIndex, iIndex, data: { ...item } })} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors cursor-pointer ml-4">
+                         <div className="flex-1">
+                            <h3 className="font-oswald md:font-alfa font-bold text-xl text-white uppercase">{item.name || 'Sem título'}</h3>
+                            <p className="font-oswald text-gray-500 text-sm tracking-widest uppercase mt-1">
+                               {item.valor && `${item.valor}`} {item.duracao && `| ${item.duracao}`} {item.profissional && `| Profissional: ${item.profissional}`}
+                            </p>
+                         </div>
+                         <div className="flex items-center gap-3 w-full md:w-auto">
+                            <Button onClick={(e) => { e.stopPropagation(); duplicateItem(cIndex, iIndex, item); }} variant="outline" className="flex-1 md:flex-none" title="Duplicar">
+                               <i className="ph ph-copy text-lg"></i>
+                            </Button>
+                            <Button onClick={(e) => { e.stopPropagation(); removeItem(cIndex, iIndex); }} variant="danger" className="flex-1 md:flex-none" title="Excluir">
+                               <i className="ph ph-trash text-lg"></i>
+                            </Button>
+                         </div>
+                      </div>
+                    ))}
+
+                    <button onClick={() => addItemToEdit(cIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4">
+                      <Plus weight="bold" /> Adicionar Serviço
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            
+            {/* CARDS FINANCEIROS */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1">
+                  <span className="text-xs uppercase tracking-widest text-gray-400 font-oswald">Faturamento Total Realizado</span>
+                  <div className="text-3xl font-alfa font-bold text-white">R$ {completedFaturamento.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalFaturamento.toFixed(2)}</span>
+               </div>
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1">
+                  <span className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Total a Repassar Profissionais</span>
+                  <div className="text-3xl font-alfa font-bold text-rg-orange">R$ {completedRepasse.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalRepasse.toFixed(2)}</span>
+               </div>
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1">
+                  <span className="text-xs uppercase tracking-widest text-green-400 font-oswald">Lucro Líquido do Clube</span>
+                  <div className="text-3xl font-alfa font-bold text-green-400">R$ {completedRetido.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalRetido.toFixed(2)}</span>
+               </div>
+            </div>
+
+            {/* FILTROS DINÂMICOS */}
+            <div className="bg-[#111] p-4 border border-white/5 flex flex-wrap gap-4 items-center justify-between">
+               <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex flex-col gap-1">
+                     <span className="text-xs uppercase text-gray-400 font-oswald">Filtrar Atendente</span>
+                     <select 
+                        className="bg-black border border-white/10 p-2 text-white font-barlow text-sm rounded outline-none focus:border-rg-orange"
+                        value={selectedProfFilter}
+                        onChange={(e) => setSelectedProfFilter(e.target.value)}
+                     >
+                        <option value="">Todos os Atendentes</option>
+                        {professionals.map(p => <option key={p} value={p}>{p}</option>)}
+                     </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                     <span className="text-xs uppercase text-gray-400 font-oswald">Filtrar Serviço</span>
+                     <select 
+                        className="bg-black border border-white/10 p-2 text-white font-barlow text-sm rounded outline-none focus:border-rg-orange"
+                        value={selectedServiceFilter}
+                        onChange={(e) => setSelectedServiceFilter(e.target.value)}
+                     >
+                        <option value="">Todos os Serviços</option>
+                        {services.map(s => <option key={s} value={s}>{s}</option>)}
+                     </select>
+                  </div>
+               </div>
+               <button 
+                  onClick={() => { setSelectedProfFilter(''); setSelectedServiceFilter(''); }}
+                  className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald text-xs uppercase tracking-widest transition-colors"
+               >
+                  Limpar Filtros
+               </button>
+            </div>
+
+            {/* TABELA DE ATENDIMENTOS */}
+            <div className="bg-[#111] border border-white/5 overflow-hidden shadow-md">
+               <div className="p-4 border-b border-white/10 bg-black/40">
+                  <h4 className="font-oswald text-lg uppercase text-white">Tabela de Repasse (Serviços Realizados no Local)</h4>
+               </div>
+
+               {loadingContacts ? (
+                  <div className="p-12 text-center text-rg-orange font-oswald uppercase tracking-widest">Carregando dados...</div>
+               ) : filteredContacts.length === 0 ? (
+                  <div className="p-12 text-center text-gray-500">Nenhum atendimento ou agendamento registrado com esses filtros.</div>
+               ) : (
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left text-sm font-barlow border-collapse">
+                        <thead>
+                           <tr className="border-b border-white/10 bg-black/60 text-gray-400 uppercase font-oswald text-xs tracking-wider">
+                              <th className="p-4">Cliente</th>
+                              <th className="p-4">Serviço</th>
+                              <th className="p-4">Data/Hora</th>
+                              <th className="p-4">Atendente</th>
+                              <th className="p-4">Valor</th>
+                              <th className="p-4">Comissão (%)</th>
+                              <th className="p-4">Repasse</th>
+                              <th className="p-4">Lucro Clube</th>
+                              <th className="p-4 text-center">Status</th>
+                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                           {filteredContacts.map((c: any) => {
+                              const vNum = Number(c.valorNumerico) || 0;
+                              const comPct = Number(c.comissao) || 0;
+                              const rep = vNum * comPct / 100;
+                              const ret = vNum - rep;
+
+                              return (
+                                 <tr key={c.id} className={`hover:bg-white/5 transition-colors ${c.concluido ? 'bg-green-500/5' : ''}`}>
+                                    <td className="p-4">
+                                       <div className="font-semibold text-white">{c.nome} {c.sobrenome}</div>
+                                       <div className="text-xs text-gray-500">{c.whatsapp}</div>
+                                    </td>
+                                    <td className="p-4 text-white font-medium">{c.tipoAgendamento}</td>
+                                    <td className="p-4">
+                                       <div className="text-white">{c.dataAgendamento}</div>
+                                       <div className="text-xs text-gray-400">{c.horaAgendamento}</div>
+                                    </td>
+                                    <td className="p-4 text-rg-orange font-medium">{c.profissional || <span className="text-gray-600 font-normal">Não atribuído</span>}</td>
+                                    <td className="p-4 text-white font-mono">R$ {vNum.toFixed(2)}</td>
+                                    <td className="p-4 font-mono">{comPct}%</td>
+                                    <td className="p-4 text-rg-orange font-mono font-medium">R$ {rep.toFixed(2)}</td>
+                                    <td className="p-4 text-green-400 font-mono font-medium">R$ {ret.toFixed(2)}</td>
+                                    <td className="p-4">
+                                       <div className="flex items-center justify-center">
+                                          <button 
+                                             onClick={() => handleToggleConcluido(c.id, !!c.concluido)}
+                                             className={`px-3 py-1 font-oswald text-xs uppercase tracking-widest border transition-all ${c.concluido ? 'bg-green-500/20 text-green-400 border-green-500 hover:bg-green-500/30' : 'bg-red-500/10 text-red-400 border-red-500/40 hover:bg-red-500/20'}`}
+                                          >
+                                             {c.concluido ? 'Concluído' : 'Pendente'}
+                                          </button>
+                                       </div>
+                                    </td>
+                                 </tr>
+                              );
+                           })}
+                        </tbody>
+                     </table>
+                  </div>
+               )}
+            </div>
+
+         </div>
+        )}
+
       </div>
 
       {editingItem && (
@@ -279,7 +506,7 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex flex-col gap-2">
-                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor</label>
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor (Texto)</label>
                      <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: R$ 150,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
                   </div>
                   <div className="flex flex-col gap-2">
@@ -291,6 +518,100 @@ export function AdminMassageConfig({ onBack }: { onBack: () => void }) {
                   <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Capacidade</label>
                   <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
                </div>
+
+               {/* ADVANCED PROFISSIONAL & COMMISSION CONTROLS */}
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-white/10 pt-4">
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Profissional Atrelado</label>
+                     <input 
+                        type="text" 
+                        placeholder="Ex: Rick, Clara" 
+                        className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                        value={editingItem.data.profissional || ''} 
+                        onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, profissional: e.target.value}})} 
+                     />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Comissão (%)</label>
+                     <input 
+                        type="number" 
+                        min="0" 
+                        max="100" 
+                        className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                        value={editingItem.data.comissao ?? 0} 
+                        onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, comissao: Number(e.target.value)}})} 
+                     />
+                  </div>
+               </div>
+
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor Numérico (R$) para Repasses</label>
+                  <input 
+                     type="number" 
+                     step="0.01" 
+                     className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                     placeholder="Ex: 150.00" 
+                     value={editingItem.data.valorNumerico ?? 0} 
+                     onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valorNumerico: Number(e.target.value)}})} 
+                  />
+               </div>
+
+               <div className="bg-black/40 border border-white/10 p-4 rounded flex flex-col gap-1">
+                  <span className="text-xs uppercase text-gray-400 font-oswald">Previsão Financeira de Repasse</span>
+                  <div className="text-sm text-gray-300">
+                     Valor do Serviço: <span className="text-white font-bold">R$ {(editingItem.data.valorNumerico || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="text-sm text-gray-300">
+                     Repasse Profissional ({editingItem.data.comissao || 0}%): <span className="text-rg-orange font-bold">R$ {((editingItem.data.valorNumerico || 0) * (editingItem.data.comissao || 0) / 100).toFixed(2)}</span> para {editingItem.data.profissional || 'Atendente'}
+                  </div>
+                  <div className="text-sm text-gray-300">
+                     Clube: <span className="text-green-400 font-bold">R$ {((editingItem.data.valorNumerico || 0) * (100 - (editingItem.data.comissao || 0)) / 100).toFixed(2)}</span>
+                  </div>
+               </div>
+
+               {/* DIAS DISPONÍVEIS */}
+               <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald font-bold">Dias Disponíveis</label>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                     {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"].map((dayName, idx) => {
+                        const currentDays = editingItem.data.diasDisponiveis || [0, 1, 2, 3, 4, 5, 6];
+                        const isChecked = currentDays.includes(idx);
+                        return (
+                           <label key={idx} className={`flex items-center gap-1.5 px-3 py-2 border cursor-pointer select-none font-oswald text-xs uppercase tracking-widest transition-colors ${isChecked ? 'bg-rg-orange/20 text-rg-orange border-rg-orange' : 'bg-black text-gray-400 border-white/10 hover:text-white'}`}>
+                              <input 
+                                 type="checkbox" 
+                                 className="hidden" 
+                                 checked={isChecked} 
+                                 onChange={() => {
+                                    const nextDays = isChecked 
+                                       ? currentDays.filter((d: number) => d !== idx)
+                                       : [...currentDays, idx];
+                                    setEditingItem({...editingItem, data: {...editingItem.data, diasDisponiveis: nextDays}});
+                                 }} 
+                              />
+                              {dayName}
+                           </label>
+                        );
+                      })}
+                  </div>
+               </div>
+
+               {/* HORÁRIOS DISPONÍVEIS */}
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald font-bold">Horários Disponíveis (Separados por vírgula)</label>
+                  <input 
+                     type="text" 
+                     className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                     placeholder="Ex: 13:00, 14:30, 16:00, 17:30, 19:00" 
+                     value={(editingItem.data.horariosDisponiveis || []).join(', ')} 
+                     onChange={(e) => {
+                        const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                        setEditingItem({...editingItem, data: {...editingItem.data, horariosDisponiveis: arr}});
+                     }} 
+                  />
+                  <span className="text-xs text-gray-500">Deixe em branco para usar a grade de horários padrão do clube.</span>
+               </div>
+
                <div className="flex flex-col gap-2">
                   <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Incluso (Um por linha)</label>
                   <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-rg-orange" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />

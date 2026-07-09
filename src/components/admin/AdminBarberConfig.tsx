@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, getDocs, updateDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, Scissors, Star, CheckCircle, MagnifyingGlass, Funnel } from '@phosphor-icons/react';
 import { AdminHeader } from './ui/AdminHeader';
@@ -54,6 +54,13 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [active, setActive] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<'services' | 'dashboard'>('services');
+
+  // CRM Contacts for Barber Dashboard
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [selectedProfFilter, setSelectedProfFilter] = useState('');
+  const [selectedServiceFilter, setSelectedServiceFilter] = useState('');
 
   // Search & Filter state
   const [busca, setBusca] = useState('');
@@ -81,6 +88,44 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
     }
     loadData();
   }, []);
+
+  // Fetch CRM contacts for the dashboard
+  useEffect(() => {
+    if (activeTab === 'dashboard') {
+      fetchContacts();
+    }
+  }, [activeTab]);
+
+  const fetchContacts = async () => {
+    setLoadingContacts(true);
+    try {
+      const q = query(collection(db, 'crm-contacts'));
+      const querySnapshot = await getDocs(q);
+      const fetched: any[] = [];
+      querySnapshot.forEach((docSnap) => {
+        const d = docSnap.data();
+        fetched.push({ id: docSnap.id, ...d });
+      });
+      setContacts(fetched);
+    } catch (err) {
+      console.error("Error fetching CRM contacts for barber dashboard:", err);
+    } finally {
+      setLoadingContacts(false);
+    }
+  };
+
+  const handleToggleConcluido = async (contactId: string, currentStatus: boolean) => {
+    try {
+      const contactRef = doc(db, 'crm-contacts', contactId);
+      await updateDoc(contactRef, {
+        concluido: !currentStatus
+      });
+      setContacts(prev => prev.map(c => c.id === contactId ? { ...c, concluido: !currentStatus } : c));
+    } catch (err) {
+      console.error("Error toggling concluido state:", err);
+      alert("Erro ao atualizar o status do atendimento.");
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -128,7 +173,12 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
       duracao: '',
       capacidade: '',
       incluso: [],
-      regras: []
+      regras: [],
+      profissional: '',
+      comissao: 0,
+      valorNumerico: 0,
+      diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+      horariosDisponiveis: []
     });
     setCategories(updated);
   };
@@ -180,7 +230,12 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
       duracao: '',
       capacidade: '',
       incluso: [],
-      regras: []
+      regras: [],
+      profissional: '',
+      comissao: 0,
+      valorNumerico: 0,
+      diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+      horariosDisponiveis: []
     };
     setEditingItem({ cIndex, iIndex: -1, data: newItem });
   };
@@ -206,6 +261,44 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
     return { ...cat, items: filteredItems };
   }).filter(cat => cat.items.length > 0 || !busca);
 
+  // Dynamic filter lists for Dashboard
+  const professionals = Array.from(new Set(
+    categories.flatMap(cat => cat.items.map((it: any) => it.profissional).filter(Boolean))
+  ));
+  const services = Array.from(new Set(
+    categories.flatMap(cat => cat.items.map((it: any) => it.name).filter(Boolean))
+  ));
+
+  // Determine contacts relevant to Barbearia
+  const barberServices = categories.flatMap(cat => cat.items.map((it: any) => it.name));
+  const barberContacts = contacts.filter((c: any) => barberServices.includes(c.tipoAgendamento));
+
+  // Filtered contacts based on dropdown filters
+  const filteredContacts = barberContacts.filter((c: any) => {
+    if (selectedProfFilter && c.profissional !== selectedProfFilter) return false;
+    if (selectedServiceFilter && c.tipoAgendamento !== selectedServiceFilter) return false;
+    return true;
+  });
+
+  // Financial calculations
+  // Completed ones
+  const completedFaturamento = filteredContacts.filter(c => c.concluido).reduce((sum, c) => sum + (Number(c.valorNumerico) || 0), 0);
+  const completedRepasse = filteredContacts.filter(c => c.concluido).reduce((sum, c) => {
+    const val = Number(c.valorNumerico) || 0;
+    const com = Number(c.comissao) || 0;
+    return sum + (val * com / 100);
+  }, 0);
+  const completedRetido = completedFaturamento - completedRepasse;
+
+  // General totals (including pending)
+  const totalFaturamento = filteredContacts.reduce((sum, c) => sum + (Number(c.valorNumerico) || 0), 0);
+  const totalRepasse = filteredContacts.reduce((sum, c) => {
+    const val = Number(c.valorNumerico) || 0;
+    const com = Number(c.comissao) || 0;
+    return sum + (val * com / 100);
+  }, 0);
+  const totalRetido = totalFaturamento - totalRepasse;
+
   if (loading) return <div className="p-8 text-white">Carregando...</div>;
 
   const activeCategoryName = categories.find(c => c.id === filterCategory)?.name;
@@ -215,131 +308,278 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
       <AdminHeader title="Configuração de Barbearia" onBack={onBack} onSave={handleSave} saving={saving} />
 
       <div className="p-6 md:p-10 space-y-6">
-         {/* ACTIONS HEADER BAR */}
-         <div className="flex flex-col gap-4 bg-white/5 p-4 rounded border border-white/10 shrink-0">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-               {/* SEARCH BAR (Buscar) */}
-               <div className="w-full lg:w-80 relative">
-                  <input 
-                     type="text" 
-                     placeholder="Buscar serviços, preços..." 
-                     value={busca} 
-                     onChange={(e) => setBusca(e.target.value)}
-                     className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-rg-orange font-barlow text-sm"
-                  />
-                  <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+        
+        {/* TABS DE SELEÇÃO */}
+        <div className="flex border-b border-white/10 gap-2 shrink-0">
+          <button 
+            onClick={() => setActiveTab('services')}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 ${activeTab === 'services' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+          >
+            Serviços & Modalidades
+          </button>
+          <button 
+            onClick={() => setActiveTab('dashboard')}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 ${activeTab === 'dashboard' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+          >
+            Dashboard de Repasse
+          </button>
+        </div>
+
+        {activeTab === 'services' ? (
+          <div className="space-y-6">
+             {/* ACTIONS HEADER BAR */}
+             <div className="flex flex-col gap-4 bg-white/5 p-4 rounded border border-white/10 shrink-0">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                   {/* SEARCH BAR (Buscar) */}
+                   <div className="w-full lg:w-80 relative">
+                      <input 
+                         type="text" 
+                         placeholder="Buscar serviços, preços..." 
+                         value={busca} 
+                         onChange={(e) => setBusca(e.target.value)}
+                         className="w-full bg-[#111] border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-rg-orange font-barlow text-sm"
+                      />
+                      <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+                   </div>
+
+                   {/* REPOSITIONED ACTIONS: Adicionar | Filtrar Tag | Salvar */}
+                   <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                      <button onClick={addCategory} className="flex items-center gap-2 bg-black text-rg-orange border border-rg-orange hover:bg-rg-orange hover:text-black px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold">
+                         <Plus size={16} /> Nova Categoria
+                      </button>
+
+                      <div className="relative">
+                         <button
+                            onClick={() => setShowTagDropdown(!showTagDropdown)}
+                            className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterCategory ? 'bg-rg-orange/20 text-rg-orange border-rg-orange' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
+                         >
+                            <Funnel size={16} /> {activeCategoryName || 'Filtrar Categoria'}
+                         </button>
+                         
+                         {showTagDropdown && (
+                            <div className="absolute top-full right-0 mt-2 w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
+                               <div className="flex justify-between items-center mb-4">
+                                  <span className="font-oswald text-white uppercase tracking-widest text-xs">Categorias</span>
+                                  <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
+                               </div>
+
+                               <div className="space-y-1 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar">
+                                  <button 
+                                     onClick={() => { setFilterCategory(''); setShowTagDropdown(false); }}
+                                     className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterCategory ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
+                                  >
+                                     Todas
+                                  </button>
+                                  {categories.map(cat => (
+                                     <button 
+                                        key={cat.id}
+                                        onClick={() => { setFilterCategory(cat.id); setShowTagDropdown(false); }}
+                                        className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterCategory === cat.id ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
+                                     >
+                                        {cat.name}
+                                     </button>
+                                  ))}
+                               </div>
+                            </div>
+                         )}
+                      </div>
+
+                      <button 
+                         onClick={handleSave} 
+                         disabled={saving} 
+                         className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${saving ? 'opacity-50' : 'text-black bg-rg-orange hover:bg-white'}`}
+                      >
+                         <FloppyDisk size={16} /> {saving ? 'Salvando...' : 'Salvar Alterações'}
+                      </button>
+                   </div>
+                </div>
+             </div>
+
+             {/* CONTENT LIST */}
+             <div className="bg-[#111] p-6 border border-white/5 shadow-md">
+               <div className="space-y-12">
+                 {filteredCategories.map((cat, cIndex) => {
+                   // Must find original index in categories state to update correctly
+                   const originalIndex = categories.findIndex(c => c.id === cat.id);
+                   return (
+                     <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative">
+                       <div className="flex items-center gap-4 mb-6">
+                         <input 
+                           type="text"
+                           className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md font-bold"
+                           value={cat.name}
+                           onChange={(e) => updateCategoryName(originalIndex, e.target.value)}
+                         />
+                         <button onClick={() => removeCategory(originalIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
+                           <Trash size={20} />
+                         </button>
+                       </div>
+
+                       <div className="space-y-4">
+                         {cat.items.map((item: any, iIndex: number) => (
+                           <div key={item.id} onClick={() => setEditingItem({ cIndex: originalIndex, iIndex, data: { ...item } })} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors cursor-pointer ml-4">
+                              <div className="flex-1">
+                                 <h3 className="font-oswald md:font-alfa font-bold text-xl text-white uppercase">{item.name || 'Sem título'}</h3>
+                                 <p className="font-oswald text-gray-500 text-sm tracking-widest uppercase mt-1">
+                                    {item.valor && `${item.valor}`} {item.duracao && `| ${item.duracao}`} {item.profissional && `| Profissional: ${item.profissional}`}
+                                 </p>
+                              </div>
+                              <div className="flex items-center gap-3 w-full md:w-auto">
+                                 <Button onClick={(e) => { e.stopPropagation(); duplicateItem(originalIndex, iIndex, item); }} variant="outline" className="flex-1 md:flex-none" title="Duplicar">
+                                    <i className="ph ph-copy text-lg"></i>
+                                 </Button>
+                                 <Button onClick={(e) => { e.stopPropagation(); removeItem(originalIndex, iIndex); }} variant="danger" className="flex-1 md:flex-none" title="Excluir">
+                                    <i className="ph ph-trash text-lg"></i>
+                                 </Button>
+                              </div>
+                           </div>
+                         ))}
+
+                         <button onClick={() => addItemToEdit(originalIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4 font-bold">
+                           <Plus weight="bold" /> Adicionar Serviço
+                         </button>
+                       </div>
+                     </div>
+                   );
+                 })}
+                 
+                 {filteredCategories.length === 0 && (
+                    <div className="p-12 text-center text-gray-500 font-barlow">
+                       Nenhum serviço ou categoria encontrado com a pesquisa "{busca}".
+                    </div>
+                 )}
                </div>
-
-               {/* REPOSITIONED ACTIONS: Adicionar | Filtrar Tag | Salvar */}
-               <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                  <button onClick={addCategory} className="flex items-center gap-2 bg-black text-rg-orange border border-rg-orange hover:bg-rg-orange hover:text-black px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold">
-                     <Plus size={16} /> Nova Categoria
-                  </button>
-
-                  <div className="relative">
-                     <button
-                        onClick={() => setShowTagDropdown(!showTagDropdown)}
-                        className={`flex items-center gap-2 border px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold ${filterCategory ? 'bg-rg-orange/20 text-rg-orange border-rg-orange' : 'bg-[#111] text-gray-400 border-white/10 hover:text-white hover:border-white'}`}
-                     >
-                        <Funnel size={16} /> {activeCategoryName || 'Filtrar Categoria'}
-                     </button>
-                     
-                     {showTagDropdown && (
-                        <div className="absolute top-full right-0 mt-2 w-[220px] bg-[#111] border border-white/10 rounded shadow-xl z-50 p-4">
-                           <div className="flex justify-between items-center mb-4">
-                              <span className="font-oswald text-white uppercase tracking-widest text-xs">Categorias</span>
-                              <button onClick={() => setShowTagDropdown(false)} className="text-gray-400 hover:text-white"><i className="ph ph-x"></i></button>
-                           </div>
-
-                           <div className="space-y-1 max-h-[250px] overflow-y-auto pr-1 custom-scrollbar">
-                              <button 
-                                 onClick={() => { setFilterCategory(''); setShowTagDropdown(false); }}
-                                 className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${!filterCategory ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
-                              >
-                                 Todas
-                              </button>
-                              {categories.map(cat => (
-                                 <button 
-                                    key={cat.id}
-                                    onClick={() => { setFilterCategory(cat.id); setShowTagDropdown(false); }}
-                                    className={`w-full text-left px-3 py-1.5 text-xs font-oswald tracking-widest uppercase rounded transition-colors ${filterCategory === cat.id ? 'bg-rg-orange/20 text-rg-orange' : 'text-gray-300 hover:bg-white/5'}`}
-                                 >
-                                    {cat.name}
-                                 </button>
-                              ))}
-                           </div>
-                        </div>
-                     )}
-                  </div>
-
-                  <button 
-                     onClick={handleSave} 
-                     disabled={saving} 
-                     className={`flex items-center gap-2 px-6 py-2 font-oswald font-bold tracking-widest uppercase text-xs transition-colors shadow-lg cursor-pointer ${saving ? 'opacity-50' : 'text-black bg-rg-orange hover:bg-white'}`}
-                  >
-                     <FloppyDisk size={16} /> {saving ? 'Salvando...' : 'Salvar Alterações'}
-                  </button>
+             </div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            
+            {/* CARDS FINANCEIROS */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1">
+                  <span className="text-xs uppercase tracking-widest text-gray-400 font-oswald">Faturamento Total Realizado</span>
+                  <div className="text-3xl font-alfa font-bold text-white">R$ {completedFaturamento.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalFaturamento.toFixed(2)}</span>
+               </div>
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1">
+                  <span className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Total a Repassar Barbeiros</span>
+                  <div className="text-3xl font-alfa font-bold text-rg-orange">R$ {completedRepasse.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalRepasse.toFixed(2)}</span>
+               </div>
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1">
+                  <span className="text-xs uppercase tracking-widest text-green-400 font-oswald">Lucro Líquido do Clube</span>
+                  <div className="text-3xl font-alfa font-bold text-green-400">R$ {completedRetido.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalRetido.toFixed(2)}</span>
                </div>
             </div>
-         </div>
 
-         {/* CONTENT LIST */}
-         <div className="bg-[#111] p-6 border border-white/5 shadow-md">
-           <div className="space-y-12">
-             {filteredCategories.map((cat, cIndex) => {
-               // Must find original index in categories state to update correctly
-               const originalIndex = categories.findIndex(c => c.id === cat.id);
-               return (
-                 <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative">
-                   <div className="flex items-center gap-4 mb-6">
-                     <input 
-                       type="text"
-                       className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md font-bold"
-                       value={cat.name}
-                       onChange={(e) => updateCategoryName(originalIndex, e.target.value)}
-                     />
-                     <button onClick={() => removeCategory(originalIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
-                       <Trash size={20} />
-                     </button>
-                   </div>
+            {/* FILTROS DINÂMICOS */}
+            <div className="bg-[#111] p-4 border border-white/5 flex flex-wrap gap-4 items-center justify-between">
+               <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex flex-col gap-1">
+                     <span className="text-xs uppercase text-gray-400 font-oswald">Filtrar Barbeiro</span>
+                     <select 
+                        className="bg-black border border-white/10 p-2 text-white font-barlow text-sm rounded outline-none focus:border-rg-orange"
+                        value={selectedProfFilter}
+                        onChange={(e) => setSelectedProfFilter(e.target.value)}
+                     >
+                        <option value="">Todos os Barbeiros</option>
+                        {professionals.map(p => <option key={p} value={p}>{p}</option>)}
+                     </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                     <span className="text-xs uppercase text-gray-400 font-oswald">Filtrar Serviço</span>
+                     <select 
+                        className="bg-black border border-white/10 p-2 text-white font-barlow text-sm rounded outline-none focus:border-rg-orange"
+                        value={selectedServiceFilter}
+                        onChange={(e) => setSelectedServiceFilter(e.target.value)}
+                     >
+                        <option value="">Todos os Serviços</option>
+                        {services.map(s => <option key={s} value={s}>{s}</option>)}
+                     </select>
+                  </div>
+               </div>
+               <button 
+                  onClick={() => { setSelectedProfFilter(''); setSelectedServiceFilter(''); }}
+                  className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald text-xs uppercase tracking-widest transition-colors"
+               >
+                  Limpar Filtros
+               </button>
+            </div>
 
-                   <div className="space-y-4">
-                     {cat.items.map((item: any, iIndex: number) => (
-                       <div key={item.id} onClick={() => setEditingItem({ cIndex: originalIndex, iIndex, data: { ...item } })} className="bg-[#0A0A0A] border border-white/10 p-4 md:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-white/30 transition-colors cursor-pointer ml-4">
-                          <div className="flex-1">
-                             <h3 className="font-oswald md:font-alfa font-bold text-xl text-white uppercase">{item.name || 'Sem título'}</h3>
-                             <p className="font-oswald text-gray-500 text-sm tracking-widest uppercase mt-1">
-                                {item.valor && `R$ ${item.valor}`} {item.duracao && `| ${item.duracao}`}
-                             </p>
-                          </div>
-                          <div className="flex items-center gap-3 w-full md:w-auto">
-                             <Button onClick={(e) => { e.stopPropagation(); duplicateItem(originalIndex, iIndex, item); }} variant="outline" className="flex-1 md:flex-none" title="Duplicar">
-                                <i className="ph ph-copy text-lg"></i>
-                             </Button>
-                             <Button onClick={(e) => { e.stopPropagation(); removeItem(originalIndex, iIndex); }} variant="danger" className="flex-1 md:flex-none" title="Excluir">
-                                <i className="ph ph-trash text-lg"></i>
-                             </Button>
-                          </div>
-                       </div>
-                     ))}
+            {/* TABELA DE ATENDIMENTOS */}
+            <div className="bg-[#111] border border-white/5 overflow-hidden shadow-md">
+               <div className="p-4 border-b border-white/10 bg-black/40">
+                  <h4 className="font-oswald text-lg uppercase text-white">Tabela de Repasse (Barbearia - Serviços no Local)</h4>
+               </div>
 
-                     <button onClick={() => addItemToEdit(originalIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 mt-4 font-bold">
-                       <Plus weight="bold" /> Adicionar Serviço
-                     </button>
-                   </div>
-                 </div>
-               );
-             })}
-             
-             {filteredCategories.length === 0 && (
-                <div className="p-12 text-center text-gray-500 font-barlow">
-                   Nenhum serviço ou categoria encontrado com a pesquisa "{busca}".
-                </div>
-             )}
-           </div>
-         </div>
+               {loadingContacts ? (
+                  <div className="p-12 text-center text-rg-orange font-oswald uppercase tracking-widest">Carregando dados...</div>
+               ) : filteredContacts.length === 0 ? (
+                  <div className="p-12 text-center text-gray-500">Nenhum atendimento registrado com esses filtros.</div>
+               ) : (
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left text-sm font-barlow border-collapse">
+                        <thead>
+                           <tr className="border-b border-white/10 bg-black/60 text-gray-400 uppercase font-oswald text-xs tracking-wider">
+                              <th className="p-4">Cliente</th>
+                              <th className="p-4">Serviço</th>
+                              <th className="p-4">Data/Hora</th>
+                              <th className="p-4">Barbeiro</th>
+                              <th className="p-4">Valor</th>
+                              <th className="p-4">Comissão (%)</th>
+                              <th className="p-4">Repasse</th>
+                              <th className="p-4">Lucro Clube</th>
+                              <th className="p-4 text-center">Status</th>
+                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                           {filteredContacts.map((c: any) => {
+                              const vNum = Number(c.valorNumerico) || 0;
+                              const comPct = Number(c.comissao) || 0;
+                              const rep = vNum * comPct / 100;
+                              const ret = vNum - rep;
+
+                              return (
+                                 <tr key={c.id} className={`hover:bg-white/5 transition-colors ${c.concluido ? 'bg-green-500/5' : ''}`}>
+                                    <td className="p-4">
+                                       <div className="font-semibold text-white">{c.nome} {c.sobrenome}</div>
+                                       <div className="text-xs text-gray-500">{c.whatsapp}</div>
+                                    </td>
+                                    <td className="p-4 text-white font-medium">{c.tipoAgendamento}</td>
+                                    <td className="p-4">
+                                       <div className="text-white">{c.dataAgendamento}</div>
+                                       <div className="text-xs text-gray-400">{c.horaAgendamento}</div>
+                                    </td>
+                                    <td className="p-4 text-rg-orange font-medium">{c.profissional || <span className="text-gray-600 font-normal">Não atribuído</span>}</td>
+                                    <td className="p-4 text-white font-mono">R$ {vNum.toFixed(2)}</td>
+                                    <td className="p-4 font-mono">{comPct}%</td>
+                                    <td className="p-4 text-rg-orange font-mono font-medium">R$ {rep.toFixed(2)}</td>
+                                    <td className="p-4 text-green-400 font-mono font-medium">R$ {ret.toFixed(2)}</td>
+                                    <td className="p-4">
+                                       <div className="flex items-center justify-center">
+                                          <button 
+                                             onClick={() => handleToggleConcluido(c.id, !!c.concluido)}
+                                             className={`px-3 py-1 font-oswald text-xs uppercase tracking-widest border transition-all ${c.concluido ? 'bg-green-500/20 text-green-400 border-green-500 hover:bg-green-500/30' : 'bg-red-500/10 text-red-400 border-red-500/40 hover:bg-red-500/20'}`}
+                                          >
+                                             {c.concluido ? 'Concluído' : 'Pendente'}
+                                          </button>
+                                       </div>
+                                    </td>
+                                 </tr>
+                              );
+                           })}
+                        </tbody>
+                     </table>
+                  </div>
+               )}
+            </div>
+
+          </div>
+        )}
+
       </div>
-      
+
       {editingItem && (
         <div className="fixed inset-0 z-[150] flex justify-end bg-black/60 backdrop-blur-sm">
           <div className="w-[100%] md:w-[600px] h-full bg-[#0A0A0A] border-l border-white/10 shadow-2xl flex flex-col animate-[slideInRight_0.3s_ease-out]">
@@ -372,7 +612,7 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex flex-col gap-2">
-                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor</label>
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor (Texto)</label>
                      <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: R$ 60,00" value={editingItem.data.valor} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valor: e.target.value}})} />
                   </div>
                   <div className="flex flex-col gap-2">
@@ -384,6 +624,100 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
                   <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Capacidade</label>
                   <input type="text" className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" placeholder="Ex: Atendimento Individual" value={editingItem.data.capacidade} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, capacidade: e.target.value}})} />
                </div>
+
+               {/* ADVANCED PROFISSIONAL & COMMISSION CONTROLS */}
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-white/10 pt-4">
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Profissional Atrelado</label>
+                     <input 
+                        type="text" 
+                        placeholder="Ex: Rick, Clara" 
+                        className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                        value={editingItem.data.profissional || ''} 
+                        onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, profissional: e.target.value}})} 
+                     />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                     <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Comissão (%)</label>
+                     <input 
+                        type="number" 
+                        min="0" 
+                        max="100" 
+                        className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                        value={editingItem.data.comissao ?? 0} 
+                        onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, comissao: Number(e.target.value)}})} 
+                     />
+                  </div>
+               </div>
+
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Valor Numérico (R$) para Repasses</label>
+                  <input 
+                     type="number" 
+                     step="0.01" 
+                     className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                     placeholder="Ex: 60.00" 
+                     value={editingItem.data.valorNumerico ?? 0} 
+                     onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, valorNumerico: Number(e.target.value)}})} 
+                  />
+               </div>
+
+               <div className="bg-black/40 border border-white/10 p-4 rounded flex flex-col gap-1">
+                  <span className="text-xs uppercase text-gray-400 font-oswald">Previsão Financeira de Repasse</span>
+                  <div className="text-sm text-gray-300">
+                     Valor do Serviço: <span className="text-white font-bold">R$ {(editingItem.data.valorNumerico || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="text-sm text-gray-300">
+                     Repasse Profissional ({editingItem.data.comissao || 0}%): <span className="text-rg-orange font-bold">R$ {((editingItem.data.valorNumerico || 0) * (editingItem.data.comissao || 0) / 100).toFixed(2)}</span> para {editingItem.data.profissional || 'Atendente'}
+                  </div>
+                  <div className="text-sm text-gray-300">
+                     Clube: <span className="text-green-400 font-bold">R$ {((editingItem.data.valorNumerico || 0) * (100 - (editingItem.data.comissao || 0)) / 100).toFixed(2)}</span>
+                  </div>
+               </div>
+
+               {/* DIAS DISPONÍVEIS */}
+               <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald font-bold">Dias Disponíveis</label>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                     {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"].map((dayName, idx) => {
+                        const currentDays = editingItem.data.diasDisponiveis || [0, 1, 2, 3, 4, 5, 6];
+                        const isChecked = currentDays.includes(idx);
+                        return (
+                           <label key={idx} className={`flex items-center gap-1.5 px-3 py-2 border cursor-pointer select-none font-oswald text-xs uppercase tracking-widest transition-colors ${isChecked ? 'bg-rg-orange/20 text-rg-orange border-rg-orange' : 'bg-black text-gray-400 border-white/10 hover:text-white'}`}>
+                              <input 
+                                 type="checkbox" 
+                                 className="hidden" 
+                                 checked={isChecked} 
+                                 onChange={() => {
+                                    const nextDays = isChecked 
+                                       ? currentDays.filter((d: number) => d !== idx)
+                                       : [...currentDays, idx];
+                                    setEditingItem({...editingItem, data: {...editingItem.data, diasDisponiveis: nextDays}});
+                                 }} 
+                              />
+                              {dayName}
+                           </label>
+                        );
+                      })}
+                  </div>
+               </div>
+
+               {/* HORÁRIOS DISPONÍVEIS */}
+               <div className="flex flex-col gap-2">
+                  <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald font-bold">Horários Disponíveis (Separados por vírgula)</label>
+                  <input 
+                     type="text" 
+                     className="bg-black border border-white/20 p-3 text-white font-barlow outline-none focus:border-rg-orange" 
+                     placeholder="Ex: 13:00, 14:30, 16:00, 17:30, 19:00" 
+                     value={(editingItem.data.horariosDisponiveis || []).join(', ')} 
+                     onChange={(e) => {
+                        const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                        setEditingItem({...editingItem, data: {...editingItem.data, horariosDisponiveis: arr}});
+                     }} 
+                  />
+                  <span className="text-xs text-gray-500">Deixe em branco para usar a grade de horários padrão do clube.</span>
+               </div>
+
                <div className="flex flex-col gap-2">
                   <label className="text-sm uppercase tracking-widest text-rg-orange font-oswald">Incluso (Um por linha)</label>
                   <textarea className="bg-black border border-white/20 p-3 text-white font-barlow h-32 outline-none focus:border-rg-orange" value={(editingItem.data.incluso || []).join('\n')} onChange={(e) => setEditingItem({...editingItem, data: {...editingItem.data, incluso: e.target.value.split('\n')}})} />

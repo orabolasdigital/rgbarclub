@@ -292,6 +292,14 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
               updates.voucherStatus = data.voucherStatus || 'Ativo';
           }
 
+          if (data.dataAgendamento !== undefined) updates.dataAgendamento = data.dataAgendamento;
+          if (data.horaAgendamento !== undefined) updates.horaAgendamento = data.horaAgendamento;
+          if (data.tipoAgendamento !== undefined) updates.tipoAgendamento = data.tipoAgendamento;
+          if (data.concluido !== undefined) updates.concluido = data.concluido;
+          if (data.profissional !== undefined) updates.profissional = data.profissional;
+          if (data.comissao !== undefined) updates.comissao = data.comissao;
+          if (data.valorNumerico !== undefined) updates.valorNumerico = data.valorNumerico;
+
           const testObj = { ...existing, ...updates };
           updates.status = determineStatus(testObj);
 
@@ -327,7 +335,14 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
               status: proposedStatus,
               codigoVoucher: data.codigoVoucher || '',
               validadeVoucher: data.validadeVoucher || '',
-              voucherStatus: data.codigoVoucher ? (data.voucherStatus || 'Ativo') : ''
+              voucherStatus: data.codigoVoucher ? (data.voucherStatus || 'Ativo') : '',
+              dataAgendamento: data.dataAgendamento || '',
+              horaAgendamento: data.horaAgendamento || '',
+              tipoAgendamento: data.tipoAgendamento || '',
+              concluido: data.concluido !== undefined ? data.concluido : false,
+              profissional: data.profissional || '',
+              comissao: data.comissao !== undefined ? data.comissao : 0,
+              valorNumerico: data.valorNumerico !== undefined ? data.valorNumerico : 0
           };
           const docRef = await addDoc(collection(db, 'crm_contatos'), newContact);
           return { id: docRef.id, ...newContact };

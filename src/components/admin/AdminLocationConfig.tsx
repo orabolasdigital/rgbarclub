@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, getDocs, updateDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
-import { Plus, Trash, FloppyDisk, PencilSimple } from '@phosphor-icons/react';
+import { Plus, Trash, FloppyDisk, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
 import { AdminHeader } from './ui/AdminHeader';
 import { EmojiSelector } from './ui/EmojiSelector';
 
@@ -14,7 +14,7 @@ const DEFAULT_CATEGORIES = [
       {
         id: 'gravacao-conteudo',
         name: 'Gravação de Conteúdo',
-        icon: 'VideoCamera',
+        icon: '🎥',
         valor: 'R$ 100,00/Pessoa (Equipe ou Ator)',
         duracao: '2 horas',
         capacidade: 'Até 6 pessoas',
@@ -27,12 +27,17 @@ const DEFAULT_CATEGORIES = [
           'Envio de uma lista com nome e contato dos participantes para controle do clube.',
           'Cancelamento com até 3 dias de antecedência: reembolso integral.',
           'Cancelamento um dia antes do evento: reembolso de 60% do valor pago.'
-        ]
+        ],
+        profissional: '',
+        comissao: 0,
+        valorNumerico: 100,
+        diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+        horariosDisponiveis: []
       },
       {
         id: 'locacao-prive',
         name: 'Locação Privê',
-        icon: 'LockKey',
+        icon: '🔒',
         valor: 'R$ 900,00',
         duracao: '4 horas',
         capacidade: 'Até 10 pessoas (R$ 80,00 por participante adicional)',
@@ -45,50 +50,12 @@ const DEFAULT_CATEGORIES = [
           'Pagamento de 50% no ato da reserva e 50% ao final do evento.',
           'Cancelamento com até 3 dias de antecedência: reembolso integral.',
           'Cancelamento um dia antes do evento: reembolso de 60% do valor pago.'
-        ]
-      }
-    ]
-  },
-  {
-    id: 'festas-colabs',
-    name: 'Festas e Collabs',
-    items: [
-      {
-        id: 'festa-grupal',
-        name: 'Festa Grupal',
-        icon: 'UsersThree',
-        valor: 'R$10 OFF no ingresso do clube',
-        duracao: '6 horas',
-        capacidade: 'Mínimo de 15 participantes (pagantes)',
-        incluso: [
-          'Acesso completo a todas as dependências do clube e acessórios.',
-          'Serviço de bar com um barman exclusivo.',
-          'Bebidas e drinks não inclusos; consumo livre no bar.',
-          'Possibilidade de desenvolver um drink exclusivo para seu grupo.'
         ],
-        regras: [
-          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
-          'Desconto válido apenas para compra antecipada pelo site.'
-        ]
-      },
-      {
-        id: 'eventos-parceria',
-        name: 'Eventos Parceria',
-        icon: 'Handshake',
-        valor: 'R$20 OFF no ingresso do clube',
-        duracao: '6 horas',
-        capacidade: 'Mínimo de 20 participantes na lista (pagantes)',
-        incluso: [
-          'Criação de identidade e divulgação do evento em nosso mailing e redes sociais.',
-          'Acesso completo a todas as dependências do clube e acessórios.',
-          'Serviço de bar com um barman exclusivo.',
-          'Bebidas e drinks não inclusos; consumo livre no bar.',
-          'Possibilidade de desenvolver um drink exclusivo para seu grupo.'
-        ],
-        regras: [
-          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
-          'Participação na bilheteria: 40% da bilheteria para o organizador, desde que a lista tenha ao menos 20 participantes pagantes. Caso o mínimo não seja atingido, o percentual será calculado apenas sobre os participantes da lista.'
-        ]
+        profissional: '',
+        comissao: 0,
+        valorNumerico: 900,
+        diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+        horariosDisponiveis: []
       }
     ]
   }
@@ -100,6 +67,16 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<'services' | 'dashboard'>('services');
+
+  // CRM Contacts for Location Dashboard
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [selectedProfFilter, setSelectedProfFilter] = useState('');
+  const [selectedServiceFilter, setSelectedServiceFilter] = useState('');
+
+  // Search & filter state
+  const [busca, setBusca] = useState('');
 
   useEffect(() => {
     async function loadData() {
@@ -110,7 +87,6 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
           const data = docSnap.data();
           setCategories(data.categories?.length > 0 ? data.categories : DEFAULT_CATEGORIES);
         } else {
-          // Default data
           setCategories(DEFAULT_CATEGORIES);
         }
       } catch (error) {
@@ -121,6 +97,44 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
     }
     loadData();
   }, []);
+
+  // Fetch CRM contacts for dashboard
+  useEffect(() => {
+    if (activeTab === 'dashboard') {
+      fetchContacts();
+    }
+  }, [activeTab]);
+
+  const fetchContacts = async () => {
+    setLoadingContacts(true);
+    try {
+      const q = query(collection(db, 'crm-contacts'));
+      const querySnapshot = await getDocs(q);
+      const fetched: any[] = [];
+      querySnapshot.forEach((docSnap) => {
+        const d = docSnap.data();
+        fetched.push({ id: docSnap.id, ...d });
+      });
+      setContacts(fetched);
+    } catch (err) {
+      console.error("Error fetching CRM contacts for location dashboard:", err);
+    } finally {
+      setLoadingContacts(false);
+    }
+  };
+
+  const handleToggleConcluido = async (contactId: string, currentStatus: boolean) => {
+    try {
+      const contactRef = doc(db, 'crm-contacts', contactId);
+      await updateDoc(contactRef, {
+         concluido: !currentStatus
+      });
+      setContacts(prev => prev.map(c => c.id === contactId ? { ...c, concluido: !currentStatus } : c));
+    } catch (err) {
+      console.error("Error toggling concluido state:", err);
+      alert("Erro ao atualizar o status do agendamento.");
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -163,12 +177,17 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
     updated[cIndex].items.push({
       id: Date.now().toString(),
       name: 'Novo Item',
-      icon: 'Star',
+      icon: '⭐',
       valor: '',
       duracao: '',
       capacidade: '',
       incluso: [],
-      regras: []
+      regras: [],
+      profissional: '',
+      comissao: 0,
+      valorNumerico: 0,
+      diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+      horariosDisponiveis: []
     });
     setCategories(updated);
   };
@@ -193,94 +212,374 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
     setCategories(updated);
   };
 
+  // Search/Filter list of categories/items
+  const filteredCategories = categories.map(cat => {
+    if (!busca) return cat;
+    const searchLower = busca.toLowerCase();
+    const filteredItems = cat.items.filter((item: any) => 
+       (item.name || '').toLowerCase().includes(searchLower) ||
+       (item.valor || '').toLowerCase().includes(searchLower)
+    );
+    return { ...cat, items: filteredItems };
+  }).filter(cat => cat.items.length > 0 || !busca);
+
+  // Dynamic lists for dashboard filters
+  const professionals = Array.from(new Set(
+    categories.flatMap(cat => cat.items.map((it: any) => it.profissional).filter(Boolean))
+  ));
+  const services = Array.from(new Set(
+    categories.flatMap(cat => cat.items.map((it: any) => it.name).filter(Boolean))
+  ));
+
+  // Determine contacts relevant to Locações
+  const locationServices = categories.flatMap(cat => cat.items.map((it: any) => it.name));
+  const locationContacts = contacts.filter((c: any) => locationServices.includes(c.tipoAgendamento));
+
+  // Filtered contacts based on dropdown filters
+  const filteredContacts = locationContacts.filter((c: any) => {
+    if (selectedProfFilter && c.profissional !== selectedProfFilter) return false;
+    if (selectedServiceFilter && c.tipoAgendamento !== selectedServiceFilter) return false;
+    return true;
+  });
+
+  // Financial calculations
+  // Completed ones
+  const completedFaturamento = filteredContacts.filter(c => c.concluido).reduce((sum, c) => sum + (Number(c.valorNumerico) || 0), 0);
+  const completedRepasse = filteredContacts.filter(c => c.concluido).reduce((sum, c) => {
+    const val = Number(c.valorNumerico) || 0;
+    const com = Number(c.comissao) || 0;
+    return sum + (val * com / 100);
+  }, 0);
+  const completedRetido = completedFaturamento - completedRepasse;
+
+  // General totals (including pending)
+  const totalFaturamento = filteredContacts.reduce((sum, c) => sum + (Number(c.valorNumerico) || 0), 0);
+  const totalRepasse = filteredContacts.reduce((sum, c) => {
+    const val = Number(c.valorNumerico) || 0;
+    const com = Number(c.comissao) || 0;
+    return sum + (val * com / 100);
+  }, 0);
+  const totalRetido = totalFaturamento - totalRepasse;
+
   if (loading) return <div className="p-8 text-white">Carregando...</div>;
 
   return (
-    <div className="bg-[#0a0a0a] p-6 lg:p-10 text-white min-h-screen">
+    <div className="bg-[#0a0a0a] text-white min-h-screen">
       <AdminHeader title="Locações" onBack={onBack} onSave={handleSave} saving={saving} />
 
-      <div className="space-y-8">
-        {/* Categories Config */}
-        <div className="bg-[#111] p-6 border border-white/5 shadow-md">
-          <div className="flex justify-between items-center pb-4 mb-6 border-b border-white/10">
-            <h3 className="text-xl font-oswald uppercase text-white">Categorias e Modalidades</h3>
-            <button onClick={addCategory} className="flex items-center gap-2 text-[#fff] bg-[#222] hover:bg-[#333] px-3 py-1.5 font-barlow text-sm transition-colors border border-white/10">
-              <Plus weight="bold" /> Nova Categoria
-            </button>
-          </div>
+      <div className="p-6 md:p-10 space-y-6">
+        
+        {/* TABS DE SELEÇÃO */}
+        <div className="flex border-b border-white/10 gap-2 shrink-0">
+          <button 
+            onClick={() => setActiveTab('services')}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 ${activeTab === 'services' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+          >
+            Modalidades de Locação
+          </button>
+          <button 
+            onClick={() => setActiveTab('dashboard')}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 ${activeTab === 'dashboard' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+          >
+            Dashboard de Repasse & Eventos
+          </button>
+        </div>
 
-          <div className="space-y-12">
-            {categories.map((cat, cIndex) => (
-              <div key={cat.id} className="border border-[#ff4d00]/30 bg-black/50 p-6 relative">
-                <div className="flex items-center gap-4 mb-6">
+        {activeTab === 'services' ? (
+          <div className="space-y-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#111] p-4 border border-white/5 rounded">
+               <div className="w-full md:w-80 relative">
                   <input 
-                    type="text"
-                    className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-[#ff4d00] px-1 py-1 w-full max-w-md"
-                    value={cat.name}
-                    onChange={(e) => updateCategoryName(cIndex, e.target.value)}
+                     type="text" 
+                     placeholder="Buscar locações..." 
+                     value={busca} 
+                     onChange={(e) => setBusca(e.target.value)}
+                     className="w-full bg-black border border-white/10 p-3 pl-10 rounded outline-none text-white focus:border-rg-orange font-barlow text-sm"
                   />
-                  <button onClick={() => removeCategory(cIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5" title="Remover Categoria">
-                    <Trash size={20} />
-                  </button>
-                </div>
+                  <MagnifyingGlass size={20} className="absolute left-3 top-3.5 text-gray-400" />
+               </div>
+               <button onClick={addCategory} className="flex items-center gap-2 text-white bg-rg-orange hover:bg-rg-orange/80 px-4 py-2 font-oswald text-xs uppercase tracking-widest transition-colors border border-transparent shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+                 <Plus weight="bold" /> Nova Categoria
+               </button>
+            </div>
 
-                <div className="space-y-6">
-                  {cat.items.map((item: any, iIndex: number) => (
-                    <div key={item.id} className="bg-[#111] border border-white/10 p-5 pl-4 ml-4 relative">
-                       <button onClick={() => removeItem(cIndex, iIndex)} className="absolute top-4 right-4 text-gray-500 hover:text-red-500 transition-colors">
-                          <Trash size={18} />
-                       </button>
+            <div className="space-y-12">
+              {filteredCategories.map((cat, cIndex) => (
+                <div key={cat.id} className="border border-rg-orange/30 bg-black/50 p-6 relative rounded">
+                  <div className="flex items-center gap-4 mb-6">
+                    <input 
+                      type="text"
+                      className="bg-transparent border-b border-white/20 text-2xl font-oswald uppercase text-white outline-none focus:border-rg-orange px-1 py-1 w-full max-w-md font-bold"
+                      value={cat.name}
+                      onChange={(e) => updateCategoryName(cIndex, e.target.value)}
+                    />
+                    <button onClick={() => removeCategory(cIndex)} className="text-red-500 hover:text-red-400 p-2 bg-[#222] border border-white/5 rounded" title="Remover Categoria">
+                      <Trash size={20} />
+                    </button>
+                  </div>
 
-                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
-                         <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Nome da Modalidade</label>
-                            <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" value={item.name} onChange={(e) => updateItem(cIndex, iIndex, 'name', e.target.value)} />
+                  <div className="space-y-8">
+                    {cat.items.map((item: any, iIndex: number) => (
+                      <div key={item.id} className="bg-[#111] border border-white/10 p-5 pl-4 ml-4 relative rounded">
+                         <button onClick={() => removeItem(cIndex, iIndex)} className="absolute top-4 right-4 text-gray-500 hover:text-red-500 transition-colors">
+                            <Trash size={18} />
+                         </button>
+
+                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-4">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Nome da Modalidade</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" value={item.name} onChange={(e) => updateItem(cIndex, iIndex, 'name', e.target.value)} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <EmojiSelector 
+                                label="Ícone / Emoji" 
+                                value={item.icon || '⭐'} 
+                                onChange={(val) => updateItem(cIndex, iIndex, 'icon', val)}
+                              />
+                           </div>
                          </div>
-                         <div className="flex flex-col gap-2">
-                            <EmojiSelector 
-                              label="Ícone / Emoji" 
-                              value={item.icon} 
-                              onChange={(val) => updateItem(cIndex, iIndex, 'icon', val)}
+
+                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Valor (Texto comercial)</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" placeholder="Ex: R$ 100,00/Pessoa" value={item.valor} onChange={(e) => updateItem(cIndex, iIndex, 'valor', e.target.value)} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Duração</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" placeholder="Ex: 2 horas" value={item.duracao} onChange={(e) => updateItem(cIndex, iIndex, 'duracao', e.target.value)} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Capacidade</label>
+                              <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" placeholder="Ex: Até 6 pessoas" value={item.capacidade} onChange={(e) => updateItem(cIndex, iIndex, 'capacidade', e.target.value)} />
+                           </div>
+                         </div>
+
+                         {/* ADVANCED REPASSE, DISPONIBILIDADE E REGRAS */}
+                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4 border-t border-white/5 pt-4">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Profissional / Organizador</label>
+                              <input 
+                                 type="text" 
+                                 placeholder="Ex: Clara, Rick, Club" 
+                                 className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" 
+                                 value={item.profissional || ''} 
+                                 onChange={(e) => updateItem(cIndex, iIndex, 'profissional', e.target.value)} 
+                              />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Comissão de Repasse (%)</label>
+                              <input 
+                                 type="number" 
+                                 min="0" 
+                                 max="100" 
+                                 className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" 
+                                 value={item.comissao ?? 0} 
+                                 onChange={(e) => updateItem(cIndex, iIndex, 'comissao', Number(e.target.value))} 
+                              />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Valor Numérico (R$) para Repasses</label>
+                              <input 
+                                 type="number" 
+                                 step="0.01" 
+                                 className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none" 
+                                 placeholder="Ex: 900.00" 
+                                 value={item.valorNumerico ?? 0} 
+                                 onChange={(e) => updateItem(cIndex, iIndex, 'valorNumerico', Number(e.target.value))} 
+                              />
+                           </div>
+                         </div>
+
+                         {/* DIAS DISPONÍVEIS */}
+                         <div className="flex flex-col gap-2 mb-4 border-t border-white/5 pt-4">
+                            <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Dias de Disponibilidade</label>
+                            <div className="flex flex-wrap gap-2">
+                               {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"].map((dayName, dIdx) => {
+                                  const currentDays = item.diasDisponiveis || [0, 1, 2, 3, 4, 5, 6];
+                                  const isChecked = currentDays.includes(dIdx);
+                                  return (
+                                     <label key={dIdx} className={`flex items-center gap-1 px-2.5 py-1.5 border cursor-pointer select-none font-oswald text-[10px] uppercase tracking-wider transition-colors rounded ${isChecked ? 'bg-rg-orange/20 text-rg-orange border-rg-orange' : 'bg-black text-gray-500 border-white/10 hover:text-white'}`}>
+                                        <input 
+                                           type="checkbox" 
+                                           className="hidden" 
+                                           checked={isChecked} 
+                                           onChange={() => {
+                                              const nextDays = isChecked 
+                                                 ? currentDays.filter((d: number) => d !== dIdx)
+                                                 : [...currentDays, dIdx];
+                                              updateItem(cIndex, iIndex, 'diasDisponiveis', nextDays);
+                                           }} 
+                                        />
+                                        {dayName}
+                                     </label>
+                                  );
+                               })}
+                            </div>
+                         </div>
+
+                         {/* HORÁRIOS DISPONÍVEIS */}
+                         <div className="flex flex-col gap-2 mb-4">
+                            <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Horários de Atendimento (Ex: 14:00, 16:00, 18:00)</label>
+                            <input 
+                               type="text" 
+                               placeholder="Ex: 13:00, 15:00, 17:00, 19:00" 
+                               className="bg-black border border-white/20 p-2 text-white font-barlow focus:border-rg-orange outline-none w-full" 
+                               value={(item.horariosDisponiveis || []).join(', ')} 
+                               onChange={(e) => {
+                                  const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                                  updateItem(cIndex, iIndex, 'horariosDisponiveis', arr);
+                               }} 
                             />
                          </div>
-                       </div>
 
-                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
-                         <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Valor</label>
-                            <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: R$ 100,00/Pessoa" value={item.valor} onChange={(e) => updateItem(cIndex, iIndex, 'valor', e.target.value)} />
+                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-white/5">
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Incluso (Um por linha)</label>
+                              <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32 focus:border-rg-orange outline-none rounded" value={(item.incluso || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'incluso', e.target.value)} />
+                           </div>
+                           <div className="flex flex-col gap-2">
+                              <label className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Regras Gerais (Uma por linha)</label>
+                              <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32 focus:border-rg-orange outline-none rounded" value={(item.regras || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'regras', e.target.value)} />
+                           </div>
                          </div>
-                         <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Duração</label>
-                            <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: 2 horas" value={item.duracao} onChange={(e) => updateItem(cIndex, iIndex, 'duracao', e.target.value)} />
-                         </div>
-                         <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Capacidade</label>
-                            <input type="text" className="bg-black border border-white/20 p-2 text-white font-barlow" placeholder="Ex: Até 6 pessoas" value={item.capacidade} onChange={(e) => updateItem(cIndex, iIndex, 'capacidade', e.target.value)} />
-                         </div>
-                       </div>
+                      </div>
+                    ))}
 
-                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                         <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Incluso (Um por linha)</label>
-                            <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.incluso || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'incluso', e.target.value)} />
-                         </div>
-                         <div className="flex flex-col gap-2">
-                            <label className="text-xs uppercase tracking-widest text-[#ff4d00] font-oswald">Regras Gerais (Uma por linha)</label>
-                            <textarea className="bg-black border border-white/20 p-2 text-white font-barlow h-32" value={(item.regras || []).join('\n')} onChange={(e) => updateArrayField(cIndex, iIndex, 'regras', e.target.value)} />
-                         </div>
-                       </div>
-                    </div>
-                  ))}
-
-                  <button onClick={() => addItem(cIndex)} className="flex items-center gap-2 text-[#ff4d00] hover:text-white border border-[#ff4d00]/50 hover:bg-[#ff4d00]/20 px-4 py-2 font-barlow text-sm transition-colors ml-4">
-                    <Plus weight="bold" /> Adicionar Modalidade
-                  </button>
+                    <button onClick={() => addItem(cIndex)} className="flex items-center gap-2 text-rg-orange hover:text-white border border-rg-orange/50 hover:bg-rg-orange/20 px-4 py-2 font-barlow text-sm transition-colors ml-4 font-bold rounded">
+                      <Plus weight="bold" /> Adicionar Modalidade
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-6 animate-fade-in">
+            
+            {/* CARDS FINANCEIROS */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1 rounded">
+                  <span className="text-xs uppercase tracking-widest text-gray-400 font-oswald">Faturamento Total Realizado</span>
+                  <div className="text-3xl font-alfa font-bold text-white">R$ {completedFaturamento.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalFaturamento.toFixed(2)}</span>
+               </div>
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1 rounded">
+                  <span className="text-xs uppercase tracking-widest text-rg-orange font-oswald">Total Repasse Parceiros</span>
+                  <div className="text-3xl font-alfa font-bold text-rg-orange">R$ {completedRepasse.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalRepasse.toFixed(2)}</span>
+               </div>
+               <div className="bg-[#111] p-6 border border-white/5 shadow-md flex flex-col gap-1 rounded">
+                  <span className="text-xs uppercase tracking-widest text-green-400 font-oswald">Lucro Líquido do Clube</span>
+                  <div className="text-3xl font-alfa font-bold text-green-400">R$ {completedRetido.toFixed(2)}</div>
+                  <span className="text-xs text-gray-500 mt-2">Previsto (incl. pendentes): R$ {totalRetido.toFixed(2)}</span>
+               </div>
+            </div>
+
+            {/* FILTROS DINÂMICOS */}
+            <div className="bg-[#111] p-4 border border-white/5 flex flex-wrap gap-4 items-center justify-between rounded">
+               <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex flex-col gap-1">
+                     <span className="text-xs uppercase text-gray-400 font-oswald">Filtrar Parceiro / Produtor</span>
+                     <select 
+                        className="bg-black border border-white/10 p-2 text-white font-barlow text-sm rounded outline-none focus:border-rg-orange"
+                        value={selectedProfFilter}
+                        onChange={(e) => setSelectedProfFilter(e.target.value)}
+                     >
+                        <option value="">Todos os Parceiros</option>
+                        {professionals.map(p => <option key={p} value={p}>{p}</option>)}
+                     </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                     <span className="text-xs uppercase text-gray-400 font-oswald">Filtrar Modalidade</span>
+                     <select 
+                        className="bg-black border border-white/10 p-2 text-white font-barlow text-sm rounded outline-none focus:border-rg-orange"
+                        value={selectedServiceFilter}
+                        onChange={(e) => setSelectedServiceFilter(e.target.value)}
+                     >
+                        <option value="">Todas as Modalidades</option>
+                        {services.map(s => <option key={s} value={s}>{s}</option>)}
+                     </select>
+                  </div>
+               </div>
+               <button 
+                  onClick={() => { setSelectedProfFilter(''); setSelectedServiceFilter(''); }}
+                  className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald text-xs uppercase tracking-widest transition-colors rounded"
+               >
+                  Limpar Filtros
+               </button>
+            </div>
+
+            {/* TABELA DE ATENDIMENTOS */}
+            <div className="bg-[#111] border border-white/5 overflow-hidden shadow-md rounded">
+               <div className="p-4 border-b border-white/10 bg-black/40">
+                  <h4 className="font-oswald text-lg uppercase text-white">Tabela de Repasse (Locações e Eventos)</h4>
+               </div>
+
+               {loadingContacts ? (
+                  <div className="p-12 text-center text-rg-orange font-oswald uppercase tracking-widest">Carregando dados...</div>
+               ) : filteredContacts.length === 0 ? (
+                  <div className="p-12 text-center text-gray-500">Nenhum evento de locação registrado com esses filtros.</div>
+               ) : (
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left text-sm font-barlow border-collapse">
+                        <thead>
+                           <tr className="border-b border-white/10 bg-black/60 text-gray-400 uppercase font-oswald text-xs tracking-wider">
+                              <th className="p-4">Organizador / Cliente</th>
+                              <th className="p-4">Serviço / Festa</th>
+                              <th className="p-4">Data/Hora</th>
+                              <th className="p-4">Parceiro Atribuído</th>
+                              <th className="p-4">Valor</th>
+                              <th className="p-4">Comissão (%)</th>
+                              <th className="p-4">Repasse</th>
+                              <th className="p-4">Lucro Clube</th>
+                              <th className="p-4 text-center">Status</th>
+                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                           {filteredContacts.map((c: any) => {
+                              const vNum = Number(c.valorNumerico) || 0;
+                              const comPct = Number(c.comissao) || 0;
+                              const rep = vNum * comPct / 100;
+                              const ret = vNum - rep;
+
+                              return (
+                                 <tr key={c.id} className={`hover:bg-white/5 transition-colors ${c.concluido ? 'bg-green-500/5' : ''}`}>
+                                    <td className="p-4">
+                                       <div className="font-semibold text-white">{c.nome} {c.sobrenome}</div>
+                                       <div className="text-xs text-gray-500">{c.whatsapp}</div>
+                                    </td>
+                                    <td className="p-4 text-white font-medium">{c.tipoAgendamento}</td>
+                                    <td className="p-4">
+                                       <div className="text-white">{c.dataAgendamento}</div>
+                                       <div className="text-xs text-gray-400">{c.horaAgendamento}</div>
+                                    </td>
+                                    <td className="p-4 text-rg-orange font-medium">{c.profissional || <span className="text-gray-600 font-normal">Clube</span>}</td>
+                                    <td className="p-4 text-white font-mono">R$ {vNum.toFixed(2)}</td>
+                                    <td className="p-4 font-mono">{comPct}%</td>
+                                    <td className="p-4 text-rg-orange font-mono font-medium">R$ {rep.toFixed(2)}</td>
+                                    <td className="p-4 text-green-400 font-mono font-medium">R$ {ret.toFixed(2)}</td>
+                                    <td className="p-4">
+                                       <div className="flex items-center justify-center">
+                                          <button 
+                                             onClick={() => handleToggleConcluido(c.id, !!c.concluido)}
+                                             className={`px-3 py-1 font-oswald text-xs uppercase tracking-widest border transition-all ${c.concluido ? 'bg-green-500/20 text-green-400 border-green-500 hover:bg-green-500/30' : 'bg-red-500/10 text-red-400 border-red-500/40 hover:bg-red-500/20'}`}
+                                          >
+                                             {c.concluido ? 'Concluído' : 'Pendente'}
+                                          </button>
+                                       </div>
+                                    </td>
+                                 </tr>
+                              );
+                           })}
+                        </tbody>
+                     </table>
+                  </div>
+               )}
+            </div>
+
+          </div>
+        )}
+
       </div>
     </div>
   );

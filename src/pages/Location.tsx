@@ -122,6 +122,9 @@ export function LocationPage() {
   const [cooldown, setCooldown] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(true);
   
+  // Advanced availability integration
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+
   // Success Dialog States
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
   const [generatedCode, setGeneratedCode] = useState('');
@@ -163,7 +166,7 @@ export function LocationPage() {
     fetchConfig();
   }, []);
 
-  const openModal = (type: string, valor: string = '') => {
+  const openModal = (item: any) => {
     const lastSubmission = localStorage.getItem('rg_reserva_lock');
     const now = Date.now();
 
@@ -173,9 +176,17 @@ export function LocationPage() {
        return;
     }
 
-    setModalType(type);
-    setModalItemVal(valor);
+    setSelectedItem(item);
+    setModalType(item.name);
+    setModalItemVal(item.valor || '');
     setCooldown(false);
+    
+    // Set a default time if item has predefined times
+    const defaultTime = item.horariosDisponiveis && item.horariosDisponiveis.length > 0 
+       ? item.horariosDisponiveis[0] 
+       : '15:00';
+
+    setFormData(prev => ({ ...prev, hora: defaultTime }));
     setModalOpen(true);
   };
 
@@ -206,6 +217,23 @@ export function LocationPage() {
     setFormData({ ...formData, [name]: value });
   };
 
+  // Helper to validate day of week
+  const isDateAvailable = (dateStr: string) => {
+    if (!dateStr || !selectedItem) return true;
+    const dias = selectedItem.diasDisponiveis ?? [0, 1, 2, 3, 4, 5, 6];
+    if (dias.length === 7) return true; // all days allowed
+    const dateObj = new Date(dateStr + 'T00:00:00');
+    const dayOfWeek = dateObj.getDay();
+    return dias.includes(dayOfWeek);
+  };
+
+  const getAvailableTimes = () => {
+     if (selectedItem && selectedItem.horariosDisponiveis && selectedItem.horariosDisponiveis.length > 0) {
+        return selectedItem.horariosDisponiveis;
+     }
+     return ["15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00"];
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -226,6 +254,15 @@ export function LocationPage() {
 
     if (!isValidEmail(formData.email)) {
         alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, informe um endereço de e-mail válido.");
+        return;
+    }
+
+    // Enforce weekday restriction
+    if (!isDateAvailable(formData.data)) {
+        const diaNomes = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+        const diasDispo = selectedItem?.diasDisponiveis || [0,1,2,3,4,5,6];
+        const readableDays = diasDispo.map((d: number) => diaNomes[d]).join(', ');
+        alert(`O CÓDIGO 08 APARECEU NO SISTEMA: Este parceiro/modalidade está disponível apenas em: ${readableDays}. Por favor, escolha outra data.`);
         return;
     }
 
@@ -259,7 +296,12 @@ export function LocationPage() {
              sobrenome: formData.sobrenome,
              whatsapp: formData.whatsapp,
              email: formData.email,
-             tags: ['RES_LOCACAO']
+             tags: ['RES_LOCACAO'],
+             dataAgendamento: formData.data,
+             horaAgendamento: formData.hora,
+             profissional: selectedItem?.profissional || '',
+             comissao: Number(selectedItem?.comissao) || 0,
+             valorNumerico: Number(selectedItem?.valorNumerico) || 0
            },
            'Locação',
            `Solicitação de reserva de locação para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
@@ -360,7 +402,7 @@ export function LocationPage() {
                       </div>
 
                       <div className="mt-auto">
-                          <Button onClick={() => openModal(item.name, item.valor || '')} className="w-full !bg-[#ff4d00] !text-black hover:!bg-black hover:!text-[#ff4d00] border-[#ff4d00] transition-colors">FAZER UMA RESERVA</Button>
+                          <Button onClick={() => openModal(item)} className="w-full !bg-[#ff4d00] !text-black hover:!bg-black hover:!text-[#ff4d00] border-[#ff4d00] transition-colors">FAZER UMA RESERVA</Button>
                       </div>
                     </div>
                   );
@@ -419,29 +461,24 @@ export function LocationPage() {
                            <div className="flex flex-col gap-2">
                               <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>
                               <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="seu@email.com" autoComplete="email" />
-                           </div>
-                        </div>
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
-                          <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
-                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors [color-scheme:dark]" />
-                          </div>
-                          <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
-                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors">
-                                <option value="15:00">15:00</option>
-                                <option value="16:00">16:00</option>
-                                <option value="17:00">17:00</option>
-                                <option value="18:00">18:00</option>
-                                <option value="19:00">19:00</option>
-                                <option value="20:00">20:00</option>
-                                <option value="21:00">21:00</option>
-                                <option value="22:00">22:00</option>
-                              </select>
-                          </div>
-                       </div>
-                       
-                       <Button type="submit" className="w-full mt-4 !font-oswald text-lg py-4 border-2">Prosseguir para WhatsApp</Button>
+                            </div>
+                         </div>
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+                            <div className="flex flex-col gap-2">
+                               <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
+                               <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors [color-scheme:dark]" />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                               <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
+                               <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors">
+                                  {getAvailableTimes().map((time) => (
+                                     <option key={time} value={time}>{time}</option>
+                                  ))}
+                               </select>
+                            </div>
+                         </div>
+                         
+                         <Button type="submit" className="w-full mt-4 !font-oswald text-lg py-4 border-2">Prosseguir para WhatsApp</Button>
                     </form>
                  )}
               </div>

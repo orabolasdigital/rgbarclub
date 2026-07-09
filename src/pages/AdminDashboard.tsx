@@ -927,7 +927,7 @@ export function AdminDashboard() {
               <div className="mb-16">
                 <h2 className="font-oswald text-2xl text-white uppercase tracking-widest mb-6 flex items-center gap-3">
                   <i className="ph ph-paint-brush text-rg-orange"></i>
-                  Layout
+                  Personalização
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <AdminCard
