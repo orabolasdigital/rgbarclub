@@ -377,7 +377,7 @@ export function Home() {
       const url = config.bannerUrl.trim();
       if (!url.includes('/images/@rgbarclub') && !url.includes('rgbarclub-inicio-video.mp4') && !url.includes('c90f85f3ee824087b9ceecf8f898c700')) {
           bannerUrl = url;
-          isVideo = url.endsWith('.mp4') ? (config?.bannerVideo ?? true) : false;
+          isVideo = url.endsWith('.mp4') || url.includes('.mp4') || url.includes('video') || (config?.bannerVideo === true);
       }
   }
 

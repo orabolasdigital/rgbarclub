@@ -2786,7 +2786,8 @@ app.get("/api/cron/reminders", async (req, res) => {
         : `Falta pouco! Seu evento "${compra.ingresso?.eventoNome}" começa em breve!`;
 
       // Try fetching custom subject from email_flows if configured
-      const flowDoc = await db.collection("email_flows").doc(triggerType).get();
+      const flowIdToFetch = triggerType === "reminder_1h" ? "ev_abertura" : triggerType;
+      const flowDoc = await db.collection("email_flows").doc(flowIdToFetch).get();
       if (flowDoc.exists) {
         const flowData = flowDoc.data();
         if (flowData.emailSubject) {
@@ -3010,7 +3011,7 @@ app.post("/api/vouchers/send-email", async (req, res) => {
     let htmlContent = "";
 
     if (type === 'success') {
-      subject = "Seu voucher de boas-vindas do RG Bar Club chegou! 🎁";
+      subject = "[RG] Voucher - Primeira Vez";
       htmlContent = `
         <div style="font-family: Arial, sans-serif; background-color: #0d0d0d; color: #ffffff; padding: 40px; text-align: center; border-radius: 8px; max-width: 600px; margin: 0 auto; border: 1px solid #1a1a1a;">
           <h1 style="color: #ff4d00; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG Bar Club</h1>
@@ -3027,7 +3028,7 @@ app.post("/api/vouchers/send-email", async (req, res) => {
         </div>
       `;
     } else if (type === 'safadinho') {
-      subject = "Aviso importante sobre emissão de voucher - RG Bar Club ⚠️";
+      subject = "[RG] Voucher - Safadinho!";
       htmlContent = `
         <div style="font-family: Arial, sans-serif; background-color: #0d0d0d; color: #ffffff; padding: 40px; text-align: center; border-radius: 8px; max-width: 600px; margin: 0 auto; border: 1px solid #1a1a1a;">
           <h1 style="color: #ff4d00; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG Bar Club</h1>
@@ -4062,7 +4063,7 @@ async function sendGmailEmail(
 
     let finalToEmail = toEmail;
     if (isNotifyFlow) {
-      finalToEmail = settings.emailCopyTo || "andergomes.sp@gmail.com";
+      finalToEmail = "rgbarclub33@gmail.com";
       ccEmail = ""; // Clear CC since it's already going to the administrator's copy email
     }
 
