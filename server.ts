@@ -64,23 +64,23 @@ const getMPConfig = () => {
 
 const getMPConfigAsync = async (db: any) => {
   const config = getMPConfig();
-  if (!config.accessToken || !config.publicKey) {
-    try {
-      const snap = await db.collection("admin_config").doc("mercadopago").get();
-      if (snap.exists) {
-        const dbData = snap.data();
-        if (dbData.accessToken) config.accessToken = dbData.accessToken;
-        if (dbData.publicKey) config.publicKey = dbData.publicKey;
-        if (dbData.webhookSecret) config.webhookSecret = dbData.webhookSecret;
-        if (dbData.adminFeePercentage) config.adminFeePercentage = dbData.adminFeePercentage;
-        if (dbData.modules) config.modules = dbData.modules;
-      }
-    } catch (e) {
-      console.warn("[getMPConfigAsync] Failed to read fallback from Firestore:", e);
+  // SEMPRE consultar Firestore - token do admin painel tem PRIORIDADE sobre env vars da Vercel
+  try {
+    const snap = await db.collection("admin_config").doc("mercadopago").get();
+    if (snap.exists) {
+      const dbData = snap.data();
+      if (dbData.accessToken) config.accessToken = dbData.accessToken;
+      if (dbData.publicKey) config.publicKey = dbData.publicKey;
+      if (dbData.webhookSecret) config.webhookSecret = dbData.webhookSecret;
+      if (dbData.adminFeePercentage) config.adminFeePercentage = dbData.adminFeePercentage;
+      if (dbData.modules) config.modules = dbData.modules;
+      console.log("[getMPConfigAsync] Credenciais carregadas do Firestore admin_config/mercadopago.");
     }
+  } catch (e) {
+    console.warn("[getMPConfigAsync] Falha ao ler Firestore, usando env vars como fallback:", e);
   }
   return config;
-};;
+};
 
 const app = express();
 
@@ -3344,11 +3344,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                 await syncPurchaseToCRM(
                   db,
                   {
-                    firstName: oData.customerDetails.firstName,
-                    lastName: oData.customerDetails.lastName,
-                    email: oData.customerDetails.email,
-                    phone: oData.customerDetails.phone,
-                    document: oData.customerDetails.document
+                    firstName: oData.customerDetails?.firstName || '',
+                    lastName: oData.customerDetails?.lastName || '',
+                    email: oData.customerDetails?.email || '',
+                    phone: oData.customerDetails?.phone || '',
+                    document: oData.customerDetails?.document || ''
                   },
                   "evento",
                   title,
@@ -3359,11 +3359,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
 
                 if (status === 'approved') {
                   await reserveLockerForApprovedTicket(db, {
-                    firstName: oData.customerDetails.firstName,
-                    lastName: oData.customerDetails.lastName,
-                    email: oData.customerDetails.email,
-                    phone: oData.customerDetails.phone,
-                    document: oData.customerDetails.document
+                    firstName: oData.customerDetails?.firstName || '',
+                    lastName: oData.customerDetails?.lastName || '',
+                    email: oData.customerDetails?.email || '',
+                    phone: oData.customerDetails?.phone || '',
+                    document: oData.customerDetails?.document || ''
                   }, oData.voucherCode, oData.eventDate);
                 }
               }
@@ -3381,11 +3381,11 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                 await syncPurchaseToCRM(
                   db,
                   {
-                    firstName: sData.customerDetails.firstName,
-                    lastName: sData.customerDetails.lastName,
-                    email: sData.customerDetails.email,
-                    phone: sData.customerDetails.phone,
-                    document: sData.customerDetails.document
+                    firstName: sData.customerDetails?.firstName || '',
+                    lastName: sData.customerDetails?.lastName || '',
+                    email: sData.customerDetails?.email || '',
+                    phone: sData.customerDetails?.phone || '',
+                    document: sData.customerDetails?.document || ''
                   },
                   "produto",
                   titles,
@@ -5330,7 +5330,7 @@ app.get("/api/mercadopago/status", async (req, res) => {
     if (queryPaymentId) {
       try {
         // @ts-ignore
-        mpPayment = await paymentClient.get({ id: queryPaymentId });
+        mpPayment = await paymentClient.get({ id: Number(queryPaymentId) || queryPaymentId });
         if (mpPayment) {
           newStatus = mpPayment.status;
           if (mpPayment.external_reference) {
@@ -5522,9 +5522,9 @@ app.get("/api/mercadopago/status", async (req, res) => {
             statusPagamento: "approved",
             paymentId: paymentIdStr,
             usado: false,
-            clienteNome: `${orderData.customerDetails.firstName} ${orderData.customerDetails.lastName}`.toUpperCase(),
-            email: orderData.customerDetails.email,
-            whatsapp: orderData.customerDetails.phone,
+            clienteNome: `${orderData.customerDetails?.firstName || ''} ${orderData.customerDetails?.lastName || ''}`.toUpperCase(),
+            email: orderData.customerDetails?.email || '',
+            whatsapp: orderData.customerDetails?.phone || '',
             dataCompra: mpPayment?.date_approved || new Date().toISOString(),
             ingresso: { 
                valor: Number(orderData.total || 0), 
@@ -5549,11 +5549,11 @@ app.get("/api/mercadopago/status", async (req, res) => {
           await syncPurchaseToCRM(
             db,
             {
-              firstName: orderData.customerDetails.firstName,
-              lastName: orderData.customerDetails.lastName,
-              email: orderData.customerDetails.email,
-              phone: orderData.customerDetails.phone,
-              document: orderData.customerDetails.document
+              firstName: orderData.customerDetails?.firstName || '',
+              lastName: orderData.customerDetails?.lastName || '',
+              email: orderData.customerDetails?.email || '',
+              phone: orderData.customerDetails?.phone || '',
+              document: orderData.customerDetails?.document || ''
             },
             "evento",
             itemTitle,
@@ -5570,11 +5570,11 @@ app.get("/api/mercadopago/status", async (req, res) => {
           await reserveLockerForApprovedTicket(
             db,
             {
-              firstName: orderData.customerDetails.firstName,
-              lastName: orderData.customerDetails.lastName,
-              email: orderData.customerDetails.email,
-              phone: orderData.customerDetails.phone,
-              document: orderData.customerDetails.document
+              firstName: orderData.customerDetails?.firstName || '',
+              lastName: orderData.customerDetails?.lastName || '',
+              email: orderData.customerDetails?.email || '',
+              phone: orderData.customerDetails?.phone || '',
+              document: orderData.customerDetails?.document || ''
             },
             orderData.voucherCode,
             orderData.eventDate
@@ -5593,11 +5593,11 @@ app.get("/api/mercadopago/status", async (req, res) => {
           await syncPurchaseToCRM(
             db,
             {
-              firstName: orderData.customerDetails.firstName,
-              lastName: orderData.customerDetails.lastName,
-              email: orderData.customerDetails.email,
-              phone: orderData.customerDetails.phone,
-              document: orderData.customerDetails.document
+              firstName: orderData.customerDetails?.firstName || '',
+              lastName: orderData.customerDetails?.lastName || '',
+              email: orderData.customerDetails?.email || '',
+              phone: orderData.customerDetails?.phone || '',
+              document: orderData.customerDetails?.document || ''
             },
             "produto",
             titles,

@@ -185,13 +185,28 @@ export function Combos() {
             if (foundCombos.length > 0) {
                 const uniqueMap = new Map();
                 foundCombos.forEach(c => {
-                    const key = (c.nome || '').toUpperCase().replace(/COMBO/g, '').replace(/[0-9\-]/g, '').trim() || c.id;
+                    // Tenta agrupar pelos nomes base para remover duplicados tipo "COMBO HOT" e "Combo 2 - HOT"
+                    let baseName = (c.nome || '').toUpperCase()
+                        .replace('COMBO ', '')
+                        .replace(/[0-9\-]/g, '')
+                        .trim();
+                    if (baseName.includes('HOT')) baseName = 'HOT';
+                    if (baseName.includes('FIST')) baseName = 'FIST';
+                    if (baseName.includes('HARD')) baseName = 'HARD';
+                    if (baseName.includes('PISS')) baseName = 'PISS';
+                    if (baseName.includes('DOM')) baseName = 'DOM';
+                    if (baseName.includes('SUB')) baseName = 'SUB';
+                    
+                    const key = baseName || c.id;
                     if (!uniqueMap.has(key)) {
                         uniqueMap.set(key, c);
                     } else {
+                        // Prefira aquele com imagem ou com ID mais longo
                         const existing = uniqueMap.get(key);
-                        if (/[0-9]/.test(existing.nome || '') && !/[0-9]/.test(c.nome || '')) {
-                            uniqueMap.set(key, c);
+                        if (!existing.imagem && c.imagem) {
+                           uniqueMap.set(key, c);
+                        } else if (c.rating && !existing.rating) {
+                           uniqueMap.set(key, c);
                         }
                     }
                 });

@@ -162,7 +162,7 @@ export function Pendente() {
 
     const interval = setInterval(() => {
       setAttempts(prev => {
-        if (prev >= 80) { // Estende limite para até 4 minutos (80 tentativas * 3 segundos)
+        if (prev >= 200) { // Estende limite para até 4 minutos (80 tentativas * 3 segundos)
           clearInterval(interval);
           return prev;
         }
