@@ -52,6 +52,17 @@ export function PDVFechamento({
     useState(false);
   const [valorEspecieModal, setValorEspecieModal] = useState("");
 
+  const [show24hAlert, setShow24hAlert] = useState(false);
+  useEffect(() => {
+    if (caixaAberto && horaAbertura) {
+      const diffMs = new Date().getTime() - new Date(horaAbertura).getTime();
+      const openMoreThan24h = diffMs >= 24 * 60 * 60 * 1000;
+      if (openMoreThan24h && !sessionStorage.getItem("dismissed24hAlert")) {
+        setShow24hAlert(true);
+      }
+    }
+  }, [caixaAberto, horaAbertura]);
+
   useEffect(() => {
     if (caixaAberto && valorInicialCaixa && !valorEspecieModal) {
        setValorEspecieModal(valorInicialCaixa.toString());
@@ -1680,6 +1691,109 @@ export function PDVFechamento({
             >
               Fechar
             </button>
+          </div>
+        </div>
+      )}
+
+      {show24hAlert && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 animate-fade-in">
+          <div className="bg-[#0f0f0f] border border-red-500/30 rounded-lg p-6 w-full max-w-2xl flex flex-col shadow-2xl relative">
+            <div className="flex items-center gap-4 border-b border-white/10 pb-4 mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse shrink-0">
+                <Receipt size={24} className="text-red-500" />
+              </div>
+              <div>
+                <h2 className="font-oswald font-bold text-xl text-red-500 uppercase tracking-wider">
+                  Caixa Aberto por mais de 24 horas!
+                </h2>
+                <p className="font-barlow text-gray-400 text-xs">
+                  Este caixa de fechamento está pendente e ultrapassou o limite operacional de 24 horas.
+                </p>
+              </div>
+            </div>
+            <div className="bg-red-500/5 border border-red-500/10 p-3 rounded font-barlow text-xs mb-4 text-gray-300">
+              <p className="mb-1">
+                Para fechar o caixa corretamente, todas as comandas pendentes (incluindo comandas de reserva do dia) precisam ser encerradas ou zeradas.
+              </p>
+              <p className="text-gray-400">
+                Selecione uma comanda na lista abaixo para finalizar ou resolver o saldo pendente.
+              </p>
+            </div>
+            <h3 className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] mb-2">
+              Comandas Pendentes ({comandasAbertas.length})
+            </h3>
+            
+            <div className="flex-1 overflow-y-auto max-h-[30vh] border border-white/10 rounded bg-black/50 p-2 custom-scrollbar mb-4">
+              {comandasAbertas.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  {comandasAbertas.map((c) => {
+                    const cSubtotal =
+                      Number(
+                        c.itens?.reduce(
+                          (acc: number, item: any) =>
+                            acc +
+                            Number(item.preco || 0) * Number(item.qtd || 1),
+                          0,
+                        ),
+                      ) || 0;
+                    const isReserved = c.status === "reservado";
+                    
+                    return (
+                      <div
+                        key={c.id}
+                        className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded hover:border-[#ff4d00]/30 transition-colors gap-4 text-left"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Receipt size={18} className={isReserved ? "text-blue-400 animate-pulse" : "text-[#ff4d00]"} />
+                          <div>
+                            <span className="font-oswald font-bold text-white text-sm">
+                              Armário {c.armarioNumero}
+                            </span>
+                            <span className="font-barlow text-xs text-gray-400 block uppercase truncate max-w-[150px]">
+                              {c.clienteNome || "Sem Nome"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="text-right">
+                            <span className="font-mono text-sm text-gray-300 font-bold block">
+                              R$ {cSubtotal.toFixed(2).replace(".", ",")}
+                            </span>
+                            <span className={`text-[9px] font-oswald uppercase tracking-widest px-1.5 py-0.5 rounded ${isReserved ? "bg-blue-500/10 text-blue-400" : "bg-orange-500/10 text-orange-400"}`}>
+                              {isReserved ? "Reserva" : "Aberta"}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setActiveComandaId(c.id);
+                              setShow24hAlert(false);
+                            }}
+                            className="bg-[#ff4d00] hover:bg-white text-black font-oswald text-[10px] uppercase px-3 py-1.5 rounded font-bold transition-colors"
+                          >
+                            Resolver
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-6 text-gray-500 font-barlow text-sm">
+                  Nenhuma comanda pendente! O caixa já pode ser fechado.
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-3 border-t border-white/10 pt-4 mt-auto">
+              <button
+                onClick={() => {
+                  setShow24hAlert(false);
+                  sessionStorage.setItem("dismissed24hAlert", "true");
+                }}
+                className="border border-white/20 hover:bg-white/5 text-white font-oswald uppercase text-xs tracking-widest px-6 py-3 rounded transition-colors"
+              >
+                Ignorar Alerta
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -142,9 +142,6 @@ export function PDV() {
          const limitTime = closeDate.getTime() + 3600000;
          if (now.getTime() >= limitTime) {
              setPassouDaHora(true);
-             if (activeTab !== "fechamento") {
-                 setActiveTab("fechamento");
-             }
          } else {
              setPassouDaHora(false);
          }
@@ -377,7 +374,7 @@ export function PDV() {
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               const IconComponent = tab.icon;
-              const isDisabled = passouDaHora && tab.id !== "fechamento";
+              const isDisabled = false;
               
               return (
                 <button
@@ -406,7 +403,7 @@ export function PDV() {
 
         {passouDaHora && (
           <div className="bg-red-500 text-white font-oswald tracking-widest text-sm text-center py-2 px-4 shadow-md uppercase">
-            Passou 1h do fim do evento. Você deve fechar o caixa imediatamente. Outras operações estão bloqueadas.
+            Atenção: O caixa está pendente de fechamento. Você pode continuar gerenciando as comandas para concluir o encerramento do turno.
           </div>
         )}
       </div>

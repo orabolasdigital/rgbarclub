@@ -559,9 +559,9 @@ export function PDVConsumo({
   const totalGeral = Math.max(0, comandaAtualSubtotal + valorEntrada - creditoVoucher);
 
   return (
-    <div className="flex h-full w-full gap-6 pb-20">
+    <div className="flex h-[calc(100vh-13.5rem)] w-full gap-6">
       {/* Lado Esquerdo: Produtos */}
-      <div className="flex-1 flex flex-col gap-4 min-w-[500px]">
+      <div className="flex-1 flex flex-col gap-4 min-w-[500px] h-full">
         {/* Categorias como Botões */}
         <div className="flex flex-wrap gap-2 pb-2">
           {categories.map((c) => {
@@ -589,7 +589,7 @@ export function PDVConsumo({
             onChange={(e) => setProductSearch(e.target.value)}
           />
         </div>
-        <div className="overflow-y-auto pr-2 pb-20 w-full h-full flex flex-col gap-6">
+        <div className="overflow-y-auto pr-2 pb-10 w-full flex-1 flex flex-col gap-6">
           {(() => {
             const filtered = products.filter((p) => {
               if (
@@ -729,7 +729,7 @@ export function PDVConsumo({
       </div>
 
       {/* Lado Direito: Comanda Aberta e Lista de Comandas (Slider) */}
-      <div className="w-[400px] h-[calc(100vh-6rem)] bg-black border border-white/10 rounded flex-shrink-0 relative overflow-hidden">
+      <div className="w-[400px] h-full bg-black border border-white/10 rounded flex-shrink-0 relative overflow-hidden">
         {/* Painel da Comanda Ativa */}
         <div
           className={`absolute inset-0 flex flex-col bg-black transition-transform duration-300 ease-in-out ${showComandasList ? "-translate-x-full" : "translate-x-0"}`}
