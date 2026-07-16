@@ -38,14 +38,14 @@ const getTransitionVariants = (type: string) => {
 
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
-  const isPainelSubdomain = typeof window !== 'undefined' && (
-    window.location.hostname === 'painel.rgbarclub.com' || 
-    window.location.search.includes('subdomain=painel') ||
-    (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'painel')
+  const isBarflowSubdomain = typeof window !== 'undefined' && (
+    window.location.hostname === 'barflow.rgbarclub.com' || 
+    window.location.search.includes('subdomain=barflow') ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'barflow')
   );
 
   const isPDV = location.pathname.startsWith('/pdv');
-  const isAdmin = location.pathname.startsWith('/painel') || isPainelSubdomain;
+  const isAdmin = location.pathname.startsWith('/painel') || isBarflowSubdomain;
   const [hasActiveDrawer, setHasActiveDrawer] = useState(false);
   const { theme } = useThemeConfig();
   const transitionType = theme?.animations?.transition || 'none';
@@ -99,7 +99,7 @@ export function Layout({ children }: LayoutProps) {
 
     return (
     <div 
-      className={`flex flex-col min-h-screen relative ${(isPDV || isPainelSubdomain) ? 'bg-[#050505]' : 'pt-20'}`}
+      className={`flex flex-col min-h-screen relative ${(isPDV || isBarflowSubdomain) ? 'bg-[#050505]' : 'pt-20'}`}
       style={(!isPDV && bgType === 'color' && bgValue) ? { backgroundColor: bgValue } : undefined}
     >
 
@@ -138,7 +138,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
       </div>
 
-      {!isPDV && !isPainelSubdomain && <Header />}
+      {!isPDV && !isBarflowSubdomain && <Header />}
       
       <main className="flex-grow flex flex-col relative z-20 overflow-x-hidden">
         {transitionType === 'none' ? (
@@ -185,7 +185,7 @@ export function Layout({ children }: LayoutProps) {
         )}
       </main>
       
-      {!isPDV && !isPainelSubdomain && <Footer />}
+      {!isPDV && !isBarflowSubdomain && <Footer />}
       {!isPDV && !isAdmin && <WhatsAppWidget />}
     </div>
   );

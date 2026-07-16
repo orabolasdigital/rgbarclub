@@ -11,12 +11,12 @@ export function AgeGate() {
   const location = useLocation();
 
   const isAdminOrPDV = (() => {
-    const isPainelSubdomain = typeof window !== 'undefined' && (
-      window.location.hostname === 'painel.rgbarclub.com' || 
-      window.location.search.includes('subdomain=painel') ||
-      (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'painel')
+    const isBarflowSubdomain = typeof window !== 'undefined' && (
+      window.location.hostname === 'barflow.rgbarclub.com' || 
+      window.location.search.includes('subdomain=barflow') ||
+      (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'barflow')
     );
-    return location.pathname.startsWith('/painel') || location.pathname.startsWith('/pdv') || isPainelSubdomain;
+    return location.pathname.startsWith('/painel') || location.pathname.startsWith('/pdv') || isBarflowSubdomain;
   })();
 
   useEffect(() => {
