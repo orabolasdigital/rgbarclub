@@ -3,6 +3,7 @@ import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { collection, query, getDocs, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Link } from 'react-router-dom';
+import { useTranslation } from '../contexts/LanguageContext';
 
 interface Guide {
   id: string;
@@ -36,6 +37,9 @@ export function Guias() {
   const [midias, setMidias] = useState<any[]>([]);
   const [grupos, setGrupos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const { translateList, t } = useTranslation();
+  const translatedGuides = translateList(guides, ['title', 'excerpt', 'category']);
   
   const [midiaCatsState, setMidiaCatsState] = useState<string[]>(['XVIDEOS', 'TWITTER / X', 'INSTAGRAM', 'OUTRO']);
   const [grupoCatsState, setGrupoCatsState] = useState<string[]>(['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros']);
@@ -202,11 +206,11 @@ export function Guias() {
           ) : (
             <div className="w-full">
               {activeTab === 'guias' && (
-                  guides.length === 0 ? (
-                    <div className="font-barlow text-gray-400 text-center py-10">Nenhum guia publicado ainda.</div>
+                  translatedGuides.length === 0 ? (
+                    <div className="font-barlow text-gray-400 text-center py-10">{t("Nenhum guia publicado ainda.")}</div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
-                      {guides.map(item => (
+                      {translatedGuides.map(item => (
                         <div key={item.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 transition-colors flex flex-col">
                           <div className="w-full h-48 bg-black overflow-hidden relative">
                               {item.imageUrl ? (
@@ -222,7 +226,7 @@ export function Guias() {
                               <div className="flex gap-2 items-center">
                                  <span>Rick Guerra</span>
                                  <span className="w-1 h-1 rounded-full bg-gray-500"></span>
-                                 <span>{Math.max(1, Math.ceil(((item as Guide).content || '').length / 1000))} min de leitura</span>
+                                 <span>{Math.max(1, Math.ceil(((item as Guide).content || '').length / 1000))} {t("min de leitura") || "min de leitura"}</span>
                               </div>
                               <span className="text-[#00ff00] font-bold">{item.category || 'CURIOSIDADES'}</span>
                             </div>
@@ -231,7 +235,7 @@ export function Guias() {
                                {(item as Guide).excerpt || (item as Guide).content.replace(/<[^>]*>?/gm, '')}
                             </p>
                             <Link to={`/guias/${getSlug(item as Guide)}`} className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto">
-                              LER MAIS <i className="ph ph-arrow-right"></i>
+                              {t("LER MAIS")} <i className="ph ph-arrow-right"></i>
                             </Link>
                           </div>
                         </div>

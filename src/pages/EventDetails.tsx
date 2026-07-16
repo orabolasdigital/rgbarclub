@@ -4,6 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Check, Plus, MapPin, Info, TwitterLogo, WhatsappLogo } from '@phosphor-icons/react';
 import { SEO } from '../components/seo/SEO';
+import { useTranslation } from '../contexts/LanguageContext';
 
 interface Event {
   id: string;
@@ -83,7 +84,10 @@ export function EventDetails() {
 
   const passedDate = slugInfo?.date || searchParams.get('date');
 
-  const [event, setEvent] = useState<Event | null>(null);
+  const [rawEvent, setRawEvent] = useState<Event | null>(null);
+  const { translateDoc, t } = useTranslation();
+  const event = rawEvent ? translateDoc(rawEvent, ['title', 'description', 'highlight', 'infoFrequencia', 'dressCode']) : null;
+
   const [loading, setLoading] = useState(true);
   const [errorObj, setErrorObj] = useState<string | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -209,7 +213,7 @@ export function EventDetails() {
             }
           } catch (err) {}
 
-          setEvent(ev);
+          setRawEvent(ev);
 
           // Calcular Prova Social
           let configDays = {0:30,1:30,2:30,3:30,4:30,5:45,6:60} as Record<number, number>;
@@ -478,9 +482,9 @@ export function EventDetails() {
   return (
     <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden -mt-20 md:mt-0 pt-0 md:pt-0">
       <SEO 
-         title={event.title} 
-         description={event.description || `Confira o evento ${event.title} no RG Bar Club. ${frequencyText}`}
-         image={event.imageUrl}
+         title={(event as any).socialShareTitle || event.title} 
+         description={(event as any).socialShareDesc || event.description || `Confira o evento ${event.title} no RG Bar Club. ${frequencyText}`}
+         image={(event as any).socialShareImage || event.imageUrl}
          jsonLd={eventJsonLd}
       />
       {/* Top Header Navigation Element */}

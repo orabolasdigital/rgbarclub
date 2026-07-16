@@ -20,6 +20,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
 
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingSocialImage, setUploadingSocialImage] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
 
   const [formData, setFormData] = useState<any>({
@@ -44,7 +45,10 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     audience: '',
     hashtags: '',
     tags: '',
-    dateTags: {}
+    dateTags: {},
+    socialShareImage: '',
+    socialShareTitle: '',
+    socialShareDesc: ''
   });
 
   useEffect(() => {
@@ -184,6 +188,24 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       console.error(err);
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleSocialShareImageUpload = async (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingSocialImage(true);
+    try {
+      const fileRef = storageRef(storage, `social/${Date.now()}_${file.name}`);
+      await uploadBytes(fileRef, file);
+      const url = await getDownloadURL(fileRef);
+      setFormData((prev: any) => ({ ...prev, socialShareImage: url }));
+    } catch (err) {
+      alert('Erro ao enviar imagem de compartilhamento.');
+      console.error(err);
+    } finally {
+      setUploadingSocialImage(false);
     }
   };
 
@@ -635,6 +657,92 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
              </div>
            </div>
 
+
+            <div className="border-t border-white/10 pt-6 mt-4">
+              <h4 className="text-sm font-oswald text-[#ff4d00] uppercase tracking-wider mb-4">
+                Compartilhamento em Redes Sociais (Seção 12.5)
+              </h4>
+              
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2 flex justify-between">
+                    <span>Imagem de Compartilhamento (Thumbnail - Recom. 1200x630px)</span>
+                    {!formData.socialShareImage && (
+                      <span className="text-amber-500 font-barlow text-[10px] uppercase">Thumbnail Pendente</span>
+                    )}
+                  </label>
+                  <div className="flex gap-4 items-start">
+                    <div className="w-40 h-24 border border-white/10 bg-[#0a0a0a] overflow-hidden flex items-center justify-center shrink-0 rounded relative">
+                      {formData.socialShareImage ? (
+                        <img src={formData.socialShareImage} alt="Social Share Preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="text-[10px] text-gray-500 text-center p-2">Sem imagem de compartilhamento</div>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="bg-[#111] hover:bg-white/5 border border-white/20 text-white font-oswald text-xs uppercase px-4 py-2 rounded cursor-pointer transition-colors inline-flex items-center gap-2">
+                        {uploadingSocialImage ? (
+                          <>
+                            <span className="animate-spin text-sm">↻</span>
+                            <span>Enviando...</span>
+                          </>
+                        ) : (
+                          <>
+                            <UploadSimple size={16} />
+                            <span>Fazer Upload</span>
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleSocialShareImageUpload}
+                          disabled={uploadingSocialImage}
+                        />
+                      </label>
+                      {formData.socialShareImage && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData((prev: any) => ({ ...prev, socialShareImage: "" }))}
+                          className="text-red-500 hover:text-red-400 font-barlow text-[10px] uppercase text-left"
+                        >
+                          Remover Imagem
+                        </button>
+                      )}
+                      <p className="text-[10px] text-gray-500">
+                        Formatos aceitos: JPG, PNG, WebP. Proporção recomendada: 1200 x 630 pixels.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
+                    Título de Compartilhamento (WhatsApp / Redes)
+                  </label>
+                  <input
+                    name="socialShareTitle"
+                    value={formData.socialShareTitle || ""}
+                    onChange={handleChange}
+                    placeholder={formData.title || ""}
+                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-white text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
+                    Descrição de Compartilhamento (WhatsApp / Redes)
+                  </label>
+                  <textarea
+                    name="socialShareDesc"
+                    value={formData.socialShareDesc || ""}
+                    onChange={handleChange}
+                    placeholder={formData.description || ""}
+                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white h-20 outline-none focus:border-white resize-none text-sm leading-relaxed"
+                  />
+                </div>
+              </div>
+            </div>
 
         </form>
       </div>

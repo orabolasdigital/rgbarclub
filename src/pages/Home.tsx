@@ -6,6 +6,7 @@ import { runHomeLogic } from '../lib/homeLogic2';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { AnimatedMemberCounter } from '../components/AnimatedMemberCounter';
 import { SEO } from '../components/seo/SEO';
+import { useTranslation } from '../contexts/LanguageContext';
 
 export function Home() {
   const [config, setConfig] = useState<any>(null);
@@ -13,6 +14,8 @@ export function Home() {
   const [eventsList, setEventsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorObj, setErrorObj] = useState<string | null>(null);
+
+  const { translateList, t } = useTranslation();
 
   useEffect(() => {
     async function loadDynamic() {
@@ -134,12 +137,15 @@ export function Home() {
               return timeB - timeA;
           });
 
-          w.RAW_EVENTS = dbEvents;
-          w.HOME_CONFIG = cfg;
-          w.RAW_GUIDES = dbGuides;
+          const translatedEvents = translateList(dbEvents, ['title', 'description', 'highlight', 'infoFrequencia', 'dressCode']);
+          const translatedGuides = translateList(dbGuides, ['title', 'excerpt', 'category']);
 
-          setInternalGuides(dbGuides);
-          setEventsList(dbEvents);
+          w.RAW_EVENTS = translatedEvents;
+          w.HOME_CONFIG = cfg;
+          w.RAW_GUIDES = translatedGuides;
+
+          setInternalGuides(translatedGuides);
+          setEventsList(translatedEvents);
 
           defineGetEventFunction(cfg);
           runHomeLogic();

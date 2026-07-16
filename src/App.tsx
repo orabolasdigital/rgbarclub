@@ -90,16 +90,66 @@ function ScrollToTop() {
   return null;
 }
 
+function SubdomainHandler() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const isPainelSubdomain = typeof window !== 'undefined' && (
+      window.location.hostname === 'painel.rgbarclub.com' || 
+      window.location.search.includes('subdomain=painel') ||
+      (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'painel')
+    );
+
+    const isMainDomain = typeof window !== 'undefined' && (
+      window.location.hostname === 'rgbarclub.com' || 
+      window.location.hostname === 'www.rgbarclub.com'
+    );
+
+    if (isMainDomain) {
+      if (location.pathname === '/painel') {
+        window.location.href = `https://painel.rgbarclub.com/${location.search}`;
+      } else if (location.pathname.startsWith('/pdv')) {
+        window.location.href = `https://painel.rgbarclub.com${location.pathname}${location.search}`;
+      }
+    }
+
+    if (isPainelSubdomain) {
+      const allowedPaths = ['/', '/pdv', '/pdv/espelho', '/painel'];
+      if (!allowedPaths.includes(location.pathname)) {
+        window.location.href = `https://rgbarclub.com${location.pathname}${location.search}`;
+      }
+    }
+  }, [location]);
+
+  return null;
+}
+
 export default function App() {
+  const isPainelSubdomain = typeof window !== 'undefined' && (
+    window.location.hostname === 'painel.rgbarclub.com' || 
+    window.location.search.includes('subdomain=painel') ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'painel')
+  );
+
   return (
     <HelmetProvider>
       <TrackingInjector />
       <BrowserRouter>
         <ScrollToTop />
+        <SubdomainHandler />
         <AgeGate />
         <Layout>
-          <Routes>
-          <Route path="/" element={<Home />} />
+          {isPainelSubdomain ? (
+            <Routes>
+              <Route path="/" element={<AdminDashboard />} />
+              <Route path="/painel" element={<Navigate to="/" replace />} />
+              <Route path="/pdv" element={<PDV />} />
+              <Route path="/pdv/espelho" element={<PDVEspelhoPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          ) : (
+            <Routes>
+            <Route path="/" element={<Home />} />
           <Route path="/inicio" element={<Navigate to="/" replace />} />
           
           <Route path="/galeria" element={
@@ -256,6 +306,7 @@ export default function App() {
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+          )}
       </Layout>
     </BrowserRouter>
     </HelmetProvider>

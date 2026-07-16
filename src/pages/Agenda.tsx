@@ -7,6 +7,7 @@ import { collection, query, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
+import { useTranslation } from '../contexts/LanguageContext';
 
 const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -17,7 +18,9 @@ export function Agenda() {
   const [chunks, setChunks] = useState<any[][]>([]);
   const [currentChunk, setCurrentChunk] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  const [firebaseEvents, setFirebaseEvents] = useState<any[]>([]);
+  const [rawFirebaseEvents, setRawFirebaseEvents] = useState<any[]>([]);
+  const { translateList, t } = useTranslation();
+  const firebaseEvents = translateList(rawFirebaseEvents, ['title', 'description', 'highlight', 'infoFrequencia', 'dressCode']);
   const [loading, setLoading] = useState(true);
   const [errorObj, setErrorObj] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -32,12 +35,12 @@ export function Agenda() {
           ...doc.data()
         }));
 
-        setFirebaseEvents(fetched);
+        setRawFirebaseEvents(fetched);
         setErrorObj(null);
       } catch (e: any) {
         console.error("Eventos não carregados do Firestore:", e);
         setErrorObj(e.message || "Eventos não carregados do Firestore");
-        setFirebaseEvents([]);
+        setRawFirebaseEvents([]);
       } finally {
         setLoading(false);
       }
@@ -444,7 +447,7 @@ export function Agenda() {
     ? (chunks[currentChunk][0] as any)._date 
     : currentDate;
 
-  const titleStr = `${MONTH_NAMES[mobileDateLabel.getMonth()]} ${mobileDateLabel.getFullYear()}`;
+  const titleStr = `${t(MONTH_NAMES[mobileDateLabel.getMonth()])} ${mobileDateLabel.getFullYear()}`;
 
   const fadeUpVariant = {
     hidden: { opacity: 0, y: 30 },

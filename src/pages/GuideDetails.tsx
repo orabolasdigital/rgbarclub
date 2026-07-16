@@ -5,6 +5,7 @@ import { db, auth } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Helmet } from 'react-helmet-async';
 import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo, CopySimple } from '@phosphor-icons/react';
+import { useTranslation } from '../contexts/LanguageContext';
 
 interface Guide {
   id: string;
@@ -32,7 +33,7 @@ interface Guide {
 
 export function GuideDetails() {
   const { slug } = useParams<{ slug: string }>();
-  const [guide, setGuide] = useState<Guide | null>(null);
+  const [rawGuide, setRawGuide] = useState<Guide | null>(null);
   const [allGuides, setAllGuides] = useState<Guide[]>([]);
   const [loading, setLoading] = useState(true);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -42,6 +43,10 @@ export function GuideDetails() {
   const [commentText, setCommentText] = useState("");
   const [sendingComment, setSendingComment] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  const { translateDoc, translateList, t } = useTranslation();
+  const guide = rawGuide ? translateDoc(rawGuide, ['title', 'content', 'excerpt', 'html', 'category']) : null;
+  const translatedAllGuides = translateList(allGuides, ['title', 'excerpt']);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -74,7 +79,7 @@ export function GuideDetails() {
         });
 
         if (found) {
-            setGuide(found);
+            setRawGuide(found);
             setLikesCount(found.likes || 0);
             const likedPosts = JSON.parse(localStorage.getItem('likedPosts') || '[]');
             if (likedPosts.includes(found.id)) {
@@ -176,9 +181,9 @@ export function GuideDetails() {
     return <Navigate to={`/guias/${newSlug}`} replace />;
   }
 
-  const metaTitle = guide.seoTitle || `${guide.title} | Curiosidades RG Bar Club`;
-  const metaDesc = guide.seoDescription || guide.excerpt || `Conheça mais sobre ${guide.title} no RG Bar Club.`;
-  const metaImage = guide.imageUrl || "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg";
+  const metaTitle = (guide as any).socialShareTitle || guide.seoTitle || `${guide.title} | Curiosidades RG Bar Club`;
+  const metaDesc = (guide as any).socialShareDesc || guide.seoDescription || guide.excerpt || `Conheça mais sobre ${guide.title} no RG Bar Club.`;
+  const metaImage = (guide as any).socialShareImage || guide.imageUrl || "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg";
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
   const readingTime = Math.max(1, Math.ceil((guide.content || '').length / 1000));
 
@@ -408,10 +413,10 @@ export function GuideDetails() {
         {/* Posts Relacionados */}
         {guide.relatedPosts && guide.relatedPosts.length > 0 && (
            <div className="w-full max-w-[1000px] mx-auto px-4 lg:px-8 py-10 border-t border-white/10">
-              <h3 className="font-alfa text-2xl text-white mb-8">Posts Relacionados</h3>
+              <h3 className="font-alfa text-2xl text-white mb-8">{t("Posts Relacionados") || "Posts Relacionados"}</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                  {guide.relatedPosts.map(id => {
-                    const rel = allGuides.find(g => g.id === id);
+                    const rel = translatedAllGuides.find(g => g.id === id);
                     if (!rel) return null;
                     const relSlug = rel.slug || (rel.title ? rel.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() : rel.id);
                     return (

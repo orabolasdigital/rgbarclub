@@ -206,6 +206,27 @@ export function AdminGuiasEditor({
     }
   };
 
+  const handleSocialShareImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const webpBase64 = await convertToWebP(file);
+      const storagePath = `media/social_${Date.now()}_${Math.random().toString(36).substring(7)}.webp`;
+      const sRef = storageRef(storage, storagePath);
+
+      await uploadString(sRef, webpBase64, "data_url");
+      const downloadUrl = await getDownloadURL(sRef);
+
+      handleChange("socialShareImage", downloadUrl);
+    } catch (e) {
+      console.error(e);
+      alert("Erro no upload da imagem de compartilhamento.");
+    } finally {
+      if (event.target) event.target.value = "";
+    }
+  };
+
   const blockButtons = [
     {
       label: "Texto",
@@ -622,6 +643,80 @@ export function AdminGuiasEditor({
                     onChange={(e) => handleChange("keywords", e.target.value)}
                     className="bg-[#111] border border-white/10 p-2 text-white text-sm"
                   />
+                </div>
+
+                <div className="border-t border-white/10 pt-4 mt-2">
+                  <h4 className="text-sm font-oswald text-[#ff4d00] uppercase tracking-wider mb-3">
+                    Compartilhamento em Redes Sociais (Seção 12.5)
+                  </h4>
+                  
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest flex justify-between">
+                        <span>Imagem de Compartilhamento (Thumbnail - Recom. 1200x630px)</span>
+                        {!formData.socialShareImage && (
+                          <span className="text-amber-500 font-barlow text-[10px] uppercase">Thumbnail Pendente</span>
+                        )}
+                      </label>
+                      <div className="flex gap-4 items-start">
+                        <div className="w-40 h-24 border border-white/10 bg-black overflow-hidden flex items-center justify-center shrink-0 rounded relative">
+                          {formData.socialShareImage ? (
+                            <img src={formData.socialShareImage} alt="Social Share Preview" className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="text-[10px] text-gray-500 text-center p-2">Sem imagem de compartilhamento</div>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          <label className="bg-[#111] hover:bg-white/5 border border-white/20 text-white font-oswald text-xs uppercase px-4 py-2 rounded cursor-pointer transition-colors inline-block text-center">
+                            <i className="ph ph-upload-simple mr-1"></i> Fazer Upload
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept="image/*"
+                              onChange={handleSocialShareImageUpload}
+                            />
+                          </label>
+                          {formData.socialShareImage && (
+                            <button
+                              type="button"
+                              onClick={() => handleChange("socialShareImage", "")}
+                              className="text-red-500 hover:text-red-400 font-barlow text-[10px] uppercase text-left"
+                            >
+                              Remover Imagem
+                            </button>
+                          )}
+                          <p className="text-[10px] text-gray-500">
+                            Formatos aceitos: JPG, PNG, WebP. Proporção recomendada: 1200 x 630 pixels.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest">
+                        Título de Compartilhamento (WhatsApp / Redes)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder={formData.seoTitle || formData.title || ""}
+                        value={formData.socialShareTitle || ""}
+                        onChange={(e) => handleChange("socialShareTitle", e.target.value)}
+                        className="bg-[#111] border border-white/10 p-2 text-white text-sm"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest">
+                        Descrição de Compartilhamento (WhatsApp / Redes)
+                      </label>
+                      <textarea
+                        placeholder={formData.seoDescription || ""}
+                        value={formData.socialShareDesc || ""}
+                        onChange={(e) => handleChange("socialShareDesc", e.target.value)}
+                        className="bg-[#111] border border-white/10 p-2 text-white text-sm h-20 resize-none"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
