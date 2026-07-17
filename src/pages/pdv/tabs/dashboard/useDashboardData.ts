@@ -274,10 +274,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (!dataHora) return;
 
          const compraDate = new Date(dataHora);
-         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-         
-         // Exibir todos os comprados no período do mês
-         if (compraDate < monthStart) return;
+         const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          
+         // Exibir todos os comprados no período máximo de 30 dias
+         if (compraDate < thirtyDaysAgo) return;
 
          // if it's an order, make sure it's an event or ticket
          if (isOrder && c.type !== 'evento' && !c.items?.title?.toLowerCase()?.includes('ingresso') && !c.ingresso) return;
@@ -561,7 +561,28 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              yesterdayEntradasVIP,
              yesterdayEntradasSite,
  
-             entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime()),
+             entradasSite: entradasSite.sort((a, b) => {
+                 if (a.status === 'pendente' && b.status === 'usado') return -1;
+                 if (a.status === 'usado' && b.status === 'pendente') return 1;
+
+                 const getEventTime = (dataEvento: string, dataCompra: string) => {
+                    if (dataEvento && dataEvento !== 'N/A') {
+                       const parts = dataEvento.split('-');
+                       if (parts.length === 3) {
+                          return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime();
+                       }
+                       const slashParts = dataEvento.split('/');
+                       if (slashParts.length === 3) {
+                          return new Date(Number(slashParts[2]), Number(slashParts[1]) - 1, Number(slashParts[0])).getTime();
+                       }
+                    }
+                    return new Date(dataCompra).getTime();
+                 };
+
+                 const timeA = getEventTime(a.dataEvento, a.dataCompra);
+                 const timeB = getEventTime(b.dataEvento, b.dataCompra);
+                 return timeA - timeB;
+              }),
              last6Days
           },
          operacao: {
