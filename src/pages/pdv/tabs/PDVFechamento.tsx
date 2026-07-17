@@ -48,11 +48,8 @@ export function PDVFechamento({
   const [tempoFaltante, setTempoFaltante] = useState("");
   const [alertaEvento, setAlertaEvento] = useState("");
   const [showRelatorio, setShowRelatorio] = useState(false);
-  const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] =
-    useState(false);
-  const [valorEspecieModal, setValorEspecieModal] = useState("");
-
   const [show24hAlert, setShow24hAlert] = useState(false);
+
   useEffect(() => {
     if (caixaAberto && horaAbertura) {
       const diffMs = new Date().getTime() - new Date(horaAbertura).getTime();
@@ -61,7 +58,10 @@ export function PDVFechamento({
         setShow24hAlert(true);
       }
     }
-  }, [caixaAberto, horaAbertura]);
+  }, [caixaAberto, horaAbertura, comandasAbertas]);
+  const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] =
+    useState(false);
+  const [valorEspecieModal, setValorEspecieModal] = useState("");
 
   useEffect(() => {
     if (caixaAberto && valorInicialCaixa && !valorEspecieModal) {
@@ -141,7 +141,7 @@ export function PDVFechamento({
   }, [valorEspecieModal, valorMaquininhaModal, hasDivergence]);
 
   const comandasRealmenteAbertas = useMemo(() => {
-    return comandasAbertas.filter(c => c.status === "aberta");
+    return comandasAbertas.filter(c => c.status === "aberta" || c.status === "reservado");
   }, [comandasAbertas]);
 
   const armariosRealmenteOcupados = useMemo(() => {
@@ -336,11 +336,11 @@ export function PDVFechamento({
       collection(db, "comandas"),
       where("status", "==", "reservado"),
     );
+    // Query by horaSaida range (single-field query) to avoid compound index requirement in Firestore
     const q3 = horaAbertura
       ? query(
           collection(db, "comandas"),
-          where("status", "==", "paga"),
-          where("horaSaida", ">=", horaAbertura.toISOString()),
+          where("horaSaida", ">=", horaAbertura.toISOString())
         )
       : query(collection(db, "comandas"), where("status", "==", "paga"));
 
@@ -364,14 +364,22 @@ export function PDVFechamento({
       const pagas = s3.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((c: any) => {
-          const hSaida = new Date(c.horaSaida);
-          return horaAbertura && hSaida > horaAbertura;
+          if (c.status !== "paga") return false;
+          if (horaAbertura) {
+            const hSaida = new Date(c.horaSaida);
+            const hAberturaDate = new Date(horaAbertura);
+            return hSaida >= hAberturaDate;
+          }
+          return true;
         });
       setComandasPagas(pagas);
 
       const occupied = sArmarios.docs.map((d) => ({ id: d.id, ...d.data() }));
       setArmariosOcupados(occupied);
 
+      setLoading(false);
+    }).catch(err => {
+      console.error("Erro ao carregar as comandas do turno:", err);
       setLoading(false);
     });
   };
@@ -1711,6 +1719,7 @@ export function PDVFechamento({
                 </p>
               </div>
             </div>
+
             <div className="bg-red-500/5 border border-red-500/10 p-3 rounded font-barlow text-xs mb-4 text-gray-300">
               <p className="mb-1">
                 Para fechar o caixa corretamente, todas as comandas pendentes (incluindo comandas de reserva do dia) precisam ser encerradas ou zeradas.

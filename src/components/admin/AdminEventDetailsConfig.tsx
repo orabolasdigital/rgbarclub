@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Button } from '../ui/Button';
+import { adminSave } from '../../utils/adminApi';
 
 export function AdminEventDetailsConfig({ 
   onBack, 
@@ -55,11 +56,14 @@ export function AdminEventDetailsConfig({
     setSaving(true);
     if (onRegisterSaving) onRegisterSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'event_details'), formData);
+      const res = await adminSave('settings', 'event_details', formData);
+      if (!res.success) {
+        throw new Error(res.error || 'Erro na resposta do backend');
+      }
       alert('Configurações salvas!');
     } catch (e) {
       console.error(e);
-      alert('Erro ao salvar');
+      alert('Erro ao salvar: ' + (e as any).message);
     } finally {
       setSaving(false);
       if (onRegisterSaving) onRegisterSaving(false);

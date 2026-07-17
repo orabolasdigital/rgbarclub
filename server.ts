@@ -4050,6 +4050,12 @@ async function sendGmailEmail(
       flowId === "pdv_estoque" ||
       flowId.startsWith("n_")
     )) || (subject && (
+      subject.includes("[RG] Novo Ingresso") ||
+      subject.includes("[RG] Novo Agendamento") ||
+      subject.includes("[RG] Novo Whatsapp") ||
+      subject.includes("[RG] Nova Compra") ||
+      subject.includes("[RG] Relatório fechamento") ||
+      subject.includes("[RG] Estoque Diário") ||
       subject.includes("NOVO Ingresso Comprado") ||
       subject.includes("NOVO Agendamento") ||
       subject.includes("NOVO Whatsapp") ||
@@ -4117,10 +4123,10 @@ async function processEmailAutomations(
     if (type === "evento") {
       if (status === "approved") {
         flowId = "ev_aprovada";
-        subjectTemplate = "[RG] Ingresso Comprado! - {evento}";
+        subjectTemplate = "[RG] Aprovado - {evento}";
       } else if (status === "pending") {
         flowId = "ev_interesse"; // mapping pending pix here
-        subjectTemplate = "[RG] Pagamento Pendente - {evento}";
+        subjectTemplate = "[RG] Pendente - {evento}";
       } else if (status === "rejected" || status === "cancelled") {
         flowId = "ev_recusada";
         subjectTemplate = "[RG] Pagamento Recusado - {evento}";
@@ -4128,10 +4134,10 @@ async function processEmailAutomations(
     } else if (type === "produto") {
       if (status === "approved") {
         flowId = "loj_aprovada";
-        subjectTemplate = "[RG] Compra Aprovada - {produto}";
+        subjectTemplate = "[RG] Aprovado - {produto}";
       } else if (status === "pending") {
         flowId = "loj_abandono";
-        subjectTemplate = "[RG] Pagamento Pendente - {produto}";
+        subjectTemplate = "[RG] Pendente - {produto}";
       } else if (status === "rejected" || status === "cancelled") {
         flowId = "loj_recusada";
         subjectTemplate = "[RG] Pagamento Recusado - {produto}";
@@ -4198,7 +4204,9 @@ async function processEmailAutomations(
 
     // Send internal copy ONLY if it's an approved purchase
     if (status === "approved" && bccActive && bccEmail) {
-       const internalSubject = type === "evento" ? `NOVO Ingresso Comprado - ${itemTitle}` : `NOVO Compra Feita - ${itemTitle}`;
+       const internalSubject = type === "evento" 
+          ? `[RG] Novo Ingresso - ${itemTitle} - ${payer.firstName} ${payer.lastName}` 
+          : `[RG] Nova Compra - ${itemTitle} - ${payer.firstName} ${payer.lastName}`;
        const internalBody = `
           <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
             <h2 style="color: #ff4d00;">Notificação Interna: Compra Aprovada</h2>
@@ -4357,7 +4365,8 @@ function setupCaixasFechadosRealtimeSync(db: any) {
         const formatCurrency = (val: number) => {
           return "R$ " + (val || 0).toFixed(2).replace(".", ",");
         };
-        const subject = `[PDV] Fechamento Caixa - Evento: ${reportData.evento || "Sem Evento"}`;
+        const dateStr = reportData.dataFechamento ? new Date(reportData.dataFechamento).toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
+        const subject = `[RG] Relatório fechamento - ${dateStr} - ${reportData.evento || "Sem Evento"}`;
         
         const emailBody = `
           <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #222;">
