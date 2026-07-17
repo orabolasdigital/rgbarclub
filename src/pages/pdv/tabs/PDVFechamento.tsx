@@ -589,12 +589,18 @@ export function PDVFechamento({
             updates.whatsapp = whatsappMsg;
           if (Object.keys(updates).length > 0) {
             const crmRef = doc(db, "crm_contatos", comanda.clienteId);
-            batch.update(crmRef, updates);
-            console.log("Cadastro do cliente atualizado:", updates);
+            // Verify if document exists before updating to prevent batch commit crashes
+            const crmSnap = await getDoc(crmRef);
+            if (crmSnap.exists()) {
+              batch.update(crmRef, updates);
+              console.log("Cadastro do cliente atualizado no lote:", updates);
+            } else {
+              console.warn(`Cliente ${comanda.clienteId} nao encontrado no CRM. Pulando atualizacao.`);
+            }
           }
         } catch (eOnCRM) {
           console.error(
-            "Erro ao tentar atualizar cadastro do cliente no CRM:",
+            "Erro ao tentar preparar atualizacao do cliente no CRM:",
             eOnCRM,
           );
         }
