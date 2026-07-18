@@ -26,7 +26,6 @@ import { DEFAULT_RULES_DATA } from "../data/defaultRules";
 import { DEFAULT_POLICIES_DATA } from "../data/defaultPolicies";
 import { DEFAULT_PRIVACY_DATA } from "../data/defaultPrivacy";
 
-import { AdminMenuConfig } from "../components/admin/AdminMenuConfig";
 import AdminLayoutConfig from "../components/admin/AdminLayoutConfig";
 import { AdminBarConfig } from "../components/admin/AdminBarConfig";
 import { AdminProdutosConfig } from "../components/admin/AdminProdutosConfig";

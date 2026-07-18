@@ -9,6 +9,7 @@ import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
@@ -300,6 +301,15 @@ export default function BarberPage() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center bg-[#0a0a0a]">
+      <SEO 
+         title={config?.seoTitle || "Barbearia"} 
+         description={config?.seoDescription || "Conheça nossos serviços de barbearia, reserve seu horário e aproveite o estilo do RG Bar Club."} 
+         keywords={config?.seoKeywords}
+         image={config?.seoImage}
+         ogTitle={config?.ogTitle}
+         noindex={config?.seoNoindex || false}
+         ogDescription={config?.ogDescription}
+      />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
          <PromoBannerRenderer page="barbearia" position="top" />
         

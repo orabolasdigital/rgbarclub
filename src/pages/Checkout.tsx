@@ -3,7 +3,7 @@
  */
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
 import { isValidEmail, isValidWhatsApp, validateCPF } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
@@ -258,10 +258,7 @@ export function Checkout() {
 
   return (
     <div className="w-full min-h-screen bg-[#020202] text-white pt-28 pb-16 flex items-center justify-center relative overflow-hidden font-barlow">
-      <Helmet>
-        <title>Checkout Seguro — RG Bar Club</title>
-        <meta name="description" content="Finalize seu ingresso de forma rápida e segura através do Mercado Pago Checkout Pro." />
-      </Helmet>
+      <SEO title="Checkout Seguro — RG Bar Club" description="Finalize seu ingresso de forma rápida e segura através do Mercado Pago Checkout Pro." noindex />
 
       {/* Background Atmosférico */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />

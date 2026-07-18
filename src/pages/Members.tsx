@@ -6,6 +6,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 
 const fallbackCommunities = [
     { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
@@ -91,6 +92,15 @@ export function Members() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
+      <SEO 
+         title={membersConfig?.seoTitle || "Membros"} 
+         description={membersConfig?.seoDescription || "Benefícios e vantagens para membros do RG Bar Club."} 
+         keywords={membersConfig?.seoKeywords}
+         image={membersConfig?.seoImage}
+         ogTitle={membersConfig?.ogTitle}
+         noindex={membersConfig?.seoNoindex || false}
+         ogDescription={membersConfig?.ogDescription}
+      />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
         <PromoBannerRenderer page="membros" position="top" />
 

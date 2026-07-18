@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Button } from '../ui/Button';
-import { adminSave } from '../../utils/adminApi';
+import { ImageInput } from './ImageInput';
 
 export function AdminEventDetailsConfig({ 
   onBack, 
@@ -25,7 +25,14 @@ export function AdminEventDetailsConfig({
     ticketBlockTitle: 'Entrada Antecipada',
     ticketBlockText: 'Tipo de ingresso',
     ticketRulesList: 'Compra antecipada with desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
-    ticketAuxText: ''
+    ticketAuxText: '',
+    seoTitle: 'Agenda | RG Bar Club',
+    seoDescription: 'Confira a agenda completa de eventos e festas do RG Bar Club.',
+    seoKeywords: 'agenda, eventos, festas',
+    seoImage: '',
+    ogTitle: '',
+    ogDescription: '',
+    seoNoindex: false
   });
 
   useEffect(() => {
@@ -56,14 +63,11 @@ export function AdminEventDetailsConfig({
     setSaving(true);
     if (onRegisterSaving) onRegisterSaving(true);
     try {
-      const res = await adminSave('settings', 'event_details', formData);
-      if (!res.success) {
-        throw new Error(res.error || 'Erro na resposta do backend');
-      }
+      await setDoc(doc(db, 'settings', 'event_details'), formData);
       alert('Configurações salvas!');
     } catch (e) {
       console.error(e);
-      alert('Erro ao salvar: ' + (e as any).message);
+      alert('Erro ao salvar');
     } finally {
       setSaving(false);
       if (onRegisterSaving) onRegisterSaving(false);
@@ -79,8 +83,49 @@ export function AdminEventDetailsConfig({
   if (loading) return <div className="text-white p-8">Carregando...</div>;
 
   return (
-    <div>
+    <div className="space-y-6">
       <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6">
+         <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social (Agenda)</h3>
+         <div className="space-y-4">
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
+               <input type="text" value={formData.seoTitle || ''} onChange={e => setFormData({...formData, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Agenda | RG Bar Club" />
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
+               <textarea value={formData.seoDescription || ''} onChange={e => setFormData({...formData, seoDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Palavras-chave (SEO)</label>
+               <input type="text" value={formData.seoKeywords || ''} onChange={e => setFormData({...formData, seoKeywords: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="flex items-center space-x-3 cursor-pointer mt-4">
+                     <input type="checkbox" checked={formData.seoNoindex || false} onChange={e => setFormData({...formData, seoNoindex: e.target.checked})} className="form-checkbox h-5 w-5 text-[#ff4d00] bg-black border-white/20" />
+                     <span className="font-oswald text-gray-400 uppercase tracking-widest text-sm">Ocultar dos motores de busca (NoIndex)</span>
+                  </label>
+            </div>
+            <div className="pt-4 border-t border-white/10">
+               <h4 className="font-oswald text-lg text-white mb-4">Open Graph (Facebook, WhatsApp, Twitter)</h4>
+               <div className="space-y-4">
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título de Compartilhamento (OG Title)</label>
+                     <input type="text" value={formData.ogTitle || ''} onChange={e => setFormData({...formData, ogTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Opcional. Se vazio, usará o título SEO." />
+                  </div>
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição de Compartilhamento (OG Description)</label>
+                     <textarea value={formData.ogDescription || ''} onChange={e => setFormData({...formData, ogDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" placeholder="Opcional. Se vazio, usará a descrição SEO."></textarea>
+                  </div>
+                  <div>
+                     <ImageInput value={formData.seoImage || ''} onChange={(url: string) => setFormData({...formData, seoImage: url})} folder="SEO" label="Thumbnail de Compartilhamento (OG Image - 1200x630px)" />
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6">
+        <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">Detalhes dos Eventos</h3>
         <p className="text-gray-400 font-barlow text-sm">Insira um item por linha.</p>
         
         <div>

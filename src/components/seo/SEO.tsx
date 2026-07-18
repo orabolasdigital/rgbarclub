@@ -9,6 +9,9 @@ interface SEOProps {
   url?: string;
   type?: string;
   jsonLd?: Record<string, any>;
+  ogTitle?: string;
+  ogDescription?: string;
+  noindex?: boolean;
 }
 
 export const SEO: React.FC<SEOProps> = ({ 
@@ -18,7 +21,10 @@ export const SEO: React.FC<SEOProps> = ({
   image,
   url,
   type = "website",
-  jsonLd
+  jsonLd,
+  ogTitle,
+  ogDescription,
+  noindex = false
 }) => {
   const metaEnv = (import.meta as any).env || {};
   const defaultTitle = metaEnv.VITE_SEO_TITLE || "Modelo Template";
@@ -34,25 +40,31 @@ export const SEO: React.FC<SEOProps> = ({
   const activeUrl = url || defaultUrl;
 
   const fullTitle = activeTitle === defaultTitle ? activeTitle : `${activeTitle} | ${defaultTitle}`;
+  const canonicalUrl = typeof window !== 'undefined' ? window.location.href.split('?')[0] : activeUrl;
+  
+  const finalOgTitle = ogTitle || fullTitle;
+  const finalOgDescription = ogDescription || activeDesc;
   
   return (
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={activeDesc} />
       <meta name="keywords" content={activeKeywords} />
+      <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
+      <link rel="canonical" href={canonicalUrl} />
       
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={type} />
       <meta property="og:url" content={activeUrl} />
-      <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={activeDesc} />
+      <meta property="og:title" content={finalOgTitle} />
+      <meta property="og:description" content={finalOgDescription} />
       {activeImage && <meta property="og:image" content={activeImage} />}
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
       <meta property="twitter:url" content={activeUrl} />
-      <meta property="twitter:title" content={fullTitle} />
-      <meta property="twitter:description" content={activeDesc} />
+      <meta property="twitter:title" content={finalOgTitle} />
+      <meta property="twitter:description" content={finalOgDescription} />
       {activeImage && <meta property="twitter:image" content={activeImage} />}
 
       {/* Structured Data (JSON-LD) for GEO/SEO */}

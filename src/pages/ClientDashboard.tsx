@@ -32,6 +32,7 @@ import { Modal } from "../components/ui/Modal";
 import { Table, Thead, Tbody, Tr, Th, Td } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
+import { SEO } from "../components/seo/SEO";
 
 export function ClientDashboard() {
   const navigate = useNavigate();
@@ -1008,6 +1009,8 @@ export function ClientDashboard() {
   const isEmailMissing = !user?.email && (!profileData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileData.email));
 
   return (
+    <>
+      <SEO title="Minha Conta | RG Bar Club" description="Área do cliente RG Bar Club." noindex />
     <div className="min-h-screen bg-black text-white pt-24 pb-20 font-barlow">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         
@@ -1775,5 +1778,6 @@ export function ClientDashboard() {
         )}
       </div>
     </div>
+    </>
   );
 }

@@ -5,14 +5,13 @@ import { db } from '../lib/firebase';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { DEFAULT_MENU_DATA } from '../data/defaultMenu';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 
 export function Menu() {
   const [menuCategories, setMenuCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = "Cardápio | RG Bar Club";
-
     const fetchMenu = async () => {
       try {
         const snap = await getDocs(collection(db, 'pdv_produtos'));
@@ -104,7 +103,10 @@ export function Menu() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
-
+      <SEO 
+         title="Cardápio" 
+         description="Conheça nosso cardápio completo de drinks, porções e bebidas." 
+      />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
          <PromoBannerRenderer page="cardapio" position="top" />
             

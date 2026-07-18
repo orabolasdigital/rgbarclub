@@ -339,8 +339,13 @@ export function LocationPage() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-         title="Locação" 
-         description="Reserve o RG Bar Club para locações privadas, gravação de conteúdo e eventos fechados." 
+         title={config.seoTitle || "Locação"} 
+         description={config.seoDescription || "Reserve o RG Bar Club para locações privadas, gravação de conteúdo e eventos fechados."} 
+         keywords={config.seoKeywords}
+         image={config.seoImage}
+         ogTitle={config.ogTitle}
+         noindex={config?.seoNoindex || false}
+         ogDescription={config.ogDescription}
       />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
          <PromoBannerRenderer page="locacao" position="top" />

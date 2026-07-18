@@ -3,6 +3,7 @@ import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { CustomWysiwyg } from './CustomWysiwyg';
+import { ImageInput } from './ImageInput';
 import { AdminHeader } from './ui/AdminHeader';
 import { Plus, Trash, FloppyDisk, CaretUp, CaretDown, CheckSquareOffset } from '@phosphor-icons/react';
 
@@ -21,6 +22,7 @@ export function AdminDocumentConfig({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [formData, setFormData] = useState<any>({});
 
   useEffect(() => {
     fetchConfig();
@@ -31,8 +33,21 @@ export function AdminDocumentConfig({
     try {
       const docRef = doc(db, 'system_settings', documentId);
       const docSnap = await getDoc(docRef);
-      if (docSnap.exists() && docSnap.data().blocks && docSnap.data().blocks.length > 0) {
-        setBlocks(docSnap.data().blocks);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.blocks && data.blocks.length > 0) {
+           setBlocks(data.blocks);
+        } else {
+           setBlocks(defaultData);
+        }
+        setFormData({
+           seoTitle: data.seoTitle || '',
+           seoDescription: data.seoDescription || '',
+           seoKeywords: data.seoKeywords || '',
+           seoImage: data.seoImage || '',
+           ogTitle: data.ogTitle || '',
+           ogDescription: data.ogDescription || ''
+        });
       } else {
         setBlocks(defaultData);
       }
@@ -48,7 +63,15 @@ export function AdminDocumentConfig({
     setSaving(true);
     setMessage('');
     try {
-      await setDoc(doc(db, 'system_settings', documentId), { blocks });
+      await setDoc(doc(db, 'system_settings', documentId), { 
+        blocks,
+        seoTitle: formData.seoTitle || '',
+        seoDescription: formData.seoDescription || '',
+        seoKeywords: formData.seoKeywords || '',
+        seoImage: formData.seoImage || '',
+        ogTitle: formData.ogTitle || '',
+        ogDescription: formData.ogDescription || ''
+      });
       setMessage('✅ Configurações salvas com sucesso!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {
@@ -99,6 +122,46 @@ export function AdminDocumentConfig({
           {message}
         </div>
       )}
+
+      <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6 mb-6">
+         <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social</h3>
+         <div className="space-y-4">
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
+               <input type="text" value={formData.seoTitle || ''} onChange={e => setFormData({...formData, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder={`${title} | RG Bar Club`} />
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
+               <textarea value={formData.seoDescription || ''} onChange={e => setFormData({...formData, seoDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Palavras-chave (SEO)</label>
+               <input type="text" value={formData.seoKeywords || ''} onChange={e => setFormData({...formData, seoKeywords: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="flex items-center space-x-3 cursor-pointer mt-4">
+                     <input type="checkbox" checked={formData.seoNoindex || false} onChange={e => setFormData({...formData, seoNoindex: e.target.checked})} className="form-checkbox h-5 w-5 text-[#ff4d00] bg-black border-white/20" />
+                     <span className="font-oswald text-gray-400 uppercase tracking-widest text-sm">Ocultar dos motores de busca (NoIndex)</span>
+                  </label>
+            </div>
+            <div className="pt-4 border-t border-white/10">
+               <h4 className="font-oswald text-lg text-white mb-4">Open Graph (Facebook, WhatsApp, Twitter)</h4>
+               <div className="space-y-4">
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título de Compartilhamento (OG Title)</label>
+                     <input type="text" value={formData.ogTitle || ''} onChange={e => setFormData({...formData, ogTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Opcional. Se vazio, usará o título SEO." />
+                  </div>
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição de Compartilhamento (OG Description)</label>
+                     <textarea value={formData.ogDescription || ''} onChange={e => setFormData({...formData, ogDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" placeholder="Opcional. Se vazio, usará a descrição SEO."></textarea>
+                  </div>
+                  <div>
+                     <ImageInput value={formData.seoImage || ''} onChange={(url: string) => setFormData({...formData, seoImage: url})} folder="SEO" label="Thumbnail de Compartilhamento (OG Image - 1200x630px)" />
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
 
       <div className="space-y-6">
         {blocks.map((block, index) => (

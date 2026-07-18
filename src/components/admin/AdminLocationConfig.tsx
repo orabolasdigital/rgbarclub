@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
 import { AdminHeader } from './ui/AdminHeader';
 import { EmojiSelector } from './ui/EmojiSelector';
+import { ImageInput } from './ImageInput';
 
 const DEFAULT_CATEGORIES = [
   {
@@ -77,6 +78,15 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
 
   // Search & filter state
   const [busca, setBusca] = useState('');
+  
+  const [formData, setFormData] = useState<any>({
+    seoTitle: 'Locações e Quartos | RG Bar Club',
+    seoDescription: 'Alugue quartos e espaços privados no RG Bar Club para conteúdos ou encontros.',
+    seoKeywords: 'locação, quartos, privê',
+    seoImage: '',
+    ogTitle: '',
+    ogDescription: ''
+  });
 
   useEffect(() => {
     async function loadData() {
@@ -86,6 +96,15 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
         if (docSnap.exists()) {
           const data = docSnap.data();
           setCategories(data.categories?.length > 0 ? data.categories : DEFAULT_CATEGORIES);
+          setFormData({
+            ...formData,
+            seoTitle: data.seoTitle || formData.seoTitle,
+            seoDescription: data.seoDescription || formData.seoDescription,
+            seoKeywords: data.seoKeywords || formData.seoKeywords,
+            seoImage: data.seoImage || '',
+            ogTitle: data.ogTitle || '',
+            ogDescription: data.ogDescription || ''
+          });
         } else {
           setCategories(DEFAULT_CATEGORIES);
         }
@@ -140,7 +159,13 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     try {
       await setDoc(doc(db, 'site-content', DOC_ID), {
-        categories
+        categories,
+        seoTitle: formData.seoTitle,
+        seoDescription: formData.seoDescription,
+        seoKeywords: formData.seoKeywords,
+        seoImage: formData.seoImage,
+        ogTitle: formData.ogTitle,
+        ogDescription: formData.ogDescription
       });
       alert('Configurações salvas com sucesso!');
     } catch (error) {
@@ -270,20 +295,68 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
       <div className="p-6 md:p-10 space-y-6">
         
         {/* TABS DE SELEÇÃO */}
-        <div className="flex border-b border-white/10 gap-2 shrink-0">
+        <div className="flex border-b border-white/10 gap-2 shrink-0 overflow-x-auto custom-scrollbar pb-2">
           <button 
             onClick={() => setActiveTab('services')}
-            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 ${activeTab === 'services' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 whitespace-nowrap ${activeTab === 'services' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
           >
             Modalidades de Locação
           </button>
           <button 
-            onClick={() => setActiveTab('dashboard')}
-            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 ${activeTab === 'dashboard' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+            onClick={() => setActiveTab('seo' as any)}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 whitespace-nowrap ${activeTab === 'seo' as any ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
           >
-            Dashboard de Repasse & Eventos
+            SEO
+          </button>
+          <button 
+            onClick={() => setActiveTab('dashboard')}
+            className={`px-6 py-3 font-oswald text-sm uppercase tracking-wider border-t border-x transition-colors duration-200 whitespace-nowrap ${activeTab === 'dashboard' ? 'bg-[#111] text-rg-orange border-white/10' : 'bg-transparent text-gray-400 border-transparent hover:text-white'}`}
+          >
+            Dashboard de Repasse
           </button>
         </div>
+
+        {activeTab === 'seo' as any && (
+         <section className="border border-white/10 p-6 bg-black">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social</h3>
+            <div className="space-y-4">
+               <div>
+                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
+                  <input type="text" value={formData.seoTitle || ''} onChange={e => setFormData({...formData, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Locações e Quartos | RG Bar Club" />
+               </div>
+               <div>
+                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
+                  <textarea value={formData.seoDescription || ''} onChange={e => setFormData({...formData, seoDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+               </div>
+               <div>
+                  <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Palavras-chave (SEO)</label>
+                  <input type="text" value={formData.seoKeywords || ''} onChange={e => setFormData({...formData, seoKeywords: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="flex items-center space-x-3 cursor-pointer mt-4">
+                     <input type="checkbox" checked={formData.seoNoindex || false} onChange={e => setFormData({...formData, seoNoindex: e.target.checked})} className="form-checkbox h-5 w-5 text-[#ff4d00] bg-black border-white/20" />
+                     <span className="font-oswald text-gray-400 uppercase tracking-widest text-sm">Ocultar dos motores de busca (NoIndex)</span>
+                  </label>
+               </div>
+               <div className="pt-4 border-t border-white/10">
+                  <h4 className="font-oswald text-lg text-white mb-4">Open Graph (Facebook, WhatsApp, Twitter)</h4>
+                  <div className="space-y-4">
+                     <div>
+                        <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título de Compartilhamento (OG Title)</label>
+                        <input type="text" value={formData.ogTitle || ''} onChange={e => setFormData({...formData, ogTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Opcional. Se vazio, usará o título SEO." />
+                     </div>
+                     <div>
+                        <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição de Compartilhamento (OG Description)</label>
+                        <textarea value={formData.ogDescription || ''} onChange={e => setFormData({...formData, ogDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" placeholder="Opcional. Se vazio, usará a descrição SEO."></textarea>
+                     </div>
+                     <div>
+                        <ImageInput value={formData.seoImage || ''} onChange={(url: string) => setFormData({...formData, seoImage: url})} folder="SEO" label="Thumbnail de Compartilhamento (OG Image - 1200x630px)" />
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </section>
+        )}
 
         {activeTab === 'services' ? (
           <div className="space-y-8">

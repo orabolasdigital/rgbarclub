@@ -365,8 +365,13 @@ export function Voucher() {
   return (
     <div className="w-full min-h-screen bg-black text-white pt-24 pb-20 relative overflow-hidden flex flex-col items-center justify-center">
       <SEO 
-         title="Voucher RG Bar Club" 
-         description="Resgate seu voucher de consumação para a sua primeira vez no RG Bar Club." 
+         title={(config as any).seoTitle || "Voucher RG Bar Club"} 
+         description={(config as any).seoDescription || "Resgate seu voucher de consumação para a sua primeira vez no RG Bar Club."} 
+         keywords={(config as any).seoKeywords}
+         image={(config as any).seoImage}
+         ogTitle={(config as any).ogTitle}
+         noindex={(config as any)?.seoNoindex || false}
+         ogDescription={(config as any).ogDescription}
       />
       {/* Luzes de Atmo Fundo */}
       <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#594aa1]/5 via-black to-[#f22288]/5 pointer-events-none z-0"></div>

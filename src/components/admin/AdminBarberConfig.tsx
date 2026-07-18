@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc, collection, query, getDocs, updateDoc } from 'fire
 import { Button } from '../ui/Button';
 import { Plus, Trash, FloppyDisk, Scissors, Star, CheckCircle, MagnifyingGlass, Funnel } from '@phosphor-icons/react';
 import { AdminHeader } from './ui/AdminHeader';
+import { ImageInput } from './ImageInput';
 
 const DEFAULT_CATEGORIES = [
   {
@@ -56,6 +57,16 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
   const [active, setActive] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'services' | 'dashboard'>('services');
 
+  const [config, setConfig] = useState<any>({
+    seoTitle: '',
+    seoDescription: '',
+    seoKeywords: '',
+    seoImage: '',
+    ogTitle: '',
+    ogDescription: '',
+    seoNoindex: false
+  });
+
   // CRM Contacts for Barber Dashboard
   const [contacts, setContacts] = useState<any[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
@@ -76,6 +87,15 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
           const data = docSnap.data();
           setCategories(data.categories?.length > 0 ? data.categories : DEFAULT_CATEGORIES);
           setActive(data.active ?? false);
+          setConfig({
+            seoTitle: data.seoTitle || '',
+            seoDescription: data.seoDescription || '',
+            seoKeywords: data.seoKeywords || '',
+            seoImage: data.seoImage || '',
+            ogTitle: data.ogTitle || '',
+            ogDescription: data.ogDescription || '',
+            seoNoindex: data.seoNoindex || false
+          });
         } else {
           setCategories(DEFAULT_CATEGORIES);
           setActive(false);
@@ -131,7 +151,8 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
     setSaving(true);
     try {
       await setDoc(doc(db, 'site-content', DOC_ID), {
-        categories
+        categories,
+        ...config
       }, { merge: true });
       alert('Configurações de Barbearia salvas com sucesso!');
     } catch (error) {
@@ -308,7 +329,49 @@ export function AdminBarberConfig({ onBack }: { onBack: () => void }) {
       <AdminHeader title="Configuração de Barbearia" onBack={onBack} onSave={handleSave} saving={saving} />
 
       <div className="p-6 md:p-10 space-y-6">
-        
+      
+      {activeTab === 'services' && (
+      <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6 mb-6">
+         <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social (Barbearia)</h3>
+         <div className="space-y-4">
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
+               <input type="text" value={config.seoTitle || ''} onChange={e => setConfig({...config, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Barbearia | RG Bar Club" />
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
+               <textarea value={config.seoDescription || ''} onChange={e => setConfig({...config, seoDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Palavras-chave (SEO)</label>
+               <input type="text" value={config.seoKeywords || ''} onChange={e => setConfig({...config, seoKeywords: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="flex items-center space-x-3 cursor-pointer mt-4">
+                     <input type="checkbox" checked={config.seoNoindex || false} onChange={e => setConfig({...config, seoNoindex: e.target.checked})} className="form-checkbox h-5 w-5 text-[#ff4d00] bg-black border-white/20" />
+                     <span className="font-oswald text-gray-400 uppercase tracking-widest text-sm">Ocultar dos motores de busca (NoIndex)</span>
+                  </label>
+            </div>
+            <div className="pt-4 border-t border-white/10">
+               <h4 className="font-oswald text-lg text-white mb-4">Open Graph (Facebook, WhatsApp, Twitter)</h4>
+               <div className="space-y-4">
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título de Compartilhamento (OG Title)</label>
+                     <input type="text" value={config.ogTitle || ''} onChange={e => setConfig({...config, ogTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Opcional. Se vazio, usará o título SEO." />
+                  </div>
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição de Compartilhamento (OG Description)</label>
+                     <textarea value={config.ogDescription || ''} onChange={e => setConfig({...config, ogDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" placeholder="Opcional. Se vazio, usará a descrição SEO."></textarea>
+                  </div>
+                  <div>
+                     <ImageInput value={config.seoImage || ''} onChange={(url: string) => setConfig({...config, seoImage: url})} folder="SEO" label="Thumbnail de Compartilhamento (OG Image - 1200x630px)" />
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      )}
+
         {/* TABS DE SELEÇÃO */}
         <div className="flex border-b border-white/10 gap-2 shrink-0">
           <button 

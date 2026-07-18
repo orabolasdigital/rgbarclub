@@ -15,6 +15,7 @@ import { Input } from '../components/ui/Input';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
@@ -94,7 +95,7 @@ const TOYS_CATALOG = [
 ];
 
 export function Toys() {
-  const { config } = useWhatsApp();
+  const { config: wppConfig } = useWhatsApp();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [userName, setUserName] = useState('');
   const [userWhatsapp, setUserWhatsapp] = useState('');
@@ -105,6 +106,7 @@ export function Toys() {
   const [toysList, setToysList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageActive, setPageActive] = useState<boolean>(true);
+  const [pageConfig, setPageConfig] = useState<any>({});
 
   // Success Dialog States
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
@@ -125,6 +127,7 @@ export function Toys() {
         if (docSnap.exists()) {
            const data = docSnap.data();
            setPageActive(data.active !== false);
+           setPageConfig(data);
         }
 
         const snap = await getDocs(collection(db, 'pdv_produtos'));
@@ -274,7 +277,7 @@ export function Toys() {
         itemsStr += `\n- ${item.name} (${item.quantity}x) (R$ ${item.price.toFixed(2)})`;
     });
 
-    let msg = config.msgAcessorios || "Oi Rick,\nFiz uma solicitação de reserva de acessórios, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}";
+    let msg = wppConfig.msgAcessorios || "Oi Rick,\nFiz uma solicitação de reserva de acessórios, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Itens: {itens}";
     msg = msg.replace(/{itens}/gi, itemsStr);
     msg = msg.replace(/{nome}/gi, userName);
     msg = msg.replace(/{whatsapp}/gi, userWhatsapp);
@@ -324,6 +327,15 @@ export function Toys() {
 
   return (
     <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
+      <SEO 
+         title={pageConfig?.seoTitle || "Toys"} 
+         description={pageConfig?.seoDescription || "Conheça nossos acessórios e produtos exclusivos."} 
+         keywords={pageConfig?.seoKeywords}
+         image={pageConfig?.seoImage}
+         ogTitle={pageConfig?.ogTitle}
+         noindex={pageConfig?.seoNoindex || false}
+         ogDescription={pageConfig?.ogDescription}
+      />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
         
 

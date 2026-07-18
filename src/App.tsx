@@ -94,10 +94,10 @@ function SubdomainHandler() {
   const location = useLocation();
 
   useEffect(() => {
-    const isBarflowSubdomain = typeof window !== 'undefined' && (
-      window.location.hostname === 'barflow.rgbarclub.com' || 
-      window.location.search.includes('subdomain=barflow') ||
-      (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'barflow')
+    const isPainelSubdomain = typeof window !== 'undefined' && (
+      window.location.hostname === 'painel.rgbarclub.com' || 
+      window.location.search.includes('subdomain=painel') ||
+      (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'painel')
     );
 
     const isMainDomain = typeof window !== 'undefined' && (
@@ -107,13 +107,13 @@ function SubdomainHandler() {
 
     if (isMainDomain) {
       if (location.pathname === '/painel') {
-        window.location.href = `https://barflow.rgbarclub.com/${location.search}`;
+        window.location.href = `https://painel.rgbarclub.com/${location.search}`;
       } else if (location.pathname.startsWith('/pdv')) {
-        window.location.href = `https://barflow.rgbarclub.com${location.pathname}${location.search}`;
+        window.location.href = `https://painel.rgbarclub.com${location.pathname}${location.search}`;
       }
     }
 
-    if (isBarflowSubdomain) {
+    if (isPainelSubdomain) {
       const allowedPaths = ['/', '/pdv', '/pdv/espelho', '/painel'];
       if (!allowedPaths.includes(location.pathname)) {
         window.location.href = `https://rgbarclub.com${location.pathname}${location.search}`;
@@ -125,10 +125,10 @@ function SubdomainHandler() {
 }
 
 export default function App() {
-  const isBarflowSubdomain = typeof window !== 'undefined' && (
-    window.location.hostname === 'barflow.rgbarclub.com' || 
-    window.location.search.includes('subdomain=barflow') ||
-    (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'barflow')
+  const isPainelSubdomain = typeof window !== 'undefined' && (
+    window.location.hostname === 'painel.rgbarclub.com' || 
+    window.location.search.includes('subdomain=painel') ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('simulate_subdomain') === 'painel')
   );
 
   return (
@@ -139,7 +139,7 @@ export default function App() {
         <SubdomainHandler />
         <AgeGate />
         <Layout>
-          {isBarflowSubdomain ? (
+          {isPainelSubdomain ? (
             <Routes>
               <Route path="/" element={<AdminDashboard />} />
               <Route path="/painel" element={<Navigate to="/" replace />} />

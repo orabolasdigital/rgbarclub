@@ -407,8 +407,13 @@ export function Home() {
   return (
     <div className="w-full flex flex-col items-center overflow-x-hidden bg-black text-white relative">
         <SEO 
-          title="Início" 
-          description="RG Bar Club - O Clube dos seus fetiches. Agenda, ingressos, locais, loja e comunidades." 
+          title={config?.seoTitle || "Início"} 
+          description={config?.seoDescription || "RG Bar Club - O Clube dos seus fetiches. Agenda, ingressos, locais, loja e comunidades."} 
+          keywords={config?.seoKeywords}
+          image={config?.seoImage}
+          ogTitle={config?.ogTitle}
+          noindex={config?.seoNoindex || false}
+         ogDescription={config?.ogDescription}
           jsonLd={homeJsonLd} 
         />
         

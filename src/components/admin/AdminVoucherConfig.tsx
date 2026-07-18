@@ -3,6 +3,7 @@ import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc, collection, getDocs, updateDoc } from 'firebase/firestore';
 import { Tabs } from '../ui/Tabs';
 import { Button } from '../ui/Button';
+import { ImageInput } from './ImageInput';
 import { AdminHeader } from './ui/AdminHeader';
 import { AdminVoucherDashboard } from './dashboard/AdminVoucherDashboard';
 
@@ -41,10 +42,16 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
   const [message, setMessage] = useState('');
 
   // Tab 1: Voucher Config
-  const [voucherConfig, setVoucherConfig] = useState({
+  const [voucherConfig, setVoucherConfig] = useState<any>({
     title: 'Resgate seu Voucher',
     description: 'Exclusivo para Novos Clientes',
     valueText: 'R$ 30 DE CONSUMAÇÃO',
+    seoTitle: '',
+    seoDescription: '',
+    seoKeywords: '',
+    seoImage: '',
+    ogTitle: '',
+    ogDescription: ''
   });
 
   // Tab 2: WhatsApp Messages
@@ -83,7 +90,13 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
         setVoucherConfig({
           title: data.title || voucherConfig.title,
           description: data.description || voucherConfig.description,
-          valueText: data.valueText || voucherConfig.valueText
+          valueText: data.valueText || voucherConfig.valueText,
+          seoTitle: data.seoTitle || '',
+          seoDescription: data.seoDescription || '',
+          seoKeywords: data.seoKeywords || '',
+          seoImage: data.seoImage || '',
+          ogTitle: data.ogTitle || '',
+          ogDescription: data.ogDescription || ''
         });
         if (data.whatsappMsg) {
           setWhatsappConfig(prev => ({ ...prev, msgVoucher: data.whatsappMsg }));
@@ -380,6 +393,47 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
          {activeTab === 'configuracoes' && (
             <div className="space-y-6 max-w-2xl">
               <p className="text-gray-400 font-barlow text-sm mb-4">Configuração geral de WhatsApp do site.</p>
+              
+               <div className="pt-6 border-t border-white/10 space-y-4 mb-6">
+                 <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social (Voucher)</h3>
+                 <div className="space-y-4">
+                    <div>
+                       <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
+                       <input type="text" value={voucherConfig.seoTitle || ''} onChange={e => setVoucherConfig({...voucherConfig, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Voucher | RG Bar Club" />
+                    </div>
+                    <div>
+                       <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
+                       <textarea value={voucherConfig.seoDescription || ''} onChange={e => setVoucherConfig({...voucherConfig, seoDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+                    </div>
+                    <div>
+                       <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Palavras-chave (SEO)</label>
+                       <input type="text" value={voucherConfig.seoKeywords || ''} onChange={e => setVoucherConfig({...voucherConfig, seoKeywords: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="flex items-center space-x-3 cursor-pointer mt-4">
+                     <input type="checkbox" checked={voucherConfig.seoNoindex || false} onChange={e => setVoucherConfig({...voucherConfig, seoNoindex: e.target.checked})} className="form-checkbox h-5 w-5 text-[#ff4d00] bg-black border-white/20" />
+                     <span className="font-oswald text-gray-400 uppercase tracking-widest text-sm">Ocultar dos motores de busca (NoIndex)</span>
+                  </label>
+                    </div>
+                    <div className="pt-4 border-t border-white/10">
+                       <h4 className="font-oswald text-lg text-white mb-4">Open Graph (Facebook, WhatsApp, Twitter)</h4>
+                       <div className="space-y-4">
+                          <div>
+                             <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título de Compartilhamento (OG Title)</label>
+                             <input type="text" value={voucherConfig.ogTitle || ''} onChange={e => setVoucherConfig({...voucherConfig, ogTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Opcional. Se vazio, usará o título SEO." />
+                          </div>
+                          <div>
+                             <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição de Compartilhamento (OG Description)</label>
+                             <textarea value={voucherConfig.ogDescription || ''} onChange={e => setVoucherConfig({...voucherConfig, ogDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" placeholder="Opcional. Se vazio, usará a descrição SEO."></textarea>
+                          </div>
+                          <div>
+                             <ImageInput value={voucherConfig.seoImage || ''} onChange={(url: string) => setVoucherConfig({...voucherConfig, seoImage: url})} folder="SEO" label="Thumbnail de Compartilhamento (OG Image - 1200x630px)" />
+                          </div>
+                       </div>
+                    </div>
+                 </div>
+               </div>
+
                <div className="pt-6 border-t border-white/10 space-y-4 mb-6">
                  <label className="block text-sm font-oswald text-[#ff4d00] uppercase mb-2">Assuntos do Formulário de Contato</label>
                  <p className="text-xs text-gray-500 mb-2 font-barlow">Configure os assuntos ativos que aparecem no formulário do WhatsApp no site.</p>

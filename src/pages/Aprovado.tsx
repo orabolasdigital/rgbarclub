@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { Helmet } from 'react-helmet-async';
+import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -131,9 +131,7 @@ export function Aprovado() {
 
   return (
     <div className="min-h-screen bg-[#020202] text-white flex flex-col items-center justify-center p-4 relative font-barlow">
-      <Helmet>
-        <title>Pagamento Aprovado — RG Bar Club</title>
-      </Helmet>
+      <SEO title="Pagamento Aprovado — RG Bar Club" noindex />
 
       {/* Fundo oficial de checkout */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />

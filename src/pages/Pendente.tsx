@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { Helmet } from 'react-helmet-async';
+import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
 
 export function Pendente() {
@@ -176,10 +176,9 @@ export function Pendente() {
 
   return (
     <div className="min-h-screen bg-[#020202] text-white flex flex-col items-center justify-center p-4 relative font-barlow">
-      <Helmet>
+      <SEO title="Pagamento Pendente — RG Bar Club" noindex />
         <title>Processando Pagamento — RG Bar Club</title>
         <meta name="description" content="Seu pagamento está em análise e processamento. Por favor, aguarde alguns instantes." />
-      </Helmet>
 
       {/* Fundo oficial de checkout */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />

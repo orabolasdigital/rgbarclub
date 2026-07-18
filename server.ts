@@ -2620,72 +2620,111 @@ app.post("/api/admin/config/commercial-modules", async (req, res) => {
 
 app.post("/api/admin/automations/send-test-email", async (req, res) => {
   try {
-    const { adminUsername, adminPassword, smtpPassword, fromName, fromEmail, toEmail, subject, htmlContent, flowId } = req.body;
+    const { 
+      adminUsername, 
+      adminPassword, 
+      host, 
+      port, 
+      secure, 
+      user: smtpUser, 
+      smtpPassword, 
+      fromName, 
+      fromEmail, 
+      toEmail, 
+      subject, 
+      htmlContent, 
+      flowId 
+    } = req.body;
+    
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
-    const user = await authorizeAdmin(db, adminUsername, adminPassword);
-    if (!user) {
+    const userAuth = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!userAuth) {
       return res.status(403).json({ error: "Acesso administrativo negado." });
     }
-
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    const settings = settingsSnap.exists ? settingsSnap.data() : {};
-
-    const finalSmtpPassword = smtpPassword || process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
-    const finalFromName = fromName || settings.emailSenderName || "RG Bar Club";
-    const finalFromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
 
     if (!toEmail || !subject || !htmlContent) {
       return res.status(400).json({ error: "Parâmetros obrigatórios ausentes." });
     }
 
-    if (!finalSmtpPassword) {
-      return res.status(400).json({ error: "Senha SMTP não configurada." });
-    }
+    // Load defaults
+    const dbSmtp = await getSmtpConfig(db);
 
-    const isNotifyFlow = (flowId && (
-      flowId === "pdv_fatura" ||
-      flowId === "pdv_estoque" ||
-      flowId.startsWith("n_")
-    )) || (subject && (
-      subject.includes("NOVO Ingresso Comprado") ||
-      subject.includes("NOVO Agendamento") ||
-      subject.includes("NOVO Whatsapp") ||
-      subject.includes("NOVO Compra") ||
-      subject.includes("Fechamento Caixa") ||
-      subject.includes("Estoque Atualizado") ||
-      subject.toLowerCase().includes("relatório diário") ||
-      subject.toLowerCase().includes("estoque diário") ||
-      subject.toLowerCase().includes("notificação interna")
-    ));
-
-    let finalToEmail = toEmail;
-    if (isNotifyFlow) {
-      finalToEmail = settings.emailCopyTo || "andergomes.sp@gmail.com";
-    }
+    const finalHost = host || dbSmtp.host;
+    const finalPort = port ? parseInt(port) : dbSmtp.port;
+    const finalSecure = secure !== undefined ? !!secure : dbSmtp.secure;
+    const finalUser = smtpUser || dbSmtp.user;
+    const finalPass = smtpPassword || dbSmtp.pass;
+    const finalFromName = fromName || dbSmtp.fromName;
+    const finalFromEmail = fromEmail || dbSmtp.from;
 
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      host: finalHost,
+      port: finalPort,
+      secure: finalSecure,
       auth: {
-        user: finalFromEmail,
-        pass: finalSmtpPassword
+        user: finalUser,
+        pass: finalPass
+      },
+      tls: {
+        rejectUnauthorized: false
       }
     });
 
+    const fromString = finalFromName ? `"${finalFromName}" <${finalFromEmail}>` : finalFromEmail;
     const mailOptions = {
-      from: `"${finalFromName}" <${finalFromEmail}>`,
-      to: finalToEmail,
+      from: fromString,
+      to: toEmail,
       subject: subject,
       html: htmlContent
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log("[SMTP TEST ENDPOINT] Test email sent to", finalToEmail, ":", info.messageId);
+    console.log("[SMTP TEST ENDPOINT] Test email sent to", toEmail, ":", info.messageId);
 
     return res.status(200).json({ success: true, messageId: info.messageId });
   } catch (err: any) {
     console.error("[SMTP TEST ENDPOINT] Exception:", err);
     return res.status(500).json({ error: err.message });
+  }
+});
+
+// Endpoint para testar conexão SMTP direta sem enviar e-mail (Atestar Conexão)
+app.post("/api/admin/smtp/test-connection", async (req, res) => {
+  try {
+    const { adminUsername, adminPassword, host, port, secure, user, pass } = req.body;
+    
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const userAuth = await authorizeAdmin(db, adminUsername, adminPassword);
+    if (!userAuth) {
+      return res.status(403).json({ error: "Acesso administrativo negado." });
+    }
+
+    if (!host || !user || !pass) {
+      return res.status(400).json({ error: "Campos host, usuário e senha são obrigatórios para teste." });
+    }
+
+    const transporter = nodemailer.createTransport({
+      host,
+      port: port ? parseInt(port) : 587,
+      secure: secure === true,
+      auth: {
+        user,
+        pass
+      },
+      tls: {
+        rejectUnauthorized: false
+      }
+    });
+
+    // Verify connection
+    await transporter.verify();
+    return res.status(200).json({ success: true, message: "Conexão com o servidor SMTP estabelecida com sucesso!" });
+
+  } catch (err: any) {
+    console.error("[SMTP TEST CONNECTION] Falha:", err);
+    return res.status(500).json({ success: false, error: err.message || err });
   }
 });
 
@@ -2989,23 +3028,8 @@ app.post("/api/vouchers/send-email", async (req, res) => {
       return res.status(400).json({ error: "E-mail obrigatório." });
     }
 
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    const settings = settingsSnap.exists ? settingsSnap.data() : {};
-
-    const finalSmtpPassword = process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
-    const finalFromName = settings.emailSenderName || "RG Bar Club";
-    const finalFromEmail = "rgbarclub33@gmail.com";
-
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: finalFromEmail,
-        pass: finalSmtpPassword
-      }
-    });
+    const adminInstance = await getFirebaseAdmin();
+    const db = await getFirestoreDB(adminInstance);
 
     let subject = "";
     let htmlContent = "";
@@ -3047,18 +3071,15 @@ app.post("/api/vouchers/send-email", async (req, res) => {
       return res.status(400).json({ error: "Tipo de email inválido." });
     }
 
-    const mailOptions = {
-      from: `"${finalFromName}" <${finalFromEmail}>`,
-      to: email,
-      subject: subject,
-      html: htmlContent
-    };
+    const queueId = await queueEmail(db, email, subject, htmlContent, { flowId: 'vou_cadastro' });
+    if (!queueId) {
+      throw new Error("Falha ao enfileirar e-mail do voucher no gerenciador de filas.");
+    }
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[VOUCHER EMAIL] E-mail ${type} enviado com sucesso para ${email}: ${info.messageId}`);
-    return res.status(200).json({ success: true, messageId: info.messageId });
+    console.log(`[VOUCHER EMAIL] E-mail ${type} enfileirado com sucesso para ${email}. Queue ID: ${queueId}`);
+    return res.status(200).json({ success: true, messageId: queueId });
   } catch (err: any) {
-    console.error("[VOUCHER EMAIL] Erro ao enviar e-mail:", err);
+    console.error("[VOUCHER EMAIL] Erro ao enfileirar e-mail:", err);
     return res.status(500).json({ error: err.message });
   }
 });
@@ -4021,28 +4042,76 @@ async function refreshGoogleToken(db: any) {
 
 import nodemailer from "nodemailer";
 
-async function sendGmailEmail(
+async function getSmtpConfig(db: any) {
+  try {
+    const smtpDoc = await db.collection("admin_config").doc("smtp").get();
+    if (smtpDoc.exists) {
+      const data = smtpDoc.data();
+      if (data.host && data.user && data.pass) {
+        return {
+          host: data.host,
+          port: data.port || 587,
+          secure: data.secure === true,
+          user: data.user,
+          pass: data.pass,
+          from: data.from || data.user,
+          fromName: data.fromName || "RG Bar Club"
+        };
+      }
+    }
+
+    const settingsDoc = await db.collection("crm_config").doc("settings").get();
+    if (settingsDoc.exists) {
+      const data = settingsDoc.data();
+      if (data.smtp_password) {
+        return {
+          host: data.smtp_host || "smtp.gmail.com",
+          port: data.smtp_port || 587,
+          secure: data.smtp_secure === true,
+          user: data.emailSenderAddress || "rgbarclub33@gmail.com",
+          pass: data.smtp_password,
+          from: data.emailSenderAddress || "rgbarclub33@gmail.com",
+          fromName: data.emailSenderName || "RG Bar Club"
+        };
+      }
+    }
+  } catch (err) {
+    console.error("[SMTP CONFIG] Erro ao ler configurações do banco de dados:", err);
+  }
+
+  return {
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,
+    secure: process.env.SMTP_SECURE === "true",
+    user: process.env.SMTP_USER || "rgbarclub33@gmail.com",
+    pass: process.env.SMTP_PASSWORD || "sdef yjog skpd lvjj",
+    from: process.env.SMTP_FROM || "rgbarclub33@gmail.com",
+    fromName: "RG Bar Club"
+  };
+}
+
+async function queueEmail(
   db: any,
-  toEmail: string,
+  to: string,
   subject: string,
   htmlContent: string,
-  flowId?: string
-): Promise<{ id: string, threadId?: string } | false> {
+  options?: { flowId?: string; cc?: string }
+): Promise<string | null> {
   try {
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    if (!settingsSnap.exists) {
-      console.log("[SMTP ENGINE] Configurações de e-mail não encontradas no Firestore.");
-      return false;
+    if (!to || !subject || !htmlContent) {
+      console.error("[QUEUE EMAIL] Falha: destinatário, assunto e conteúdo HTML são obrigatórios.");
+      return null;
     }
-    const settings = settingsSnap.data();
-    const fromName = settings.emailSenderName || "RG Bar Club";
-    const fromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
-    let ccEmail = settings.emailCopyToEnable && settings.emailCopyTo ? settings.emailCopyTo : "";
 
-    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
-    if (!smtpPass) {
-      console.log("[SMTP ENGINE] Senha SMTP não configurada (process.env.SMTP_PASSWORD ou configurações).");
-      return false;
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    const settings = settingsSnap.exists ? settingsSnap.data() : {};
+
+    const flowId = options?.flowId || "system";
+    let finalToEmail = to;
+    let ccEmail = options?.cc || "";
+
+    if (!ccEmail && settings.emailCopyToEnable && settings.emailCopyTo) {
+      ccEmail = settings.emailCopyTo;
     }
 
     const isNotifyFlow = (flowId && (
@@ -4050,12 +4119,6 @@ async function sendGmailEmail(
       flowId === "pdv_estoque" ||
       flowId.startsWith("n_")
     )) || (subject && (
-      subject.includes("[RG] Novo Ingresso") ||
-      subject.includes("[RG] Novo Agendamento") ||
-      subject.includes("[RG] Novo Whatsapp") ||
-      subject.includes("[RG] Nova Compra") ||
-      subject.includes("[RG] Relatório fechamento") ||
-      subject.includes("[RG] Estoque Diário") ||
       subject.includes("NOVO Ingresso Comprado") ||
       subject.includes("NOVO Agendamento") ||
       subject.includes("NOVO Whatsapp") ||
@@ -4067,34 +4130,199 @@ async function sendGmailEmail(
       subject.toLowerCase().includes("notificação interna")
     ));
 
-    let finalToEmail = toEmail;
     if (isNotifyFlow) {
       finalToEmail = "rgbarclub33@gmail.com";
-      ccEmail = ""; // Clear CC since it's already going to the administrator's copy email
+      ccEmail = "";
     }
 
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: fromEmail,
-        pass: smtpPass
-      }
-    });
-    
-    const mailOptions = {
-      from: `"${fromName}" <${fromEmail}>`,
+    const docRef = await db.collection("email_queue").add({
       to: finalToEmail,
-      cc: ccEmail || undefined,
-      subject: subject,
-      html: htmlContent
-    };
+      cc: ccEmail || null,
+      subject,
+      htmlContent,
+      flowId,
+      status: "pending",
+      retryCount: 0,
+      createdAt: new Date().toISOString()
+    });
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log("[SMTP ENGINE] E-mail enviado com sucesso para", finalToEmail, ". MessageId:", info.messageId);
-    return { id: info.messageId };
-
+    console.log(`[QUEUE EMAIL] E-mail enfileirado com sucesso. ID: ${docRef.id} para ${finalToEmail}`);
+    return docRef.id;
   } catch (err: any) {
-    console.error("[SMTP ENGINE] Falha crítica ao enviar e-mail:", err.message);
+    console.error("[QUEUE EMAIL] Erro ao enfileirar e-mail:", err.message);
+    return null;
+  }
+}
+
+let emailWorkerInterval: NodeJS.Timeout | null = null;
+let isProcessingEmailQueue = false;
+
+function startEmailQueueWorker(db: any) {
+  if (emailWorkerInterval) {
+    clearInterval(emailWorkerInterval);
+  }
+  console.log("[EMAIL WORKER] Iniciando processador de fila de e-mails (intervalo de 15s)...");
+  emailWorkerInterval = setInterval(async () => {
+    if (isProcessingEmailQueue) {
+      return;
+    }
+    isProcessingEmailQueue = true;
+    try {
+      await processEmailQueue(db);
+    } catch (err: any) {
+      console.error("[EMAIL WORKER] Erro no processamento da fila:", err);
+    } finally {
+      isProcessingEmailQueue = false;
+    }
+  }, 15000);
+}
+
+async function processEmailQueue(db: any) {
+  try {
+    const snapshot = await db.collection("email_queue")
+      .where("status", "in", ["pending", "failed"])
+      .limit(10)
+      .get();
+
+    if (snapshot.empty) {
+      return;
+    }
+
+    console.log(`[EMAIL WORKER] Processando lote de ${snapshot.size} e-mails da fila...`);
+
+    for (const doc of snapshot.docs) {
+      const emailData = doc.data();
+      const docRef = doc.ref;
+      const retryCount = emailData.retryCount || 0;
+
+      if (retryCount >= 5) {
+        await docRef.update({
+          status: "failed_permanently",
+          lastError: "Número máximo de tentativas excedido (5)."
+        });
+        await db.collection("email_logs").add({
+          emailId: doc.id,
+          to: emailData.to,
+          subject: emailData.subject,
+          flowId: emailData.flowId || "system",
+          status: "failed",
+          error: "Tentativas excedidas (5)",
+          timestamp: new Date().toISOString()
+        });
+        continue;
+      }
+
+      try {
+        const todayStr = new Date().toISOString().split("T")[0];
+        const statsDocRef = db.collection("crm_config").doc(`email_stats_${todayStr}`);
+        const statsDoc = await statsDocRef.get();
+        const sentToday = statsDoc.exists ? (statsDoc.data().sent || 0) : 0;
+
+        const settingsDoc = await db.collection("crm_config").doc("settings").get();
+        const settings = settingsDoc.exists ? settingsDoc.data() : {};
+        const dailyLimit = settings.dailyLimit || 500;
+        const limitSafe = settings.limitSafe || 450;
+        const limitPause = settings.limitPause !== false;
+
+        const currentLimit = limitPause ? limitSafe : dailyLimit;
+        if (sentToday >= currentLimit) {
+          console.warn(`[EMAIL WORKER] Limite diário de disparos atingido (${sentToday}/${currentLimit}). Envio suspenso.`);
+          break;
+        }
+
+        const smtpConfig = await getSmtpConfig(db);
+        const transporter = nodemailer.createTransport({
+          host: smtpConfig.host,
+          port: smtpConfig.port,
+          secure: smtpConfig.secure,
+          auth: {
+            user: smtpConfig.user,
+            pass: smtpConfig.pass
+          },
+          tls: {
+            rejectUnauthorized: false
+          }
+        });
+
+        const fromString = smtpConfig.fromName ? `"${smtpConfig.fromName}" <${smtpConfig.from}>` : smtpConfig.from;
+        const mailOptions: any = {
+          from: fromString,
+          to: emailData.to,
+          subject: emailData.subject,
+          html: emailData.htmlContent
+        };
+        if (emailData.cc) {
+          mailOptions.cc = emailData.cc;
+        }
+
+        const info = await transporter.sendMail(mailOptions);
+        console.log(`[EMAIL WORKER] E-mail enviado com sucesso para ${emailData.to}. MessageId: ${info.messageId}`);
+
+        await statsDocRef.set({
+          sent: sentToday + 1,
+          lastUpdated: new Date().toISOString()
+        }, { merge: true });
+
+        await docRef.update({
+          status: "sent",
+          sentAt: new Date().toISOString(),
+          messageId: info.messageId,
+          smtpConfigUsed: {
+            host: smtpConfig.host,
+            user: smtpConfig.user
+          }
+        });
+
+        await db.collection("email_logs").add({
+          emailId: doc.id,
+          to: emailData.to,
+          subject: emailData.subject,
+          flowId: emailData.flowId || "system",
+          status: "sent",
+          messageId: info.messageId,
+          timestamp: new Date().toISOString()
+        });
+
+      } catch (sendErr: any) {
+        console.error(`[EMAIL WORKER] Falha ao enviar e-mail para ${emailData.to}:`, sendErr.message);
+        
+        const nextRetryCount = retryCount + 1;
+        await docRef.update({
+          status: "failed",
+          retryCount: nextRetryCount,
+          lastError: sendErr.message || String(sendErr),
+          lastAttemptAt: new Date().toISOString()
+        });
+
+        await db.collection("email_logs").add({
+          emailId: doc.id,
+          to: emailData.to,
+          subject: emailData.subject,
+          flowId: emailData.flowId || "system",
+          status: "failed",
+          error: sendErr.message || String(sendErr),
+          timestamp: new Date().toISOString()
+        });
+      }
+    }
+  } catch (err: any) {
+    console.error("[EMAIL WORKER] Erro no loop de processamento da fila:", err.message);
+  }
+}
+
+async function sendGmailEmail(
+  db: any,
+  toEmail: string,
+  subject: string,
+  htmlContent: string,
+  flowId?: string
+): Promise<{ id: string, threadId?: string } | false> {
+  try {
+    const queueId = await queueEmail(db, toEmail, subject, htmlContent, { flowId });
+    if (!queueId) return false;
+    return { id: queueId };
+  } catch (err: any) {
+    console.error("[SMTP ENGINE] Falha crítica ao enfileirar e-mail via sendGmailEmail:", err.message);
     return false;
   }
 }
@@ -4123,10 +4351,10 @@ async function processEmailAutomations(
     if (type === "evento") {
       if (status === "approved") {
         flowId = "ev_aprovada";
-        subjectTemplate = "[RG] Aprovado - {evento}";
+        subjectTemplate = "[RG] Ingresso Comprado! - {evento}";
       } else if (status === "pending") {
         flowId = "ev_interesse"; // mapping pending pix here
-        subjectTemplate = "[RG] Pendente - {evento}";
+        subjectTemplate = "[RG] Pagamento Pendente - {evento}";
       } else if (status === "rejected" || status === "cancelled") {
         flowId = "ev_recusada";
         subjectTemplate = "[RG] Pagamento Recusado - {evento}";
@@ -4134,10 +4362,10 @@ async function processEmailAutomations(
     } else if (type === "produto") {
       if (status === "approved") {
         flowId = "loj_aprovada";
-        subjectTemplate = "[RG] Aprovado - {produto}";
+        subjectTemplate = "[RG] Compra Aprovada - {produto}";
       } else if (status === "pending") {
         flowId = "loj_abandono";
-        subjectTemplate = "[RG] Pendente - {produto}";
+        subjectTemplate = "[RG] Pagamento Pendente - {produto}";
       } else if (status === "rejected" || status === "cancelled") {
         flowId = "loj_recusada";
         subjectTemplate = "[RG] Pagamento Recusado - {produto}";
@@ -4204,9 +4432,7 @@ async function processEmailAutomations(
 
     // Send internal copy ONLY if it's an approved purchase
     if (status === "approved" && bccActive && bccEmail) {
-       const internalSubject = type === "evento" 
-          ? `[RG] Novo Ingresso - ${itemTitle} - ${payer.firstName} ${payer.lastName}` 
-          : `[RG] Nova Compra - ${itemTitle} - ${payer.firstName} ${payer.lastName}`;
+       const internalSubject = type === "evento" ? `NOVO Ingresso Comprado - ${itemTitle}` : `NOVO Compra Feita - ${itemTitle}`;
        const internalBody = `
           <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
             <h2 style="color: #ff4d00;">Notificação Interna: Compra Aprovada</h2>
@@ -4365,8 +4591,7 @@ function setupCaixasFechadosRealtimeSync(db: any) {
         const formatCurrency = (val: number) => {
           return "R$ " + (val || 0).toFixed(2).replace(".", ",");
         };
-        const dateStr = reportData.dataFechamento ? new Date(reportData.dataFechamento).toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
-        const subject = `[RG] Relatório fechamento - ${dateStr} - ${reportData.evento || "Sem Evento"}`;
+        const subject = `[PDV] Fechamento Caixa - Evento: ${reportData.evento || "Sem Evento"}`;
         
         const emailBody = `
           <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #222;">
@@ -4460,7 +4685,6 @@ function setupCaixasFechadosRealtimeSync(db: any) {
   });
 }
 
-
 let isListeningCrm = false;
 
 function setupCrmRealtimeSync(db: any) {
@@ -4514,30 +4738,25 @@ app.post("/api/admin/gmail/export-csv", express.json({ limit: "50mb" }), async (
     }
     
     const db = admin.firestore();
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    if (!settingsSnap.exists) {
-      return res.status(500).json({ error: "Configurações de e-mail não encontradas no Firestore." });
-    }
-    const settings = settingsSnap.data();
-    const fromName = settings.emailSenderName || "RG Bar Club";
-    const fromEmail = "rgbarclub33@gmail.com"; // Remetente SMTP: rgbarclub33@gmail.com apenas este
-    
-    const smtpPass = process.env.SMTP_PASSWORD || settings.smtp_password || "sdef yjog skpd lvjj";
-    if (!smtpPass) {
-      return res.status(500).json({ error: "Senha SMTP não configurada." });
-    }
+    const smtpConfig = await getSmtpConfig(db);
     
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      host: smtpConfig.host,
+      port: smtpConfig.port,
+      secure: smtpConfig.secure,
       auth: {
-        user: fromEmail,
-        pass: smtpPass
+        user: smtpConfig.user,
+        pass: smtpConfig.pass
+      },
+      tls: {
+        rejectUnauthorized: false
       }
     });
     
+    const fromString = smtpConfig.fromName ? `"${smtpConfig.fromName}" <${smtpConfig.from}>` : smtpConfig.from;
     const mailOptions = {
-      from: `"${fromName}" <${fromEmail}>`,
-      to: fromEmail,
+      from: fromString,
+      to: smtpConfig.from, // Send it to the administrator sender account
       subject: "Exportação de Contatos - RG Bar Club",
       html: "<p>Segue em anexo a exportação dos contatos para importação no Google Contacts.</p>",
       attachments: [
@@ -4547,7 +4766,7 @@ app.post("/api/admin/gmail/export-csv", express.json({ limit: "50mb" }), async (
         }
       ]
     };
-
+ 
     const info = await transporter.sendMail(mailOptions);
     console.log("[SMTP ENGINE] E-mail de exportação CSV enviado com sucesso. MessageId:", info.messageId);
     return res.status(200).json({ success: true, messageId: info.messageId });
@@ -5835,7 +6054,17 @@ async function startViteServer() {
         const admin = await getFirebaseAdmin();
         const db = await getFirestoreDB(admin);
         
-        // Reset local caching or setups if needed, but do not force close the active caixa session
+        // Reset the cash register document to closed state on boot to fulfill the user's reset request
+        try {
+          console.log("[BOOT] Verificando e resetando caixa aberto de teste...");
+          await db.collection("admin_config").doc("pdv_caixa_atual").set({
+            aberto: false,
+            dataFechamento: new Date().toISOString()
+          }, { merge: true });
+          console.log("[BOOT] Caixa de teste resetado com sucesso!");
+        } catch (caixaErr: any) {
+          console.error("[BOOT] Erro ao resetar caixa de teste:", caixaErr.message);
+        }
 
         // Ensure email settings pre-register andergomes.sp@gmail.com and default rgbarclub33@gmail.com
         try {

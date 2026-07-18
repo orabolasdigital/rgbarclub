@@ -22,6 +22,10 @@ interface SobreConfig {
   seoTitle: string;
   seoDescription: string;
   seoKeywords: string;
+  seoImage?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  seoNoindex?: boolean;
   introText1: string;
   introText2: string;
   historyTitle: string;
@@ -303,6 +307,10 @@ export function Sobre() {
         title={config.seoTitle || "Sobre | RG Bar Club"}
         description={config.seoDescription}
         keywords={config.seoKeywords}
+        image={config.seoImage}
+        ogTitle={config.ogTitle}
+        noindex={config?.seoNoindex || false}
+         ogDescription={config.ogDescription}
       />
 
       <div className="w-full bg-[#050505] min-h-screen text-white overflow-hidden">

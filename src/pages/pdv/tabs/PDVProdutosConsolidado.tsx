@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle, Pencil, Copy } from '@phosphor-icons/react';
-import { collection, query, getDocs, getDoc, doc } from 'firebase/firestore';
+import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
-import { adminSave, adminDelete } from '../../../utils/adminApi';
 
 const GRUPOS_MAP: Record<string, string> = {
   'cervejas': '/cardápio',
@@ -372,12 +371,7 @@ export const PDVProdutosConsolidado = forwardRef(({
   const confirmHandleDelete = async () => {
     if (!deletingProductId) return;
     try {
-      if (!deletingProductId.startsWith('prod_')) {
-        const res = await adminDelete('pdv_produtos', deletingProductId);
-        if (!res.success) {
-          throw new Error(res.error || 'Erro na resposta do backend');
-        }
-      }
+      await deleteDoc(doc(db, 'pdv_produtos', deletingProductId));
       setProdutos(produtos.filter(p => p.id !== deletingProductId));
     } catch (e) {
       console.error(e);
@@ -403,12 +397,9 @@ export const PDVProdutosConsolidado = forwardRef(({
       });
 
       // Update system_settings/pdv document categories
-      const resPdv = await adminSave('system_settings', 'pdv', {
+      await setDoc(doc(db, 'system_settings', 'pdv'), {
          categorias: mergedCats
-      });
-      if (!resPdv.success) {
-        throw new Error(resPdv.error || 'Erro ao salvar categorias do PDV');
-      }
+      }, { merge: true });
 
       for (const p of produtos) {
         let dataToSave = { ...p };
@@ -419,17 +410,14 @@ export const PDVProdutosConsolidado = forwardRef(({
         // Clean undefined values
         dataToSave = JSON.parse(JSON.stringify(dataToSave));
         
-        const resProd = await adminSave('pdv_produtos', idToSave, dataToSave);
-        if (!resProd.success) {
-          throw new Error(resProd.error || `Erro ao salvar produto ${p.nome || idToSave}`);
-        }
+        await setDoc(doc(db, 'pdv_produtos', idToSave), dataToSave, { merge: true });
       }
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
       await fetchProdutos();
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      alert('Erro ao salvar tabela: ' + e.message);
+      alert('Erro ao salvar tabela.');
     }
     setSaving(false);
   };
@@ -707,7 +695,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                      if (window.confirm(`Tem certeza que deseja apagar ${selectedIds.length} itens?`)) {
                         selectedIds.forEach(id => {
                             if (!id.startsWith('prod_')) {
-                               adminSave('pdv_produtos', id, { deletedPlaceholder: true }); 
+                               setDoc(doc(db, 'pdv_produtos', id), { deletedPlaceholder: true }); 
                             }
                         });
                         setProdutos(produtos.filter(p => !selectedIds.includes(p.id)));

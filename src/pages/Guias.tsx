@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 import { collection, query, getDocs, orderBy, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Link } from 'react-router-dom';
@@ -45,7 +46,6 @@ export function Guias() {
   const [grupoCatsState, setGrupoCatsState] = useState<string[]>(['Comunidades Oficiais RG', 'Grupos Facebook', 'Outros']);
 
   useEffect(() => {
-    document.title = "Curiosidades | RG Bar Club";
     async function fetchData() {
       try {
         // Fetch Guides
@@ -190,6 +190,10 @@ export function Guias() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center bg-black min-h-screen text-white">
+      <SEO 
+         title="Guias, Curiosidades e Mídias" 
+         description="Tudo o que você precisa saber sobre o RG Bar Club. Guias, curiosidades, mídias e muito mais." 
+      />
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
           <PromoBannerRenderer page="guias" position="top" />
 

@@ -3,7 +3,7 @@ import { useParams, Navigate, Link } from 'react-router-dom';
 import { collection, query, getDocs, doc, updateDoc, increment, addDoc } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { Helmet } from 'react-helmet-async';
+import { SEO } from '../components/seo/SEO';
 import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo, CopySimple } from '@phosphor-icons/react';
 import { useTranslation } from '../contexts/LanguageContext';
 
@@ -214,29 +214,17 @@ export function GuideDetails() {
 
   return (
     <>
-      <Helmet>
-        <title>{metaTitle}</title>
-        <meta name="description" content={metaDesc} />
-        {guide.keywords && <meta name="keywords" content={guide.keywords} />}
-        
-        <meta property="og:type" content="article" />
-        <meta property="og:url" content={currentUrl} />
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:description" content={metaDesc} />
-        <meta property="og:image" content={metaImage} />
-
-        <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:url" content={currentUrl} />
-        <meta property="twitter:title" content={metaTitle} />
-        <meta property="twitter:description" content={metaDesc} />
-        <meta property="twitter:image" content={metaImage} />
-
-        <link rel="canonical" href={currentUrl} />
-        
-        <script type="application/ld+json">
-          {JSON.stringify(schemaOrgJSONLD)}
-        </script>
-      </Helmet>
+      <SEO 
+         title={metaTitle}
+         description={metaDesc}
+         keywords={guide.keywords}
+         image={metaImage}
+         ogTitle={metaTitle}
+         ogDescription={metaDesc}
+         type="article"
+         url={currentUrl}
+         jsonLd={schemaOrgJSONLD}
+      />
 
       {/* Reading Progress Bar */}
       <div className="fixed top-0 left-0 h-1 bg-rg-orange z-50 transition-all duration-100 ease-out" style={{ width: `${scrollProgress}%` }}></div>

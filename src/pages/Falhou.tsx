@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
 
 export function Falhou() {
@@ -17,10 +17,7 @@ export function Falhou() {
 
   return (
     <div className="min-h-screen bg-[#020202] text-white flex flex-col items-center justify-center p-4 relative font-barlow">
-      <Helmet>
-        <title>Pagamento Não Aprovado — RG Bar Club</title>
-        <meta name="description" content="Seu pagamento não pôde ser aprovado pelo gateway. Solicite suporte ou altere a modalidade de pagamento." />
-      </Helmet>
+      <SEO title="Pagamento Falhou — RG Bar Club" noindex />
 
       {/* Fundo oficial de checkout */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-[#1a0f00] via-[#020202] to-[#000000] z-0" />

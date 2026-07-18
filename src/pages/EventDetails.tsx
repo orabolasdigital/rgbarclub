@@ -486,6 +486,7 @@ export function EventDetails() {
          description={(event as any).socialShareDesc || event.description || `Confira o evento ${event.title} no RG Bar Club. ${frequencyText}`}
          image={(event as any).socialShareImage || event.imageUrl}
          jsonLd={eventJsonLd}
+         noindex={(event as any).seoNoindex || false}
       />
       {/* Top Header Navigation Element */}
       <div className="absolute top-0 left-0 w-full p-6 z-50 flex justify-between items-center pointer-events-none hidden md:flex">

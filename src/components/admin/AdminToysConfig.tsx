@@ -3,6 +3,7 @@ import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { PDVProdutosConsolidado } from '../../pages/pdv/tabs/PDVProdutosConsolidado';
 import { AdminHeader } from './ui/AdminHeader';
+import { ImageInput } from './ImageInput';
 import { MagnifyingGlass, Plus, DownloadSimple, UploadSimple, FloppyDisk, Funnel } from '@phosphor-icons/react';
 
 export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }: { onBack: () => void, isStore?: boolean, hideHeader?: boolean }) {
@@ -11,6 +12,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
   const description = isStore ? 'Ative e desative a página da loja no site oficial.' : 'Gerencie o acervo de acessórios e ative/desative a página.';
 
   const [active, setActive] = useState<boolean>(true);
+  const [config, setConfig] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [configSaving, setConfigSaving] = useState(false);
 
@@ -38,6 +40,7 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
         if (docSnap.exists()) {
           const data = docSnap.data();
           setActive(data.active !== false); // default true if not set
+          setConfig(data);
         } else {
           setActive(true);
         }
@@ -54,7 +57,15 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
     setConfigSaving(true);
     try {
       if (!isStore) {
-        await setDoc(doc(db, 'system_settings', DOC_ID), { active }, { merge: true });
+        await setDoc(doc(db, 'system_settings', DOC_ID), { 
+            active,
+            seoTitle: config.seoTitle || '',
+            seoDescription: config.seoDescription || '',
+            seoKeywords: config.seoKeywords || '',
+            seoImage: config.seoImage || '',
+            ogTitle: config.ogTitle || '',
+            ogDescription: config.ogDescription || ''
+        }, { merge: true });
         alert('Configuração de Toys salva com sucesso!');
       } else {
         alert('Configurações salvas!');
@@ -114,8 +125,50 @@ export function AdminToysConfig({ onBack, isStore = false, hideHeader = false }:
          </div>
       )}
 
+      {(!hideHeader || isStore) && (
+      <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6 mx-6 mt-6">
+         <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social ({title})</h3>
+         <div className="space-y-4">
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
+               <input type="text" value={config.seoTitle || ''} onChange={e => setConfig({...config, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder={`${title} | RG Bar Club`} />
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
+               <textarea value={config.seoDescription || ''} onChange={e => setConfig({...config, seoDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"></textarea>
+            </div>
+            <div>
+               <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Palavras-chave (SEO)</label>
+               <input type="text" value={config.seoKeywords || ''} onChange={e => setConfig({...config, seoKeywords: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" />
+               </div>
+               <div>
+                  <label className="flex items-center space-x-3 cursor-pointer mt-4">
+                     <input type="checkbox" checked={config.seoNoindex || false} onChange={e => setConfig({...config, seoNoindex: e.target.checked})} className="form-checkbox h-5 w-5 text-[#ff4d00] bg-black border-white/20" />
+                     <span className="font-oswald text-gray-400 uppercase tracking-widest text-sm">Ocultar dos motores de busca (NoIndex)</span>
+                  </label>
+            </div>
+            <div className="pt-4 border-t border-white/10">
+               <h4 className="font-oswald text-lg text-white mb-4">Open Graph (Facebook, WhatsApp, Twitter)</h4>
+               <div className="space-y-4">
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título de Compartilhamento (OG Title)</label>
+                     <input type="text" value={config.ogTitle || ''} onChange={e => setConfig({...config, ogTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Opcional. Se vazio, usará o título SEO." />
+                  </div>
+                  <div>
+                     <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição de Compartilhamento (OG Description)</label>
+                     <textarea value={config.ogDescription || ''} onChange={e => setConfig({...config, ogDescription: e.target.value})} className="w-full h-24 bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm" placeholder="Opcional. Se vazio, usará a descrição SEO."></textarea>
+                  </div>
+                  <div>
+                     <ImageInput value={config.seoImage || ''} onChange={(url: string) => setConfig({...config, seoImage: url})} folder="SEO" label="Thumbnail de Compartilhamento (OG Image - 1200x630px)" />
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      )}
+
       {/* ACTIONS BAR */}
-      <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10 mt-2">
+      <div className="flex flex-col gap-4 mb-6 shrink-0 bg-white/5 p-4 rounded border border-white/10 mt-6 mx-6">
          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* SEARCH BAR (Buscar) */}
             <div className="w-full lg:w-80 relative shrink-0">

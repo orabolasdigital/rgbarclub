@@ -16,6 +16,10 @@ export function AutomationsSettings() {
     emailCopyTo: 'admin@rgbarclub.com',
     emailCopyToEnable: true,
     accountType: 'smtp',
+    smtp_host: 'smtp.gmail.com',
+    smtp_port: 587,
+    smtp_secure: false,
+    smtp_user: 'rgbarclub33@gmail.com',
     smtp_password: 'sdef yjog skpd lvjj',
     dailyLimit: 500,
     limitSafe: 450,
@@ -53,29 +57,41 @@ export function AutomationsSettings() {
       try {
         const { adminGet } = await import('../../../utils/adminApi');
         const data = await adminGet('crm_config', 'settings');
-        if (data) {
-          setFormData(prev => ({
-            ...prev,
-            emailSenderName: data.emailSenderName ?? prev.emailSenderName,
-            emailSenderAddress: data.emailSenderAddress ?? prev.emailSenderAddress,
-            emailCopyTo: data.emailCopyTo ?? prev.emailCopyTo,
-            emailCopyToEnable: data.emailCopyToEnable ?? prev.emailCopyToEnable,
-            accountType: 'smtp',
-            smtp_password: data.smtp_password || 'sdef yjog skpd lvjj',
-            dailyLimit: data.dailyLimit ?? prev.dailyLimit,
-            limitSafe: data.limitSafe ?? prev.limitSafe,
-            limitPause: data.limitPause ?? prev.limitPause,
-            limitAlert: data.limitAlert ?? prev.limitAlert,
-            gmail_access_token: data.gmail_access_token ?? prev.gmail_access_token,
-            gmail_authenticated_email: data.gmail_authenticated_email ?? prev.gmail_authenticated_email,
-            gmail_client_id: data.gmail_client_id ?? prev.gmail_client_id,
-            gmail_client_secret: data.gmail_client_secret ?? prev.gmail_client_secret,
-            gmail_refresh_token: data.gmail_refresh_token ?? prev.gmail_refresh_token,
-          }));
-          if (data.gmail_access_token) {
-            setGoogleConnected(true);
-            setAuthenticatedEmail(data.gmail_authenticated_email || '');
+        const smtpData = await adminGet('admin_config', 'smtp');
+
+        setFormData(prev => {
+          const updated = { ...prev };
+          if (data) {
+            updated.emailSenderName = data.emailSenderName ?? prev.emailSenderName;
+            updated.emailSenderAddress = data.emailSenderAddress ?? prev.emailSenderAddress;
+            updated.emailCopyTo = data.emailCopyTo ?? prev.emailCopyTo;
+            updated.emailCopyToEnable = data.emailCopyToEnable ?? prev.emailCopyToEnable;
+            updated.dailyLimit = data.dailyLimit ?? prev.dailyLimit;
+            updated.limitSafe = data.limitSafe ?? prev.limitSafe;
+            updated.limitPause = data.limitPause ?? prev.limitPause;
+            updated.limitAlert = data.limitAlert ?? prev.limitAlert;
           }
+          if (smtpData) {
+            updated.smtp_host = smtpData.host ?? prev.smtp_host;
+            updated.smtp_port = smtpData.port ?? prev.smtp_port;
+            updated.smtp_secure = smtpData.secure ?? prev.smtp_secure;
+            updated.smtp_user = smtpData.user ?? prev.smtp_user;
+            updated.smtp_password = smtpData.pass ?? prev.smtp_password;
+            if (smtpData.from) {
+              updated.emailSenderAddress = smtpData.from;
+            }
+            if (smtpData.fromName) {
+              updated.emailSenderName = smtpData.fromName;
+            }
+          } else if (data) {
+            updated.smtp_password = data.smtp_password || prev.smtp_password;
+          }
+          return updated;
+        });
+
+        if (data && data.gmail_access_token) {
+          setGoogleConnected(true);
+          setAuthenticatedEmail(data.gmail_authenticated_email || '');
         }
       } catch (err: any) {
         console.error('Fetch settings err:', err);
@@ -189,12 +205,31 @@ export function AutomationsSettings() {
     setError('');
     setSuccessMsg('');
     try {
-      if (!formData.smtp_password) {
-        throw new Error('Senha SMTP (16 letras) não informada.');
+      if (!formData.smtp_host || !formData.smtp_user || !formData.smtp_password) {
+        throw new Error('Preencha Host, Usuário/E-mail e Senha para testar.');
       }
-      setSuccessMsg(`Pronto para uso com SMTP.`);
+      const response = await fetch('/api/admin/smtp/test-connection', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          adminUsername: sessionStorage.getItem('adminUsername'),
+          adminPassword: sessionStorage.getItem('adminPassword'),
+          host: formData.smtp_host,
+          port: formData.smtp_port,
+          secure: formData.smtp_secure,
+          user: formData.smtp_user,
+          pass: formData.smtp_password
+        })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Erro na conexão de teste.');
+      }
+      setSuccessMsg(data.message || 'Conexão com servidor SMTP realizada com sucesso!');
     } catch (err: any) {
-      setError(`Falha ao atestar conexão: ${err.message}`);
+      setError(`Falha ao atestar conexão SMTP: ${err.message}`);
     } finally {
       setSaving(false);
     }
@@ -216,9 +251,13 @@ export function AutomationsSettings() {
         body: JSON.stringify({
           adminUsername: sessionStorage.getItem('adminUsername'),
           adminPassword: sessionStorage.getItem('adminPassword'),
+          host: formData.smtp_host,
+          port: formData.smtp_port,
+          secure: formData.smtp_secure,
+          user: formData.smtp_user,
+          smtpPassword: formData.smtp_password,
           fromName: formData.emailSenderName,
           fromEmail: formData.emailSenderAddress,
-          smtpPassword: formData.smtp_password,
           toEmail: targetEmail,
           subject: 'E-mail de Teste - Conectado com Sucesso',
           htmlContent: `
@@ -254,7 +293,7 @@ export function AutomationsSettings() {
     setSuccessMsg('');
     try {
       const { adminSave } = await import('../../../utils/adminApi');
-      const result = await adminSave('crm_config', 'settings', {
+      const resultCrm = await adminSave('crm_config', 'settings', {
         emailSenderName: formData.emailSenderName,
         emailSenderAddress: formData.emailSenderAddress,
         emailCopyTo: formData.emailCopyTo,
@@ -266,8 +305,20 @@ export function AutomationsSettings() {
         limitPause: formData.limitPause,
         limitAlert: formData.limitAlert
       });
-      if (!result.success) throw new Error(result.error);
-      setSuccessMsg('Configurações salvas no Firestore (`crm_config/settings`) com sucesso!');
+      if (!resultCrm.success) throw new Error(resultCrm.error);
+
+      const resultSmtp = await adminSave('admin_config', 'smtp', {
+        host: formData.smtp_host,
+        port: Number(formData.smtp_port),
+        secure: formData.smtp_secure,
+        user: formData.smtp_user,
+        pass: formData.smtp_password,
+        from: formData.emailSenderAddress,
+        fromName: formData.emailSenderName
+      });
+      if (!resultSmtp.success) throw new Error(resultSmtp.error);
+
+      setSuccessMsg('Configurações SMTP e Gerais salvas com sucesso!');
     } catch (err: any) {
       setError(`Erro ao salvar configurações: ${err.message}`);
     } finally {
@@ -324,8 +375,52 @@ export function AutomationsSettings() {
               />
             </div>
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+            <div>
+              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Servidor SMTP Host</label>
+              <input 
+                type="text" 
+                value={formData.smtp_host}
+                onChange={e => setFormData(prev => ({ ...prev, smtp_host: e.target.value }))}
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
+                placeholder="smtp.gmail.com" 
+              />
+            </div>
+            <div>
+              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Porta SMTP</label>
+              <input 
+                type="number" 
+                value={formData.smtp_port}
+                onChange={e => setFormData(prev => ({ ...prev, smtp_port: Number(e.target.value) }))}
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
+                placeholder="587" 
+              />
+            </div>
+            <div>
+              <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Usuário SMTP</label>
+              <input 
+                type="text" 
+                value={formData.smtp_user}
+                onChange={e => setFormData(prev => ({ ...prev, smtp_user: e.target.value }))}
+                className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
+                placeholder="exemplo@gmail.com" 
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-3 mt-2">
+            <input 
+              type="checkbox" 
+              id="smtp_secure" 
+              checked={formData.smtp_secure}
+              onChange={e => setFormData(prev => ({ ...prev, smtp_secure: e.target.checked }))}
+              className="w-4 h-4 accent-[#ff4d00] cursor-pointer" 
+            />
+            <label htmlFor="smtp_secure" className="text-sm text-gray-300 cursor-pointer">Usar Conexão Segura (SSL/TLS ativo na porta 465)</label>
+          </div>
+
           <div className="mt-6">
-            <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Senha de App do Gmail (16 letras)</label>
+            <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Senha / Token SMTP</label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}

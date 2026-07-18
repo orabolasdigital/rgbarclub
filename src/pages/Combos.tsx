@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { Brandy, Martini, Ticket, Package, BookOpen, ArrowRight, CheckCircle, Star, StarHalf, Fire, Check } from '@phosphor-icons/react';
 import { db } from '../lib/firebase';
 import { doc, getDoc, getDocs, collection, setDoc, updateDoc } from 'firebase/firestore';
 import { DEFAULT_DRINKS_DATA, DEFAULT_COMBOS_DATA } from '../data/defaultCombos';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { SEO } from '../components/seo/SEO';
 
 export function Combos() {
     const [drinks, setDrinks] = useState<any[]>(DEFAULT_DRINKS_DATA);
@@ -387,10 +387,10 @@ export function Combos() {
 
     return (
         <div className="w-full flex-grow flex flex-col items-center pb-24 pt-32 selection:bg-[#ff4d00] selection:text-black">
-            <Helmet>
-                <title>Combos e Drinks Autorais | RG Bar Club</title>
-                <meta name="description" content="Conheça os nossos combos e drinks autorais." />
-            </Helmet>
+            <SEO 
+               title="Combos e Drinks Autorais" 
+               description="Conheça os nossos combos exclusivos e drinks autorais no RG Bar Club." 
+            />
 
             <main className="w-full max-w-[1200px] mx-auto px-4 md:px-8">
                 <PromoBannerRenderer page="combos" position="top" />

@@ -145,19 +145,20 @@ export function PDV() {
          } else {
              setPassouDaHora(false);
          }
-      }, 60000);
-      // run immediately once
-      const now = new Date();
-      const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
-      const closeDate = new Date(now);
-      closeDate.setHours(clH, clM, 0, 0);
-      if (clH < 12 && now.getHours() >= 12) closeDate.setDate(closeDate.getDate() + 1);
-      if (now.getTime() >= closeDate.getTime() + 3600000) {
-          setPassouDaHora(true);
-      }
+     }, 60000);
+     // run immediately once
+     const now = new Date();
+     const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
+     const closeDate = new Date(now);
+     closeDate.setHours(clH, clM, 0, 0);
+     if (clH < 12 && now.getHours() >= 12) closeDate.setDate(closeDate.getDate() + 1);
+     if (now.getTime() >= closeDate.getTime() + 3600000) {
+         setPassouDaHora(true);
+         setActiveTab("fechamento");
+     }
 
-      return () => clearInterval(t);
-   }, [caixaAberto, eventoCaixa]);
+     return () => clearInterval(t);
+  }, [caixaAberto, eventoCaixa, activeTab]);
 
   const handleAbrirCaixa = (valor: number, func: string, evt: any) => {
     setCaixaAberto(true);

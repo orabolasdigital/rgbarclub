@@ -15,6 +15,7 @@ export function Loja() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [config, setConfig] = useState<any>({});
 
   // Filters
   const [priceFilter, setPriceFilter] = useState<string>('all');
@@ -34,10 +35,15 @@ export function Loja() {
 
   const fetchData = async () => {
     try {
-      const [productsSnap, shippingSnap] = await Promise.all([
+      const [productsSnap, shippingSnap, storeConfigSnap] = await Promise.all([
          getDocs(collection(db, 'pdv_produtos')),
-         getDoc(doc(db, 'system_settings', 'store_shipping'))
+         getDoc(doc(db, 'system_settings', 'store_shipping')),
+         getDoc(doc(db, 'system_settings', 'store_products'))
       ]);
+
+      if (storeConfigSnap.exists()) {
+        setConfig(storeConfigSnap.data());
+      }
 
       const DEFAULT_PRODUCTS = [
         {
@@ -180,8 +186,13 @@ export function Loja() {
   return (
     <>
       <SEO 
-         title="Loja Oficial" 
-         description="Produtos exclusivos RG Bar Club. Camisetas, acessórios e mais." 
+         title={config.seoTitle || "Loja Oficial"} 
+         description={config.seoDescription || "Produtos exclusivos RG Bar Club. Camisetas, acessórios e mais."} 
+         keywords={config.seoKeywords}
+         image={config.seoImage}
+         ogTitle={config.ogTitle}
+         noindex={config?.seoNoindex || false}
+         ogDescription={config.ogDescription}
       />
       <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
         <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">

@@ -5,18 +5,26 @@ import { motion } from 'motion/react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_PRIVACY_DATA } from '../data/defaultPrivacy';
+import { SEO } from '../components/seo/SEO';
 
 export function Privacy() {
   const [blocks, setBlocks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [config, setConfig] = useState<any>({});
 
   useEffect(() => {
     const fetchPrivacy = async () => {
       try {
         const docRef = doc(db, 'system_settings', 'privacy');
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().blocks && docSnap.data().blocks.length > 0) {
-          setBlocks(docSnap.data().blocks);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (data.blocks && data.blocks.length > 0) {
+            setBlocks(data.blocks);
+          } else {
+            setBlocks(DEFAULT_PRIVACY_DATA);
+          }
+          setConfig(data);
         } else {
           setBlocks(DEFAULT_PRIVACY_DATA);
         }
@@ -44,6 +52,15 @@ export function Privacy() {
 
   return (
     <div className="w-full flex-grow flex flex-col items-center">
+      <SEO 
+         title={config.seoTitle || "Política de Privacidade"} 
+         description={config.seoDescription || "Termos e políticas de privacidade do RG Bar Club."} 
+         keywords={config.seoKeywords}
+         image={config.seoImage}
+         ogTitle={config.ogTitle}
+         noindex={config?.seoNoindex || false}
+         ogDescription={config.ogDescription}
+      />
       <header className="mb-8 md:mb-12 mt-20 md:mt-24 flex flex-col items-center text-center px-4 w-full pt-10">
           <h1 className="font-alfa text-rg-orange uppercase text-3xl md:text-5xl lg:text-[64px] tracking-wide text-glow leading-tight mb-4 md:mb-6">
               Termos e Privacidade

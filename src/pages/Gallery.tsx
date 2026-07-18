@@ -98,6 +98,7 @@ export function Gallery() {
   const [categories, setCategories] = useState<GalleryCategory[]>([]);
   const [locationBanner, setLocationBanner] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [config, setConfig] = useState<any>({});
 
   const allImages = React.useMemo(() => {
     return categories.flatMap(cat => cat.items.filter(i => i.image && !i.link));
@@ -109,14 +110,17 @@ export function Gallery() {
       try {
         const docRef = doc(db, 'settings', 'gallery_config');
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().categories) {
-          // Remover os blocos de mídias que devem ficar apenas em Guias > Mídias
-          const excludeTerms = ["xvideos", "x vídeos", "x videos", "twitter", "instagram", "facebook", "do x", "rg no x", "x e "];
-          const filteredCategories = (docSnap.data().categories as GalleryCategory[]).filter(cat => {
-            const titleLow = cat.title.toLowerCase();
-            return !excludeTerms.some(term => titleLow.includes(term));
-          });
-          setCategories(filteredCategories);
+        if (docSnap.exists()) {
+           setConfig(docSnap.data());
+           if (docSnap.data().categories) {
+              // Remover os blocos de mídias que devem ficar apenas em Guias > Mídias
+              const excludeTerms = ["xvideos", "x vídeos", "x videos", "twitter", "instagram", "facebook", "do x", "rg no x", "x e "];
+              const filteredCategories = (docSnap.data().categories as GalleryCategory[]).filter(cat => {
+                const titleLow = cat.title.toLowerCase();
+                return !excludeTerms.some(term => titleLow.includes(term));
+              });
+              setCategories(filteredCategories);
+           }
         }
         try {
           const bannersSnap = await getDoc(doc(db, 'settings', 'page_banners'));
@@ -178,8 +182,13 @@ export function Gallery() {
   return (
     <div className="w-full flex-grow flex flex-col items-center bg-rg-black font-barlow text-white">
       <SEO 
-         title="Galeria" 
-         description="Veja as fotos, vídeos e a estrutura incrível do RG Bar Club." 
+         title={config.seoTitle || "Galeria"} 
+         description={config.seoDescription || "Veja as fotos, vídeos e a estrutura incrível do RG Bar Club."} 
+         keywords={config.seoKeywords}
+         image={config.seoImage}
+         ogTitle={config.ogTitle}
+         noindex={config?.seoNoindex || false}
+         ogDescription={config.ogDescription}
       />
       {/* Grid de Seções */}
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 min-h-[50vh]">

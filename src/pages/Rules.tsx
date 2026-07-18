@@ -12,14 +12,21 @@ import { SEO } from '../components/seo/SEO';
 export function Rules() {
   const [blocks, setBlocks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [config, setConfig] = useState<any>({});
 
   useEffect(() => {
     const fetchRules = async () => {
       try {
         const docRef = doc(db, 'system_settings', 'rules');
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().blocks && docSnap.data().blocks.length > 0) {
-          setBlocks(docSnap.data().blocks);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (data.blocks && data.blocks.length > 0) {
+            setBlocks(data.blocks);
+          } else {
+            setBlocks(DEFAULT_RULES_DATA);
+          }
+          setConfig(data);
         } else {
           // Fallback if no custom rules
           setBlocks(DEFAULT_RULES_DATA);
@@ -49,8 +56,13 @@ export function Rules() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-         title="Regras" 
-         description="Conheça as regras e normas de convivência do RG Bar Club." 
+         title={config.seoTitle || "Regras"} 
+         description={config.seoDescription || "Conheça as regras e normas de convivência do RG Bar Club."} 
+         keywords={config.seoKeywords}
+         image={config.seoImage}
+         ogTitle={config.ogTitle}
+         noindex={config?.seoNoindex || false}
+         ogDescription={config.ogDescription}
       />
       <section className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col gap-8">
          <PromoBannerRenderer page="regras" position="top" />

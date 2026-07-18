@@ -15,7 +15,7 @@ interface AdminUser {
   name: string;
   email: string;
   password?: string;
-  role: 'admin' | 'custom';
+  role: 'suporte' | 'proprietario' | 'admin' | 'editor' | 'atendimento' | 'visualizador' | 'custom';
   accessLevels: AccessModule[];
 }
 
@@ -146,10 +146,21 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
     e.preventDefault();
     try {
       const { adminSave } = await import('../../utils/adminApi');
+      
+      const roleDefaults: Record<string, AccessModule[]> = {
+         suporte: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+         proprietario: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+         admin: ['operacoes', 'servicos', 'configuracoes', 'paginas'],
+         editor: ['paginas', 'servicos'],
+         atendimento: ['operacoes'],
+         visualizador: [],
+      };
+
+      if (formData.role && formData.role !== 'custom' && roleDefaults[formData.role]) {
+         formData.accessLevels = roleDefaults[formData.role];
+      }
+
       if (editingId) {
-         if (formData.role === 'admin') {
-            formData.accessLevels = ['operacoes', 'servicos', 'configuracoes', 'paginas'];
-         }
          const payload = JSON.parse(JSON.stringify(formData));
          await adminSave('admin_users', editingId, payload);
       } else {
@@ -309,7 +320,15 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                          const isSuporte = u.name.toLowerCase() === 'suporte';
                          const displayName = isSuporte ? "SUPORTE" : u.name;
                          const displayEmail = isSuporte ? "ORABOLAS DIGITAL" : u.email;
-                         const displayRole = isSuporte ? "Desenvolvedor" : "Administrador (Total)";
+                         
+                         let displayRole = 'Personalizado';
+                         if (isSuporte) displayRole = 'Suporte Técnico (Dev)';
+                         else if (u.role === 'admin') displayRole = 'Administrador Global';
+                         else if (u.role === 'proprietario') displayRole = 'Proprietário (Mestre)';
+                         else if (u.role === 'suporte') displayRole = 'Suporte Técnico';
+                         else if (u.role === 'editor') displayRole = 'Editor (Conteúdo)';
+                         else if (u.role === 'atendimento') displayRole = 'Atendimento/CRM';
+                         else if (u.role === 'visualizador') displayRole = 'Visualizador';
                          
                          return (
                           <Tr key={u.id} className="cursor-pointer hover:bg-white/5 transition-colors" onClick={() => {
@@ -323,7 +342,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                              <Td className="text-gray-400 text-left">{displayEmail || <span className="italic text-gray-600">Não definido</span>}</Td>
                              <Td className="text-gray-400 font-mono text-center">{u.password ? '••••••••' : <span className="italic text-gray-600">Não definida</span>}</Td>
                              <Td className="text-left">
-                                {u.role === 'admin' ? (
+                                {u.role !== 'custom' ? (
                                    <Badge variant="primary" size="sm" className="uppercase font-oswald tracking-widest bg-rg-orange/20 text-rg-orange border-0">{displayRole}</Badge>
                                 ) : (
                                    <div className="flex gap-1.5 flex-wrap">
@@ -470,13 +489,18 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                        className="w-full bg-black border border-white/20 p-3 text-white rounded focus:border-rg-orange outline-none font-barlow disabled:opacity-50"
                        disabled={formData.role === 'admin' && editingId !== null}
                      >
-                        <option value="custom">Personalizado (Níveis Específicos)</option>
+                        <option value="suporte">Suporte Técnico</option>
+                        <option value="proprietario">Proprietário (Mestre)</option>
                         <option value="admin">Administrador Global (Acesso Completo)</option>
+                        <option value="editor">Editor (Conteúdo)</option>
+                        <option value="atendimento">Atendimento/CRM (Restrito)</option>
+                        <option value="visualizador">Visualizador (Leitura)</option>
+                        <option value="custom">Personalizado (Níveis Específicos)</option>
                      </select>
                   </div>
                </div>
 
-               {formData.role !== 'admin' && (
+               {formData.role === 'custom' && (
                   <div className="pt-4 border-t border-white/10">
                      <label className="block text-gray-400 font-oswald uppercase text-xs mb-3 tracking-widest">
                         Níveis de Permissão

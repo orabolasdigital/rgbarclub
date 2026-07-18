@@ -314,7 +314,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          {/* ENTRADAS SITE */}
          <div className="bg-white/5 border border-white/10 rounded p-4">
              <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas</h4>
-             <div className="overflow-auto max-h-[350px] custom-scrollbar">
+             <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm font-barlow">
                    <thead>
                       <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
