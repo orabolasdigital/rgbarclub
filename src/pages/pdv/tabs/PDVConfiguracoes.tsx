@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Plus, Trash, FloppyDisk, LockKey, Users, UserList, Archive, CheckCircle } from '@phosphor-icons/react';
-import { doc, getDoc, setDoc, getDocs, query, collection, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, getDocs, query, collection, deleteDoc, writeBatch, deleteField } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { PDVProdutosConsolidado } from './PDVProdutosConsolidado';
 import { PDVDrive } from './PDVDrive';
@@ -188,13 +188,147 @@ export function PDVConfiguracoes() {
     </button>
   );
 
+  const [logs, setLogs] = useState<any[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+
+  const fetchLogs = async () => {
+     setLogsLoading(true);
+     try {
+        const q = query(collection(db, "pdv_logs"));
+        const snap = await getDocs(q);
+        const lList: any[] = [];
+        snap.forEach(d => {
+           lList.push({ id: d.id, ...d.data() });
+        });
+        lList.sort((a,b) => {
+           const timeA = new Date(a.timestamp || a.dataHora || 0).getTime();
+           const timeB = new Date(b.timestamp || b.dataHora || 0).getTime();
+           return timeB - timeA;
+        });
+        setLogs(lList);
+     } catch (e) {
+        console.error("Erro ao carregar logs do PDV:", e);
+     } finally {
+        setLogsLoading(false);
+     }
+  };
+
+  useEffect(() => {
+     if (activeConfig === 'historico_acoes') {
+        fetchLogs();
+     }
+  }, [activeConfig]);
+
+  const handleRestaurarAcao = async (log: any) => {
+     if (sessionStorage.getItem("adminUsername")?.toLowerCase() !== "suporte") {
+        alert("Apenas usuários com perfil SUPORTE podem restaurar ações!");
+        return;
+     }
+
+     if (window.confirm(`Tem certeza que deseja desfazer/restaurar a ação de ${log.tipoAcao || log.type}?`)) {
+        setLoading(true);
+        try {
+           const logId = log.id;
+           const details = log.detalhes || log;
+           const tipo = log.tipoAcao || log.type;
+
+           const batch = writeBatch(db);
+
+           if (tipo === 'checkout') {
+              const comandaRef = doc(db, 'comandas', details.comandaId);
+              batch.update(comandaRef, {
+                 status: 'aberta',
+                 totalPago: deleteField(),
+                 formaPagamento: deleteField(),
+                 horaSaida: deleteField(),
+                 divisaoPagamento: deleteField()
+              });
+
+              const armId = String(details.armarioId || details.armarioNumero).padStart(3, '0');
+              batch.update(doc(db, 'pdv_armarios', armId), {
+                 status: 'ocupado',
+                 clienteNome: details.clienteNome || '',
+                 comandaAtualId: details.comandaId
+              });
+
+              batch.update(doc(db, 'pdv_logs', logId), {
+                 status: 'restaurado',
+                 restauradoEm: new Date().toISOString(),
+                 restauradoPor: 'SUPORTE'
+              });
+
+              await batch.commit();
+              alert("Comanda reaberta e armário reocupado com sucesso!");
+
+           } else if (tipo === 'checkin') {
+              const comandaRef = doc(db, 'comandas', details.comandaId);
+              batch.delete(comandaRef);
+
+              const armId = String(details.armarioId || details.armarioNumero).padStart(3, '0');
+              batch.update(doc(db, 'pdv_armarios', armId), {
+                 status: 'livre',
+                 clienteNome: '',
+                 comandaAtualId: ''
+              });
+
+              batch.update(doc(db, 'pdv_logs', logId), {
+                 status: 'restaurado',
+                 restauradoEm: new Date().toISOString(),
+                 restauradoPor: 'SUPORTE'
+              });
+
+              await batch.commit();
+              alert("Check-in desfeito e armário liberado com sucesso!");
+
+           } else if (tipo === 'transfer_comanda') {
+              const comandaRef = doc(db, 'comandas', details.comandaId);
+              batch.update(comandaRef, { armarioNumero: details.armarioAntigo });
+
+              const oldArmId = String(details.armarioAntigo).padStart(3, '0');
+              batch.update(doc(db, 'pdv_armarios', oldArmId), {
+                 status: 'ocupado',
+                 clienteNome: details.clienteNome || '',
+                 comandaAtualId: details.comandaId
+              });
+
+              const newArmId = String(details.armarioNovo).padStart(3, '0');
+              batch.update(doc(db, 'pdv_armarios', newArmId), {
+                 status: 'livre',
+                 clienteNome: '',
+                 comandaAtualId: ''
+              });
+
+              batch.update(doc(db, 'pdv_logs', logId), {
+                 status: 'restaurado',
+                 restauradoEm: new Date().toISOString(),
+                 restauradoPor: 'SUPORTE'
+              });
+
+              await batch.commit();
+              alert("Transferência de armário desfeita com sucesso!");
+           } else {
+              alert("Esse tipo de ação não suporta restauração automática.");
+           }
+
+           fetchLogs();
+
+        } catch (e: any) {
+           console.error(e);
+           alert("Erro ao restaurar ação: " + e.message);
+        } finally {
+           setLoading(false);
+        }
+     }
+  };
+
   const configs = [
      { id: 'entradas', title: 'Ingressos', desc: 'Configurar ingressos de eventos e valores.' },
      { id: 'armarios', title: 'Armários', desc: 'Configurar categorias e quantidades.' },
      { id: 'pagamentos', title: 'Formas de Pagamento', desc: 'Modelos de pagamento aceitos.' },
      { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' },
      { id: 'estimativas', title: 'Estimativas Diárias', desc: 'Estimativas para fallback de metas quando não há histórico.' },
-     { id: 'promocoes', title: 'Promoções', desc: 'Gerenciar Junte e Ganhe, VIP Semanal, etc.' }
+     { id: 'promocoes', title: 'Promoções', desc: 'Gerenciar Junte e Ganhe, VIP Semanal, etc.' },
+     { id: 'historico_acoes', title: 'Histórico de Ações', desc: 'Log completo de movimentações e restaurações.' }
   ];
 
   const renderConfigContent = () => {
@@ -525,8 +659,104 @@ export function PDVConfiguracoes() {
                   </div>
                </div>
             );
-         case 'promocoes':
-            return <PDVPromocoesManager />;
+          case 'promocoes':
+             return <PDVPromocoesManager />;
+          case 'historico_acoes':
+             return (
+                <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
+                   <div className="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
+                      <div>
+                         <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00]">Histórico de Ações do PDV</h3>
+                         <p className="text-gray-400 text-xs mt-1">Lista de movimentações realizadas no caixa, check-ins, check-outs e transferências.</p>
+                      </div>
+                      <button 
+                         onClick={fetchLogs} 
+                         disabled={logsLoading}
+                         className="bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald text-xs uppercase tracking-widest px-4 py-2 rounded transition-colors"
+                      >
+                         {logsLoading ? "Carregando..." : "Atualizar"}
+                      </button>
+                   </div>
+
+                   {logsLoading ? (
+                      <p className="text-gray-500 text-center py-10">Carregando histórico...</p>
+                   ) : logs.length === 0 ? (
+                      <p className="text-gray-500 text-center py-10">Nenhuma ação registrada no histórico.</p>
+                   ) : (
+                      <div className="overflow-x-auto">
+                         <table className="w-full text-left border-collapse text-sm">
+                            <thead>
+                               <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
+                                  <th className="py-3 px-2">Data/Hora</th>
+                                  <th className="py-3 px-2">Ação</th>
+                                  <th className="py-3 px-2">Operador</th>
+                                  <th className="py-3 px-2">Detalhes</th>
+                                  <th className="py-3 px-2 text-center">Status</th>
+                                  <th className="py-3 px-2 text-right">Restauração</th>
+                               </tr>
+                            </thead>
+                            <tbody>
+                               {logs.map((log) => {
+                                  const details = log.detalhes || log;
+                                  const tipo = log.tipoAcao || log.type;
+                                  const isRestored = log.status === 'restaurado';
+                                  const dateStr = new Date(log.timestamp || log.dataHora).toLocaleString('pt-BR');
+                                  
+                                  let labelAcao = tipo;
+                                  let colorAcao = 'text-white';
+                                  if (tipo === 'checkout') { labelAcao = 'Checkout'; colorAcao = 'text-green-400'; }
+                                  else if (tipo === 'checkin') { labelAcao = 'Check-in'; colorAcao = 'text-blue-400'; }
+                                  else if (tipo === 'transfer_comanda' || tipo === 'transferencia') { labelAcao = 'Transferência'; colorAcao = 'text-yellow-400'; }
+
+                                  let detalhesStr = '';
+                                  if (tipo === 'checkout') {
+                                     detalhesStr = `Comanda ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - R$ ${Number(details.totalPago || 0).toFixed(2).replace('.',',')} - ${details.formaPagamento}`;
+                                  } else if (tipo === 'checkin') {
+                                     detalhesStr = `Armário ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - ${details.ingresso?.tipo || 'Entrada'}`;
+                                  } else if (tipo === 'transfer_comanda') {
+                                     detalhesStr = `Armário ${details.armarioAntigo} -> ${details.armarioNovo} (${details.clienteNome || 'S/N'})`;
+                                  } else {
+                                     detalhesStr = JSON.stringify(details);
+                                  }
+
+                                  const isSupport = sessionStorage.getItem("adminUsername")?.toLowerCase() === 'suporte';
+
+                                  return (
+                                     <tr key={log.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                        <td className="py-3 px-2 font-mono text-xs">{dateStr}</td>
+                                        <td className={`py-3 px-2 font-oswald uppercase text-xs tracking-wider ${colorAcao}`}>{labelAcao}</td>
+                                        <td className="py-3 px-2 text-gray-300">{log.usuario || log.operador || 'Operador'}</td>
+                                        <td className="py-3 px-2 text-gray-400 max-w-xs truncate" title={detalhesStr}>{detalhesStr}</td>
+                                        <td className="py-3 px-2 text-center">
+                                           {isRestored ? (
+                                              <span className="text-[10px] uppercase font-oswald bg-red-950/50 text-red-400 border border-red-500/20 px-2 py-0.5 rounded">Desfeita</span>
+                                           ) : (
+                                              <span className="text-[10px] uppercase font-oswald bg-green-950/50 text-green-400 border border-green-500/20 px-2 py-0.5 rounded">Ativa</span>
+                                           )}
+                                        </td>
+                                        <td className="py-3 px-2 text-right">
+                                           {isRestored ? (
+                                              <span className="text-gray-500 text-xs font-oswald uppercase">Restaurado</span>
+                                           ) : isSupport ? (
+                                              <button 
+                                                 onClick={() => handleRestaurarAcao(log)}
+                                                 className="bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 font-oswald text-[10px] uppercase tracking-wider px-3 py-1.5 rounded transition-all"
+                                              >
+                                                 Restaurar
+                                              </button>
+                                           ) : (
+                                              <span className="text-gray-600 text-xs italic font-barlow">Apenas Suporte</span>
+                                           )}
+                                        </td>
+                                     </tr>
+                                  );
+                               })}
+                            </tbody>
+                         </table>
+                      </div>
+                   )}
+                </div>
+             );
      }
   };
 

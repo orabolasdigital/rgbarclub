@@ -48,6 +48,8 @@ export function PDVFechamento({
   const [tempoFaltante, setTempoFaltante] = useState("");
   const [alertaEvento, setAlertaEvento] = useState("");
   const [showRelatorio, setShowRelatorio] = useState(false);
+  const [splitDinheiro, setSplitDinheiro] = useState<number>(0);
+  const [splitCartao, setSplitCartao] = useState<number>(0);
   const [showFechamentoCaixaModal, setShowFechamentoCaixaModal] =
     useState(false);
   const [valorEspecieModal, setValorEspecieModal] = useState("");
@@ -151,6 +153,10 @@ export function PDVFechamento({
   }, [armariosOcupados]);
 
   const handleGerarRelatorio = async () => {
+    if (comandasRealmenteAbertas.length > 0 || armariosRealmenteOcupados.length > 0) {
+      alert("Não é possível fechar o caixa com comandas ou armários abertos!");
+      return;
+    }
     let finalJustificativa = justificativaDivergencia;
     if (trocoEditado) {
        const trocoMsg = `Dinheiro Abertura alterado de R$ ${Number(valorInicialCaixa||0).toFixed(2)} para R$ ${editableValorInicialCaixa.toFixed(2)}.`;
@@ -382,10 +388,11 @@ export function PDVFechamento({
     "Pix",
     "Débito",
     "Crédito",
+    "Dividido",
   ]);
 
   const [checkoutStep, setCheckoutStep] = useState<
-    "initial" | "payment_method" | "discount" | "ready"
+    "initial" | "payment_method" | "discount" | "ready" | "split_payment"
   >("initial");
   const [askDiscount, setAskDiscount] = useState<boolean | null>(false);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
@@ -451,9 +458,11 @@ export function PDVFechamento({
       const docRef = await getDoc(doc(db, "system_settings", "pdv"));
       if (docRef.exists() && docRef.data().pagamentos) {
         const pgs = docRef.data().pagamentos;
-        setPagamentosAceitos(
-          pgs.map((p: any) => (typeof p === "string" ? p : p?.categoria || "")),
-        );
+        const mappedPgs = pgs.map((p: any) => (typeof p === "string" ? p : p?.categoria || ""));
+        if (!mappedPgs.includes("Dividido")) {
+           mappedPgs.push("Dividido");
+        }
+        setPagamentosAceitos(mappedPgs);
       }
     };
     loadConfig();
@@ -556,16 +565,25 @@ export function PDVFechamento({
       const batch = writeBatch(db);
 
       const comandaRef = doc(db, "comandas", comanda.id);
+      const checkoutData: any = {
+        status: "paga",
+        formaPagamento: formaPgto,
+        desconto: descSafe,
+        totalPago: finalLiquido,
+        horaSaida: new Date().toISOString(),
+        clienteWhatsapp: whatsappMsg || comanda.clienteWhatsapp, // ensure comanda itself is synced too
+      };
+
+      if (formaPgto === "Dividido") {
+        checkoutData.divisaoPagamento = [
+          { forma: "Dinheiro", valor: Number(splitDinheiro) },
+          { forma: "Maquininha", valor: Number(splitCartao) }
+        ];
+      }
+
       batch.set(
         comandaRef,
-        {
-          status: "paga",
-          formaPagamento: formaPgto,
-          desconto: descSafe,
-          totalPago: finalLiquido,
-          horaSaida: new Date().toISOString(),
-          clienteWhatsapp: whatsappMsg || comanda.clienteWhatsapp, // ensure comanda itself is synced too
-        },
+        checkoutData,
         { merge: true },
       );
 
@@ -607,6 +625,37 @@ export function PDVFechamento({
       }
 
       await batch.commit();
+
+      // Log checkout action to pdv_logs
+      try {
+        const { addDoc, collection } = await import("firebase/firestore");
+        await addDoc(collection(db, "pdv_logs"), {
+          tipoAcao: "checkout",
+          timestamp: new Date().toISOString(),
+          usuario: funcionarioCaixa || "Sistema",
+          status: "ativo",
+          detalhes: {
+            comandaId: comanda.id,
+            armarioNumero: comanda.armarioNumero,
+            armarioId: comanda.armarioId,
+            clienteNome: comanda.clienteNome,
+            clienteWhatsapp: comanda.clienteWhatsapp,
+            clienteEmail: comanda.clienteEmail,
+            totalPago: finalLiquido,
+            formaPagamento: formaPgto,
+            ingresso: comanda.ingresso,
+            itens: comanda.itens,
+            desconto: descSafe,
+            creditoVoucher: creditoVoucher,
+            divisaoPagamento: formaPgto === "Dividido" ? [
+              { forma: "Dinheiro", valor: Number(splitDinheiro) },
+              { forma: "Maquininha", valor: Number(splitCartao) }
+            ] : null
+          }
+        });
+      } catch (eLog) {
+        console.error("Erro ao registrar log de checkout:", eLog);
+      }
 
       setFinished(true);
     } catch (err: any) {
@@ -1445,7 +1494,13 @@ export function PDVFechamento({
                         setFormaPgto(String(pg));
                         setAskDiscount(false);
                         setDesconto(0);
-                        setCheckoutStep("ready");
+                        if (String(pg) === "Dividido") {
+                          setSplitDinheiro(totalLiquido);
+                          setSplitCartao(0);
+                          setCheckoutStep("split_payment");
+                        } else {
+                          setCheckoutStep("ready");
+                        }
                       }}
                       className={`bg-black border p-4 rounded flex flex-col items-center justify-center gap-2 transition-colors ${formaPgto === String(pg) ? activeColor : "border-white/10 text-white hover:border-gray-300"}`}
                     >
@@ -1536,6 +1591,81 @@ export function PDVFechamento({
             </div>
           )}
 
+          {checkoutStep === "split_payment" && (
+            <div className="flex-1 flex flex-col items-center justify-center p-4">
+              <h3 className="font-oswald text-2xl uppercase tracking-widest text-white mb-2 text-center">
+                Pagamento Dividido
+              </h3>
+              <p className="font-barlow text-gray-400 text-sm mb-6 text-center">
+                Total a Pagar: <strong className="text-green-500 font-oswald text-base">R$ {totalLiquido.toFixed(2).replace(".", ",")}</strong>
+              </p>
+
+              <div className="w-full space-y-4 max-w-sm mb-6">
+                <div>
+                  <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">
+                    Valor em Dinheiro (R$)
+                  </label>
+                  <input
+                    type="number"
+                    value={splitDinheiro === 0 ? "" : splitDinheiro}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0);
+                      setSplitDinheiro(val);
+                      setSplitCartao(Math.max(0, totalLiquido - val));
+                    }}
+                    className="w-full bg-black border border-white/20 p-3 font-oswald font-bold text-xl text-white outline-none rounded focus:border-[#ff4d00] text-right"
+                    placeholder="0.00"
+                    min="0"
+                    max={totalLiquido}
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">
+                    Valor em Maquininha/Pix (R$)
+                  </label>
+                  <input
+                    type="number"
+                    value={splitCartao === 0 ? "" : splitCartao}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0);
+                      setSplitCartao(val);
+                      setSplitDinheiro(Math.max(0, totalLiquido - val));
+                    }}
+                    className="w-full bg-black border border-white/20 p-3 font-oswald font-bold text-xl text-white outline-none rounded focus:border-[#ff4d00] text-right"
+                    placeholder="0.00"
+                    min="0"
+                    max={totalLiquido}
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-4 w-full max-w-sm">
+                <button
+                  className="border border-white/20 text-white hover:bg-white/5 py-4 rounded font-oswald uppercase text-xs tracking-widest w-32"
+                  onClick={() => {
+                    setCheckoutStep("payment_method");
+                    setFormaPgto("");
+                  }}
+                >
+                  Voltar
+                </button>
+                <button
+                  onClick={() => {
+                    if (Math.abs((splitDinheiro + splitCartao) - totalLiquido) > 0.01) {
+                      alert("A soma dos valores deve ser igual ao total!");
+                      return;
+                    }
+                    setCheckoutStep("ready");
+                  }}
+                  className="flex-1 bg-green-500 text-black font-oswald font-bold text-sm uppercase py-4 rounded hover:bg-white transition-colors tracking-wider"
+                >
+                  Confirmar Divisão
+                </button>
+              </div>
+            </div>
+          )}
+
           {checkoutStep === "ready" && (
             <div className="flex-1 flex flex-col">
               <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 text-center">
@@ -1568,6 +1698,18 @@ export function PDVFechamento({
                     {formaPgto}
                   </span>
                 </div>
+                {formaPgto === "Dividido" && (
+                  <div className="mb-4 pb-4 border-b border-white/10 space-y-2 text-sm pl-4">
+                    <div className="flex justify-between text-gray-400">
+                      <span>Dinheiro:</span>
+                      <span className="text-white">R$ {splitDinheiro.toFixed(2).replace(".", ",")}</span>
+                    </div>
+                    <div className="flex justify-between text-gray-400">
+                      <span>Maquininha/Pix:</span>
+                      <span className="text-white">R$ {splitCartao.toFixed(2).replace(".", ",")}</span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="mb-4 pb-4 border-b border-white/10">
                   <div className="flex justify-between items-center mb-2">

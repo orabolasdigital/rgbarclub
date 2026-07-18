@@ -561,7 +561,28 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              yesterdayEntradasVIP,
              yesterdayEntradasSite,
  
-             entradasSite: entradasSite.sort((a,b) => new Date(b.dataCompra).getTime() - new Date(a.dataCompra).getTime()),
+             entradasSite: entradasSite
+                .filter(c => c.status === 'pendente')
+                .sort((a, b) => {
+                   const getEventTime = (dataEvento: string, dataCompra: string) => {
+                      if (dataEvento && dataEvento !== 'N/A') {
+                         const parts = dataEvento.split('-');
+                         if (parts.length === 3) {
+                            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime();
+                         }
+                         const slashParts = dataEvento.split('/');
+                         if (slashParts.length === 3) {
+                            return new Date(Number(slashParts[2]), Number(slashParts[1]) - 1, Number(slashParts[0])).getTime();
+                         }
+                      }
+                      return new Date(dataCompra).getTime();
+                   };
+
+                   const timeA = getEventTime(a.dataEvento, a.dataCompra);
+                   const timeB = getEventTime(b.dataEvento, b.dataCompra);
+                   return timeB - timeA; // Mais recente para mais antiga
+                })
+                .slice(0, 30),
              last6Days
           },
          operacao: {

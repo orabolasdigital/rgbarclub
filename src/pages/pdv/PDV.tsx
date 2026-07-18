@@ -83,6 +83,7 @@ export function PDV() {
   const [eventoCaixa, setEventoCaixa] = useState<any>(null);
   const [valorInicialCaixa, setValorInicialCaixa] = useState(0);
   const [passouDaHora, setPassouDaHora] = useState(false);
+  const [is24hPassed, setIs24hPassed] = useState(false);
 
   useEffect(() => {
     document.title = "PDV | Frente de Caixa | RG Bar Club";
@@ -159,6 +160,28 @@ export function PDV() {
 
      return () => clearInterval(t);
   }, [caixaAberto, eventoCaixa, activeTab]);
+
+  useEffect(() => {
+     if (!caixaAberto || !horaAbertura) {
+        setIs24hPassed(false);
+        return;
+     }
+     const check = () => {
+        const now = new Date();
+        const diffMs = now.getTime() - horaAbertura.getTime();
+        const passed = diffMs >= 24 * 60 * 60 * 1000;
+        setIs24hPassed(passed);
+     };
+     check();
+     const interval = setInterval(check, 60000);
+     return () => clearInterval(interval);
+  }, [caixaAberto, horaAbertura]);
+
+  useEffect(() => {
+     if (is24hPassed && activeTab !== "consumo" && activeTab !== "fechamento") {
+        setActiveTab("fechamento");
+     }
+  }, [is24hPassed, activeTab]);
 
   const handleAbrirCaixa = (valor: number, func: string, evt: any) => {
     setCaixaAberto(true);
@@ -374,7 +397,7 @@ export function PDV() {
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               const IconComponent = tab.icon;
-              const isDisabled = false;
+              const isDisabled = is24hPassed && tab.id !== "consumo" && tab.id !== "fechamento";
               
               return (
                 <button
