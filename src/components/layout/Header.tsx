@@ -254,7 +254,6 @@ export function Header() {
               <div className="hidden lg:block">
                   {renderMembrosLink(false)}
               </div>
-              
               <div className="hidden lg:block">
                   {isProductionMainDomain ? (
                     <a href="https://painel.rgbarclub.com/" className="nav-item flex items-center gap-2" title="Painel Adm">
