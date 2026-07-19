@@ -332,52 +332,59 @@ export function PDVFechamento({
 
   const loadComandasShift = async () => {
     setLoading(true);
-    const q1 = query(
-      collection(db, "comandas"),
-      where("status", "==", "aberta"),
-    );
-    const q2 = query(
-      collection(db, "comandas"),
-      where("status", "==", "reservado"),
-    );
-    const q3 = horaAbertura
-      ? query(
-          collection(db, "comandas"),
-          where("status", "==", "paga"),
-          where("horaSaida", ">=", horaAbertura.toISOString()),
-        )
-      : query(collection(db, "comandas"), where("status", "==", "paga"));
+    try {
+      const q1 = query(
+        collection(db, "comandas"),
+        where("status", "==", "aberta"),
+      );
+      const q2 = query(
+        collection(db, "comandas"),
+        where("status", "==", "reservado"),
+      );
+      // Use simple query for pagas and filter client-side to avoid
+      // needing a composite index on (status, horaSaida)
+      const q3 = query(
+        collection(db, "comandas"),
+        where("status", "==", "paga"),
+      );
 
-    const qArmarios = query(
-      collection(db, "pdv_armarios"),
-      where("status", "in", ["ocupado", "reservado"]),
-    );
+      const qArmarios = query(
+        collection(db, "pdv_armarios"),
+        where("status", "in", ["ocupado", "reservado"]),
+      );
 
-    Promise.all([
-      getDocs(q1),
-      getDocs(q2),
-      getDocs(q3),
-      getDocs(qArmarios),
-    ]).then(([s1, s2, s3, sArmarios]) => {
+      const [s1, s2, s3, sArmarios] = await Promise.all([
+        getDocs(q1),
+        getDocs(q2),
+        getDocs(q3),
+        getDocs(qArmarios),
+      ]);
+
       const abertas = [...s1.docs, ...s2.docs].map((d) => ({
         id: d.id,
         ...d.data(),
       }));
       setComandasAbertas(abertas);
 
+      // Filter pagas client-side by horaAbertura
       const pagas = s3.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((c: any) => {
-          const hSaida = new Date(c.horaSaida);
-          return horaAbertura && hSaida > horaAbertura;
+          if (!horaAbertura) return true;
+          const hSaida = c.horaSaida ? new Date(c.horaSaida) : null;
+          return hSaida && hSaida > horaAbertura;
         });
       setComandasPagas(pagas);
 
       const occupied = sArmarios.docs.map((d) => ({ id: d.id, ...d.data() }));
       setArmariosOcupados(occupied);
 
+      console.log(`[Fechamento] Carregadas: ${abertas.length} abertas, ${pagas.length} pagas, ${occupied.length} armários ocupados`);
+    } catch (err) {
+      console.error("[Fechamento] Erro ao carregar comandas:", err);
+    } finally {
       setLoading(false);
-    });
+    }
   };
 
   const [desconto, setDesconto] = useState<number>(0);
