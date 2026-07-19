@@ -82,11 +82,28 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
             </div>
             {caixaAberto && (
                <>
-                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
-                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${financeiro.progressoMeta}%` }}></div>
+                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
+                     {financeiro.progressoFechadas > 0 && (
+                       <div 
+                         className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a] transition-all duration-1000" 
+                         style={{ width: `${financeiro.progressoFechadas}%` }}
+                         title={`Confirmado: R$ ${(financeiro.faturamentoFechadas || 0).toFixed(2).replace('.', ',')}`}
+                       />
+                     )}
+                     {financeiro.progressoAbertas > 0 && (
+                       <div 
+                         className="h-full bg-white/15 animate-pulse transition-all duration-1000" 
+                         style={{ width: `${financeiro.progressoAbertas}%` }}
+                         title={`Pendente: R$ ${(financeiro.faturamentoAbertas || 0).toFixed(2).replace('.', ',')}`}
+                       />
+                     )}
                   </div>
-                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold">
-                     <span>0%</span><span>{financeiro.progressoMeta.toFixed(1)}%</span><span>100%</span>
+                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
+                     <div className="flex gap-4">
+                       <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#ff4d00] inline-block"></span> Confirmado: R$ {(financeiro.faturamentoFechadas || 0).toFixed(2).replace('.', ',')}</span>
+                       <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-white/20 inline-block animate-pulse"></span> Pendente: R$ {(financeiro.faturamentoAbertas || 0).toFixed(2).replace('.', ',')}</span>
+                     </div>
+                     <span>{financeiro.progressoMeta.toFixed(1)}%</span>
                   </div>
                </>
             )}
@@ -134,7 +151,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
              {caixaAberto && (
                 <>
                 <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
-                   {/* Closed comandas portion */}
+                   {/* Closed comandas - confirmed */}
                    {movimento.currentComandasFechadas > 0 && (
                      <div 
                        className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a] transition-all duration-1000" 
@@ -142,10 +159,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                        title={`Fechadas: ${movimento.currentComandasFechadas}`}
                      />
                    )}
-                   {/* Open comandas portion */}
+                   {/* Open comandas - pending */}
                    {movimento.currentComandasAbertas > 0 && (
                      <div 
-                       className="h-full bg-green-500 animate-pulse transition-all duration-1000" 
+                       className="h-full bg-white/15 animate-pulse transition-all duration-1000" 
                        style={{ width: `${movimento.metaClientes > 0 ? (movimento.currentComandasAbertas / movimento.metaClientes) * 100 : 0}%` }}
                        title={`Abertas: ${movimento.currentComandasAbertas}`}
                      />
@@ -154,7 +171,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                 <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
                    <div className="flex gap-4">
                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#ff4d00] inline-block"></span> Fechadas: {movimento.currentComandasFechadas || 0}</span>
-                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span> Abertas: {movimento.currentComandasAbertas || 0}</span>
+                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-white/20 inline-block animate-pulse"></span> Abertas: {movimento.currentComandasAbertas || 0}</span>
                    </div>
                    <span>Total: {movimento.currentTotalClientes}</span>
                 </div>

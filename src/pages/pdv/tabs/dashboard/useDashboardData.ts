@@ -46,6 +46,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentClientesNovos = 0;
       let currentComandasAbertas = 0;
       let currentComandasFechadas = 0;
+      let faturamentoAbertas = 0;
+      let faturamentoFechadas = 0;
 
       let yesterdayClientesCadastrados = 0;
       let yesterdayClientesNovos = 0;
@@ -221,11 +223,13 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             currentReceitaConsumo += itemsTotal;
             currentTotalClientes += 1;
 
-            // Track open vs closed for movement bar
+            // Track open vs closed for movement bar and revenue split
             if (c.status === 'aberta' || c.status === 'reservado') {
                currentComandasAbertas++;
+               faturamentoAbertas += entradaTotal + itemsTotal;
             } else {
                currentComandasFechadas++;
+               faturamentoFechadas += entradaTotal + itemsTotal;
             }
 
             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
@@ -544,10 +548,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          financeiro: {
             metaFinanceira,
             faturamentoTurno: caixaAberto ? faturamentoTurno : faturamentoMesAtual,
+            faturamentoFechadas: caixaAberto ? faturamentoFechadas : faturamentoMesAtual,
+            faturamentoAbertas: caixaAberto ? faturamentoAbertas : 0,
             ticketMedioEntrada,
             ticketMedioConsumo,
             ticketMedioGeral,
-            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
+            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100,
+            progressoFechadas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100,
+            progressoAbertas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoAbertas / metaFinanceira) * 100) : 0) : 0,
          },
           movimento: {
              metaClientes: metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes,
