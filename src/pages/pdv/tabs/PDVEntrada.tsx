@@ -352,9 +352,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
         const batch = writeBatch(db);
 
-        // 1. Update comanda to point to new armário
+        // 1. Update comanda to point to new armário (both armarioNumero AND armarioId)
         const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
-        batch.update(comandaRef, { armarioNumero: toArm.numero });
+        batch.update(comandaRef, { armarioNumero: toArm.numero, armarioId: toArm.id });
         
         // 2. Update new armário with client/comanda info
         const novoArmRef = doc(db, 'pdv_armarios', toArm.id);

@@ -44,6 +44,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentTotalClientes = 0;
       let currentClientesCadastrados = 0;
       let currentClientesNovos = 0;
+      let currentComandasAbertas = 0;
+      let currentComandasFechadas = 0;
 
       let yesterdayClientesCadastrados = 0;
       let yesterdayClientesNovos = 0;
@@ -218,6 +220,13 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             currentReceitaEntrada += entradaTotal;
             currentReceitaConsumo += itemsTotal;
             currentTotalClientes += 1;
+
+            // Track open vs closed for movement bar
+            if (c.status === 'aberta' || c.status === 'reservado') {
+               currentComandasAbertas++;
+            } else {
+               currentComandasFechadas++;
+            }
 
             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
             
@@ -556,6 +565,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              currentEntradasPromo,
              currentEntradasVIP,
              currentEntradasSite,
+             currentComandasAbertas,
+             currentComandasFechadas,
              yesterdayEntradasBalcao,
              yesterdayEntradasPromo,
              yesterdayEntradasVIP,

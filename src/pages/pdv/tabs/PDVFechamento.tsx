@@ -608,20 +608,44 @@ export function PDVFechamento({
         }
       }
 
-      if (comanda.armarioId || comanda.armarioNumero) {
-        const targetArmarioStr = String(
-          comanda.armarioId || comanda.armarioNumero,
+      if (comanda.armarioNumero || comanda.armarioId) {
+        // CRITICAL: Use armarioNumero (current locker after possible transfer)
+        // instead of armarioId (original locker before transfer)
+        const primaryArmario = String(
+          comanda.armarioNumero || comanda.armarioId,
         ).padStart(3, "0");
-        const armRef = doc(db, "pdv_armarios", targetArmarioStr);
+        const armRef = doc(db, "pdv_armarios", primaryArmario);
         batch.set(
           armRef,
           {
             status: "livre",
             clienteNome: "",
+            clienteWhatsapp: "",
             comandaAtualId: "",
+            horaEntrada: null,
           },
           { merge: true },
         );
+
+        // Safety net: if armarioId differs from armarioNumero (transfer happened),
+        // also free the old armario in case it was left orphaned
+        if (comanda.armarioId && comanda.armarioId !== comanda.armarioNumero) {
+          const oldArmarioStr = String(comanda.armarioId).padStart(3, "0");
+          if (oldArmarioStr !== primaryArmario) {
+            const oldArmRef = doc(db, "pdv_armarios", oldArmarioStr);
+            batch.set(
+              oldArmRef,
+              {
+                status: "livre",
+                clienteNome: "",
+                clienteWhatsapp: "",
+                comandaAtualId: "",
+                horaEntrada: null,
+              },
+              { merge: true },
+            );
+          }
+        }
       }
 
       await batch.commit();

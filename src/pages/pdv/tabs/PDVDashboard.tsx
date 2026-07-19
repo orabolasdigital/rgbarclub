@@ -131,11 +131,35 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </h2>
                </div>
             </div>
-            {caixaAberto && (
-               <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
-                  <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${movimento.progressoClientes}%` }}></div>
-               </div>
-            )}
+             {caixaAberto && (
+                <>
+                <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
+                   {/* Closed comandas portion */}
+                   {movimento.currentComandasFechadas > 0 && (
+                     <div 
+                       className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a] transition-all duration-1000" 
+                       style={{ width: `${movimento.metaClientes > 0 ? (movimento.currentComandasFechadas / movimento.metaClientes) * 100 : 0}%` }}
+                       title={`Fechadas: ${movimento.currentComandasFechadas}`}
+                     />
+                   )}
+                   {/* Open comandas portion */}
+                   {movimento.currentComandasAbertas > 0 && (
+                     <div 
+                       className="h-full bg-green-500 animate-pulse transition-all duration-1000" 
+                       style={{ width: `${movimento.metaClientes > 0 ? (movimento.currentComandasAbertas / movimento.metaClientes) * 100 : 0}%` }}
+                       title={`Abertas: ${movimento.currentComandasAbertas}`}
+                     />
+                   )}
+                </div>
+                <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
+                   <div className="flex gap-4">
+                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#ff4d00] inline-block"></span> Fechadas: {movimento.currentComandasFechadas || 0}</span>
+                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span> Abertas: {movimento.currentComandasAbertas || 0}</span>
+                   </div>
+                   <span>Total: {movimento.currentTotalClientes}</span>
+                </div>
+                </>
+             )}
                  {/* TIPOS DE CLIENTES & ENTRADAS */}
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* TIPOS DE CLIENTES */}
@@ -313,8 +337,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
          {/* ENTRADAS SITE */}
          <div className="bg-white/5 border border-white/10 rounded p-4">
-             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas</h4>
-             <div className="overflow-x-auto">
+              <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas ({movimento.entradasSite.length})</h4>
+              <div className="overflow-x-auto max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
                 <table className="w-full text-left border-collapse text-sm font-barlow">
                    <thead>
                       <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
