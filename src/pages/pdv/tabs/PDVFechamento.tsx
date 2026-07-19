@@ -597,7 +597,7 @@ export function PDVFechamento({
             updates.whatsapp = whatsappMsg;
           if (Object.keys(updates).length > 0) {
             const crmRef = doc(db, "crm_contatos", comanda.clienteId);
-            batch.update(crmRef, updates);
+            batch.set(crmRef, updates, { merge: true });
             console.log("Cadastro do cliente atualizado:", updates);
           }
         } catch (eOnCRM) {
