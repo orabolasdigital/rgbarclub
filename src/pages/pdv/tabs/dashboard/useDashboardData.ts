@@ -34,7 +34,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const currentEstimates = estimativas[dayOfWeek] || {};
 
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
-      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
+      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('horaEntrada', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
       let histReceitaEntrada = 0;
       let histReceitaConsumo = 0;
       let histTotalClientes = 0;
@@ -616,8 +616,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
   useEffect(() => {
     refreshData();
-    // Refresh interval every 3 minutes
-    const t = setInterval(refreshData, 3 * 60 * 1000);
+    // Refresh interval every 30 seconds for real-time dashboard
+    const t = setInterval(refreshData, 30 * 1000);
     return () => clearInterval(t);
   }, [caixaAberto, horaAbertura]);
 
