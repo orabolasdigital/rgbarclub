@@ -257,10 +257,16 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
       
       const histAverageDailyRevenue = ((histReceitaEntrada + histReceitaConsumo) / numDaysIn12Months);
-      const metaFinanceira = histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : (currentEstimates.metaFinanceira || 0);
+      // Priority: use configured value from Configurações, fallback to historical average
+      const metaFinanceira = Number(currentEstimates.metaFinanceira) > 0
+        ? Number(currentEstimates.metaFinanceira)
+        : (histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : 0);
 
       const histAverageDailyClients = (histTotalClientes / numDaysIn12Months);
-      const metaClientes = histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : (currentEstimates.metaClientes || 0);
+      // Priority: use configured value from Configurações, fallback to historical average
+      const metaClientes = Number(currentEstimates.metaClientes) > 0
+        ? Number(currentEstimates.metaClientes)
+        : (histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : 0);
 
       let faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
 
