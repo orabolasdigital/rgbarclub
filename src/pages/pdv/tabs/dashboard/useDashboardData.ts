@@ -23,13 +23,11 @@ const parseAnyDate = (dateVal: any): number => {
   }
   
   if (typeof dateVal === 'string') {
-    const parsed = Date.parse(dateVal);
-    if (!isNaN(parsed)) {
-      return parsed;
-    }
+    const trimmed = dateVal.trim();
     
-    if (dateVal.includes('/')) {
-      const parts = dateVal.split(/[\s,]+/);
+    // Check DD/MM/YYYY or DD/MM/YYYY HH:mm:ss first
+    if (trimmed.includes('/')) {
+      const parts = trimmed.split(/[\s,]+/);
       const datePart = parts[0];
       const timePart = parts[1] || '00:00:00';
       
@@ -54,6 +52,39 @@ const parseAnyDate = (dateVal: any): number => {
         
         return new Date(year, month, day, hour, minute, second).getTime();
       }
+    }
+
+    // Check YYYY-MM-DD
+    if (trimmed.includes('-')) {
+      const parts = trimmed.split(/[\s,T]+/);
+      const datePart = parts[0];
+      const timePart = parts[1] || '00:00:00';
+      const dateSubparts = datePart.split('-');
+      const timeSubparts = timePart.split(':');
+
+      if (dateSubparts.length === 3) {
+        const year = parseInt(dateSubparts[0], 10);
+        const month = parseInt(dateSubparts[1], 10) - 1;
+        const day = parseInt(dateSubparts[2], 10);
+
+        let hour = 0;
+        let minute = 0;
+        let second = 0;
+        if (timeSubparts.length >= 2) {
+          hour = parseInt(timeSubparts[0], 10);
+          minute = parseInt(timeSubparts[1], 10);
+          if (timeSubparts.length >= 3) {
+            second = parseInt(timeSubparts[2], 10);
+          }
+        }
+
+        return new Date(year, month, day, hour, minute, second).getTime();
+      }
+    }
+    
+    const parsed = Date.parse(trimmed);
+    if (!isNaN(parsed)) {
+      return parsed;
     }
   }
   
@@ -628,16 +659,18 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              yesterdayEntradasVIP,
              yesterdayEntradasSite,
  
-             entradasSite: entradasSite.sort((a, b) => {
-                const tA = parseAnyDate(a.dataEvento);
-                const tB = parseAnyDate(b.dataEvento);
-                if (tB !== tA) {
-                   return tB - tA; // Evento mais recente primeiro (decrescente)
-                }
-                const pA = parseAnyDate(a.dataCompra);
-                const pB = parseAnyDate(b.dataCompra);
-                return pB - pA; // Se mesma data, compra mais recente primeiro
-             }),
+             entradasSite: entradasSite
+                .filter((ing: any) => ing.status === 'pendente')
+                .sort((a, b) => {
+                   const tA = parseAnyDate(a.dataEvento);
+                   const tB = parseAnyDate(b.dataEvento);
+                   if (tB !== tA) {
+                      return tB - tA; // Evento mais recente primeiro (decrescente)
+                   }
+                   const pA = parseAnyDate(a.dataCompra);
+                   const pB = parseAnyDate(b.dataCompra);
+                   return pB - pA; // Se mesma data, compra mais recente primeiro
+                }),
              last6Days
           },
          operacao: {

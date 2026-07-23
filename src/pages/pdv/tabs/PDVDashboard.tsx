@@ -344,7 +344,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                          </tr>
                       ))}
                       {movimento.entradasSite.length === 0 && (
-                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado comprado no site ainda.</td></tr>
+                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado pendente.</td></tr>
                       )}
                    </tbody>
                 </table>
