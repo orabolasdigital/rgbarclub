@@ -2,6 +2,64 @@ import { useState, useEffect } from 'react';
 import { getDocs, query, collection, doc, getDoc, updateDoc, where, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 
+const parseAnyDate = (dateVal: any): number => {
+  if (!dateVal) return 0;
+  
+  if (dateVal instanceof Date) {
+    return dateVal.getTime();
+  }
+  
+  if (typeof dateVal === 'object') {
+    if (typeof dateVal.toDate === 'function') {
+      return dateVal.toDate().getTime();
+    }
+    if (typeof dateVal.seconds === 'number') {
+      return dateVal.seconds * 1000;
+    }
+  }
+  
+  if (typeof dateVal === 'number') {
+    return dateVal;
+  }
+  
+  if (typeof dateVal === 'string') {
+    const parsed = Date.parse(dateVal);
+    if (!isNaN(parsed)) {
+      return parsed;
+    }
+    
+    if (dateVal.includes('/')) {
+      const parts = dateVal.split(/[\s,]+/);
+      const datePart = parts[0];
+      const timePart = parts[1] || '00:00:00';
+      
+      const dateSubparts = datePart.split('/');
+      const timeSubparts = timePart.split(':');
+      
+      if (dateSubparts.length === 3) {
+        const day = parseInt(dateSubparts[0], 10);
+        const month = parseInt(dateSubparts[1], 10) - 1;
+        const year = parseInt(dateSubparts[2], 10);
+        
+        let hour = 0;
+        let minute = 0;
+        let second = 0;
+        if (timeSubparts.length >= 2) {
+          hour = parseInt(timeSubparts[0], 10);
+          minute = parseInt(timeSubparts[1], 10);
+          if (timeSubparts.length >= 3) {
+            second = parseInt(timeSubparts[2], 10);
+          }
+        }
+        
+        return new Date(year, month, day, hour, minute, second).getTime();
+      }
+    }
+  }
+  
+  return 0;
+};
+
 export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
@@ -34,7 +92,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const currentEstimates = estimativas[dayOfWeek] || {};
 
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
-      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('horaEntrada', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
+      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
       let histReceitaEntrada = 0;
       let histReceitaConsumo = 0;
       let histTotalClientes = 0;
@@ -44,10 +102,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentTotalClientes = 0;
       let currentClientesCadastrados = 0;
       let currentClientesNovos = 0;
-      let currentComandasAbertas = 0;
-      let currentComandasFechadas = 0;
-      let faturamentoAbertas = 0;
-      let faturamentoFechadas = 0;
 
       let yesterdayClientesCadastrados = 0;
       let yesterdayClientesNovos = 0;
@@ -223,15 +277,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             currentReceitaConsumo += itemsTotal;
             currentTotalClientes += 1;
 
-            // Track open vs closed for movement bar and revenue split
-            if (c.status === 'aberta' || c.status === 'reservado') {
-               currentComandasAbertas++;
-               faturamentoAbertas += entradaTotal + itemsTotal;
-            } else {
-               currentComandasFechadas++;
-               faturamentoFechadas += entradaTotal + itemsTotal;
-            }
-
             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
             
             if (tipoIngresso.includes('balcão') || tipoIngresso.includes('balcao')) currentEntradasBalcao++;
@@ -261,16 +306,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
       
       const histAverageDailyRevenue = ((histReceitaEntrada + histReceitaConsumo) / numDaysIn12Months);
-      // Priority: use configured value from Configurações, fallback to historical average
-      const metaFinanceira = Number(currentEstimates.metaFinanceira) > 0
-        ? Number(currentEstimates.metaFinanceira)
-        : (histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : 0);
+      const metaFinanceira = histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : (currentEstimates.metaFinanceira || 0);
 
       const histAverageDailyClients = (histTotalClientes / numDaysIn12Months);
-      // Priority: use configured value from Configurações, fallback to historical average
-      const metaClientes = Number(currentEstimates.metaClientes) > 0
-        ? Number(currentEstimates.metaClientes)
-        : (histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : 0);
+      const metaClientes = histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : (currentEstimates.metaClientes || 0);
 
       let faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
 
@@ -292,7 +331,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const dataHora = c.dataHora || c.dataCompra || c.createdAt;
          if (!dataHora) return;
 
-         const compraDate = new Date(dataHora);
+         const compraDate = new Date(parseAnyDate(dataHora));
          const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
          
          // Exibir todos os comprados no período do mês
@@ -304,9 +343,18 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          let eventDate = compraDate;
          if (c.dataEvento || c.eventDate) {
              const dtEvt = c.dataEvento || c.eventDate;
-             const parts = dtEvt.split("-");
-             if (parts.length === 3) {
-                 eventDate = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]), 12, 0, 0);
+             if (typeof dtEvt === 'string') {
+                 if (dtEvt.includes('-')) {
+                     const parts = dtEvt.split("-");
+                     if (parts.length === 3) {
+                         eventDate = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]), 12, 0, 0);
+                     }
+                 } else if (dtEvt.includes('/')) {
+                     const parts = dtEvt.split("/");
+                     if (parts.length === 3) {
+                         eventDate = new Date(Number(parts[2]), Number(parts[1])-1, Number(parts[0]), 12, 0, 0);
+                     }
+                 }
              }
          }
          
@@ -548,14 +596,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          financeiro: {
             metaFinanceira,
             faturamentoTurno: caixaAberto ? faturamentoTurno : faturamentoMesAtual,
-            faturamentoFechadas: caixaAberto ? faturamentoFechadas : faturamentoMesAtual,
-            faturamentoAbertas: caixaAberto ? faturamentoAbertas : 0,
             ticketMedioEntrada,
             ticketMedioConsumo,
             ticketMedioGeral,
-            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100,
-            progressoFechadas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100,
-            progressoAbertas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoAbertas / metaFinanceira) * 100) : 0) : 0,
+            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
          },
           movimento: {
              metaClientes: metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes,
@@ -579,35 +623,21 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              currentEntradasPromo,
              currentEntradasVIP,
              currentEntradasSite,
-             currentComandasAbertas,
-             currentComandasFechadas,
              yesterdayEntradasBalcao,
              yesterdayEntradasPromo,
              yesterdayEntradasVIP,
              yesterdayEntradasSite,
  
-             entradasSite: entradasSite
-                .filter(c => c.status === 'pendente')
-                .sort((a, b) => {
-                   const getEventTime = (dataEvento: string, dataCompra: string) => {
-                      if (dataEvento && dataEvento !== 'N/A') {
-                         const parts = dataEvento.split('-');
-                         if (parts.length === 3) {
-                            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime();
-                         }
-                         const slashParts = dataEvento.split('/');
-                         if (slashParts.length === 3) {
-                            return new Date(Number(slashParts[2]), Number(slashParts[1]) - 1, Number(slashParts[0])).getTime();
-                         }
-                      }
-                      return new Date(dataCompra).getTime();
-                   };
-
-                   const timeA = getEventTime(a.dataEvento, a.dataCompra);
-                   const timeB = getEventTime(b.dataEvento, b.dataCompra);
-                   return timeB - timeA; // Mais recente para mais antiga
-                })
-                .slice(0, 30),
+             entradasSite: entradasSite.sort((a, b) => {
+                const tA = parseAnyDate(a.dataEvento);
+                const tB = parseAnyDate(b.dataEvento);
+                if (tB !== tA) {
+                   return tB - tA; // Evento mais recente primeiro (decrescente)
+                }
+                const pA = parseAnyDate(a.dataCompra);
+                const pB = parseAnyDate(b.dataCompra);
+                return pB - pA; // Se mesma data, compra mais recente primeiro
+             }),
              last6Days
           },
          operacao: {
@@ -630,8 +660,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
   useEffect(() => {
     refreshData();
-    // Refresh interval every 30 seconds for real-time dashboard
-    const t = setInterval(refreshData, 30 * 1000);
+    // Refresh interval every 3 minutes
+    const t = setInterval(refreshData, 3 * 60 * 1000);
     return () => clearInterval(t);
   }, [caixaAberto, horaAbertura]);
 

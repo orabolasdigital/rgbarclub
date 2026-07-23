@@ -172,13 +172,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     
     if (tipoIngresso === 'promo') {
-       const subLow = (subTipoPromo || "").toLowerCase();
-       if (subLow.includes('fidelidade')) {
-          const evTitle = (eventoCaixa?.title || '').toLowerCase();
-          const isFistingEvent = evTitle.includes('fisting') || evTitle.includes('fist') || evTitle.includes('full fisters');
-          return isFistingEvent ? 50 : 40;
+       if (subTipoPromo === 'fidelidade') {
+          return 40; 
        }
-       if (subLow.includes('fist')) {
+       if (subTipoPromo === 'fist') {
           return 50;
        }
        return configuredDoor !== null ? configuredDoor : defaultDoor;
@@ -698,38 +695,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     try {
-        await batch.commit();
-        console.log("Comanda aberta e armários atualizados de forma atômica!");
-
-        // Log checkin action to pdv_logs
-        try {
-           const { addDoc, collection } = await import('firebase/firestore');
-           await addDoc(collection(db, "pdv_logs"), {
-              tipoAcao: "checkin",
-              timestamp: new Date().toISOString(),
-              usuario: localStorage.getItem("pdv_funcionarioCaixa") || "Sistema",
-              status: "ativo",
-              detalhes: {
-                 comandaId: comandaRef.id,
-                 armarioId: targetArmarioId,
-                 armarioNumero: targetArmarioNumero,
-                 clienteId,
-                 clienteNome,
-                 clienteWhatsapp,
-                 clienteEmail,
-                 ingresso: {
-                    tipo: tipoIngresso,
-                    subTipo: tipoIngresso === 'vip' ? subTipoVip : tipoIngresso === 'promo' ? subTipoPromo : null,
-                    valor: valorEntrada,
-                    codigoSite: tipoIngresso === 'site' ? codigoSite : null
-                 },
-                 creditoVoucher: voucherValidado ? 30 : 0,
-                 codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null
-              }
-           });
-        } catch (eLog) {
-           console.error("Erro ao registrar log de check-in:", eLog);
-        }
+       await batch.commit();
+       console.log("Comanda aberta e armários atualizados de forma atômica!");
     } catch (eBatch: any) {
        console.error("Erro ao commitar batch de abertura de comanda:", eBatch);
        alert("Erro ao salvar dados de abertura de comanda.");

@@ -41,13 +41,17 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     const snap = await getDocs(collection(db, 'pdv_armarios'));
     let data = snap.docs.map(d => ({ id: d.id, ...d.data() })) as any[];
-    const existingIds = new Set(data.map((a: any) => a.id));
 
-    // NON-DESTRUCTIVE: Only create armários that don't exist yet.
-    // NEVER delete existing armários to preserve occupied/reserved state.
-    if (data.length === 0) {
-       // First-time seed: create all lockers
-       const newArmarios: any[] = [];
+    const expectedTotal = configsArm.reduce((acc: number, c: any) => acc + (c.quantidade || 0), 0);
+    const requiresRecreate = data.length === 0 || data.length !== expectedTotal || !data.some((a: any) => a.categoria === 'Fumante');
+
+    if (requiresRecreate) {
+       // Seed or reseed lockers based on requirements:
+       const { deleteDoc } = await import('firebase/firestore');
+       for (const d of snap.docs) {
+          await deleteDoc(d.ref);
+       }
+       const newArmarios = [];
        let count = 1;
        for (const conf of configsArm) {
          for (let i = 0; i < (conf.quantidade || 0); i++) {
@@ -65,29 +69,6 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
          }
        }
        data = newArmarios;
-    } else {
-       // Incremental: create only MISSING armários, preserve existing
-       let count = 1;
-       let created = 0;
-       for (const conf of configsArm) {
-         for (let i = 0; i < (conf.quantidade || 0); i++) {
-           const numStr = count.toString().padStart(3, '0');
-           if (!existingIds.has(numStr)) {
-             const arm = {
-               numero: numStr,
-               categoria: conf.nome,
-               status: 'livre',
-               clienteNome: '',
-               comandaAtualId: ''
-             };
-             await setDoc(doc(db, 'pdv_armarios', numStr), arm);
-             data.push({ id: numStr, ...arm });
-             created++;
-           }
-           count++;
-         }
-       }
-       if (created > 0) console.log(`[Armários] Criados ${created} armários faltantes`);
     }
     
     // extrair categorias unicas
@@ -371,9 +352,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
         const batch = writeBatch(db);
 
-        // 1. Update comanda to point to new armário (both armarioNumero AND armarioId)
+        // 1. Update comanda to point to new armário
         const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
-        batch.update(comandaRef, { armarioNumero: toArm.numero, armarioId: toArm.id });
+        batch.update(comandaRef, { armarioNumero: toArm.numero });
         
         // 2. Update new armário with client/comanda info
         const novoArmRef = doc(db, 'pdv_armarios', toArm.id);
