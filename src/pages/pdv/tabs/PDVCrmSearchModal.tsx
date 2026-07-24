@@ -78,6 +78,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     adiamentosCount?: number;
   } | null>(null);
   const [extendingValidity, setExtendingValidity] = useState(false);
+  const [cancelingReserva, setCancelingReserva] = useState(false);
 
   const fetchReservaDetails = async (code: string) => {
     if (!code) return;
@@ -192,6 +193,81 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       alert("Erro ao estender validade: " + err.message);
     } finally {
       setExtendingValidity(false);
+    }
+  };
+
+  const handleDarBaixaReserva = async () => {
+    if (!armario || armario.status !== 'reservado') return;
+    const code = armario.codigoSite || armario.codigoVoucher || codigoSite;
+    const armNum = armario.numero || armario.id;
+
+    if (!window.confirm(`Tem certeza que deseja DAR BAIXA e FINALIZAR a reserva do Armário ${armNum}?\n\nO armário será liberado e voltará ao status LIVRE.`)) {
+      return;
+    }
+
+    setCancelingReserva(true);
+    try {
+      if (code) {
+        const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', code.trim()));
+        const snapCode = await getDocs(qCode);
+        let compraRefDoc = snapCode.docs[0];
+
+        if (!compraRefDoc) {
+          const directDoc = await getDoc(doc(db, 'compras', code.trim()));
+          if (directDoc.exists()) {
+            compraRefDoc = directDoc;
+          }
+        }
+
+        if (compraRefDoc) {
+          await updateDoc(doc(db, 'compras', compraRefDoc.id), {
+            usado: true,
+            expirado: true,
+            status: 'baixa_nao_comparecimento',
+            dataBaixa: new Date().toISOString(),
+            operadorBaixa: sessionStorage.getItem('adminUsername') || 'Balcão PDV',
+            observacao: `Baixa de reserva por não comparecimento via Balcão PDV (${new Date().toLocaleDateString('pt-BR')})`
+          });
+        }
+      }
+
+      // Recompor armário para status LIVRE
+      const armId = String(armNum).padStart(3, '0');
+      await updateDoc(doc(db, 'pdv_armarios', armId), {
+        status: 'livre',
+        clienteNome: '',
+        clienteEmail: '',
+        clienteWhatsapp: '',
+        clienteCpf: '',
+        clienteId: '',
+        comandaAtualId: '',
+        codigoSite: '',
+        codigoVoucher: '',
+        eventoNome: '',
+        eventDate: ''
+      });
+
+      // Registra log
+      await addDoc(collection(db, 'pdv_logs'), {
+        tipoAcao: 'baixa_reserva_armario',
+        usuario: sessionStorage.getItem('adminUsername') || 'Balcão PDV',
+        status: 'ativo',
+        timestamp: new Date().toISOString(),
+        detalhes: {
+          armarioNumero: armNum,
+          clienteNome: selectedClient?.name || armario.clienteNome,
+          codigoSite: code || 'N/A',
+          acao: 'Baixa em reserva de armário (cliente não compareceu)'
+        }
+      });
+
+      alert(`✅ Baixa realizada com sucesso! O Armário ${armNum} está livre.`);
+      onClose();
+    } catch (err: any) {
+      console.error("Erro ao dar baixa na reserva:", err);
+      alert("Erro ao dar baixa na reserva: " + err.message);
+    } finally {
+      setCancelingReserva(false);
     }
   };
 
@@ -1151,7 +1227,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                    <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
                 </div>
 
-                 {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E BOTÃO DE RENOVAÇÃO (+7 DIAS) */}
+                 {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E BOTÕES (+7 DIAS E DAR BAIXA) */}
                  {armario && armario.status === 'reservado' && (
                     <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg my-4">
                        <div className="flex-1">
@@ -1174,15 +1250,27 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           </p>
                        </div>
 
-                       <button
-                          type="button"
-                          onClick={handleExtenderValidade}
-                          disabled={extendingValidity}
-                          className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-oswald uppercase text-xs tracking-wider px-4 py-3 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-purple-500/30 disabled:opacity-50 font-bold shrink-0 border border-purple-400/30"
-                          title="Adicionar mais 7 dias de validade a este ingresso/reserva"
-                       >
-                          <span>{extendingValidity ? 'RENOVANDO...' : '+7 DIAS DE VALIDADE'}</span>
-                       </button>
+                       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
+                          <button
+                             type="button"
+                             onClick={handleExtenderValidade}
+                             disabled={extendingValidity || cancelingReserva}
+                             className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-oswald uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-purple-500/30 disabled:opacity-50 font-bold border border-purple-400/30"
+                             title="Adicionar mais 7 dias de validade a este ingresso/reserva"
+                          >
+                             <span>{extendingValidity ? 'RENOVANDO...' : '+7 DIAS DE VALIDADE'}</span>
+                          </button>
+
+                          <button
+                             type="button"
+                             onClick={handleDarBaixaReserva}
+                             disabled={extendingValidity || cancelingReserva}
+                             className="w-full sm:w-auto bg-red-600/80 hover:bg-red-600 active:bg-red-700 text-white font-oswald uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-red-500/30 disabled:opacity-50 font-bold border border-red-400/30"
+                             title="Finalizar reserva e liberar o armário (não comparecimento do cliente)"
+                          >
+                             <span>{cancelingReserva ? 'CANCELANDO...' : 'DAR BAIXA NA RESERVA'}</span>
+                          </button>
+                       </div>
                     </div>
                  )}
 
