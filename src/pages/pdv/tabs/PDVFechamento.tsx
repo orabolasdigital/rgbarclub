@@ -326,33 +326,29 @@ export function PDVFechamento({
 
   const loadComandasShift = async () => {
     setLoading(true);
-    const q1 = query(
-      collection(db, "comandas"),
-      where("status", "==", "aberta"),
-    );
-    const q2 = query(
-      collection(db, "comandas"),
-      where("status", "==", "reservado"),
-    );
-    const q3 = horaAbertura
-      ? query(
-          collection(db, "comandas"),
-          where("status", "==", "paga"),
-          where("horaSaida", ">=", horaAbertura.toISOString()),
-        )
-      : query(collection(db, "comandas"), where("status", "==", "paga"));
+    try {
+      const q1 = query(
+        collection(db, "comandas"),
+        where("status", "==", "aberta"),
+      );
+      const q2 = query(
+        collection(db, "comandas"),
+        where("status", "==", "reservado"),
+      );
+      const q3 = query(collection(db, "comandas"), where("status", "==", "paga"));
 
-    const qArmarios = query(
-      collection(db, "pdv_armarios"),
-      where("status", "in", ["ocupado", "reservado"]),
-    );
+      const qArmarios = query(
+        collection(db, "pdv_armarios"),
+        where("status", "in", ["ocupado", "reservado"]),
+      );
 
-    Promise.all([
-      getDocs(q1),
-      getDocs(q2),
-      getDocs(q3),
-      getDocs(qArmarios),
-    ]).then(([s1, s2, s3, sArmarios]) => {
+      const [s1, s2, s3, sArmarios] = await Promise.all([
+        getDocs(q1),
+        getDocs(q2),
+        getDocs(q3),
+        getDocs(qArmarios),
+      ]);
+
       const abertas = [...s1.docs, ...s2.docs].map((d) => ({
         id: d.id,
         ...d.data(),
@@ -362,16 +358,20 @@ export function PDVFechamento({
       const pagas = s3.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((c: any) => {
+          if (!horaAbertura) return true;
+          if (!c.horaSaida) return false;
           const hSaida = new Date(c.horaSaida);
-          return horaAbertura && hSaida > horaAbertura;
+          return hSaida >= horaAbertura;
         });
       setComandasPagas(pagas);
 
       const occupied = sArmarios.docs.map((d) => ({ id: d.id, ...d.data() }));
       setArmariosOcupados(occupied);
-
+    } catch (error) {
+      console.error("Error loading comandas:", error);
+    } finally {
       setLoading(false);
-    });
+    }
   };
 
   const [desconto, setDesconto] = useState<number>(0);
@@ -579,7 +579,7 @@ export function PDVFechamento({
             updates.whatsapp = whatsappMsg;
           if (Object.keys(updates).length > 0) {
             const crmRef = doc(db, "crm_contatos", comanda.clienteId);
-            batch.update(crmRef, updates);
+            batch.set(crmRef, updates, { merge: true });
             console.log("Cadastro do cliente atualizado:", updates);
           }
         } catch (eOnCRM) {
@@ -592,7 +592,7 @@ export function PDVFechamento({
 
       if (comanda.armarioId || comanda.armarioNumero) {
         const targetArmarioStr = String(
-          comanda.armarioId || comanda.armarioNumero,
+          comanda.armarioNumero || comanda.armarioId,
         ).padStart(3, "0");
         const armRef = doc(db, "pdv_armarios", targetArmarioStr);
         batch.set(

@@ -123,7 +123,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const currentEstimates = estimativas[dayOfWeek] || {};
 
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
-      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
+      const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('horaEntrada', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
       let histReceitaEntrada = 0;
       let histReceitaConsumo = 0;
       let histTotalClientes = 0;
@@ -131,6 +131,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentReceitaEntrada = 0;
       let currentReceitaConsumo = 0;
       let currentTotalClientes = 0;
+      let clientesAbertos = 0;
+      let clientesFechados = 0;
+      let faturamentoAbertas = 0;
+      let faturamentoFechadas = 0;
       let currentClientesCadastrados = 0;
       let currentClientesNovos = 0;
 
@@ -303,10 +307,18 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
          }
 
-         if (isToday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga')) {
+         if (isToday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga' || c.status === 'fechada')) {
             currentReceitaEntrada += entradaTotal;
             currentReceitaConsumo += itemsTotal;
             currentTotalClientes += 1;
+
+            if (c.status === 'paga' || c.status === 'fechada') {
+               faturamentoFechadas += total;
+               clientesFechados += 1;
+            } else {
+               faturamentoAbertas += total;
+               clientesAbertos += 1;
+            }
 
             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
             
@@ -337,10 +349,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
       
       const histAverageDailyRevenue = ((histReceitaEntrada + histReceitaConsumo) / numDaysIn12Months);
-      const metaFinanceira = histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : (currentEstimates.metaFinanceira || 0);
+      const metaFinanceira = Number(currentEstimates.metaFinanceira) > 0 
+        ? Number(currentEstimates.metaFinanceira) 
+        : (histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : 0);
 
       const histAverageDailyClients = (histTotalClientes / numDaysIn12Months);
-      const metaClientes = histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : (currentEstimates.metaClientes || 0);
+      const metaClientes = Number(currentEstimates.metaClientes) > 0 
+        ? Number(currentEstimates.metaClientes) 
+        : (histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : 0);
 
       let faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
 
@@ -416,6 +432,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              currentTotalClientes++;
              currentReceitaEntrada += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
              faturamentoTurno += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
+             faturamentoFechadas += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
+             clientesFechados += 1;
              
              let isNewClient = false;
              const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
@@ -627,6 +645,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          financeiro: {
             metaFinanceira,
             faturamentoTurno: caixaAberto ? faturamentoTurno : faturamentoMesAtual,
+            faturamentoFechadas: caixaAberto ? faturamentoFechadas : faturamentoMesAtual,
+            faturamentoAbertas: caixaAberto ? faturamentoAbertas : 0,
+            progressoFechadas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100,
+            progressoAbertas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoAbertas / metaFinanceira) * 100) : 0) : 0,
             ticketMedioEntrada,
             ticketMedioConsumo,
             ticketMedioGeral,
@@ -636,6 +658,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              metaClientes: metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes,
              currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
              progressoClientes: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (currentTotalClientes / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 100,
+             progressoClientesFechados: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (clientesFechados / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 100,
+             progressoClientesAbertos: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (clientesAbertos / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 0,
              
              estimativaClientesHoje: metasDiaSemana[now.getDay().toString()].totalClientes,
              estimativaFinanceiraHoje: currentEstimates.metaFinanceira || 0,
@@ -693,8 +717,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
   useEffect(() => {
     refreshData();
-    // Refresh interval every 3 minutes
-    const t = setInterval(refreshData, 3 * 60 * 1000);
+    // Refresh interval every 30 seconds
+    const t = setInterval(refreshData, 30 * 1000);
     return () => clearInterval(t);
   }, [caixaAberto, horaAbertura]);
 

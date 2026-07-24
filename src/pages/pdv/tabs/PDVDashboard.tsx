@@ -82,11 +82,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
             </div>
             {caixaAberto && (
                <>
-                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
-                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${financeiro.progressoMeta}%` }}></div>
+                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
+                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${financeiro.progressoFechadas}%` }}></div>
+                     <div className="h-full transition-all duration-1000 bg-white/15 animate-pulse" style={{ width: `${financeiro.progressoAbertas}%` }}></div>
                   </div>
-                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold">
-                     <span>0%</span><span>{financeiro.progressoMeta.toFixed(1)}%</span><span>100%</span>
+                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
+                     <div className="flex gap-4">
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Confirmado</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-white/20 animate-pulse"></div> Pendente</span>
+                     </div>
+                     <span>{financeiro.progressoMeta.toFixed(1)}%</span>
                   </div>
                </>
             )}
@@ -132,9 +137,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                </div>
             </div>
             {caixaAberto && (
-               <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10">
-                  <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff4d00]" style={{ width: `${movimento.progressoClientes}%` }}></div>
-               </div>
+               <>
+                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
+                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${movimento.progressoClientesFechados}%` }}></div>
+                     <div className="h-full transition-all duration-1000 bg-white/15 animate-pulse" style={{ width: `${movimento.progressoClientesAbertos}%` }}></div>
+                  </div>
+                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
+                     <div className="flex gap-4">
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Confirmado</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-white/20 animate-pulse"></div> Pendente</span>
+                     </div>
+                     <span>{movimento.progressoClientes.toFixed(1)}%</span>
+                  </div>
+               </>
             )}
                  {/* TIPOS DE CLIENTES & ENTRADAS */}
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
