@@ -69,6 +69,131 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [dataNasc, setDataNasc] = useState('');
   
   const [formErrors, setFormErrors] = useState<any>({});
+  
+  const [reservaInfo, setReservaInfo] = useState<{
+    eventoNome?: string;
+    compraId?: string;
+    dateStr?: string;
+    eventDate?: string;
+    adiamentosCount?: number;
+  } | null>(null);
+  const [extendingValidity, setExtendingValidity] = useState(false);
+
+  const fetchReservaDetails = async (code: string) => {
+    if (!code) return;
+    try {
+      const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', code.trim()));
+      const snapCode = await getDocs(qCode);
+      let docSnap = snapCode.docs[0];
+
+      if (!docSnap) {
+        const directDoc = await getDoc(doc(db, 'compras', code.trim()));
+        if (directDoc.exists()) {
+          docSnap = directDoc;
+        }
+      }
+
+      if (docSnap) {
+        const cData = docSnap.data();
+        const evName = cData.ingresso?.eventoNome || cData.eventoNome || cData.eventoId || cData.items?.title || (armario ? armario.eventoNome : '') || 'Reserva Antecipada';
+        setReservaInfo({
+          eventoNome: evName,
+          compraId: docSnap.id,
+          dateStr: cData.dateStr || cData.date || cData.eventDate,
+          eventDate: cData.eventDate || cData.dateStr,
+          adiamentosCount: Number(cData.adiamentosCount || 0)
+        });
+      } else if (armario && (armario.eventoNome || armario.eventoId)) {
+        setReservaInfo({
+          eventoNome: armario.eventoNome || armario.eventoId || 'Reserva Antecipada',
+          adiamentosCount: 0
+        });
+      }
+    } catch (err) {
+      console.error("Erro ao buscar detalhes da reserva:", err);
+    }
+  };
+
+  const handleExtenderValidade = async () => {
+    if (!armario || armario.status !== 'reservado') return;
+    const code = armario.codigoSite || armario.codigoVoucher || codigoSite;
+    if (!code) {
+      alert("Código de reserva não encontrado.");
+      return;
+    }
+
+    if (!window.confirm("Deseja aplicar +7 dias de validade para esta reserva de armário? O ciclo de validade do ingresso será estendido por mais 7 dias.")) {
+      return;
+    }
+
+    setExtendingValidity(true);
+    try {
+      const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', code.trim()));
+      const snapCode = await getDocs(qCode);
+      let compraRefDoc = snapCode.docs[0];
+
+      if (!compraRefDoc) {
+        const directDoc = await getDoc(doc(db, 'compras', code.trim()));
+        if (directDoc.exists()) {
+          compraRefDoc = directDoc;
+        }
+      }
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      const todayBR = todayStr.split('-').reverse().join('/');
+
+      if (compraRefDoc) {
+        const currentData = compraRefDoc.data();
+        const currentCount = Number(currentData.adiamentosCount || 0);
+        const newCount = Math.max(0, currentCount - 7);
+
+        await updateDoc(doc(db, 'compras', compraRefDoc.id), {
+          adiamentosCount: newCount,
+          expirado: false,
+          usado: false,
+          validadeEstendidaEm: new Date().toISOString(),
+          observacao: `Validade renovada por +7 dias via Balcão PDV (${new Date().toLocaleDateString('pt-BR')})`
+        });
+
+        const armId = String(armario.numero || armario.id).padStart(3, '0');
+        await updateDoc(doc(db, 'pdv_armarios', armId), {
+          eventDate: todayBR
+        });
+
+        await addDoc(collection(db, 'pdv_logs'), {
+          tipoAcao: 'renovacao_reserva',
+          usuario: sessionStorage.getItem('adminUsername') || 'Balcão PDV',
+          status: 'ativo',
+          timestamp: new Date().toISOString(),
+          detalhes: {
+            armarioNumero: armario.numero,
+            clienteNome: selectedClient?.name || armario.clienteNome,
+            codigoSite: code,
+            acao: '+7 dias de validade aplicados',
+            novoAdiamentosCount: newCount
+          }
+        });
+
+        setReservaInfo((prev: any) => ({
+          ...prev,
+          adiamentosCount: newCount
+        }));
+
+        alert("✅ Validade da reserva estendida com sucesso! Mais 7 dias adicionados ao ciclo.");
+      } else {
+        const armId = String(armario.numero || armario.id).padStart(3, '0');
+        await updateDoc(doc(db, 'pdv_armarios', armId), {
+          eventDate: todayBR
+        });
+        alert("✅ Validade da reserva estendida com sucesso em +7 dias!");
+      }
+    } catch (err: any) {
+      console.error("Erro ao estender validade:", err);
+      alert("Erro ao estender validade: " + err.message);
+    } finally {
+      setExtendingValidity(false);
+    }
+  };
 
   useEffect(() => {
     if (armario && armario.status === 'reservado') {
@@ -84,8 +209,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         cpf: armario.clienteCpf || ''
       });
       setTipoIngresso('site');
-      setCodigoSite(armario.codigoSite || armario.codigoVoucher || '');
+      const code = armario.codigoSite || armario.codigoVoucher || '';
+      setCodigoSite(code);
       setView('ingresso');
+
+      if (code) {
+        fetchReservaDetails(code);
+      } else if (armario.eventoNome) {
+        setReservaInfo({ eventoNome: armario.eventoNome });
+      }
     }
   }, [armario]);
 
@@ -1018,6 +1150,41 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                    <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
                    <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
                 </div>
+
+                 {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E BOTÃO DE RENOVAÇÃO (+7 DIAS) */}
+                 {armario && armario.status === 'reservado' && (
+                    <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg my-4">
+                       <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                             <span className="bg-purple-500 text-black font-oswald text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">
+                                RESERVA DO SITE
+                             </span>
+                             {reservaInfo?.eventoNome && (
+                                <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
+                                   EVENTO: {reservaInfo.eventoNome}
+                                </span>
+                             )}
+                          </div>
+                          <p className="font-barlow text-gray-300 text-xs mt-1">
+                             {reservaInfo?.eventoNome ? (
+                                <>Ingresso comprado para: <strong className="text-white">{reservaInfo.eventoNome}</strong></>
+                             ) : (
+                                'Carregando detalhes do evento reservado...'
+                             )}
+                          </p>
+                       </div>
+
+                       <button
+                          type="button"
+                          onClick={handleExtenderValidade}
+                          disabled={extendingValidity}
+                          className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-oswald uppercase text-xs tracking-wider px-4 py-3 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-purple-500/30 disabled:opacity-50 font-bold shrink-0 border border-purple-400/30"
+                          title="Adicionar mais 7 dias de validade a este ingresso/reserva"
+                       >
+                          <span>{extendingValidity ? 'RENOVANDO...' : '+7 DIAS DE VALIDADE'}</span>
+                       </button>
+                    </div>
+                 )}
 
                 {/* Alerta de Voucher de Consumação */}
                 {selectedClient?.codigoVoucher && (
