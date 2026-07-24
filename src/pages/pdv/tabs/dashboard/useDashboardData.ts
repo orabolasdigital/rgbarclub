@@ -388,8 +388,9 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (isOrder && c.type !== 'evento' && !c.items?.title?.toLowerCase()?.includes('ingresso') && !c.ingresso) return;
 
          let eventDate = compraDate;
-         if (c.dataEvento || c.eventDate) {
-             const dtEvt = c.dataEvento || c.eventDate;
+         const rawEvtDate = c.dateStr || c.eventDate || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento;
+         if (rawEvtDate) {
+             const dtEvt = rawEvtDate;
              if (typeof dtEvt === 'string') {
                  if (dtEvt.includes('-')) {
                      const parts = dtEvt.split("-");
@@ -466,7 +467,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
          const eventNameRaw = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site';
          const cleanEventName = eventNameRaw.replace(/^Antecipado:\s*/i, '').toLowerCase().trim();
-         const correctEventDate = eventsDict[cleanEventName] || c.dataEvento || c.eventDate || c.ingresso?.dataEvento || c.ingresso?.eventDate || 'N/A';
+         const correctEventDate = c.dateStr || c.eventDate || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento || eventsDict[cleanEventName] || 'N/A';
 
          entradasSite.push({
              id: dId,
@@ -686,10 +687,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              entradasSite: entradasSite
                 .filter((ing: any) => ing.status === 'pendente')
                 .sort((a, b) => {
-                   const tA = parseAnyDate(a.dataEvento);
-                   const tB = parseAnyDate(b.dataEvento);
+                   const tA = parseAnyDate(a.dataEvento) || parseAnyDate(a.dataCompra);
+                   const tB = parseAnyDate(b.dataEvento) || parseAnyDate(b.dataCompra);
                    if (tB !== tA) {
-                      return tB - tA; // Evento mais recente primeiro (decrescente)
+                      return tB - tA; // Evento mais recente primeiro (decrescente: ex. 24/07, 23/07, 22/07...)
                    }
                    const pA = parseAnyDate(a.dataCompra);
                    const pB = parseAnyDate(b.dataCompra);
