@@ -27,11 +27,11 @@ export const SEO: React.FC<SEOProps> = ({
   noindex = false
 }) => {
   const metaEnv = (import.meta as any).env || {};
-  const defaultTitle = metaEnv.VITE_SEO_TITLE || "Modelo Template";
-  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "Clube de encontros, bar e diversão.";
-  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "clube, bar, balada, festas, encontros";
-  const defaultImage = metaEnv.VITE_SEO_IMAGE || "";
-  const defaultUrl = metaEnv.VITE_SEO_URL || (typeof window !== 'undefined' ? window.location.origin : "");
+  const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club";
+  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "RG Bar Club - O clube mais exclusivo e seguro de São Paulo. Festas, barbearia, massagem, bar e eventos.";
+  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "RG Bar Club, clube são paulo, bar libertino, festas gay sp, armários sp, eventos";
+  const defaultImage = metaEnv.VITE_SEO_IMAGE || "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png";
+  const defaultUrl = metaEnv.VITE_SEO_URL || (typeof window !== 'undefined' ? window.location.origin : "https://rgbarclub.com.br");
 
   const activeTitle = title || defaultTitle;
   const activeDesc = description || defaultDesc;
@@ -44,7 +44,27 @@ export const SEO: React.FC<SEOProps> = ({
   
   const finalOgTitle = ogTitle || fullTitle;
   const finalOgDescription = ogDescription || activeDesc;
-  
+
+  // Schema padrão LocalBusiness + Organization para GEO / AEO / LLMO
+  const defaultSchema = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "RG Bar Club",
+    "image": activeImage,
+    "url": activeUrl,
+    "telephone": "+5511999999999",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "São Paulo",
+      "addressRegion": "SP",
+      "addressCountry": "BR"
+    },
+    "description": activeDesc,
+    "priceRange": "$$"
+  };
+
+  const finalSchema = jsonLd || defaultSchema;
+
   return (
     <Helmet>
       <title>{fullTitle}</title>
@@ -58,21 +78,21 @@ export const SEO: React.FC<SEOProps> = ({
       <meta property="og:url" content={activeUrl} />
       <meta property="og:title" content={finalOgTitle} />
       <meta property="og:description" content={finalOgDescription} />
-      {activeImage && <meta property="og:image" content={activeImage} />}
+      <meta property="og:image" content={activeImage} />
+      <meta property="og:image:alt" content={finalOgTitle} />
+      <meta property="og:site_name" content="RG Bar Club" />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
       <meta property="twitter:url" content={activeUrl} />
       <meta property="twitter:title" content={finalOgTitle} />
       <meta property="twitter:description" content={finalOgDescription} />
-      {activeImage && <meta property="twitter:image" content={activeImage} />}
+      <meta property="twitter:image" content={activeImage} />
 
-      {/* Structured Data (JSON-LD) for GEO/SEO */}
-      {jsonLd && (
-        <script type="application/ld+json">
-          {JSON.stringify(jsonLd)}
-        </script>
-      )}
+      {/* Structured Data (JSON-LD) para SEO / GEO / AEO / LLMO */}
+      <script type="application/ld+json">
+        {JSON.stringify(finalSchema)}
+      </script>
     </Helmet>
   );
 };

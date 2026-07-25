@@ -96,7 +96,7 @@ export function Footer() {
       });
   };
 
-    return (
+  return (
     <footer className="relative pt-1 border-t-0 pb-20 md:pb-0">
         <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] opacity-50 shadow-[0_0_10px_rgba(255,77,0,0.5)]"></div>
         <div className="footer-top flex flex-col items-center text-center pb-2 md:pb-8 border-b border-white/5 w-full gap-4 md:gap-6 mt-2 md:mt-0">
@@ -161,9 +161,12 @@ export function Footer() {
             </div>
         </div>
 
-        <div className="copyright text-center py-4 md:py-6 flex flex-col items-center">
-            <p className="font-barlow text-gray-500 text-[10px] md:text-sm whitespace-nowrap overflow-hidden text-ellipsis w-full px-2">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2024</p>
-            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex opacity-30 hover:opacity-100 transition-all duration-500 grayscale hover:grayscale-0">
+        <div className="copyright text-center py-4 md:py-6 flex flex-col items-center border-t border-white/5">
+            <p className="font-barlow text-gray-400 text-xs md:text-sm px-2 font-medium">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2026</p>
+            <p className="font-barlow text-gray-500 text-[10px] md:text-xs max-w-2xl px-4 mt-1">
+               Este site e seu conteúdo são protegidos por direitos autorais e mecanismos de segurança. Reprodução não autorizada sujeita-se às medidas legais aplicáveis.
+            </p>
+            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex opacity-40 hover:opacity-100 transition-all duration-500 grayscale hover:grayscale-0">
                    <img src="/images/@rgbarclub-geral-c854629dfb254da99b483fbb44330349.webp" alt="Orabolas Digital" className="h-[20px] object-contain" />
             </a>
         </div>
