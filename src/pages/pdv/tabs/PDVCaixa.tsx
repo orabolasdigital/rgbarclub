@@ -1194,8 +1194,11 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                           console.error('Erro ao salvar caixa', e);
                           alert('Erro ao processar fechamento do caixa.');
                        }
-                       setShowRelatorio(false); 
-                       onFecharCaixa(); 
+                        if (!window.confirm("⚠️ CONFIRMAÇÃO DE ENCERRAMENTO:\n\nDeseja realmente ENCERRAR O CAIXA GLOBALMENTE no sistema?\n\nIsso fechará o caixa para todos os computadores e operadores em tempo real.")) {
+                           return;
+                        }
+                        setShowRelatorio(false); 
+                        onFecharCaixa(); 
                      }} className="bg-red-500 hover:bg-white hover:text-black transition-colors text-white text-sm px-6 py-2 rounded uppercase">Encerrar e Confirmar Fechamento</button>
                    </div>
                  </div>

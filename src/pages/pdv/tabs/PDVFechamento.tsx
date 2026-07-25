@@ -282,6 +282,11 @@ export function PDVFechamento({
         console.error("Erro ao registrar log de fechamento de caixa:", errLog);
       }
 
+      // CONFIRMAÇÃO EXPLICITA DE FECHAMENTO GLOBAL DE CAIXA
+      if (!window.confirm("⚠️ CONFIRMAÇÃO DE ENCERRAMENTO:\n\nDeseja realmente ENCERRAR O CAIXA GLOBALMENTE no sistema?\n\nIsso fechará o caixa para todos os computadores e operadores em tempo real.")) {
+        return;
+      }
+
       // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
       await setDoc(
         doc(db, "admin_config", "pdv_caixa_atual"),
