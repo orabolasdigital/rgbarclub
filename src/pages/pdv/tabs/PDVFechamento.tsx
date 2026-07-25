@@ -270,28 +270,13 @@ export function PDVFechamento({
 
       // LOG DE AUDITORIA DE FECHAMENTO DE CAIXA
       try {
+        const { addDoc, collection } = await import("firebase/firestore");
         await addDoc(collection(db, "pdv_logs"), {
           tipoAcao: "fechamento_caixa",
-          usuario: funcionarioFechamento || sessionStorage.getItem("adminUsername") || "Operador PDV",
+          usuario: funcionarioCaixa || sessionStorage.getItem("adminUsername") || "Operador PDV",
           status: "concluido",
           timestamp: dataFechamentoIso,
-          detalhes: {
-            dataAbertura: horaAbertura ? horaAbertura.toISOString() : null,
-            dataFechamento: dataFechamentoIso,
-            evento: eventoCaixa?.title || "Sem Evento",
-            responsavelAbertura: funcionarioAbertura || funcionarioCaixa,
-            responsavelFechamento: funcionarioFechamento || funcionarioCaixa,
-            faturamentoTotal: faturamentoBrutoTotal,
-            faturamentoLiquido: faturamentoBrutoTotal,
-            totalDinheiroSistema: totalEspecieSistema,
-            totalMaquininhaSistema: totalCartaoSistema,
-            comandasCount: totalComandas,
-            valorInformadoDinheiro: Number(valorEspecieModal) || 0,
-            valorInformadoMaquininha: Number(valorCartaoModal) || 0,
-            diffDinheiro: diffDinheiro,
-            diffMaquininha: diffCartao,
-            justificativaDivergencia: justificativaDivergencia
-          }
+          detalhes: relatorioObj
         });
       } catch (errLog) {
         console.error("Erro ao registrar log de fechamento de caixa:", errLog);
