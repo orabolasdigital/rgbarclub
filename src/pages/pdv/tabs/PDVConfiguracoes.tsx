@@ -307,7 +307,25 @@ export function PDVConfiguracoes() {
 
               await batch.commit();
               alert("Transferência desfeita com sucesso!");
-           }
+           } else if (tipo === 'fechamento_caixa' || tipo === 'fechamento_caixa_auditoria') {
+               const caixaRef = doc(db, 'admin_config', 'pdv_caixa_atual');
+               batch.set(caixaRef, {
+                  aberto: true,
+                  horaAbertura: details.dataAbertura ? new Date(details.dataAbertura) : new Date(),
+                  funcionario: details.responsavelAbertura || details.usuario || 'Anderson',
+                  evento: { title: details.evento || 'Evento' },
+                  valorInicial: details.valorInicialTroco || 0
+               }, { merge: true });
+
+               batch.update(doc(db, 'pdv_logs', logId), {
+                  status: 'restaurado',
+                  restauradoEm: new Date().toISOString(),
+                  restauradoPor: 'SUPORTE'
+               });
+
+               await batch.commit();
+               alert("Fechamento de caixa desfeito e caixa REABERTO com sucesso!");
+            }
            fetchLogs();
         } catch (e: any) {
            console.error("Erro ao restaurar ação:", e);
@@ -707,7 +725,7 @@ export function PDVConfiguracoes() {
                                   if (tipo === 'checkout') { labelAcao = 'Checkout'; colorAcao = 'text-green-400'; }
                                   else if (tipo === 'checkin') { labelAcao = 'Check-in'; colorAcao = 'text-blue-400'; }
                                   else if (tipo === 'transfer_comanda' || tipo === 'transferencia') { labelAcao = 'Transferência'; colorAcao = 'text-yellow-400'; }
-                                  else if (tipo === 'fechamento_caixa_auditoria') { labelAcao = 'Fechamento Auditado'; colorAcao = 'text-purple-400'; }
+                                  else if (tipo === 'fechamento_caixa' || tipo === 'fechamento_caixa_auditoria') { labelAcao = 'Fechamento de Caixa'; colorAcao = 'text-purple-400'; }
 
                                   let detalhesStr = '';
                                   if (tipo === 'checkout') {
@@ -716,6 +734,8 @@ export function PDVConfiguracoes() {
                                      detalhesStr = `Armário ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - ${details.ingresso?.tipo || 'Entrada'}`;
                                   } else if (tipo === 'transfer_comanda' || tipo === 'transferencia') {
                                      detalhesStr = `Armário ${details.armarioAntigo} -> ${details.armarioNovo} (${details.clienteNome || 'S/N'})`;
+                                  } else if (tipo === 'fechamento_caixa' || tipo === 'fechamento_caixa_auditoria') {
+                                     detalhesStr = `Fechamento (${details.evento || 'Turno'}) - Total: R$ ${Number(details.faturamentoTotal || details.faturamentoLiquido || 0).toFixed(2).replace('.',',')} - Resp: ${details.responsavelFechamento || details.usuario || log.usuario || 'Operador'}`;
                                   } else {
                                      detalhesStr = typeof details === 'object' ? JSON.stringify(details) : String(details);
                                   }

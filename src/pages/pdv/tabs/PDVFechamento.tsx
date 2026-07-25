@@ -268,6 +268,35 @@ export function PDVFechamento({
         }
       }
 
+      // LOG DE AUDITORIA DE FECHAMENTO DE CAIXA
+      try {
+        await addDoc(collection(db, "pdv_logs"), {
+          tipoAcao: "fechamento_caixa",
+          usuario: funcionarioFechamento || sessionStorage.getItem("adminUsername") || "Operador PDV",
+          status: "concluido",
+          timestamp: dataFechamentoIso,
+          detalhes: {
+            dataAbertura: horaAbertura ? horaAbertura.toISOString() : null,
+            dataFechamento: dataFechamentoIso,
+            evento: eventoCaixa?.title || "Sem Evento",
+            responsavelAbertura: funcionarioAbertura || funcionarioCaixa,
+            responsavelFechamento: funcionarioFechamento || funcionarioCaixa,
+            faturamentoTotal: faturamentoBrutoTotal,
+            faturamentoLiquido: faturamentoBrutoTotal,
+            totalDinheiroSistema: totalEspecieSistema,
+            totalMaquininhaSistema: totalCartaoSistema,
+            comandasCount: totalComandas,
+            valorInformadoDinheiro: Number(valorEspecieModal) || 0,
+            valorInformadoMaquininha: Number(valorCartaoModal) || 0,
+            diffDinheiro: diffDinheiro,
+            diffMaquininha: diffCartao,
+            justificativaDivergencia: justificativaDivergencia
+          }
+        });
+      } catch (errLog) {
+        console.error("Erro ao registrar log de fechamento de caixa:", errLog);
+      }
+
       // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
       await setDoc(
         doc(db, "admin_config", "pdv_caixa_atual"),
