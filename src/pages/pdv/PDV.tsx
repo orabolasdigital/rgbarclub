@@ -129,36 +129,36 @@ export function PDV() {
   }, []);
 
   useEffect(() => {
-     if (!caixaAberto || !eventoCaixa?.closingTime) return;
-     const t = setInterval(() => {
-         const now = new Date();
-         const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
-         const closeDate = new Date(now);
-         closeDate.setHours(clH, clM, 0, 0);
-         if (clH < 12 && now.getHours() >= 12) {
-             closeDate.setDate(closeDate.getDate() + 1);
-         }
-         // Check if 1 hour has passed since the closing time (1h = 3600000ms)
-         const limitTime = closeDate.getTime() + 3600000;
-         if (now.getTime() >= limitTime) {
-             setPassouDaHora(true);
-         } else {
-             setPassouDaHora(false);
-         }
-     }, 60000);
-     // run immediately once
-     const now = new Date();
-     const [clH, clM] = eventoCaixa.closingTime.split(":").map(Number);
-     const closeDate = new Date(now);
-     closeDate.setHours(clH, clM, 0, 0);
-     if (clH < 12 && now.getHours() >= 12) closeDate.setDate(closeDate.getDate() + 1);
-     if (now.getTime() >= closeDate.getTime() + 3600000) {
-         setPassouDaHora(true);
-         setActiveTab("fechamento");
+     const closingTimeStr = eventoCaixa?.closingTime || eventoCaixa?.endTime;
+     if (!caixaAberto || !closingTimeStr) {
+        setPassouDaHora(false);
+        return;
      }
+     const checkTime = () => {
+         try {
+             const now = new Date();
+             const [clH, clM] = closingTimeStr.split(":").map(Number);
+             if (isNaN(clH) || isNaN(clM)) return;
+             const closeDate = new Date(now);
+             closeDate.setHours(clH, clM, 0, 0);
+             if (clH < 12 && now.getHours() >= 12) {
+                 closeDate.setDate(closeDate.getDate() + 1);
+             }
+             const limitTime = closeDate.getTime() + 3600000;
+             if (now.getTime() >= limitTime) {
+                 setPassouDaHora(true);
+             } else {
+                 setPassouDaHora(false);
+             }
+         } catch(e) {
+             console.error("Erro ao verificar tempo do evento:", e);
+         }
+     };
 
+     checkTime();
+     const t = setInterval(checkTime, 60000);
      return () => clearInterval(t);
-  }, [caixaAberto, eventoCaixa, activeTab]);
+  }, [caixaAberto, eventoCaixa]);
 
   const handleAbrirCaixa = (valor: number, func: string, evt: any) => {
     setCaixaAberto(true);
