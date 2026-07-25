@@ -459,6 +459,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   };
 
   const addArmarioExtra = async () => {
+    if (!caixaAberto) {
+       setShowCaixaClosedModal(true);
+       return;
+    }
     const todosExtras = armarios.filter(a => a.categoria === 'Extra');
     const todosNums = todosExtras.map(a => parseInt(a.numero)).filter(n => !isNaN(n));
     const maxNum = todosNums.length > 0 ? Math.max(...todosNums) : Math.max(0, ...armarios.map(a => parseInt(a.numero)).filter(n => !isNaN(n)));

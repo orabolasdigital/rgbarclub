@@ -374,20 +374,19 @@ export function PDV() {
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               const IconComponent = tab.icon;
-              const isDisabled = false;
+              const isLockedTab = !caixaAberto && (tab.id === 'entrada' || tab.id === 'consumo');
               
               return (
                 <button
                   key={tab.id}
                   onClick={() => {
-                     if (!isDisabled) setActiveTab(tab.id);
+                     setActiveTab(tab.id);
                   }}
-                  disabled={isDisabled}
-                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
+                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors relative ${
                     isActive
                       ? "border-b-2 border-rg-orange text-rg-orange bg-white/5"
                       : "text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent"
-                  } ${isDisabled ? "opacity-25 cursor-not-allowed" : ""}`}
+                  } ${isLockedTab ? "opacity-80 text-gray-400" : ""}`}
                 >
                   <IconComponent
                     size={20}
@@ -395,14 +394,36 @@ export function PDV() {
                     weight={isActive ? "fill" : "regular"}
                   />
                   {tab.label}
+                  {isLockedTab && (
+                    <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/40 px-1.5 py-0.5 rounded font-oswald flex items-center gap-1 ml-1" title="Caixa Fechado">
+                       🔒 Fechado
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
 
+        {!caixaAberto && (activeTab === 'entrada' || activeTab === 'consumo') && (
+          <div className="bg-red-950/80 border border-red-500/50 text-white font-oswald tracking-widest text-xs md:text-sm text-center py-2.5 px-4 shadow-md uppercase mt-3 rounded flex items-center justify-between flex-wrap gap-2 animate-pulse">
+            <div className="flex items-center gap-2">
+              <span className="text-red-400 font-bold text-base">⚠️ CAIXA FECHADO</span>
+              <span className="font-barlow text-gray-300 normal-case text-xs md:text-sm">
+                As movimentações em armários e comandas estão bloqueadas até que o caixa seja aberto.
+              </span>
+            </div>
+            <button
+              onClick={() => setActiveTab('caixa')}
+              className="bg-red-600 hover:bg-red-500 text-white px-4 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors font-bold shrink-0"
+            >
+              Abrir Caixa Agora →
+            </button>
+          </div>
+        )}
+
         {passouDaHora && (
-          <div className="bg-red-500 text-white font-oswald tracking-widest text-sm text-center py-2 px-4 shadow-md uppercase">
+          <div className="bg-red-500 text-white font-oswald tracking-widest text-sm text-center py-2 px-4 shadow-md uppercase mt-2">
             Atenção: O caixa está pendente de fechamento. Você pode continuar gerenciando as comandas para concluir o encerramento do turno.
           </div>
         )}
