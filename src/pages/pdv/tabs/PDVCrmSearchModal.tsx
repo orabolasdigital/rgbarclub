@@ -1260,16 +1260,6 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           >
                              <span>{extendingValidity ? 'RENOVANDO...' : '+7 DIAS DE VALIDADE'}</span>
                           </button>
-
-                          <button
-                             type="button"
-                             onClick={handleDarBaixaReserva}
-                             disabled={extendingValidity || cancelingReserva}
-                             className="w-full sm:w-auto bg-red-600/80 hover:bg-red-600 active:bg-red-700 text-white font-oswald uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-red-500/30 disabled:opacity-50 font-bold border border-red-400/30"
-                             title="Finalizar reserva e liberar o armário (não comparecimento do cliente)"
-                          >
-                             <span>{cancelingReserva ? 'CANCELANDO...' : 'DAR BAIXA NA RESERVA'}</span>
-                          </button>
                        </div>
                     </div>
                  )}
