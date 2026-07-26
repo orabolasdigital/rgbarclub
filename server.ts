@@ -6054,17 +6054,7 @@ async function startViteServer() {
         const admin = await getFirebaseAdmin();
         const db = await getFirestoreDB(admin);
         
-        // Reset the cash register document to closed state on boot to fulfill the user's reset request
-        try {
-          console.log("[BOOT] Verificando e resetando caixa aberto de teste...");
-          await db.collection("admin_config").doc("pdv_caixa_atual").set({
-            aberto: false,
-            dataFechamento: new Date().toISOString()
-          }, { merge: true });
-          console.log("[BOOT] Caixa de teste resetado com sucesso!");
-        } catch (caixaErr: any) {
-          console.error("[BOOT] Erro ao resetar caixa de teste:", caixaErr.message);
-        }
+        // Mantém o estado real do caixa no Firestore para sincronização em tempo real entre todos os computadores
 
         // Ensure email settings pre-register andergomes.sp@gmail.com and default rgbarclub33@gmail.com
         try {
