@@ -3,6 +3,7 @@ import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, 
 import { collection, query, getDocs, doc, setDoc, addDoc, where, limit } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
+import { registrarAuditoria } from '../utils/auditoria';
 
 const cleanNameText = (val: string) => {
   if (!val) return '';
@@ -291,6 +292,18 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         });
     } catch(errCaixa) {
         console.error("Erro ao registrar abertura global do caixa:", errCaixa);
+    }
+
+    // LOG ABERTURA DE CAIXA NA AUDITORIA
+    try {
+        await registrarAuditoria('abertura_caixa', {
+            evento: evt?.title || 'N/A',
+            funcionario: funcionario,
+            valorInicial: val,
+            dataAbertura: new Date().toISOString(),
+        }, funcionario);
+    } catch(errLog) {
+        console.error('[Auditoria] Erro ao registrar abertura de caixa:', errLog);
     }
 
     onAbrirCaixa(val, funcionario, { ...evt, date: dataEdicaoEvento });

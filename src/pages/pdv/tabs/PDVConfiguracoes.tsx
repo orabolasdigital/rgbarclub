@@ -346,7 +346,7 @@ export function PDVConfiguracoes() {
      { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' },
      { id: 'estimativas', title: 'Estimativas Diárias', desc: 'Estimativas para fallback de metas quando não há histórico.' },
      { id: 'promocoes', title: 'Promoções', desc: 'Gerenciar Junte e Ganhe, VIP Semanal, etc.' },
-     ...(isSupport ? [{ id: 'historico_acoes', title: 'Auditoria / Histórico de Ações', desc: 'Log completo de movimentações e restaurações do sistema.' }] : [])
+     { id: 'historico_acoes', title: 'Auditoria / Histórico de Ações', desc: 'Log completo de movimentações realizadas no caixa, check-ins, check-outs e transferências com capacidade de restauração.' }
   ];
 
   const renderConfigContent = () => {
@@ -720,22 +720,54 @@ export function PDVConfiguracoes() {
                                   const isRestored = log.status === 'restaurado';
                                   const dateStr = new Date(log.timestamp || log.dataHora).toLocaleString('pt-BR');
                                   
-                                  let labelAcao = tipo;
+                                  let labelAcao = tipo || 'Ação';
                                   let colorAcao = 'text-white';
-                                  if (tipo === 'checkout') { labelAcao = 'Checkout'; colorAcao = 'text-green-400'; }
-                                  else if (tipo === 'checkin') { labelAcao = 'Check-in'; colorAcao = 'text-blue-400'; }
-                                  else if (tipo === 'transfer_comanda' || tipo === 'transferencia') { labelAcao = 'Transferência'; colorAcao = 'text-yellow-400'; }
-                                  else if (tipo === 'fechamento_caixa' || tipo === 'fechamento_caixa_auditoria') { labelAcao = 'Fechamento de Caixa'; colorAcao = 'text-purple-400'; }
+                                  
+                                  const actionMap: Record<string, { label: string; color: string }> = {
+                                    checkout: { label: 'Checkout', color: 'text-green-400' },
+                                    checkin: { label: 'Check-in', color: 'text-blue-400' },
+                                    transfer_comanda: { label: 'Transferência', color: 'text-yellow-400' },
+                                    transferencia: { label: 'Transferência', color: 'text-yellow-400' },
+                                    fechamento_caixa: { label: 'Fechamento de Caixa', color: 'text-purple-400' },
+                                    fechamento_caixa_auditoria: { label: 'Fechamento de Caixa', color: 'text-purple-400' },
+                                    abertura_caixa: { label: 'Abertura de Caixa', color: 'text-cyan-400' },
+                                    restaurar_caixa: { label: 'Restauração de Caixa', color: 'text-cyan-300' },
+                                    cadastro_cliente: { label: 'Cadastro de Cliente', color: 'text-orange-400' },
+                                    atualizacao_crm: { label: 'Atualização CRM', color: 'text-orange-300' },
+                                    adicionar_item: { label: 'Item Adicionado', color: 'text-emerald-400' },
+                                    remover_item: { label: 'Item Removido', color: 'text-red-400' },
+                                    validacao_reserva: { label: 'Validação de Reserva', color: 'text-violet-400' },
+                                    dar_baixa_reserva: { label: 'Baixa em Reserva', color: 'text-pink-400' },
+                                    abertura_comanda_manual: { label: 'Comanda Manual', color: 'text-sky-400' },
+                                  };
+                                  if (tipo && actionMap[tipo]) {
+                                    labelAcao = actionMap[tipo].label;
+                                    colorAcao = actionMap[tipo].color;
+                                  }
 
                                   let detalhesStr = '';
                                   if (tipo === 'checkout') {
                                      detalhesStr = `Comanda ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - R$ ${Number(details.totalPago || 0).toFixed(2).replace('.',',')} - ${details.formaPagamento}`;
                                   } else if (tipo === 'checkin') {
-                                     detalhesStr = `Armário ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - ${details.ingresso?.tipo || 'Entrada'}`;
+                                     detalhesStr = `Armário ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - ${details.ingresso?.tipo || details.tipoIngresso || 'Entrada'}`;
                                   } else if (tipo === 'transfer_comanda' || tipo === 'transferencia') {
                                      detalhesStr = `Armário ${details.armarioAntigo} -> ${details.armarioNovo} (${details.clienteNome || 'S/N'})`;
                                   } else if (tipo === 'fechamento_caixa' || tipo === 'fechamento_caixa_auditoria') {
                                      detalhesStr = `Fechamento (${details.evento || 'Turno'}) - Total: R$ ${Number(details.faturamentoTotal || details.faturamentoLiquido || 0).toFixed(2).replace('.',',')} - Resp: ${details.responsavelFechamento || details.usuario || log.usuario || 'Operador'}`;
+                                  } else if (tipo === 'abertura_caixa' || tipo === 'restaurar_caixa') {
+                                     detalhesStr = `Evento: ${details.evento || 'N/A'} - Funcionário: ${details.funcionario || details.usuario || 'Operador'} - Troco: R$ ${Number(details.valorInicial || 0).toFixed(2).replace('.',',')}`;
+                                  } else if (tipo === 'cadastro_cliente' || tipo === 'atualizacao_crm') {
+                                     detalhesStr = `${details.clienteNome || details.nome || 'Desconhecido'} | WhatsApp: ${details.whatsapp || 'N/A'} | Email: ${details.email || 'N/A'}`;
+                                  } else if (tipo === 'adicionar_item') {
+                                     detalhesStr = `Armário ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - ${details.produto || 'Item'} x${details.qtd || 1} = R$ ${Number(details.valor || 0).toFixed(2).replace('.',',')}`;
+                                  } else if (tipo === 'remover_item') {
+                                     detalhesStr = `Armário ${details.armarioNumero} (${details.clienteNome || 'S/N'}) - Removido: ${details.produto || 'Item'}`;
+                                  } else if (tipo === 'validacao_reserva') {
+                                     detalhesStr = `Armário ${details.armarioNumero} - Voucher ${details.codigoSite || details.voucher || 'N/A'} - Cliente: ${details.clienteNome || 'S/N'}`;
+                                  } else if (tipo === 'dar_baixa_reserva') {
+                                     detalhesStr = `Armário ${details.armarioNumero || 'N/A'} - Voucher ${details.codigoSite || 'N/A'}`;
+                                  } else if (tipo === 'abertura_comanda_manual') {
+                                     detalhesStr = `Armário ${details.armarioNumero} - ${details.clienteNome || 'S/N'} | ${details.tipoIngresso || 'Manual'}`;
                                   } else {
                                      detalhesStr = typeof details === 'object' ? JSON.stringify(details) : String(details);
                                   }

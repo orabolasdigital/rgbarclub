@@ -84,11 +84,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                <>
                   <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
                      <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${financeiro.progressoFechadas}%` }}></div>
+                     <div className="h-full transition-all duration-1000 bg-[#b33000]" title={`Antecipado: R$ ${(financeiro.receitaAntecipada||0).toFixed(2).replace('.',',')}`} style={{ width: `${financeiro.progressoAntecipado ?? 0}%` }}></div>
                      <div className="h-full transition-all duration-1000 bg-white/15 animate-pulse" style={{ width: `${financeiro.progressoAbertas}%` }}></div>
                   </div>
                   <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
                      <div className="flex gap-4">
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Confirmado</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#b33000]"></div> Antecipado (R$ {(financeiro.receitaAntecipada||0).toFixed(2).replace('.',',')})</span>
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-white/20 animate-pulse"></div> Pendente</span>
                      </div>
                      <span>{financeiro.progressoMeta.toFixed(1)}%</span>
@@ -328,10 +330,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
          {/* ENTRADAS SITE */}
          <div className="bg-white/5 border border-white/10 rounded p-4">
-             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas</h4>
+             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas ({movimento.entradasSite.length} aprovados)</h4>
              <div className="overflow-x-auto">
+                <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
                 <table className="w-full text-left border-collapse text-sm font-barlow">
-                   <thead>
+                   <thead className="sticky top-0 bg-black z-10">
                       <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
                          <th className="py-2">Cadastro</th>
                          <th className="py-2">Cliente</th>
@@ -354,15 +357,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
                             </td>
                             <td className="py-2">
-                               {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald">Pendente</span>}
+                               {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald">Aprovado</span>}
                             </td>
                          </tr>
                       ))}
                       {movimento.entradasSite.length === 0 && (
-                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado pendente.</td></tr>
+                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado aprovado.</td></tr>
                       )}
                    </tbody>
                 </table>
+                </div>
              </div>
          </div>
       </section>

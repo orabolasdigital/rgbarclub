@@ -469,6 +469,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const cleanEventName = eventNameRaw.replace(/^Antecipado:\s*/i, '').toLowerCase().trim();
          const correctEventDate = c.dateStr || c.eventDate || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento || eventsDict[cleanEventName] || 'N/A';
 
+         // Only include approved payments — filter out rejected/pending payment status
+         const paymentStatus = (c.statusPagamento || c.status || '').toLowerCase();
+         const isApproved = paymentStatus === 'approved' || paymentStatus === 'aprovado' || paymentStatus === 'pago' || 
+                            c.usado === true || c.validadoNoPDV === true;
+         if (!isApproved) return; // skip rejected/pending
+
          entradasSite.push({
              id: dId,
              dataCompra: dataHora,
@@ -642,13 +648,28 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }
       });
 
+      // Calculate pre-paid antecipated value (today's event)
+      const todayStr = now.toISOString().split('T')[0];
+      const todayStrBR = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+      const receitaAntecipada = entradasSite
+         .filter((ing: any) => {
+            const dateEv = ing.dataEvento || '';
+            return dateEv === todayStr || dateEv === todayStrBR || dateEv.includes(todayStr.split('-').reverse().join('/').slice(0,5));
+         })
+         .reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0);
+
+      const progressoAntecipado = metaFinanceira > 0 ? Math.min(100, (receitaAntecipada / metaFinanceira) * 100) : 0;
+      const progressoFechadasSemAntec = caixaAberto ? (metaFinanceira > 0 ? Math.min(100, ((faturamentoFechadas - receitaAntecipada) / metaFinanceira) * 100) : 0) : 100;
+
       setData({
          financeiro: {
             metaFinanceira,
             faturamentoTurno: caixaAberto ? faturamentoTurno : faturamentoMesAtual,
             faturamentoFechadas: caixaAberto ? faturamentoFechadas : faturamentoMesAtual,
             faturamentoAbertas: caixaAberto ? faturamentoAbertas : 0,
-            progressoFechadas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100,
+            receitaAntecipada,
+            progressoFechadas: progressoFechadasSemAntec,
+            progressoAntecipado: caixaAberto ? progressoAntecipado : 0,
             progressoAbertas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoAbertas / metaFinanceira) * 100) : 0) : 0,
             ticketMedioEntrada,
             ticketMedioConsumo,

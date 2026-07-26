@@ -3,6 +3,7 @@ import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X
 import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
+import { registrarAuditoria } from '../utils/auditoria';
 
 export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto }: any) {
   const [armarios, setArmarios] = useState<any[]>([]);
@@ -613,6 +614,27 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               // Aqui a comanda foi aberta e salva
               setShowEntryModal(null);
               fetchArmarios();
+
+              // LOG AUDITORIA: check-in e cadastro (se novo)
+              registrarAuditoria('checkin', {
+                armarioNumero: data.armarioNumero || showEntryModal?.numero || 'N/A',
+                clienteNome: data.clienteNome || data.nome || 'N/A',
+                clienteWhatsapp: data.clienteWhatsapp || '',
+                tipoIngresso: data.tipoIngresso || data.ingresso?.tipo || 'Balcão',
+                voucher: data.voucher || data.codigoSite || '',
+                comandaId: data.comandaId,
+                isNovo: !!data.isNovoCliente,
+              }).catch(() => {});
+
+              if (data.isNovoCliente) {
+                registrarAuditoria('cadastro_cliente', {
+                  clienteNome: data.clienteNome || data.nome || 'N/A',
+                  whatsapp: data.clienteWhatsapp || '',
+                  email: data.clienteEmail || '',
+                  armarioNumero: data.armarioNumero || showEntryModal?.numero || 'N/A',
+                }).catch(() => {});
+              }
+
               if (setActiveComandaId && setActiveTab) {
                  setActiveComandaId(data.comandaId);
                  setActiveTab('consumo');

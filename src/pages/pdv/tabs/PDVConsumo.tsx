@@ -24,6 +24,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
+import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail } from '../../../lib/validations';
@@ -463,6 +464,16 @@ export function PDVConsumo({
 
     // Update firebase (fire and forget for demo)
     updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+
+    // LOG AUDITORIA: item adicionado
+    registrarAuditoria('adicionar_item', {
+      armarioNumero: comanda.armarioNumero || 'N/A',
+      clienteNome: comanda.clienteNome || 'S/N',
+      comandaId: comanda.id,
+      produto: product.name,
+      qtd: 1,
+      valor: product.price,
+    }).catch(() => {});
   };
 
   const handleSetComboSubItemQty = (
