@@ -150,10 +150,10 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     footerText: '🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.',
     footerSocials: [
       { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
-      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubx' },
+      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclub.leather/' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
-      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubx' },
-      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleather/' },
+      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAI/review' }
     ],
     footerCol1Title: 'Institucional',
     footerCol1Links: [
@@ -178,10 +178,10 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
       { id: '3', name: 'Compras e Reservas', url: '/politicas' },
       { id: '4', name: 'Termos e Privacidade', url: '/privacidade' }
     ],
-    footerHoursText: 'SEG / TER: FECHADO\nQUA / QUI / SEX / DOM: 18H - 23H\nSÁBADO: 18H - 02H',
+    footerHoursText: 'Segunda-feira: Fechado\nTerça-feira: Fechado\nQuarta-feira: 18:00–23:00\nQuinta-feira: 18:00–23:00\nSexta-feira: 18:00–23:00\nSábado: 18:00–02:00\nDomingo: 18:00–23:00',
     footerHoursWarning: '*Entrada permitida até 1h antes do fechamento.',
-    footerEmail: 'rgbarclubx@gmail.com',
-    footerAddress: 'RUA RIO GRANDE, 33\nVILA MARIANA | SP\n(PRÓXIMO METRÔ ANA ROSA)'
+    footerEmail: 'rgbarclubleather@gmail.com',
+    footerAddress: 'RG Bar Club\nR. Rio Grande, 33 - Vila Mariana, São Paulo - SP, 04018-000\n(11) 92525-6659'
   });
 
   useEffect(() => {

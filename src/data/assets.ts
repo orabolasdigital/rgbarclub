@@ -7,10 +7,10 @@ export const LINKS = {
     fistClub: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ',
     scatClub: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6',
     x: 'https://x.com/rgbarclub',
-    instagram: 'https://instagram.com/rgbarclubxx',
-    facebook: 'https://facebook.com/rgbarclubx',
+    instagram: 'https://www.instagram.com/rgbarclub.leather/',
+    facebook: 'https://www.facebook.com/rgbarclubleather/',
     googleReviews: 'https://g.page/r/Cb9UOnX4uUusEAE/review',
-    email: 'mailto:rgbarclubx@gmail.com',
+    email: 'mailto:rgbarclubleather@gmail.com',
 };
 
 export const IMAGES = {

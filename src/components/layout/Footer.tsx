@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useWhatsApp } from '../../hooks/useWhatsApp';
+import { QRCodeSVG } from 'qrcode.react';
 
 export function Footer() {
   const [config, setConfig] = useState<any>(null);
@@ -29,16 +30,19 @@ export function Footer() {
   
   const rawSocials = config?.footerSocials || [
       { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
-      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubx' },
+      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclub.leather/' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
-      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubx' },
-      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleather/' },
+      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAI/review' }
   ];
 
   const socials = rawSocials.map((s: any) => {
     if (s.type === 'whatsapp' && centralNumber) {
       const cleanNum = centralNumber.replace(/\D/g, '');
       return { ...s, link: `https://wa.me/${cleanNum}` };
+    }
+    if (s.type === 'google') {
+        return { ...s, link: 'https://g.page/r/Cb9UOnX4uUusEAI/review' };
     }
     return s;
   });
@@ -69,10 +73,18 @@ export function Footer() {
       { id: '4', name: 'Termos e Privacidade', url: '/privacidade' }
   ];
 
-  const hoursText = config?.footerHoursText || 'SEG / TER: FECHADO\nQUA / QUI / SEX / DOM: 18H - 23H\nSÁBADO: 18H - 02H';
+  const NEW_HOURS = 'Segunda-feira: Fechado\nTerça-feira: Fechado\nQuarta-feira: 18:00–23:00\nQuinta-feira: 18:00–23:00\nSexta-feira: 18:00–23:00\nSábado: 18:00–02:00\nDomingo: 18:00–23:00';
+  const NEW_ADDRESS = 'RG Bar Club\nR. Rio Grande, 33 - Vila Mariana, São Paulo - SP, 04018-000\n(11) 92525-6659';
+  const NEW_EMAIL = 'rgbarclubleather@gmail.com';
+
+  const isOldHours = (h: string) => !h || h.includes('FECHADO - SEG. TER.') || h.includes('SEG / TER: FECHADO');
+  const isOldAddress = (a: string) => !a || a.includes('RUA RIO GRANDE, 33') || a.includes('PRÓXIMO METRÔ');
+  const isOldEmail = (e: string) => !e || e.includes('rgbarclub33@gmail.com') || e.includes('rgbarclubx@gmail.com');
+
+  const hoursText = isOldHours(config?.footerHoursText) ? NEW_HOURS : config.footerHoursText;
   const hoursWarning = config?.footerHoursWarning || '*Entrada permitida até 1h antes do fechamento.';
-  const email = config?.footerEmail || 'rgbarclubx@gmail.com';
-  const address = config?.footerAddress || 'RUA RIO GRANDE, 33\nVILA MARIANA | SP\n(PRÓXIMO METRÔ ANA ROSA)';
+  const email = isOldEmail(config?.footerEmail) ? NEW_EMAIL : config.footerEmail;
+  const address = isOldAddress(config?.footerAddress) ? NEW_ADDRESS : config.footerAddress;
 
   const renderSocialIcon = (type: string) => {
       const lower = type.toLowerCase();
@@ -96,8 +108,52 @@ export function Footer() {
       });
   };
 
+  const schemaOrg = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "RG Bar Club",
+    "image": "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png",
+    "@id": "https://rgbarclub.com.br",
+    "url": "https://rgbarclub.com.br",
+    "telephone": "+5511925256659",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "R. Rio Grande, 33",
+      "addressLocality": "São Paulo",
+      "addressRegion": "SP",
+      "postalCode": "04018-000",
+      "addressCountry": "BR"
+    },
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": -23.5855018,
+      "longitude": -46.6397223
+    },
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Wednesday", "Thursday", "Friday", "Sunday"],
+        "opens": "18:00",
+        "closes": "23:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": "Saturday",
+        "opens": "18:00",
+        "closes": "02:00"
+      }
+    ],
+    "sameAs": [
+      "https://www.instagram.com/rgbarclub.leather/",
+      "https://www.facebook.com/rgbarclubleather/"
+    ]
+  };
+
   return (
     <footer className="relative pt-1 border-t-0 pb-20 md:pb-0">
+        <script type="application/ld+json">
+          {JSON.stringify(schemaOrg)}
+        </script>
         <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] opacity-50 shadow-[0_0_10px_rgba(255,77,0,0.5)]"></div>
         <div className="footer-top flex flex-col items-center text-center pb-2 md:pb-8 border-b border-white/5 w-full gap-4 md:gap-6 mt-2 md:mt-0">
             <div className="footer-brand-area flex flex-col items-center gap-4 w-full pt-4 md:pt-0">
@@ -155,14 +211,14 @@ export function Footer() {
                 <div className="mb-4">
                     <a href={`mailto:${email}`} className="text-gray-300 hover:text-rg-orange transition-colors lowercase">{email}</a>
                 </div>
-                <div className="text-gray-300 uppercase leading-relaxed space-y-1">
+                <div className="text-gray-300 leading-relaxed space-y-1 text-sm md:text-base">
                     {address.split('\n').map((line: string, i: number) => <React.Fragment key={i}><span className="block">{line}</span></React.Fragment>)}
                 </div>
             </div>
         </div>
 
         <div className="copyright text-center py-4 md:py-6 flex flex-col items-center border-t border-white/5">
-            <p className="font-barlow text-gray-400 text-xs md:text-sm px-2 font-medium">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © 2026</p>
+            <p className="font-barlow text-gray-400 text-xs md:text-sm px-2 font-medium">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © {new Date().getFullYear()}</p>
             <p className="font-barlow text-gray-500 text-[10px] md:text-xs max-w-2xl px-4 mt-1">
                Este site e seu conteúdo são protegidos por direitos autorais e mecanismos de segurança. Reprodução não autorizada sujeita-se às medidas legais aplicáveis.
             </p>
@@ -173,3 +229,4 @@ export function Footer() {
     </footer>
   );
 }
+

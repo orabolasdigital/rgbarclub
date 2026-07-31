@@ -338,7 +338,7 @@ export function GuideDetails() {
                <div className="md:w-1/3 w-full flex flex-col gap-1 font-mono text-[10px] text-rg-orange">
                   <div className="font-alfa text-rg-orange text-xs uppercase mb-1">RG BAR CLUB</div>
                   <div className="flex items-center gap-2"><i className="ph ph-whatsapp-logo text-sm"></i> (11) 92525-6659</div>
-                  <div className="flex items-center gap-2"><i className="ph ph-envelope-simple text-sm"></i> rgbarclubx@gmail.com</div>
+                  <div className="flex items-center gap-2"><i className="ph ph-envelope-simple text-sm"></i> rgbarclubleather@gmail.com</div>
                   <div className="flex items-center gap-2"><i className="ph ph-map-pin text-sm"></i> Rua Rio Grande, 33 - Vila Mariana</div>
                   <div className="flex items-center gap-2"><i className="ph ph-globe text-sm"></i> rgbarclub.com</div>
                </div>

@@ -12,14 +12,14 @@ export function AutomationsSettings() {
   
   const [formData, setFormData] = useState({
     emailSenderName: 'RG Bar Club',
-    emailSenderAddress: 'rgbarclub33@gmail.com',
+    emailSenderAddress: 'rgbarclubleather@gmail.com',
     emailCopyTo: 'admin@rgbarclub.com',
     emailCopyToEnable: true,
     accountType: 'smtp',
     smtp_host: 'smtp.gmail.com',
     smtp_port: 587,
     smtp_secure: false,
-    smtp_user: 'rgbarclub33@gmail.com',
+    smtp_user: 'rgbarclubleather@gmail.com',
     smtp_password: 'sdef yjog skpd lvjj',
     dailyLimit: 500,
     limitSafe: 450,
@@ -371,7 +371,7 @@ export function AutomationsSettings() {
                 value={formData.emailSenderAddress}
                 onChange={e => setFormData(prev => ({ ...prev, emailSenderAddress: e.target.value }))}
                 className="w-full bg-black border border-white/20 p-3 text-white focus:border-rg-orange outline-none font-barlow" 
-                placeholder="rgbarclub33@gmail.com" 
+                placeholder="rgbarclubleather@gmail.com" 
               />
             </div>
           </div>

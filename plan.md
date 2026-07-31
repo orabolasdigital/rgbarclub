@@ -13,7 +13,7 @@
     *   Gravação de log histórico na coleção `email_logs` sempre que um e-mail é processado pela fila. Contemplando: destinatário, assunto, status, detalhe de erro (se houver), Message ID e timestamps.
 
 4.  **Limpeza de Código e Remoção de Hardcodes (`server.ts` e afins)**:
-    *   Substituição de todas as ocorrências de `nodemailer.createTransport`, `gmail` ou e-mails específicos hardcoded no código (ex: `rgbarclub33@gmail.com`).
+    *   Substituição de todas as ocorrências de `nodemailer.createTransport`, `gmail` ou e-mails específicos hardcoded no código (ex: `rgbarclubleather@gmail.com`).
     *   Apontamento de todos os gatilhos (compras, vouchers, automações CRM e fechamento de caixa) para o novo serviço de fila unificado.
 
 5.  **Regra Específica: Fechamento de Caixa**:

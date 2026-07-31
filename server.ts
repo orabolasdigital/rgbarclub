@@ -4068,9 +4068,9 @@ async function getSmtpConfig(db: any) {
           host: data.smtp_host || "smtp.gmail.com",
           port: data.smtp_port || 587,
           secure: data.smtp_secure === true,
-          user: data.emailSenderAddress || "rgbarclub33@gmail.com",
+          user: data.emailSenderAddress || "rgbarclubleather@gmail.com",
           pass: data.smtp_password,
-          from: data.emailSenderAddress || "rgbarclub33@gmail.com",
+          from: data.emailSenderAddress || "rgbarclubleather@gmail.com",
           fromName: data.emailSenderName || "RG Bar Club"
         };
       }
@@ -4083,9 +4083,9 @@ async function getSmtpConfig(db: any) {
     host: process.env.SMTP_HOST || "smtp.gmail.com",
     port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,
     secure: process.env.SMTP_SECURE === "true",
-    user: process.env.SMTP_USER || "rgbarclub33@gmail.com",
+    user: process.env.SMTP_USER || "rgbarclubleather@gmail.com",
     pass: process.env.SMTP_PASSWORD || "sdef yjog skpd lvjj",
-    from: process.env.SMTP_FROM || "rgbarclub33@gmail.com",
+    from: process.env.SMTP_FROM || "rgbarclubleather@gmail.com",
     fromName: "RG Bar Club"
   };
 }
@@ -4131,7 +4131,7 @@ async function queueEmail(
     ));
 
     if (isNotifyFlow) {
-      finalToEmail = "rgbarclub33@gmail.com";
+      finalToEmail = "rgbarclubleather@gmail.com";
       ccEmail = "";
     }
 
@@ -6056,13 +6056,13 @@ async function startViteServer() {
         
         // Mantém o estado real do caixa no Firestore para sincronização em tempo real entre todos os computadores
 
-        // Ensure email settings pre-register andergomes.sp@gmail.com and default rgbarclub33@gmail.com
+        // Ensure email settings pre-register andergomes.sp@gmail.com and default rgbarclubleather@gmail.com
         try {
           console.log("[BOOT] Verificando e atualizando configurações de e-mail (emailCopyTo)...");
           await db.collection("crm_config").doc("settings").set({
             emailCopyTo: "andergomes.sp@gmail.com",
             emailCopyToEnable: true,
-            emailSenderAddress: "rgbarclub33@gmail.com"
+            emailSenderAddress: "rgbarclubleather@gmail.com"
           }, { merge: true });
           console.log("[BOOT] Configurações de e-mail atualizadas com sucesso!");
         } catch (settingsErr: any) {

@@ -611,13 +611,13 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       <div className="border-t border-white/10 pt-8 mt-12 text-center text-xs text-gray-500 font-barlow space-y-2">
                          <p className="uppercase font-oswald text-gray-400 tracking-widest">RG Bar Club</p>
                          <p>RUA RIO GRANDE, 33 - VILA MARIANA | SP (PRÓXIMO METRÔ ANA ROSA)</p>
-                         <p>WhatsApp: (11) 92525-6659 | rgbarclubx@gmail.com | rgbarclub.com.br</p>
+                         <p>WhatsApp: (11) 92525-6659 | rgbarclubleather@gmail.com | rgbarclub.com.br</p>
                          
                          <div className="flex gap-4 justify-center py-4 text-gray-400">
                              <a href="https://wa.me/5511925256659" target="_blank" rel="noreferrer" className="hover:text-[#25D366] transition-colors"><i className="ph-fill ph-whatsapp-logo text-2xl"></i></a>
-                             <a href="https://www.instagram.com/rgbarclubx" target="_blank" rel="noreferrer" className="hover:text-[#E1306C] transition-colors"><i className="ph-fill ph-instagram-logo text-2xl"></i></a>
+                             <a href="https://www.instagram.com/rgbarclub.leather/" target="_blank" rel="noreferrer" className="hover:text-[#E1306C] transition-colors"><i className="ph-fill ph-instagram-logo text-2xl"></i></a>
                              <a href="https://x.com/rgbarclub" target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><i className="ph-fill ph-twitter-logo text-2xl"></i></a>
-                             <a href="https://www.facebook.com/rgbarclubx" target="_blank" rel="noreferrer" className="hover:text-[#4267B2] transition-colors"><i className="ph-fill ph-facebook-logo text-2xl"></i></a>
+                             <a href="https://www.facebook.com/rgbarclubleather/" target="_blank" rel="noreferrer" className="hover:text-[#4267B2] transition-colors"><i className="ph-fill ph-facebook-logo text-2xl"></i></a>
                          </div>
 
                          <div className="pt-6 pb-2">
