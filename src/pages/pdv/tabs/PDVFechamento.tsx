@@ -901,7 +901,7 @@ export function PDVFechamento({
 
         {caixaAberto && !loading && (
           <div className="mt-8 pt-8 border-t border-white/10 flex flex-col items-end">
-            {comandasRealmenteAbertas.length === 0 && armariosRealmenteOcupados.length === 0 ? (
+            {(comandasRealmenteAbertas.length === 0 && armariosRealmenteOcupados.length === 0) || (caixaAberto && horaAbertura && new Date().getTime() - new Date(horaAbertura).getTime() >= 24 * 60 * 60 * 1000) ? (
               <div className="flex flex-col items-end">
                 {armariosReservadosNoShow.length > 0 && (
                   <div className="w-full max-w-xl mb-4 bg-orange-500/10 border border-orange-500/30 text-orange-400 p-4 rounded text-left font-barlow text-sm">
@@ -1730,10 +1730,7 @@ export function PDVFechamento({
             </div>
             <div className="bg-red-500/5 border border-red-500/10 p-3 rounded font-barlow text-xs mb-4 text-gray-300">
               <p className="mb-1">
-                Para fechar o caixa corretamente, todas as comandas pendentes (incluindo comandas de reserva do dia) precisam ser encerradas ou zeradas.
-              </p>
-              <p className="text-gray-400">
-                Selecione uma comanda na lista abaixo para finalizar ou resolver o saldo pendente.
+                Como o caixa passou de 24 horas aberto, você tem a opção de <strong>forçar o fechamento do caixa</strong> ignorando comandas pendentes, ou resolvê-las individualmente abaixo.
               </p>
             </div>
             <h3 className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] mb-2">
@@ -1809,6 +1806,15 @@ export function PDVFechamento({
                 className="border border-white/20 hover:bg-white/5 text-white font-oswald uppercase text-xs tracking-widest px-6 py-3 rounded transition-colors"
               >
                 Ignorar Alerta
+              </button>
+              <button
+                onClick={() => {
+                  setShow24hAlert(false);
+                  setShowFechamentoCaixaModal(true);
+                }}
+                className="bg-red-600 hover:bg-red-500 text-white font-oswald uppercase text-xs tracking-widest px-6 py-3 rounded transition-colors font-bold shadow-lg shadow-red-500/20"
+              >
+                Forçar Fechamento
               </button>
             </div>
           </div>
