@@ -64,9 +64,24 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   // Ingresso Form
   const [tipoIngresso, setTipoIngresso] = useState('balcao'); // balcao, site, vip, promo
   const [subTipoVip, setSubTipoVip] = useState('convidado');
-  const [subTipoPromo, setSubTipoPromo] = useState('fidelidade');
+  const [subTipoPromo, setSubTipoPromo] = useState('INTERATIVO');
   const [codigoSite, setCodigoSite] = useState('');
   const [dataNasc, setDataNasc] = useState('');
+  const [dbPromos, setDbPromos] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchDbPromos = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'promocoes'));
+        if (!snap.empty) {
+          setDbPromos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        }
+      } catch (e) {
+        console.error("Erro ao buscar promoções do banco:", e);
+      }
+    };
+    fetchDbPromos();
+  }, []);
   
   const [formErrors, setFormErrors] = useState<any>({});
   
@@ -305,12 +320,16 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     
     if (tipoIngresso === 'promo') {
-       if (subTipoPromo === 'fidelidade') {
-          return 40; 
+       const cleanSub = (subTipoPromo || '').toUpperCase();
+       const matchedPromo = (dbPromos || []).find((p: any) => (p.nome || '').toUpperCase() === cleanSub);
+       if (matchedPromo && matchedPromo.valor !== undefined) {
+          return Number(matchedPromo.valor);
        }
-       if (subTipoPromo === 'fist') {
-          return 50;
-       }
+       if (cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 30;
+       if (cleanSub === 'CLUB FIST') return 50;
+       if (cleanSub === 'ALL LEATHER') return 40;
+       if (cleanSub === 'INTERATIVO') return configuredDoor !== null ? configuredDoor : defaultDoor;
+       if (subTipoPromo === 'fidelidade') return 40;
        return configuredDoor !== null ? configuredDoor : defaultDoor;
     }
     

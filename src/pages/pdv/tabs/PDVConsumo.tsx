@@ -554,20 +554,24 @@ export function PDVConsumo({
   }, [comanda?.horaEntrada, eventoCaixa]);
 
   const valorEntrada =
-    comanda?.ingresso?.tipo === "site" ? 0 : comanda?.ingresso?.valor || 0;
+    comanda?.ingresso?.tipo === "site" ? 0 : Number(comanda?.ingresso?.valor || 0);
 
   const comandaAtualSubtotal =
     comanda?.itens?.reduce((acc: number, item: any) => {
-      // the combo itself has the standard item.preco and item.qtd
-      return acc + item.preco * item.qtd;
+      return acc + (Number(item.preco) || 0) * (Number(item.qtd) || 1);
     }, 0) || 0;
 
   const processedComandaData = {
     items: comanda?.itens || [],
     subtotal: comandaAtualSubtotal,
   };
-  const creditoVoucher = comanda?.creditoVoucher || 0;
-  const totalGeral = Math.max(0, comandaAtualSubtotal + valorEntrada - creditoVoucher);
+  const creditoVoucher = Number(comanda?.creditoVoucher || 0);
+  const creditoPromocional = Number(comanda?.creditoPromocional || 0);
+  const creditoRestanteConsumo = Math.max(0, creditoPromocional - valorEntrada);
+
+  const totalGeral = creditoPromocional > 0
+    ? Math.max(0, comandaAtualSubtotal - creditoRestanteConsumo - creditoVoucher)
+    : Math.max(0, comandaAtualSubtotal + valorEntrada - creditoVoucher);
 
   return (
     <div className="flex h-[calc(100vh-13.5rem)] w-full gap-6">
