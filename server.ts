@@ -2689,6 +2689,152 @@ app.post("/api/admin/automations/send-test-email", async (req, res) => {
   }
 });
 
+// Endpoint universal para disparo seguro e com idempotência de qualquer fluxo pré-definido
+app.post("/api/admin/automations/trigger-flow", async (req, res) => {
+  try {
+    const { flowId, recipient, data, idempotencyKey } = req.body;
+    
+    if (!flowId || !recipient) {
+      return res.status(400).json({ error: "flowId e recipient são obrigatórios." });
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    // Mapeamento de assuntos e conteúdos padrão para os fluxos pré-definidos
+    const defaultFlowTemplates: Record<string, { subject: string; body: (d: any) => string }> = {
+      ev_interesse: {
+        subject: "[RG] Não seja tímido - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, notamos seu interesse no evento <strong>${d.evento || 'RG Bar Club'}</strong>. Garanta seu ingresso antecipado!</p>`
+      },
+      ev_aprovada: {
+        subject: "[RG] Ingresso Comprado! - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu ingresso para <strong>${d.evento || 'RG Bar Club'}</strong> está confirmado!</p>`
+      },
+      ev_recusada: {
+        subject: "[RG] Pagamento Recusado - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, a tentativa de pagamento para <strong>${d.evento || 'RG Bar Club'}</strong> foi recusada.</p>`
+      },
+      ev_abertura: {
+        subject: "[RG] Você vem né? - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, faltam poucas horas para o evento <strong>${d.evento || 'RG Bar Club'}</strong>!</p>`
+      },
+      ev_mudanca: {
+        subject: "[RG] Tivemos mudanças! - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, atualizamos as informações do evento <strong>${d.evento || 'RG Bar Club'}</strong>.</p>`
+      },
+      ev_avaliacao: {
+        subject: "[RG] Gostou safadinho? - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, conte-nos como foi sua experiência no evento <strong>${d.evento || 'RG Bar Club'}</strong>!</p>`
+      },
+      age_solicita: {
+        subject: "[RG] Agendamento Solicitado - {tipo}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, recebemos sua solicitação de agendamento de <strong>${d.tipo || 'Serviço'}</strong>.</p>`
+      },
+      age_confirma: {
+        subject: "[RG] Confirmação do Agendamento - {tipo}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu agendamento de <strong>${d.tipo || 'Serviço'}</strong> está confirmado!</p>`
+      },
+      age_avaliacao: {
+        subject: "[RG] O que Achou? - {tipo}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, o que achou do seu atendimento de <strong>${d.tipo || 'Serviço'}</strong>?</p>`
+      },
+      loj_abandono: {
+        subject: "[RG] Não seja tímido - {produto}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu item <strong>${d.produto || 'da loja'}</strong> ainda está te esperando!</p>`
+      },
+      loj_aprovada: {
+        subject: "[RG] Compra Aprovada - {produto}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, sua compra de <strong>${d.produto || 'produtos'}</strong> foi aprovada!</p>`
+      },
+      loj_recusada: {
+        subject: "[RG] Compra Não Aprovada - {produto}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, o pagamento para <strong>${d.produto || 'produtos'}</strong> não foi aprovado.</p>`
+      },
+      loj_avaliacao: {
+        subject: "[RG] Gostou safadinho? - {produto}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, avalie sua compra de <strong>${d.produto || 'produtos'}</strong>!</p>`
+      },
+      pdv_cadastro: {
+        subject: "[RG] Entrada Liberada! - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu cadastro foi realizado no balcão PDV!</p>`
+      },
+      pdv_fechamento: {
+        subject: "[RG] Seu Consumo - {evento}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, sua comanda referente ao evento <strong>${d.evento || 'RG Bar Club'}</strong> foi encerrada. Valor total: R$ ${(d.valorTotal || 0).toFixed(2).replace('.', ',')}.</p>`
+      },
+      pdv_fatura: {
+        subject: "[RG] Fechamento Caixa - {data}",
+        body: (d) => `<p>Relatório de Fechamento de Caixa do dia <strong>${d.data || new Date().toLocaleDateString('pt-BR')}</strong>. Faturamento: R$ ${(d.total || 0).toFixed(2).replace('.', ',')}.</p>`
+      },
+      pdv_estoque: {
+        subject: "[RG] Estoque Atualizado - {data}",
+        body: (d) => `<p>Relatório de Atualização de Estoque do dia <strong>${d.data || new Date().toLocaleDateString('pt-BR')}</strong>.</p>`
+      },
+      n_agendamento: {
+        subject: "NOVO Agendamento Solicitado - {tipo}",
+        body: (d) => `<p>Novo agendamento recebido: <strong>${d.tipo || 'Serviço'}</strong> para ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
+      },
+      n_whatsapp: {
+        subject: "NOVO Whatsapp Enviado - {assunto}",
+        body: (d) => `<p>Contato recebido via WhatsApp Widget: ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
+      }
+    };
+
+    const template = defaultFlowTemplates[flowId] || {
+      subject: `[RG] Notificação - ${flowId}`,
+      body: (d: any) => `<p>Olá ${d?.nome || 'Cliente'}, você recebeu uma atualização do RG Bar Club.</p>`
+    };
+
+    let rawSubject = template.subject;
+    
+    // Verificar se há assunto customizado no email_flows
+    const flowSnap = await db.collection("email_flows").doc(flowId).get();
+    if (flowSnap.exists && flowSnap.data().emailSubject && flowSnap.data().emailSubject.trim()) {
+      rawSubject = flowSnap.data().emailSubject.trim();
+    }
+
+    const payload = data || {};
+    const finalSubject = rawSubject
+      .replace("{evento}", payload.evento || payload.itemTitle || "RG Bar Club")
+      .replace("{produto}", payload.produto || payload.itemTitle || "Produto")
+      .replace("{tipo}", payload.tipo || "Agendamento")
+      .replace("{assunto}", payload.assunto || "Contato")
+      .replace("{data}", payload.data || new Date().toLocaleDateString('pt-BR'));
+
+    const innerContent = template.body(payload);
+
+    const fullHtml = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"/></head>
+      <body style="background-color: #0d0d0d; color: #ffffff; font-family: sans-serif; padding: 30px;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: #141414; border: 1px solid #ff4d00; padding: 30px; border-radius: 8px;">
+          <h2 style="color: #ff4d00; text-transform: uppercase; margin-top: 0;">RG BAR CLUB</h2>
+          <div style="font-size: 15px; line-height: 1.6; color: #dddddd;">
+            ${innerContent}
+          </div>
+          <hr style="border: 0; border-top: 1px solid #333333; margin: 25px 0;"/>
+          <p style="font-size: 12px; color: #777777; text-align: center;">RG Bar Club — Rua Rio Grande, 33, Vila Mariana, SP</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const cleanKey = idempotencyKey || `${recipient}_${flowId}_${payload.codigo || payload.comandaId || Date.now()}`;
+    const queueId = await queueEmail(db, recipient, finalSubject, fullHtml, {
+      flowId,
+      idempotencyKey: cleanKey
+    });
+
+    return res.status(200).json({ success: true, queueId, flowId });
+
+  } catch (err: any) {
+    console.error("[TRIGGER FLOW ENDPOINT] Erro:", err);
+    return res.status(500).json({ error: err.message || String(err) });
+  }
+});
+
 // Endpoint para testar conexão SMTP direta sem enviar e-mail (Atestar Conexão)
 app.post("/api/admin/smtp/test-connection", async (req, res) => {
   try {
@@ -3071,7 +3217,11 @@ app.post("/api/vouchers/send-email", async (req, res) => {
       return res.status(400).json({ error: "Tipo de email inválido." });
     }
 
-    const queueId = await queueEmail(db, email, subject, htmlContent, { flowId: 'vou_cadastro' });
+    const targetFlowId = type === 'safadinho' ? 'vou_existente' : 'vou_cadastro';
+    const queueId = await queueEmail(db, email, subject, htmlContent, { 
+      flowId: targetFlowId,
+      idempotencyKey: `voucher_${email}_${codigo || type}`
+    });
     if (!queueId) {
       throw new Error("Falha ao enfileirar e-mail do voucher no gerenciador de filas.");
     }
@@ -4095,7 +4245,7 @@ async function queueEmail(
   to: string,
   subject: string,
   htmlContent: string,
-  options?: { flowId?: string; cc?: string }
+  options?: { flowId?: string; cc?: string; idempotencyKey?: string }
 ): Promise<string | null> {
   try {
     if (!to || !subject || !htmlContent) {
@@ -4103,11 +4253,39 @@ async function queueEmail(
       return null;
     }
 
+    const flowId = options?.flowId || "system";
+
+    // Anti-duplicidade / Idempotência: verificar se já foi enfileirado ou disparado
+    if (options?.idempotencyKey) {
+      const cleanKey = options.idempotencyKey.replace(/\W/g, "");
+      const logId = `${cleanKey}_${flowId}`;
+      const logRef = db.collection("automation_logs").doc(logId);
+      const logSnap = await logRef.get();
+
+      if (logSnap.exists) {
+        console.log(`[QUEUE EMAIL] Trava anti-duplicidade ativada para ${logId}. Envio ignorado com sucesso.`);
+        return logSnap.data().queueId || "duplicate_skipped";
+      }
+    }
+
     const settingsSnap = await db.collection("crm_config").doc("settings").get();
     const settings = settingsSnap.exists ? settingsSnap.data() : {};
 
-    const flowId = options?.flowId || "system";
-    let finalToEmail = to;
+    let finalSubject = subject;
+
+    // Consultar assunto customizado se configurado no painel Admin (email_flows)
+    if (flowId && flowId !== "system") {
+      try {
+        const flowSnap = await db.collection("email_flows").doc(flowId).get();
+        if (flowSnap.exists && flowSnap.data().emailSubject && flowSnap.data().emailSubject.trim()) {
+          finalSubject = flowSnap.data().emailSubject.trim();
+        }
+      } catch (err) {
+        // Usa o assunto padrão
+      }
+    }
+
+    let finalToEmail = to.trim();
     let ccEmail = options?.cc || "";
 
     if (!ccEmail && settings.emailCopyToEnable && settings.emailCopyTo) {
@@ -4118,27 +4296,27 @@ async function queueEmail(
       flowId === "pdv_fatura" ||
       flowId === "pdv_estoque" ||
       flowId.startsWith("n_")
-    )) || (subject && (
-      subject.includes("NOVO Ingresso Comprado") ||
-      subject.includes("NOVO Agendamento") ||
-      subject.includes("NOVO Whatsapp") ||
-      subject.includes("NOVO Compra") ||
-      subject.includes("Fechamento Caixa") ||
-      subject.includes("Estoque Atualizado") ||
-      subject.toLowerCase().includes("relatório diário") ||
-      subject.toLowerCase().includes("estoque diário") ||
-      subject.toLowerCase().includes("notificação interna")
+    )) || (finalSubject && (
+      finalSubject.includes("NOVO Ingresso Comprado") ||
+      finalSubject.includes("NOVO Agendamento") ||
+      finalSubject.includes("NOVO Whatsapp") ||
+      finalSubject.includes("NOVO Compra") ||
+      finalSubject.includes("Fechamento Caixa") ||
+      finalSubject.includes("Estoque Atualizado") ||
+      finalSubject.toLowerCase().includes("relatório diário") ||
+      finalSubject.toLowerCase().includes("estoque diário") ||
+      finalSubject.toLowerCase().includes("notificação interna")
     ));
 
     if (isNotifyFlow) {
-      finalToEmail = "rgbarclubleather@gmail.com";
+      finalToEmail = settings.emailCopyTo || settings.emailSenderAddress || "rgbarclubleather@gmail.com";
       ccEmail = "";
     }
 
     const docRef = await db.collection("email_queue").add({
       to: finalToEmail,
       cc: ccEmail || null,
-      subject,
+      subject: finalSubject,
       htmlContent,
       flowId,
       status: "pending",
@@ -4146,7 +4324,20 @@ async function queueEmail(
       createdAt: new Date().toISOString()
     });
 
-    console.log(`[QUEUE EMAIL] E-mail enfileirado com sucesso. ID: ${docRef.id} para ${finalToEmail}`);
+    // Registrar trava de idempotência se chave foi informada
+    if (options?.idempotencyKey) {
+      const cleanKey = options.idempotencyKey.replace(/\W/g, "");
+      const logId = `${cleanKey}_${flowId}`;
+      await db.collection("automation_logs").doc(logId).set({
+        flowId,
+        idempotencyKey: options.idempotencyKey,
+        queueId: docRef.id,
+        to: finalToEmail,
+        createdAt: new Date().toISOString()
+      }, { merge: true });
+    }
+
+    console.log(`[QUEUE EMAIL] E-mail enfileirado com sucesso. ID: ${docRef.id} para ${finalToEmail} [Flow: ${flowId}]`);
     return docRef.id;
   } catch (err: any) {
     console.error("[QUEUE EMAIL] Erro ao enfileirar e-mail:", err.message);

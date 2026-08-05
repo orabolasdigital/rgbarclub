@@ -244,6 +244,41 @@ export default function BarberPage() {
        } catch (err) {
          console.error("Erro ao salvar no CRM", err);
        }
+
+       // Disparar automação de e-mail ao cliente (age_solicita) e equipe (n_agendamento)
+       if (emailF) {
+         fetch('/api/admin/automations/trigger-flow', {
+           method: 'POST',
+           headers: { 'Content-Type': 'application/json' },
+           body: JSON.stringify({
+             flowId: 'age_solicita',
+             recipient: emailF.toLowerCase(),
+             data: {
+               nome: nomeF,
+               tipo: `Barbearia (${modalType})`,
+               data: formData.data,
+               horario: formData.hora
+             },
+             idempotencyKey: `age_solicita_${code}`
+           })
+         }).catch(err => console.error("Erro ao disparar fluxo age_solicita:", err));
+       }
+
+       fetch('/api/admin/automations/trigger-flow', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({
+           flowId: 'n_agendamento',
+           recipient: 'rgbarclubleather@gmail.com',
+           data: {
+             nome: `${nomeF} ${sobrenomeF}`,
+             telefone: formData.whatsapp,
+             tipo: `Barbearia (${modalType}) - ${formData.data} ${formData.hora}`
+           },
+           idempotencyKey: `n_agendamento_${code}`
+         })
+       }).catch(err => console.error("Erro ao disparar fluxo n_agendamento:", err));
+
      } catch (e) {
        console.error('Error saving lead', e);
      }

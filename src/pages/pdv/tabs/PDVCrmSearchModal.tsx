@@ -910,6 +910,25 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         valorEntrada
       );
 
+      // Disparar automação de e-mail de entrada no PDV (pdv_cadastro)
+      const emailToUse = clienteEmail || selectedClient?.email;
+      if (emailToUse) {
+        fetch('/api/admin/automations/trigger-flow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            flowId: 'pdv_cadastro',
+            recipient: String(emailToUse).toLowerCase(),
+            data: {
+              nome: clienteNome,
+              evento: eventoCaixa?.title || 'RG Bar Club',
+              comandaId: comandaRef.id
+            },
+            idempotencyKey: `pdv_cadastro_${comandaRef.id}`
+          })
+        }).catch(e => console.error("Erro ao disparar fluxo pdv_cadastro:", e));
+      }
+
       // Sincronizar com Google Planilhas via backend (Ingressos - Origem: Balcão)
       await fetch('/api/sheets/sync', {
         method: 'POST',

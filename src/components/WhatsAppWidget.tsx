@@ -202,6 +202,22 @@ export function WhatsAppWidget() {
         })
       }).catch(err => console.error("Erro salvando lead no Google Sheets", err));
 
+      // 4. Disparar automação de e-mail de notificação interna (n_whatsapp)
+      fetch('/api/admin/automations/trigger-flow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          flowId: 'n_whatsapp',
+          recipient: 'rgbarclubleather@gmail.com',
+          data: {
+            nome: formData.name.trim(),
+            telefone: formData.phone,
+            assunto: formData.subject
+          },
+          idempotencyKey: `n_whatsapp_${formData.phone.replace(/\D/g, '')}_${Date.now()}`
+        })
+      }).catch(err => console.error("Erro ao disparar fluxo n_whatsapp:", err));
+
     } catch (err) {
       console.error("Erro no processamento do lead", err);
     } finally {

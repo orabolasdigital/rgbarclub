@@ -297,6 +297,34 @@ export function PDVFechamento({
         { merge: true },
       );
 
+      // Disparar automações de e-mail do Fechamento de Caixa (pdv_fatura e pdv_estoque)
+      fetch('/api/admin/automations/trigger-flow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          flowId: 'pdv_fatura',
+          recipient: 'rgbarclubleather@gmail.com',
+          data: {
+            data: new Date().toLocaleDateString('pt-BR'),
+            total: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha
+          },
+          idempotencyKey: `pdv_fatura_${dataFechamentoIso.split('T')[0]}`
+        })
+      }).catch(e => console.error("Erro ao disparar fluxo pdv_fatura:", e));
+
+      fetch('/api/admin/automations/trigger-flow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          flowId: 'pdv_estoque',
+          recipient: 'rgbarclubleather@gmail.com',
+          data: {
+            data: new Date().toLocaleDateString('pt-BR')
+          },
+          idempotencyKey: `pdv_estoque_${dataFechamentoIso.split('T')[0]}`
+        })
+      }).catch(e => console.error("Erro ao disparar fluxo pdv_estoque:", e));
+
       alert("Relatório de caixa gerado com sucesso! O PDF será gerado agora.");
       setShowFechamentoCaixaModal(false);
       onFecharCaixa?.();
@@ -626,6 +654,25 @@ export function PDVFechamento({
       }
 
       await batch.commit();
+
+      // Disparar automação de e-mail de encerramento da comanda (pdv_fechamento)
+      if (comanda?.clienteEmail) {
+        fetch('/api/admin/automations/trigger-flow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            flowId: 'pdv_fechamento',
+            recipient: comanda.clienteEmail.toLowerCase(),
+            data: {
+              nome: comanda.clienteNome || 'Cliente',
+              evento: comanda.ingresso?.eventoNome || 'RG Bar Club',
+              valorTotal: finalLiquido,
+              comandaId: comanda.id
+            },
+            idempotencyKey: `pdv_fechamento_${comanda.id}`
+          })
+        }).catch(e => console.error("Erro ao disparar fluxo pdv_fechamento:", e));
+      }
 
       setFinished(true);
     } catch (err: any) {
