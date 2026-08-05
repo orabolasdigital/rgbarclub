@@ -65,14 +65,14 @@ export function PDVPromocoesManager() {
         updatedAt: new Date().toISOString()
       };
       const defaultAllLeather = {
-        nome: 'ALL LEATHER',
+        nome: 'LEATHERS',
         descricao: 'Entrada por R$ 40,00 nos eventos All Leather e The Hunters.',
         status: 'Ativa',
         tipo: 'Balcao',
         valor: 40,
         creditoConcedido: 0,
         diasDisponiveis: [],
-        eventosDisponiveis: ['ALL LEATHER', 'THE HUNTERS'],
+        eventosDisponiveis: ['ALL LEATHER', 'THE HUNTERS', 'LEATHERS'],
         horarioInicio: '',
         horarioFim: '',
         itensAutomaticos: [],
@@ -112,7 +112,7 @@ export function PDVPromocoesManager() {
           await setDoc(doc(db, 'promocoes', 'promo_club_fist'), defaultClubFist);
           data.push({ id: 'promo_club_fist', ...defaultClubFist });
         }
-        const hasAllLeather = data.some((p: any) => p.nome === 'ALL LEATHER');
+        const hasAllLeather = data.some((p: any) => p.nome === 'LEATHERS' || p.nome === 'ALL LEATHER');
         if (!hasAllLeather) {
           await setDoc(doc(db, 'promocoes', 'promo_all_leather'), defaultAllLeather);
           data.push({ id: 'promo_all_leather', ...defaultAllLeather });
