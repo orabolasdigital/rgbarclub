@@ -78,36 +78,72 @@ export function Home() {
                  startTime: selected.startTime || '18:00',
                  endTime: selected.endTime || '23:00',
                  img: (() => {
-                     const titleLower = (selected.title || '').toLowerCase();
-                     if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                         return '/images/@rgbarclub-agenda-truckbeer.webp';
-                     }
-                     const baseImg = selected.imageUrl || selected.img || selected.image;
-                     const m_one = month + 1;
-                     let tag = w.EDITION_TAGS ? w.EDITION_TAGS[`${m_one}-${day}`] : undefined;
-                     
-                     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-                     if (!tag && selected.dateTags && selected.dateTags[dateStr]) {
-                         tag = selected.dateTags[dateStr];
-                     }
-                     if (!tag) {
-                        tag = '';
-                     }
+                      const yearStr = year.toString();
+                      const monthStr = String(month + 1).padStart(2, '0');
+                      const dayStr = String(day).padStart(2, '0');
+                      const dateStrPadded = `${yearStr}-${monthStr}-${dayStr}`;
+                      const dateStrNoPad = `${yearStr}-${month + 1}-${day}`;
+                      const mdPadded = `${monthStr}-${dayStr}`;
+                      const mdNoPad = `${month + 1}-${day}`;
 
-                     if (tag) {
-                         const tagLower = tag.toLowerCase();
-                         if (tagLower.includes('malhado')) {
-                             return '/images/@rgbarclub-agenda-hardplay.webp';
-                         } else if (tagLower.includes('executivo')) {
-                             return '/images/@rgbarclub-agenda-thehunters.webp';
-                         } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-                             return '/images/@rgbarclub-agenda-pissparty.webp';
-                         } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-                             return '/images/@rgbarclub-agenda-blindcontrol.webp';
-                         }
-                     }
-                     return baseImg;
-                 })(),
+                      // 1. Date-specific image (dateImages)
+                      if (selected.dateImages && typeof selected.dateImages === 'object') {
+                          const specificImg = selected.dateImages[dateStrPadded] || 
+                                              selected.dateImages[dateStrNoPad] || 
+                                              selected.dateImages[mdPadded] || 
+                                              selected.dateImages[mdNoPad];
+                          if (specificImg && typeof specificImg === 'string' && specificImg.trim()) {
+                              return specificImg.trim();
+                          }
+                      }
+
+                      // 2. Resolve Tag
+                      let tag = '';
+                      if (selected.dateTags && typeof selected.dateTags === 'object') {
+                          tag = selected.dateTags[dateStrPadded] || 
+                                selected.dateTags[dateStrNoPad] || 
+                                selected.dateTags[mdPadded] || 
+                                selected.dateTags[mdNoPad] || '';
+                      }
+                      if (!tag && selected.editionTag) tag = String(selected.editionTag);
+                      if (!tag && Array.isArray(selected.tags) && selected.tags.length > 0) tag = selected.tags.join(' ');
+                      if (!tag && typeof selected.tags === 'string') tag = selected.tags;
+                      if (!tag && w.EDITION_TAGS) {
+                          tag = w.EDITION_TAGS[mdNoPad] || w.EDITION_TAGS[mdPadded] || '';
+                      }
+
+                      // 3. Tag-to-Image mapping
+                      if (tag) {
+                          const tagLower = tag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                          if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
+                              return '/images/@rgbarclub-agenda-hardplay.webp';
+                          }
+                          if (tagLower.includes('executivo') || tagLower.includes('hunter')) {
+                              return '/images/@rgbarclub-agenda-thehunters.webp';
+                          }
+                          if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
+                              return '/images/@rgbarclub-agenda-pissparty.webp';
+                          }
+                          if (tagLower.includes('gang') || tagLower.includes('blind')) {
+                              return '/images/@rgbarclub-agenda-blindcontrol.webp';
+                          }
+                          if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
+                              return '/images/@rgbarclub-agenda-truckbeer.webp';
+                          }
+                          if (tagLower.includes('leather')) {
+                              return '/media/wix_1781725028457_0pxwef.jpeg';
+                          }
+                      }
+
+                      // 4. Base title fallback
+                      const titleLower = (selected.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                      if (titleLower.includes('truck') || titleLower.includes('bear') || titleLower.includes('urso')) {
+                          return '/images/@rgbarclub-agenda-truckbeer.webp';
+                      }
+
+                      const baseImg = selected.imageUrl || selected.img || selected.image || selected.socialShareImage;
+                      return baseImg || '/images/@rgbarclub-geral-logo.webp';
+                  })(),
                  highlight: selected.highlight,
                  audience: selected.audience || selected.publico,
                  desc: selected.description || selected.desc,
@@ -471,12 +507,12 @@ export function Home() {
                        e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
                    }}
                 >
-                    <img id="imgEvento" src={null} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-80 brightness-[0.70] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    <img id="imgEvento" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-80 brightness-[0.70] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
                     
                     <div className="absolute inset-0 bg-black/25 pointer-events-none"></div>
 
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
-                         <img id="imgEventoReveal" src={null} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
+                         <img id="imgEventoReveal" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
                          <div className="absolute inset-0 opacity-45 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
                     </div>
 

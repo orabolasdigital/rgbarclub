@@ -80,27 +80,66 @@ export function initHomeLogic() {
                   eventInfo.img = '/media/wix_1781725028756_ghba6q.png';
               }
               const m_one = month + 1;
-              let editionTag = w.EDITION_TAGS ? w.EDITION_TAGS[`${m_one}-${day}`] : undefined;
-              
-              const titleLower = key.toLowerCase();
-              if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                  eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
-                  eventInfo.imageUrl = eventInfo.img;
-                  eventInfo.image = eventInfo.img;
-              } else if (editionTag) {
-                  const tagLower = editionTag.toLowerCase();
-                  if (tagLower.includes('malhado')) {
-                      eventInfo.img = '/images/@rgbarclub-agenda-hardplay.webp';
-                  } else if (tagLower.includes('executivo')) {
-                      eventInfo.img = '/images/@rgbarclub-agenda-thehunters.webp';
-                  } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-                      eventInfo.img = '/images/@rgbarclub-agenda-pissparty.webp';
-                  } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-                      eventInfo.img = '/images/@rgbarclub-agenda-blindcontrol.webp';
+              const dateStrPadded = `${year}-${String(m_one).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+              const dateStrNoPad = `${year}-${m_one}-${day}`;
+              const mdPadded = `${String(m_one).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+              const mdNoPad = `${m_one}-${day}`;
+
+              // 1. Check specific date image (dateImages)
+              let dateSpecificImg = undefined;
+              if (w.RAW_EVENTS && Array.isArray(w.RAW_EVENTS)) {
+                  const matchingRaw = w.RAW_EVENTS.find((e: any) => (e.title || '').toLowerCase() === key.toLowerCase());
+                  if (matchingRaw && matchingRaw.dateImages) {
+                      dateSpecificImg = matchingRaw.dateImages[dateStrPadded] || 
+                                        matchingRaw.dateImages[dateStrNoPad] || 
+                                        matchingRaw.dateImages[mdPadded] || 
+                                        matchingRaw.dateImages[mdNoPad];
                   }
-                  eventInfo.imageUrl = eventInfo.img;
-                  eventInfo.image = eventInfo.img;
               }
+
+              if (dateSpecificImg) {
+                  eventInfo.img = dateSpecificImg;
+              } else {
+                  // 2. Resolve tag
+                  let editionTag = w.EDITION_TAGS ? (w.EDITION_TAGS[mdNoPad] || w.EDITION_TAGS[mdPadded]) : undefined;
+                  if (!editionTag && w.RAW_EVENTS && Array.isArray(w.RAW_EVENTS)) {
+                      const matchingRaw = w.RAW_EVENTS.find((e: any) => (e.title || '').toLowerCase() === key.toLowerCase());
+                      if (matchingRaw) {
+                          if (matchingRaw.dateTags) {
+                              editionTag = matchingRaw.dateTags[dateStrPadded] || 
+                                           matchingRaw.dateTags[dateStrNoPad] || 
+                                           matchingRaw.dateTags[mdPadded] || 
+                                           matchingRaw.dateTags[mdNoPad];
+                          }
+                          if (!editionTag && matchingRaw.editionTag) editionTag = matchingRaw.editionTag;
+                          if (!editionTag && Array.isArray(matchingRaw.tags) && matchingRaw.tags.length > 0) editionTag = matchingRaw.tags.join(' ');
+                          if (!editionTag && typeof matchingRaw.tags === 'string') editionTag = matchingRaw.tags;
+                      }
+                  }
+
+                  const titleLower = key.toLowerCase();
+                  if (editionTag) {
+                      const tagLower = editionTag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                      if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
+                          eventInfo.img = '/images/@rgbarclub-agenda-hardplay.webp';
+                      } else if (tagLower.includes('executivo') || tagLower.includes('hunter')) {
+                          eventInfo.img = '/images/@rgbarclub-agenda-thehunters.webp';
+                      } else if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
+                          eventInfo.img = '/images/@rgbarclub-agenda-pissparty.webp';
+                      } else if (tagLower.includes('gang') || tagLower.includes('blind')) {
+                          eventInfo.img = '/images/@rgbarclub-agenda-blindcontrol.webp';
+                      } else if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
+                          eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
+                      } else if (tagLower.includes('leather')) {
+                          eventInfo.img = '/media/wix_1781725028457_0pxwef.jpeg';
+                      }
+                  } else if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+                      eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
+                  }
+              }
+
+              eventInfo.imageUrl = eventInfo.img;
+              eventInfo.image = eventInfo.img;
               return eventInfo;
           }
           return null;
