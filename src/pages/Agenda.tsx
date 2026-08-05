@@ -122,46 +122,77 @@ export function Agenda() {
     if (match) {
         const enriched = { ...match };
         
-        let editionTag = '';
-        if (enriched.dateTags && enriched.dateTags[dStr]) {
-            editionTag = enriched.dateTags[dStr];
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        const day = date.getDate();
+
+        const pad = (n: number) => n.toString().padStart(2, '0');
+        const mStr = pad(month + 1);
+        const dStrPad = pad(day);
+        const dateStrPadded = `${year}-${mStr}-${dStrPad}`;
+        const dateStrNoPad = `${year}-${month + 1}-${day}`;
+        const mdPadded = `${mStr}-${dStrPad}`;
+        const mdNoPad = `${month + 1}-${day}`;
+
+        // 1. Specific image for date (dateImages)
+        let dateSpecificImg = undefined;
+        if (enriched.dateImages && typeof enriched.dateImages === 'object') {
+            dateSpecificImg = enriched.dateImages[dateStrPadded] || 
+                              enriched.dateImages[dateStrNoPad] || 
+                              enriched.dateImages[mdPadded] || 
+                              enriched.dateImages[mdNoPad];
+        }
+
+        if (dateSpecificImg && typeof dateSpecificImg === 'string' && dateSpecificImg.trim()) {
+            enriched.imageUrl = dateSpecificImg.trim();
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
         } else {
-            const m = date.getMonth() + 1;
-            const d = date.getDate();
-            const w = window as any;
-            const globalTags = w.EDITION_TAGS || {
-               '3-8': 'Executivos', '4-7': 'Malhados',
-               '4-2': 'Malhados', '4-8': 'Executivos', '4-17': 'Bazar Leather', '4-23': 'Feet', '4-26': 'Dominadores',
-               '5-7': 'Malhados', '5-13': 'Executivos', '5-17': 'Spank', '5-22': 'Bazar Leather', '5-28': 'Feet',
-               '6-4': 'Malhados', '6-10': 'Executivos', '6-14': 'Gang Bang', '6-19': 'Bazar Leather', '6-25': 'Feet'
-            };
-            editionTag = globalTags[`${m}-${d}`] || '';
+            // 2. Resolve Tag
+            let editionTag = '';
+            if (enriched.dateTags && typeof enriched.dateTags === 'object') {
+                editionTag = enriched.dateTags[dateStrPadded] || 
+                             enriched.dateTags[dateStrNoPad] || 
+                             enriched.dateTags[mdPadded] || 
+                             enriched.dateTags[mdNoPad] || '';
+            }
+            if (!editionTag && enriched.editionTag) editionTag = String(enriched.editionTag);
+            if (!editionTag && Array.isArray(enriched.tags) && enriched.tags.length > 0) editionTag = enriched.tags.join(' ');
+            if (!editionTag && typeof enriched.tags === 'string') editionTag = enriched.tags;
+            if (!editionTag && (window as any).EDITION_TAGS) {
+                editionTag = (window as any).EDITION_TAGS[mdNoPad] || (window as any).EDITION_TAGS[mdPadded] || '';
+            }
+
+            // 3. Tag-to-Image mapping
+            if (editionTag) {
+                const tagLower = editionTag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
+                    enriched.imageUrl = '/images/@rgbarclub-agenda-hardplay.webp';
+                } else if (tagLower.includes('executivo') || tagLower.includes('hunter')) {
+                    enriched.imageUrl = '/images/@rgbarclub-agenda-thehunters.webp';
+                } else if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
+                    enriched.imageUrl = '/images/@rgbarclub-agenda-pissparty.webp';
+                } else if (tagLower.includes('gang') || tagLower.includes('blind')) {
+                    enriched.imageUrl = '/images/@rgbarclub-agenda-blindcontrol.webp';
+                } else if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
+                    enriched.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
+                } else if (tagLower.includes('leather')) {
+                    enriched.imageUrl = '/media/wix_1781725028457_0pxwef.jpeg';
+                }
+            } else {
+                const titleLower = (enriched.title || enriched.name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+                    enriched.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
+                }
+            }
+
+            if (!enriched.imageUrl) {
+                enriched.imageUrl = enriched.img || enriched.image || '/images/@rgbarclub-geral-logo.webp';
+            }
+            enriched.img = enriched.imageUrl;
+            enriched.image = enriched.imageUrl;
         }
 
-        const tagLower = editionTag.toLowerCase();
-        const titleLower = (enriched.title || enriched.name || '').toLowerCase();
-
-        if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-            enriched.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
-            enriched.img = enriched.imageUrl;
-            enriched.image = enriched.imageUrl;
-        } else if (tagLower.includes('malhado')) {
-            enriched.imageUrl = '/images/@rgbarclub-agenda-hardplay.webp';
-            enriched.img = enriched.imageUrl;
-            enriched.image = enriched.imageUrl;
-        } else if (tagLower.includes('executivo')) {
-            enriched.imageUrl = '/images/@rgbarclub-agenda-thehunters.webp';
-            enriched.img = enriched.imageUrl;
-            enriched.image = enriched.imageUrl;
-        } else if ((tagLower.includes('feet') || tagLower.includes('fit')) && titleLower.includes('stank')) {
-            enriched.imageUrl = '/images/@rgbarclub-agenda-pissparty.webp';
-            enriched.img = enriched.imageUrl;
-            enriched.image = enriched.imageUrl;
-        } else if (tagLower.includes('gang') || tagLower.includes('gang bang') || tagLower.includes('gangbang')) {
-            enriched.imageUrl = '/images/@rgbarclub-agenda-blindcontrol.webp';
-            enriched.img = enriched.imageUrl;
-            enriched.image = enriched.imageUrl;
-        }
         return enriched;
     }
 
