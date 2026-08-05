@@ -34,10 +34,10 @@ export function PDVPromocoesManager() {
       };
       const defaultPrimeiraHora = {
         nome: '1ª HORA',
-        descricao: 'Entrada especial por R$ 30,00 válida até as 19:00 nas quartas e domingos.',
+        descricao: 'Entrada especial por R$ 40,00 válida até as 19:00 nas quartas e domingos.',
         status: 'Ativa',
         tipo: 'Balcao',
-        valor: 30,
+        valor: 40,
         creditoConcedido: 0,
         diasDisponiveis: ['Quarta', 'Domingo'],
         eventosDisponiveis: [],

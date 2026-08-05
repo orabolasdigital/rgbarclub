@@ -322,10 +322,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     if (tipoIngresso === 'promo') {
        const cleanSub = (subTipoPromo || '').toUpperCase();
        const matchedPromo = (dbPromos || []).find((p: any) => (p.nome || '').toUpperCase() === cleanSub);
-       if (matchedPromo && matchedPromo.valor !== undefined) {
+       if (matchedPromo && matchedPromo.valor !== undefined && matchedPromo.valor > 0) {
           return Number(matchedPromo.valor);
        }
-       if (cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 30;
+       if (cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 40;
        if (cleanSub === 'CLUB FIST') return 50;
        if (cleanSub === 'ALL LEATHER') return 40;
        if (cleanSub === 'INTERATIVO') return configuredDoor !== null ? configuredDoor : defaultDoor;
@@ -1540,11 +1540,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                        {(() => {
                          const now = new Date();
-                         const dayIndex = now.getDay(); // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sab
+                         const dayIndex = now.getDay();
                          const currentHour = now.getHours();
                          const eventTitle = (eventoCaixa?.title || '').toUpperCase();
-
-                         // Map day names in Portuguese
                          const dayNames = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
                          const todayName = dayNames[dayIndex];
 
@@ -1559,8 +1557,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                            {
                              id: '1a_hora',
                              nome: '1ª HORA',
-                             valor: 30,
-                             desc: 'R$ 30,00 até as 19h nas Quartas e Domingos',
+                             valor: 40,
+                             desc: 'R$ 40,00 até as 19h nas Quartas e Domingos',
                              isAvailable: (todayName === 'Quarta' || todayName === 'Domingo') && currentHour < 19
                            },
                            {
@@ -1579,9 +1577,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                            }
                          ];
 
-                         // Include any custom active promos from Firestore dbPromos
                          dbPromos.forEach((p: any) => {
-                           if (!promoCandidates.some(c => c.nome.toUpperCase() === p.nome.toUpperCase())) {
+                           const pNameUpper = (p.nome || '').toUpperCase();
+                           const isLoyaltyProgram = p.tipo === 'Pontos' || p.tipo === 'Recorrencia' || pNameUpper.includes('JUNTE') || pNameUpper.includes('SEMANAL');
+                           if (isLoyaltyProgram) return;
+
+                           if (!promoCandidates.some(c => c.nome.toUpperCase() === pNameUpper)) {
                              let avail = p.status === 'Ativa';
                              if (Array.isArray(p.diasDisponiveis) && p.diasDisponiveis.length > 0) {
                                avail = avail && p.diasDisponiveis.includes(todayName);
