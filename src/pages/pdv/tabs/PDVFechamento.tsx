@@ -697,24 +697,70 @@ export function PDVFechamento({
 
         {caixaAberto ? (
           <>
-            <div className="flex justify-between items-center flex-wrap gap-4 mt-2">
-              <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mt-2 mb-6 border-b border-white/10 pb-4">
+              <h3 className="font-oswald text-2xl uppercase tracking-widest text-white flex items-center gap-3">
                 Comandas do Turno
               </h3>
-              <div className="relative">
-                <MagnifyingGlass
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                  size={20}
-                />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Buscar Cliente ou Armário..."
-                  className="bg-black border border-white/10 p-3 pl-12 text-white outline-none w-80 rounded focus:border-[#ff4d00]"
-                />
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <div className="relative flex-1 md:w-80">
+                  <MagnifyingGlass
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    size={20}
+                  />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Buscar Cliente ou Armário..."
+                    className="w-full bg-black border border-white/10 p-3 pl-12 text-white outline-none rounded focus:border-[#ff4d00] text-sm"
+                  />
+                </div>
+
+                {caixaAberto && !loading && (
+                  <div>
+                    {(comandasRealmenteAbertas.length === 0 && armariosRealmenteOcupados.length === 0) || (caixaAberto && horaAbertura && new Date().getTime() - new Date(horaAbertura).getTime() >= 24 * 60 * 60 * 1000) ? (
+                      <button
+                        onClick={() => setShowFechamentoCaixaModal(true)}
+                        className="bg-red-600 hover:bg-red-500 text-white font-oswald font-bold uppercase tracking-widest px-6 py-3 rounded shadow-[0_0_15px_rgba(220,38,38,0.4)] text-lg transition-all animate-pulse"
+                      >
+                        Fechar o Caixa
+                      </button>
+                    ) : (
+                      <button
+                        disabled
+                        title="Existem comandas ou armários em aberto"
+                        className="bg-gray-800 text-gray-500 font-oswald font-bold uppercase tracking-widest px-6 py-3 rounded text-lg cursor-not-allowed opacity-60"
+                      >
+                        Fechar o Caixa
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
+
+            {/* Aviso de Comandas ou Armários Pendentes */}
+            {caixaAberto && (comandasRealmenteAbertas.length > 0 || armariosRealmenteOcupados.length > 0) && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-2 text-sm font-barlow">
+                <p className="font-bold">
+                  ⚠️ Existem {comandasRealmenteAbertas.length} comanda(s) e {armariosRealmenteOcupados.length} armário(s) em aberto. Finalize todas as comandas e libere os armários antes de fechar o caixa.
+                </p>
+                <div className="flex gap-3 shrink-0">
+                  <button onClick={() => setActiveTab("entrada")} className="font-oswald uppercase text-[#ff4d00] underline hover:text-white text-xs">Ir para Armários</button>
+                  <button onClick={() => setActiveTab("consumo")} className="font-oswald uppercase text-[#ff4d00] underline hover:text-white text-xs">Ir para Comandas</button>
+                </div>
+              </div>
+            )}
+
+            {/* Aviso de Reservas No-Show */}
+            {caixaAberto && armariosReservadosNoShow.length > 0 && (
+              <div className="mb-6 bg-orange-500/10 border border-orange-500/30 text-orange-400 p-4 rounded text-left font-barlow text-sm">
+                <p className="font-bold uppercase tracking-wider mb-1">📢 Reservas não utilizadas hoje (No-Show): {armariosReservadosNoShow.length}</p>
+                <p className="text-gray-300">
+                  Estas reservas online não compareceram no evento. Ao fechar o caixa, elas serão <strong>automaticamente reagendadas</strong> para o próximo dia/evento e os armários correspondentes serão liberados.
+                </p>
+              </div>
+            )}
 
             {/* Comandas Abertas */}
             <div className="mt-6">
@@ -898,56 +944,6 @@ export function PDVFechamento({
             </table>
           </div>
         </div>
-
-        {caixaAberto && !loading && (
-          <div className="mt-8 pt-8 border-t border-white/10 flex flex-col items-end">
-            {(comandasRealmenteAbertas.length === 0 && armariosRealmenteOcupados.length === 0) || (caixaAberto && horaAbertura && new Date().getTime() - new Date(horaAbertura).getTime() >= 24 * 60 * 60 * 1000) ? (
-              <div className="flex flex-col items-end">
-                {armariosReservadosNoShow.length > 0 && (
-                  <div className="w-full max-w-xl mb-4 bg-orange-500/10 border border-orange-500/30 text-orange-400 p-4 rounded text-left font-barlow text-sm">
-                    <p className="font-bold uppercase tracking-wider mb-1">📢 Reservas não utilizadas hoje (No-Show): {armariosReservadosNoShow.length}</p>
-                    <p className="text-gray-300">
-                      Estas reservas online não compareceram no evento. Ao fechar o caixa, elas serão <strong>automaticamente reagendadas</strong> para o próximo dia/evento e os armários correspondentes serão liberados.
-                    </p>
-                  </div>
-                )}
-                <button
-                  onClick={() => setShowFechamentoCaixaModal(true)}
-                  className="bg-red-600 hover:bg-red-500 text-white px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-[0_0_20px_rgba(220,38,38,0.4)] text-2xl transition-all"
-                >
-                  Fechar o Caixa
-                </button>
-              </div>
-            ) : (
-              <div className="text-right flex flex-col items-end">
-                <button
-                  disabled
-                  className="bg-gray-800 text-gray-500 px-8 py-4 font-alfa uppercase tracking-widest rounded shadow-md text-2xl cursor-not-allowed opacity-50"
-                >
-                  Fechar o Caixa
-                </button>
-                <p className="font-barlow text-red-500 text-sm mt-3 font-bold">
-                  Existem comandas ou armários em aberto. Finalize todas as
-                  comandas antes de fechar o caixa.
-                </p>
-                <div className="flex gap-4 mt-2">
-                  <button
-                    onClick={() => setActiveTab("entrada")}
-                    className="font-oswald uppercase text-[#ff4d00] underline hover:text-white transition-colors text-xs"
-                  >
-                    Ir para Armários
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("consumo")}
-                    className="font-oswald uppercase text-[#ff4d00] underline hover:text-white transition-colors text-xs"
-                  >
-                    Ir para Comandas
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
         {showFechamentoCaixaModal && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100000] p-4 font-barlow backdrop-blur-sm">

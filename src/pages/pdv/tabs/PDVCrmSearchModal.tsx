@@ -774,6 +774,33 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        return;
     }
 
+    let initialItens: any[] = [];
+    let creditoPromocional = 0;
+    if (tipoIngresso === 'promo') {
+      const selectedPromoObj = dbPromos.find((p: any) => p.nome.toUpperCase() === (subTipoPromo || '').toUpperCase());
+      if (selectedPromoObj) {
+        if (selectedPromoObj.creditoConcedido > 0) {
+          creditoPromocional = selectedPromoObj.creditoConcedido;
+        }
+        if (Array.isArray(selectedPromoObj.itensAutomaticos) && selectedPromoObj.itensAutomaticos.length > 0) {
+          initialItens = selectedPromoObj.itensAutomaticos.map((itemNome: string, idx: number) => ({
+             id: `auto_${idx}_${Date.now()}`,
+             produtoId: `auto_${itemNome.toLowerCase()}`,
+             nome: `${itemNome} (Incluso Promo)`,
+             preco: 0,
+             categoria: 'serviço',
+             qtd: 1
+          }));
+        }
+      } else if (subTipoPromo?.toUpperCase() === 'INTERATIVO') {
+        creditoPromocional = 120;
+        initialItens = [
+           { id: `auto_toalha_${Date.now()}`, produtoId: 'auto_toalha', nome: 'Toalha (Incluso Promo)', preco: 0, categoria: 'serviço', qtd: 1 },
+           { id: `auto_chinelo_${Date.now()}`, produtoId: 'auto_chinelo', nome: 'Chinelo (Incluso Promo)', preco: 0, categoria: 'serviço', qtd: 1 }
+        ];
+      }
+    }
+
     const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
     batch.set(comandaRef, {
@@ -791,7 +818,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        },
        status: 'aberta',
        horaEntrada: new Date().toISOString(),
-       itens: [],
+       itens: initialItens,
+       creditoPromocional,
        creditoVoucher: voucherValidado ? 30 : 0,
        codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
     });
@@ -1492,30 +1520,102 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2 mt-4">Categoria Promo</label>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                        {(() => {
-                         const timeNode = new Date();
-                         const day = timeNode.getDay();
-                         const hr = timeNode.getHours();
-                         const isFidelidadeActive = (day === 0 || day === 2 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Terça')) && (hr === 18); // strictly 18:00 to 18:59
-                         
-                         const promos = [];
-                         if (isFidelidadeActive) promos.push('fidelidade');
-                         if (eventoCaixa?.title?.toLowerCase().includes('fist')) promos.push('FIST CLUB');
+                         const now = new Date();
+                         const dayIndex = now.getDay(); // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sab
+                         const currentHour = now.getHours();
+                         const eventTitle = (eventoCaixa?.title || '').toUpperCase();
 
-                         if (promos.length === 0) {
-                            return <p className="col-span-2 text-red-500 text-xs font-oswald text-center py-2">Nenhuma promo ativa para este momento/evento.</p>
-                         }
+                         // Map day names in Portuguese
+                         const dayNames = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+                         const todayName = dayNames[dayIndex];
 
-                         return promos.map(v => (
-                           <button
-                             key={v}
-                             type="button"
-                             onClick={() => setSubTipoPromo(v)}
-                             className={`p-3 rounded border flex flex-col items-center justify-center gap-1 transition-colors ${subTipoPromo === v ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
-                           >
-                             <Percent size={24} />
-                             <span className="font-oswald uppercase whitespace-nowrap text-xs">{v}</span>
-                           </button>
-                         ));
+                         const promoCandidates = [
+                           {
+                             id: 'interativo',
+                             nome: 'INTERATIVO',
+                             valor: 120,
+                             desc: 'R$ 120 crédito (entrada + consumação) + toalha e chinelo',
+                             isAvailable: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].includes(todayName)
+                           },
+                           {
+                             id: '1a_hora',
+                             nome: '1ª HORA',
+                             valor: 30,
+                             desc: 'R$ 30,00 até as 19h nas Quartas e Domingos',
+                             isAvailable: (todayName === 'Quarta' || todayName === 'Domingo') && currentHour < 19
+                           },
+                           {
+                             id: 'club_fist',
+                             nome: 'CLUB FIST',
+                             valor: 50,
+                             desc: 'R$ 50,00 em Fisting Night / Full Fisters',
+                             isAvailable: eventTitle.includes('FIST')
+                           },
+                           {
+                             id: 'all_leather',
+                             nome: 'ALL LEATHER',
+                             valor: 40,
+                             desc: 'R$ 40,00 em All Leather / The Hunters',
+                             isAvailable: eventTitle.includes('LEATHER') || eventTitle.includes('HUNTERS')
+                           }
+                         ];
+
+                         // Include any custom active promos from Firestore dbPromos
+                         dbPromos.forEach((p: any) => {
+                           if (!promoCandidates.some(c => c.nome.toUpperCase() === p.nome.toUpperCase())) {
+                             let avail = p.status === 'Ativa';
+                             if (Array.isArray(p.diasDisponiveis) && p.diasDisponiveis.length > 0) {
+                               avail = avail && p.diasDisponiveis.includes(todayName);
+                             }
+                             if (Array.isArray(p.eventosDisponiveis) && p.eventosDisponiveis.length > 0) {
+                               avail = avail && p.eventosDisponiveis.some((ev: string) => eventTitle.includes(ev.toUpperCase()));
+                             }
+                             promoCandidates.push({
+                               id: p.id || p.nome.toLowerCase(),
+                               nome: p.nome,
+                               valor: Number(p.valor || 0),
+                               desc: p.descricao || p.observacoes || '',
+                               isAvailable: avail
+                             });
+                           }
+                         });
+
+                         return promoCandidates.map(p => {
+                           const isSelected = subTipoPromo?.toUpperCase() === p.nome.toUpperCase();
+                           return (
+                             <button
+                               key={p.id}
+                               type="button"
+                               disabled={!p.isAvailable}
+                               onClick={() => {
+                                 setSubTipoPromo(p.nome);
+                               }}
+                               className={`p-3 rounded border text-left flex flex-col justify-between transition-all ${
+                                 isSelected
+                                   ? 'bg-green-500/20 border-green-500 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.3)]'
+                                   : p.isAvailable
+                                     ? 'bg-black border-white/10 text-gray-300 hover:border-white/30 hover:text-white'
+                                     : 'bg-white/5 border-white/5 text-gray-600 cursor-not-allowed opacity-60'
+                               }`}
+                             >
+                               <div className="flex justify-between items-center w-full mb-1">
+                                 <span className="font-oswald font-bold uppercase text-sm tracking-wider flex items-center gap-1.5">
+                                   <Percent size={18} className={p.isAvailable ? 'text-green-400' : 'text-gray-600'} />
+                                   {p.nome}
+                                 </span>
+                                 <span className="font-oswald text-xs font-bold">
+                                   R$ {p.valor.toFixed(2)}
+                                 </span>
+                               </div>
+                               <p className="text-[11px] font-barlow text-gray-400 line-clamp-1">{p.desc}</p>
+                               {!p.isAvailable && (
+                                 <span className="mt-2 text-[10px] font-oswald uppercase tracking-widest text-red-400/80 bg-red-500/10 px-2 py-0.5 rounded w-fit">
+                                   Indisponível hoje
+                                 </span>
+                               )}
+                             </button>
+                           );
+                         });
                        })()}
                      </div>
                    </div>

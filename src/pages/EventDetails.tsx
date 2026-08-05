@@ -479,12 +479,14 @@ export function EventDetails() {
     }
   };
 
+  const resolvedEventImage = (passedDate && (event as any).dateImages?.[passedDate]) || (event as any).socialShareImage || event.imageUrl || '/images/@rgbarclub-geral-logo.webp';
+
   return (
     <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden -mt-20 md:mt-0 pt-0 md:pt-0">
       <SEO 
          title={(event as any).socialShareTitle || event.title} 
          description={(event as any).socialShareDesc || event.description || `Confira o evento ${event.title} no RG Bar Club. ${frequencyText}`}
-         image={(event as any).socialShareImage || event.imageUrl}
+         image={resolvedEventImage}
          jsonLd={eventJsonLd}
          noindex={(event as any).seoNoindex || false}
       />
@@ -515,7 +517,7 @@ export function EventDetails() {
           {/* Base Image */}
           <div 
             className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.05]"
-            style={{ backgroundImage: `url(${event.imageUrl || 'https://images.unsplash.com/photo-1577563065603-f095d3edfdc9?q=80&w=2000&auto=format&fit=crop'})`}}
+            style={{ backgroundImage: `url(${resolvedEventImage})`}}
           ></div>
           
           {/* Tint by Event Color (tingida pela cor do evento) */}

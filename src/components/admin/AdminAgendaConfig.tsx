@@ -326,6 +326,49 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                                  className="w-full bg-[#111] border border-white/20 p-2 text-white font-barlow text-sm focus:border-[#ff4d00] focus:ring-1 focus:ring-[#ff4d00] outline-none" 
                                />
                             </div>
+                            <div className="flex flex-col mt-2 pt-2 border-t border-white/10">
+                               <label className="text-[10px] font-oswald text-gray-400 uppercase tracking-widest mb-1 flex justify-between">
+                                  <span>Imagem Específica da Edição (Opcional)</span>
+                                  {!formData.dateImages?.[ds] && (
+                                     <span className="text-gray-500 font-barlow text-[10px]">Usando imagem principal</span>
+                                  )}
+                               </label>
+                               <div className="flex gap-2 items-center">
+                                  <input 
+                                    type="text" 
+                                    placeholder="Cole a URL da imagem desta edição..." 
+                                    value={formData.dateImages?.[ds] || ''} 
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setFormData((prev: any) => ({
+                                        ...prev,
+                                        dateImages: { ...(prev.dateImages || {}), [ds]: val }
+                                      }));
+                                    }}
+                                    className="flex-1 bg-[#111] border border-white/20 p-2 text-white font-barlow text-xs focus:border-[#ff4d00] outline-none" 
+                                  />
+                                  {formData.dateImages?.[ds] && (
+                                     <button 
+                                       type="button" 
+                                       onClick={() => {
+                                         setFormData((prev: any) => {
+                                           const next = { ...(prev.dateImages || {}) };
+                                           delete next[ds];
+                                           return { ...prev, dateImages: next };
+                                         });
+                                       }}
+                                       className="text-red-500 hover:text-red-400 font-oswald text-xs uppercase px-2 py-1 bg-red-500/10 rounded"
+                                     >
+                                       Remover
+                                     </button>
+                                  )}
+                               </div>
+                               {formData.dateImages?.[ds] && (
+                                  <div className="mt-2 w-20 h-14 border border-white/20 bg-black overflow-hidden rounded">
+                                     <img src={formData.dateImages[ds]} alt="Preview Edição" className="w-full h-full object-cover" />
+                                  </div>
+                               )}
+                            </div>
                          </div>
                       )
                    })}
@@ -717,28 +760,62 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
-                    Título de Compartilhamento (WhatsApp / Redes)
-                  </label>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
+                      Título de Compartilhamento (WhatsApp / Redes)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dayMap: Record<string, string> = {'0':'DOMINGO','1':'SEGUNDA','2':'TERÇA','3':'QUARTA','4':'QUINTA','5':'SEXTA','6':'SÁBADO'};
+                        const dowStr = dayMap[formData.dayOfWeek || '3'] || 'QUARTA';
+                        const timeStr = `${formData.startTime || '18:00'} às ${formData.endTime || '02:00'}`.replace(/:00/g, 'h');
+                        const emojiStr = formData.emoji ? `${formData.emoji} ` : '';
+                        const titleStr = (formData.title || '').toUpperCase();
+                        let dateStr = 'DD/MM';
+                        if (formData.selectedDates && formData.selectedDates.length > 0) {
+                          const [y, m, d] = formData.selectedDates[0].split('-');
+                          dateStr = `${d}/${m}`;
+                        }
+                        const tagStr = formData.dateTags?.[formData.selectedDates?.[0]] ? ` — ${formData.dateTags[formData.selectedDates[0]].toUpperCase()}` : '';
+                        const generated = `${dowStr} | ${dateStr} | ${timeStr} | ${emojiStr}${titleStr}${tagStr}`.toUpperCase();
+                        setFormData((prev: any) => ({ ...prev, socialShareTitle: generated }));
+                      }}
+                      className="text-[#ff4d00] hover:text-white font-oswald text-xs uppercase underline tracking-wider cursor-pointer"
+                    >
+                      REGERAR TÍTULO AUTOMÁTICO
+                    </button>
+                  </div>
                   <input
                     name="socialShareTitle"
                     value={formData.socialShareTitle || ""}
                     onChange={handleChange}
                     placeholder={formData.title || ""}
-                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-white text-sm"
+                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white outline-none focus:border-white text-sm uppercase font-barlow font-bold"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
-                    Descrição de Compartilhamento (WhatsApp / Redes)
-                  </label>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
+                      Descrição de Compartilhamento (WhatsApp / Redes)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((prev: any) => ({ ...prev, socialShareDesc: prev.description || "" }));
+                      }}
+                      className="text-[#ff4d00] hover:text-white font-oswald text-xs uppercase underline tracking-wider cursor-pointer"
+                    >
+                      COPIAR NOVAMENTE A DESCRIÇÃO DA NOITE
+                    </button>
+                  </div>
                   <textarea
                     name="socialShareDesc"
                     value={formData.socialShareDesc || ""}
                     onChange={handleChange}
                     placeholder={formData.description || ""}
-                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white h-20 outline-none focus:border-white resize-none text-sm leading-relaxed"
+                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 text-white h-24 outline-none focus:border-white resize-y text-sm leading-relaxed font-barlow"
                   />
                 </div>
               </div>

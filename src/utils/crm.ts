@@ -179,6 +179,7 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
         
         let targetCanal = originCanal;
         if (originUpper === 'WHATSAPP') {
+          implicit.push('WHATSAPP');
           implicit.push('ZAP');
           targetCanal = 'WhatsApp';
         } else if (originUpper === 'VOUCHER') {
@@ -191,6 +192,7 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           implicit.push('BALCÃO');
           targetCanal = 'Balcão (pdv)';
         } else if (originUpper === 'LOCAÇÃO' || originUpper === 'LOCACAO') {
+          implicit.push('LOCAÇÃO');
           implicit.push('SITE');
           implicit.push('LOC');
           targetCanal = 'Locação';
@@ -211,8 +213,9 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           targetCanal = 'Toys';
         }
 
-        const ev = (data.eventoNome || '').toUpperCase();
+        const ev = (data.eventoNome || '').trim().toUpperCase();
         if (ev) {
+          implicit.push(ev); // Add exact event name as tag
           if (ev.includes('HOT MAN') || ev.includes('STANK GEAR') || ev.includes('FEET')) implicit.push('FRQ');
           else if (ev.includes('FULL FISTERS') || ev.includes('FISTING NIGHT')) implicit.push('FIST');
           else if (ev.includes('BLIND CONTROL') || ev.includes('HARD PLAY')) implicit.push('BDSM');
@@ -221,23 +224,18 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           else if (ev.includes('PISS PARTY')) implicit.push('PISS');
           else if (ev.includes('PIG RUSH')) implicit.push('PIG');
           else if (ev.includes('SCAT RAW')) implicit.push('SCAT');
-          else implicit.push('FRQ'); // Outros eventos = FRQ
+          else implicit.push('FRQ');
         }
 
-        // Final explicit tags mapping & cleaning
-        const allowTags = [
-          'NEW', 'MEMBROS', 'FRQ', 'FIST', 'BDSM', 'LEATHER', 'BEAR', 'PISS', 'PIG', 'SCAT', 'LOC', 'MASS', 'BARBER', 'LOJA', 'TOYS', 'ZAP', 'SITE', 'BALCÃO', 'BKP'
-        ];
-        
-        // Ativo / inativo are statuses, not tags!
+        // Sanitize tag list while preserving custom event names, LOCAÇÃO, WHATSAPP, etc.
         const sanitizeTagList = (tgList: string[]) => {
           return tgList
             .map(t => t.trim().toUpperCase())
-            .filter(t => allowTags.includes(t));
+            .filter(t => t.length > 0 && t !== 'ATIVO' && t !== 'INATIVO');
         };
 
-        // Any explicitly passed tag that maps to the allowed list
-        let explicitlyPassed = (data.tags || []).map(t => t.toUpperCase());
+        // Any explicitly passed tag
+        let explicitlyPassed = (data.tags || []).map(t => String(t).toUpperCase());
         if (explicitlyPassed.includes('NOVO') || explicitlyPassed.includes('VOUCHER CLIENTE NOVO')) explicitlyPassed.push('NEW');
         if (explicitlyPassed.includes('CLIENTE') || explicitlyPassed.includes('MEMBRO')) explicitlyPassed.push('MEMBROS');
         if (explicitlyPassed.includes('BACKUP')) explicitlyPassed.push('BKP');

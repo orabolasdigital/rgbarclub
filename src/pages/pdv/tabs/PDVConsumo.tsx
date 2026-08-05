@@ -825,6 +825,30 @@ export function PDVConsumo({
                 </div>
               )}
 
+              {((comanda?.creditoPromocional || 0) > 0 || comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO') && (() => {
+                 const totalCredito = comanda?.creditoPromocional || 120;
+                 const valorEntrada = Number(comanda?.ingresso?.valor || 60);
+                 const entradaAbatida = Math.min(totalCredito, valorEntrada);
+                 const saldoConsumoDisponivel = Math.max(0, totalCredito - entradaAbatida - comandaAtualSubtotal);
+
+                 return (
+                   <div className="flex flex-col gap-1.5 bg-gradient-to-r from-purple-900/40 to-pink-900/40 border border-purple-500/40 p-3 rounded my-2 shadow-lg">
+                      <div className="flex justify-between items-center text-xs font-oswald uppercase tracking-widest text-purple-300">
+                         <span>🎁 Crédito Promocional:</span>
+                         <span className="font-bold text-white text-sm">R$ {totalCredito.toFixed(2).replace('.', ',')}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs font-barlow text-gray-300">
+                         <span>Entrada Abatida do Crédito:</span>
+                         <span className="text-red-400 font-mono">- R$ {entradaAbatida.toFixed(2).replace('.', ',')}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs font-oswald uppercase tracking-widest border-t border-white/10 pt-1.5 mt-1">
+                         <span className="text-green-400 font-bold">Saldo Disponível Consumo:</span>
+                         <span className="font-bold text-green-400 text-sm font-mono">R$ {saldoConsumoDisponivel.toFixed(2).replace('.', ',')}</span>
+                      </div>
+                   </div>
+                 );
+              })()}
+
               <div className="flex flex-col gap-1 border-t border-white/5 pt-3">
                 <div className="flex justify-between items-center">
                   <span className="font-barlow text-gray-400 text-sm">
