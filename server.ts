@@ -664,7 +664,6 @@ async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Vou
     return { status: "error", message: err.message };
   }
 }
-}
 
 app.post("/api/sheets/sync", async (req, res) => {
   try {
