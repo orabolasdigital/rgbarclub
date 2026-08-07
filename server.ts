@@ -406,19 +406,31 @@ app.get("/api/diagnose-tickets", async (req, res) => {
 });
 
 // --- GOOGLE SHEETS INTEGRATION ---
-async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Voucher", data: any) {
+async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Voucher" | "DataCaixa" | "GMail", data: any) {
   const SPREADSHEET_ID = process.env.GOOGLE_SHEETS_SPREADSHEET_ID || "1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g";
-  const clientEmail = process.env.GOOGLE_SHEETS_CLIENT_EMAIL;
-  const privateKey = process.env.GOOGLE_SHEETS_PRIVATE_KEY;
+  let clientEmail = process.env.GOOGLE_SHEETS_CLIENT_EMAIL;
+  let privateKey = process.env.GOOGLE_SHEETS_PRIVATE_KEY;
 
   if (!clientEmail || !privateKey) {
-    console.warn("[GOOGLE SHEETS SYNC] Missing GOOGLE_SHEETS_CLIENT_EMAIL or GOOGLE_SHEETS_PRIVATE_KEY. Skipping sync.");
-    return { status: "error", message: "Environment variables missing" };
+    try {
+      const snap = await db.collection("settings").doc("sheets_config").get();
+      if (snap.exists) {
+        const sData = snap.data();
+        if (sData.clientEmail && sData.privateKey) {
+          clientEmail = sData.clientEmail;
+          privateKey = sData.privateKey;
+        }
+      }
+    } catch (errConfig) {}
+  }
+
+  if (!clientEmail || !privateKey) {
+    console.warn("[GOOGLE SHEETS SYNC] Sem credenciais do GOOGLE_SHEETS. Sincronização ignorada.");
+    return { status: "error", message: "Credenciais de serviço não configuradas" };
   }
 
   const formattedKey = privateKey.replace(/\\n/g, "\n");
   let statusResult = "criado";
-  let errorDetails = null;
 
   try {
     const auth = new google.auth.JWT(
@@ -429,7 +441,7 @@ async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Vou
     );
     const sheets = google.sheets({ version: "v4", auth });
 
-    // 1. Ensure sheets exist and have headers
+    // 1. Garantir que todas as 5 abas principais existam
     const metadata = await sheets.spreadsheets.get({
       spreadsheetId: SPREADSHEET_ID,
     });
@@ -437,237 +449,221 @@ async function syncToGoogleSheets(db: any, type: "WhatsApp" | "Ingressos" | "Vou
     
     const requiredSheets = [
       {
-        title: "WhatsApp",
-        headers: ["Data/Hora", "Nome", "WhatsApp", "E-mail", "Assunto", "Classificação", "Origem"]
+        title: "WHATSAPP",
+        headers: ["CADASTRO", "NOME", "SOBRENOME", "WHATSAPP", "EMAIL", "ASSUNTO", "CLASSIFICAÇÃO"]
       },
       {
-        title: "Ingressos",
-        headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Evento", "Data do Evento", "Valor", "Origem"]
+        title: "VOUCHERS",
+        headers: ["CADASTRO", "NOME", "SOBRENOME", "WHATSAPP", "EMAIL", "CPF", "VOUCHER", "VALIDADE"]
       },
       {
-        title: "Voucher",
-        headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Código do Voucher", "Validade", "Status do Voucher", "Origem"]
+        title: "INGRESSOS",
+        headers: ["CADASTRO", "NOME", "SOBRENOME", "WHATSAPP", "EMAIL", "EVENTO", "VALOR", "DATA", "CLASSIFICAÇÃO"]
+      },
+      {
+        title: "DATA CAIXA",
+        headers: ["DATA CAIXA", "COD", "NOME", "SOBRENOME", "WHATSAPP", "EMAIL", "CPF", "VALOR", "CLASSIFICAÇÃO"]
+      },
+      {
+        title: "GMAIL",
+        headers: ["DATA CAIXA", "Name", "Name Prefix", "First Name", "Middle Name", "Last Name", "Phone 1 - Value", "E-mail 1 - Value", "Event 1 - Label", "Event 1 - Value", "Labels", "Group Membership", "Notes"]
       }
     ];
 
     for (const reqSheet of requiredSheets) {
       if (!existingSheets.includes(reqSheet.title)) {
-        console.log(`[GOOGLE SHEETS SYNC] Creating missing sheet: "${reqSheet.title}"...`);
+        console.log(`[GOOGLE SHEETS SYNC] Criando aba faltante: "${reqSheet.title}"...`);
         await sheets.spreadsheets.batchUpdate({
           spreadsheetId: SPREADSHEET_ID,
           requestBody: {
-            requests: [
-              {
-                addSheet: {
-                  properties: {
-                    title: reqSheet.title,
-                  }
-                }
-              }
-            ]
+            requests: [{ addSheet: { properties: { title: reqSheet.title } } }]
           }
         });
-        
         await sheets.spreadsheets.values.update({
           spreadsheetId: SPREADSHEET_ID,
           range: `${reqSheet.title}!A1`,
           valueInputOption: "RAW",
-          requestBody: {
-            values: [reqSheet.headers]
-          }
+          requestBody: { values: [reqSheet.headers] }
         });
       }
     }
 
-    // 2. Format values based on sheet type
-    const nowStr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    // 2. Mapeamento de Linha para a Aba Específica
+    const dateToday = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const timeNow = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const nowStr = `${dateToday} ${timeNow}`;
+
+    let sheetName = "WHATSAPP";
     let newRow: string[] = [];
-    let matchIndex = -1;
-    let sheetName = "";
+    const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
+    const searchEmail = String(data.email || "").trim().toLowerCase();
 
     if (type === "WhatsApp") {
-      sheetName = "WhatsApp";
-      // Headers: ["Data/Hora", "Nome", "WhatsApp", "E-mail", "Assunto", "Classificação", "Origem"]
+      sheetName = "WHATSAPP";
       newRow = [
-        nowStr,
-        String(data.nome || "").trim(),
-        String(data.whatsapp || "").replace(/\D/g, ""),
-        String(data.email || "").trim().toLowerCase(),
-        String(data.assunto || "").trim(),
-        String(data.classificacao || "").trim(),
-        "WhatsApp"
-      ];
-
-      const res = await sheets.spreadsheets.values.get({
-        spreadsheetId: SPREADSHEET_ID,
-        range: `${sheetName}!A:G`
-      });
-      const rows = res.data.values || [];
-      const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
-      const searchEmail = String(data.email || "").trim().toLowerCase();
-
-      for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        const rowWpp = String(row[2] || "").replace(/\D/g, "");
-        const rowEmail = String(row[3] || "").trim().toLowerCase();
-        
-        if ((searchWpp && rowWpp && searchWpp === rowWpp) || (searchEmail && rowEmail && searchEmail === rowEmail)) {
-          matchIndex = i;
-          break;
-        }
-      }
-    } 
-    else if (type === "Ingressos") {
-      sheetName = "Ingressos";
-      // Headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Evento", "Data do Evento", "Valor", "Origem"]
-      const valorStr = typeof data.valor === "number" ? String(data.valor) : String(data.valor || "0");
-      newRow = [
-        nowStr,
+        dateToday,
         String(data.nome || "").trim(),
         String(data.sobrenome || "").trim(),
-        String(data.whatsapp || "").replace(/\D/g, ""),
-        String(data.email || "").trim().toLowerCase(),
-        String(data.cpf || "").replace(/\D/g, ""),
-        String(data.evento || "").trim(),
-        String(data.dataEvento || "").trim(),
-        valorStr,
-        String(data.origem || "").trim()
+        searchWpp,
+        searchEmail,
+        String(data.assunto || "Contato Site").trim(),
+        String(data.classificacao || "SITE").trim()
       ];
-
-      const res = await sheets.spreadsheets.values.get({
-        spreadsheetId: SPREADSHEET_ID,
-        range: `${sheetName}!A:J`
-      });
-      const rows = res.data.values || [];
-      const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
-      const searchEmail = String(data.email || "").trim().toLowerCase();
-      const searchCpf = String(data.cpf || "").replace(/\D/g, "");
-      const searchEvent = String(data.evento || "").trim().toLowerCase();
-      const searchOrigem = String(data.origem || "").trim().toLowerCase();
-
-      for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        const rowWpp = String(row[3] || "").replace(/\D/g, "");
-        const rowEmail = String(row[4] || "").trim().toLowerCase();
-        const rowCpf = String(row[5] || "").replace(/\D/g, "");
-        const rowEvent = String(row[6] || "").trim().toLowerCase();
-        const rowOrigem = String(row[9] || "").trim().toLowerCase();
-
-        const isIdentityMatch = 
-          (searchWpp && rowWpp && searchWpp === rowWpp) ||
-          (searchEmail && rowEmail && searchEmail === rowEmail) ||
-          (searchCpf && rowCpf && searchCpf === rowCpf);
-
-        if (isIdentityMatch && rowOrigem === searchOrigem && rowEvent === searchEvent) {
-          matchIndex = i;
-          break;
-        }
-      }
-    } 
-    else if (type === "Voucher") {
-      sheetName = "Voucher";
-      // Headers: ["Data/Hora", "Nome", "Sobrenome", "WhatsApp", "E-mail", "CPF", "Código do Voucher", "Validade", "Status do Voucher", "Origem"]
+    } else if (type === "Voucher") {
+      sheetName = "VOUCHERS";
       newRow = [
-        nowStr,
+        dateToday,
         String(data.nome || "").trim(),
         String(data.sobrenome || "").trim(),
-        String(data.whatsapp || "").replace(/\D/g, ""),
-        String(data.email || "").trim().toLowerCase(),
+        searchWpp,
+        searchEmail,
         String(data.cpf || "").replace(/\D/g, ""),
         String(data.codigoVoucher || "").trim(),
-        String(data.validade || "").trim(),
-        String(data.statusVoucher || "Pendente").trim(),
-        "Voucher"
+        String(data.validade || "").trim()
       ];
+    } else if (type === "Ingressos") {
+      sheetName = "INGRESSOS";
+      newRow = [
+        dateToday,
+        String(data.nome || "").trim(),
+        String(data.sobrenome || "").trim(),
+        searchWpp,
+        searchEmail,
+        String(data.evento || "").trim(),
+        typeof data.valor === "number" ? String(data.valor) : String(data.valor || "0"),
+        String(data.dataEvento || dateToday).trim(),
+        String(data.classificacao || "INGRESSOS").trim()
+      ];
+    } else if (type === "DataCaixa") {
+      sheetName = "DATA CAIXA";
+      newRow = [
+        dateToday,
+        String(data.cod || data.armario || "000").trim(),
+        String(data.nome || "").trim(),
+        String(data.sobrenome || "").trim(),
+        searchWpp,
+        searchEmail,
+        String(data.cpf || "").replace(/\D/g, ""),
+        typeof data.valor === "number" ? String(data.valor) : String(data.valor || "0"),
+        String(data.classificacao || "BALCÃO").trim()
+      ];
+    }
 
+    // 3. De-duplicação e Atualização na Aba Específica
+    if (type !== "GMail") {
       const res = await sheets.spreadsheets.values.get({
         spreadsheetId: SPREADSHEET_ID,
-        range: `${sheetName}!A:J`
+        range: `${sheetName}!A:I`
       });
       const rows = res.data.values || [];
-      const searchWpp = String(data.whatsapp || "").replace(/\D/g, "");
-      const searchEmail = String(data.email || "").trim().toLowerCase();
-      const searchCpf = String(data.cpf || "").replace(/\D/g, "");
-      const searchCode = String(data.codigoVoucher || "").trim().toLowerCase();
+      let matchIndex = -1;
 
       for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        const rowWpp = String(row[3] || "").replace(/\D/g, "");
-        const rowEmail = String(row[4] || "").trim().toLowerCase();
-        const rowCpf = String(row[5] || "").replace(/\D/g, "");
-        const rowCode = String(row[6] || "").trim().toLowerCase();
-
-        const isIdentityMatch = 
-          (searchWpp && rowWpp && searchWpp === rowWpp) ||
-          (searchEmail && rowEmail && searchEmail === rowEmail) ||
-          (searchCpf && rowCpf && searchCpf === rowCpf);
-
-        if (isIdentityMatch && rowCode === searchCode) {
+        const r = rows[i];
+        const rWpp = String(r[3] || r[4] || "").replace(/\D/g, "");
+        const rEmail = String(r[4] || r[3] || "").trim().toLowerCase();
+        if ((searchWpp && rWpp && searchWpp === rWpp) || (searchEmail && rEmail && searchEmail === rEmail)) {
           matchIndex = i;
           break;
         }
       }
+
+      if (matchIndex !== -1) {
+        statusResult = "atualizado";
+        await sheets.spreadsheets.values.update({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `${sheetName}!A${matchIndex + 1}`,
+          valueInputOption: "RAW",
+          requestBody: { values: [newRow] }
+        });
+      } else {
+        statusResult = "criado";
+        await sheets.spreadsheets.values.append({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `${sheetName}!A1`,
+          valueInputOption: "RAW",
+          insertDataOption: "INSERT_ROWS",
+          requestBody: { values: [newRow] }
+        });
+      }
     }
 
-    if (matchIndex !== -1) {
-      statusResult = "atualizado";
-      const rowIndex = matchIndex + 1;
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: SPREADSHEET_ID,
-        range: `${sheetName}!A${rowIndex}`,
-        valueInputOption: "RAW",
-        requestBody: {
-          values: [newRow]
-        }
-      });
-      console.log(`[GOOGLE SHEETS SYNC] Row ${rowIndex} updated in "${sheetName}".`);
-    } else {
-      statusResult = "criado";
-      await sheets.spreadsheets.values.append({
-        spreadsheetId: SPREADSHEET_ID,
-        range: `${sheetName}!A1`,
-        valueInputOption: "RAW",
-        insertDataOption: "INSERT_ROWS",
-        requestBody: {
-          values: [newRow]
-        }
-      });
-      console.log(`[GOOGLE SHEETS SYNC] Row appended to "${sheetName}".`);
-    }
-
+    // 4. UNIFICAÇÃO MASTER E DE-DUPLICAÇÃO NA ABA `GMAIL` (CRM MEMBROS)
     try {
-      await db.collection("sheets_sync_logs").add({
-        contatoEnviado: data,
-        abaUsada: sheetName,
-        status: statusResult,
-        dataHora: new Date().toISOString(),
-        erro: null
+      const gmailRes = await sheets.spreadsheets.values.get({
+        spreadsheetId: SPREADSHEET_ID,
+        range: `GMAIL!A:M`
       });
-    } catch (logErr) {
-      console.error("[GOOGLE SHEETS SYNC] Failed to write Firestore log:", logErr);
+      const gRows = gmailRes.data.values || [];
+      let gMatchIndex = -1;
+      let existingTags: string[] = [];
+
+      for (let i = 1; i < gRows.length; i++) {
+        const gr = gRows[i];
+        const grWpp = String(gr[6] || "").replace(/\D/g, ""); // Coluna G: Phone 1 - Value
+        const grEmail = String(gr[7] || "").trim().toLowerCase(); // Coluna H: E-mail 1 - Value
+        if ((searchWpp && grWpp && searchWpp === grWpp) || (searchEmail && grEmail && searchEmail === grEmail)) {
+          gMatchIndex = i;
+          if (gr[10]) {
+            existingTags = String(gr[10]).split(",").map(t => t.trim()).filter(Boolean);
+          }
+          break;
+        }
+      }
+
+      const newTagsInput = Array.isArray(data.tags) ? data.tags : [type === "WhatsApp" ? "SITE" : type === "Voucher" ? "VOUCHER" : type === "Ingressos" ? "INGRESSOS" : "PDV"];
+      const mergedTags = Array.from(new Set([...existingTags, ...newTagsInput, "MEMBRO"])).join(", ");
+
+      const firstName = String(data.nome || "").trim();
+      const lastName = String(data.sobrenome || "").trim();
+      const fullName = `${firstName} ${lastName}`.trim();
+      const eventLabel = type === "WhatsApp" ? "Contato Form" : type === "Voucher" ? "Voucher 1ª Vez" : type === "Ingressos" ? String(data.evento || "Ingresso Evento") : "Consumo Balcão";
+
+      const gmailRow = [
+        dateToday, // Col A: DATA CAIXA / Cadastro
+        fullName, // Col B: Name
+        "", // Col C: Name Prefix
+        firstName, // Col D: First Name
+        "", // Col E: Middle Name
+        lastName, // Col F: Last Name
+        searchWpp, // Col G: Phone 1 - Value
+        searchEmail, // Col H: E-mail 1 - Value
+        eventLabel, // Col I: Event 1 - Label
+        nowStr, // Col J: Event 1 - Value
+        mergedTags, // Col K: Labels (Tags unificadas)
+        "* My Contacts", // Col L: Group Membership
+        `Cadastrado/Atualizado via ${eventLabel}` // Col M: Notes
+      ];
+
+      if (gMatchIndex !== -1) {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `GMAIL!A${gMatchIndex + 1}`,
+          valueInputOption: "RAW",
+          requestBody: { values: [gmailRow] }
+        });
+        console.log(`[GOOGLE SHEETS SYNC] Aba GMAIL atualizada para o contato ${fullName} (Linha ${gMatchIndex + 1}).`);
+      } else {
+        await sheets.spreadsheets.values.append({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `GMAIL!A1`,
+          valueInputOption: "RAW",
+          insertDataOption: "INSERT_ROWS",
+          requestBody: { values: [gmailRow] }
+        });
+        console.log(`[GOOGLE SHEETS SYNC] Aba GMAIL: Novo contato unificado inserido para ${fullName}.`);
+      }
+    } catch (gErr: any) {
+      console.error("[GOOGLE SHEETS SYNC] Erro ao unificar na aba GMAIL:", gErr.message);
     }
 
     return { status: "success", operation: statusResult };
 
   } catch (err: any) {
-    console.error("[GOOGLE SHEETS SYNC] Critical error in sync:", err);
-    statusResult = "erro";
-    errorDetails = { message: err.message, stack: err.stack };
-
-    try {
-      await db.collection("sheets_sync_logs").add({
-        contatoEnviado: data,
-        abaUsada: type === "WhatsApp" ? "WhatsApp" : type === "Ingressos" ? "Ingressos" : "Voucher",
-        status: "erro",
-        dataHora: new Date().toISOString(),
-        erro: errorDetails
-      });
-    } catch (logErr) {
-      console.error("[GOOGLE SHEETS SYNC] Failed to write Firestore error log:", logErr);
-    }
-
+    console.error("[GOOGLE SHEETS SYNC] Erro crítico na sincronização:", err);
     return { status: "error", message: err.message };
   }
+}
 }
 
 app.post("/api/sheets/sync", async (req, res) => {
