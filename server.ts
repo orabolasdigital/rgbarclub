@@ -4309,8 +4309,12 @@ async function queueEmail(
     ));
 
     if (isNotifyFlow) {
-      finalToEmail = settings.emailCopyTo || settings.emailSenderAddress || "rgbarclubleather@gmail.com";
-      ccEmail = "";
+      finalToEmail = settings.emailSenderAddress || "rgbarclubleather@gmail.com";
+      if (settings.emailCopyTo && settings.emailCopyTo !== finalToEmail) {
+        ccEmail = settings.emailCopyTo;
+      } else {
+        ccEmail = "andergomesx@gmail.com";
+      }
     }
 
     const docRef = await db.collection("email_queue").add({
