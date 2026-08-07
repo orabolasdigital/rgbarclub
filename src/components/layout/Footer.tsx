@@ -29,20 +29,28 @@ export function Footer() {
   const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
   
   const rawSocials = config?.footerSocials || [
-      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
-      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclub.leather/' },
+      { id: '1', type: 'whatsapp', link: 'https://www.whatsapp.com/rgbarclubleathers' },
+      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
-      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleather/' },
-      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAI/review' }
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleathers' },
+      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
   ];
 
   const socials = rawSocials.map((s: any) => {
-    if (s.type === 'whatsapp' && centralNumber) {
-      const cleanNum = centralNumber.replace(/\D/g, '');
-      return { ...s, link: `https://wa.me/${cleanNum}` };
+    if (s.type === 'whatsapp') {
+      return { ...s, link: 'https://www.whatsapp.com/rgbarclubleathers' };
+    }
+    if (s.type === 'instagram') {
+      return { ...s, link: 'https://www.instagram.com/rgbarclubleathers' };
+    }
+    if (s.type === 'twitter' || s.type === 'x') {
+      return { ...s, link: 'https://x.com/rgbarclub' };
+    }
+    if (s.type === 'facebook') {
+      return { ...s, link: 'https://www.facebook.com/rgbarclubleathers' };
     }
     if (s.type === 'google') {
-        return { ...s, link: 'https://g.page/r/Cb9UOnX4uUusEAI/review' };
+      return { ...s, link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' };
     }
     return s;
   });
@@ -144,8 +152,9 @@ export function Footer() {
       }
     ],
     "sameAs": [
-      "https://www.instagram.com/rgbarclub.leather/",
-      "https://www.facebook.com/rgbarclubleather/"
+      "https://www.instagram.com/rgbarclubleathers",
+      "https://www.facebook.com/rgbarclubleathers",
+      "https://x.com/rgbarclub"
     ]
   };
 

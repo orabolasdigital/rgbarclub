@@ -9,12 +9,13 @@ import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
 
 const fallbackCommunities = [
-    { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
-    { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat' },
-    { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'pig' },
-    { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist' },
-    { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop' },
-    { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp' }
+    { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar' },
+    { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat' },
+    { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat' },
+    { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig' },
+    { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist' },
+    { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop' },
+    { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp' }
 ];
 
 const renderIcon = (c: any, className: string) => {

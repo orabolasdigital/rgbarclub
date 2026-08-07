@@ -377,12 +377,13 @@ export function Home() {
 
   const defaultBannerVideo = 'https://video.wixstatic.com/video/02c8e0_e0732cc281a84af88a08c690e311f1ea/1080p/mp4/file.mp4';
   const fallbackCommunities = [
-      { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar' },
-      { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat' },
-      { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'pig' },
-      { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist' },
-      { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop' },
-      { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp' }
+      { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar' },
+      { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat' },
+      { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat' },
+      { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig' },
+      { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist' },
+      { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop' },
+      { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp' }
   ];
   let communities = fallbackCommunities;
 
@@ -399,7 +400,7 @@ export function Home() {
                   seen.add(url);
               }
               return true;
-          }).slice(0, 6).map((c: any) => {
+          }).slice(0, 7).map((c: any) => {
               // Automatically patch the icons if they were saved with the previous default "whatsapp"
               // but haven't been updated in the admin panel yet.
               const fallback = fallbackCommunities.find(fc => fc.link === c.link);

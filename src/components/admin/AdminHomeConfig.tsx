@@ -118,14 +118,14 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     ],
 
     // COMUNIDADES
-    communitiesTitle: 'COMUNIDADES OFICIAIS',
     communities: [
-        { title: 'RG AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'whatsapp', desc: '' },
-        { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'whatsapp', desc: '' },
-        { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'whatsapp', desc: '' },
-        { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'whatsapp', desc: '' },
-        { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'whatsapp', desc: '' },
-        { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp', desc: '' }
+        { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar', desc: '' },
+        { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat', desc: '' },
+        { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat', desc: '' },
+        { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig', desc: '' },
+        { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', desc: '' },
+        { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', desc: '' },
+        { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp', desc: '' }
     ],
 
     // FEED DE BLOG
@@ -149,11 +149,11 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     footerLogo: 'https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png',
     footerText: '🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.',
     footerSocials: [
-      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
-      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclub.leather/' },
+      { id: '1', type: 'whatsapp', link: 'https://www.whatsapp.com/rgbarclubleathers' },
+      { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
-      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleather/' },
-      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAI/review' }
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleathers' },
+      { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
     ],
     footerCol1Title: 'Institucional',
     footerCol1Links: [
@@ -255,12 +255,13 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
           }
 
           const fallbackCommunities = [
-              { title: 'RG AGENDA', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'calendar', desc: '' },
-              { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'chat', desc: '' },
-              { title: 'RG PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'pig', desc: '' },
-              { title: 'RG FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', desc: '' },
-              { title: 'RG SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', desc: '' },
-              { title: 'GRUPOS ZAP BR', link: 'https://www.rgbarclub.com/post/grupos-de-whatsapp-do-brasil', icon: 'whatsapp', desc: '' }
+              { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar', desc: '' },
+              { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat', desc: '' },
+              { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat', desc: '' },
+              { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig', desc: '' },
+              { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', desc: '' },
+              { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', desc: '' },
+              { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp', desc: '' }
           ];
 
           let mergedCommunities = Array.isArray(data.communities) ? [...data.communities] : [];

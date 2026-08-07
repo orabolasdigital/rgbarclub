@@ -25,8 +25,13 @@ export function AdminGruposConfig() {
         communities = data.communities || [];
         if (communities.length === 0) {
             communities = [
-              { title: 'RG AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/E0qmfhaLTAOEx6DCC5WsvX', icon: 'whatsapp', status: 'ativo' },
-              { title: 'RG MEMBROS SP', link: 'https://chat.whatsapp.com/J0A7i3Gos013Jd50fYUVc7', icon: 'whatsapp', status: 'ativo' }
+              { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp', status: 'ativo', category: 'Comunidades Oficiais' }
             ];
         }
         categories = data.grupoCategories && data.grupoCategories.length > 0 ? data.grupoCategories : ['Comunidades Oficiais', 'Grupos Facebook', 'Outros'];
