@@ -32,7 +32,7 @@ export function Footer() {
       { id: '1', type: 'whatsapp', link: 'https://www.whatsapp.com/rgbarclubleathers' },
       { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
-      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleathers' },
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleatherss' },
       { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
   ];
 
@@ -47,7 +47,7 @@ export function Footer() {
       return { ...s, link: 'https://x.com/rgbarclub' };
     }
     if (s.type === 'facebook') {
-      return { ...s, link: 'https://www.facebook.com/rgbarclubleathers' };
+      return { ...s, link: 'https://www.facebook.com/rgbarclubleatherss' };
     }
     if (s.type === 'google') {
       return { ...s, link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' };
@@ -153,7 +153,7 @@ export function Footer() {
     ],
     "sameAs": [
       "https://www.instagram.com/rgbarclubleathers",
-      "https://www.facebook.com/rgbarclubleathers",
+      "https://www.facebook.com/rgbarclubleatherss",
       "https://x.com/rgbarclub"
     ]
   };

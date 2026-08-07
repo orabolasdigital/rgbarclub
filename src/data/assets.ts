@@ -10,7 +10,7 @@ export const LINKS = {
     chatBR: '/guias/gruposwhatsapprgbarclub',
     x: 'https://x.com/rgbarclub',
     instagram: 'https://www.instagram.com/rgbarclubleathers',
-    facebook: 'https://www.facebook.com/rgbarclubleathers',
+    facebook: 'https://www.facebook.com/rgbarclubleatherss',
     googleReviews: 'https://g.page/r/Cb9UOnX4uUusEAE/review',
     email: 'mailto:rgbarclubleather@gmail.com',
 };

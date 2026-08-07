@@ -617,7 +617,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                              <a href="https://www.whatsapp.com/rgbarclubleathers" target="_blank" rel="noreferrer" className="hover:text-[#25D366] transition-colors"><i className="ph-fill ph-whatsapp-logo text-2xl"></i></a>
                              <a href="https://www.instagram.com/rgbarclubleathers" target="_blank" rel="noreferrer" className="hover:text-[#E1306C] transition-colors"><i className="ph-fill ph-instagram-logo text-2xl"></i></a>
                              <a href="https://x.com/rgbarclub" target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><i className="ph-fill ph-twitter-logo text-2xl"></i></a>
-                             <a href="https://www.facebook.com/rgbarclubleathers" target="_blank" rel="noreferrer" className="hover:text-[#4267B2] transition-colors"><i className="ph-fill ph-facebook-logo text-2xl"></i></a>
+                             <a href="https://www.facebook.com/rgbarclubleatherss" target="_blank" rel="noreferrer" className="hover:text-[#4267B2] transition-colors"><i className="ph-fill ph-facebook-logo text-2xl"></i></a>
                          </div>
 
                          <div className="pt-6 pb-2">

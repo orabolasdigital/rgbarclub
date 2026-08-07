@@ -152,7 +152,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
       { id: '1', type: 'whatsapp', link: 'https://www.whatsapp.com/rgbarclubleathers' },
       { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
-      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleathers' },
+      { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleatherss' },
       { id: '5', type: 'google', link: 'https://g.page/r/Cb9UOnX4uUusEAE/review' }
     ],
     footerCol1Title: 'Institucional',
