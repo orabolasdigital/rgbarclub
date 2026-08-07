@@ -201,8 +201,59 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   };
 
   const [isSyncingSheets, setIsSyncingSheets] = useState(false);
+  const [showSheetsModal, setShowSheetsModal] = useState(false);
+  const [sheetsJsonInput, setSheetsJsonInput] = useState('');
+  const [sheetsEmailInput, setSheetsEmailInput] = useState('');
+  const [sheetsPrivateKeyInput, setSheetsPrivateKeyInput] = useState('');
+  const [sheetsConfigStatus, setSheetsConfigStatus] = useState<{ hasConfig: boolean, clientEmail: string } | null>(null);
+
+  const fetchSheetsConfigStatus = async () => {
+    try {
+      const res = await fetch('/api/admin/get-sheets-config');
+      const data = await res.json();
+      setSheetsConfigStatus(data);
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    fetchSheetsConfigStatus();
+  }, []);
+
+  const handleSaveSheetsCredentials = async () => {
+    if (!sheetsJsonInput.trim() && (!sheetsEmailInput.trim() || !sheetsPrivateKeyInput.trim())) {
+      alert("Por favor, cole o conteúdo do arquivo JSON da Conta de Serviço do Google ou informe o Client Email e a Private Key.");
+      return;
+    }
+    try {
+      const res = await fetch('/api/admin/save-sheets-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonContent: sheetsJsonInput,
+          clientEmail: sheetsEmailInput,
+          privateKey: sheetsPrivateKeyInput
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showNotice("Credenciais do Google Sheets salvas com sucesso!");
+        setShowSheetsModal(false);
+        fetchSheetsConfigStatus();
+        handleSyncAllToSheets();
+      } else {
+        alert("Erro ao salvar credenciais: " + (data.error || "Erro desconhecido"));
+      }
+    } catch (err: any) {
+      alert("Erro ao conectar: " + err.message);
+    }
+  };
 
   const handleSyncAllToSheets = async () => {
+    if (sheetsConfigStatus && !sheetsConfigStatus.hasConfig) {
+      setShowSheetsModal(true);
+      return;
+    }
+
     if (!window.confirm("Deseja sincronizar a planilha inteira do Google Sheets com o Banco de Dados?\n\nEste processo irá:\n- Consolidar e remover qualquer duplicidade do Banco de Dados\n- Atualizar todas as 5 abas da planilha (WHATSAPP, VOUCHERS, INGRESSOS, DATA CAIXA)\n- Unificar todos os contatos na Aba Master GMAIL sem duplicatas\n\nConfirmar sincronização completa?")) return;
 
     setIsSyncingSheets(true);
@@ -216,7 +267,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         showNotice(`Sincronização com Google Sheets Concluída com Sucesso!\n\nTotal no Banco: ${data.totalContatos}\nSincronizados com Sucesso: ${data.totalSincronizados}\nErros: ${data.totalErros}`);
         fetchContacts();
       } else {
-        alert("Erro na sincronização: " + (data.error || "Erro desconhecido"));
+        if (data.error && data.error.includes("Credenciais")) {
+          setShowSheetsModal(true);
+        } else {
+          alert("Erro na sincronização: " + (data.error || "Erro desconhecido"));
+        }
       }
     } catch (err: any) {
       console.error(err);
@@ -1760,6 +1815,87 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
             </div>
           </div>
         </>
+      )}
+      {/* GOOGLE SHEETS CONFIG MODAL */}
+      {showSheetsModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-[#111] border border-rg-orange/30 rounded-xl p-6 max-w-2xl w-full text-white shadow-2xl relative">
+            <button 
+              onClick={() => setShowSheetsModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"
+            >
+              <i className="ph ph-x"></i>
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <i className="ph ph-file-spreadsheet text-3xl text-rg-orange"></i>
+              <div>
+                <h3 className="font-oswald text-xl text-white uppercase tracking-wider">Configurar Credenciais do Google Sheets</h3>
+                <p className="font-barlow text-xs text-gray-400">Conecte sua Conta de Serviço do Google Cloud para sincronizar as 5 abas da planilha em tempo real</p>
+              </div>
+            </div>
+
+            <div className="space-y-4 mb-6 text-sm font-barlow text-gray-300 bg-white/5 p-4 rounded border border-white/10">
+              <p className="font-bold text-rg-orange">📋 Passo a Passo para Ativação:</p>
+              <ol className="list-decimal pl-5 space-y-1 text-xs text-gray-300">
+                <li>Acesse o <strong className="text-white">Google Cloud Console</strong> e crie/baixe a chave em formato JSON da sua Conta de Serviço.</li>
+                <li>Compartilhe a planilha <strong className="text-white">1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g</strong> dando permissão de <strong>Editor</strong> para o e-mail da sua Conta de Serviço.</li>
+                <li>Cole abaixo o conteúdo completo do arquivo <strong className="text-white">JSON de Chave</strong> baixado do Google:</li>
+              </ol>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block font-oswald text-xs uppercase tracking-wider text-gray-300 mb-1">
+                  Cole o Conteúdo do Arquivo JSON de Chave do Google Cloud:
+                </label>
+                <textarea
+                  rows={6}
+                  value={sheetsJsonInput}
+                  onChange={(e) => setSheetsJsonInput(e.target.value)}
+                  placeholder='{ "type": "service_account", "project_id": "...", "private_key": "-----BEGIN PRIVATE KEY-----\n...", "client_email": "...@...gserviceaccount.com" }'
+                  className="w-full bg-black/60 border border-white/15 rounded p-3 text-xs text-green-400 font-mono focus:border-rg-orange focus:outline-none custom-scrollbar"
+                ></textarea>
+              </div>
+
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-white/10"></div>
+                <span className="flex-shrink mx-4 font-oswald text-xs text-gray-500 uppercase">Ou Preencha os Campos Separadamente</span>
+                <div className="flex-grow border-t border-white/10"></div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-oswald text-xs uppercase tracking-wider text-gray-400 mb-1">Client E-mail (IAM)</label>
+                  <Input 
+                    type="text" 
+                    value={sheetsEmailInput} 
+                    onChange={(e) => setSheetsEmailInput(e.target.value)} 
+                    placeholder="exemplo@projeto.iam.gserviceaccount.com"
+                  />
+                </div>
+                <div>
+                  <label className="block font-oswald text-xs uppercase tracking-wider text-gray-400 mb-1">Private Key (Chave Privada)</label>
+                  <Input 
+                    type="password" 
+                    value={sheetsPrivateKeyInput} 
+                    onChange={(e) => setSheetsPrivateKeyInput(e.target.value)} 
+                    placeholder="-----BEGIN PRIVATE KEY-----..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-white/10">
+              <Button onClick={() => setShowSheetsModal(false)} variant="outline">
+                Cancelar
+              </Button>
+              <Button onClick={handleSaveSheetsCredentials} variant="primary" icon={<i className="ph ph-check text-xl"></i>}>
+                Salvar Credenciais e Sincronizar Tudo
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
       </div>
       )}

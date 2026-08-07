@@ -679,6 +679,66 @@ app.post("/api/sheets/sync", async (req, res) => {
   }
 });
 
+app.get("/api/admin/get-sheets-config", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const snap = await db.collection("settings").doc("sheets_config").get();
+    if (snap.exists) {
+      const data = snap.data();
+      res.json({
+        hasConfig: !!(data.clientEmail && data.privateKey),
+        clientEmail: data.clientEmail || "",
+        spreadsheetId: data.spreadsheetId || "1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g",
+        updatedAt: data.updatedAt
+      });
+    } else {
+      res.json({ hasConfig: false, clientEmail: "", spreadsheetId: "1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g" });
+    }
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/save-sheets-config", async (req, res) => {
+  try {
+    const { clientEmail, privateKey, jsonContent, spreadsheetId } = req.body;
+    let finalEmail = clientEmail;
+    let finalKey = privateKey;
+    const finalSheetId = spreadsheetId || "1xQctmc-_Bt-1U9itHajmZ7_gjPi43TKtKqXfBecHN3g";
+
+    if (jsonContent) {
+      try {
+        const parsed = JSON.parse(jsonContent);
+        if (parsed.client_email) finalEmail = parsed.client_email;
+        if (parsed.private_key) finalKey = parsed.private_key;
+      } catch (errJson) {
+        return res.status(400).json({ error: "O conteúdo informado não é um JSON válido." });
+      }
+    }
+
+    if (!finalEmail || !finalKey) {
+      return res.status(400).json({ error: "É necessário informar o clientEmail e a privateKey (ou colar o arquivo JSON completo)." });
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    await db.collection("settings").doc("sheets_config").set({
+      clientEmail: String(finalEmail).trim(),
+      privateKey: String(finalKey).trim(),
+      spreadsheetId: String(finalSheetId).trim(),
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+
+    console.log("[SHEETS CONFIG] Credenciais salvas com sucesso em settings/sheets_config!");
+    res.json({ success: true, message: "Credenciais do Google Sheets salvas com sucesso!" });
+  } catch (err: any) {
+    console.error("[SHEETS CONFIG] Erro ao salvar credenciais:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Helper function to handle stock maintenance on boot for BAR and TOYS
 const runStockMaintenanceOnBoot = async (db: any) => {
   console.log("=== [BOOT] INICIANDO MANUTENÇÃO DE ESTOQUE (PRODUTOS DO BAR E TOYS) ===");
