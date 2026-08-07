@@ -200,6 +200,32 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const [isSyncingSheets, setIsSyncingSheets] = useState(false);
+
+  const handleSyncAllToSheets = async () => {
+    if (!window.confirm("Deseja sincronizar a planilha inteira do Google Sheets com o Banco de Dados?\n\nEste processo irá:\n- Consolidar e remover qualquer duplicidade do Banco de Dados\n- Atualizar todas as 5 abas da planilha (WHATSAPP, VOUCHERS, INGRESSOS, DATA CAIXA)\n- Unificar todos os contatos na Aba Master GMAIL sem duplicatas\n\nConfirmar sincronização completa?")) return;
+
+    setIsSyncingSheets(true);
+    try {
+      const response = await fetch('/api/admin/sync-all-to-sheets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (data.success) {
+        showNotice(`Sincronização com Google Sheets Concluída com Sucesso!\n\nTotal no Banco: ${data.totalContatos}\nSincronizados com Sucesso: ${data.totalSincronizados}\nErros: ${data.totalErros}`);
+        fetchContacts();
+      } else {
+        alert("Erro na sincronização: " + (data.error || "Erro desconhecido"));
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert("Erro ao conectar com o serviço de sincronização: " + err.message);
+    } finally {
+      setIsSyncingSheets(false);
+    }
+  };
+
   const fetchContacts = async () => {
     setLoading(true);
     try {
@@ -1042,10 +1068,17 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                           </div>
                        </div>
                     )}
-                 </div>
+                  </div>
 
-                 
-              </div>
+                  <Button 
+                    onClick={handleSyncAllToSheets} 
+                    variant="primary" 
+                    disabled={isSyncingSheets} 
+                    icon={<i className={`ph ${isSyncingSheets ? 'ph-spinner animate-spin' : 'ph-file-spreadsheet'} text-xl`}></i>}
+                  >
+                    {isSyncingSheets ? 'Sincronizando...' : 'Sincronizar Planilha Google'}
+                  </Button>
+               </div>
 
            </div>
 
