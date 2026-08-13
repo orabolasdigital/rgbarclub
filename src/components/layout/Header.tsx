@@ -183,8 +183,8 @@ export function Header() {
   return (
     <>
       <header className={`rg-header ${isScrolled ? 'scrolled' : ''}`} id="main-header">
-          <Link to="/" className="rg-logo">
-              <img src={logoUrl} alt="RG Logo" />
+          <Link to="/" className="rg-logo" aria-label="RG Bar Club Início">
+              <img src={logoUrl} alt="RG Bar Club Logo" width="160" height="48" decoding="async" fetchpriority="high" />
           </Link>
 
           <nav className="rg-nav-desktop">

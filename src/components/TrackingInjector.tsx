@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet-async';
 
 export function TrackingInjector() {
   const [tracking, setTracking] = useState<any>(null);
+  const [shouldRenderPixels, setShouldRenderPixels] = useState(false);
 
   useEffect(() => {
     const fetchTracking = async () => {
@@ -19,10 +20,15 @@ export function TrackingInjector() {
       }
     };
     fetchTracking();
+
+    const timer = setTimeout(() => {
+      setShouldRenderPixels(true);
+    }, 1500);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (!tracking) return;
+    if (!tracking || !shouldRenderPixels) return;
 
     // Inject Custom Head Code
     if (tracking.customHeadCode) {
@@ -35,11 +41,9 @@ export function TrackingInjector() {
       const fragment = document.createRange().createContextualFragment(tracking.customBodyCode);
       document.body.appendChild(fragment);
     }
+  }, [tracking, shouldRenderPixels]);
 
-    // Cleanup could be complex, we just let them persist as this app is SPA
-  }, [tracking]);
-
-  if (!tracking) return null;
+  if (!tracking || !shouldRenderPixels) return null;
 
   return (
     <Helmet>

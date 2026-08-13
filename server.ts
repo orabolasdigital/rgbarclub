@@ -2,6 +2,7 @@
  * FLUXO DE PAGAMENTO ESTÁVEL E WEBHOOK OTIMIZADO — NÃO ALTERAR SEM AUTORIZAÇÃO
  */
 import express from "express";
+import compression from "compression";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
@@ -83,6 +84,7 @@ const getMPConfigAsync = async (db: any) => {
 };
 
 const app = express();
+app.use(compression());
 
 // MAPEAMENTO DE REDIRECIONAMENTOS 301 — LINKS ANTIGOS DOS POSTS PARA OS NOVOS LINKS DO PROJETO
 const legacyRedirectsMap: Record<string, string> = {
@@ -6291,7 +6293,18 @@ async function startViteServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, {
+      maxAge: '1y',
+      etag: true,
+      immutable: true,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      }
+    }));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });

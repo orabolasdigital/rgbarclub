@@ -166,8 +166,8 @@ export function Footer() {
         <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] opacity-50 shadow-[0_0_10px_rgba(255,77,0,0.5)]"></div>
         <div className="footer-top flex flex-col items-center text-center pb-2 md:pb-8 border-b border-white/5 w-full gap-4 md:gap-6 mt-2 md:mt-0">
             <div className="footer-brand-area flex flex-col items-center gap-4 w-full pt-4 md:pt-0">
-                <Link to="/" aria-label="Página Inicial">
-                    <img src={logoUrl} alt="RG Bar Club Logo" className="footer-logo max-w-[80px]"  />
+                <Link to="/" aria-label="Página Inicial RG Bar Club">
+                    <img src={logoUrl} alt="RG Bar Club Logo" className="footer-logo max-w-[80px]" width="80" height="80" loading="lazy" decoding="async" />
                 </Link>
                 <p className="disclaimer-text max-w-lg mx-auto text-center text-gray-300 text-xs md:text-sm whitespace-pre-line px-4">
                     {descText}
@@ -176,7 +176,7 @@ export function Footer() {
 
             <div className="social-icons flex gap-4 justify-center w-full mt-1 md:mt-2 flex-wrap">
                 {socials.map((s: any, idx: number) => (
-                    <a key={idx} href={s.link} target="_blank" rel="noreferrer" className="social-icon" aria-label={s.type}>
+                    <a key={idx} href={s.link} target="_blank" rel="noreferrer" className="social-icon" aria-label={`Rede social ${s.type}`}>
                         {renderSocialIcon(s.type)}
                     </a>
                 ))}
