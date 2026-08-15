@@ -382,10 +382,10 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
         c.canais = finalCanais;
       });
 
-      // Sort by updatedAt desc
+      // Sort by newest date desc
       items.sort((a, b) => {
-        const da = a.updatedAt?.toMillis ? a.updatedAt.toMillis() : 0;
-        const db = b.updatedAt?.toMillis ? b.updatedAt.toMillis() : 0;
+        const da = getContactDate(a.updatedAt || a.createdAt || a.dataCadastro)?.getTime() || 0;
+        const db = getContactDate(b.updatedAt || b.createdAt || b.dataCadastro)?.getTime() || 0;
         return db - da;
       });
 
@@ -439,9 +439,20 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const getContactDate = (ts: any): Date | null => {
     if (!ts) return null;
-    if (ts.toDate) return ts.toDate();
+    if (typeof ts.toDate === 'function') return ts.toDate();
+    if (ts.seconds) return new Date(ts.seconds * 1000);
     if (ts instanceof Date) return ts;
     if (typeof ts === 'string' || typeof ts === 'number') {
+      if (typeof ts === 'string' && ts.includes('/')) {
+        const parts = ts.trim().split(' ')[0].split('/');
+        if (parts.length === 3) {
+          const d = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10) - 1;
+          const y = parseInt(parts[2], 10);
+          const parsed = new Date(y, m, d);
+          if (!isNaN(parsed.getTime())) return parsed;
+        }
+      }
       const d = new Date(ts);
       return isNaN(d.getTime()) ? null : d;
     }
@@ -545,11 +556,9 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
        let aVal: any = a[key];
        let bVal: any = b[key];
 
-       if (key === 'createdAt' || key === 'updatedAt') {
-           // @ts-ignore
-           aVal = aVal?.toMillis ? aVal.toMillis() : 0;
-           // @ts-ignore
-           bVal = bVal?.toMillis ? bVal.toMillis() : 0;
+       if (key === 'createdAt' || key === 'updatedAt' || key === 'dataCadastro') {
+           aVal = getContactDate(a.updatedAt || a.createdAt || a.dataCadastro)?.getTime() || 0;
+           bVal = getContactDate(b.updatedAt || b.createdAt || b.dataCadastro)?.getTime() || 0;
        } else if (key === 'valorTotalGasto' || key === 'valorTotalConsumo') {
            aVal = aVal || 0;
            bVal = bVal || 0;
@@ -978,9 +987,8 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
   };
 
   const formatDate = (ts: any) => {
-    if (!ts) return '-';
-    if (typeof ts === 'string') return new Date(ts).toLocaleDateString();
-    return ts.toDate ? ts.toDate().toLocaleDateString() : '-';
+    const d = getContactDate(ts);
+    return d ? d.toLocaleDateString('pt-BR') : '-';
   };
 
   return (
@@ -1349,7 +1357,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                        }} />
                     </Td>
                     <Td className={`w-[110px] min-w-[110px] sticky left-[40px] z-20 ${selectedIds.includes(c.id!) ? 'bg-[#2a1306]' : 'bg-[#050505] group-hover:bg-[#1a1a1a]'} border-r border-white/5`} onClick={() => setSelectedContact(c)}>
-                       <span className="cursor-pointer">{formatDate(c.updatedAt || c.createdAt)}</span>
+                       <span className="cursor-pointer">{formatDate(c.updatedAt || c.createdAt || c.dataCadastro)}</span>
                     </Td>
                     
                     {/* Nome (Editable) */}
