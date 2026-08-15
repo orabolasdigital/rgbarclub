@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag } from '@phosphor-icons/react';
+import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
@@ -10,17 +10,82 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const [updatingStock, setUpdatingStock] = useState(false);
   const [localStock, setLocalStock] = useState<any[]>([]);
 
+  // State for Entradas Antecipadas search & sort
+  const [entradasSearch, setEntradasSearch] = useState('');
+  const [entradasSortField, setEntradasSortField] = useState<'dataCompra' | 'clienteNome' | 'eventoNome' | 'valor' | 'codigo' | 'dataEvento' | 'status'>('dataCompra');
+  const [entradasSortDirection, setEntradasSortDirection] = useState<'asc' | 'desc'>('desc');
+
+  const handleEntradasSort = (field: 'dataCompra' | 'clienteNome' | 'eventoNome' | 'valor' | 'codigo' | 'dataEvento' | 'status') => {
+    if (entradasSortField === field) {
+      setEntradasSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setEntradasSortField(field);
+      setEntradasSortDirection(field === 'dataCompra' ? 'desc' : 'asc');
+    }
+  };
+
   React.useEffect(() => {
      if (data?.operacao?.estoqueBaixo) {
         setLocalStock(data.operacao.estoqueBaixo);
      }
   }, [data]);
 
+  const { financeiro, movimento, operacao, eventos } = data || {};
+
+  const filteredAndSortedEntradas = React.useMemo(() => {
+    const rawList = movimento?.entradasSite || [];
+    let list = [...rawList];
+
+    if (entradasSearch.trim()) {
+      const q = entradasSearch.toLowerCase().trim();
+      list = list.filter((ing: any) => {
+        const cliente = (ing.clienteNome || '').toLowerCase();
+        const evento = (ing.eventoNome || '').replace(/^Antecipado:\s*/i, '').toLowerCase();
+        const codigo = (ing.codigo || '').toLowerCase();
+        const valor = String(ing.valor || '').toLowerCase();
+        const dataEv = (ing.dataEvento || '').toLowerCase();
+        const dataComp = (ing.dataCompra ? new Date(ing.dataCompra).toLocaleString('pt-BR') : '').toLowerCase();
+        const statusStr = (ing.status === 'usado' ? 'usado' : 'aprovado').toLowerCase();
+
+        return cliente.includes(q) ||
+               evento.includes(q) ||
+               codigo.includes(q) ||
+               valor.includes(q) ||
+               dataEv.includes(q) ||
+               dataComp.includes(q) ||
+               statusStr.includes(q);
+      });
+    }
+
+    list.sort((a: any, b: any) => {
+      let valA: any = a[entradasSortField];
+      let valB: any = b[entradasSortField];
+
+      if (entradasSortField === 'dataCompra') {
+        valA = new Date(a.dataCompra || 0).getTime();
+        valB = new Date(b.dataCompra || 0).getTime();
+      } else if (entradasSortField === 'valor') {
+        valA = Number(a.valor || 0);
+        valB = Number(b.valor || 0);
+      } else if (entradasSortField === 'eventoNome') {
+        valA = (a.eventoNome || '').replace(/^Antecipado:\s*/i, '').toLowerCase();
+        valB = (b.eventoNome || '').replace(/^Antecipado:\s*/i, '').toLowerCase();
+      } else if (typeof valA === 'string') {
+        valA = valA.toLowerCase();
+        valB = (valB || '').toString().toLowerCase();
+      }
+
+      if (valA < valB) return entradasSortDirection === 'asc' ? -1 : 1;
+      if (valA > valB) return entradasSortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    return list;
+  }, [movimento?.entradasSite, entradasSearch, entradasSortField, entradasSortDirection]);
+
   if (loading || !data) {
      return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
   }
-
-  const { financeiro, movimento, operacao, eventos } = data;
 
   const handleUpdateStock = async (idx: number) => {
      const p = localStock[idx];
@@ -329,46 +394,134 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          </div>      </div>
 
          {/* ENTRADAS SITE */}
-         <div className="bg-white/5 border border-white/10 rounded p-4">
-             <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Entradas Antecipadas ({movimento.entradasSite.length} aprovados)</h4>
-             <div className="overflow-x-auto">
-                <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
-                <table className="w-full text-left border-collapse text-sm font-barlow">
-                   <thead className="sticky top-0 bg-black z-10">
-                      <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
-                         <th className="py-2">Cadastro</th>
-                         <th className="py-2">Cliente</th>
-                         <th className="py-2">Evento</th>
-                         <th className="py-2">Valor</th>
-                         <th className="py-2">Código</th>
-                         <th className="py-2">Data</th>
-                         <th className="py-2">Status</th>
-                      </tr>
-                   </thead>
-                   <tbody>
-                      {movimento.entradasSite.map((ing: any) => (
-                         <tr key={ing.id} className={`border-b border-white/5 ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
-                            <td className="py-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
-                            <td className="py-2">{ing.clienteNome}</td>
-                            <td className="py-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
-                            <td className="py-2">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
-                            <td className="py-2 font-mono">{ing.codigo}</td>
-                            <td className="py-2 text-gray-400">
-                               {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
-                            </td>
-                            <td className="py-2">
-                               {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald">Aprovado</span>}
-                            </td>
-                         </tr>
-                      ))}
-                      {movimento.entradasSite.length === 0 && (
-                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum ingresso antecipado aprovado.</td></tr>
-                      )}
-                   </tbody>
-                </table>
-                </div>
-             </div>
-         </div>
+          <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+                 <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                    Entradas Antecipadas ({filteredAndSortedEntradas.length} {entradasSearch ? `de ${movimento.entradasSite?.length || 0}` : ''} aprovados)
+                 </h4>
+                 
+                 <div className="relative w-full sm:w-80">
+                    <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                    <input
+                       type="text"
+                       placeholder="Pesquisar cliente, evento, código, valor..."
+                       value={entradasSearch}
+                       onChange={(e) => setEntradasSearch(e.target.value)}
+                       className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-9 pr-8 py-1.5 text-xs text-white placeholder-gray-500 outline-none transition-colors"
+                    />
+                    {entradasSearch && (
+                       <button
+                          onClick={() => setEntradasSearch('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs px-1"
+                          title="Limpar pesquisa"
+                       >
+                          ✕
+                       </button>
+                    )}
+                 </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                 <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
+                 <table className="w-full text-left border-collapse text-sm font-barlow">
+                    <thead className="sticky top-0 bg-black z-10">
+                       <tr className="border-b border-white/10 text-gray-400 uppercase text-xs tracking-wider select-none">
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataCompra')} title="Clique para ordenar por data de cadastro">
+                             <div className="flex items-center gap-1">
+                                <span>Cadastro</span>
+                                {entradasSortField === 'dataCompra' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('clienteNome')} title="Clique para ordenar por cliente">
+                             <div className="flex items-center gap-1">
+                                <span>Cliente</span>
+                                {entradasSortField === 'clienteNome' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('eventoNome')} title="Clique para ordenar por evento">
+                             <div className="flex items-center gap-1">
+                                <span>Evento</span>
+                                {entradasSortField === 'eventoNome' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('valor')} title="Clique para ordenar por valor">
+                             <div className="flex items-center gap-1">
+                                <span>Valor</span>
+                                {entradasSortField === 'valor' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('codigo')} title="Clique para ordenar por código">
+                             <div className="flex items-center gap-1">
+                                <span>Código</span>
+                                {entradasSortField === 'codigo' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataEvento')} title="Clique para ordenar por data do evento">
+                             <div className="flex items-center gap-1">
+                                <span>Data</span>
+                                {entradasSortField === 'dataEvento' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('status')} title="Clique para ordenar por status">
+                             <div className="flex items-center gap-1">
+                                <span>Status</span>
+                                {entradasSortField === 'status' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
+                       </tr>
+                    </thead>
+                    <tbody>
+                       {filteredAndSortedEntradas.map((ing: any) => (
+                          <tr key={ing.id} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
+                             <td className="py-2 px-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
+                             <td className="py-2 px-2 font-medium">{ing.clienteNome}</td>
+                             <td className="py-2 px-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
+                             <td className="py-2 px-2 text-[#ff4d00] font-semibold">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
+                             <td className="py-2 px-2 font-mono text-xs">{ing.codigo}</td>
+                             <td className="py-2 px-2 text-gray-400">
+                                {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
+                             </td>
+                             <td className="py-2 px-2">
+                                {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald bg-red-500/10 px-2 py-0.5 rounded">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald bg-green-500/10 px-2 py-0.5 rounded">Aprovado</span>}
+                             </td>
+                          </tr>
+                       ))}
+                       {filteredAndSortedEntradas.length === 0 && (
+                          <tr><td colSpan={7} className="py-6 text-center text-gray-500">{entradasSearch ? 'Nenhuma entrada antecipada encontrada para esta pesquisa.' : 'Nenhum ingresso antecipado aprovado.'}</td></tr>
+                       )}
+                    </tbody>
+                 </table>
+                 </div>
+              </div>
+          </div>
       </section>
 
       {/* 3. OPERAÇÃO */}

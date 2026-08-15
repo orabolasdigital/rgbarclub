@@ -490,6 +490,9 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       comprasSnap.docs.forEach(d => processTicket(d.data(), d.id, false));
       ordersSnap.docs.forEach(d => processTicket(d.data(), d.id, true));
 
+      // Sort by purchase date descending (newest first) by default
+      entradasSite.sort((a, b) => new Date(b.dataCompra || 0).getTime() - new Date(a.dataCompra || 0).getTime());
+
       // --- DETERMINE 90 DAYS AND COMPUTE DETAILED WEEKDAY GOALS ---
       const dates = Object.keys(dailyData).sort();
       let useHistoricalAverage = false;
