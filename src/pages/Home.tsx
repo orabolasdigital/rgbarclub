@@ -375,7 +375,7 @@ export function Home() {
     }
   }, [loading, opDaysEnriched]);
 
-  const defaultBannerVideo = 'https://video.wixstatic.com/video/02c8e0_e0732cc281a84af88a08c690e311f1ea/1080p/mp4/file.mp4';
+  const defaultBannerVideo = 'https://video.wixstatic.com/video/02c8e0_e033922eeb3a4982a6e0c02b02f3adcb/1080p/mp4/file.mp4';
   const fallbackCommunities = [
       { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar' },
       { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat' },
@@ -414,7 +414,7 @@ export function Home() {
   const hasBannerUrl = !!config?.bannerUrl && config.bannerUrl.trim() !== '';
   // Force the default video URL
   let isVideo = true;
-  let bannerUrl = 'https://video.wixstatic.com/video/02c8e0_e0732cc281a84af88a08c690e311f1ea/1080p/mp4/file.mp4';
+  let bannerUrl = 'https://video.wixstatic.com/video/02c8e0_e033922eeb3a4982a6e0c02b02f3adcb/1080p/mp4/file.mp4';
   
   if (hasBannerUrl) {
       const url = config.bannerUrl.trim();
