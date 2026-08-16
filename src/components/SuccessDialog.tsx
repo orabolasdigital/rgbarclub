@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { Ticket, ArrowLeft, CheckCircle, WhatsappLogo } from '@phosphor-icons/react';
+import { Ticket, ArrowLeft, CheckCircle, WhatsappLogo, EnvelopeSimple, UserCircle } from '@phosphor-icons/react';
 import { QRCodeSVG } from 'qrcode.react';
 
 interface SuccessDialogProps {
@@ -47,12 +47,44 @@ export function SuccessDialog({
   isVoucherSuccess
 }: SuccessDialogProps) {
   const { config: wppConfig } = useWhatsApp();
+  const [sendingEmail, setSendingEmail] = React.useState(false);
+  const [emailNotice, setEmailNotice] = React.useState('');
 
   const handleWhatsAppRedirect = () => {
     const phone = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, '');
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage)}`;
     window.open(url, '_blank');
     onClose();
+  };
+
+  const handleResendEmail = async () => {
+    if (!customerEmail && !code) {
+      alert("Identificador do e-mail ou voucher não encontrado.");
+      return;
+    }
+    setSendingEmail(true);
+    setEmailNotice('');
+    try {
+      const res = await fetch('/api/resend-ticket-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerEmail,
+          voucherCode: code,
+          paymentId
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEmailNotice(`✅ E-mail enviado com sucesso para ${customerEmail || 'seu e-mail'}!`);
+      } else {
+        setEmailNotice(`⚠️ ${data.error || 'Erro ao enviar e-mail. Tente novamente.'}`);
+      }
+    } catch (e: any) {
+      setEmailNotice(`❌ Erro ao conectar com o servidor de e-mail.`);
+    } finally {
+      setSendingEmail(false);
+    }
   };
 
   return (
@@ -201,7 +233,7 @@ export function SuccessDialog({
             {/* WHATSAPP BUTTON */}
             <button
               onClick={handleWhatsAppRedirect}
-              className={`w-full transition-all duration-300 font-oswald font-extrabold uppercase tracking-widest text-xs py-4 flex items-center justify-center gap-3 rounded-lg cursor-pointer mb-4
+              className={`w-full transition-all duration-300 font-oswald font-extrabold uppercase tracking-widest text-xs py-4 flex items-center justify-center gap-3 rounded-lg cursor-pointer mb-2
                 ${isVoucherSuccess 
                   ? 'bg-[#25D366] border border-[#25D366] text-black hover:bg-white hover:text-black shadow-[0_0_20px_rgba(37,211,102,0.4)] font-black text-sm' 
                   : 'bg-black border border-[#39b54a] text-[#39b54a] hover:bg-[#39b54a] hover:text-black shadow-[0_0_15px_rgba(57,181,74,0.15)] hover:shadow-[0_0_20px_rgba(57,181,74,0.4)] animate-pulse hover:animate-none'
@@ -210,6 +242,35 @@ export function SuccessDialog({
               <WhatsappLogo size={20} weight={isVoucherSuccess ? "fill" : "regular"} />
               {isVoucherSuccess ? 'VALIDAR AGORA' : 'ENVIAR PARA O WHATSAPP'}
             </button>
+
+            {/* ACTION BUTTONS: RESEND EMAIL + CLIENT PROFILE */}
+            <div className="w-full flex flex-col gap-2.5">
+              <button
+                onClick={handleResendEmail}
+                disabled={sendingEmail}
+                className="w-full bg-white/5 border border-white/20 hover:border-[#ff4d00] hover:text-[#ff4d00] text-gray-200 font-oswald text-xs font-bold uppercase tracking-widest py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <EnvelopeSimple size={18} className="text-[#ff4d00]" />
+                {sendingEmail ? 'ENVIANDO E-MAIL...' : 'ENVIAR COMPRA PARA MEU E-MAIL'}
+              </button>
+
+              <button
+                onClick={() => {
+                  onClose();
+                  window.location.href = '/painel-cliente';
+                }}
+                className="w-full bg-white/5 border border-white/20 hover:border-white text-gray-200 hover:text-white font-oswald text-xs font-bold uppercase tracking-widest py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <UserCircle size={18} className="text-gray-400" />
+                VER MINHAS COMPRAS NO PERFIL
+              </button>
+
+              {emailNotice && (
+                <p className="font-barlow text-xs text-center font-semibold mt-1 px-2 text-[#25D366]">
+                  {emailNotice}
+                </p>
+              )}
+            </div>
 
           </motion.div>
         </motion.div>

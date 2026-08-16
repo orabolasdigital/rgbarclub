@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass } from '@phosphor-icons/react';
+import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass, X, WhatsappLogo, Phone, Envelope, Printer, Article, UserCircle } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
@@ -10,10 +10,106 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const [updatingStock, setUpdatingStock] = useState(false);
   const [localStock, setLocalStock] = useState<any[]>([]);
 
-  // State for Entradas Antecipadas search & sort
+  // State for Entradas Antecipadas search, sort & contact profile modal
   const [entradasSearch, setEntradasSearch] = useState('');
   const [entradasSortField, setEntradasSortField] = useState<'dataCompra' | 'clienteNome' | 'eventoNome' | 'valor' | 'codigo' | 'dataEvento' | 'status'>('dataCompra');
   const [entradasSortDirection, setEntradasSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [selectedContact, setSelectedContact] = useState<any>(null);
+  const [loadingContact, setLoadingContact] = useState(false);
+  const [processingBaixa, setProcessingBaixa] = useState(false);
+
+  const handleOpenContactProfile = async (ing: any) => {
+    setLoadingContact(true);
+    try {
+      const { collection, query, where, getDocs, limit } = await import('firebase/firestore');
+      const termName = (ing.clienteNome || '').trim();
+      const termEmail = (ing.clienteEmail || ing.email || '').trim().toLowerCase();
+      const termPhone = (ing.clienteWhatsapp || ing.whatsapp || ing.telefone || '').replace(/\D/g, '');
+
+      let contactMatch: any = null;
+
+      if (termEmail) {
+        const qEmail = query(collection(db, 'crm_contatos'), where('email', '==', termEmail), limit(1));
+        const sEmail = await getDocs(qEmail);
+        if (!sEmail.empty) contactMatch = { id: sEmail.docs[0].id, ...sEmail.docs[0].data() };
+      }
+
+      if (!contactMatch && termPhone) {
+        const qPhone = query(collection(db, 'crm_contatos'), where('whatsapp', '==', termPhone), limit(1));
+        const sPhone = await getDocs(qPhone);
+        if (!sPhone.empty) contactMatch = { id: sPhone.docs[0].id, ...sPhone.docs[0].data() };
+      }
+
+      if (!contactMatch && termName) {
+        const parts = termName.split(' ');
+        const firstName = parts[0];
+        const qName = query(collection(db, 'crm_contatos'), where('nome', '==', firstName), limit(10));
+        const sName = await getDocs(qName);
+        if (!sName.empty) {
+          const match = sName.docs.find(d => {
+            const dData = d.data();
+            const fullName = `${dData.nome || ''} ${dData.sobrenome || ''}`.trim().toLowerCase();
+            return fullName.includes(termName.toLowerCase()) || termName.toLowerCase().includes(fullName);
+          }) || sName.docs[0];
+          contactMatch = { id: match.id, ...match.data() };
+        }
+      }
+
+      if (!contactMatch) {
+        contactMatch = {
+          id: ing.id || 'temp_' + Date.now(),
+          nome: ing.clienteNome || 'Cliente',
+          sobrenome: '',
+          email: ing.clienteEmail || '',
+          whatsapp: ing.clienteWhatsapp || '',
+          documento: ing.clienteDocumento || '',
+          status: 'ATIVO',
+          canais: ['INGRESSOS', 'SITE'],
+          tags: ['SITE', 'CLIENTE', 'INGRESSOS'],
+          valorTotalGasto: ing.valor || 0,
+          createdAt: ing.dataCompra,
+          updatedAt: ing.dataCompra,
+          historico: [
+            {
+              date: ing.dataCompra,
+              description: `Compra Ingresso Antecipado: ${ing.eventoNome?.replace(/^Antecipado:\s*/i, '')} (${ing.codigo})`,
+              canal: 'Ingressos'
+            }
+          ]
+        };
+      }
+
+      setSelectedContact(contactMatch);
+    } catch (e) {
+      console.error('Erro ao buscar contato no CRM:', e);
+    } finally {
+      setLoadingContact(false);
+    }
+  };
+
+  const handleBaixarExpirados7Dias = async () => {
+    const confirm = window.confirm("Deseja dar baixa automática em todas as entradas antecipadas com mais de 7 dias de validade?");
+    if (!confirm) return;
+
+    setProcessingBaixa(true);
+    try {
+      const res = await fetch('/api/admin/pdv/baixar-antecipados-expirados', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const resData = await res.json();
+      if (resData.success) {
+        alert(resData.message || 'Baixa realizada com sucesso!');
+        refreshData();
+      } else {
+        alert(resData.error || 'Erro ao dar baixa em entradas expiradas.');
+      }
+    } catch (e: any) {
+      alert('Erro de comunicação com o servidor: ' + e.message);
+    } finally {
+      setProcessingBaixa(false);
+    }
+  };
 
   const handleEntradasSort = (field: 'dataCompra' | 'clienteNome' | 'eventoNome' | 'valor' | 'codigo' | 'dataEvento' | 'status') => {
     if (entradasSortField === field) {
@@ -391,14 +487,23 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </table>
                </div>
             </div>
-         </div>      </div>
-
-         {/* ENTRADAS SITE */}
+         </div>           {/* ENTRADAS SITE */}
           <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-                 <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                    Entradas Antecipadas ({filteredAndSortedEntradas.length} {entradasSearch ? `de ${movimento.entradasSite?.length || 0}` : ''} aprovados)
-                 </h4>
+                 <div className="flex items-center gap-3 flex-wrap">
+                    <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                       Entradas Antecipadas ({filteredAndSortedEntradas.length} {entradasSearch ? `de ${movimento.entradasSite?.length || 0}` : ''} aprovados)
+                    </h4>
+                    <button
+                       onClick={handleBaixarExpirados7Dias}
+                       disabled={processingBaixa}
+                       className="bg-red-950/40 border border-red-500/40 hover:bg-red-900/60 text-red-300 hover:text-white font-oswald text-xs uppercase tracking-widest px-3 py-1 rounded flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                       title="Dar baixa automática em todas as entradas antecipadas com mais de 7 dias de validade/data"
+                    >
+                       <Clock size={15} className="text-red-400" />
+                       {processingBaixa ? 'PROCESSANDO...' : 'DAR BAIXA (+7 DIAS)'}
+                    </button>
+                 </div>
                  
                  <div className="relative w-full sm:w-80">
                     <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
@@ -502,7 +607,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                        {filteredAndSortedEntradas.map((ing: any) => (
                           <tr key={ing.id} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
                              <td className="py-2 px-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
-                             <td className="py-2 px-2 font-medium">{ing.clienteNome}</td>
+                             <td className="py-2 px-2 font-medium">
+                                <button
+                                   onClick={() => handleOpenContactProfile(ing)}
+                                   className="text-left text-white hover:text-[#ff4d00] underline underline-offset-2 decoration-[#ff4d00]/50 font-bold transition-colors cursor-pointer flex items-center gap-1.5 group/btn"
+                                   title="Clique para abrir perfil completo e histórico do cliente"
+                                >
+                                   <span>{ing.clienteNome}</span>
+                                   <Users size={14} className="text-gray-400 group-hover/btn:text-[#ff4d00] shrink-0" />
+                                </button>
+                             </td>
                              <td className="py-2 px-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
                              <td className="py-2 px-2 text-[#ff4d00] font-semibold">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
                              <td className="py-2 px-2 font-mono text-xs">{ing.codigo}</td>
@@ -522,6 +636,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                  </div>
               </div>
           </div>
+         </div>
       </section>
 
       {/* 3. OPERAÇÃO */}
@@ -706,8 +821,153 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </BarChart>
                </ResponsiveContainer>
             </div>
-         </div>
-      </section>
+          </div>
+       </section>
+
+      {/* POPUP / SIDEBAR DO PERFIL COMPLETO DO CONTATO */}
+      {selectedContact && (
+        <>
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[140] transition-opacity" onClick={() => setSelectedContact(null)}></div>
+          <div className="fixed top-0 right-0 h-full w-[500px] max-w-full z-[150] bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.9)] p-6 flex flex-col gap-6 font-barlow">
+            <div className="flex justify-between items-center border-b border-white/10 pb-4 shrink-0">
+              <h3 className="font-oswald text-2xl text-white uppercase tracking-wider flex items-center gap-2">
+                 <UserCircle className="text-[#ff4d00]" size={28} /> Perfil Completo do Cliente
+              </h3>
+              <button onClick={() => setSelectedContact(null)} className="text-gray-400 hover:text-white p-1 transition-colors">
+                <X size={24} />
+              </button>
+            </div>
+
+            {/* Content Body */}
+            <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-6 custom-scrollbar">
+               {/* Status & Gasto */}
+               <div className="flex gap-2 items-center shrink-0">
+                 <span className="px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold flex items-center gap-1.5">
+                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                   {selectedContact.status || 'ATIVO'}
+                 </span>
+                 <span className="px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30 font-bold">
+                   Gasto Total: R$ {Number(selectedContact.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
+                 </span>
+               </div>
+
+               {/* Grid de Informações Rápidas */}
+               <div className="grid grid-cols-2 gap-4 bg-white/5 p-4 rounded border border-white/10">
+                  <div>
+                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">Nome</label>
+                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm font-semibold">
+                      {selectedContact.nome || '-'} {selectedContact.sobrenome || ''}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">CPF / Documento</label>
+                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
+                      {selectedContact.documento || '-'}
+                    </div>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1 flex justify-between items-center">
+                      <span>WhatsApp</span>
+                      {selectedContact.whatsapp && (
+                        <a 
+                          href={(() => {
+                            const cleanPhone = selectedContact.whatsapp.replace(/\D/g, '');
+                            return cleanPhone.startsWith('55') ? `https://wa.me/${cleanPhone}` : `https://wa.me/55${cleanPhone}`;
+                          })()}
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded flex items-center gap-1 transition-colors uppercase tracking-widest text-[10px]"
+                        >
+                          <WhatsappLogo size={12} weight="fill" /> Chamar no WhatsApp
+                        </a>
+                      )}
+                    </label>
+                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
+                      {selectedContact.whatsapp || '-'}
+                    </div>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">E-mail</label>
+                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
+                      {selectedContact.email || '-'}
+                    </div>
+                  </div>
+               </div>
+
+               {/* TAGS */}
+               {selectedContact.tags && selectedContact.tags.length > 0 && (
+                  <div className="pt-2 border-t border-white/10">
+                     <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest mb-2">Tags & Classificação</label>
+                     <div className="flex gap-1.5 flex-wrap">
+                        {selectedContact.tags.map((t: string) => (
+                           <span key={t} className="px-2 py-0.5 text-[10px] font-oswald uppercase tracking-widest rounded bg-[#ff4d00]/15 border border-[#ff4d00]/30 text-[#ff4d00] font-bold">
+                              {t}
+                           </span>
+                        ))}
+                     </div>
+                  </div>
+               )}
+
+               {/* CANAIS / ORIGEM */}
+               {selectedContact.canais && selectedContact.canais.length > 0 && (
+                  <div className="pt-2 border-t border-white/10">
+                     <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest mb-2">Origens / Canais</label>
+                     <div className="flex gap-1.5 flex-wrap">
+                        {selectedContact.canais.map((c: string) => (
+                           <span key={c} className="px-2 py-0.5 text-[10px] font-oswald uppercase tracking-widest rounded bg-white/5 border border-white/20 text-gray-300">
+                              {c}
+                           </span>
+                        ))}
+                     </div>
+                  </div>
+               )}
+
+               {/* HISTÓRICO COMPLETO */}
+               <div className="pt-2 border-t border-white/10">
+                  <label className="block text-xs font-oswald text-gray-300 uppercase tracking-widest mb-3 flex items-center justify-between">
+                     <span>Histórico Completo do Cliente</span>
+                     <span className="text-[10px] text-gray-500">{(selectedContact.historico || []).length} registros</span>
+                  </label>
+                  
+                  <div className="space-y-3">
+                     {(!selectedContact.historico || selectedContact.historico.length === 0) ? (
+                        <p className="text-xs text-gray-500 italic">Nenhum histórico registrado no CRM para este contato.</p>
+                     ) : (
+                        selectedContact.historico.map((h: any, idx: number) => (
+                           <div key={idx} className="flex gap-3 items-start bg-[#111] border border-white/5 p-3 rounded hover:border-white/15 transition-colors">
+                              <div className="w-7 h-7 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 flex items-center justify-center shrink-0 mt-0.5 text-[#ff4d00]">
+                                 <Article size={14} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                 <div className="flex justify-between items-start mb-1 gap-2">
+                                    <span className="text-xs font-oswald uppercase tracking-wider text-white font-bold">
+                                       {h.canal || 'Registro'}
+                                    </span>
+                                    <span className="text-gray-500 text-[10px] font-barlow shrink-0">
+                                       {h.date ? new Date(h.date).toLocaleString('pt-BR') : '-'}
+                                    </span>
+                                 </div>
+                                 <p className="text-xs text-gray-300 font-barlow leading-relaxed break-words">
+                                    {h.description || h.descricao || 'Atividade registrada'}
+                                 </p>
+                              </div>
+                           </div>
+                        ))
+                     )}
+                  </div>
+               </div>
+
+            </div>
+
+            {/* Footer */}
+            <div className="pt-4 border-t border-white/10 flex justify-end gap-3 shrink-0 mt-auto">
+               <button onClick={() => setSelectedContact(null)} className="px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded text-white font-oswald text-xs uppercase tracking-widest font-bold transition-colors">
+                 FECHAR PERFIL
+               </button>
+            </div>
+          </div>
+        </>
+      )}
 
     </div>
   );

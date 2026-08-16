@@ -2931,6 +2931,127 @@ app.post("/api/admin/smtp/test-connection", async (req, res) => {
   }
 });
 
+// Endpoint para reenviar e-mail de compra de ingresso antecipado ao cliente
+app.post("/api/resend-ticket-email", async (req, res) => {
+  try {
+    const { orderId, voucherCode, customerEmail } = req.body;
+    let admin;
+    try {
+      admin = await getFirebaseAdmin();
+    } catch (e) {
+      return res.status(500).json({ error: "Erro de conexão com o banco de dados." });
+    }
+    const db = await getFirestoreDB(admin);
+
+    let orderData: any = null;
+    let foundId = orderId;
+
+    if (voucherCode) {
+      const snap = await db.collection("orders").where("voucherCode", "==", voucherCode).limit(1).get();
+      if (!snap.empty) {
+        orderData = snap.docs[0].data();
+        foundId = snap.docs[0].id;
+      }
+    }
+
+    if (!orderData && orderId) {
+      const snap = await db.collection("orders").doc(orderId).get();
+      if (snap.exists) {
+        orderData = snap.data();
+      }
+    }
+
+    const targetEmail = (customerEmail || orderData?.customerDetails?.email || "").toLowerCase().trim();
+    if (!targetEmail) {
+      return res.status(400).json({ error: "E-mail do cliente não informado ou não encontrado." });
+    }
+
+    const itemTitle = orderData?.items?.title || orderData?.ingresso?.eventoNome || "Ingresso Antecipado RG Bar Club";
+    const totalAmount = Number(orderData?.totalAmount || orderData?.total || orderData?.price || 0);
+    const code = orderData?.voucherCode || voucherCode || foundId || "RG-VOUCHER";
+
+    const subject = `[RG] Seu Ingresso / Voucher - ${itemTitle}`;
+    const emailBody = `
+      <div style="font-family: sans-serif; color: #ffffff; background-color: #050505; padding: 25px; border-radius: 8px; border: 1px solid #ff4d00;">
+        <h2 style="color: #ff4d00; text-transform: uppercase; margin-top: 0;">Seu Ingresso / Voucher — RG Bar Club</h2>
+        <p>Olá ${orderData?.customerDetails?.firstName || 'Cliente'},</p>
+        <p>Aqui está a confirmação do seu ingresso antecipado:</p>
+        <div style="background-color: #111111; padding: 20px; border-left: 4px solid #ff4d00; margin: 20px 0; border-radius: 4px;">
+           <p style="margin: 0 0 10px 0;"><strong>Evento / Item:</strong> ${itemTitle}</p>
+           <p style="margin: 0 0 10px 0;"><strong>Código do Voucher:</strong> <span style="font-size: 18px; color: #ff4d00; font-weight: bold; font-family: monospace;">${code}</span></p>
+           <p style="margin: 0 0 10px 0;"><strong>Valor Pago:</strong> R$ ${totalAmount.toFixed(2).replace('.', ',')}</p>
+           <p style="margin: 0;"><strong>Data:</strong> ${orderData?.eventDate || 'Consulte a programação no site'}</p>
+        </div>
+        <p style="color: #25D366; font-weight: bold;">Orientações para o cliente:</p>
+        <ul style="color: #cccccc; font-size: 13px; padding-left: 20px;">
+          <li>Apresente este código na portaria para validação do seu ingresso.</li>
+          <li>O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.</li>
+        </ul>
+        <br/>
+        <p style="font-size: 12px; color: #888888;">RG Bar Club — <a href="https://www.rgbarclub.com" style="color: #ff4d00;">www.rgbarclub.com</a></p>
+      </div>
+    `;
+
+    const queueId = await queueEmail(db, targetEmail, subject, emailBody, { flowId: "ev_aprovada_manual" });
+    res.json({ success: true, message: `Ingresso reenviado com sucesso para ${targetEmail}!`, queueId });
+  } catch (err: any) {
+    console.error("[RESEND EMAIL API ERROR]", err);
+    res.status(500).json({ error: "Erro ao reenviar e-mail: " + err.message });
+  }
+});
+
+// Endpoint para dar baixa em massa nas entradas antecipadas com mais de 7 dias de validade
+app.post("/api/admin/pdv/baixar-antecipados-expirados", async (req, res) => {
+  try {
+    let admin;
+    try {
+      admin = await getFirebaseAdmin();
+    } catch (e) {
+      return res.status(500).json({ error: "Erro de conexão com o banco de dados." });
+    }
+    const db = await getFirestoreDB(admin);
+
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const ordersSnap = await db.collection("orders").get();
+    let updatedCount = 0;
+
+    for (const docSnap of ordersSnap.docs) {
+      const data = docSnap.data();
+      if (data.status === "usado" || data.validadoNoPDV === true) continue;
+
+      let ticketDate: Date | null = null;
+      if (data.eventDate) {
+        if (data.eventDate.includes("-")) {
+          ticketDate = new Date(data.eventDate + "T23:59:59");
+        } else if (data.eventDate.includes("/")) {
+          const [d, m, y] = data.eventDate.split("/");
+          ticketDate = new Date(`${y}-${m}-${d}T23:59:59`);
+        }
+      }
+      if (!ticketDate || isNaN(ticketDate.getTime())) {
+        ticketDate = new Date(data.createdAt || data.dataCompra || 0);
+      }
+
+      if (ticketDate && ticketDate < sevenDaysAgo) {
+        await docSnap.ref.update({
+          status: "usado",
+          validadoNoPDV: true,
+          dataBaixaAutomatica: now.toISOString(),
+          motivoBaixa: "Baixa automática de validade de 7 dias"
+        });
+        updatedCount++;
+      }
+    }
+
+    res.json({ success: true, count: updatedCount, message: `${updatedCount} entradas antecipadas expiradas (+7 dias) receberam baixa com sucesso!` });
+  } catch (err: any) {
+    console.error("[BAIXA EXPIRADOS ERROR]", err);
+    res.status(500).json({ error: "Erro ao dar baixa nas entradas expiradas: " + err.message });
+  }
+});
+
 // Callback de Autenticação Permanente para Google OAuth 2.0 (Obtenção de Refresh Token)
 // Endpoint Seguro para Vercel Cron
 // Deve ser configurado no vercel.json:
@@ -4399,6 +4520,7 @@ async function queueEmail(
     }
 
     console.log(`[QUEUE EMAIL] E-mail enfileirado com sucesso. ID: ${docRef.id} para ${finalToEmail} [Flow: ${flowId}]`);
+    processEmailQueue(db).catch(err => console.error("[IMMEDIATE DISPATCH ERROR]", err?.message || err));
     return docRef.id;
   } catch (err: any) {
     console.error("[QUEUE EMAIL] Erro ao enfileirar e-mail:", err.message);
