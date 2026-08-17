@@ -539,7 +539,24 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
       : (c.validadeIngresso || '-');
 
     const isUsado = c.ingressoStatus === 'Utilizado' || c.ingressoStatus === 'Usado' || (c as any).usado === true;
-    const isExpired = !isUsado && validadeDateObj ? validadeDateObj < new Date() : false;
+
+    // Rule: events after 17/08/2026 are Ativo, events up to 16/08/2026 are Expirado (or Utilizado if used)
+    let isExpired = false;
+    if (!isUsado) {
+      if (eventoDateObj) {
+        const cutoff16Aug = new Date(2026, 7, 16, 23, 59, 59); // 16/08/2026
+        if (eventoDateObj <= cutoff16Aug) {
+          isExpired = true;
+        }
+      } else if (validadeDateObj) {
+        const cutoff16Aug = new Date(2026, 7, 16, 23, 59, 59);
+        if (validadeDateObj <= cutoff16Aug) {
+          isExpired = true;
+        } else {
+          isExpired = validadeDateObj < new Date();
+        }
+      }
+    }
 
     let statusBadge;
     if (isUsado) {
@@ -1448,7 +1465,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                  <Th className="w-[40px] min-w-[40px] sticky left-0 top-0 bg-[#111] z-30 border-r border-white/5">
                    <input type="checkbox" className="accent-rg-orange" checked={selectedIds.length === filteredContacts.length && filteredContacts.length > 0} onChange={(e) => setSelectedIds(e.target.checked ? filteredContacts.map(c => c.id!) : [])} />
                  </Th>
-                 <Th className="w-[110px] min-w-[110px] cursor-pointer select-none hover:text-white sticky left-[40px] top-0 bg-[#111] z-30 border-r border-white/5" onClick={() => requestSort('createdAt')}>Data de Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                 <Th className="w-[110px] min-w-[110px] cursor-pointer select-none hover:text-white sticky left-[40px] top-0 bg-[#111] z-30 border-r border-white/5" onClick={() => requestSort('createdAt')}>Cadastro <span className={sortConfig?.key === 'createdAt' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="w-[150px] min-w-[150px] cursor-pointer select-none hover:text-white sticky left-[150px] top-0 bg-[#111] z-30 border-r-2 border-rg-orange/30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.5)]" onClick={() => requestSort('nome')}>Nome <span className={sortConfig?.key === 'nome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('sobrenome')}>Sobrenome <span className={sortConfig?.key === 'sobrenome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'sobrenome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                  <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('whatsapp')}>WhatsApp <span className={sortConfig?.key === 'whatsapp' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'whatsapp' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
@@ -1465,8 +1482,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('documento')}>CPF <span className={sortConfig?.key === 'documento' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'documento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigoVoucher')}>Voucher <span className={sortConfig?.key === 'codigoVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'codigoVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('validadeVoucher')}>Validade <span className={sortConfig?.key === 'validadeVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'validadeVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('voucherStatus')}>Status Voucher <span className={sortConfig?.key === 'voucherStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'voucherStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('voucherStatus')}>Status <span className={sortConfig?.key === 'voucherStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'voucherStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                    </>
                  ) : activeTab === 'ANTECIPADO' ? (
@@ -1475,21 +1491,18 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('documento')}>CPF <span className={sortConfig?.key === 'documento' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'documento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigoVoucher')}>Voucher <span className={sortConfig?.key === 'codigoVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'codigoVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoNome')}>Evento <span className={sortConfig?.key === 'eventoNome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoNome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoData')}>Data do Evento <span className={sortConfig?.key === 'eventoData' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoData' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoData')}>Data <span className={sortConfig?.key === 'eventoData' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoData' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('validadeIngresso')}>Validade <span className={sortConfig?.key === 'validadeIngresso' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'validadeIngresso' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ingressoStatus')}>Status Ingresso <span className={sortConfig?.key === 'ingressoStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'ingressoStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ingressoStatus')}>Status <span className={sortConfig?.key === 'ingressoStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'ingressoStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                    </>
                  ) : activeTab === 'BALCÃO' ? (
                    <>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('documento')}>CPF <span className={sortConfig?.key === 'documento' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'documento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigoVoucher')}>Voucher <span className={sortConfig?.key === 'codigoVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'codigoVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Benefício <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoNome')}>Evento <span className={sortConfig?.key === 'eventoNome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoNome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoData')}>Data <span className={sortConfig?.key === 'eventoData' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoData' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ingressoStatus')}>Status Ingresso <span className={sortConfig?.key === 'ingressoStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'ingressoStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                    </>
                  ) : (
@@ -1648,7 +1661,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                           {c.validadeVoucher || '-'}
                         </Td>
 
-                        {/* Status Voucher (Expirado, Utilizado, Ativo) */}
+                        {/* Status do Voucher (Expirado, Utilizado, Ativo) */}
                         <Td className="text-gray-300 font-bold">
                           {(() => {
                              if (c.voucherStatus === 'Utilizado' || c.voucherStatus === 'Usado') return <span className="text-gray-400 font-bold">Utilizado</span>;
@@ -1667,26 +1680,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                              if ((c as any).tentativasSafadinho > 0) return <span className="text-red-500 font-bold">Regra de 90 dias / Bloqueado</span>;
                              return <span className="text-emerald-400 font-bold">Ativo</span>;
                           })()}
-                        </Td>
-
-                        {/* Status do Cliente (Strictly ONE badge: ATIVO or INATIVO) */}
-                        <Td>
-                           {(() => {
-                              const statusVal = getSingleStatus(c);
-                              return (
-                                 <Badge 
-                                    variant="outline" 
-                                    className={
-                                       statusVal === 'ATIVO' 
-                                          ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10 font-bold' 
-                                          : 'border-gray-500/50 text-gray-400 bg-gray-500/10 font-bold'
-                                    } 
-                                    size="sm"
-                                 >
-                                    {statusVal}
-                                 </Badge>
-                              );
-                           })()}
                         </Td>
 
                         {/* Tags */}
@@ -1732,12 +1725,12 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                           {c.eventoNome ? c.eventoNome.replace(/^Antecipado\s*:\s*/i, '').trim() : '-'}
                         </Td>
 
-                        {/* Data do Evento */}
+                        {/* Data */}
                         <Td className="text-gray-300">
                           {c.eventoData || '-'}
                         </Td>
 
-                        {/* Validade do Ingresso (até 7 dias após o evento) e Status do Ingresso */}
+                        {/* Validade e Status do Ingresso */}
                         {(() => {
                           const { validadeFormatted, statusBadge } = getIngressoValidadeInfo(c);
                           return (
@@ -1747,26 +1740,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                             </>
                           );
                         })()}
-
-                        {/* Status do Cliente (Strictly ONE badge: ATIVO or INATIVO) */}
-                        <Td>
-                           {(() => {
-                              const statusVal = getSingleStatus(c);
-                              return (
-                                 <Badge 
-                                    variant="outline" 
-                                    className={
-                                       statusVal === 'ATIVO' 
-                                          ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10 font-bold' 
-                                          : 'border-gray-500/50 text-gray-400 bg-gray-500/10 font-bold'
-                                    } 
-                                    size="sm"
-                                 >
-                                    {statusVal}
-                                 </Badge>
-                              );
-                           })()}
-                        </Td>
 
                         {/* Tags */}
                         <Td>
@@ -1799,18 +1772,27 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                            ) : ( c.documento || '-' )}
                         </Td>
 
-                        {/* Voucher: compra de ingresso antecipado ou tag Galpão / Balcão */}
+                        {/* Benefício (VIP acumulado, Voucher consumação, Galpão) */}
                         <Td>
                           {(() => {
-                             const code = c.codigoIngresso || c.codigoVoucher || (c as any).codigo;
-                             if (code) {
-                               return <span className="font-mono px-2 py-1 rounded tracking-wider text-emerald-400 bg-emerald-400/10">{code}</span>;
-                             }
+                             const extraBadges: JSX.Element[] = [];
                              const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
-                             if (tagsUpper.includes('GALPÃO') || tagsUpper.includes('GALPAO')) {
-                               return <Badge variant="outline" className="border-purple-500/50 text-purple-400 bg-purple-500/10 font-bold" size="sm">GALPÃO</Badge>;
+                             const hasVipAccumulated = tagsUpper.includes('VIP') || (c as any).pontos >= 10 || c.historico?.some((h: any) => String(h?.description || '').toLowerCase().includes('vip'));
+                             if (hasVipAccumulated) {
+                               extraBadges.push(<Badge key="vip" variant="primary" size="sm" className="bg-rg-orange/20 text-rg-orange border-rg-orange/50 font-bold">VIP ACUMULADO</Badge>);
                              }
-                             return <span className="text-gray-400 font-mono text-xs">BALCÃO</span>;
+                             const hasVoucherConsumacao = tagsUpper.includes('CONSUMAÇÃO') || tagsUpper.includes('CONSUMACAO') || !!c.codigoVoucher;
+                             if (hasVoucherConsumacao) {
+                               extraBadges.push(<Badge key="cons" variant="outline" size="sm" className="border-cyan-500/50 text-cyan-400 bg-cyan-500/10 font-bold">VOUCHER CONSUMAÇÃO</Badge>);
+                             }
+                             if (tagsUpper.includes('GALPÃO') || tagsUpper.includes('GALPAO')) {
+                               extraBadges.push(<Badge key="galp" variant="outline" size="sm" className="border-purple-500/50 text-purple-400 bg-purple-500/10 font-bold">GALPÃO</Badge>);
+                             }
+
+                             if (extraBadges.length > 0) {
+                               return <div className="flex flex-wrap gap-1">{extraBadges}</div>;
+                             }
+                             return <span className="text-gray-500 text-xs">-</span>;
                           })()}
                         </Td>
 
@@ -1822,31 +1804,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         {/* Data */}
                         <Td className="text-gray-300">
                           {c.eventoData || getContactDate(c.createdAt)?.toLocaleDateString('pt-BR') || '-'}
-                        </Td>
-
-                        {/* Status Ingresso (Usado, Expirado, Ativo + VIP acumulado / Voucher consumação) */}
-                        <Td className="text-gray-300 font-bold">
-                          {getBalcaoStatusInfo(c)}
-                        </Td>
-
-                        {/* Status do Cliente (Strictly ONE badge: ATIVO or INATIVO) */}
-                        <Td>
-                           {(() => {
-                              const statusVal = getSingleStatus(c);
-                              return (
-                                 <Badge 
-                                    variant="outline" 
-                                    className={
-                                       statusVal === 'ATIVO' 
-                                          ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10 font-bold' 
-                                          : 'border-gray-500/50 text-gray-400 bg-gray-500/10 font-bold'
-                                    } 
-                                    size="sm"
-                                 >
-                                    {statusVal}
-                                 </Badge>
-                              );
-                           })()}
                         </Td>
 
                         {/* Tags */}
