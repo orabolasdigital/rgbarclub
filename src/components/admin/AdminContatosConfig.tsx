@@ -553,6 +553,66 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
     return { validadeFormatted, statusBadge };
   };
 
+  const getBalcaoStatusInfo = (c: CRMContact) => {
+    const isUsado = c.ingressoStatus === 'Utilizado' || c.ingressoStatus === 'Usado' || (c as any).usado === true;
+    
+    let validadeDateObj: Date | null = null;
+    if (c.validadeIngresso) {
+      const parts = c.validadeIngresso.trim().split('/');
+      if (parts.length === 3) {
+        const d = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        const y = parseInt(parts[2], 10);
+        validadeDateObj = new Date(y, m, d, 23, 59, 59);
+      }
+    } else if (c.eventoData) {
+      const parts = c.eventoData.trim().split('/');
+      if (parts.length === 3) {
+        const d = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        const y = parseInt(parts[2], 10);
+        const evDate = new Date(y, m, d);
+        validadeDateObj = new Date(evDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+        validadeDateObj.setHours(23, 59, 59, 999);
+      }
+    }
+
+    const isExpired = !isUsado && validadeDateObj ? validadeDateObj < new Date() : false;
+
+    const extraBadges: JSX.Element[] = [];
+
+    const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
+    const hasVipAccumulated = tagsUpper.includes('VIP') || c.historico?.some((h: any) => String(h?.description || '').toLowerCase().includes('vip'));
+    if (hasVipAccumulated) {
+      extraBadges.push(<Badge key="vip" variant="primary" size="sm" className="bg-rg-orange/20 text-rg-orange border-rg-orange/50">VIP ACUMULADO</Badge>);
+    }
+
+    const hasVoucherConsumacao = tagsUpper.includes('CONSUMAÇÃO') || tagsUpper.includes('CONSUMACAO') || !!c.codigoVoucher;
+    if (hasVoucherConsumacao) {
+      extraBadges.push(<Badge key="cons" variant="outline" size="sm" className="border-cyan-500/50 text-cyan-400 bg-cyan-500/10">VOUCHER CONSUMAÇÃO</Badge>);
+    }
+
+    let mainBadge;
+    if (isUsado) {
+      mainBadge = <span className="text-gray-400 font-bold">Utilizado</span>;
+    } else if (isExpired) {
+      mainBadge = <span className="text-gray-400 font-bold">Expirado</span>;
+    } else {
+      mainBadge = <span className="text-emerald-400 font-bold">Ativo</span>;
+    }
+
+    return (
+      <div className="flex flex-col gap-1 items-start">
+        <div>{mainBadge}</div>
+        {extraBadges.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-0.5">
+            {extraBadges}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const isVoucherActive = (dateStr: string | undefined): boolean => {
     if (!dateStr) return false;
     const parts = dateStr.trim().split('/');
@@ -1421,6 +1481,17 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                    </>
+                 ) : activeTab === 'BALCÃO' ? (
+                   <>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('documento')}>CPF <span className={sortConfig?.key === 'documento' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'documento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigoVoucher')}>Voucher <span className={sortConfig?.key === 'codigoVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'codigoVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoNome')}>Evento <span className={sortConfig?.key === 'eventoNome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoNome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoData')}>Data <span className={sortConfig?.key === 'eventoData' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoData' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ingressoStatus')}>Status Ingresso <span className={sortConfig?.key === 'ingressoStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'ingressoStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                   </>
                  ) : (
                    <>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
@@ -1432,11 +1503,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canal <span className={sortConfig?.key === 'canais' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalGasto')}>Entrada <span className={sortConfig?.key === 'valorTotalGasto' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalConsumo')}>Consumo <span className={sortConfig?.key === 'valorTotalConsumo' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalConsumo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     </>}
-                     {activeTab === 'BALCÃO' && <>
-                        <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoNome')}>Evento <span className={sortConfig?.key === 'eventoNome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoNome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                        <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoData')}>Data <span className={sortConfig?.key === 'eventoData' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoData' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                        <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tipoIngresso')}>Tipo <span className={sortConfig?.key === 'tipoIngresso' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tipoIngresso' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      </>}
                      {(activeTab === 'LOCAÇÃO' || activeTab === 'MASSAGEM' || activeTab === 'BARBEARIA') && <>
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoData')}>Data <span className={sortConfig?.key === 'eventoData' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoData' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
@@ -1717,6 +1783,87 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                            </div>
                         </Td>
                       </>
+                    ) : activeTab === 'BALCÃO' ? (
+                      <>
+                        {/* E-mail */}
+                        <Td onDoubleClick={() => handleEditStart(c, 'email', c.email || '')}>
+                           {editingCell?.id === c.id && editingCell?.field === 'email' ? (
+                              <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
+                           ) : ( c.email || '-' )}
+                        </Td>
+
+                        {/* CPF */}
+                        <Td onDoubleClick={() => handleEditStart(c, 'documento', c.documento || '')}>
+                           {editingCell?.id === c.id && editingCell?.field === 'documento' ? (
+                              <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
+                           ) : ( c.documento || '-' )}
+                        </Td>
+
+                        {/* Voucher: compra de ingresso antecipado ou tag Galpão / Balcão */}
+                        <Td>
+                          {(() => {
+                             const code = c.codigoIngresso || c.codigoVoucher || (c as any).codigo;
+                             if (code) {
+                               return <span className="font-mono px-2 py-1 rounded tracking-wider text-emerald-400 bg-emerald-400/10">{code}</span>;
+                             }
+                             const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
+                             if (tagsUpper.includes('GALPÃO') || tagsUpper.includes('GALPAO')) {
+                               return <Badge variant="outline" className="border-purple-500/50 text-purple-400 bg-purple-500/10 font-bold" size="sm">GALPÃO</Badge>;
+                             }
+                             return <span className="text-gray-400 font-mono text-xs">BALCÃO</span>;
+                          })()}
+                        </Td>
+
+                        {/* Evento */}
+                        <Td className="text-gray-300 font-medium">
+                          {c.eventoNome ? c.eventoNome.replace(/^Antecipado\s*:\s*/i, '').replace(/^Balcão\s*:\s*/i, '').replace(/^Balcao\s*:\s*/i, '').trim() : '-'}
+                        </Td>
+
+                        {/* Data */}
+                        <Td className="text-gray-300">
+                          {c.eventoData || getContactDate(c.createdAt)?.toLocaleDateString('pt-BR') || '-'}
+                        </Td>
+
+                        {/* Status Ingresso (Usado, Expirado, Ativo + VIP acumulado / Voucher consumação) */}
+                        <Td className="text-gray-300 font-bold">
+                          {getBalcaoStatusInfo(c)}
+                        </Td>
+
+                        {/* Status do Cliente (Strictly ONE badge: ATIVO or INATIVO) */}
+                        <Td>
+                           {(() => {
+                              const statusVal = getSingleStatus(c);
+                              return (
+                                 <Badge 
+                                    variant="outline" 
+                                    className={
+                                       statusVal === 'ATIVO' 
+                                          ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10 font-bold' 
+                                          : 'border-gray-500/50 text-gray-400 bg-gray-500/10 font-bold'
+                                    } 
+                                    size="sm"
+                                 >
+                                    {statusVal}
+                                 </Badge>
+                              );
+                           })()}
+                        </Td>
+
+                        {/* Tags */}
+                        <Td>
+                           <div className="flex gap-1 flex-wrap max-w-[200px]">
+                              {(() => {
+                                 const rawTags = (c.tags || []).filter((t: string) => typeof t === "string" && !BAD_TAGS_BLOCKLIST.includes(t.toUpperCase()) && t.toUpperCase() !== 'ATIVO' && t.toUpperCase() !== 'INATIVO');
+                                 if (rawTags.length === 0) {
+                                    rawTags.push('BALCÃO');
+                                 }
+                                 return rawTags.map((t: string) => (
+                                    <Badge key={t} variant={t === 'VIP' ? 'primary' : 'outline'} size="sm">{t}</Badge>
+                                 ));
+                              })()}
+                           </div>
+                        </Td>
+                      </>
                     ) : (
                       <>
                         {/* E-mail */}
@@ -1771,18 +1918,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
                         {/* SPECIFIC TABS */}
 
-                        {activeTab === 'BALCÃO' && <>
-                           <Td className="text-gray-300">{c.eventoNome ? c.eventoNome.replace(/^Antecipado\s*:\s*/i, '').replace(/^Balcão\s*:\s*/i, '').trim() : '-'}</Td>
-                           <Td className="text-gray-300">{c.eventoData || getContactDate(c.createdAt)?.toLocaleDateString('pt-BR') || '-'}</Td>
-                           <Td className="text-gray-300 uppercase font-oswald">
-                             {(() => {
-                               if (c.tipoIngresso) return c.tipoIngresso;
-                               if (c.tags?.includes('VIP') || c.historico?.some((h: any) => h.description?.toLowerCase().includes('ingresso: vip'))) return 'VIP';
-                               if (c.historico?.some((h: any) => h.description?.toLowerCase().includes('ingresso: promo'))) return 'Promocional';
-                               return 'Balcão';
-                             })()}
-                           </Td>
-                        </>}
 
                         {(activeTab === 'LOCAÇÃO' || activeTab === 'MASSAGEM' || activeTab === 'BARBEARIA') && <>
                            <Td className="text-gray-300">{c.dataAgendamento || '-'}</Td>
