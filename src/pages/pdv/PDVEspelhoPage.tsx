@@ -65,7 +65,7 @@ export function PDVEspelhoPage() {
   }, []);
 
   return (
-    <div className="flex flex-col h-screen w-full overflow-hidden bg-[#050505] text-white">
+    <div className="flex flex-col h-screen w-full overflow-hidden bg-[#050505] text-white painel-controle">
       <Helmet>
         <title>Espelho da Comanda | Orabolas Digital</title>
       </Helmet>

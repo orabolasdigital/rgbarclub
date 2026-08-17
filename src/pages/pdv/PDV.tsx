@@ -309,7 +309,7 @@ export function PDV() {
   }
 
   return (
-    <div className="flex flex-col h-screen w-full bg-black text-white overflow-hidden font-barlow relative z-[99999] fixed top-0 left-0 right-0 bottom-0">
+    <div className="flex flex-col h-screen w-full bg-black text-white overflow-hidden font-roboto relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle">
       {/* HEADER PADRÃO CADASTROS */}
       <div className="flex-none bg-[#050505] p-6 lg:p-8 border-b border-white/10 w-full animate-in fade-in slide-in-from-top-2">
         <div className="flex justify-between items-center mb-6">

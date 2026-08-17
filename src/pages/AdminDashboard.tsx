@@ -518,7 +518,7 @@ export function AdminDashboard() {
   const currentAccess = checkAccess(activeTab);
 
   return (
-    <div className="min-h-screen bg-black text-white pt-24 pb-24">
+    <div className="min-h-screen bg-black text-white pt-24 pb-24 painel-controle">
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 py-6 border-b border-white/10 gap-6">
           <div className="flex flex-col w-full md:w-auto">
