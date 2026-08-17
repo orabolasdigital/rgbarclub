@@ -104,7 +104,7 @@ export function Checkout() {
     // Bloqueio de e-mail e WhatsApp corporativos/pessoais da equipe
     const cleanEmail = email.trim().toLowerCase();
     if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhone.includes('11983353793') || cleanPhone.includes('983353793')) {
-      setErrorMsg('O e-mail e WhatsApp digitados pertencem à equipe do clube e não podem ser usados para compras de clientes. Por favor, insira o seu e-mail e WhatsApp reais.');
+      setErrorMsg('O e-mail e WhatsApp digitados não podem ser usados para compras de clientes. Por favor, insira o seu e-mail e WhatsApp reais.');
       return;
     }
 

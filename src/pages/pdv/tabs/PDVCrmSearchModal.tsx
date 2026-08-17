@@ -514,10 +514,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
 
     if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
-      alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 pertencem ao funcionário Anderson e não podem ser cadastrados nos perfis de clientes. Por favor, insira o e-mail e WhatsApp reais do cliente.");
+      alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 não podem ser usados nos cadastros de clientes. Por favor, solicite e insira o e-mail e WhatsApp reais do cliente.");
       setFormErrors({
-        email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail do funcionário Anderson não permitido' : '',
-        whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp do funcionário Anderson não permitido' : ''
+        email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail informado não permitido' : '',
+        whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp informado não permitido' : ''
       });
       return;
     }
@@ -1130,10 +1130,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
 
                if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
-                 alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 pertencem ao funcionário Anderson e não podem ser salvos no cadastro de clientes. Por favor, insira o e-mail e WhatsApp reais do cliente.");
+                 alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 não podem ser usados nos cadastros de clientes. Por favor, solicite e insira o e-mail e WhatsApp reais do cliente.");
                  setFormErrors({
-                   email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail do funcionário Anderson não permitido' : '',
-                   whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp do funcionário Anderson não permitido' : ''
+                   email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail informado não permitido' : '',
+                   whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp informado não permitido' : ''
                  });
                  return;
                }
