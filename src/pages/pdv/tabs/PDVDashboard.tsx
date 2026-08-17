@@ -12,11 +12,38 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
   // State for Entradas Antecipadas search, sort & contact profile modal
   const [entradasSearch, setEntradasSearch] = useState('');
-  const [entradasSortField, setEntradasSortField] = useState<'dataCompra' | 'clienteNome' | 'eventoNome' | 'valor' | 'codigo' | 'dataEvento' | 'status'>('dataCompra');
+  const [entradasSortField, setEntradasSortField] = useState<'dataCompra' | 'clienteNome' | 'dataEvento' | 'eventoNome' | 'valor' | 'codigo' | 'validade' | 'status'>('dataCompra');
   const [entradasSortDirection, setEntradasSortDirection] = useState<'asc' | 'desc'>('desc');
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [loadingContact, setLoadingContact] = useState(false);
   const [processingBaixa, setProcessingBaixa] = useState(false);
+
+  const getValidadeDate = (dataEventoStr: string, dataCompraStr?: string) => {
+    let baseDate: Date | null = null;
+    if (dataEventoStr && dataEventoStr !== 'N/A') {
+      if (dataEventoStr.includes('-')) {
+        const parts = dataEventoStr.split('T')[0].split('-');
+        if (parts.length === 3) {
+          baseDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0);
+        }
+      } else if (dataEventoStr.includes('/')) {
+        const parts = dataEventoStr.split(' ')[0].split('/');
+        if (parts.length === 3) {
+          baseDate = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10), 12, 0, 0);
+        }
+      }
+    }
+    if (!baseDate && dataCompraStr) {
+      baseDate = new Date(dataCompraStr);
+    }
+    if (!baseDate || isNaN(baseDate.getTime())) return '-';
+    const validadeDate = new Date(baseDate);
+    validadeDate.setDate(validadeDate.getDate() + 7);
+    const dd = String(validadeDate.getDate()).padStart(2, '0');
+    const mm = String(validadeDate.getMonth() + 1).padStart(2, '0');
+    const yyyy = validadeDate.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  };
 
   const handleOpenContactProfile = async (ing: any) => {
     setLoadingContact(true);
@@ -180,6 +207,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       } else if (entradasSortField === 'eventoNome') {
         valA = (a.eventoNome || '').replace(/^Antecipado:\s*/i, '').toLowerCase();
         valB = (b.eventoNome || '').replace(/^Antecipado:\s*/i, '').toLowerCase();
+      } else if (entradasSortField === 'validade') {
+        valA = getValidadeDate(a.dataEvento, a.dataCompra);
+        valB = getValidadeDate(b.dataEvento, b.dataCompra);
       } else if (typeof valA === 'string') {
         valA = valA.toLowerCase();
         valB = (valB || '').toString().toLowerCase();
@@ -571,6 +601,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                 )}
                              </div>
                           </th>
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataEvento')} title="Clique para ordenar por data do evento">
+                             <div className="flex items-center gap-1">
+                                <span>Data do Evento</span>
+                                {entradasSortField === 'dataEvento' ? (
+                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                                ) : (
+                                   <span className="text-gray-600 text-[10px]">↕</span>
+                                )}
+                             </div>
+                          </th>
                           <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('eventoNome')} title="Clique para ordenar por evento">
                              <div className="flex items-center gap-1">
                                 <span>Evento</span>
@@ -601,10 +641,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                 )}
                              </div>
                           </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataEvento')} title="Clique para ordenar por data do evento">
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('validade')} title="Clique para ordenar por data de validade (Data do evento + 7 dias)">
                              <div className="flex items-center gap-1">
-                                <span>Data</span>
-                                {entradasSortField === 'dataEvento' ? (
+                                <span>Validade</span>
+                                {entradasSortField === 'validade' ? (
                                    entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
                                 ) : (
                                    <span className="text-gray-600 text-[10px]">↕</span>
@@ -626,7 +666,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                     <tbody>
                        {filteredAndSortedEntradas.map((ing: any) => (
                           <tr key={ing.id} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
-                             <td className="py-2 px-2">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
+                             <td className="py-2 px-2 whitespace-nowrap">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
                              <td className="py-2 px-2 font-medium">
                                 <button
                                    onClick={() => handleOpenContactProfile(ing)}
@@ -637,13 +677,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                    <Users size={14} className="text-gray-400 group-hover/btn:text-[#ff4d00] shrink-0" />
                                 </button>
                              </td>
-                             <td className="py-2 px-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
-                             <td className="py-2 px-2 text-[#ff4d00] font-semibold">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
-                             <td className="py-2 px-2 font-mono text-xs">{ing.codigo}</td>
-                             <td className="py-2 px-2 text-gray-400">
+                             <td className="py-2 px-2 text-gray-300 font-medium whitespace-nowrap">
                                 {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
                              </td>
-                             <td className="py-2 px-2">
+                             <td className="py-2 px-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
+                             <td className="py-2 px-2 text-[#ff4d00] font-semibold whitespace-nowrap">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
+                             <td className="py-2 px-2 font-mono text-xs whitespace-nowrap">{ing.codigo}</td>
+                             <td className="py-2 px-2 text-gray-400 text-xs font-semibold whitespace-nowrap">
+                                {getValidadeDate(ing.dataEvento, ing.dataCompra)}
+                             </td>
+                             <td className="py-2 px-2 whitespace-nowrap">
                                 {ing.status === 'usado' ? (
                                    <span className="text-red-400 uppercase text-xs font-oswald bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded font-bold">Usado</span>
                                 ) : (
@@ -653,7 +696,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                           </tr>
                        ))}
                        {filteredAndSortedEntradas.length === 0 && (
-                          <tr><td colSpan={7} className="py-6 text-center text-gray-500">{entradasSearch ? 'Nenhuma entrada antecipada encontrada para esta pesquisa.' : 'Nenhum ingresso antecipado aprovado.'}</td></tr>
+                          <tr><td colSpan={8} className="py-6 text-center text-gray-500">{entradasSearch ? 'Nenhuma entrada antecipada encontrada para esta pesquisa.' : 'Nenhum ingresso antecipado aprovado.'}</td></tr>
                        )}
                     </tbody>
                  </table>
