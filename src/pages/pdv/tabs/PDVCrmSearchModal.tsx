@@ -510,6 +510,18 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
+    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
+    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+
+    if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
+      alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 pertencem ao funcionário Anderson e não podem ser cadastrados nos perfis de clientes. Por favor, insira o e-mail e WhatsApp reais do cliente.");
+      setFormErrors({
+        email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail do funcionário Anderson não permitido' : '',
+        whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp do funcionário Anderson não permitido' : ''
+      });
+      return;
+    }
+
     const newLeadRef = doc(collection(db, 'leads'));
     const cliData = {
        name: `${nameValidation.formatted} ${surnameValidation.formatted}`.trim(),
@@ -1114,10 +1126,22 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  return;
                }
 
+               const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
+               const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+
+               if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
+                 alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 pertencem ao funcionário Anderson e não podem ser salvos no cadastro de clientes. Por favor, insira o e-mail e WhatsApp reais do cliente.");
+                 setFormErrors({
+                   email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail do funcionário Anderson não permitido' : '',
+                   whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp do funcionário Anderson não permitido' : ''
+                 });
+                 return;
+               }
+
                try {
                   const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
-                  if (selectedClient.source === 'crm_contatos') {
-                     await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
+                    if (selectedClient.source === 'crm_contatos') {
+                      await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
                         nome: nameValidation.formatted,
                         sobrenome: surnameValidation.formatted,
                         whatsapp: phoneValidation.formatted,

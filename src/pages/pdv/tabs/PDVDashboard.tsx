@@ -916,7 +916,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                  <span className="px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30 font-bold">
                    Gasto Total: R$ {Number(selectedContact.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
                  </span>
-               </div>
+                </div>
+
+                {/* Alerta de Contato Incompleto / Sem E-mail e WhatsApp */}
+                {(!selectedContact.email || !selectedContact.whatsapp || selectedContact.email === 'andergomes.sp@gmail.com' || (selectedContact.whatsapp && selectedContact.whatsapp.includes('983353793'))) && (
+                   <div className="bg-amber-950/80 border border-amber-500/60 p-3.5 rounded text-amber-200 text-xs font-barlow flex flex-col gap-1">
+                      <div className="font-bold font-oswald text-xs text-amber-400 uppercase tracking-widest flex items-center gap-1.5">
+                         ⚠️ ATENÇÃO: Cadastro de Contato Incompleto / Incorreto
+                      </div>
+                      <p className="text-gray-300 text-[11px] leading-relaxed">
+                         Este perfil não possui e-mail ou WhatsApp cadastrado (ou continha dados da equipe). Por favor, solicite os dados reais ao cliente e atualize no CRM.
+                      </p>
+                   </div>
+                )}
 
                {/* Grid de Informações Rápidas */}
                <div className="grid grid-cols-2 gap-4 bg-white/5 p-4 rounded border border-white/10">

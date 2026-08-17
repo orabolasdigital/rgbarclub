@@ -154,8 +154,29 @@ export const findContactDuplicate = async (contact: Partial<CRMContact>): Promis
   return null;
 };
 
+export function isAndersonCredential(email?: string, phone?: string): boolean {
+  if (email && email.trim().toLowerCase() === 'andergomes.sp@gmail.com') {
+    return true;
+  }
+  if (phone) {
+    const digits = phone.replace(/\D/g, '');
+    if (digits.includes('11983353793') || digits.includes('983353793')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCanal: string, historyDesc: string, addValue: number = 0) => {
     try {
+        // Strip Anderson's staff credentials if passed
+        if (data.email && data.email.trim().toLowerCase() === 'andergomes.sp@gmail.com') {
+          data.email = '';
+        }
+        if (data.whatsapp && (data.whatsapp.replace(/\D/g, '').includes('11983353793') || data.whatsapp.replace(/\D/g, '').includes('983353793'))) {
+          data.whatsapp = '';
+        }
+
         // Standardize Name, Sobrenome, WhatsApp, Email, Documento
         const standardized = standardizeContactData(data);
         data.nome = standardized.nome;

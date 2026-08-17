@@ -1191,6 +1191,21 @@ export function ClientDashboard() {
           </Button>
         </div>
 
+        {(!profileData.email || !profileData.whatsapp || profileData.email === 'andergomes.sp@gmail.com' || (profileData.whatsapp && profileData.whatsapp.includes('983353793'))) && (
+          <div className="w-full bg-amber-950/80 border border-amber-500/60 p-4 rounded-xl text-amber-200 text-xs font-barlow flex flex-col md:flex-row items-start md:items-center justify-between gap-3 mb-6 shadow-lg">
+            <div className="flex items-start gap-2.5">
+              <i className="ph ph-warning text-2xl text-amber-400 shrink-0 mt-0.5"></i>
+              <div>
+                <p className="font-bold text-amber-300 font-oswald text-sm uppercase tracking-wider">Atenção: E-mail e WhatsApp de Cadastro</p>
+                <p className="text-amber-200/90 text-xs mt-0.5">Para receber seus comprovantes de compra, ingressos e vouchers no seu WhatsApp e E-mail, por favor preencha ou atualize seu E-mail e WhatsApp na aba <strong>CADASTRO</strong>.</p>
+              </div>
+            </div>
+            <button onClick={() => setActiveTab("profile")} className="bg-amber-500 hover:bg-amber-400 text-black font-oswald font-bold text-xs uppercase px-4 py-2 rounded shrink-0 transition-colors">
+               Ir para Cadastro
+            </button>
+          </div>
+        )}
+
         <div className="mb-8 border-b border-white/10 pb-4 overflow-x-auto scroller custom-scrollbar">
           <Tabs
             activeTab={activeTab}

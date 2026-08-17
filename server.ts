@@ -5160,11 +5160,15 @@ async function syncPurchaseToCRM(
   codigoVoucher?: string
 ) {
   try {
-    const emailLower = String(payer.email || "").toLowerCase().trim();
-    const phoneClean = String(payer.phone || "").replace(/\D/g, "");
+    let emailLower = String(payer.email || "").toLowerCase().trim();
+    let phoneClean = String(payer.phone || "").replace(/\D/g, "");
     const documentClean = String(payer.document || "").replace(/\D/g, "");
+
+    // Strip Anderson's staff credentials if passed for client purchase
+    if (emailLower === 'andergomes.sp@gmail.com') emailLower = '';
+    if (phoneClean.includes('11983353793') || phoneClean.includes('983353793')) phoneClean = '';
     
-    console.log(`[CRM SERVER SYNC] Sincronizando compra para: ${emailLower}, tipo: ${type}, status: ${status}`);
+    console.log(`[CRM SERVER SYNC] Sincronizando compra para: ${emailLower || 'sem-email'}, tipo: ${type}, status: ${status}`);
 
     // Fire Email Automations right away
     await processEmailAutomations(db, payer, type, itemTitle, totalAmount, status, codigoVoucher || "");
