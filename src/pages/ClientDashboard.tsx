@@ -53,6 +53,8 @@ export function ClientDashboard() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [loginStep, setLoginStep] = useState<"email" | "code">("email");
   const [loginEmail, setLoginEmail] = useState("");
+  const [loginCpf, setLoginCpf] = useState("");
+  const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [vipEvents, setVipEvents] = useState<any[]>([]);
   const [realTickets, setRealTickets] = useState<any[]>([]);
@@ -137,15 +139,28 @@ export function ClientDashboard() {
       if (!emailStr) return;
       setLoadingHistory(true);
       try {
-        const qTickets = query(
+        const cleanEmail = emailStr.toLowerCase().trim();
+
+        // Query both compras and orders for complete ticket coverage
+        const qTickets1 = query(
           collection(db, "compras"),
-          where("customerDetails.email", "==", emailStr.toLowerCase().trim())
+          where("customerDetails.email", "==", cleanEmail)
         );
-        const snapTickets = await getDocs(qTickets);
-        const ticketsList = snapTickets.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
+        const qTickets2 = query(
+          collection(db, "orders"),
+          where("customerDetails.email", "==", cleanEmail)
+        );
+
+        const [snapTickets1, snapTickets2] = await Promise.all([
+          getDocs(qTickets1).catch(() => ({ docs: [] })),
+          getDocs(qTickets2).catch(() => ({ docs: [] }))
+        ]);
+
+        const ticketMap = new Map<string, any>();
+        (snapTickets1.docs || []).forEach((doc: any) => ticketMap.set(doc.id, { id: doc.id, ...doc.data() }));
+        (snapTickets2.docs || []).forEach((doc: any) => ticketMap.set(doc.id, { id: doc.id, ...doc.data() }));
+
+        const ticketsList = Array.from(ticketMap.values());
         setRealTickets(ticketsList);
 
         const qProducts = query(
@@ -315,7 +330,28 @@ export function ClientDashboard() {
           fetchUserHistory(profileData.email);
         }
       } else {
-        setUser(null);
+        const savedAuth = window.localStorage.getItem("rg_member_auth");
+        if (savedAuth) {
+          try {
+            const parsed = JSON.parse(savedAuth);
+            if (parsed.email) {
+              const memberUser = {
+                uid: 'member_' + parsed.email.replace(/[^a-z0-9]/g, '_'),
+                email: parsed.email,
+                displayName: parsed.displayName || parsed.email.split('@')[0],
+                isCustomAuth: true
+              };
+              setUser(memberUser);
+              fetchUserHistory(parsed.email);
+            } else {
+              setUser(null);
+            }
+          } catch(e) {
+            setUser(null);
+          }
+        } else {
+          setUser(null);
+        }
       }
       setLoading(false);
     });
@@ -506,25 +542,101 @@ export function ClientDashboard() {
     setRecommendedEvents(recommendations.slice(0, 3));
   }, [realTickets, realConsumption, allEvents, loadingHistory]);
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
+  const handleEmailCpfLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!loginEmail) return;
+    setLoginError("");
+    if (!loginEmail.trim() || !loginCpf.trim()) {
+      setLoginError("Por favor, preencha o e-mail e a senha (CPF).");
+      return;
+    }
+
+    const cleanEmail = loginEmail.trim().toLowerCase();
+    const cleanCpf = loginCpf.replace(/\D/g, "");
+
+    if (cleanCpf.length < 5) {
+      setLoginError("Digite os números do seu CPF como senha.");
+      return;
+    }
+
     setLoginLoading(true);
-    console.log(`Enviando link mágico para: ${loginEmail}...`);
-    
-    const actionCodeSettings = {
-      url: window.location.origin + window.location.pathname,
-      handleCodeInApp: true,
-    };
-    
+
     try {
-      await sendSignInLinkToEmail(auth, loginEmail, actionCodeSettings);
-      window.localStorage.setItem('emailForSignIn', loginEmail);
-      alert("Enviamos um link de acesso para o seu e-mail. Verifique sua caixa de entrada (e a pasta de spam) e clique no link para entrar.");
-      setLoginStep("code");
+      // 1. Procurar no CRM Contatos primeiro
+      const qCrm = query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1));
+      const snapCrm = await getDocs(qCrm);
+
+      let matchedDoc: any = null;
+      let matchedCrmId: string | null = null;
+
+      if (!snapCrm.empty) {
+        matchedCrmId = snapCrm.docs[0].id;
+        matchedDoc = snapCrm.docs[0].data();
+      } else {
+        // 2. Procurar na coleção orders
+        const qOrders = query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail), limit(1));
+        const snapOrders = await getDocs(qOrders);
+        if (!snapOrders.empty) {
+          matchedDoc = snapOrders.docs[0].data();
+        } else {
+          // 3. Procurar na coleção compras
+          const qCompras = query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail), limit(1));
+          const snapCompras = await getDocs(qCompras);
+          if (!snapCompras.empty) {
+            matchedDoc = snapCompras.docs[0].data();
+          }
+        }
+      }
+
+      if (!matchedDoc) {
+        setLoginError("Nenhum cadastro ou compra foi encontrada para este e-mail. Verifique o e-mail digitado ou entre com sua conta Google.");
+        setLoginLoading(false);
+        return;
+      }
+
+      // Validar CPF
+      const storedDoc = (matchedDoc.documento || matchedDoc.document || matchedDoc.cpf || matchedDoc.customerDetails?.document || "").replace(/\D/g, "");
+
+      if (storedDoc && storedDoc !== cleanCpf) {
+        setLoginError("Senha (CPF) incorreta para este e-mail. Digite o CPF cadastrado na compra.");
+        setLoginLoading(false);
+        return;
+      }
+
+      // Se o CPF não estava gravado anteriormente no CRM, atualiza o documento com o CPF digitado
+      if (!storedDoc && matchedCrmId) {
+        await updateDoc(doc(db, "crm_contatos", matchedCrmId), { documento: cleanCpf }).catch(() => {});
+      }
+
+      const displayName = matchedDoc.nome ? `${matchedDoc.nome} ${matchedDoc.sobrenome || ''}`.trim() : (matchedDoc.customerDetails?.firstName ? `${matchedDoc.customerDetails.firstName} ${matchedDoc.customerDetails.lastName || ''}`.trim() : cleanEmail.split('@')[0]);
+
+      const memberUser = {
+        uid: 'member_' + cleanEmail.replace(/[^a-z0-9]/g, '_'),
+        email: cleanEmail,
+        displayName,
+        isCustomAuth: true
+      };
+
+      window.localStorage.setItem("rg_member_auth", JSON.stringify({
+        email: cleanEmail,
+        cpf: cleanCpf,
+        displayName,
+        loggedAt: Date.now()
+      }));
+
+      setUser(memberUser);
+      setProfileData(prev => ({
+        ...prev,
+        firstName: matchedDoc.nome || matchedDoc.customerDetails?.firstName || displayName.split(' ')[0] || '',
+        lastName: matchedDoc.sobrenome || matchedDoc.customerDetails?.lastName || displayName.split(' ').slice(1).join(' ') || '',
+        email: cleanEmail,
+        whatsapp: matchedDoc.whatsapp || matchedDoc.customerDetails?.phone || prev.whatsapp || '',
+        cpf: cleanCpf
+      }));
+
+      fetchUserHistory(cleanEmail);
     } catch (err: any) {
-      console.error(err);
-      alert("Erro ao enviar o link. Tente novamente.");
+      console.error("Erro ao realizar login por E-mail + CPF:", err);
+      setLoginError("Erro de autenticação: " + (err.message || 'Falha ao conectar'));
     } finally {
       setLoginLoading(false);
     }
@@ -745,7 +857,11 @@ export function ClientDashboard() {
   };
 
   const handleLogout = async () => {
-    await signOut(auth);
+    window.localStorage.removeItem("rg_member_auth");
+    setUser(null);
+    try {
+      await signOut(auth);
+    } catch(e) {}
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -790,79 +906,81 @@ export function ClientDashboard() {
 
   if (!user) {
     return (
-      <div className="min-h-screen relative flex flex-col items-center justify-center text-white p-4 pt-24 font-barlow overflow-hidden">
-        {/* Fundo Desfocado (Removidos tons Rosa/Magenta/Roxo, usando exclusivamente tons Escuros, Cinzas e Vermelho/Laranja de Alerta) */}
-        <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#ff4d00]/5 via-black to-red-600/5 pointer-events-none z-0"></div>
+      <div className="min-h-screen relative flex flex-col items-center justify-center text-white p-4 pt-24 font-barlow overflow-hidden bg-black">
+        {/* Fundo Desfocado (Tons Escuros e Destaque Laranja) */}
+        <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#ff4d00]/10 via-black to-red-600/10 pointer-events-none z-0"></div>
         <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#ff4d00]/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-red-600/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
-        <div className="max-w-md w-full bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10 rounded-lg">
-          <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-6 relative z-10 animate-pulse"></i>
-          <h1 className="font-oswald font-bold text-3xl text-white uppercase mb-2 tracking-widest relative z-10">
-            Membros
+        <div className="max-w-md w-full bg-[#0A0A0A]/90 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10 rounded-xl">
+          <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-3 relative z-10 animate-pulse"></i>
+          
+          <h1 className="font-oswald font-bold text-3xl text-white uppercase tracking-widest relative z-10 mb-1">
+            Área de Membros
           </h1>
 
-          <p className="font-barlow text-gray-400 mb-8 relative z-10">
-            Acesse sua área exclusiva de membros e consulte seus ingressos e
-            pontos
+          <p className="font-barlow text-gray-400 text-sm mb-6 relative z-10">
+            Acesse seu histórico de compras, ingressos, vouchers e pontuação.
           </p>
 
-          {loginStep === "email" && (
-            <form onSubmit={handleEmailSubmit} className="w-full relative z-10">
-              <p className="font-barlow text-gray-400 mb-6 text-sm">
-                Digite seu e-mail para iniciar ou acessar sua conta.
-              </p>
-              <Input
-                type="email"
-                required
-                id="input-login-email"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value.trim())}
-                placeholder="seu@email.com"
-                className="mb-4"
-                inputClassName="text-center font-barlow text-lg"
-              />
-              <Button
+          {/* Banner explicativo das duas opções de acesso */}
+          <div className="w-full bg-white/5 border border-white/10 rounded-lg p-3.5 text-left mb-6 text-xs font-barlow text-gray-300">
+             <p className="font-bold text-[#ff4d00] uppercase tracking-wider mb-1.5 font-oswald text-xs flex items-center gap-1.5">
+                <i className="ph ph-info text-sm"></i> Formas de acesso:
+             </p>
+             <ul className="space-y-1 text-gray-300">
+                <li>• <strong>Opção 1:</strong> Com sua conta <strong>Google (Gmail)</strong>.</li>
+                <li>• <strong>Opção 2:</strong> Com seu <strong>E-mail cadastrado</strong> e a senha sendo o seu <strong>CPF (apenas números)</strong>.</li>
+             </ul>
+          </div>
+
+          {loginError && (
+             <div className="w-full bg-red-950/70 border border-red-500/50 text-red-200 text-xs p-3 rounded mb-4 text-center font-medium">
+                {loginError}
+             </div>
+          )}
+
+          {/* OPÇÃO 2: LOGIN POR E-MAIL + CPF */}
+          <form onSubmit={handleEmailCpfLogin} className="w-full text-left space-y-4 relative z-10">
+             <div>
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-barlow">
+                   E-mail Cadastrado na Compra
+                </label>
+                <input
+                   type="email"
+                   required
+                   value={loginEmail}
+                   onChange={(e) => setLoginEmail(e.target.value)}
+                   placeholder="seu@email.com"
+                   className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded px-3 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                />
+             </div>
+
+             <div>
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-barlow">
+                   Senha (Seu CPF)
+                </label>
+                <input
+                   type="password"
+                   required
+                   value={loginCpf}
+                   onChange={(e) => setLoginCpf(e.target.value)}
+                   placeholder="Digite seu CPF (apenas números)"
+                   className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded px-3 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                />
+             </div>
+
+             <Button
                 disabled={loginLoading}
                 type="submit"
-                id="btn-login-advance"
                 variant="primary"
                 fullWidth
                 size="lg"
-              >
-                {loginLoading ? (
-                  <i className="ph ph-spinner animate-spin text-2xl"></i>
-                ) : (
-                  "Avançar"
-                )}
-              </Button>
-            </form>
-          )}
-
-          {loginStep === "code" && (
-            <div className="w-full relative z-10 text-center">
-              <p className="font-barlow text-gray-400 mb-6 text-sm">
-                Enviamos um link de acesso para <strong>{loginEmail}</strong>.
-                <br />
-                Verifique sua caixa de entrada (e a pasta de spam) e clique no link para entrar.
-              </p>
-              
-              <Button
-                type="button"
-                id="btn-change-email"
-                onClick={() => {
-                  console.log("Retornando ao passo anterior de e-mail.");
-                  setLoginStep("email");
-                }}
-                variant="ghost"
-                fullWidth
-                size="sm"
-                className="mt-4 underline"
-              >
-                Tentar outro e-mail
-              </Button>
-            </div>
-          )}
+                className="mt-2 font-oswald text-xs uppercase tracking-widest bg-[#ff4d00] hover:bg-[#ff6a2a] py-3 font-bold"
+             >
+                {loginLoading ? "VERIFICANDO CADASTRO..." : "ENTRAR COM E-MAIL E CPF"}
+             </Button>
+          </form>
 
           {/* Divisor Visual */}
           <div className="w-full flex items-center justify-center my-6 gap-3 select-none">
@@ -873,7 +991,7 @@ export function ClientDashboard() {
             <span className="h-[1px] bg-white/10 flex-1"></span>
           </div>
 
-          {/* Autenticação Google */}
+          {/* OPÇÃO 1: LOGIN GOOGLE (GMAIL) */}
           <Button
             type="button"
             id="btn-google-auth"
@@ -882,6 +1000,7 @@ export function ClientDashboard() {
             variant="secondary"
             fullWidth
             size="lg"
+            className="border border-white/20 hover:bg-white/10 font-oswald text-xs uppercase tracking-widest py-3"
             icon={
               <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
                 <path
@@ -891,7 +1010,7 @@ export function ClientDashboard() {
               </svg>
             }
           >
-            {loginLoading ? "Conectando..." : "Entrar com o Google"}
+            {loginLoading ? "Conectando ao Google..." : "ENTRAR COM O GOOGLE (GMAIL)"}
           </Button>
         </div>
       </div>

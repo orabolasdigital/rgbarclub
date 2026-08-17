@@ -186,6 +186,16 @@ export default function App() {
                     <ClientDashboard />
                   </ProtectedRoute>
                 } />
+                <Route path="/painel-cliente" element={
+                  <ProtectedRoute pageKey="Membro">
+                    <ClientDashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/painel-cliente/:clientName" element={
+                  <ProtectedRoute pageKey="Membro">
+                    <ClientDashboard />
+                  </ProtectedRoute>
+                } />
                 <Route path="/cliente" element={<Navigate to="/clientes" replace />} />
                 <Route path="/cliente/:clientName" element={
                   <ProtectedRoute pageKey="Membro">
