@@ -489,21 +489,36 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
             </div>
          </div>           {/* ENTRADAS SITE */}
           <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-                 <div className="flex items-center gap-3 flex-wrap">
-                    <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                       Entradas Antecipadas ({filteredAndSortedEntradas.length} {entradasSearch ? `de ${movimento.entradasSite?.length || 0}` : ''} aprovados)
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-3">
+                 <div className="flex flex-col gap-2">
+                    <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                       <Ticket size={18} className="text-[#ff4d00]" />
+                       Entradas Antecipadas (Compradas em {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase()})
                     </h4>
+                    <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
+                       <span className="bg-white/10 border border-white/20 px-2.5 py-0.5 rounded text-white font-bold">
+                          COMPRADOS NO MÊS: <span className="text-[#ff4d00] font-black">{movimento.resumoEntradasMes?.totalVendidos || movimento.entradasSite?.length || 0}</span>
+                       </span>
+                       <span className="bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded text-emerald-400 font-bold">
+                          ATIVOS: <span className="text-emerald-400 font-black">{movimento.resumoEntradasMes?.totalAtivos || 0}</span>
+                       </span>
+                       <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded text-red-400 font-bold">
+                          USADOS (ATÉ 15/08): <span className="text-red-400 font-black">{movimento.resumoEntradasMes?.totalUsados || 0}</span>
+                       </span>
+                       <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-0.5 rounded text-[#ff4d00] font-bold">
+                          VALOR TOTAL: R$ {(movimento.resumoEntradasMes?.valorTotal || 0).toFixed(2).replace('.', ',')}
+                       </span>
+                    </div>
                  </div>
                  
-                 <div className="relative w-full sm:w-80">
+                 <div className="relative w-full md:w-80 self-end">
                     <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
                        type="text"
                        placeholder="Pesquisar cliente, evento, código, valor..."
                        value={entradasSearch}
                        onChange={(e) => setEntradasSearch(e.target.value)}
-                       className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-9 pr-8 py-1.5 text-xs text-white placeholder-gray-500 outline-none transition-colors"
+                       className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-9 pr-8 py-2 text-xs text-white placeholder-gray-500 outline-none transition-colors"
                     />
                     {entradasSearch && (
                        <button
@@ -615,7 +630,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                 {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
                              </td>
                              <td className="py-2 px-2">
-                                {ing.status === 'usado' ? <span className="text-red-400 uppercase text-xs font-oswald bg-red-500/10 px-2 py-0.5 rounded">Usado</span> : <span className="text-green-400 uppercase text-xs font-oswald bg-green-500/10 px-2 py-0.5 rounded">Aprovado</span>}
+                                {ing.status === 'usado' ? (
+                                   <span className="text-red-400 uppercase text-xs font-oswald bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded font-bold">Usado</span>
+                                ) : (
+                                   <span className="text-emerald-400 uppercase text-xs font-oswald bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded font-bold">Ativo</span>
+                                )}
                              </td>
                           </tr>
                        ))}

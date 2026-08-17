@@ -503,7 +503,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              clienteNome: c.nome || c.clienteNome || c.customer?.firstName || c.customerDetails?.firstName || 'Desconhecido',
              valor: c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0,
              codigo: c.codigoIngresso || c.voucherCode || c.orderId || c.ingresso?.codigoSite || dId || 'N/A',
-             status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV || isEventPastCutoff) ? 'usado' : 'aprovado'
+             status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV || isEventPastCutoff) ? 'usado' : 'ativo'
          });
       };
 
@@ -729,17 +729,17 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              yesterdayEntradasSite,
  
              entradasSite: entradasSite
-                .filter((ing: any) => ing.status === 'pendente')
                 .sort((a, b) => {
-                   const tA = parseAnyDate(a.dataEvento) || parseAnyDate(a.dataCompra);
-                   const tB = parseAnyDate(b.dataEvento) || parseAnyDate(b.dataCompra);
-                   if (tB !== tA) {
-                      return tB - tA; // Evento mais recente primeiro (decrescente: ex. 24/07, 23/07, 22/07...)
-                   }
                    const pA = parseAnyDate(a.dataCompra);
                    const pB = parseAnyDate(b.dataCompra);
-                   return pB - pA; // Se mesma data, compra mais recente primeiro
+                   return pB - pA; // Compra mais recente primeiro
                 }),
+             resumoEntradasMes: {
+                totalVendidos: entradasSite.length,
+                totalAtivos: entradasSite.filter((ing: any) => ing.status === 'ativo' || ing.status === 'aprovado').length,
+                totalUsados: entradasSite.filter((ing: any) => ing.status === 'usado').length,
+                valorTotal: entradasSite.reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0)
+             },
              last6Days
           },
          operacao: {
