@@ -26,6 +26,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       const termEmail = (ing.clienteEmail || ing.email || '').trim().toLowerCase();
       const termPhone = (ing.clienteWhatsapp || ing.whatsapp || ing.telefone || '').replace(/\D/g, '');
 
+      const termDoc = (ing.clienteDocumento || ing.documento || ing.cpf || '').replace(/\D/g, '');
+
       let contactMatch: any = null;
 
       if (termEmail) {
@@ -40,22 +42,34 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
         if (!sPhone.empty) contactMatch = { id: sPhone.docs[0].id, ...sPhone.docs[0].data() };
       }
 
+      if (!contactMatch && termDoc) {
+        const qDoc = query(collection(db, 'crm_contatos'), where('documento', '==', termDoc), limit(1));
+        const sDoc = await getDocs(qDoc);
+        if (!sDoc.empty) contactMatch = { id: sDoc.docs[0].id, ...sDoc.docs[0].data() };
+      }
+
       if (!contactMatch && termName) {
         const parts = termName.split(' ');
         const firstName = parts[0];
-        const qName = query(collection(db, 'crm_contatos'), where('nome', '==', firstName), limit(10));
+        const qName = query(collection(db, 'crm_contatos'), where('nome', '==', firstName), limit(50));
         const sName = await getDocs(qName);
         if (!sName.empty) {
           const match = sName.docs.find(d => {
             const dData = d.data();
             const fullName = `${dData.nome || ''} ${dData.sobrenome || ''}`.trim().toLowerCase();
             return fullName.includes(termName.toLowerCase()) || termName.toLowerCase().includes(fullName);
-          }) || sName.docs[0];
-          contactMatch = { id: match.id, ...match.data() };
+          });
+          if (match) {
+            contactMatch = { id: match.id, ...match.data() };
+          }
         }
       }
 
-      if (!contactMatch) {
+      if (contactMatch) {
+        if (!contactMatch.email && ing.clienteEmail) contactMatch.email = ing.clienteEmail;
+        if (!contactMatch.whatsapp && ing.clienteWhatsapp) contactMatch.whatsapp = ing.clienteWhatsapp;
+        if (!contactMatch.documento && ing.clienteDocumento) contactMatch.documento = ing.clienteDocumento;
+      } else {
         contactMatch = {
           id: ing.id || 'temp_' + Date.now(),
           nome: ing.clienteNome || 'Cliente',

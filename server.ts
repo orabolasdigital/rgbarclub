@@ -5257,11 +5257,11 @@ async function syncPurchaseToCRM(
         updates.produtoComprado = itemTitle;
       }
 
-      if (payer.firstName && !existing.nome) updates.nome = payer.firstName;
-      if (payer.lastName && !existing.sobrenome) updates.sobrenome = payer.lastName;
-      if (phoneClean && !existing.whatsapp) updates.whatsapp = phoneClean;
-      if (emailLower && !existing.email) updates.email = emailLower;
-      if (documentClean && !existing.documento) updates.documento = documentClean;
+      if (payer.firstName) updates.nome = payer.firstName;
+      if (payer.lastName) updates.sobrenome = payer.lastName;
+      if (phoneClean) updates.whatsapp = phoneClean;
+      if (emailLower) updates.email = emailLower;
+      if (documentClean) updates.documento = documentClean;
 
       await contactRef.update(updates);
       console.log(`[CRM SERVER SYNC] Contato existente '${contactDoc.id}' atualizado com sucesso!`);

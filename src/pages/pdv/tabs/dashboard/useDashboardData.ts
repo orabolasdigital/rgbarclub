@@ -495,12 +495,20 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
                             c.usado === true || c.validadoNoPDV === true;
          if (!isApproved) return; // skip rejected/pending
 
+         // Extract contact details for profile drawer
+         const clienteEmail = c.clienteEmail || c.email || c.customerDetails?.email || c.customer?.email || '';
+         const clienteWhatsapp = c.clienteWhatsapp || c.whatsapp || c.telefone || c.customerDetails?.phone || c.customer?.phone || '';
+         const clienteDocumento = c.clienteDocumento || c.documento || c.cpf || c.customerDetails?.document || c.customerDetails?.cpf || '';
+
          entradasSite.push({
              id: dId,
              dataCompra: dataHora,
              dataEvento: correctEventDate,
              eventoNome: eventNameRaw,
-             clienteNome: c.nome || c.clienteNome || c.customer?.firstName || c.customerDetails?.firstName || 'Desconhecido',
+             clienteNome: c.nome || c.clienteNome || (c.customerDetails?.firstName ? `${c.customerDetails.firstName} ${c.customerDetails.lastName || ''}`.trim() : c.customer?.firstName) || 'Desconhecido',
+             clienteEmail,
+             clienteWhatsapp,
+             clienteDocumento,
              valor: c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0,
              codigo: c.codigoIngresso || c.voucherCode || c.orderId || c.ingresso?.codigoSite || dId || 'N/A',
              status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV || isEventPastCutoff) ? 'usado' : 'ativo'
