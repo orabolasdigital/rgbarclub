@@ -494,15 +494,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                     <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
                        Entradas Antecipadas ({filteredAndSortedEntradas.length} {entradasSearch ? `de ${movimento.entradasSite?.length || 0}` : ''} aprovados)
                     </h4>
-                    <button
-                       onClick={handleBaixarExpirados7Dias}
-                       disabled={processingBaixa}
-                       className="bg-red-950/40 border border-red-500/40 hover:bg-red-900/60 text-red-300 hover:text-white font-oswald text-xs uppercase tracking-widest px-3 py-1 rounded flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-                       title="Dar baixa automática em todas as entradas antecipadas com mais de 7 dias de validade/data"
-                    >
-                       <Clock size={15} className="text-red-400" />
-                       {processingBaixa ? 'PROCESSANDO...' : 'DAR BAIXA (+7 DIAS)'}
-                    </button>
                  </div>
                  
                  <div className="relative w-full sm:w-80">

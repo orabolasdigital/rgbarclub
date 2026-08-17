@@ -469,6 +469,26 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const cleanEventName = eventNameRaw.replace(/^Antecipado:\s*/i, '').toLowerCase().trim();
          const correctEventDate = c.dateStr || c.eventDate || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento || eventsDict[cleanEventName] || 'N/A';
 
+         let isEventPastCutoff = false;
+         if (correctEventDate && correctEventDate !== 'N/A') {
+           let evDateObj: Date | null = null;
+           if (correctEventDate.includes('-')) {
+             const parts = correctEventDate.split('T')[0].split('-');
+             if (parts.length === 3) {
+               evDateObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 23, 59, 59);
+             }
+           } else if (correctEventDate.includes('/')) {
+             const parts = correctEventDate.split(' ')[0].split('/');
+             if (parts.length === 3) {
+               evDateObj = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10), 23, 59, 59);
+             }
+           }
+           const cutoffDate = new Date(2026, 7, 15, 23, 59, 59);
+           if (evDateObj && evDateObj.getTime() <= cutoffDate.getTime()) {
+             isEventPastCutoff = true;
+           }
+         }
+
          // Only include approved payments — filter out rejected/pending payment status
          const paymentStatus = (c.statusPagamento || c.status || '').toLowerCase();
          const isApproved = paymentStatus === 'approved' || paymentStatus === 'aprovado' || paymentStatus === 'pago' || 
@@ -483,7 +503,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              clienteNome: c.nome || c.clienteNome || c.customer?.firstName || c.customerDetails?.firstName || 'Desconhecido',
              valor: c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0,
              codigo: c.codigoIngresso || c.voucherCode || c.orderId || c.ingresso?.codigoSite || dId || 'N/A',
-             status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV) ? 'usado' : 'pendente'
+             status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV || isEventPastCutoff) ? 'usado' : 'aprovado'
          });
       };
 
