@@ -1345,6 +1345,16 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                    </>
+                 ) : activeTab === 'VOUCHER' ? (
+                   <>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('documento')}>CPF <span className={sortConfig?.key === 'documento' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'documento' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigoVoucher')}>Voucher <span className={sortConfig?.key === 'codigoVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'codigoVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('validadeVoucher')}>Validade <span className={sortConfig?.key === 'validadeVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'validadeVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('voucherStatus')}>Status Voucher <span className={sortConfig?.key === 'voucherStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'voucherStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('status')}>Status <span className={sortConfig?.key === 'status' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                     <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tags')}>Tags <span className={sortConfig?.key === 'tags' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'tags' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                   </>
                  ) : (
                    <>
                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('email')}>E-mail <span className={sortConfig?.key === 'email' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'email' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
@@ -1356,12 +1366,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('canais')}>Canal <span className={sortConfig?.key === 'canais' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'canais' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalGasto')}>Entrada <span className={sortConfig?.key === 'valorTotalGasto' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalGasto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('valorTotalConsumo')}>Consumo <span className={sortConfig?.key === 'valorTotalConsumo' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'valorTotalConsumo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                     </>}
-                     {activeTab === 'VOUCHER' && <>
-                        <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigoVoucher')}>Voucher <span className={sortConfig?.key === 'codigoVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'codigoVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                        <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('validadeVoucher')}>Validade <span className={sortConfig?.key === 'validadeVoucher' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'validadeVoucher' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                        <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('voucherStatus')}>Status <span className={sortConfig?.key === 'voucherStatus' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'voucherStatus' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                        <Th className="sticky top-0 bg-[#111] z-10 text-center">Lembrete</Th>
                      </>}
                      {activeTab === 'ANTECIPADO' && <>
                         <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('eventoNome')}>Evento <span className={sortConfig?.key === 'eventoNome' ? "text-rg-orange ml-1 font-bold" : "text-white/40 ml-1"}>{sortConfig?.key === 'eventoNome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
@@ -1469,6 +1473,109 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                            </div>
                         </Td>
                       </>
+                    ) : activeTab === 'VOUCHER' ? (
+                      <>
+                        {/* E-mail */}
+                        <Td onDoubleClick={() => handleEditStart(c, 'email', c.email || '')}>
+                           {editingCell?.id === c.id && editingCell?.field === 'email' ? (
+                              <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
+                           ) : ( c.email || '-' )}
+                        </Td>
+
+                        {/* CPF */}
+                        <Td onDoubleClick={() => handleEditStart(c, 'documento', c.documento || '')}>
+                           {editingCell?.id === c.id && editingCell?.field === 'documento' ? (
+                              <input autoFocus value={editValue} onChange={e=>setEditValue(e.target.value)} onBlur={() => handleEditSave(c)} className="bg-white/10 text-white px-2 py-1 outline-none w-full" />
+                           ) : ( c.documento || '-' )}
+                        </Td>
+
+                        {/* Voucher Code */}
+                        <Td>
+                          {(() => {
+                             if (!c.codigoVoucher) return '-';
+                             let isExpired = false;
+                             if (c.validadeVoucher) {
+                                const [day, month, year] = c.validadeVoucher.split('/');
+                                let validadeDate;
+                                if (year && month && day) {
+                                   validadeDate = new Date(`${year}-${month}-${day}T23:59:59`);
+                                } else {
+                                   validadeDate = new Date(c.validadeVoucher);
+                                }
+                                isExpired = !isNaN(validadeDate.getTime()) && validadeDate < new Date();
+                             }
+                             const isUtilizado = c.voucherStatus === 'Utilizado' || c.voucherStatus === 'Usado';
+                             const inactive = isExpired || c.voucherStatus === 'Inativo';
+                             
+                             const colorClass = (inactive || isUtilizado) ? 'text-gray-500 bg-gray-500/10' : 'text-emerald-400 bg-emerald-400/10';
+                             
+                             return (
+                                <span className={`font-mono px-2 py-1 rounded tracking-wider ${colorClass}`}>{c.codigoVoucher}</span>
+                             );
+                          })()}
+                        </Td>
+
+                        {/* Validade */}
+                        <Td className="text-gray-300">
+                          {c.validadeVoucher || '-'}
+                        </Td>
+
+                        {/* Status Voucher (Expirado, Utilizado, Ativo) */}
+                        <Td className="text-gray-300 font-bold">
+                          {(() => {
+                             if (c.voucherStatus === 'Utilizado' || c.voucherStatus === 'Usado') return <span className="text-gray-400 font-bold">Utilizado</span>;
+                             let isExpired = false;
+                             if (c.validadeVoucher) {
+                                const [day, month, year] = c.validadeVoucher.split('/');
+                                let validadeDate;
+                                if (year && month && day) {
+                                   validadeDate = new Date(`${year}-${month}-${day}T23:59:59`);
+                                } else {
+                                   validadeDate = new Date(c.validadeVoucher);
+                                }
+                                isExpired = !isNaN(validadeDate.getTime()) && validadeDate < new Date();
+                             }
+                             if (isExpired) return <span className="text-gray-400 font-bold">Expirado</span>;
+                             if ((c as any).tentativasSafadinho > 0) return <span className="text-red-500 font-bold">Regra de 90 dias / Bloqueado</span>;
+                             return <span className="text-emerald-400 font-bold">Ativo</span>;
+                          })()}
+                        </Td>
+
+                        {/* Status do Cliente (Strictly ONE badge: ATIVO or INATIVO) */}
+                        <Td>
+                           {(() => {
+                              const statusVal = getSingleStatus(c);
+                              return (
+                                 <Badge 
+                                    variant="outline" 
+                                    className={
+                                       statusVal === 'ATIVO' 
+                                          ? 'border-emerald-500/50 text-emerald-400 bg-emerald-500/10 font-bold' 
+                                          : 'border-gray-500/50 text-gray-400 bg-gray-500/10 font-bold'
+                                    } 
+                                    size="sm"
+                                 >
+                                    {statusVal}
+                                 </Badge>
+                              );
+                           })()}
+                        </Td>
+
+                        {/* Tags */}
+                        <Td>
+                           <div className="flex gap-1 flex-wrap max-w-[200px]">
+                              {(() => {
+                                 const rawTags = (c.tags || []).filter((t: string) => typeof t === "string" && !BAD_TAGS_BLOCKLIST.includes(t.toUpperCase()) && t.toUpperCase() !== 'ATIVO' && t.toUpperCase() !== 'INATIVO');
+                                 if (rawTags.length === 0) {
+                                    rawTags.push('Voucher');
+                                 }
+                                 return rawTags.map((t: string) => (
+                                    <Badge key={t} variant={t === 'VIP' ? 'primary' : 'outline'} size="sm">{t}</Badge>
+                                 ));
+                              })()}
+                           </div>
+                        </Td>
+                      </>
                     ) : (
                       <>
                         {/* E-mail */}
@@ -1522,67 +1629,6 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         </Td>
 
                         {/* SPECIFIC TABS */}
-                        {activeTab === 'VOUCHER' && <>
-                           <Td>
-                             {(() => {
-                                if (!c.codigoVoucher) return '-';
-                                let isExpired = false;
-                                if (c.validadeVoucher) {
-                                   const [day, month, year] = c.validadeVoucher.split('/');
-                                   let validadeDate;
-                                   if (year && month && day) {
-                                      validadeDate = new Date(`${year}-${month}-${day}T23:59:59`);
-                                   } else {
-                                      validadeDate = new Date(c.validadeVoucher);
-                                   }
-                                   isExpired = !isNaN(validadeDate.getTime()) && validadeDate < new Date();
-                                }
-                                const isUtilizado = c.voucherStatus === 'Utilizado';
-                                const inactive = isExpired || c.voucherStatus === 'Inativo';
-                                
-                                const colorClass = (inactive || isUtilizado) ? 'text-gray-500 bg-gray-500/10' : 'text-emerald-400 bg-emerald-400/10';
-                                
-                                return (
-                                   <span className={`font-mono px-2 py-1 rounded tracking-wider ${colorClass}`}>{c.codigoVoucher}</span>
-                                );
-                             })()}
-                           </Td>
-                           <Td className="text-gray-300">
-                             {c.validadeVoucher || '-'}
-                           </Td>
-                           <Td className="text-gray-300 font-bold">
-                             {(() => {
-                                if (c.voucherStatus === 'Utilizado') return <span className="text-gray-400">Utilizado</span>;
-                                let isExpired = false;
-                                if (c.validadeVoucher) {
-                                   const [day, month, year] = c.validadeVoucher.split('/');
-                                   let validadeDate;
-                                   if (year && month && day) {
-                                      validadeDate = new Date(`${year}-${month}-${day}T23:59:59`);
-                                   } else {
-                                      validadeDate = new Date(c.validadeVoucher);
-                                   }
-                                   isExpired = !isNaN(validadeDate.getTime()) && validadeDate < new Date();
-                                }
-                                if (isExpired) return <span className="text-gray-400">Expirado</span>;
-                                if ((c as any).tentativasSafadinho > 0) return <span className="text-red-500">Regra de 90 dias / Bloqueado</span>;
-                                return <span className="text-emerald-400">Ativo</span>;
-                             })()}
-                           </Td>
-                           <Td className="text-center">
-                              <button onClick={async (e) => {
-                                 e.stopPropagation();
-                                 try {
-                                   const newVal = !(c as any).lembreteVoucherEnviado;
-                                   setContacts(prev => prev.map(p => p.id === c.id ? { ...p, lembreteVoucherEnviado: newVal } : p));
-                                   const dbModule = await import('firebase/firestore');
-                                   await dbModule.updateDoc(dbModule.doc(db, 'crm_contatos', c.id!), { lembreteVoucherEnviado: newVal });
-                                 } catch (err) {}
-                              }} className={`w-6 h-6 inline-flex items-center justify-center rounded border ${(c as any).lembreteVoucherEnviado ? 'bg-rg-orange/20 border-rg-orange text-rg-orange shadow-sm shadow-rg-orange/50' : 'border-white/20 text-transparent hover:bg-white/5'}`} title="Marcar lembrete de resgate como enviado">
-                                {(c as any).lembreteVoucherEnviado && <i className="ph ph-envelope-simple font-bold"></i>}
-                              </button>
-                           </Td>
-                        </>}
 
                         {activeTab === 'ANTECIPADO' && <>
                            <Td className="text-gray-300">{c.eventoNome ? c.eventoNome.replace(/^Antecipado\s*:\s*/i, '').trim() : '-'}</Td>
