@@ -537,7 +537,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                  <div className="flex flex-col gap-2">
                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
                        <Ticket size={18} className="text-[#ff4d00]" />
-                       Entradas Antecipadas (Compradas em {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase()})
+                       Entradas Antecipadas - {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase()}
                     </h4>
                     <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
                        <span className="bg-white/10 border border-white/20 px-2.5 py-0.5 rounded text-white font-bold">
@@ -547,7 +547,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                           ATIVOS: <span className="text-emerald-400 font-black">{movimento.resumoEntradasMes?.totalAtivos || 0}</span>
                        </span>
                        <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded text-red-400 font-bold">
-                          USADOS (ATÉ 15/08): <span className="text-red-400 font-black">{movimento.resumoEntradasMes?.totalUsados || 0}</span>
+                          USADOS: <span className="text-red-400 font-black">{movimento.resumoEntradasMes?.totalUsados || 0}</span>
                        </span>
                        <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-0.5 rounded text-[#ff4d00] font-bold">
                           VALOR TOTAL: R$ {(movimento.resumoEntradasMes?.valorTotal || 0).toFixed(2).replace('.', ',')}
