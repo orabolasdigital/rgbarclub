@@ -7,6 +7,7 @@ import { Tabs } from '../ui/Tabs';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
 import { Badge } from '../ui/Badge';
 import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../utils/crm';
+import { validateName, validateSobrenome } from '../../utils/formValidation';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { AdminHeader } from './ui/AdminHeader';
@@ -768,11 +769,32 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
   const handleEditSave = async (c: CRMContact) => {
     if (!editingCell) return;
+    const field = editingCell.field;
+    let valToSave = editValue;
+
+    if (field === 'nome') {
+      const v = validateName(editValue, 'Nome');
+      if (!v.isValid) {
+        alert(`⚠️ ${v.message}`);
+        return;
+      }
+      valToSave = v.formatted;
+    } else if (field === 'sobrenome') {
+      if (editValue.trim()) {
+        const v = validateSobrenome(editValue);
+        if (!v.isValid) {
+          alert(`⚠️ ${v.message}`);
+          return;
+        }
+        valToSave = v.formatted;
+      }
+    }
+
     try {
-      await updateDoc(doc(db, 'crm_contatos', c.id!), { [editingCell.field]: editValue, updatedAt: serverTimestamp() });
-      setContacts(contacts.map(acc => acc.id === c.id ? { ...acc, [editingCell.field]: editValue } : acc));
+      await updateDoc(doc(db, 'crm_contatos', c.id!), { [field]: valToSave, updatedAt: serverTimestamp() });
+      setContacts(contacts.map(acc => acc.id === c.id ? { ...acc, [field]: valToSave } : acc));
       if (selectedContact?.id === c.id) {
-        setSelectedContact({ ...selectedContact, [editingCell.field]: editValue });
+        setSelectedContact({ ...selectedContact, [field]: valToSave });
       }
       showNotice('Alteração salva com sucesso!');
     } catch(e) {

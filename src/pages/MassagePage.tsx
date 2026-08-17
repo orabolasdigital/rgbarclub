@@ -10,7 +10,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Sparkles: Sparkle, Drop, Star, Info, CheckCircle, Clock
@@ -186,13 +186,15 @@ export default function MassagePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!isValidName(formData.nome)) {
-        alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, preencha o nome corretamente. Evite caracteres especiais e o campo deve ter no mínimo 3 caracteres.");
+    const vNome = validateName(formData.nome, 'Nome');
+    if (!vNome.isValid) {
+        alert(`⚠️ ${vNome.message}`);
         return;
     }
 
-    if (!isValidName(formData.sobrenome)) {
-        alert('O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, preencha o sobrenome corretamente. Evite caracteres especiais e o campo deve ter no mínimo 3 caracteres.');
+    const vSobrenome = validateSobrenome(formData.sobrenome);
+    if (!vSobrenome.isValid) {
+        alert(`⚠️ ${vSobrenome.message}`);
         return;
     }
 

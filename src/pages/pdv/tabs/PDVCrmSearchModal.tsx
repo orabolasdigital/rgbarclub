@@ -3,7 +3,7 @@ import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationC
 import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
+import { validateName, validateSobrenome, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -481,12 +481,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     e.preventDefault();
     
     const errors: any = {};
-    const nameValidation = validateName(nome);
+    const nameValidation = validateName(nome, 'Nome');
     if (!nameValidation.isValid) errors.nome = nameValidation.message;
     
     let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
     if (sobrenome.trim()) {
-      surnameValidation = validateName(sobrenome);
+      surnameValidation = validateSobrenome(sobrenome);
       if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
     }
 

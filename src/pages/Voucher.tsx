@@ -7,7 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome } from '../utils/formValidation';
 import { SEO } from '../components/seo/SEO';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
@@ -118,8 +118,15 @@ export function Voucher() {
       return;
     }
 
-    if (!isValidName(formData.nome) || !isValidName(formData.sobrenome)) {
-      setErrorMsg('Nome e sobrenome requerem apenas letras, mínimo de 3 caracteres cada, e não devem conter numeracao ou nomes repetidos.');
+    const vNome = validateName(formData.nome, 'Nome');
+    if (!vNome.isValid) {
+      setErrorMsg(vNome.message);
+      return;
+    }
+
+    const vSobrenome = validateSobrenome(formData.sobrenome);
+    if (!vSobrenome.isValid) {
+      setErrorMsg(vSobrenome.message);
       return;
     }
 

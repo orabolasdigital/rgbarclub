@@ -10,7 +10,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Scissors, Star, CheckCircle, Clock
@@ -171,8 +171,15 @@ export default function BarberPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!isValidName(formData.nome) || !isValidName(formData.sobrenome)) {
-      alert('Nome e sobrenome requerem apenas letras, mínimo de 3 caracteres cada, e não devem conter numeracao ou nomes repetidos.');
+    const vNome = validateName(formData.nome, 'Nome');
+    if (!vNome.isValid) {
+      alert(`⚠️ ${vNome.message}`);
+      return;
+    }
+
+    const vSobrenome = validateSobrenome(formData.sobrenome);
+    if (!vSobrenome.isValid) {
+      alert(`⚠️ ${vSobrenome.message}`);
       return;
     }
 

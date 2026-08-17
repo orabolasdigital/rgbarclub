@@ -1,6 +1,8 @@
 import { 
   formatName,
   validateName,
+  validateSobrenome,
+  isValidName,
   formatEmail,
   validateEmail,
   formatPhone,
@@ -12,6 +14,8 @@ import {
 export {
   formatName,
   validateName,
+  validateSobrenome,
+  isValidName,
   formatEmail,
   validateEmail,
   formatPhone,

@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { Button } from './ui/Button';
@@ -72,8 +72,15 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       return false;
     }
     
-    if (!isValidName(firstName) || !isValidName(lastName)) {
-      setErrorMsg('Nome e sobrenome requerem apenas letras, mínimo de 3 caracteres cada.');
+    const vNome = validateName(firstName, 'Nome');
+    if (!vNome.isValid) {
+      setErrorMsg(vNome.message);
+      return false;
+    }
+
+    const vSobrenome = validateSobrenome(lastName);
+    if (!vSobrenome.isValid) {
+      setErrorMsg(vSobrenome.message);
       return false;
     }
 

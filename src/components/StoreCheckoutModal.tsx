@@ -6,7 +6,7 @@ import { X, MapPinLine, House, IdentificationCard, Truck, ShoppingCart, ArrowRig
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { useNavigate } from 'react-router-dom';
@@ -268,14 +268,15 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
 
   const validateStep1 = () => {
     setErrorMsg('');
-    const nameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/;
-    
-    if (firstName.trim().length + lastName.trim().length < 5) {
-      setErrorMsg('Preencha seu nome e sobrenome completo.');
+    const vNome = validateName(firstName, 'Nome');
+    if (!vNome.isValid) {
+      setErrorMsg(vNome.message);
       return false;
     }
-    if (!nameRegex.test(firstName) || !nameRegex.test(lastName)) {
-      setErrorMsg('Os campos de nome e sobrenome não devem conter números ou caracteres especiais.');
+
+    const vSobrenome = validateSobrenome(lastName);
+    if (!vSobrenome.isValid) {
+      setErrorMsg(vSobrenome.message);
       return false;
     }
 

@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
-import { isValidEmail, isValidWhatsApp, validateCPF } from '../utils/formValidation';
+import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -78,13 +78,14 @@ export function Checkout() {
     setErrorMsg('');
     
     // Validação de Nome e Sobrenome
-    const nameRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/;
-    if (firstName.trim().length < 2 || lastName.trim().length < 2) {
-      setErrorMsg('Por favor, preencha nome e sobrenome corretamente.');
+    const nameVal = validateName(firstName, 'Nome');
+    if (!nameVal.isValid) {
+      setErrorMsg(nameVal.message);
       return;
     }
-    if (!nameRegex.test(firstName) || !nameRegex.test(lastName)) {
-      setErrorMsg('Os nomes não devem conter números ou caracteres especiais.');
+    const surnameVal = validateSobrenome(lastName);
+    if (!surnameVal.isValid) {
+      setErrorMsg(surnameVal.message);
       return;
     }
 

@@ -1,5 +1,17 @@
 // Form validation utilities with official validations
 
+// Blocklist of common conversational words/phrases/questions that indicate chat text or queries rather than a real person's name
+const NON_NAME_PATTERNS = [
+  /\b(como|qual|onde|quando|porque|porquê|por que|quanto|quais|quem|cuja|cujo)\b/i,
+  /\b(gostaria|saber|duvida|dúvida|ajuda|socorro|informação|informacao|pergunta|quero)\b/i,
+  /\b(ola|olá|bom dia|boa tarde|boa noite|tudo bem|tudo bom|alguém|alguem)\b/i,
+  /\b(tem vaga|tem ingresso|qual valor|quanto custa|valor do|preco do|preço do)\b/i,
+  /\b(agendar|comprar|cancelar|resgatar|pagar|pix|cartao|cartão|boleto)\b/i,
+  /\b(teste|testando|asdf|qwerty|zxcv|lkjh|poiu)\b/i,
+  /\b(por favor|obrigado|obrigada|valeu|brigado|brigada)\b/i,
+  /\b(whatsapp|telefone|email|e-mail|senha|link|site|horario|horário|endereço|endereco)\b/i,
+];
+
 export function hasRepeatedSequences(str: string): boolean {
   // Verifies if there is a sequence of 3 or more identical characters
   if (/(.)\1{2,}/.test(str)) return true;
@@ -13,10 +25,86 @@ export function hasRepeatedSequences(str: string): boolean {
 export function isValidName(name: string): boolean {
    if (!name) return false;
    const trimmed = name.trim();
-   const cleanLetters = trimmed.replace(/\s/g, '');
-   if (cleanLetters.length < 4 || cleanLetters.length > 15) return false;
+   
+   // Must contain only letters (with PT accents) and spaces
    if (!/^[a-zA-Z\u00C0-\u00FF\s]+$/.test(trimmed)) return false;
+
+   // Length between 4 and 20 characters
+   if (trimmed.length < 4 || trimmed.length > 20) return false;
+
+   const cleanLetters = trimmed.replace(/\s/g, '');
+   if (cleanLetters.length < 4 || cleanLetters.length > 20) return false;
+
+   // Repeated sequences check
+   if (hasRepeatedSequences(trimmed)) return false;
+
+   // Intelligent check: Reject questions or phrases
+   const lower = trimmed.toLowerCase();
+   for (const pattern of NON_NAME_PATTERNS) {
+     if (pattern.test(lower)) return false;
+   }
+
+   // At least one vowel required
+   if (!/[aeiouáéíóúâêîôûãõàèìòùäëïöü]/i.test(cleanLetters)) return false;
+
    return true;
+}
+
+export function formatName(name: string): string {
+  if (!name) return '';
+  const cleaned = name.replace(/[^a-zA-Z\u00C0-\u00FF\s]/g, '');
+  const words = cleaned.trim().replace(/\s+/g, ' ').split(' ');
+  const formatted = words
+    .map(word => {
+      if (word.length === 0) return '';
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
+  
+  return formatted.substring(0, 20);
+}
+
+export function validateName(name: string, fieldName: string = 'Nome'): { isValid: boolean; message: string; formatted: string } {
+  const formatted = formatName(name);
+  if (!name || name.trim().length === 0) {
+    return { isValid: false, message: `${fieldName} é obrigatório`, formatted };
+  }
+
+  const trimmed = name.trim();
+
+  if (!/^[a-zA-Z\u00C0-\u00FF\s]+$/.test(trimmed)) {
+    return { isValid: false, message: `${fieldName} deve conter apenas letras (sem números ou símbolos)`, formatted };
+  }
+
+  const cleanLetters = trimmed.replace(/\s/g, '');
+  if (cleanLetters.length < 4) {
+    return { isValid: false, message: `${fieldName} deve ter no mínimo 4 letras`, formatted };
+  }
+
+  if (cleanLetters.length > 20 || trimmed.length > 20) {
+    return { isValid: false, message: `${fieldName} deve ter no máximo 20 caracteres`, formatted };
+  }
+
+  if (hasRepeatedSequences(trimmed)) {
+    return { isValid: false, message: `Insira um ${fieldName.toLowerCase()} válido (sem repetições)`, formatted };
+  }
+
+  const lower = trimmed.toLowerCase();
+  for (const pattern of NON_NAME_PATTERNS) {
+    if (pattern.test(lower)) {
+      return { isValid: false, message: `Digite apenas o ${fieldName.toLowerCase()} (não digite frases ou perguntas)`, formatted };
+    }
+  }
+
+  if (!/[aeiouáéíóúâêîôûãõàèìòùäëïöü]/i.test(cleanLetters)) {
+    return { isValid: false, message: `Insira um ${fieldName.toLowerCase()} válido`, formatted };
+  }
+
+  return { isValid: true, message: '', formatted };
+}
+
+export function validateSobrenome(sobrenome: string): { isValid: boolean; message: string; formatted: string } {
+  return validateName(sobrenome, 'Sobrenome');
 }
 
 export function isValidEmail(email: string): boolean {
@@ -59,9 +147,8 @@ export function formatWhatsApp(phone: string): string {
 export function validateCPF(cpf: string): boolean {
   const clean = cpf.replace(/\D/g, '');
   if (clean.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(clean)) return false; // CPFs com dígitos repetidos são inválidos
+  if (/^(\d)\1{10}$/.test(clean)) return false;
   
-  // Algoritmo oficial de verificação de CPF
   let sum = 0;
   for (let i = 0; i < 9; i++) {
     sum += parseInt(clean.charAt(i)) * (10 - i);
@@ -87,38 +174,6 @@ export function formatCPF(cpf: string): string {
   if (digits.length <= 6) return `${digits.slice(0,3)}.${digits.slice(3)}`;
   if (digits.length <= 9) return `${digits.slice(0,3)}.${digits.slice(3,6)}.${digits.slice(6)}`;
   return `${digits.slice(0,3)}.${digits.slice(3,6)}.${digits.slice(6,9)}-${digits.slice(9,11)}`;
-}
-
-export function formatName(name: string): string {
-  if (!name) return '';
-  const cleaned = name.replace(/[^a-zA-Z\u00C0-\u00FF\s]/g, '');
-  const words = cleaned.trim().replace(/\s+/g, ' ').split(' ');
-  const formatted = words
-    .map(word => {
-      if (word.length === 0) return '';
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-    })
-    .join(' ');
-  
-  return formatted.substring(0, 15);
-}
-
-export function validateName(name: string): { isValid: boolean; message: string; formatted: string } {
-  const formatted = formatName(name);
-  if (!name || name.trim().length === 0) {
-    return { isValid: false, message: 'Campo obrigatório', formatted };
-  }
-  const cleanLetters = formatted.replace(/\s/g, '');
-  if (cleanLetters.length < 4) {
-    return { isValid: false, message: 'Nome/Sobrenome deve conter no mínimo 4 letras', formatted };
-  }
-  if (cleanLetters.length > 15) {
-    return { isValid: false, message: 'Nome/Sobrenome deve conter no máximo 15 letras', formatted };
-  }
-  if (!/^[a-zA-Z\u00C0-\u00FF\s]+$/.test(formatted)) {
-    return { isValid: false, message: 'Deve conter apenas letras e acentuação', formatted };
-  }
-  return { isValid: true, message: '', formatted };
 }
 
 export function formatEmail(email: string): string {
