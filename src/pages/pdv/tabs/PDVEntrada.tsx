@@ -173,19 +173,69 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return diffDays <= 7;
     };
 
+    // Ensure reserved lockers start ONLY from locker #30 onwards.
+    // Re-allocate any locker < 30 currently marked as 'reservado' to a locker >= 30.
+    const misplaced = data.filter((a: any) => a.status === 'reservado' && parseInt(a.numero) < 30);
+    if (misplaced.length > 0) {
+      const freeArmarios30Plus = data.filter((a: any) => 
+        a.categoria === 'Armário' && 
+        a.status === 'livre' && 
+        parseInt(a.numero) >= 30 && 
+        parseInt(a.numero) <= 70
+      ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
+
+      for (const oldArm of misplaced) {
+        const freeData = {
+          status: 'livre',
+          clienteNome: '',
+          clienteEmail: '',
+          clienteWhatsapp: '',
+          clienteCpf: '',
+          codigoSite: '',
+          eventDate: null,
+          reservadoEm: null
+        };
+        updateDoc(doc(db, 'pdv_armarios', oldArm.id), freeData).catch(e => console.error(e));
+
+        const targetArm = freeArmarios30Plus.pop();
+        if (targetArm) {
+          const reservedData = {
+            status: 'reservado',
+            clienteNome: oldArm.clienteNome || '',
+            clienteEmail: oldArm.clienteEmail || '',
+            clienteWhatsapp: oldArm.clienteWhatsapp || '',
+            clienteCpf: oldArm.clienteCpf || '',
+            codigoSite: oldArm.codigoSite || '',
+            eventDate: oldArm.eventDate || null,
+            reservadoEm: oldArm.reservadoEm || new Date().toISOString()
+          };
+          updateDoc(doc(db, 'pdv_armarios', targetArm.id), reservedData).catch(e => console.error(e));
+
+          const targetIdx = data.findIndex((x: any) => x.id === targetArm.id);
+          if (targetIdx !== -1) {
+            data[targetIdx] = { ...data[targetIdx], ...reservedData };
+          }
+        }
+
+        const oldIdx = data.findIndex((x: any) => x.id === oldArm.id);
+        if (oldIdx !== -1) {
+          data[oldIdx] = { ...data[oldIdx], ...freeData };
+        }
+      }
+    }
+
     // 2. AUTO-ALLOCATE LOCKERS FOR TODAY'S COMPRAS (APPROVED OR PENDING)
     if (eventoCaixa) {
       try {
         const armariosDisponiveis = data.filter((a: any) => 
           a.categoria === 'Armário' && 
           a.status === 'livre' && 
-          parseInt(a.numero) >= 11 && 
+          parseInt(a.numero) >= 30 && 
           parseInt(a.numero) <= 70
-        );
+        ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
 
         if (armariosDisponiveis.length > 0) {
           const snapCompras = await getDocs(collection(db, 'compras'));
-          armariosDisponiveis.sort(() => Math.random() - 0.5);
 
           for (const compDoc of snapCompras.docs) {
             if (armariosDisponiveis.length === 0) break;
