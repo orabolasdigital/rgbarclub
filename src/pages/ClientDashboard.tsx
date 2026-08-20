@@ -167,8 +167,29 @@ export function ClientDashboard() {
         ticketSnaps.forEach(snap => {
           (snap.docs || []).forEach((docSnap: any) => {
             const data = docSnap.data();
-            const title = data.titulo || data.eventTitle || data.ingresso?.eventoNome || data.eventoId || "Ingresso Site";
-            ticketMap.set(docSnap.id, { id: docSnap.id, ...data, titulo: title });
+            // Normalizar título do evento (compras usa ingresso.eventoNome / eventoId, orders usa items.title)
+            const titulo = data.titulo || data.eventTitle || data.ingresso?.eventoNome || data.eventoId || data.items?.title || (Array.isArray(data.items) ? data.items[0]?.title : null) || "Ingresso Site";
+            // Normalizar código do voucher (compras usa codigoIngresso, orders usa voucherCode)
+            const codigoIngresso = data.codigoIngresso || data.voucherCode || data.ingresso?.codigoSite || docSnap.id;
+            // Normalizar data do evento (compras usa eventDate/dateStr, orders usa eventDate)
+            const eventDate = data.eventDate || data.dateStr || data.dataEvento || null;
+            // Normalizar data de compra
+            const dataCompra = data.dataCompra || data.createdAt || data.created_at || null;
+            // Normalizar status (compras usa statusPagamento, orders usa status)
+            const statusPagamento = data.statusPagamento || data.status || 'pendente';
+            // Normalizar usado
+            const usado = data.usado === true || data.validadoNoPDV === true || data.status === 'usado';
+            
+            ticketMap.set(docSnap.id, { 
+              id: docSnap.id, 
+              ...data, 
+              titulo, 
+              codigoIngresso, 
+              eventDate,
+              dataCompra,
+              statusPagamento,
+              usado
+            });
           });
         });
 
@@ -1586,8 +1607,8 @@ export function ClientDashboard() {
                 </div>
               ) : (
                 realTickets.map((t) => {
-                  const isUsed = t.usado === true || t.status === 'usado' || t.validadoNoPDV === true;
-                  const isApproved = t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.status === "approved" || t.status === "confirmed";
+                  const isUsed = t.usado === true;
+                  const isApproved = t.statusPagamento === "approved" || t.statusPagamento === "confirmed";
                   let statusLabel = "Aguardando";
                   let statusVariant: "success" | "warning" | "danger" | "secondary" = "warning";
 
@@ -1596,7 +1617,7 @@ export function ClientDashboard() {
                     statusVariant = "secondary";
                   } else if (isApproved) {
                     let isExpired = false;
-                    const evDateStr = t.eventDate || t.dataEvento || t.dateStr;
+                    const evDateStr = t.eventDate;
                     if (evDateStr) {
                       let evD: Date | null = null;
                       if (typeof evDateStr === 'string' && evDateStr.includes('-')) {
@@ -1620,39 +1641,102 @@ export function ClientDashboard() {
                       statusLabel = "Ativo";
                       statusVariant = "success";
                     }
-                  } else if (t.statusPagamento === "rejected" || t.status === "cancelled") {
+                  } else if (t.statusPagamento === "rejected" || t.statusPagamento === "cancelled") {
                     statusLabel = "Encerrado";
                     statusVariant = "danger";
                   }
 
+                  // Formatar data do evento para exibição
+                  let eventDateDisplay = "Data não informada";
+                  if (t.eventDate) {
+                    if (typeof t.eventDate === 'string' && t.eventDate.includes('-')) {
+                      const [y, m, d] = t.eventDate.split('T')[0].split('-');
+                      eventDateDisplay = `${d}/${m}/${y}`;
+                    } else if (typeof t.eventDate === 'string' && t.eventDate.includes('/')) {
+                      eventDateDisplay = t.eventDate;
+                    } else {
+                      eventDateDisplay = t.eventDate;
+                    }
+                  }
+
+                  // Formatar data da compra
+                  let purchaseDateDisplay = "";
+                  if (t.dataCompra) {
+                    try {
+                      purchaseDateDisplay = new Date(t.dataCompra).toLocaleDateString("pt-BR");
+                    } catch { purchaseDateDisplay = ""; }
+                  }
+
+                  const voucherCode = t.codigoIngresso;
+                  const whatsappNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
+                  const customerName = t.clienteNome || t.customerDetails?.firstName || profileData.firstName || "";
+                  const whatsappMsg = encodeURIComponent(
+                    `Olá! Sou ${customerName}, comprei um ingresso antecipado pelo site.\n\n` +
+                    `📋 Evento: ${t.titulo}\n` +
+                    `📅 Data: ${eventDateDisplay}\n` +
+                    `🎟️ Voucher: ${voucherCode}\n\n` +
+                    `Gostaria de confirmar minha presença.`
+                  );
+
                   return (
                     <div
                       key={t.id}
-                      className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-colors"
+                      className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 hover:bg-white/5 transition-colors"
                     >
-                      <div>
-                        <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-sm block mb-1">
-                          {t.dataCompra ? new Date(t.dataCompra).toLocaleDateString("pt-BR") : "Data não disponível"}
-                        </span>
-                        <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white">
-                          {t.titulo || t.eventTitle || "Ingresso Site"}
-                        </h3>
-                        <p className="text-xs text-gray-500 font-mono tracking-widest mt-1">
-                          Código: {t.codigoIngresso || t.id}
-                        </p>
-                      </div>
-                      <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                        <Badge variant={statusVariant}>
-                          {statusLabel}
-                        </Badge>
-                        <div className="bg-white p-2 rounded inline-block mt-2">
-                          <img 
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${t.codigoIngresso || t.id}`} 
-                            alt="QR Code do Ingresso"
-                            className="w-16 h-16"
-                            referrerPolicy="no-referrer"
-                          />
+                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        {/* Informações do ingresso */}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <Badge variant={statusVariant}>
+                              {statusLabel}
+                            </Badge>
+                            {purchaseDateDisplay && (
+                              <span className="text-xs text-gray-500 font-mono">
+                                Compra: {purchaseDateDisplay}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white mb-2">
+                            🎫 {t.titulo}
+                          </h3>
+                          <div className="space-y-1">
+                            <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
+                              <span className="text-[#ff4d00]">📅</span>
+                              <span className="font-semibold">Data do Evento:</span> {eventDateDisplay}
+                            </p>
+                            <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
+                              <span className="text-[#ff4d00]">🎟️</span>
+                              <span className="font-semibold">Voucher:</span> 
+                              <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-white text-xs tracking-wider">{voucherCode}</span>
+                            </p>
+                          </div>
                         </div>
+
+                        {/* QR Code */}
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="bg-white p-2 rounded">
+                            <img 
+                              src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${voucherCode}`} 
+                              alt="QR Code do Ingresso"
+                              className="w-20 h-20"
+                              referrerPolicy="no-referrer"
+                            />
+                          </div>
+                          <span className="text-[10px] text-gray-500 font-mono">{voucherCode}</span>
+                        </div>
+                      </div>
+
+                      {/* Botão WhatsApp */}
+                      <div className="mt-4 pt-4 border-t border-white/5">
+                        <a
+                          href={`https://wa.me/${whatsappNum}?text=${whatsappMsg}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-[#25D366] font-oswald text-xs uppercase tracking-widest font-bold px-5 py-3 rounded transition-all duration-300"
+                        >
+                          <i className="ph-fill ph-whatsapp-logo text-base"></i>
+                          Falar com o Clube
+                        </a>
                       </div>
                     </div>
                   );
