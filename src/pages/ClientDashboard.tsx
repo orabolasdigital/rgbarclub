@@ -180,16 +180,39 @@ export function ClientDashboard() {
             // Normalizar usado
             const usado = data.usado === true || data.validadoNoPDV === true || data.status === 'usado';
             
-            ticketMap.set(docSnap.id, { 
-              id: docSnap.id, 
-              ...data, 
-              titulo, 
-              codigoIngresso, 
-              eventDate,
-              dataCompra,
-              statusPagamento,
-              usado
-            });
+            // Chave única para desduplicação (garante que o mesmo ingresso não apareça duplicado se existir em compras e orders)
+            const dedupKey = (codigoIngresso && codigoIngresso !== docSnap.id) 
+              ? codigoIngresso.trim().toUpperCase() 
+              : (data.orderId || docSnap.id);
+
+            if (ticketMap.has(dedupKey)) {
+              const existing = ticketMap.get(dedupKey);
+              ticketMap.set(dedupKey, {
+                ...existing,
+                ...data,
+                id: existing.id || docSnap.id,
+                titulo: (existing.titulo && existing.titulo !== "Ingresso Site") ? existing.titulo : titulo,
+                codigoIngresso: existing.codigoIngresso || codigoIngresso,
+                eventDate: existing.eventDate || eventDate,
+                dataCompra: existing.dataCompra || dataCompra,
+                statusPagamento: (existing.statusPagamento === 'approved' || statusPagamento === 'approved') ? 'approved' : (existing.statusPagamento || statusPagamento),
+                usado: existing.usado || usado,
+                clienteNome: existing.clienteNome || data.clienteNome || '',
+                whatsapp: existing.whatsapp || data.whatsapp || data.clienteWhatsapp || '',
+                email: existing.email || data.email || data.clienteEmail || ''
+              });
+            } else {
+              ticketMap.set(dedupKey, { 
+                id: docSnap.id, 
+                ...data, 
+                titulo, 
+                codigoIngresso, 
+                eventDate,
+                dataCompra,
+                statusPagamento,
+                usado
+              });
+            }
           });
         });
 
@@ -1747,14 +1770,30 @@ export function ClientDashboard() {
 
                   const voucherCode = t.codigoIngresso;
                   const whatsappNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
-                  const customerName = t.clienteNome || t.customerDetails?.firstName || profileData.firstName || "";
-                  const whatsappMsg = encodeURIComponent(
-                    `Olá! Sou ${customerName}, comprei um ingresso antecipado pelo site.\n\n` +
-                    `📋 Evento: ${t.titulo}\n` +
-                    `📅 Data: ${eventDateDisplay}\n` +
-                    `🎟️ Voucher: ${voucherCode}\n\n` +
-                    `Gostaria de confirmar minha presença.`
-                  );
+                  
+                  // Nome do cliente para a mensagem
+                  const customerName = t.clienteNome || 
+                    (t.customerDetails?.firstName ? `${t.customerDetails.firstName} ${t.customerDetails.lastName || ''}`.trim() : '') || 
+                    (profileData.firstName ? `${profileData.firstName} ${profileData.lastName || ''}`.trim() : 'Cliente');
+                  
+                  const customerPhone = t.whatsapp || t.clienteWhatsapp || t.customerDetails?.phone || profileData.whatsapp || '';
+                  const customerEmail = t.email || t.clienteEmail || t.customerDetails?.email || profileData.email || user?.email || '';
+
+                  // Template oficial de mensagem de compra de ingresso
+                  let rawTemplate = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
+                  if (!rawTemplate.includes('Orientações') && !rawTemplate.includes('portaria')) {
+                    rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                  }
+
+                  const formattedWhatsappMsg = rawTemplate
+                    .replace(/{nome}/gi, customerName)
+                    .replace(/{whatsapp}/gi, customerPhone)
+                    .replace(/{email}/gi, customerEmail)
+                    .replace(/{evento}/gi, t.titulo)
+                    .replace(/{data}/gi, eventDateDisplay)
+                    .replace(/{codigo}/gi, String(voucherCode));
+
+                  const whatsappMsg = encodeURIComponent(formattedWhatsappMsg);
 
                   return (
                     <div
@@ -1804,16 +1843,16 @@ export function ClientDashboard() {
                         </div>
                       </div>
 
-                      {/* Botão WhatsApp */}
+                      {/* Botão WhatsApp para Validar Voucher */}
                       <div className="mt-4 pt-4 border-t border-white/5">
                         <a
                           href={`https://wa.me/${whatsappNum}?text=${whatsappMsg}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-[#25D366] font-oswald text-xs uppercase tracking-widest font-bold px-5 py-3 rounded transition-all duration-300"
+                          className="inline-flex items-center gap-2 bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[#25D366] font-oswald text-xs uppercase tracking-widest font-bold px-5 py-3 rounded transition-all duration-300 shadow-[0_0_15px_rgba(37,211,102,0.15)]"
                         >
                           <i className="ph-fill ph-whatsapp-logo text-base"></i>
-                          Falar com o Clube
+                          Validar Voucher
                         </a>
                       </div>
                     </div>
