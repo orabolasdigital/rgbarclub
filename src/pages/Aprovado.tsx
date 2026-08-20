@@ -72,6 +72,60 @@ export function Aprovado() {
             setLoading(false);
             return;
           }
+
+          // 3. Tentar compras por ID direto ou por query de orderId / codigoIngresso
+          const { collection: col, query: q, where: w, getDocs: gD } = await import('firebase/firestore');
+          const compraDocRef = doc(db, 'compras', resolvedRef);
+          const compraSnap = await getDoc(compraDocRef);
+
+          if (compraSnap.exists()) {
+            const cData = compraSnap.data();
+            setOrder({
+              items: { title: cData.ingresso?.eventoNome || cData.eventoId || 'Ingresso Antecipado', quantity: 1 },
+              totalAmount: cData.ingresso?.valor || 0,
+              voucherCode: cData.codigoIngresso,
+              customerDetails: {
+                firstName: (cData.clienteNome || '').split(' ')[0] || 'Cliente',
+                lastName: (cData.clienteNome || '').split(' ').slice(1).join(' ') || '',
+                email: cData.clienteEmail || cData.email || '',
+                phone: cData.clienteWhatsapp || cData.whatsapp || ''
+              },
+              eventDate: cData.eventDate
+            });
+            setOrderType('evento');
+            setLoading(false);
+            return;
+          }
+
+          // Query em compras por orderId ou codigoIngresso ou paymentId
+          const comprasQueries = [
+            q(col(db, 'compras'), w('orderId', '==', resolvedRef)),
+            q(col(db, 'compras'), w('codigoIngresso', '==', resolvedRef))
+          ];
+          if (paymentId) {
+            comprasQueries.push(q(col(db, 'compras'), w('paymentId', '==', String(paymentId))));
+          }
+          for (const compQ of comprasQueries) {
+            const compQuerySnap = await gD(compQ);
+            if (!compQuerySnap.empty) {
+              const cData = compQuerySnap.docs[0].data();
+              setOrder({
+                items: { title: cData.ingresso?.eventoNome || cData.eventoId || 'Ingresso Antecipado', quantity: 1 },
+                totalAmount: cData.ingresso?.valor || 0,
+                voucherCode: cData.codigoIngresso,
+                customerDetails: {
+                  firstName: (cData.clienteNome || '').split(' ')[0] || 'Cliente',
+                  lastName: (cData.clienteNome || '').split(' ').slice(1).join(' ') || '',
+                  email: cData.clienteEmail || cData.email || '',
+                  phone: cData.clienteWhatsapp || cData.whatsapp || ''
+                },
+                eventDate: cData.eventDate
+              });
+              setOrderType('evento');
+              setLoading(false);
+              return;
+            }
+          }
         } catch (err) {
           console.error(`Erro ao buscar pedido no banco (tentativa ${attempt + 1}):`, err);
         }

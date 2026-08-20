@@ -135,79 +135,109 @@ export function ClientDashboard() {
       }
     }
 
-    const fetchUserHistory = async (emailStr: string) => {
-      if (!emailStr) return;
+    const fetchUserHistory = async (emailStr: string, userCpf?: string, userPhone?: string) => {
+      if (!emailStr && !userCpf && !userPhone) return;
       setLoadingHistory(true);
       try {
-        const cleanEmail = emailStr.toLowerCase().trim();
+        const cleanEmail = (emailStr || "").toLowerCase().trim();
+        const cleanCpf = (userCpf || profileData.cpf || "").replace(/\D/g, "");
+        const cleanPhone = (userPhone || profileData.whatsapp || "").replace(/\D/g, "");
 
-        // Query both compras and orders for complete ticket coverage
-        const qTickets1 = query(
-          collection(db, "compras"),
-          where("customerDetails.email", "==", cleanEmail)
-        );
-        const qTickets2 = query(
-          collection(db, "orders"),
-          where("customerDetails.email", "==", cleanEmail)
-        );
+        // Multi-field query for tickets (compras + orders)
+        const ticketQueries: any[] = [];
+        if (cleanEmail) {
+          ticketQueries.push(query(collection(db, "compras"), where("email", "==", cleanEmail)));
+          ticketQueries.push(query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail)));
+          ticketQueries.push(query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail)));
+          ticketQueries.push(query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail)));
+          ticketQueries.push(query(collection(db, "orders"), where("email", "==", cleanEmail)));
+        }
+        if (cleanCpf && cleanCpf.length >= 11) {
+          ticketQueries.push(query(collection(db, "compras"), where("clienteCpf", "==", cleanCpf)));
+          ticketQueries.push(query(collection(db, "compras"), where("customerDetails.document", "==", cleanCpf)));
+          ticketQueries.push(query(collection(db, "orders"), where("customerDetails.document", "==", cleanCpf)));
+        }
+        if (cleanPhone && cleanPhone.length >= 8) {
+          ticketQueries.push(query(collection(db, "compras"), where("whatsapp", "==", cleanPhone)));
+          ticketQueries.push(query(collection(db, "compras"), where("clienteWhatsapp", "==", cleanPhone)));
+        }
 
-        const [snapTickets1, snapTickets2] = await Promise.all([
-          getDocs(qTickets1).catch(() => ({ docs: [] })),
-          getDocs(qTickets2).catch(() => ({ docs: [] }))
-        ]);
-
+        const ticketSnaps = await Promise.all(ticketQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
         const ticketMap = new Map<string, any>();
-        (snapTickets1.docs || []).forEach((doc: any) => ticketMap.set(doc.id, { id: doc.id, ...doc.data() }));
-        (snapTickets2.docs || []).forEach((doc: any) => ticketMap.set(doc.id, { id: doc.id, ...doc.data() }));
+        ticketSnaps.forEach(snap => {
+          (snap.docs || []).forEach((docSnap: any) => {
+            const data = docSnap.data();
+            const title = data.titulo || data.eventTitle || data.ingresso?.eventoNome || data.eventoId || "Ingresso Site";
+            ticketMap.set(docSnap.id, { id: docSnap.id, ...data, titulo: title });
+          });
+        });
 
         const ticketsList = Array.from(ticketMap.values());
         setRealTickets(ticketsList);
 
-        const qProducts = query(
-          collection(db, "orders_store"),
-          where("customerDetails.email", "==", emailStr.toLowerCase().trim())
-        );
-        const snapProducts = await getDocs(qProducts);
-        const productsList = snapProducts.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setRealProductPurchases(productsList);
+        // Fetch Real Product Purchases (orders_store)
+        const productQueries: any[] = [];
+        if (cleanEmail) {
+          productQueries.push(query(collection(db, "orders_store"), where("customerDetails.email", "==", cleanEmail)));
+          productQueries.push(query(collection(db, "orders_store"), where("email", "==", cleanEmail)));
+        }
+        if (cleanCpf && cleanCpf.length >= 11) {
+          productQueries.push(query(collection(db, "orders_store"), where("customerDetails.document", "==", cleanCpf)));
+        }
+        const productSnaps = await Promise.all(productQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+        const productMap = new Map<string, any>();
+        productSnaps.forEach(snap => {
+          (snap.docs || []).forEach((docSnap: any) => {
+            productMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+          });
+        });
+        setRealProductPurchases(Array.from(productMap.values()));
 
         // Fetch Real Reservations from leads
-        const qReservations = query(
-          collection(db, "leads"),
-          where("email", "==", emailStr.toLowerCase().trim())
-        );
-        const snapReservations = await getDocs(qReservations);
-        const reservationsList = snapReservations.docs
-          .map(doc => ({
-            id: doc.id,
-            ...doc.data()
-          }))
-          .filter((l: any) => l.origin && l.origin.toLowerCase().includes("reserva"));
-        setRealReservations(reservationsList);
+        const reservationQueries: any[] = [];
+        if (cleanEmail) {
+          reservationQueries.push(query(collection(db, "leads"), where("email", "==", cleanEmail)));
+        }
+        if (cleanCpf && cleanCpf.length >= 11) {
+          reservationQueries.push(query(collection(db, "leads"), where("cpf", "==", cleanCpf)));
+        }
+        const reservationSnaps = await Promise.all(reservationQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+        const reservationMap = new Map<string, any>();
+        reservationSnaps.forEach(snap => {
+          (snap.docs || []).forEach((docSnap: any) => {
+            const l = docSnap.data();
+            if (l.origin && l.origin.toLowerCase().includes("reserva")) {
+              reservationMap.set(docSnap.id, { id: docSnap.id, ...l });
+            }
+          });
+        });
+        setRealReservations(Array.from(reservationMap.values()));
 
         // Fetch Real Consumption from comandas
-        const qComandas = query(
-          collection(db, "comandas"),
-          where("clienteEmail", "==", emailStr.toLowerCase().trim())
-        );
-        const snapComandas = await getDocs(qComandas);
-        const comandasList = snapComandas.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setRealConsumption(comandasList);
+        const comandaQueries: any[] = [];
+        if (cleanEmail) {
+          comandaQueries.push(query(collection(db, "comandas"), where("clienteEmail", "==", cleanEmail)));
+          comandaQueries.push(query(collection(db, "comandas"), where("email", "==", cleanEmail)));
+        }
+        if (cleanCpf && cleanCpf.length >= 11) {
+          comandaQueries.push(query(collection(db, "comandas"), where("clienteCpf", "==", cleanCpf)));
+        }
+        const comandaSnaps = await Promise.all(comandaQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+        const comandaMap = new Map<string, any>();
+        comandaSnaps.forEach(snap => {
+          (snap.docs || []).forEach((docSnap: any) => comandaMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() }));
+        });
+        setRealConsumption(Array.from(comandaMap.values()));
 
         // Sincronização em tempo real com o CRM contatos
         let crmData: any = null;
-        const qCrm = query(
-          collection(db, "crm_contatos"),
-          where("email", "==", emailStr.toLowerCase().trim()),
-          limit(1)
-        );
-        const snapCrm = await getDocs(qCrm);
+        let snapCrm: any = { empty: true, docs: [] };
+        if (cleanEmail) {
+          snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1))).catch(() => ({ empty: true, docs: [] }));
+        }
+        if (snapCrm.empty && cleanCpf && cleanCpf.length >= 11) {
+          snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("documento", "==", cleanCpf), limit(1))).catch(() => ({ empty: true, docs: [] }));
+        }
         if (!snapCrm.empty) {
           const crmDoc = snapCrm.docs[0];
           crmData = { id: crmDoc.id, ...crmDoc.data() };
@@ -323,11 +353,15 @@ export function ClientDashboard() {
           await setDoc(userRef, newProfile);
           setProfileData((prev) => ({ ...prev, ...newProfile }));
         }
+        // Extract CPF/WhatsApp from fetched profile data (not stale React state)
+        const fetchedProfile = userSnap.exists() ? userSnap.data() : {};
+        const userCpf = fetchedProfile.cpf || fetchedProfile.documento || '';
+        const userWhatsapp = fetchedProfile.whatsapp || fetchedProfile.phone || '';
 
         if (currentUser.email) {
-          fetchUserHistory(currentUser.email);
-        } else if (profileData.email) {
-          fetchUserHistory(profileData.email);
+          fetchUserHistory(currentUser.email, userCpf, userWhatsapp);
+        } else if (fetchedProfile.email) {
+          fetchUserHistory(fetchedProfile.email, userCpf, userWhatsapp);
         }
       } else {
         const savedAuth = window.localStorage.getItem("rg_member_auth");
@@ -342,7 +376,7 @@ export function ClientDashboard() {
                 isCustomAuth: true
               };
               setUser(memberUser);
-              fetchUserHistory(parsed.email);
+              fetchUserHistory(parsed.email, parsed.cpf, parsed.whatsapp);
             } else {
               setUser(null);
             }
@@ -561,9 +595,11 @@ export function ClientDashboard() {
     setLoginLoading(true);
 
     try {
-      // 1. Procurar no CRM Contatos primeiro
-      const qCrm = query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1));
-      const snapCrm = await getDocs(qCrm);
+      // 1. Procurar no CRM Contatos primeiro (por email ou CPF)
+      let snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1))).catch(() => ({ empty: true, docs: [] }));
+      if (snapCrm.empty && cleanCpf) {
+        snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("documento", "==", cleanCpf), limit(1))).catch(() => ({ empty: true, docs: [] }));
+      }
 
       let matchedDoc: any = null;
       let matchedCrmId: string | null = null;
@@ -572,23 +608,44 @@ export function ClientDashboard() {
         matchedCrmId = snapCrm.docs[0].id;
         matchedDoc = snapCrm.docs[0].data();
       } else {
-        // 2. Procurar na coleção orders
-        const qOrders = query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail), limit(1));
-        const snapOrders = await getDocs(qOrders);
-        if (!snapOrders.empty) {
-          matchedDoc = snapOrders.docs[0].data();
-        } else {
-          // 3. Procurar na coleção compras
-          const qCompras = query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail), limit(1));
-          const snapCompras = await getDocs(qCompras);
-          if (!snapCompras.empty) {
-            matchedDoc = snapCompras.docs[0].data();
+        // 2. Procurar na coleção compras (por email, clienteEmail ou clienteCpf)
+        const comprasQueries = [
+          query(collection(db, "compras"), where("email", "==", cleanEmail), limit(1)),
+          query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail), limit(1)),
+          query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail), limit(1))
+        ];
+        if (cleanCpf) {
+          comprasQueries.push(query(collection(db, "compras"), where("clienteCpf", "==", cleanCpf), limit(1)));
+        }
+        for (const qComp of comprasQueries) {
+          const snapComp = await getDocs(qComp).catch(() => ({ empty: true, docs: [] }));
+          if (!snapComp.empty) {
+            matchedDoc = snapComp.docs[0].data();
+            break;
+          }
+        }
+
+        // 3. Procurar na coleção orders se ainda não encontrou
+        if (!matchedDoc) {
+          const ordersQueries = [
+            query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail), limit(1)),
+            query(collection(db, "orders"), where("email", "==", cleanEmail), limit(1))
+          ];
+          if (cleanCpf) {
+            ordersQueries.push(query(collection(db, "orders"), where("customerDetails.document", "==", cleanCpf), limit(1)));
+          }
+          for (const qOrd of ordersQueries) {
+            const snapOrd = await getDocs(qOrd).catch(() => ({ empty: true, docs: [] }));
+            if (!snapOrd.empty) {
+              matchedDoc = snapOrd.docs[0].data();
+              break;
+            }
           }
         }
       }
 
       if (!matchedDoc) {
-        setLoginError("Nenhum cadastro ou compra foi encontrada para este e-mail. Verifique o e-mail digitado ou entre com sua conta Google.");
+        setLoginError("Nenhum cadastro ou compra foi encontrada para este e-mail/CPF. Verifique os dados digitados ou entre com sua conta Google.");
         setLoginLoading(false);
         return;
       }
@@ -619,6 +676,7 @@ export function ClientDashboard() {
       window.localStorage.setItem("rg_member_auth", JSON.stringify({
         email: cleanEmail,
         cpf: cleanCpf,
+        whatsapp: matchedDoc.whatsapp || matchedDoc.customerDetails?.phone || '',
         displayName,
         loggedAt: Date.now()
       }));
@@ -633,7 +691,7 @@ export function ClientDashboard() {
         cpf: cleanCpf
       }));
 
-      fetchUserHistory(cleanEmail);
+      fetchUserHistory(cleanEmail, cleanCpf, matchedDoc.whatsapp || matchedDoc.customerDetails?.phone || '');
     } catch (err: any) {
       console.error("Erro ao realizar login por E-mail + CPF:", err);
       setLoginError("Erro de autenticação: " + (err.message || 'Falha ao conectar'));
@@ -1527,37 +1585,78 @@ export function ClientDashboard() {
                   </p>
                 </div>
               ) : (
-                realTickets.map((t) => (
-                  <div
-                    key={t.id}
-                    className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-colors"
-                  >
-                    <div>
-                      <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-sm block mb-1">
-                        {t.dataCompra ? new Date(t.dataCompra).toLocaleDateString("pt-BR") : "Data não disponível"}
-                      </span>
-                      <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white">
-                        {t.titulo || t.eventTitle || "Ingresso Site"}
-                      </h3>
-                      <p className="text-xs text-gray-500 font-mono tracking-widest mt-1">
-                        Código: {t.codigoIngresso || t.id}
-                      </p>
-                    </div>
-                    <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                      <Badge variant={t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "success" : "warning"}>
-                        {t.statusPagamento === "approved" || t.statusPagamento === "confirmed" ? "Confirmado" : "Aguardando"}
-                      </Badge>
-                      <div className="bg-white p-2 rounded inline-block mt-2">
-                        <img 
-                          src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${t.codigoIngresso || t.id}`} 
-                          alt="QR Code do Ingresso"
-                          className="w-16 h-16"
-                          referrerPolicy="no-referrer"
-                        />
+                realTickets.map((t) => {
+                  const isUsed = t.usado === true || t.status === 'usado' || t.validadoNoPDV === true;
+                  const isApproved = t.statusPagamento === "approved" || t.statusPagamento === "confirmed" || t.status === "approved" || t.status === "confirmed";
+                  let statusLabel = "Aguardando";
+                  let statusVariant: "success" | "warning" | "danger" | "secondary" = "warning";
+
+                  if (isUsed) {
+                    statusLabel = "Utilizado";
+                    statusVariant = "secondary";
+                  } else if (isApproved) {
+                    let isExpired = false;
+                    const evDateStr = t.eventDate || t.dataEvento || t.dateStr;
+                    if (evDateStr) {
+                      let evD: Date | null = null;
+                      if (typeof evDateStr === 'string' && evDateStr.includes('-')) {
+                        const [y, m, d] = evDateStr.split('T')[0].split('-');
+                        evD = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
+                      } else if (typeof evDateStr === 'string' && evDateStr.includes('/')) {
+                        const [d, m, y] = evDateStr.split('/');
+                        evD = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
+                      }
+                      if (evD && !isNaN(evD.getTime())) {
+                        const cutoff = new Date(evD.getTime() + 7 * 24 * 60 * 60 * 1000);
+                        if (new Date() > cutoff) {
+                          isExpired = true;
+                        }
+                      }
+                    }
+                    if (isExpired) {
+                      statusLabel = "Encerrado";
+                      statusVariant = "danger";
+                    } else {
+                      statusLabel = "Ativo";
+                      statusVariant = "success";
+                    }
+                  } else if (t.statusPagamento === "rejected" || t.status === "cancelled") {
+                    statusLabel = "Encerrado";
+                    statusVariant = "danger";
+                  }
+
+                  return (
+                    <div
+                      key={t.id}
+                      className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-colors"
+                    >
+                      <div>
+                        <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-sm block mb-1">
+                          {t.dataCompra ? new Date(t.dataCompra).toLocaleDateString("pt-BR") : "Data não disponível"}
+                        </span>
+                        <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white">
+                          {t.titulo || t.eventTitle || "Ingresso Site"}
+                        </h3>
+                        <p className="text-xs text-gray-500 font-mono tracking-widest mt-1">
+                          Código: {t.codigoIngresso || t.id}
+                        </p>
+                      </div>
+                      <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
+                        <Badge variant={statusVariant}>
+                          {statusLabel}
+                        </Badge>
+                        <div className="bg-white p-2 rounded inline-block mt-2">
+                          <img 
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${t.codigoIngresso || t.id}`} 
+                            alt="QR Code do Ingresso"
+                            className="w-16 h-16"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
             <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6">

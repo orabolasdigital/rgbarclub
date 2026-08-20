@@ -11,6 +11,7 @@ import { SuccessDialog } from './SuccessDialog';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { ENABLED_PAYMENT_METHODS } from '../config/payment';
+import { addOrUpdateCRMContact } from '../utils/crm';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -113,7 +114,22 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
   const handleNextStep = () => {
     if (step === 1) {
-      if (validateStep1()) setStep(2);
+      if (validateStep1()) {
+        addOrUpdateCRMContact(
+          {
+            nome: firstName.trim(),
+            sobrenome: lastName.trim(),
+            email: email.toLowerCase().trim(),
+            whatsapp: phone.replace(/\D/g, ''),
+            documento: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
+            tags: ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'],
+            status: 'Ativo'
+          },
+          'Ingressos',
+          `Interesse/Cadastro iniciado no modal checkout para evento: ${itemData.title}`
+        ).catch(err => console.error('[CHECKOUT MODAL CRM SYNC ERROR]', err));
+        setStep(2);
+      }
     } else if (step === 2) {
       if (!agreedToTerms) {
         setErrorMsg('Você precisa concordar com os termos.');

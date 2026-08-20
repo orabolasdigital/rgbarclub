@@ -5722,7 +5722,11 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           usado: false,
           clienteNome: `${firstName} ${lastName}`.toUpperCase(),
           email: email,
+          clienteEmail: email,
           whatsapp: cleanPhone,
+          clienteWhatsapp: cleanPhone,
+          clienteCpf: documentStr,
+          customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
           dataCompra: new Date().toISOString(),
           ingresso: {
              valor: Number(singleItem?.price || 0),
@@ -5734,6 +5738,17 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           eventDate: eventDate || null,
           dateStr: eventDate ? eventDate.split('-').reverse().join('/') : null
         });
+
+        // Sincronizar dados do cliente e compra pendente no CRM imediatamente
+        syncPurchaseToCRM(
+          db,
+          { firstName, lastName, email, phone: cleanPhone, document: documentStr },
+          "evento",
+          singleItem?.title || "Ingresso",
+          Number(totalAmount),
+          "pending",
+          generatedVoucherCode
+        ).catch(e => console.error("[CREATE PAYMENT EARLY CRM SYNC ERROR]", e));
       } else {
         console.log(`[${step}] Criando referencia de documents 'orders_store' (loja)...`);
         const orderRef = db.collection("orders_store").doc();

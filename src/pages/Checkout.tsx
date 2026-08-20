@@ -12,6 +12,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { ENABLED_PAYMENT_METHODS } from '../config/payment';
+import { addOrUpdateCRMContact } from '../utils/crm';
 
 export function Checkout() {
   const navigate = useNavigate();
@@ -121,6 +122,21 @@ export function Checkout() {
          return;
        }
     }
+
+    // Registra/atualiza o contato no CRM imediatamente após preenchimento dos dados
+    addOrUpdateCRMContact(
+      {
+        nome: firstName.trim(),
+        sobrenome: lastName.trim(),
+        email: cleanEmail,
+        whatsapp: cleanPhone,
+        documento: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
+        tags: ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'],
+        status: 'Ativo'
+      },
+      'Ingressos',
+      `Interesse/Cadastro iniciado no checkout para evento: ${itemData.title}`
+    ).catch(err => console.error('[CHECKOUT CRM SYNC ERROR]', err));
 
     setStep(2);
   };
