@@ -376,8 +376,86 @@ export function ClientDashboard() {
         }
         // Extract CPF/WhatsApp from fetched profile data (not stale React state)
         const fetchedProfile = userSnap.exists() ? userSnap.data() : {};
-        const userCpf = fetchedProfile.cpf || fetchedProfile.documento || '';
-        const userWhatsapp = fetchedProfile.whatsapp || fetchedProfile.phone || '';
+        let userCpf = fetchedProfile.cpf || fetchedProfile.documento || '';
+        let userWhatsapp = fetchedProfile.whatsapp || fetchedProfile.phone || '';
+        let userFirstName = fetchedProfile.firstName || '';
+        let userLastName = fetchedProfile.lastName || '';
+
+        // Se o perfil users não tem dados completos, buscar do CRM e compras
+        const cleanEmail = (currentUser.email || '').toLowerCase().trim();
+        if (cleanEmail && (!userFirstName || !userWhatsapp || !userCpf)) {
+          try {
+            // 1. Buscar no crm_contatos
+            const crmQ = query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1));
+            const crmSnap = await getDocs(crmQ).catch(() => ({ empty: true, docs: [] }));
+            if (!crmSnap.empty) {
+              const crmData = crmSnap.docs[0].data();
+              if (!userFirstName) userFirstName = crmData.nome || '';
+              if (!userLastName) userLastName = crmData.sobrenome || '';
+              if (!userWhatsapp) userWhatsapp = crmData.whatsapp || '';
+              if (!userCpf) userCpf = (crmData.documento || '').replace(/\D/g, '');
+            }
+
+            // 2. Se ainda faltam dados, buscar nas compras
+            if (!userFirstName || !userWhatsapp || !userCpf) {
+              const comprasQ = query(collection(db, "compras"), where("email", "==", cleanEmail), limit(1));
+              const comprasSnap = await getDocs(comprasQ).catch(() => ({ empty: true, docs: [] }));
+              let compraData: any = null;
+              if (!comprasSnap.empty) {
+                compraData = comprasSnap.docs[0].data();
+              } else {
+                const comprasQ2 = query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail), limit(1));
+                const comprasSnap2 = await getDocs(comprasQ2).catch(() => ({ empty: true, docs: [] }));
+                if (!comprasSnap2.empty) compraData = comprasSnap2.docs[0].data();
+              }
+              if (compraData) {
+                const nomeCompleto = compraData.clienteNome || '';
+                if (!userFirstName) userFirstName = compraData.customerDetails?.firstName || nomeCompleto.split(' ')[0] || '';
+                if (!userLastName) userLastName = compraData.customerDetails?.lastName || nomeCompleto.split(' ').slice(1).join(' ') || '';
+                if (!userWhatsapp) userWhatsapp = compraData.whatsapp || compraData.clienteWhatsapp || compraData.customerDetails?.phone || '';
+                if (!userCpf) userCpf = (compraData.clienteCpf || compraData.customerDetails?.document || '').replace(/\D/g, '');
+              }
+            }
+
+            // 3. Se ainda faltam dados, buscar nos orders
+            if (!userFirstName || !userWhatsapp || !userCpf) {
+              const ordersQ = query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail), limit(1));
+              const ordersSnap = await getDocs(ordersQ).catch(() => ({ empty: true, docs: [] }));
+              if (!ordersSnap.empty) {
+                const orderData = ordersSnap.docs[0].data();
+                if (!userFirstName) userFirstName = orderData.customerDetails?.firstName || '';
+                if (!userLastName) userLastName = orderData.customerDetails?.lastName || '';
+                if (!userWhatsapp) userWhatsapp = orderData.customerDetails?.phone || '';
+                if (!userCpf) userCpf = (orderData.customerDetails?.document || '').replace(/\D/g, '');
+              }
+            }
+
+            // Atualizar o profileData com os dados encontrados
+            setProfileData((prev) => ({
+              ...prev,
+              firstName: prev.firstName || userFirstName,
+              lastName: prev.lastName || userLastName,
+              whatsapp: prev.whatsapp || userWhatsapp,
+              cpf: prev.cpf || userCpf,
+              email: cleanEmail
+            }));
+
+            // Salvar os dados complementados na coleção users para próximas visitas
+            if (userFirstName || userWhatsapp || userCpf) {
+              const updates: any = {};
+              if (userFirstName && !fetchedProfile.firstName) updates.firstName = userFirstName;
+              if (userLastName && !fetchedProfile.lastName) updates.lastName = userLastName;
+              if (userWhatsapp && !fetchedProfile.whatsapp) updates.whatsapp = userWhatsapp;
+              if (userCpf && !fetchedProfile.cpf) updates.cpf = userCpf;
+              if (Object.keys(updates).length > 0) {
+                const userRef2 = doc(db, "users", currentUser.uid);
+                await updateDoc(userRef2, updates).catch(() => {});
+              }
+            }
+          } catch (enrichErr) {
+            console.error("[PROFILE ENRICH ERROR]", enrichErr);
+          }
+        }
 
         if (currentUser.email) {
           fetchUserHistory(currentUser.email, userCpf, userWhatsapp);
