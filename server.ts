@@ -6350,6 +6350,80 @@ app.get("/api/mercadopago/status", async (req, res) => {
     res.status(500).json({ error: true, message: error.message });
   }
 });
+
+// ENDPOINTS OFICIAIS PARA MODELOS DE INTELIGÊNCIA ARTIFICIAL E RASTREADORES LLM (LLMO / AEO)
+app.get(["/llms.txt", "/llms-full.txt"], async (req, res) => {
+  try {
+    const isFull = req.path.includes("full");
+    const fileName = isFull ? "llms-full.txt" : "llms.txt";
+    
+    // Procura o arquivo base no dist ou public
+    let baseContent = "";
+    const possiblePaths = [
+      path.join(process.cwd(), "dist", fileName),
+      path.join(process.cwd(), "public", fileName),
+      path.join(process.cwd(), fileName)
+    ];
+
+    for (const p of possiblePaths) {
+      if (fs.existsSync(p)) {
+        baseContent = fs.readFileSync(p, "utf-8");
+        break;
+      }
+    }
+
+    if (!baseContent) {
+      baseContent = `# RG Bar Club\n\n> Clube e bar libertino masculino em São Paulo (Rua Rio Grande, 33 - Vila Mariana).\nSite oficial: https://rgbarclub.com.br\n`;
+    }
+
+    // Enriquecimento dinâmico com os últimos artigos e guias publicados no Firestore
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      
+      const guidesSnap = await db.collection("guides").get();
+      if (!guidesSnap.empty) {
+        let guidesMarkdown = `\n\n## Artigos Recentes do Blog e Guias (Publicações Atualizadas)\n`;
+        guidesSnap.forEach((doc: any) => {
+          const g = doc.data();
+          if (g.visible !== false && g.status !== "draft" && g.title) {
+            const cleanSlug = g.slug || g.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+            const desc = g.seoDescription || g.excerpt || (g.content ? g.content.replace(/<[^>]*>/g, '').substring(0, 180) + '...' : '');
+            guidesMarkdown += `- **[${g.title}](https://rgbarclub.com.br/guias/${cleanSlug})** (${g.category || 'Curiosidades'})\n  ${desc}\n`;
+          }
+        });
+        baseContent += guidesMarkdown;
+      }
+
+      // Enriquecimento com eventos cadastrados no Firestore
+      const eventsSnap = await db.collection("events").get();
+      if (!eventsSnap.empty) {
+        let eventsMarkdown = `\n\n## Eventos Especiais em Destaque\n`;
+        eventsSnap.forEach((doc: any) => {
+          const ev = doc.data();
+          if (ev.title) {
+            const evDesc = ev.description || ev.highlight || '';
+            const evDate = ev.specificDate || ev.date || '';
+            const evLink = `https://rgbarclub.com.br/agenda`;
+            eventsMarkdown += `- **${ev.title}** ${evDate ? `(${evDate})` : ''}: ${evDesc} - [Comprar Ingresso](${evLink})\n`;
+          }
+        });
+        baseContent += eventsMarkdown;
+      }
+    } catch (dbErr) {
+      console.error("[LLMS.TXT DYNAMIC ENRICH ERROR]", dbErr);
+    }
+
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.send(baseContent);
+
+  } catch (err: any) {
+    console.error("[LLMS.TXT ERROR]", err);
+    res.status(500).send("Error serving llms.txt");
+  }
+});
+
 // INTERCEPTADOR DE COMPARTILHAMENTO DE LINKS (SEO / THUMBNAILS DINÂMICOS)
 app.get([
   "/agenda/evento/:slug/:id",
