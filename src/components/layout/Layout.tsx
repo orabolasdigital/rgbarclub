@@ -6,6 +6,7 @@ import { WhatsAppWidget } from '../WhatsAppWidget';
 import { Headset } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useThemeConfig } from '../../contexts/ThemeContext';
+import { CookieConsent } from '../CookieConsent';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -187,6 +188,7 @@ export function Layout({ children }: LayoutProps) {
       
       {!isPDV && !isPainelSubdomain && <Footer />}
       {!isPDV && !isAdmin && <WhatsAppWidget />}
+      {!isPDV && !isPainelSubdomain && <CookieConsent />}
     </div>
   );
 }
