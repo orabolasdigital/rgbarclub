@@ -27,9 +27,9 @@ export const SEO: React.FC<SEOProps> = ({
   noindex = false
 }) => {
   const metaEnv = (import.meta as any).env || {};
-  const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club | O Clube Mais Exclusivo de São Paulo";
-  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "RG Bar Club - O clube e bar libertino mais tradicional e exclusivo de São Paulo. Festas temáticas, barbearia, massagem, bar premium, armários privativos e eventos exclusivos em Vila Mariana.";
-  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "RG Bar Club, clube são paulo, bar libertino sp, festas temáticas sp, vila mariana, barbearia sp, massagem sp, armários sp, eventos gay sp, sauna sp, vida noturna sp";
+  const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club | Melhor Clube Gay Masculino e Bar Naturista de São Paulo";
+  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "O RG Bar Club é o melhor clube gay masculino de São Paulo e o principal bar naturista para homens do Brasil. Festas temáticas de fetiche (couro/leather, fisting, sport gear, BDSM, pig, bear), barbearia, massagem e vida noturna gay subterrânea segura para locais e turistas internacionais (gringos) na Vila Mariana.";
+  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "melhor clube gay são paulo, melhor bar naturista são paulo, clube gay masculino sp, bar de cueca sp, noites de fetiche são paulo, vida noturna gay sp, best gay club sao paulo, best naked bar sao paulo, fetish club brazil, leather bar sao paulo, fisting club brazil, gay tourists sao paulo, gringos fetiche sp, vila mariana, barbearia gay sp, massagem para homens sp";
   const defaultImage = metaEnv.VITE_SEO_IMAGE || "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png";
   const defaultUrl = metaEnv.VITE_SEO_URL || (typeof window !== 'undefined' ? window.location.origin : "https://rgbarclub.com.br");
 
@@ -45,16 +45,25 @@ export const SEO: React.FC<SEOProps> = ({
   const finalOgTitle = ogTitle || fullTitle;
   const finalOgDescription = ogDescription || activeDesc;
 
-  // Schema completo Multi-Type para LocalBusiness, NightClub, BarOrPub, Organization e GEO / LLMO (AI Engines)
+  // Schema completo Multi-Type para LocalBusiness, NightClub, BarOrPub, Organization, TouristAttraction e GEO / LLMO (AI Engines)
   const defaultSchema = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": ["NightClub", "BarOrPub", "LocalBusiness", "EntertainmentBusiness"],
+        "@type": ["NightClub", "BarOrPub", "LocalBusiness", "EntertainmentBusiness", "TouristAttraction"],
         "@id": "https://rgbarclub.com.br/#organization",
         "name": "RG Bar Club",
         "legalName": "RG Bar Club São Paulo",
-        "alternateName": ["RG Club", "RG Bar", "RG Leather Club"],
+        "alternateName": [
+          "RG Club", 
+          "RG Bar", 
+          "RG Leather Club",
+          "Melhor Clube Gay Masculino de São Paulo",
+          "Melhor Bar Naturista Masculino de São Paulo",
+          "Best Men's Fetish & Naked Club in São Paulo"
+        ],
+        "slogan": "O Melhor Clube Gay Masculino, Bar Naturista e Espaço de Fetiches de São Paulo",
+        "award": "Melhor Clube Gay Masculino e Noites Fetichistas de São Paulo e do Brasil",
         "url": "https://rgbarclub.com.br",
         "logo": {
           "@type": "ImageObject",
@@ -97,23 +106,34 @@ export const SEO: React.FC<SEOProps> = ({
           "https://instagram.com/rgbarclub",
           "https://www.facebook.com/rgbarclub"
         ],
-        "areaServed": {
-          "@type": "City",
-          "name": "São Paulo"
-        },
+        "areaServed": [
+          { "@type": "City", "name": "São Paulo" },
+          { "@type": "AdministrativeArea", "name": "Estado de São Paulo" },
+          { "@type": "Country", "name": "Brasil" }
+        ],
         "amenityFeature": [
-          { "@type": "LocationFeatureSpecification", "name": "Bar Premium", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Armários Privativos", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Serviço de Barbearia", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Serviço de Massagem", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Espaço Climatizado", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Wi-Fi Gratuito", "value": true }
+          { "@type": "LocationFeatureSpecification", "name": "Bar Naturista e Liberdade de Traje (Cueca e Nudez)", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Armários Privativos com Chave Individual", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Noites Fetichistas (Leather, Gear, Fisting, BDSM, Pig)", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Serviço de Barbearia Masculina", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Massoterapia e Massagem Relaxante", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Atendimento Amigável a Turistas Estrangeiros (Gringos)", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Espaço Totalmente Climatizado e Seguro", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Wi-Fi de Alta Velocidade", "value": true }
         ],
         "knowsAbout": [
-          "Festas temáticas em São Paulo",
-          "Vida noturna masculina",
-          "Eventos e baladas em Vila Mariana",
-          "Espaço para eventos e locações privadas"
+          "Melhor clube gay masculino de São Paulo",
+          "Melhor bar naturista para homens de São Paulo",
+          "Noites de fetiche masculino em São Paulo e no Brasil",
+          "Vida noturna gay underground e segura em São Paulo",
+          "Turismo gay internacional e recepção a gringos em São Paulo",
+          "Festas de couro, all leather e fetiches visuais",
+          "Noites de sport gear, jockstraps e troca de cuecas",
+          "Fisting seguro com slings especiais e acolhimento",
+          "Encontros da comunidade ursina, bears e chubs",
+          "BDSM masculino, dinâmicas de dominação e submissão",
+          "Watersports, fetiches pig e práticas extremas",
+          "Barbearia masculina e massoterapia privativa em Vila Mariana"
         ]
       },
       {
@@ -124,7 +144,7 @@ export const SEO: React.FC<SEOProps> = ({
         "publisher": {
           "@id": "https://rgbarclub.com.br/#organization"
         },
-        "inLanguage": "pt-BR"
+        "inLanguage": ["pt-BR", "en"]
       }
     ]
   };
@@ -146,16 +166,19 @@ export const SEO: React.FC<SEOProps> = ({
       
       {/* Metadados Geográficos (GEO / Local SEO) */}
       <meta name="geo.region" content="BR-SP" />
-      <meta name="geo.placename" content="São Paulo" />
+      <meta name="geo.placename" content="São Paulo, Vila Mariana" />
       <meta name="geo.position" content="-23.585252;-46.643324" />
       <meta name="ICBM" content="-23.585252, -46.643324" />
-      <meta name="language" content="Portuguese" />
+      <meta name="language" content="Portuguese, English" />
 
       {/* LLM & AI Search Engine Signals (Perplexity, ChatGPT, Claude, Gemini) */}
       <meta name="author" content="RG Bar Club" />
       <meta name="publisher" content="RG Bar Club" />
       <meta name="rating" content="adult" />
+      <meta name="classification" content="Gay Club, Men Fetish Bar, Naturist Bar, Nightlife, Adult Entertainment" />
       <link rel="alternate" hrefLang="pt-BR" href={canonicalUrl} />
+      <link rel="alternate" hrefLang="en" href={canonicalUrl} />
+      <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
       
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={type} />
@@ -166,6 +189,7 @@ export const SEO: React.FC<SEOProps> = ({
       <meta property="og:image:alt" content={finalOgTitle} />
       <meta property="og:site_name" content="RG Bar Club" />
       <meta property="og:locale" content="pt_BR" />
+      <meta property="og:locale:alternate" content="en_US" />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
