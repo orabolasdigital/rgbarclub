@@ -2828,13 +2828,57 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
         subject: "[RG] Estoque Atualizado - {data}",
         body: (d) => `<p>Relatório de Atualização de Estoque do dia <strong>${d.data || new Date().toLocaleDateString('pt-BR')}</strong>.</p>`
       },
+      mem_inscricao: {
+        subject: "[RG] Bem Vindo! - {data}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seja muito bem-vindo como membro do RG Bar Club!</p>`
+      },
+      mem_bonus: {
+        subject: "[RG] Você pontuou! - Voucher Fidelidade",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, você acumulou pontos no programa de fidelidade do RG Bar Club!</p>`
+      },
+      not_resgate_vip: {
+        subject: "[RG] Resgate Seu VIP! - Voucher Fidelidade",
+        body: (d) => `<p>Parabéns ${d.nome || 'Cliente'}, você atingiu os pontos necessários para resgatar sua entrada VIP!</p>`
+      },
+      vou_cadastro: {
+        subject: "[RG] Voucher 1ª Vez - R$30 Consuma até {validade}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu voucher de R$ 30,00 de primeira vez foi emitido com sucesso!</p>`
+      },
+      vou_existente: {
+        subject: "[RG] Safadinho, você já tem cadastro!",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, você já possui cadastro em nosso sistema.</p>`
+      },
+      vou_vence: {
+        subject: "[RG] Seu Voucher R$30 Consuma vence {validade}",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu voucher de R$ 30,00 vence em breve (${d.validade || 'esta semana'})!</p>`
+      },
+      vou_resgate: {
+        subject: "[RG] Seu Voucher R$30 Tá te esperando",
+        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu benefício promocional está disponível para uso!</p>`
+      },
+      not_news: {
+        subject: "[RG] Eventos da Semana {periodo}",
+        body: (d) => `<p>Confira a programação de eventos desta semana no RG Bar Club!</p>`
+      },
+      not_blog: {
+        subject: "[RG] Curiosidade - {titulo}",
+        body: (d) => `<p>Novo artigo disponível no blog do RG Bar Club: <strong>${d.titulo || 'Confira no site'}</strong></p>`
+      },
+      n_ingresso: {
+        subject: "NOVO Ingresso Comprado - {evento}",
+        body: (d) => `<p>Novo ingresso comprado: <strong>${d.evento || 'Evento'}</strong> por ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
+      },
       n_agendamento: {
         subject: "NOVO Agendamento Solicitado - {tipo}",
         body: (d) => `<p>Novo agendamento recebido: <strong>${d.tipo || 'Serviço'}</strong> para ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
       },
       n_whatsapp: {
         subject: "NOVO Whatsapp Enviado - {assunto}",
-        body: (d) => `<p>Contato recebido via WhatsApp Widget: ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
+        body: (d) => `<p>Contato recebido via WhatsApp Widget: ${d.nome || 'Cliente'} (${d.telefone || ''}) sobre o assunto <strong>${d.assunto || 'Contato'}</strong>.</p>`
+      },
+      n_loja: {
+        subject: "NOVO Compra Feita - {produto}",
+        body: (d) => `<p>Nova compra realizada na loja: <strong>${d.produto || 'Produto'}</strong> por ${d.nome || 'Cliente'}.</p>`
       }
     };
 
@@ -2852,13 +2896,7 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
     }
 
     const payload = data || {};
-    const finalSubject = rawSubject
-      .replace("{evento}", payload.evento || payload.itemTitle || "RG Bar Club")
-      .replace("{produto}", payload.produto || payload.itemTitle || "Produto")
-      .replace("{tipo}", payload.tipo || "Agendamento")
-      .replace("{assunto}", payload.assunto || "Contato")
-      .replace("{data}", payload.data || new Date().toLocaleDateString('pt-BR'));
-
+    const finalSubject = replaceTemplateVariables(rawSubject, payload);
     const innerContent = template.body(payload);
 
     const fullHtml = `
@@ -2881,8 +2919,11 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
     const cleanKey = idempotencyKey || `${recipient}_${flowId}_${payload.codigo || payload.comandaId || Date.now()}`;
     const queueId = await queueEmail(db, recipient, finalSubject, fullHtml, {
       flowId,
-      idempotencyKey: cleanKey
+      idempotencyKey: cleanKey,
+      data: payload
     });
+
+    return res.status(200).json({ success: true, queueId, flowId });
 
     return res.status(200).json({ success: true, queueId, flowId });
 
@@ -4418,12 +4459,63 @@ async function getSmtpConfig(db: any) {
   };
 }
 
+function replaceTemplateVariables(template: string, data: Record<string, any> = {}): string {
+  if (!template) return "";
+  let result = template;
+
+  const mapping: Record<string, string> = {
+    assunto: data.assunto || data.subject || data.motivo || data.origem || "Contato",
+    evento: data.evento || data.eventTitle || data.eventoNome || data.itemTitle || data.title || "RG Bar Club",
+    produto: data.produto || data.itemTitle || data.title || "Produto",
+    tipo: data.tipo || data.serviceType || data.modalidade || "Agendamento",
+    nome: data.nome || data.name || data.clienteNome || (data.firstName ? `${data.firstName} ${data.lastName || ''}`.trim() : "") || "Cliente",
+    cliente: data.nome || data.name || data.clienteNome || (data.firstName ? `${data.firstName} ${data.lastName || ''}`.trim() : "") || "Cliente",
+    data: data.data || data.eventDate || data.reservationDate || data.dataEvento || data.date || new Date().toLocaleDateString("pt-BR"),
+    validade: data.validade || data.validadeVoucher || data.validDate || "7 dias",
+    horario: data.horario || data.hora || data.reservationTime || "",
+    hora: data.hora || data.horario || data.reservationTime || "",
+    telefone: data.telefone || data.phone || data.whatsapp || "",
+    whatsapp: data.whatsapp || data.telefone || data.phone || "",
+    email: data.email || data.clienteEmail || "",
+    valor: data.valor || data.valorTotal || (data.totalAmount !== undefined ? `R$ ${Number(data.totalAmount).toFixed(2).replace('.', ',')}` : "") || "",
+    total: data.total || data.valorTotal || (data.totalAmount !== undefined ? `R$ ${Number(data.totalAmount).toFixed(2).replace('.', ',')}` : "") || "",
+    codigo: data.codigo || data.codigoIngresso || data.voucherCode || data.voucher || "",
+    voucher: data.voucher || data.codigoVoucher || data.codigoIngresso || data.voucherCode || data.codigo || "",
+    pontos: data.pontos !== undefined ? String(data.pontos) : "",
+    periodo: data.periodo || new Date().toLocaleDateString("pt-BR"),
+    titulo: data.titulo || data.title || "RG Bar Club"
+  };
+
+  for (const [key, val] of Object.entries(mapping)) {
+    const valStr = String(val || "");
+    const regex1 = new RegExp(`\\{${key}\\}`, "gi");
+    const regex2 = new RegExp(`\\{\\{${key}\\}\\}`, "gi");
+    const regex3 = new RegExp(`\\(${key}\\)`, "gi");
+    result = result.replace(regex1, valStr).replace(regex2, valStr).replace(regex3, valStr);
+  }
+
+  for (const [k, v] of Object.entries(data)) {
+    if (typeof v === "string" || typeof v === "number") {
+      const vStr = String(v);
+      const reg1 = new RegExp(`\\{${k}\\}`, "gi");
+      const reg2 = new RegExp(`\\{\\{${k}\\}\\}`, "gi");
+      result = result.replace(reg1, vStr).replace(reg2, vStr);
+    }
+  }
+
+  // Limpar chaves não resolvidas para não vazar tags brutas no título
+  result = result.replace(/\{[a-zA-Z0-9_.-]+\}/g, "").replace(/\s{2,}/g, " ").trim();
+  result = result.replace(/\s*-\s*$/, "").replace(/\s*:\s*$/, "").trim();
+
+  return result;
+}
+
 async function queueEmail(
   db: any,
   to: string,
   subject: string,
   htmlContent: string,
-  options?: { flowId?: string; cc?: string; idempotencyKey?: string }
+  options?: { flowId?: string; cc?: string; idempotencyKey?: string; data?: Record<string, any> }
 ): Promise<string | null> {
   try {
     if (!to || !subject || !htmlContent) {
@@ -4462,6 +4554,9 @@ async function queueEmail(
         // Usa o assunto padrão
       }
     }
+
+    // Interpolar variáveis nos colchetes (ex: NOVO Whatsapp Enviado - {assunto} -> NOVO Whatsapp Enviado - Locação do clube)
+    finalSubject = replaceTemplateVariables(finalSubject, options?.data || {});
 
     let finalToEmail = to.trim();
     let ccEmail = options?.cc || "";
@@ -4519,7 +4614,7 @@ async function queueEmail(
       }, { merge: true });
     }
 
-    console.log(`[QUEUE EMAIL] E-mail enfileirado com sucesso. ID: ${docRef.id} para ${finalToEmail} [Flow: ${flowId}]`);
+    console.log(`[QUEUE EMAIL] E-mail enfileirado com sucesso. ID: ${docRef.id} para ${finalToEmail} [Flow: ${flowId}] Assunto: "${finalSubject}"`);
     processEmailQueue(db).catch(err => console.error("[IMMEDIATE DISPATCH ERROR]", err?.message || err));
     return docRef.id;
   } catch (err: any) {
@@ -4568,6 +4663,18 @@ async function processEmailQueue(db: any) {
       const emailData = doc.data();
       const docRef = doc.ref;
       const retryCount = emailData.retryCount || 0;
+      const createdAtMs = emailData.createdAt ? new Date(emailData.createdAt).getTime() : 0;
+      const MAX_QUEUE_AGE_MS = 2 * 60 * 60 * 1000; // 2 horas de tolerância máxima para fila
+
+      // Regra de segurança: Se o e-mail na fila foi criado há mais de 2 horas ou de sessões antigas, descartar para não reenviar e-mails antigos/repetidos
+      if (createdAtMs > 0 && (Date.now() - createdAtMs > MAX_QUEUE_AGE_MS)) {
+        console.log(`[EMAIL WORKER] Descartando e-mail antigo da fila (criado em ${emailData.createdAt}): ${doc.id}`);
+        await docRef.update({
+          status: "expired_old",
+          lastError: "Descartado: item da fila anterior ao momento atual (evita envio de e-mails antigos repetidos)."
+        });
+        continue;
+      }
 
       if (retryCount >= 5) {
         await docRef.update({
@@ -4770,13 +4877,28 @@ async function processEmailAutomations(
        return;
     }
 
-    const subject = subjectTemplate
-       .replace("{evento}", itemTitle)
-       .replace("{produto}", itemTitle);
+    const emailDataPayload = {
+      evento: itemTitle,
+      produto: itemTitle,
+      itemTitle,
+      nome: payer.firstName,
+      firstName: payer.firstName,
+      lastName: payer.lastName,
+      email: payer.email,
+      telefone: payer.phone,
+      whatsapp: payer.phone,
+      documento: payer.document,
+      totalAmount,
+      valor: `R$ ${totalAmount.toFixed(2).replace('.', ',')}`,
+      voucher: codigoVoucher,
+      codigo: codigoVoucher
+    };
+
+    const finalSubject = replaceTemplateVariables(subjectTemplate, emailDataPayload);
 
     const emailBody = `
       <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
-        <h2 style="color: #ff4d00;">${subject}</h2>
+        <h2 style="color: #ff4d00;">${finalSubject}</h2>
         <p>Olá ${payer.firstName},</p>
         <p>O status do seu pedido é: <strong style="text-transform: uppercase;">${status}</strong>.</p>
         <div style="background-color: #111; padding: 15px; border-left: 4px solid #ff4d00; margin: 15px 0;">
@@ -4792,15 +4914,20 @@ async function processEmailAutomations(
       </div>
     `;
 
-    // Send customer email
-    const sent = await sendGmailEmail(db, payer.email.toLowerCase(), subject, emailBody, flowId);
+    // Send customer email via queue with idempotency and variable replacement
+    const queueId = await queueEmail(db, payer.email.toLowerCase(), finalSubject, emailBody, {
+      flowId,
+      idempotencyKey: logId,
+      data: emailDataPayload
+    });
     
     // Log in automation_logs
     await logRef.set({
       flowId,
       uniqueKey,
+      queueId,
       recipient: payer.email.toLowerCase(),
-      statusSent: sent,
+      statusSent: !!queueId,
       timestamp: new Date().toISOString()
     });
 
@@ -4822,9 +4949,12 @@ async function processEmailAutomations(
             </div>
           </div>
        `;
-       // Avoid logging internal copies, just fire and forget
        const internalFlowId = type === "evento" ? "n_ingresso" : "n_loja";
-       sendGmailEmail(db, bccEmail.toLowerCase(), internalSubject, internalBody, internalFlowId).catch(e => console.error(e));
+       await queueEmail(db, bccEmail.toLowerCase(), internalSubject, internalBody, {
+         flowId: internalFlowId,
+         idempotencyKey: `internal_${logId}`,
+         data: emailDataPayload
+       }).catch(e => console.error(e));
     }
 
   } catch (e) {
@@ -4951,12 +5081,20 @@ let isListeningCaixas = false;
 function setupCaixasFechadosRealtimeSync(db: any) {
   if (isListeningCaixas) return;
   isListeningCaixas = true;
+  const listenerStartTime = new Date().toISOString();
   console.log("[BOOT] Ativando listener em tempo real para Relatório de Fechamento de Caixa...");
   db.collection("caixas_fechados").onSnapshot((snapshot: any) => {
     snapshot.docChanges().forEach(async (change: any) => {
       if (change.type === "added") {
         const reportData = change.doc.data();
         const reportId = change.doc.id;
+
+        // Regra de segurança: ignorar relatórios históricos gerados antes do início desta sessão/momento atual
+        const reportDate = reportData.dataFechamento || reportData.createdAt || "";
+        if (reportDate && reportDate < listenerStartTime) {
+          return;
+        }
+
         // Evita duplicidade no disparo de e-mails
         if (reportData.emailSent) {
           return;
@@ -5331,73 +5469,7 @@ async function syncPurchaseToCRM(
       }
     }
 
-    if (isApproved && codigoVoucher) {
-      if (!sentVoucherEmails.has(codigoVoucher)) {
-        sentVoucherEmails.add(codigoVoucher);
-        
-        const payerName = `${payer.firstName} ${payer.lastName}`.trim();
-        const cpfText = payer.document || "Não Informado";
-        const phoneText = payer.phone || "Não Informado";
-        
-        const emailBody = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px dashed #ff4d00; border-radius: 12px; background-color: #050505; color: #ffffff; box-shadow: 0 4px 15px rgba(255,77,0,0.1);">
-            <div style="text-align: center; margin-bottom: 25px;">
-              <h1 style="color: #ff4d00; text-transform: uppercase; font-size: 26px; margin: 0;">RG BAR CLUB</h1>
-              <p style="color: #888; font-size: 11px; margin-top: 5px; text-transform: uppercase; tracking-widest;">Voucher de Confirmação & Ingresso</p>
-            </div>
-            
-            <p style="font-size: 16px; color: #fdfdfd; margin-bottom: 15px;">Olá, <strong>${payerName}</strong>!</p>
-            <p style="font-size: 14px; color: #cccccc; line-height: 1.6; margin-bottom: 25px;">Seu pagamento foi confirmado com sucesso. O seu voucher eletrônico está pronto para uso e deve ser apresentado na entrada/recepção.</p>
-            
-            <div style="background-color: #111; border: 1px solid #222; padding: 15px; border-radius: 6px; margin-bottom: 25px;">
-              <h3 style="color: #ff4d00; text-transform: uppercase; font-size: 14px; margin: 0 0 12px 0;">Detalhes da Aquisição</h3>
-              <table style="width: 100%; font-size: 13px; color: #ccc; border-collapse: collapse;">
-                <tr>
-                  <td style="padding: 5px 0; font-weight: bold; width: 110px; color: #888;">CONCEITO / ITEM:</td>
-                  <td style="padding: 5px 0; color: #fff;">${itemTitle}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 5px 0; font-weight: bold; color: #888;">BENEFICIÁRIO:</td>
-                  <td style="padding: 5px 0; color: #fff;">${payerName}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 5px 0; font-weight: bold; color: #888;">DOCUMENTO / CPF:</td>
-                  <td style="padding: 5px 0; color: #fff;">${cpfText}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 5px 0; font-weight: bold; color: #888;">TELEFONE / WP:</td>
-                  <td style="padding: 5px 0; color: #fff;">+55 ${phoneText}</td>
-                </tr>
-                <tr>
-                  <td style="padding: 5px 0; font-weight: bold; color: #888;">VALOR TOTAL:</td>
-                  <td style="padding: 5px 0; color: #fff;">R$ ${Number(totalAmount).toFixed(2).replace('.', ',')}</td>
-                </tr>
-              </table>
-            </div>
-
-            <div style="background: linear-gradient(135deg, #1f0b00, #ff4d00); padding: 20px; border-radius: 8px; text-align: center; border: 1px solid #ff4d00; margin-bottom: 25px;">
-              <p style="margin: 0; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 2px;">CÓDIGO EXCLUSIVO VOUCHER</p>
-              <h2 style="margin: 10px 0; color: #fff; font-size: 32px; font-weight: bold; letter-spacing: 4px; font-family: monospace;">${codigoVoucher}</h2>
-              <p style="margin: 0; color: #ffe6d9; font-size: 11px;">Não compartilhe esta Hash. Ela é intransferível.</p>
-            </div>
-
-            <div style="border-top: 1px solid #222; padding-top: 20px; font-size: 12px; color: #666; text-align: center;">
-              <p style="margin: 0;">Obrigado por escolher o clube!</p>
-              <p style="margin: 5px 0 0 0;">Dúvidas ou suporte? Entre em contato pelo nosso site.</p>
-            </div>
-          </div>
-        `;
-
-        console.log(`[CRM SERVER SYNC] Enviando e-mail de compra aprovada via Gmail API para ${payer.email}...`);
-        sendGmailEmail(db, emailLower, "Voucher Emitido - RG Bar Club", emailBody)
-          .then(sucesso => {
-            console.log(`[CRM SERVER SYNC] Status de envio do e-mail de voucher: ${sucesso ? 'sucesso' : 'falha'}`);
-          })
-          .catch(errEmail => {
-            console.error("[CRM SERVER SYNC] Erro disparando envio do e-mail:", errEmail);
-          });
-      }
-    }
+    // O envio do e-mail ao cliente (com voucher e cópia interna se habilitada) é gerenciado de forma centralizada pelo processEmailAutomations acima.
   } catch (err: any) {
     console.error("[CRM SERVER SYNC] Erro ao sincronizar compra no CRM:", err);
   }

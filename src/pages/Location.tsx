@@ -306,6 +306,39 @@ export function LocationPage() {
            'Locação',
            `Solicitação de reserva de locação para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
          );
+         // Disparar automação de e-mail ao cliente (age_solicita) e equipe (n_agendamento)
+         if (formData.email) {
+           fetch('/api/admin/automations/trigger-flow', {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify({
+               flowId: 'age_solicita',
+               recipient: formData.email.toLowerCase(),
+               data: {
+                 nome: formData.nome,
+                 tipo: `Locação (${modalType})`,
+                 data: formData.data,
+                 horario: formData.hora
+               },
+               idempotencyKey: `age_solicita_${code}`
+             })
+           }).catch(err => console.error("Erro ao disparar fluxo age_solicita:", err));
+         }
+
+         fetch('/api/admin/automations/trigger-flow', {
+           method: 'POST',
+           headers: { 'Content-Type': 'application/json' },
+           body: JSON.stringify({
+             flowId: 'n_agendamento',
+             recipient: 'rgbarclubleather@gmail.com',
+             data: {
+               nome: `${formData.nome} ${formData.sobrenome}`,
+               telefone: formData.whatsapp,
+               tipo: `Locação (${modalType}) - ${formData.data} ${formData.hora}`
+             },
+             idempotencyKey: `n_agendamento_${code}`
+           })
+         }).catch(err => console.error("Erro ao disparar fluxo n_agendamento:", err));
        } catch (err) {
          console.error("Erro ao salvar no CRM", err);
        }
