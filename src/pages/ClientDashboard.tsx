@@ -140,8 +140,8 @@ export function ClientDashboard() {
       setLoadingHistory(true);
       try {
         const cleanEmail = (emailStr || "").toLowerCase().trim();
-        const cleanCpf = (userCpf || profileData.cpf || "").replace(/\D/g, "");
-        const cleanPhone = (userPhone || profileData.whatsapp || "").replace(/\D/g, "");
+        const cleanCpf = (userCpf || "").replace(/\D/g, "");
+        const cleanPhone = (userPhone || "").replace(/\D/g, "");
 
         // Multi-field query for tickets (compras + orders)
         const ticketQueries: any[] = [];
@@ -164,39 +164,62 @@ export function ClientDashboard() {
 
         const ticketSnaps = await Promise.all(ticketQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
         const ticketMap = new Map<string, any>();
+        
         ticketSnaps.forEach(snap => {
           (snap.docs || []).forEach((docSnap: any) => {
             const data = docSnap.data();
-            // Normalizar título do evento (compras usa ingresso.eventoNome / eventoId, orders usa items.title)
+            
+            // Segurança estrita: Garante que o documento pertence de fato ao usuário autenticado
+            const docEmail = (data.email || data.clienteEmail || data.customerDetails?.email || "").toLowerCase().trim();
+            const docCpf = (data.clienteCpf || data.customerDetails?.document || data.documento || data.cpf || "").replace(/\D/g, "");
+            const docPhone = (data.whatsapp || data.clienteWhatsapp || data.customerDetails?.phone || data.phone || data.telefone || "").replace(/\D/g, "");
+
+            const matchesUser = 
+              (cleanEmail && docEmail === cleanEmail) ||
+              (cleanCpf && cleanCpf.length >= 11 && docCpf === cleanCpf) ||
+              (cleanPhone && cleanPhone.length >= 8 && docPhone.endsWith(cleanPhone.slice(-8)));
+
+            if (!matchesUser) return;
+
+            // Normalizar título do evento
             const titulo = data.titulo || data.eventTitle || data.ingresso?.eventoNome || data.eventoId || data.items?.title || (Array.isArray(data.items) ? data.items[0]?.title : null) || "Ingresso Site";
-            // Normalizar código do voucher (compras usa codigoIngresso, orders usa voucherCode)
+            // Normalizar código do voucher
             const codigoIngresso = data.codigoIngresso || data.voucherCode || data.ingresso?.codigoSite || docSnap.id;
-            // Normalizar data do evento (compras usa eventDate/dateStr, orders usa eventDate)
+            // Normalizar data do evento
             const eventDate = data.eventDate || data.dateStr || data.dataEvento || null;
             // Normalizar data de compra
             const dataCompra = data.dataCompra || data.createdAt || data.created_at || null;
-            // Normalizar status (compras usa statusPagamento, orders usa status)
-            const statusPagamento = data.statusPagamento || data.status || 'pendente';
-            // Normalizar usado
+            // Normalizar status e aprovação
+            const isDocApproved = (data.statusPagamento === 'approved' || data.status === 'approved' || data.statusPagamento === 'confirmed' || data.usado === true || data.validadoNoPDV === true);
+            const isDocRejected = (data.statusPagamento === 'rejected' || data.status === 'rejected' || data.statusPagamento === 'cancelled' || data.status === 'cancelled');
+            const statusPagamento = isDocApproved ? 'approved' : (isDocRejected ? 'rejected' : (data.statusPagamento || data.status || 'pendente'));
             const usado = data.usado === true || data.validadoNoPDV === true || data.status === 'usado';
             
-            // Chave única para desduplicação (garante que o mesmo ingresso não apareça duplicado se existir em compras e orders)
+            // Chave única para desduplicação (código do voucher ou orderId)
             const dedupKey = (codigoIngresso && codigoIngresso !== docSnap.id) 
               ? codigoIngresso.trim().toUpperCase() 
               : (data.orderId || docSnap.id);
 
             if (ticketMap.has(dedupKey)) {
               const existing = ticketMap.get(dedupKey);
+              const existingApproved = (existing.statusPagamento === 'approved' || existing.status === 'approved' || existing.statusPagamento === 'confirmed' || existing.usado === true || existing.validadoNoPDV === true);
+              
+              const finalApproved = existingApproved || isDocApproved;
+              const finalUsado = existing.usado || usado;
+              const finalStatusPagamento = finalApproved ? 'approved' : (isDocRejected ? 'rejected' : (existing.statusPagamento || statusPagamento));
+              const finalStatus = finalApproved ? 'approved' : (isDocRejected ? 'rejected' : (existing.status || data.status || statusPagamento));
+
               ticketMap.set(dedupKey, {
                 ...existing,
-                ...data,
-                id: existing.id || docSnap.id,
+                ...(isDocApproved ? data : {}),
+                id: isDocApproved ? docSnap.id : existing.id,
                 titulo: (existing.titulo && existing.titulo !== "Ingresso Site") ? existing.titulo : titulo,
                 codigoIngresso: existing.codigoIngresso || codigoIngresso,
-                eventDate: existing.eventDate || eventDate,
-                dataCompra: existing.dataCompra || dataCompra,
-                statusPagamento: (existing.statusPagamento === 'approved' || statusPagamento === 'approved') ? 'approved' : (existing.statusPagamento || statusPagamento),
-                usado: existing.usado || usado,
+                eventDate: isDocApproved ? (eventDate || existing.eventDate) : (existing.eventDate || eventDate),
+                dataCompra: isDocApproved ? (dataCompra || existing.dataCompra) : (existing.dataCompra || dataCompra),
+                statusPagamento: finalStatusPagamento,
+                status: finalStatus,
+                usado: finalUsado,
                 clienteNome: existing.clienteNome || data.clienteNome || '',
                 whatsapp: existing.whatsapp || data.whatsapp || data.clienteWhatsapp || '',
                 email: existing.email || data.email || data.clienteEmail || ''
@@ -209,14 +232,28 @@ export function ClientDashboard() {
                 codigoIngresso, 
                 eventDate,
                 dataCompra,
-                statusPagamento,
+                statusPagamento: isDocApproved ? 'approved' : statusPagamento,
+                status: isDocApproved ? 'approved' : (data.status || statusPagamento),
                 usado
               });
             }
           });
         });
 
-        const ticketsList = Array.from(ticketMap.values());
+        // Filtrar apenas compras aprovadas ou já utilizadas (ignora tentativas rejeitadas isoladas)
+        let ticketsList = Array.from(ticketMap.values()).filter(t => 
+          t.statusPagamento === 'approved' || t.status === 'approved' || t.statusPagamento === 'confirmed' || t.usado === true
+        );
+
+        // Ordenar: Ingressos ativos primeiro, depois por data do evento mais recente
+        ticketsList.sort((a, b) => {
+          if (!a.usado && b.usado) return -1;
+          if (a.usado && !b.usado) return 1;
+          const dateA = a.dataCompra ? new Date(a.dataCompra).getTime() : 0;
+          const dateB = b.dataCompra ? new Date(b.dataCompra).getTime() : 0;
+          return dateB - dateA;
+        });
+
         setRealTickets(ticketsList);
 
         // Fetch Real Product Purchases (orders_store)
@@ -1039,6 +1076,27 @@ export function ClientDashboard() {
   const handleLogout = async () => {
     window.localStorage.removeItem("rg_member_auth");
     setUser(null);
+    setProfileData({
+      firstName: "",
+      lastName: "",
+      email: "",
+      whatsapp: "",
+      cpf: "",
+      address: "",
+      photoData: "",
+      cardNumber: "",
+      cardExpiry: "",
+      cardCvv: "",
+      newsletter: true,
+      points: 0,
+      createdAt: 0,
+    });
+    setRealTickets([]);
+    setRealProductPurchases([]);
+    setRealReservations([]);
+    setRealConsumption([]);
+    setCrmContact(null);
+    setLoginError(null);
     try {
       await signOut(auth);
     } catch(e) {}
