@@ -1161,13 +1161,6 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
-               <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded mb-4">
-                  <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-1 font-bold">Cadastro de Novo Cliente</h4>
-                  <p className="font-barlow text-gray-300 text-xs">
-                     Preencha o <strong>Nome</strong> e obrigatoriamente pelo menos <strong>UM</strong> dos dados de contato/documento: <strong>WhatsApp, E-mail ou CPF</strong> para liberar o armário e abrir comanda.
-                  </p>
-               </div>
-
                {formErrors.general && (
                   <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
                      ⚠️ {formErrors.general}
@@ -1193,32 +1186,34 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
-                    label="WhatsApp (Obrigatório se sem E-mail/CPF)"
+                    label="WhatsApp"
                     value={whatsapp}
                     onChange={e=>setWhatsapp(e.target.value)}
-                    placeholder="(DD) 99999-9999"
+                    placeholder="(11) 99999-9999"
                     error={formErrors.whatsapp}
                     onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
                  />
                  <ValidatedInput
-                    label="E-mail (Obrigatório se sem WhatsApp/CPF)"
+                    label="E-mail"
                     type="email"
                     value={email}
                     onChange={e=>setEmail(e.target.value)}
+                    placeholder="cliente@email.com"
                     error={formErrors.email}
                     onClearError={() => setFormErrors({ ...formErrors, email: '', general: '' })}
                  />
                </div>
                <div>
                   <div className="flex gap-2 mb-1 items-end">
-                     <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none">
-                       <option value="cpf">CPF (Obrigatório se sem WhatsApp/E-mail)</option>
+                     <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none py-0.5">
+                       <option value="cpf">CPF</option>
                        <option value="passaporte">Passaporte</option>
                      </select>
                   </div>
                   <ValidatedInput
                      value={cpf}
                      onChange={e=>setCpf(e.target.value)}
+                     placeholder={docType === 'cpf' ? '000.000.000-00' : 'Número do passaporte'}
                      error={formErrors.cpf}
                      onClearError={() => setFormErrors({ ...formErrors, cpf: '', general: '' })}
                   />
@@ -1226,20 +1221,23 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
-                  <button type="submit" className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
+                  <button 
+                    type="submit" 
+                    disabled={!nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
+                    className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all ${
+                      nome.trim() && (whatsapp.trim() || email.trim() || cpf.trim())
+                        ? 'bg-[#ff4d00] text-black hover:bg-white cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.4)]'
+                        : 'bg-white/10 text-gray-500 cursor-not-allowed opacity-50'
+                    }`}
+                  >
+                    Avançar
+                  </button>
                </div>
             </form>
           )}
 
           {view === 'confirm_client' && (
             <form onSubmit={handleConfirmClient} className="space-y-4">
-               <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded mb-4">
-                  <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-1 font-bold">Confirmação Obrigatória dos Dados</h4>
-                  <p className="font-barlow text-gray-300 text-xs">
-                     Após a pesquisa por nome, é obrigatório confirmar o <strong>WhatsApp, E-mail ou CPF</strong> do cliente. Pelo menos um desses dados deve estar preenchido para abrir o armário e a comanda.
-                  </p>
-               </div>
-
                {formErrors.general && (
                   <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
                      ⚠️ {formErrors.general}
@@ -1265,32 +1263,34 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
-                    label="WhatsApp (Obrigatório se sem E-mail/CPF)"
+                    label="WhatsApp"
                     value={whatsapp}
                     onChange={e=>setWhatsapp(e.target.value)}
-                    placeholder="(DD) 99999-9999"
+                    placeholder="(11) 99999-9999"
                     error={formErrors.whatsapp}
                     onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
                  />
                  <ValidatedInput
-                    label="E-mail (Obrigatório se sem WhatsApp/CPF)"
+                    label="E-mail"
                     type="email"
                     value={email}
                     onChange={e=>setEmail(e.target.value)}
+                    placeholder="cliente@email.com"
                     error={formErrors.email}
                     onClearError={() => setFormErrors({ ...formErrors, email: '', general: '' })}
                  />
                </div>
                <div>
                   <div className="flex gap-2 mb-1 items-end">
-                     <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none">
-                       <option value="cpf">CPF (Obrigatório se sem WhatsApp/E-mail)</option>
+                     <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none py-0.5">
+                       <option value="cpf">CPF</option>
                        <option value="passaporte">Passaporte</option>
                      </select>
                   </div>
                   <ValidatedInput
                      value={cpf}
                      onChange={e=>setCpf(e.target.value)}
+                     placeholder={docType === 'cpf' ? '000.000.000-00' : 'Número do passaporte'}
                      error={formErrors.cpf}
                      onClearError={() => setFormErrors({ ...formErrors, cpf: '', general: '' })}
                   />
@@ -1298,7 +1298,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
                   <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
-                  <button type="submit" className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Confirmar & Avançar</button>
+                  <button 
+                    type="submit" 
+                    disabled={!nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
+                    className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all ${
+                      nome.trim() && (whatsapp.trim() || email.trim() || cpf.trim())
+                        ? 'bg-[#ff4d00] text-black hover:bg-white cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.4)]'
+                        : 'bg-white/10 text-gray-500 cursor-not-allowed opacity-50'
+                    }`}
+                  >
+                    Confirmar & Avançar
+                  </button>
                </div>
             </form>
           )}
