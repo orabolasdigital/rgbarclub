@@ -1,57 +1,63 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AutomationsDashboard } from './automations/AutomationsDashboard';
 import { AutomationsSettings } from './automations/AutomationsSettings';
 import { AutomationsFlowEditor } from './automations/AutomationsFlowEditor';
 import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
+import { db } from '../../lib/firebase';
+import { collection, getDocs, doc, setDoc, getDoc } from 'firebase/firestore';
 
 const TABS = [
   'Dashboard', 'Notificações', 'Eventos', 'Agendamentos', 'Loja', 'Balcão', 
   'Membros', 'Modelos', 'Configurações'
 ];
 
-type FlowItem = { id: string, name: string, desc: string, icon: string, active: boolean };
+export type FlowItem = { 
+  id: string; 
+  name: string; 
+  trigger: string; 
+  time: string; 
+  recipient: string; 
+  icon: string; 
+  active: boolean;
+};
 
 export const FLOWS_MOCK: Record<string, FlowItem[]> = {
-  Eventos: [
-    { id: 'ev_interesse', name: 'Interesse (Carrinho Abandonado)', desc: 'Gatilho: Cliente não conclui o pagamento | Título: [RG] Não seja tímido - {evento}', icon: 'cursor-click', active: true },
-    { id: 'ev_aprovada', name: 'Compra Aprovada', desc: 'Gatilho: Pagamento aprovado | Título: [RG] Ingresso Comprado! - {evento}', icon: 'check-circle', active: true },
-    { id: 'ev_abertura', name: 'Abertura Evento', desc: 'Gatilho: 1 hora antes | Título: [RG] Você vem né? - {evento}', icon: 'door-open', active: true },
-    { id: 'ev_mudanca', name: 'Mudança Evento', desc: 'Gatilho: Edição de informação | Título: [RG] Tivemos mudanças! - {evento}', icon: 'warning', active: true },
-    { id: 'ev_avaliacao', name: 'Avaliação Evento', desc: 'Gatilho: 6 horas após o fim | Título: [RG] Gostou safadinho? - {evento}', icon: 'star', active: true },
+  'Notificações': [
+    { id: 'n_ingresso', name: '[RG] NOVO INGRESSO COMPRADO!', trigger: 'Pagamento de ingresso antecipado confirmado/aprovado', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'ticket', active: true },
+    { id: 'n_agendamento', name: '[RG] NOVO AGENDAMENTO!', trigger: 'Formulário enviado (Locação, Massagem, Barbearia)', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'calendar-plus', active: true },
+    { id: 'n_whatsapp', name: '[RG] NOVO WHATSAPP!', trigger: 'Formulário do pop-up de WhatsApp preenchido', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'whatsapp-logo', active: true },
   ],
-  Agendamentos: [
-    { id: 'age_solicita', name: 'Solicitação Agendamento', desc: 'Gatilho: Preenche formulário | Título: [RG] Agendamento Solicitado - {tipo}', icon: 'envelope', active: true },
-    { id: 'age_confirma', name: 'Confirmação Agendamento', desc: 'Gatilho: 2 horas antes | Título: [RG] Confirmação do Agendamento - {tipo}', icon: 'calendar-check', active: true },
-    { id: 'age_avaliacao', name: 'Avaliação Agendamento', desc: 'Gatilho: 12 horas depois | Título: [RG] O que Achou? - {tipo}', icon: 'star', active: true },
+  'Eventos': [
+    { id: 'ev_interesse', name: '[RG] INTERESSE EVENTO', trigger: 'Iniciou processo de compra com e-mail, sem aprovação', time: '1 hora', recipient: 'E-mail do Cliente', icon: 'cursor-click', active: true },
+    { id: 'ev_aprovada', name: '[RG] INGRESSO COMPRADO', trigger: 'Pagamento aprovado', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'check-circle', active: true },
+    { id: 'ev_abertura', name: '[RG] ABERTURA EVENTO', trigger: 'Possui ingresso/cadastro relacionado ao evento', time: '1 hora antes', recipient: 'E-mail do Cliente', icon: 'door-open', active: true },
+    { id: 'ev_mudanca', name: '[RG] MUDANÇA EVENTO', trigger: 'Alteração relevante (data, horário, local, cancelamento)', time: 'Imediato', recipient: 'Pessoas impactadas', icon: 'warning', active: true },
+    { id: 'ev_avaliacao', name: '[RG] AVALIAÇÃO EVENTO', trigger: 'Cliente relacionado ao evento ocorrido', time: '10 horas após o fim', recipient: 'E-mail do Cliente', icon: 'star', active: true },
   ],
-  Loja: [
-    { id: 'loj_abandono', name: 'Interesse (Carrinho Abandonado)', desc: 'Gatilho: Não conclui a compra | Título: [RG] Não seja tímido - {produto}', icon: 'shopping-cart', active: true },
-    { id: 'loj_aprovada', name: 'Compra Aprovada', desc: 'Gatilho: Pagamento aprovado | Título: [RG] Compra Aprovada - {produto}', icon: 'shopping-bag', active: true },
-    { id: 'loj_avaliacao', name: 'Avaliação', desc: 'Gatilho: 3 horas após prazo | Título: [RG] Gostou safadinho? - {produto}', icon: 'star', active: true },
+  'Agendamentos': [
+    { id: 'age_solicita', name: '[RG] SOLICITAÇÃO AGENDAMENTO', trigger: 'Envio do formulário (Locação, Massagem, Barbearia)', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'envelope', active: true },
+    { id: 'age_confirma', name: '[RG] CONFIRMAÇÃO AGENDAMENTO', trigger: 'Agendamento confirmado / Lembrete', time: 'Imediato + 1h antes', recipient: 'E-mail do Cliente', icon: 'calendar-check', active: true },
+    { id: 'age_avaliacao', name: '[RG] AVALIAÇÃO AGENDAMENTO', trigger: 'Atendimento realizado', time: '10 horas após o fim', recipient: 'E-mail do Cliente', icon: 'star', active: true },
   ],
-  Balcão: [
-    { id: 'pdv_cadastro', name: 'Cadastro Cliente', desc: 'Gatilho: Cadastrado pela primeira vez no pdv | Título: [RG] Entrada Liberada! - {evento}', icon: 'user-plus', active: true },
-    { id: 'pdv_fechamento', name: 'Fechamento Cliente', desc: 'Gatilho: Comanda fechada | Título: [RG] Seu Consumo - {evento}', icon: 'receipt', active: true },
-    { id: 'pdv_fatura', name: 'Relatório Diário', desc: 'Gatilho: Caixa fechado | Título: [RG] Fechamento Caixa - {data}', icon: 'chart-bar', active: true },
-    { id: 'pdv_estoque', name: 'Estoque Diário', desc: 'Gatilho: Caixa fechado e atualizado | Título: [RG] Estoque Atualizado - {data}', icon: 'warning-octagon', active: true },
+  'Loja': [
+    { id: 'loj_abandono', name: '[RG] INTERESSE PRODUTO', trigger: 'Iniciou compra com e-mail, sem aprovação', time: '1 hora', recipient: 'E-mail do Cliente', icon: 'shopping-cart', active: true },
+    { id: 'loj_aprovada', name: '[RG] PRODUTO COMPRADO', trigger: 'Pagamento confirmado', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'shopping-bag', active: true },
+    { id: 'loj_avaliacao', name: '[RG] AVALIAÇÃO PRODUTO', trigger: 'Compra concluída (após entrega/retirada)', time: '10 horas após entrega', recipient: 'E-mail do Cliente', icon: 'star', active: true },
   ],
-  Membros: [
-    { id: 'mem_inscricao', name: 'Inscrição', desc: 'Gatilho: Login no site | Título: [RG] Bem Vindo! - {data}', icon: 'users', active: true },
-    { id: 'mem_bonus', name: 'Pontos Atualização', desc: 'Gatilho: Compra aprovada | Título: [RG] Você pontuou! - Voucher Fidelidade', icon: 'medal', active: true },
-    { id: 'not_resgate_vip', name: 'Pontos Resgate', desc: 'Gatilho: Meta atingida | Título: [RG] Resgate Seu VIP! - Voucher Fidelidade', icon: 'star', active: true },
-    { id: 'vou_cadastro', name: 'Voucher Cadastro', desc: 'Gatilho: Cadastro 1ª vez aprovado | Título: [RG] Voucher 1ª Vez - R$30 Consuma até (data)', icon: 'ticket', active: true },
-    { id: 'vou_existente', name: 'Voucher Existente', desc: 'Gatilho: Cadastro não aprovado | Título: [RG] Safadinho, você já tem cadastro!', icon: 'prohibit', active: true },
-    { id: 'vou_vence', name: 'Voucher Vencimento', desc: 'Gatilho: 1 dia antes | Título: [RG] Seu Voucher R$30 Consuma vence (data)', icon: 'clock', active: true },
-    { id: 'vou_resgate', name: 'Voucher Resgate', desc: 'Gatilho: 90 dias após | Título: [RG] Seu Voucher R$30 Tá te esperando', icon: 'ticket', active: true },
-    { id: 'not_news', name: 'Newsletter', desc: 'Gatilho: Seg/Ter p/ 800 clientes | Título: [RG] Eventos da Semana DD/MM até DD/MM', icon: 'newspaper', active: true },
-    { id: 'not_blog', name: 'Blog', desc: 'Gatilho: Mensal 1ª quarta | Título: [RG] Curiosidade {título do texto do blog}', icon: 'article', active: true },
+  'Balcão': [
+    { id: 'pdv_cadastro', name: '[RG] CADASTRO NOVO', trigger: 'Primeiro cadastro real pelo PDV', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'user-plus', active: true },
+    { id: 'pdv_fechamento', name: '[RG] FECHAMENTO CLIENTE', trigger: 'Comanda finalizada e paga', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'receipt', active: true },
+    { id: 'pdv_fatura', name: '[RG] FECHAMENTO EVENTO', trigger: 'Fechamento oficial do caixa/evento', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'chart-bar', active: true },
+    { id: 'pdv_estoque', name: '[RG] FECHAMENTO ESTOQUE', trigger: 'Fechamento/conferência de estoque', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'warning-octagon', active: true },
   ],
-  Notificações: [
-    { id: 'n_ingresso', name: 'Novo Ingresso Comprado', desc: 'Gatilho: Pagamento aprovado | Título: NOVO Ingresso Comprado - {evento}', icon: 'ticket', active: true },
-    { id: 'n_agendamento', name: 'Novo Agendamento', desc: 'Gatilho: Feito agendamento | Título: NOVO Agendamento Solicitado - {tipo}', icon: 'calendar-plus', active: true },
-    { id: 'n_whatsapp', name: 'Novo Whatsapp', desc: 'Gatilho: Preenche formulário | Título: NOVO Whatsapp Enviado - {assunto}', icon: 'whatsapp-logo', active: true },
-    { id: 'n_loja', name: 'Nova Compra', desc: 'Gatilho: Pagamento aprovado | Título: NOVO Compra Feita - {produto}', icon: 'shopping-bag', active: true },
+  'Membros': [
+    { id: 'mem_inscricao', name: '[RG] INSCRIÇÃO', trigger: 'Primeiro cadastro em qualquer formulário ou PDV', time: 'Imediato', recipient: 'E-mail do Membro', icon: 'users', active: true },
+    { id: 'vou_cadastro', name: '[RG] VOUCHER CADASTRADO', trigger: 'Voucher 1ª vez / R$30 criado com sucesso', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'ticket', active: true },
+    { id: 'vou_vence', name: '[RG] VOUCHER VENCIMENTO', trigger: 'Voucher ativo no último dia de validade', time: 'No último dia', recipient: 'E-mail do Cliente', icon: 'clock', active: true },
+    { id: 'mem_bonus', name: '[RG] PONTUAÇÃO STATUS', trigger: 'Atualização relevante de pontuação / fidelidade', time: 'Imediato', recipient: 'E-mail do Membro', icon: 'medal', active: true },
+    { id: 'not_resgate_vip', name: '[RG] PONTUAÇÃO RESGATE', trigger: 'Conquista de benefício/VIP resgatável', time: 'Imediato', recipient: 'E-mail do Membro', icon: 'star', active: true },
+    { id: 'not_news', name: '[RG] PROGRAMAÇÃO SEMANAL', trigger: 'Toda terça-feira às 09:00 (America/Sao_Paulo)', time: 'Terça 09:00', recipient: 'Top 300 Membros Ativos', icon: 'newspaper', active: true },
   ]
 };
 
@@ -65,7 +71,7 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
 
   return (
     <div>
-      <AdminHeader title="Automações" onBack={onBack} />
+      <AdminHeader title="Automações de E-mail" onBack={onBack} />
 
       {/* Tabs */}
       <div className="shrink-0 custom-scrollbar pb-2 mb-6">
@@ -78,21 +84,20 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
 
       {/* Content Rendering */}
       <div>
-
          {activeTab === 'Dashboard' && <AutomationsDashboard />}
          
          {activeTab === 'Configurações' && <AutomationsSettings />}
          
-         {(activeTab === 'Eventos' || activeTab === 'Agendamentos' || activeTab === 'Loja' || activeTab === 'Balcão' || activeTab === 'Membros' || activeTab === 'Notificações') && (
-            <FlowCategoryList category={activeTab} flows={FLOWS_MOCK[activeTab]} onEdit={(id, name) => setEditingFlow({id, name})} />
+         {(activeTab === 'Notificações' || activeTab === 'Eventos' || activeTab === 'Agendamentos' || activeTab === 'Loja' || activeTab === 'Balcão' || activeTab === 'Membros') && (
+            <FlowCategoryList category={activeTab} flows={FLOWS_MOCK[activeTab] || []} onEdit={(id, name) => setEditingFlow({id, name})} />
          )}
 
          {activeTab === 'Modelos' && (
             <div className="space-y-6">
                <div className="bg-[#0A0A0A] border border-white/10 p-6 flex items-center justify-between">
                   <div>
-                    <h3 className="font-oswald uppercase text-white tracking-widest text-xl mb-1">Biblioteca de Modelos</h3>
-                    <p className="text-gray-400 font-barlow text-sm">Modelos padrão gerados pela Inteligência Artificial. Edite o visual aqui para refletir em todos os envios.</p>
+                    <h3 className="font-oswald uppercase text-white tracking-widest text-xl mb-1">Biblioteca de Modelos Oficiais</h3>
+                    <p className="text-gray-400 font-barlow text-sm">Estrutura visual dos 24 fluxos oficiais do RG Bar Club. Edite o visual e conteúdo de cada template.</p>
                   </div>
                   <div className="w-12 h-12 rounded bg-white/5 flex items-center justify-center text-[#ff4d00]">
                      <i className="ph ph-paint-brush-broad text-2xl"></i>
@@ -111,7 +116,6 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
                               </div>
                            </div>
                            <div className="h-24 bg-[#111] border border-white/5 rounded relative overflow-hidden mb-4 opacity-50 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2">
-                              {/* Miniature preview */}
                               <div className="w-8 h-2 bg-white/20 mb-2"></div>
                               <div className="w-16 h-2 bg-[#ff4d00]/50 mb-1"></div>
                               <div className="w-20 h-1 bg-white/10 mb-1"></div>
@@ -134,39 +138,139 @@ export function AdminEmailFlowsConfig({ onBack }: { onBack: () => void }) {
 }
 
 function FlowCategoryList({ category, flows = [], hideTitle = false, onEdit }: { category: string, flows: FlowItem[], hideTitle?: boolean, onEdit: (id: string, name: string) => void }) {
+  const [metrics, setMetrics] = useState<Record<string, { count: number, lastSent: string, lastError?: string, active: boolean }>>({});
+
+  useEffect(() => {
+    const loadMetrics = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'automation_logs'));
+        const counts: Record<string, { count: number, lastSent: string, lastError?: string, active: boolean }> = {};
+        
+        // Defaults
+        flows.forEach(f => {
+          counts[f.id] = { count: 0, lastSent: 'Nunca disparado', active: true };
+        });
+
+        // Check settings in email_flows
+        for (const f of flows) {
+          try {
+            const flowDoc = await getDoc(doc(db, 'email_flows', f.id));
+            if (flowDoc.exists()) {
+              const d = flowDoc.data();
+              if (d.active !== undefined) counts[f.id].active = d.active;
+            }
+          } catch (e) {}
+        }
+
+        snap.docs.forEach(d => {
+          const data = d.data();
+          const fId = data.flowId || data.automationId;
+          if (counts[fId]) {
+            counts[fId].count++;
+            const t = data.timestamp || data.createdAt || data.dataHora;
+            if (t && (counts[fId].lastSent === 'Nunca disparado' || new Date(t) > new Date(counts[fId].lastSent))) {
+              counts[fId].lastSent = new Date(t).toLocaleString('pt-BR');
+            }
+            if (data.status === 'failed' || data.error || data.erro) {
+              counts[fId].lastError = data.error || data.erro || 'Falha no disparo';
+            }
+          }
+        });
+
+        setMetrics(counts);
+      } catch (err) {
+        console.error("Erro ao carregar métricas das automações:", err);
+      }
+    };
+    loadMetrics();
+  }, [category, flows]);
+
+  const toggleFlowActive = async (flowId: string, currentActive: boolean) => {
+    const newActive = !currentActive;
+    setMetrics(prev => ({
+      ...prev,
+      [flowId]: { ...prev[flowId], active: newActive }
+    }));
+    try {
+      await setDoc(doc(db, 'email_flows', flowId), { active: newActive, updatedAt: new Date().toISOString() }, { merge: true });
+    } catch (e) {
+      console.error("Erro ao alternar status do fluxo:", e);
+    }
+  };
+
   if (!flows.length) return null;
+
   return (
     <div>
-       {!hideTitle && <h3 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-xl mb-4 border-b border-white/10 pb-2">{category}</h3>}
-       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {flows.map(f => (
-             <div key={f.id} className="bg-[#0A0A0A] border border-white/10 p-5 hover:border-[#ff4d00] group transition-colors flex flex-col justify-between">
-                <div>
-                   <div className="flex items-center justify-between mb-3">
-                      <div className="w-10 h-10 rounded bg-white/5 flex items-center justify-center text-white group-hover:text-[#ff4d00] transition-colors">
-                        <i className={`ph ph-${f.icon} text-xl`}></i>
-                      </div>
-                      <div className="flex items-center gap-2">
-                         <span className="text-[10px] font-oswald uppercase text-[#ff4d00] tracking-widest">Ativo</span>
-                         <div className="w-8 h-4 bg-green-500/20 rounded-full relative cursor-pointer">
-                            <div className="w-4 h-4 bg-green-500 rounded-full absolute right-0"></div>
-                         </div>
-                      </div>
-                   </div>
-                   <h4 className="font-oswald text-white uppercase tracking-widest text-base mb-1">{f.name}</h4>
-                   <p className="font-barlow text-gray-500 text-xs min-h-[32px]">{f.desc}</p>
-                </div>
-                <div className="mt-4 pt-4 border-t border-white/5 flex justify-between items-center">
-                   <button onClick={() => onEdit(f.id, `${category} > ${f.name}`)} className="text-xs font-oswald uppercase tracking-widest text-gray-400 hover:text-[#ff4d00] transition-colors flex items-center gap-1">
-                      <i className="ph ph-sliders"></i> Configurar
-                   </button>
-                   <button onClick={() => onEdit(f.id, `${category} > ${f.name}`)} className="text-xs font-oswald uppercase tracking-widest text-gray-400 hover:text-[#ff4d00] transition-colors flex items-center gap-1">
-                      <i className="ph ph-paint-brush"></i> Editar Visual
-                   </button>
-                </div>
-             </div>
-          ))}
+       {!hideTitle && (
+         <div className="flex justify-between items-center mb-4 border-b border-white/10 pb-2">
+            <h3 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-xl">{category}</h3>
+            <span className="font-barlow text-xs text-gray-400 font-semibold">{flows.length} automações configuradas</span>
+         </div>
+       )}
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {flows.map(f => {
+             const m = metrics[f.id] || { count: 0, lastSent: 'Carregando...', active: true };
+             const isActive = m.active !== undefined ? m.active : true;
+
+             return (
+               <div key={f.id} className={`bg-[#0A0A0A] border ${isActive ? 'border-white/10 hover:border-[#ff4d00]' : 'border-white/5 opacity-70'} p-5 group transition-all flex flex-col justify-between rounded-lg shadow-md`}>
+                  <div>
+                     <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded bg-white/5 flex items-center justify-center text-white group-hover:text-[#ff4d00] transition-colors">
+                          <i className={`ph ph-${f.icon} text-xl`}></i>
+                        </div>
+                        <div className="flex items-center gap-2">
+                           <span className={`text-[10px] font-oswald uppercase tracking-widest font-bold ${isActive ? 'text-green-400' : 'text-gray-500'}`}>
+                              {isActive ? 'Ativo' : 'Inativo'}
+                           </span>
+                           <div 
+                              onClick={() => toggleFlowActive(f.id, isActive)}
+                              className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors ${isActive ? 'bg-green-500/30' : 'bg-gray-700'}`}
+                           >
+                              <div className={`w-4 h-4 rounded-full absolute transition-all ${isActive ? 'bg-green-500 right-0' : 'bg-gray-400 left-0'}`}></div>
+                           </div>
+                        </div>
+                     </div>
+
+                     <h4 className="font-oswald text-white uppercase tracking-wider text-base font-bold mb-2">{f.name}</h4>
+                     
+                     <div className="space-y-1.5 font-barlow text-xs text-gray-400 mb-4 bg-black/40 p-3 rounded border border-white/5">
+                        <div><strong className="text-gray-300 font-oswald uppercase text-[10px] tracking-wider block">Gatilho:</strong> {f.trigger}</div>
+                        <div><strong className="text-gray-300 font-oswald uppercase text-[10px] tracking-wider block">Tempo:</strong> {f.time}</div>
+                        <div><strong className="text-gray-300 font-oswald uppercase text-[10px] tracking-wider block">Destinatário:</strong> <span className="text-[#ff4d00]">{f.recipient}</span></div>
+                     </div>
+
+                     <div className="grid grid-cols-2 gap-2 text-[11px] font-barlow text-gray-400 border-t border-white/5 pt-2 mb-4">
+                        <div>
+                           <span className="text-[9px] uppercase tracking-widest text-gray-500 block font-oswald">Disparos:</span>
+                           <strong className="text-white text-xs">{m.count}</strong>
+                        </div>
+                        <div>
+                           <span className="text-[9px] uppercase tracking-widest text-gray-500 block font-oswald">Último Disparo:</span>
+                           <strong className="text-white text-[10px] truncate block">{m.lastSent}</strong>
+                        </div>
+                     </div>
+
+                     {m.lastError && (
+                        <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-[10px] p-2 rounded mb-3 font-barlow">
+                           ⚠️ {m.lastError}
+                        </div>
+                     )}
+                  </div>
+
+                  <div className="mt-auto pt-3 border-t border-white/5 flex justify-between items-center">
+                     <button onClick={() => onEdit(f.id, `${category} > ${f.name}`)} className="text-xs font-oswald uppercase tracking-widest text-gray-300 hover:text-[#ff4d00] transition-colors flex items-center gap-1">
+                        <i className="ph ph-sliders"></i> Visualizar & Configurar
+                     </button>
+                     <button onClick={() => onEdit(f.id, `${category} > ${f.name} (Visual)`)} className="text-xs font-oswald uppercase tracking-widest text-gray-300 hover:text-[#ff4d00] transition-colors flex items-center gap-1">
+                        <i className="ph ph-paint-brush"></i> Template
+                     </button>
+                  </div>
+               </div>
+             );
+          })}
        </div>
     </div>
   );
-}
+}

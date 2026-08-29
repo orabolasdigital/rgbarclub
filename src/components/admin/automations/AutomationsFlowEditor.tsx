@@ -1,60 +1,100 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../../lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { FLOWS_MOCK } from '../AdminEmailFlowsConfig';
+import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { FLOWS_MOCK, FlowItem } from '../AdminEmailFlowsConfig';
 
 type AutomationsFlowEditorProps = {
   flowId: string;
   flowName: string;
   onBack: () => void;
-}
+};
 
 export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsFlowEditorProps) {
   const [activeTab, setActiveTab] = useState<'config' | 'editor'>('config');
   const [tagOptions, setTagOptions] = useState<string[]>([]);
   const [triggerType, setTriggerType] = useState<string>('default');
   const [triggerTag, setTriggerTag] = useState<string>('');
-  
-  // New states for Wait Time and Email Subject
   const [waitTime, setWaitTime] = useState<string>('Imediatamente');
   const [emailSubject, setEmailSubject] = useState<string>('');
+  const [isActive, setIsActive] = useState<boolean>(true);
+  const [customHtml, setCustomHtml] = useState<string>('');
   
-  useEffect(() => {
-    // Determine default values from FLOWS_MOCK based on flowId
-    let defaultSubject = '';
-    let defaultTrigger = '';
-    
-    for (const category in FLOWS_MOCK) {
-       const flow = FLOWS_MOCK[category].find(f => f.id === flowId);
-       if (flow) {
-         // Example desc: "Gatilho: Pagamento aprovado | Título: NOVO Ingresso Comprado - {evento}"
-         const parts = flow.desc.split('|');
-         if (parts.length > 1) {
-            defaultTrigger = parts[0].replace('Gatilho:', '').trim();
-            defaultSubject = parts[1].replace('Título:', '').trim();
-         }
-         break;
-       }
+  // Real logs and metrics state
+  const [disparoCount, setDisparoCount] = useState<number>(0);
+  const [ultimoDisparo, setUltimoDisparo] = useState<string>('Nunca disparado');
+  const [ultimoErro, setUltimoErro] = useState<string | null>(null);
+
+  // Identify current flow metadata
+  let currentFlow: FlowItem | undefined;
+  let currentCategory = '';
+  for (const category in FLOWS_MOCK) {
+    const found = FLOWS_MOCK[category].find(f => f.id === flowId);
+    if (found) {
+      currentFlow = found;
+      currentCategory = category;
+      break;
     }
-    
+  }
+
+  const isAdministrative = currentCategory === 'Notificações' || flowId === 'pdv_fatura' || flowId === 'pdv_estoque';
+
+  useEffect(() => {
+    // Determine default subject from FLOWS_MOCK or flow ID
+    let defaultSubject = getDefaultSubject(flowId, currentFlow?.name || flowName);
     setEmailSubject(defaultSubject);
-    
+    if (currentFlow?.time) {
+      setWaitTime(currentFlow.time);
+    }
+
     const fetchFlowData = async () => {
-       try {
-         const { adminGet } = await import('../../../utils/adminApi');
-         const data = await adminGet('email_flows', flowId);
-         if (data) {
-            if (data.emailSubject) setEmailSubject(data.emailSubject);
-            if (data.triggerType) setTriggerType(data.triggerType);
-            if (data.triggerTag) setTriggerTag(data.triggerTag);
-            if (data.waitTime) setWaitTime(data.waitTime);
-         }
-       } catch (e) {
-         console.error('Error fetching flow config:', e);
-       }
+      try {
+        const { adminGet } = await import('../../../utils/adminApi');
+        const data = await adminGet('email_flows', flowId);
+        if (data) {
+          if (data.emailSubject) setEmailSubject(data.emailSubject);
+          if (data.triggerType) setTriggerType(data.triggerType);
+          if (data.triggerTag) setTriggerTag(data.triggerTag);
+          if (data.waitTime) setWaitTime(data.waitTime);
+          if (data.active !== undefined) setIsActive(data.active);
+          if (data.customHtml) setCustomHtml(data.customHtml);
+        }
+      } catch (e) {
+        console.error('Error fetching flow config:', e);
+      }
     };
-    
+
+    const fetchMetrics = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'automation_logs'));
+        let count = 0;
+        let latestTime = '';
+        let lastErr: string | null = null;
+
+        snap.docs.forEach(d => {
+          const lData = d.data();
+          const fId = lData.flowId || lData.automationId;
+          if (fId === flowId) {
+            count++;
+            const t = lData.timestamp || lData.createdAt || lData.dataHora;
+            if (t && (!latestTime || new Date(t) > new Date(latestTime))) {
+              latestTime = t;
+            }
+            if (lData.status === 'failed' || lData.error || lData.erro) {
+              lastErr = lData.error || lData.erro || 'Falha no disparo';
+            }
+          }
+        });
+
+        setDisparoCount(count);
+        if (latestTime) setUltimoDisparo(new Date(latestTime).toLocaleString('pt-BR'));
+        setUltimoErro(lastErr);
+      } catch (err) {
+        console.error('Erro ao buscar métricas do fluxo:', err);
+      }
+    };
+
     fetchFlowData();
+    fetchMetrics();
   }, [flowId]);
 
   useEffect(() => {
@@ -79,11 +119,12 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
         triggerTag,
         waitTime,
         emailSubject,
-        active: true,
+        active: isActive,
+        customHtml: customHtml || null,
         updatedAt: new Date().toISOString()
       });
       if (!result.success) throw new Error(result.error);
-      alert('Fluxo Ativo e Salvo com Sucesso!');
+      alert('Automação salva com sucesso!');
       onBack();
     } catch (e: any) {
       console.error(e);
@@ -94,7 +135,8 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
   const [testingEmail, setTestingEmail] = useState(false);
 
   const handleTestEmail = async () => {
-    const target = prompt("Digite o e-mail para envio de teste:", "ocristianogarcia@gmail.com");
+    const defaultRecipient = isAdministrative ? "rgbarclubleather@gmail.com" : "ocristianogarcia@gmail.com";
+    const target = prompt(`Digite o e-mail para envio de teste do fluxo "${currentFlow?.name || flowName}":`, defaultRecipient);
     if (!target) return;
     
     setTestingEmail(true);
@@ -102,103 +144,18 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
       const adminUsername = sessionStorage.getItem("adminUsername") || "";
       const adminPassword = sessionStorage.getItem("adminPassword") || "";
       
-      const { title, text1, text2, details, buttonText } = getTemplateContent();
+      const template = getTemplateContent(flowId);
       
-      const cleanText1 = text1.replace("{{cliente.nome}}", "Cristiano");
-      const cleanText2 = text2
-        .replace(/{{evento.nome}}/g, "Festa de Lançamento")
-        .replace(/{{compra.codigo}}/g, "RG-9812-TX")
-        .replace(/{{compra.valor_total}}/g, "R$ 80,00")
-        .replace(/{{evento.horario_inicio}}/g, "22:00h")
-        .replace(/{{evento.local}}/g, "Sede RG Bar Club")
-        .replace(/{{evento.data_atualizada}}/g, "Próximo Sábado")
-        .replace(/{{locacao.data}}/g, "30/06/2026")
-        .replace(/{{locacao.horario}}/g, "19:00")
-        .replace(/{{compra.frete_tipo}}/g, "Retirada no Clube")
-        .replace(/{{compra.itens}}/g, "Cueca Slip, Chaveiro RG")
-        .replace(/{{compra.endereco}}/g, "Vila Mariana - SP")
-        .replace(/{{voucher.codigo}}/g, "NEW-30-RG")
-        .replace(/{{voucher.validade}}/g, "10/07/2026");
-
-      let detailsHtml = "";
-      for (const detail of details) {
-        const val = detail[1]
-          .replace(/{{evento.nome}}/g, "Festa Especial")
-          .replace(/{{compra.codigo}}/g, "RG-9812-TX")
-          .replace(/{{compra.valor_total}}/g, "R$ 80,00")
-          .replace(/{{evento.horario_inicio}}/g, "22:00h")
-          .replace(/{{evento.local}}/g, "Sede RG Bar Club")
-          .replace(/{{evento.data_atualizada}}/g, "Próximo Sábado")
-          .replace(/{{locacao.data}}/g, "30/06/2026")
-          .replace(/{{locacao.horario}}/g, "19:00")
-          .replace(/{{compra.frete_tipo}}/g, "Retirada no Clube")
-          .replace(/{{compra.itens}}/g, "Cueca Slip, Chaveiro RG")
-          .replace(/{{compra.endereco}}/g, "Vila Mariana - SP")
-          .replace(/{{voucher.codigo}}/g, "NEW-30-RG")
-          .replace(/{{voucher.validade}}/g, "10/07/2026");
-
-        detailsHtml += `
-          <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
-            <td style="padding: 10px 0; color: #a3a3a3; font-size: 14px;">${detail[0]}</td>
-            <td style="padding: 10px 0; color: #ffffff; text-align: right; font-weight: bold; font-size: 14px;">${val}</td>
-          </tr>
-        `;
-      }
-
-      const finalSubject = emailSubject || title;
-
-      const htmlContent = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="utf-8">
-          <title>${finalSubject}</title>
-        </head>
-        <body style="background-color: #1a1a1a; margin: 0; padding: 40px 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-          <div style="max-width: 600px; margin: 0 auto; background-color: #0A0A0A; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-            <div style="text-align: center; padding: 30px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background-color: rgba(0,0,0,0.5);">
-              <img src="/images/@rgbarclub-geral-logo.webp" alt="RG Bar Club" style="height: 64px; margin: 0 auto;" />
-            </div>
-            <div style="padding: 40px 30px; text-align: left;">
-              <h1 style="color: #ff4d00; font-size: 24px; margin-top: 0; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; text-align: center;">
-                ${finalSubject}
-              </h1>
-              <div style="color: #e5e5e5; font-size: 15px; line-height: 1.6; margin-bottom: 30px;">
-                <p style="margin-top: 0;">${cleanText1}</p>
-                <p style="white-space: pre-line;">${cleanText2}</p>
-              </div>
-              <div style="background-color: #111111; padding: 25px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 30px;">
-                <table style="width: 100%; border-collapse: collapse;">
-                  <tbody>
-                    ${detailsHtml}
-                  </tbody>
-                </table>
-              </div>
-              <div style="text-align: center; padding-top: 10px; padding-bottom: 10px;">
-                <a href="https://rgbarclub.com.br" style="display: inline-block; background-color: #ff4d00; color: #000000; padding: 14px 35px; font-size: 14px; font-weight: bold; text-decoration: none; text-transform: uppercase; letter-spacing: 2px;">
-                  ${buttonText}
-                </a>
-              </div>
-            </div>
-            <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 40px 30px; text-align: center; font-size: 12px; color: #737373; line-height: 1.8;">
-              <p style="text-transform: uppercase; color: #a3a3a3; font-weight: bold; letter-spacing: 1px; margin-top: 0;">RG Bar Club</p>
-              <p>RUA RIO GRANDE, 33 - VILA MARIANA | SP</p>
-              <p>WhatsApp: (11) 92525-6659</p>
-            </div>
-          </div>
-        </body>
-        </html>
-      `;
-
       const res = await fetch("/api/admin/automations/send-test-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Basic " + btoa(`${adminUsername}:${adminPassword}`)
+        },
         body: JSON.stringify({
-          adminUsername,
-          adminPassword,
-          toEmail: target,
-          subject: finalSubject,
-          htmlContent,
+          to: target,
+          subject: emailSubject || template.subject,
+          htmlContent: generatePreviewHtml(template, flowId),
           flowId
         })
       });
@@ -215,244 +172,48 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
     }
   };
 
-  const getTemplateContent = () => {
-    let title = '';
-    let text1 = `Fala <strong>{{cliente.nome}}</strong>, seu gostoso! 🔥`;
-    let text2 = '';
-    let details: string[][] = [];
-    let buttonText = 'Acessar Link';
-
-    switch (flowId) {
-      case 'ev_interesse':
-        title = 'Seu carrinho tá pegando fogo! 🔥';
-        text2 = `A gente percebeu que você começou, mas não go... ops, não finalizou a compra! 👀 Nossos ingressos estão esgotando mais rápido que água no deserto. Bora garantir sua vaga nessa safadeza antes que fique de fora?`;
-        details = [
-          ['Evento:', '{{evento.nome}}'],
-          ['Status da Fervida:', 'Aguardando Pagamento da Boleira'],
-        ];
-        buttonText = 'Finalizar Compra / Reserva';
-        break;
-      case 'ev_aprovada':
-        title = 'Vem com tudo! Compra Aprovada 💳✨';
-        text2 = `Tudo certinho, amore! Sua reserva/compra foi aprovada e já estamos ansiosos pra te ver. Prepare-se para uma experiência deliciosa e inesquecível no RG Bar Club! 😈💦\n\nAbaixo os detalhes da sua compra, confira com atenção. E não se esqueça: somos um clube naturista, roupas são opcionais (e dispensáveis). Temos chapelaria/armários esperando por você.`;
-        details = [
-          ['Pedido:', '{{compra.codigo}}'],
-          ['Evento:', '{{evento.nome}}'],
-          ['Investimento no Prazer:', '{{compra.valor_total}}'],
-        ];
-        buttonText = 'Ver Meu Ingresso/QR Code';
-        break;
-      case 'ev_abertura':
-        title = 'Estamos te esperando, safadinho. 🥵';
-        text2 = `O fervo já vai começar e as catracas estão prontas pra você, bebê! Chegue cedinho pra aproveitar cada segundo.\n\nLembrando das regras de ouro:\n✨ Leve seu voucher com QR code.\n✨ Somos um clube naturista! Temos armários pra você deixar as roupas de lado e curtir bem à vontade.\n✨ Respeite o espaço e os coleguinhas.\n\nVem pro RG! 👅`;
-        details = [
-          ['Abertura da Casa:', '{{evento.horario_inicio}}'],
-          ['Acesso Vipado:', 'Pista livre pra VIPS'],
-          ['Nosso QG:', '{{evento.local}}'],
-        ];
-        buttonText = 'Pegar meu Convite';
-        break;
-      case 'ev_mudanca':
-        title = 'Babado forte: Mudança de Planos 📢';
-        text2 = `Opa! Tivemos uma pequena mudança nos planos pro nosso encontro. Confere aqui as novidades na data, horário ou lineup, pra ninguém ficar perdido no rolê. Fica tranquilo que a safadeza continua a mesma! 😉`;
-        details = [
-          ['Qual é o fervo:', '{{evento.nome}}'],
-          ['Nova Data/Hora:', '{{evento.data_atualizada}}'],
-        ];
-        buttonText = 'Entender o Babado';
-        break;
-      case 'ev_avaliacao':
-        title = 'E aí, gozou... ops, gostou? 💦';
-        text2 = `Foi uma delícia ter você com a gente no último evento. Queremos saber se você se divertiu, entregou tudo e aproveitou cada cantinho. Conta pra gente rapidinho como foi a sua experiência? Seu feedback deixa nossa noite ainda mais gostosa! 🌶️`;
-        details = [
-          ['Evento Avaliado:', '{{evento.nome}}'],
-          ['Tempo Estimado:', 'Apenas uma rapidinha (1 min)'],
-        ];
-        buttonText = 'Avaliar Agora';
-        break;
-      case 'loc_solicita':
-        title = 'Temos o espaço ideal pra você! 🥂';
-        text2 = `Recebemos sua solicitação de locação e já estamos vendo tudo pra fazer seu evento brilhar! Nossa equipe vai checar a agenda e logo menos chamamos você no zap. Prepara! ✨`;
-        details = [
-          ['Data Desejada:', '{{locacao.data}}'],
-          ['Horário:', '{{locacao.horario}}'],
-        ];
-        buttonText = 'Chamar a Gente no Zap 📱';
-        break;
-      case 'loc_confirma':
-        title = 'Tudo no esquema, lindão! 🔑';
-        text2 = `Tá tudo pronto pra você brilhar e ser a dona do pedaço! Já deixamos o espaço no esquema maravilhoso que combinamos. Vai ser babado! 💃🏽✨`;
-        details = [
-          ['Chegada Confirmada:', '{{locacao.horario}}'],
-          ['Nosso Anjo da Guarda:', 'Suporte disponível no Local'],
-        ];
-        buttonText = 'Revisar os Combinados';
-        break;
-      case 'loc_avaliacao':
-        title = 'Deu bom o seu evento? 🎤';
-        text2 = `Esperamos que seu fervo particular tenha sido tudo e mais um pouco! Foi gostoso usar nosso espaço? Conta pra gente os bastidores ou se precisamos melhorar algo! 😈`;
-        details = [
-          ['Sua Data:', '{{locacao.data}}'],
-        ];
-        buttonText = 'Dar a Nota pro Local';
-        break;
-      case 'loj_aprovada':
-        title = 'Vem presentinho por aí! 🛍️✨';
-        text2 = `Dinheirinho na conta, amore! Seu pagamento foi confirmadíssimo. Nossos boys já estão separando suas coisinhas e logo mais enviamos, pra você carregar a vibe gostosa do RG por aí. 😈😎`;
-        details = [
-          ['Nº do Pedido:', '{{compra.codigo}}'],
-          ['Status do Corre:', 'Pagamento Aprovado - Em Separação'],
-          ['Modo de Envio:', '{{compra.frete_tipo}}'],
-        ];
-        buttonText = 'Rastrear a Encomenda';
-        break;
-      case 'loj_abandono':
-        title = 'Quem larga carrinho é supermercado! 🛒👀';
-        text2 = `Notamos que você deixou alguns mimos na sacola e foi embora. Tá louca? Nosso estoque é concorrido e as peças exclusivas evaporam mais rápido que poppers! Volta lá e garante antes que outra t-girl leve! 💅`;
-        details = [
-          ['Esquecidos no Churrasco:', '{{compra.itens}}'],
-          ['Prazo pra não perder:', 'Até durarem os estoques'],
-        ];
-        buttonText = 'Finalizar o Carrinho Agora';
-        break;
-      case 'loj_avaliacao':
-        title = 'Chegou no Capricho? 📦🍆';
-        text2 = `Opa! Nossos radares dizem que suas comprinhas chegaram. Já abriu? Já vestiu? Gostou? A gente adoraria receber uma foto de você usando (🥵)... brinks (ou não)! Mas conta pra gente lá na loja o que achou!`;
-        details = [
-          ['Pedido Babado:', '{{compra.codigo}}'],
-          ['Local da Entrega:', '{{compra.endereco}}'],
-        ];
-        buttonText = 'Avaliar as Peças';
-        break;
-      case 'pdv_cadastro':
-        text1 = `Olá <strong>{{cliente.nome}}</strong>,`;
-        title = 'Bem-vindo(a) ao CRM do RG Bar Club';
-        text2 = `Seu cadastro acaba de ser ativado conosco no balcão/entrada. Como parte da nossa rede, você fica sabendo dos eventos em primeira mão e pode receber mimos exclusivos.`;
-        details = [
-          ['Sua Situação:', 'Cadastro Ativo'],
-          ['Vantagens:', 'Mimos surpresas e prioridade'],
-        ];
-        buttonText = 'Acessar a Área de Clientes';
-        break;
-      case 'pdv_fechamento':
-        text1 = `Olá <strong>{{cliente.nome}}</strong>,`;
-        title = 'Resumo da sua Visita';
-        text2 = `Obrigado por curtir a noite com o RG Bar Club! Abaixo está o resumo eletrônico prático e discreto da sua consumação. Estamos te esperando novamente!`;
-        details = [
-          ['Data da Visita:', '{{evento.data}}'],
-          ['Consumo Total:', '{{consumo.valor_total}}'],
-        ];
-        buttonText = 'Baixar Nota Recibo / Avaliar';
-        break;
-      case 'pdv_fatura':
-        title = 'Fechamento Diário - Caixa';
-        text1 = `Olá <strong>Equipe Admin / Sócio</strong>,`;
-        text2 = `Este é o relatório resumido após o fechamento diário do(s) ponto(s) de venda (PDV).`;
-        details = [
-          ['Data Operação:', '{{caixa.data}}'],
-          ['Total Faturado:', '{{caixa.faturamento}}'],
-          ['Movimentações:', '{{caixa.qtde_operacoes}}'],
-        ];
-        buttonText = 'Acessar Painel / Dashboard Admin';
-        break;
-      case 'pdv_estoque':
-        title = 'Alerta: Estoque Baixo';
-        text1 = `Atenção <strong>Equipe Administrativa</strong>,`;
-        text2 = `O sistema de PDV identificou produtos operando muito abaixo do limite mínimo de segurança, ou produtos que podem faltar para a operação de hoje.`;
-        details = [
-          ['Itens em Alerta:', '{{estoque.itens_baixo}}'],
-          ['Prioridade:', 'Alta / Reposição Sugerida'],
-        ];
-        buttonText = 'Ver Detalhes do Estoque';
-        break;
-      case 'vou_cadastro':
-        title = 'Tá com sede? O seu voucher chegou! 🎟️💦';
-        text2 = `Seu mimo exclusivo tá na mão! Guarde esse e-mail e apresente o QR code no caixa ou entrada. Aproveite bem porque a gente sabe que você gosta de ser mimada. 💅✨`;
-        details = [
-          ['Mimo / Crédito:', 'R$ 30,00'],
-          ['Código do Fervo:', '{{voucher.codigo}}'],
-          ['Expira em (Correeee!):', '{{voucher.validade}}'],
-        ];
-        buttonText = 'Acessar meu QR Code / Adicionar ao Wallet';
-        break;
-      case 'vou_existente':
-        title = 'Calma lá, emocionada! 🫣';
-        text2 = `Nós vimos que você tentou resgatar aquele benefício novo, mas o sistema barrou porque você já estava na nossa base de dados (você já é VIP por aqui). Esse mimo em especial é pro pessoal mais "novato". Fica de olho nas próximas promos que são a sua cara! 💋`;
-        details = [
-          ['O que você tentou:', 'Voucher Cadastro Promoção'],
-          ['Veredito:', 'Opa! Conta já existente no nosso dark room particular'],
-        ];
-        buttonText = 'Chorar as pitangas no WhatsApp';
-        break;
-      case 'vou_vence':
-        title = 'Última chance de dar aquele uso... 🍆🚨';
-        text2 = `Bebê, o seu voucher expira HOJE! E você sabe que a gente não guarda rancor, mas perde a promoção se marcar bobeira. Vem pro RG Bar Club usar seu crédito antes que ele vá pro limbo do esquecimento! Prometemos que a noite vai ser quente. 🔥`;
-        details = [
-          ['Voucher:', '{{voucher.codigo}}'],
-          ['Vencimento:', 'HOJE, sem choro! ({{voucher.validade}})'],
-        ];
-        buttonText = 'Vou Usar Agora (Me Aguardem!)';
-        break;
-      case 'mem_inscricao':
-        title = 'Agora você é da família RG! 👬🔥';
-        text2 = `Inscrição super ativada! Bem-vindo à nossa irmandade de gostosuras. A partir de agora você fica sabendo de tudo em primeira mão, além de receber mimos e promos que a gente só solta pra quem é VIP. Prepara o coração (e o corpão)! 🌶️`;
-        details = [
-          ['Situação da Boneca:', 'Membro Oficial & Ativa'],
-          ['O que esperar:', 'Fervos Inesquecíveis, Nudes (mentira, são cupons) e Muita Diversão!'],
-        ];
-        buttonText = 'Acessar Portal do Cliente';
-        break;
-      default:
-        title = `Vem Fervê-la: {{evento.nome}} 👅`;
-        text2 = `As portas já vão abrir pra muita diversão e liberdade! Vem de peito aberto (literalmente). O fervo já vai começar, só falta você.`;
-        details = [
-          ['Horário Quente:', '{{evento.horario_inicio}}'],
-          ['Para as VIPADAS:', 'Acesso Imediato'],
-          ['Onde o pau come:', '{{evento.local}}'],
-        ];
-        buttonText = 'Partiu Fervo!';
-    }
-
-    return { title, text1, text2, details, buttonText };
-  };
-
-  const templateContent = getTemplateContent();
+  const templateContent = getTemplateContent(flowId);
 
   return (
-    <div className="bg-[#0A0A0A] border border-white/10 flex flex-col h-[800px] animate-in slide-in-from-bottom-8">
+    <div className="bg-[#0A0A0A] border border-white/10 flex flex-col h-[850px] animate-in slide-in-from-bottom-8 rounded-lg overflow-hidden shadow-2xl">
       {/* Header */}
-      <div className="flex justify-between items-center p-4 border-b border-white/10 shrink-0 bg-black/50">
+      <div className="flex justify-between items-center p-4 border-b border-white/10 shrink-0 bg-black/70">
         <div className="flex items-center gap-4">
-          <button onClick={onBack} className="btn-admin-secondary"><i className="ph ph-arrow-left text-xl"></i> RETORNAR</button>
+          <button onClick={onBack} className="btn-admin-secondary flex items-center gap-1.5 text-xs font-oswald tracking-widest uppercase">
+            <i className="ph ph-arrow-left text-lg"></i> Retornar
+          </button>
           <div>
-            <h3 className="font-oswald text-lg text-white uppercase tracking-widest leading-tight">{flowName}</h3>
-            <span className="text-xs text-[#ff4d00] font-barlow">Editando Fluxo #{flowId}</span>
+            <h3 className="font-oswald text-lg text-white uppercase tracking-wider leading-tight font-bold">{currentFlow?.name || flowName}</h3>
+            <span className="text-xs text-[#ff4d00] font-barlow">Automação #{flowId} | Categoria: {currentCategory}</span>
           </div>
         </div>
+
         <div className="flex bg-black border border-white/10 p-1 rounded">
           <button 
             onClick={() => setActiveTab('config')}
-            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'config' ? 'bg-[#ff4d00] text-black' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'config' ? 'bg-[#ff4d00] text-black font-bold' : 'text-gray-400 hover:text-white'}`}
           >
-            1. Regras do Gatilho
+            1. Regras & Configurações
           </button>
           <button 
             onClick={() => setActiveTab('editor')}
-            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'editor' ? 'bg-[#ff4d00] text-black' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 text-xs font-oswald uppercase tracking-widest rounded transition-colors ${activeTab === 'editor' ? 'bg-[#ff4d00] text-black font-bold' : 'text-gray-400 hover:text-white'}`}
           >
-            2. Editor / Design
+            2. Visual & Template
           </button>
         </div>
+
         <div className="flex items-center gap-3">
           <button 
             onClick={handleTestEmail}
             disabled={testingEmail}
-            className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold disabled:opacity-50"
+            className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-xs uppercase font-bold disabled:opacity-50 flex items-center gap-1.5"
           >
-            {testingEmail ? 'ENVIANDO TESTE...' : 'Testar Envio'}
+            <i className="ph ph-paper-plane-tilt"></i>
+            {testingEmail ? 'Enviando...' : 'Testar Envio'}
           </button>
-          <button onClick={handleSave} className="border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-colors px-4 py-2 font-barlow tracking-widest text-sm uppercase font-bold">
-             Salvar e Ativar
+          <button onClick={handleSave} className="bg-[#ff4d00] text-black hover:bg-[#ff6a2a] transition-colors px-5 py-2 font-barlow tracking-widest text-xs uppercase font-bold flex items-center gap-1.5">
+            <i className="ph ph-check"></i> Salvar e Ativar
           </button>
         </div>
       </div>
@@ -461,67 +222,63 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
       <div className="flex-1 flex overflow-hidden">
         
         {activeTab === 'config' ? (
-           <div className="flex-1 p-8 overflow-y-auto max-w-4xl mx-auto w-full">
-               <h2 className="font-oswald md:font-alfa font-bold text-2xl mb-8 border-b border-white/10 pb-4">Regras de Automação</h2>
-               
-               <div className="space-y-8">
-                  <div>
-                    <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Condição Inicial (Gatilho)</label>
-                    <div className="space-y-3">
-                      <select 
-                        value={triggerType} 
-                        onChange={(e) => setTriggerType(e.target.value)}
-                        className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"
-                      >
-                         <option value="default">Pré-selecionado pelo sistema (Fixo para este fluxo)</option>
-                         <option value="tag_added">Quando a Tag for Adicionada no CRM</option>
-                         <option value="tag_removed">Quando a Tag for Removida no CRM</option>
-                      </select>
-
-                      {triggerType !== 'default' && (
-                        <div className="animate-in fade-in slide-in-from-top-2 p-4 border border-white/10 bg-[#111] rounded mt-2">
-                           <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest text-[#ff4d00]">Ação via Tag no CRM</label>
-                           <select 
-                             value={triggerTag} 
-                             onChange={(e) => setTriggerTag(e.target.value)}
-                             className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"
-                           >
-                              <option value="">-- Selecione uma Tag --</option>
-                              {tagOptions.map(tag => (
-                                <option key={tag} value={tag}>{tag}</option>
-                              ))}
-                           </select>
-                           {!tagOptions.length && (
-                             <p className="text-xs text-rose-500 mt-2 font-barlow">Nenhuma tag encontrada no CRM. Cadastre-as primeiro no menu Clientes do grupo Operações.</p>
-                           )}
+           <div className="flex-1 p-8 overflow-y-auto max-w-4xl mx-auto w-full space-y-6 custom-scrollbar">
+               {/* 10 Campos de Visualização e Configuração */}
+               <div className="bg-[#111] border border-white/10 p-6 rounded-lg space-y-4">
+                  <div className="flex justify-between items-center border-b border-white/10 pb-3">
+                     <div>
+                        <h2 className="font-oswald font-bold text-xl text-white uppercase tracking-wider">{currentFlow?.name || flowName}</h2>
+                        <p className="text-gray-400 font-barlow text-xs">Visão geral dos 10 parâmetros de configuração e auditoria desta automação.</p>
+                     </div>
+                     <div className="flex items-center gap-3">
+                        <span className={`text-xs font-oswald uppercase tracking-widest font-bold ${isActive ? 'text-green-400' : 'text-gray-500'}`}>
+                           {isActive ? 'Status: Ativo' : 'Status: Inativo'}
+                        </span>
+                        <div 
+                           onClick={() => setIsActive(!isActive)}
+                           className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${isActive ? 'bg-green-500/30' : 'bg-gray-700'}`}
+                        >
+                           <div className={`w-5 h-5 rounded-full absolute transition-all ${isActive ? 'bg-green-500 right-0' : 'bg-gray-400 left-0'}`}></div>
                         </div>
-                      )}
-                    </div>
+                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Tempo de Espera</label>
-                    <select 
-                      value={waitTime}
-                      onChange={e => setWaitTime(e.target.value)}
-                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow"
-                    >
-                       <option value="Imediatamente">Imediatamente</option>
-                       <option value="2 horas depois">2 horas depois</option>
-                       <option value="24 horas depois">24 horas depois</option>
-                       <option value="1 hora antes do evento">1 hora antes do evento</option>
-                       <option value="10 horas após término">10 horas após término</option>
-                       <option value="Outro (Personalizado)">Outro (Personalizado)</option>
-                    </select>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-barlow text-xs text-gray-300 pt-2">
+                     <div className="bg-black/50 p-3 rounded border border-white/5">
+                        <span className="font-oswald text-gray-500 uppercase text-[10px] tracking-wider block">Gatilho Oficial:</span>
+                        <strong className="text-white">{currentFlow?.trigger || 'Definido no sistema'}</strong>
+                     </div>
+                     <div className="bg-black/50 p-3 rounded border border-white/5">
+                        <span className="font-oswald text-gray-500 uppercase text-[10px] tracking-wider block">Tempo Previsto:</span>
+                        <strong className="text-white">{waitTime || currentFlow?.time || 'Imediato'}</strong>
+                     </div>
+                     <div className="bg-black/50 p-3 rounded border border-white/5">
+                        <span className="font-oswald text-gray-500 uppercase text-[10px] tracking-wider block">Destinatário:</span>
+                        <strong className="text-[#ff4d00]">{currentFlow?.recipient || 'E-mail do Cliente'}</strong>
+                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Restrições (Opcional)</label>
-                    <div className="space-y-3">
-                       <label className="flex items-center gap-3 text-sm font-barlow"><input type="checkbox" className="w-4 h-4 accent-[#ff4d00]" /> Não enviar se contato optou por não receber MKT</label>
-                       <label className="flex items-center gap-3 text-sm font-barlow"><input type="checkbox" className="w-4 h-4 accent-[#ff4d00]" defaultChecked/> Não enviar se já tiver recebido este fluxo nos últimos 7 dias</label>
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-barlow text-xs text-gray-300 pt-2 border-t border-white/5">
+                     <div className="bg-black/50 p-3 rounded border border-white/5">
+                        <span className="font-oswald text-gray-500 uppercase text-[10px] tracking-wider block">Total de Disparos:</span>
+                        <strong className="text-white text-base font-bold">{disparoCount}</strong>
+                     </div>
+                     <div className="bg-black/50 p-3 rounded border border-white/5">
+                        <span className="font-oswald text-gray-500 uppercase text-[10px] tracking-wider block">Último Disparo:</span>
+                        <strong className="text-white">{ultimoDisparo}</strong>
+                     </div>
+                     <div className="bg-black/50 p-3 rounded border border-white/5">
+                        <span className="font-oswald text-gray-500 uppercase text-[10px] tracking-wider block">Último Erro:</span>
+                        <strong className={ultimoErro ? "text-red-400" : "text-green-400"}>
+                           {ultimoErro ? `⚠️ ${ultimoErro}` : 'Nenhum erro registrado'}
+                        </strong>
+                     </div>
                   </div>
+               </div>
+
+               {/* Configurações Editáveis */}
+               <div className="space-y-6 bg-[#111] border border-white/10 p-6 rounded-lg">
+                  <h3 className="font-oswald text-sm uppercase text-[#ff4d00] tracking-widest border-b border-white/10 pb-2 font-bold">Ajustes de Disparo</h3>
 
                   <div>
                     <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Assunto do E-mail</label>
@@ -529,105 +286,140 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                       type="text" 
                       value={emailSubject}
                       onChange={e => setEmailSubject(e.target.value)}
-                      className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none font-barlow" 
-                      placeholder="Ex: Informações Importantes - {{evento.nome}}" 
+                      className="w-full bg-black border border-white/20 p-3.5 text-white focus:border-[#ff4d00] outline-none font-barlow rounded text-sm" 
+                      placeholder="Assunto padrão do e-mail..." 
                     />
-                    <p className="text-xs text-gray-500 mt-2">Dica: Use {"{{variaveis}}"} para tornar o assunto dinâmico.</p>
+                    <p className="text-[11px] text-gray-500 mt-1.5 font-barlow">
+                      Variáveis aceitas: {"{evento}"}, {"{nome}"}, {"{codigo}"}, {"{data}"}, {"{horario}"}, {"{total}"}, {"{servico}"}, {"{produto}"}.
+                    </p>
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div>
+                       <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Tempo de Espera</label>
+                       <select 
+                         value={waitTime}
+                         onChange={e => setWaitTime(e.target.value)}
+                         className="w-full bg-black border border-white/20 p-3.5 text-white focus:border-[#ff4d00] outline-none font-barlow rounded text-sm"
+                       >
+                          <option value="Imediato">Imediato</option>
+                          <option value="1 hora">1 hora após abandono / gatilho</option>
+                          <option value="1 hora antes">1 hora antes do evento / agendamento</option>
+                          <option value="10 horas após">10 horas após encerramento</option>
+                          <option value="No último dia">No último dia de validade</option>
+                          <option value="Terça 09:00">Toda terça-feira às 09:00</option>
+                       </select>
+                     </div>
+
+                     <div>
+                       <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest">Condição de Disparo (CRM)</label>
+                       <select 
+                         value={triggerType} 
+                         onChange={(e) => setTriggerType(e.target.value)}
+                         className="w-full bg-black border border-white/20 p-3.5 text-white focus:border-[#ff4d00] outline-none font-barlow rounded text-sm"
+                       >
+                          <option value="default">Padrão do Sistema (Gatilho Oficial)</option>
+                          <option value="tag_added">Adicional: Quando Tag for adicionada no CRM</option>
+                          <option value="tag_removed">Adicional: Quando Tag for removida no CRM</option>
+                       </select>
+                     </div>
+                  </div>
+
+                  {triggerType !== 'default' && (
+                    <div className="p-4 border border-white/10 bg-black rounded">
+                       <label className="block text-gray-400 font-oswald uppercase text-xs mb-2 tracking-widest text-[#ff4d00]">Tag no CRM</label>
+                       <select 
+                         value={triggerTag} 
+                         onChange={(e) => setTriggerTag(e.target.value)}
+                         className="w-full bg-black border border-white/20 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm rounded"
+                       >
+                          <option value="">-- Selecione uma Tag --</option>
+                          {tagOptions.map(tag => (
+                            <option key={tag} value={tag}>{tag}</option>
+                          ))}
+                       </select>
+                    </div>
+                  )}
+
+                  {isAdministrative && (
+                    <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded text-xs font-barlow text-amber-200">
+                      ℹ️ <strong>Destinatário Administrativo Fixo:</strong> Este e-mail é entregue obrigatoriamente para o e-mail oficial do clube (<code>rgbarclubleather@gmail.com</code>) com cópia para o Anderson (<code>andergomes.sp@gmail.com</code>).
+                    </div>
+                  )}
                </div>
            </div>
         ) : (
            <div className="flex-1 flex overflow-hidden">
                {/* Sidebar Components */}
-               <div className="w-64 bg-black/80 border-r border-white/10 flex flex-col p-4 overflow-y-auto shrink-0">
-                  <h4 className="font-oswald text-xs uppercase tracking-widest text-gray-500 mb-4">Blocos (Arraste)</h4>
-                  <div className="grid grid-cols-2 gap-2 mb-8">
-                     <BlockItem icon="text-t" label="Texto" />
-                     <BlockItem icon="image" label="Imagem" />
-                     <BlockItem icon="hand-pointing" label="Botão" />
-                     <BlockItem icon="minus" label="Divisor" />
-                     <BlockItem icon="calendar" label="Eventos" />
-                     <BlockItem icon="shopping-cart" label="Loja" />
-                     <BlockItem icon="receipt" label="Resumo" />
-                     <BlockItem icon="code" label="HTML" />
+               <div className="w-64 bg-black/80 border-r border-white/10 flex flex-col p-4 overflow-y-auto shrink-0 custom-scrollbar">
+                  <h4 className="font-oswald text-xs uppercase tracking-widest text-gray-400 mb-3 font-bold">Variáveis Disponíveis</h4>
+                  <div className="space-y-2">
+                     <VarItem label="Cliente" vars={["{nome}", "{sobrenome}", "{email}", "{whatsapp}", "{documento}"]} />
+                     <VarItem label="Evento / Agenda" vars={["{evento}", "{data}", "{horario}", "{local}", "{descricao}", "{link}"]} />
+                     <VarItem label="Compra / PDV" vars={["{codigo}", "{valor}", "{total}", "{forma_pagamento}", "{itens}", "{desconto}"]} />
+                     <VarItem label="Voucher / Fidelidade" vars={["{codigo}", "{validade}", "{pontos}", "{meta}", "{beneficio}"]} />
                   </div>
 
-                  <h4 className="font-oswald text-xs uppercase tracking-widest text-gray-500 mb-4 pt-4 border-t border-white/10">Variáveis Dinâmicas</h4>
-                  <div className="space-y-2">
-                     <VarItem label="Cliente" vars={["{{cliente.nome}}", "{{cliente.email}}", "{{cliente.cpf}}"]} />
-                     <VarItem label="Evento" vars={["{{evento.nome}}", "{{evento.data}}", "{{evento.link}}"]} />
-                     <VarItem label="Compra/Resumo" vars={["{{compra.codigo}}", "{{compra.valor_total}}", "{{compra.itens}}"]} />
-                     <VarItem label="Sistema" vars={["{{empresa.logo}}", "{{link.descadastro}}"]} />
+                  <h4 className="font-oswald text-xs uppercase tracking-widest text-gray-400 mb-3 mt-6 pt-4 border-t border-white/10 font-bold">Informações do Clube</h4>
+                  <div className="text-[11px] font-barlow text-gray-500 space-y-1">
+                     <p>• Logo oficial responsivo</p>
+                     <p>• Endereço Vila Mariana - SP</p>
+                     <p>• Botões oficiais Google Business</p>
+                     <p>• Link direto de descadastro</p>
                   </div>
                </div>
 
-               <div className="flex-1 bg-[#1a1a1a] p-8 overflow-y-auto flex justify-center custom-scrollbar">
-                {/* Canvas Editor */}
-                <div className="bg-[#0A0A0A] border border-white/10 w-full max-w-[600px] min-h-[600px] shadow-2xl relative group pb-10">
-                   {/* Overlay mock builder */}
-                   <div className="absolute top-0 right-0 left-0 bg-[#ff4d00] text-black p-2 text-center font-oswald text-xs uppercase tracking-widest select-none z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-                      Área de Edição Visual (Padrão RG Bar Club)
+               {/* Canvas Editor Preview */}
+               <div className="flex-1 bg-[#151515] p-8 overflow-y-auto flex justify-center custom-scrollbar">
+                <div className="bg-[#0A0A0A] border border-white/10 w-full max-w-[600px] shadow-2xl relative pb-10 rounded-lg">
+                   <div className="bg-[#ff4d00] text-black px-4 py-1.5 text-center font-oswald text-xs uppercase tracking-widest font-bold">
+                      Pré-visualização Oficial — RG Bar Club
                    </div>
                    
-                   <div className="p-8 text-white font-sans space-y-8 mt-4">
+                   <div className="p-8 text-white font-sans space-y-6">
                       {/* Logo Header */}
-                      <div className="text-center pb-6 border-b border-white/10 relative group/logo cursor-pointer">
-                         <img src="/images/@rgbarclub-geral-logo.webp" alt="RG Bar Club" className="h-16 mx-auto mb-2" />
-                         <div className="absolute inset-0 bg-black/80 text-white font-oswald text-xs uppercase flex items-center justify-center opacity-0 group-hover/logo:opacity-100 transition-opacity">Editar Logo Cabeçalho</div>
+                      <div className="text-center pb-4 border-b border-white/10">
+                         <img src="/images/@rgbarclub-geral-logo.webp" alt="RG Bar Club" className="h-14 mx-auto mb-2" />
                       </div>
 
                       <div className="text-center">
-                         <h1 className="text-2xl font-bold font-oswald text-[#ff4d00] uppercase tracking-wider">{templateContent.title}</h1>
+                         <h1 className="text-xl font-bold font-oswald text-[#ff4d00] uppercase tracking-wider">{templateContent.title}</h1>
+                         {emailSubject && <p className="text-xs text-gray-400 font-mono mt-1">Assunto: {emailSubject}</p>}
                       </div>
 
                       {/* Text Box */}
-                      <div className="space-y-4 text-gray-300 leading-relaxed border border-transparent hover:border-white/10 p-4 rounded cursor-text relative group/text text-sm">
-                         <div className="absolute -top-3 -right-3 bg-white/10 text-white p-2 rounded-full opacity-0 group-hover/text:opacity-100 transition-opacity"><i className="ph ph-pencil-simple p-1"></i></div>
+                      <div className="space-y-3 text-gray-300 leading-relaxed text-sm bg-black/40 p-4 rounded border border-white/5 font-barlow">
                          <p dangerouslySetInnerHTML={{ __html: templateContent.text1 }}></p>
-                         <p>{templateContent.text2}</p>
+                         <p className="whitespace-pre-line">{templateContent.text2}</p>
                       </div>
 
                       {/* Detail Box */}
-                      <div className="bg-[#111111] p-6 rounded border border-white/5 hover:border-[#ff4d00]/50 transition-colors cursor-pointer relative group/box">
-                         <div className="absolute -top-3 -right-3 bg-[#ff4d00] text-black p-2 rounded-full opacity-0 group-hover/box:opacity-100 transition-opacity"><i className="ph ph-pencil-simple p-1"></i></div>
-                         <ul className="space-y-3 text-sm text-gray-400 font-barlow">
-                           {templateContent.details.map((detail, idx) => (
-                             <li key={idx} className={`flex justify-between ${idx !== templateContent.details.length - 1 ? 'border-b border-white/5 pb-2' : ''}`}>
-                                <span>{detail[0]}</span> <strong className="text-white">{detail[1]}</strong>
-                             </li>
-                           ))}
-                         </ul>
-                      </div>
+                      {templateContent.details && templateContent.details.length > 0 && (
+                        <div className="bg-[#111111] p-5 rounded border border-white/5">
+                           <ul className="space-y-2.5 text-xs text-gray-400 font-barlow">
+                             {templateContent.details.map((detail, idx) => (
+                               <li key={idx} className={`flex justify-between ${idx !== templateContent.details.length - 1 ? 'border-b border-white/5 pb-2' : ''}`}>
+                                  <span>{detail[0]}</span> <strong className="text-white">{detail[1]}</strong>
+                               </li>
+                             ))}
+                           </ul>
+                        </div>
+                      )}
 
                       {/* Button */}
-                      <div className="text-center pt-4 relative group/btn cursor-pointer">
-                         <div className="absolute -top-3 -right-3 bg-green-500 text-white p-2 rounded-full opacity-0 group-hover/btn:opacity-100 z-10 transition-opacity"><i className="ph ph-pencil-simple p-1"></i></div>
-                         <a href="#" className="inline-block bg-[#ff4d00] text-black px-10 py-3 font-oswald font-bold uppercase tracking-widest text-sm hover:scale-105 transition-transform">
-                            {templateContent.buttonText}
-                         </a>
-                      </div>
+                      {templateContent.buttonText && (
+                        <div className="text-center pt-2">
+                           <a href="#" className="inline-block bg-[#ff4d00] text-black px-8 py-2.5 font-oswald font-bold uppercase tracking-widest text-xs rounded hover:bg-[#ff6a2a]">
+                              {templateContent.buttonText}
+                           </a>
+                        </div>
+                      )}
                       
                       {/* Standard Footer */}
-                      <div className="border-t border-white/10 pt-8 mt-12 text-center text-xs text-gray-500 font-barlow space-y-2">
-                         <p className="uppercase font-oswald text-gray-400 tracking-widest">RG Bar Club</p>
-                         <p>RUA RIO GRANDE, 33 - VILA MARIANA | SP (PRÓXIMO METRÔ ANA ROSA)</p>
-                         <p>WhatsApp: (11) 92525-6659 | rgbarclubleather@gmail.com | rgbarclub.com.br</p>
-                         
-                         <div className="flex gap-4 justify-center py-4 text-gray-400">
-                             <a href="https://www.whatsapp.com/rgbarclubleathers" target="_blank" rel="noreferrer" className="hover:text-[#25D366] transition-colors"><i className="ph-fill ph-whatsapp-logo text-2xl"></i></a>
-                             <a href="https://www.instagram.com/rgbarclubleathers" target="_blank" rel="noreferrer" className="hover:text-[#E1306C] transition-colors"><i className="ph-fill ph-instagram-logo text-2xl"></i></a>
-                             <a href="https://x.com/rgbarclub" target="_blank" rel="noreferrer" className="hover:text-white transition-colors"><i className="ph-fill ph-twitter-logo text-2xl"></i></a>
-                             <a href="https://www.facebook.com/rgbarclubleatherss" target="_blank" rel="noreferrer" className="hover:text-[#4267B2] transition-colors"><i className="ph-fill ph-facebook-logo text-2xl"></i></a>
-                         </div>
-
-                         <div className="pt-6 pb-2">
-                            <a href="#" className="inline-block border border-white/10 text-gray-400 px-4 py-2 hover:bg-white/5 hover:text-white transition-colors uppercase font-oswald tracking-widest text-[10px]">
-                               Cancelar Inscrição (Descadastrar)
-                            </a>
-                         </div>
-                         <p className="text-[10px] text-gray-600 mt-2">
-                            Ao clicar, a tag <strong className="text-rose-500">DESCADASTRADO</strong> será incluída no seu CRM e não enviaremos mais comunicados deste fluxo.
-                         </p>
+                      <div className="border-t border-white/10 pt-6 mt-8 text-center text-xs text-gray-500 font-barlow space-y-1.5">
+                         <p className="uppercase font-oswald text-gray-400 tracking-widest">RG Bar Club — O Único Foco em Fetiches e Naturismo</p>
+                         <p>Rua Rio Grande, 33 - Vila Mariana | São Paulo - SP</p>
+                         <p>rgbarclubleather@gmail.com | rgbarclub.com.br</p>
                       </div>
                    </div>
                 </div>
@@ -639,32 +431,410 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
   );
 }
 
-function BlockItem({ icon, label }: { icon: string, label: string }) {
-  return (
-    <div className="bg-white/5 border border-white/10 p-3 rounded flex flex-col items-center justify-center gap-2 cursor-grab hover:bg-white/10 hover:border-[#ff4d00] transition-colors">
-       <i className={`ph ph-${icon} text-xl text-gray-300`}></i>
-       <span className="text-[10px] uppercase font-oswald tracking-widest text-gray-400">{label}</span>
-    </div>
-  );
-}
-
 function VarItem({ label, vars }: { label: string, vars: string[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="bg-white/5 border border-white/10 rounded overflow-hidden">
-      <button onClick={() => setOpen(!open)} className="w-full text-left p-2 flex justify-between items-center text-xs font-oswald uppercase tracking-widest text-gray-300 hover:bg-white/5">
+      <button onClick={() => setOpen(!open)} className="w-full text-left p-2 flex justify-between items-center text-xs font-oswald uppercase tracking-widest text-gray-300 hover:bg-white/5 font-semibold">
         {label} <i className={`ph ph-caret-${open ? 'up' : 'down'}`}></i>
       </button>
       {open && (
         <div className="p-2 bg-black/50 space-y-1">
           {vars.map(v => (
-            <div key={v} className="bg-black border border-white/5 p-1.5 text-[10px] font-mono text-[#ff4d00] cursor-copy hover:border-[#ff4d00]/50 relative group">
+            <div key={v} className="bg-black border border-white/5 p-1 text-[10px] font-mono text-[#ff4d00]">
                {v}
-               <span className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 text-white"><i className="ph ph-copy"></i></span>
             </div>
           ))}
         </div>
       )}
     </div>
-  )
+  );
+}
+
+function getDefaultSubject(flowId: string, flowName: string): string {
+  switch (flowId) {
+    case 'n_ingresso': return '[ADMIN] NOVO INGRESSO COMPRADO! - {evento}';
+    case 'n_agendamento': return '[ADMIN] NOVO AGENDAMENTO! - {servico}';
+    case 'n_whatsapp': return '[ADMIN] NOVO WHATSAPP! - {assunto}';
+    case 'ev_interesse': return '[RG] Não perca seu lugar no evento {evento}!';
+    case 'ev_aprovada': return '[RG] INGRESSO COMPRADO | {evento}';
+    case 'ev_abertura': return '[RG] O RG abre em 1 hora! Prepare-se para {evento}';
+    case 'ev_mudanca': return '[RG] AVISO IMPORTANTE: Mudança no evento {evento}';
+    case 'ev_avaliacao': return '[RG] Como foi sua experiência no evento {evento}?';
+    case 'age_solicita': return '[RG] Solicitação de Agendamento Recebida - {servico}';
+    case 'age_confirma': return '[RG] Confirmação de Agendamento - {servico}';
+    case 'age_avaliacao': return '[RG] Como foi seu atendimento de {servico}?';
+    case 'loj_abandono': return '[RG] Não perca seus itens da Loja RG Bar Club!';
+    case 'loj_aprovada': return '[RG] Compra Aprovada na Loja Oficial! Pedido #{codigo}';
+    case 'loj_avaliacao': return '[RG] O que achou da sua compra na Loja RG?';
+    case 'pdv_cadastro': return '[RG] Bem-vindo à Área de Membros do RG Bar Club!';
+    case 'pdv_fechamento': return '[RG] Resumo do seu consumo - {evento}';
+    case 'pdv_fatura': return '[RG] Fechamento de Caixa e Relatório Diário - {data}';
+    case 'pdv_estoque': return '[RG] Fechamento e Conferência de Estoque - {data}';
+    case 'mem_inscricao': return '[RG] Bem-vindo ao Clube! Conheça seus benefícios de Membro';
+    case 'vou_cadastro': return '[RG] Seu Voucher de R$30 está liberado!';
+    case 'vou_vence': return '[RG] ÚLTIMO DIA: Seu Voucher de R$30 vence hoje!';
+    case 'mem_bonus': return '[RG] Atualização de Pontos e Fidelidade RG';
+    case 'not_resgate_vip': return '[RG] PARABÉNS! Você conquistou um benefício VIP resgatável!';
+    case 'not_news': return '[RG] PROGRAMAÇÃO DA SEMANA | {data_inicio} a {data_fim}';
+    default: return `[RG] ${flowName}`;
+  }
+}
+
+function getTemplateContent(flowId: string) {
+  let title = '';
+  let text1 = `Olá <strong>{nome}</strong>,`;
+  let text2 = '';
+  let details: string[][] = [];
+  let buttonText = 'Acessar';
+  let subject = getDefaultSubject(flowId, '');
+
+  switch (flowId) {
+    case 'n_ingresso':
+      title = 'NOVO INGRESSO COMPRADO!';
+      text1 = 'Notificação administrativa oficial do RG Bar Club.';
+      text2 = 'Um novo ingresso antecipado foi comprado e aprovado com sucesso.';
+      details = [
+        ['Cliente:', '{nome} {sobrenome}'],
+        ['E-mail:', '{email}'],
+        ['WhatsApp:', '{whatsapp}'],
+        ['Código do Ingresso:', '{codigo}'],
+        ['Evento:', '{evento}'],
+        ['Data do Evento:', '{data}'],
+        ['Valor Pago:', 'R$ {valor}'],
+        ['Forma de Pagamento:', '{forma_pagamento}'],
+        ['Payment ID:', '{payment_id}']
+      ];
+      buttonText = 'Ver no Painel Admin';
+      break;
+
+    case 'n_agendamento':
+      title = 'NOVO AGENDAMENTO RECEBIDO!';
+      text1 = 'Notificação administrativa oficial de agendamento.';
+      text2 = 'Uma nova solicitação de agendamento foi enviada pelo site.';
+      details = [
+        ['Solicitante:', '{nome} {sobrenome}'],
+        ['WhatsApp:', '{whatsapp}'],
+        ['E-mail:', '{email}'],
+        ['Serviço:', '{servico}'],
+        ['Data Solicitada:', '{data}'],
+        ['Horário:', '{horario}'],
+        ['Observações:', '{observacoes}'],
+        ['Código/ID:', '{id}']
+      ];
+      buttonText = 'Gerenciar Agendamento';
+      break;
+
+    case 'n_whatsapp':
+      title = 'NOVO FORMULÁRIO DE WHATSAPP!';
+      text1 = 'Notificação administrativa de contato via WhatsApp.';
+      text2 = 'O formulário de WhatsApp do site foi preenchido por um visitante.';
+      details = [
+        ['Nome:', '{nome}'],
+        ['WhatsApp:', '{whatsapp}'],
+        ['E-mail:', '{email}'],
+        ['Assunto Selecionado:', '{assunto}'],
+        ['Tipo:', '{tipo_cliente}'],
+        ['Data e Hora:', '{data} {horario}'],
+        ['Página de Origem:', '{origem}']
+      ];
+      buttonText = 'Abrir no WhatsApp';
+      break;
+
+    case 'ev_interesse':
+      title = 'Não perca seu ingresso antecipado!';
+      text2 = 'Notamos que você demonstrou interesse no evento <strong>{evento}</strong>. Esse evento está despertando bastante procura! Garanta seu ingresso antecipado antes que esgote.';
+      details = [
+        ['Evento:', '{evento}'],
+        ['Data e Hora:', '{data} às {horario}'],
+        ['Descrição:', '{descricao}']
+      ];
+      buttonText = 'Garantir Ingresso Agora';
+      break;
+
+    case 'ev_aprovada':
+      title = 'Ingresso Comprado com Sucesso!';
+      text2 = 'Seu pagamento foi confirmado! Apresente este e-mail ou o código abaixo na recepção do clube junto com um documento original com foto.\n\n⚠️ Evento exclusivo para o público masculino adulto (maiores de 18 anos).';
+      details = [
+        ['Código do Ingresso:', '{codigo}'],
+        ['Evento:', '{evento}'],
+        ['Data e Horário:', '{data} às {horario}'],
+        ['Valor Pago:', 'R$ {valor}']
+      ];
+      buttonText = 'Ver Meus Ingressos';
+      break;
+
+    case 'ev_abertura':
+      title = 'O RG abre em 1 hora!';
+      text2 = 'O RG Bar Club abre suas portas em 1 hora! Já pode ir se preparando para curtir a noite do evento <strong>{evento}</strong>.\n\n{descricao}';
+      details = [
+        ['Evento:', '{evento}'],
+        ['Horário de Abertura:', '{horario}'],
+        ['Local:', 'Rua Rio Grande, 33 - Vila Mariana | SP']
+      ];
+      buttonText = 'Ver Informações do Evento';
+      break;
+
+    case 'ev_mudanca':
+      title = 'Informação Importante sobre o Evento';
+      text2 = 'Houve uma atualização relevante sobre o evento <strong>{evento}</strong>. Confira as informações atualizadas para planejar sua visita.';
+      details = [
+        ['Evento:', '{evento}'],
+        ['Informação Anterior:', '{info_anterior}'],
+        ['Nova Informação:', '{info_nova}'],
+        ['Data / Horário:', '{data} às {horario}']
+      ];
+      buttonText = 'Acessar Link Atualizado';
+      break;
+
+    case 'ev_avaliacao':
+      title = 'Como foi sua experiência no RG?';
+      text2 = 'Agradecemos sua presença no evento <strong>{evento}</strong>! Sua opinião é fundamental para mantermos o melhor ambiente fetiche e naturista de São Paulo. Deixe sua avaliação rápida no Google!';
+      details = [
+        ['Evento:', '{evento}'],
+        ['Tempo estimado:', 'Menos de 1 minuto']
+      ];
+      buttonText = 'Avaliar no Google';
+      break;
+
+    case 'age_solicita':
+      title = 'Solicitação de Agendamento Recebida';
+      text2 = 'Recebemos sua solicitação para o serviço <strong>{servico}</strong>. Nossa equipe entrará em contato para confirmar a disponibilidade do horário.';
+      details = [
+        ['Serviço:', '{servico}'],
+        ['Data Solicitada:', '{data}'],
+        ['Horário:', '{horario}'],
+        ['Código da Solicitação:', '{id}']
+      ];
+      buttonText = 'Acompanhar Solicitação';
+      break;
+
+    case 'age_confirma':
+      title = 'Agendamento Confirmado!';
+      text2 = 'Seu agendamento para <strong>{servico}</strong> está confirmado! Este é também um lembrete para sua comodidade.';
+      details = [
+        ['Serviço:', '{servico}'],
+        ['Data e Horário:', '{data} às {horario}'],
+        ['Endereço:', 'Rua Rio Grande, 33 - Vila Mariana | SP'],
+        ['Orientações:', '{orientacoes}']
+      ];
+      buttonText = 'Ver Detalhes';
+      break;
+
+    case 'age_avaliacao':
+      title = 'Como foi seu atendimento?';
+      text2 = 'Esperamos que seu atendimento de <strong>{servico}</strong> tenha sido excelente! Avalie nosso profissional e a estrutura no Google.';
+      details = [
+        ['Serviço:', '{servico}'],
+        ['Data:', '{data}']
+      ];
+      buttonText = 'Avaliar no Google';
+      break;
+
+    case 'loj_abandono':
+      title = 'Seus produtos continuam no carrinho!';
+      text2 = 'Você iniciou uma compra na Loja Oficial RG Bar Club mas não concluiu o pagamento. Seus itens continuam reservados temporariamente!';
+      details = [
+        ['Produto:', '{produto}'],
+        ['Valor:', 'R$ {valor}']
+      ];
+      buttonText = 'Concluir Minha Compra';
+      break;
+
+    case 'loj_aprovada':
+      title = 'Compra Confirmada na Loja Oficial!';
+      text2 = 'Seu pedido foi confirmado com sucesso e já está sendo preparado pela nossa equipe.';
+      details = [
+        ['Pedido:', '#{codigo}'],
+        ['Itens:', '{itens}'],
+        ['Valor Total:', 'R$ {total}'],
+        ['Forma de Pagamento:', '{forma_pagamento}'],
+        ['Tipo de Envio / Retirada:', '{frete_tipo}']
+      ];
+      buttonText = 'Acompanhar Pedido';
+      break;
+
+    case 'loj_avaliacao':
+      title = 'O que achou dos seus produtos?';
+      text2 = 'Sua compra foi entregue/retirada! Conte-nos o que achou da qualidade dos produtos e da experiência na Loja RG.';
+      details = [
+        ['Pedido:', '#{codigo}']
+      ];
+      buttonText = 'Avaliar Compra';
+      break;
+
+    case 'pdv_cadastro':
+      title = 'Bem-vindo ao RG Bar Club!';
+      text2 = 'Seu cadastro de membro foi realizado com sucesso em nosso balcão! Você agora pode acessar a área exclusiva de Membros para consultar seus ingressos, vouchers, pontuação e histórico.';
+      details = [
+        ['Acesso:', 'E-mail + CPF no portal'],
+        ['Benefícios:', 'Ingressos, vouchers, fidelidade e premiações']
+      ];
+      buttonText = 'Acessar Área de Membros';
+      break;
+
+    case 'pdv_fechamento':
+      title = 'Resumo da sua noite no RG Bar Club';
+      text2 = 'Agradecemos sua visita! Abaixo está o comprovante detalhado e discreto de encerramento da sua comanda.';
+      details = [
+        ['Evento:', '{evento}'],
+        ['Horário Entrada / Saída:', '{entrada} às {saida}'],
+        ['Consumo e Itens:', '{itens}'],
+        ['Total Pago:', 'R$ {total}'],
+        ['Forma(s) de Pagamento:', '{forma_pagamento}']
+      ];
+      buttonText = 'Ver Meus Extratos';
+      break;
+
+    case 'pdv_fatura':
+      title = 'Fechamento Oficial de Caixa / Evento';
+      text1 = 'Relatório executivo oficial de fechamento de caixa.';
+      text2 = 'O caixa do evento foi encerrado com sucesso. Confira o resumo operacional abaixo.';
+      details = [
+        ['Evento:', '{evento}'],
+        ['Data:', '{data}'],
+        ['Operador Responsável:', '{operador}'],
+        ['Abertura / Fechamento:', '{abertura} / {fechamento}'],
+        ['Total de Clientes:', '{clientes}'],
+        ['Faturamento Total:', 'R$ {faturamento}'],
+        ['Divergências:', '{divergencia}'],
+        ['Status:', '{status}']
+      ];
+      buttonText = 'Acessar Painel Financeiro';
+      break;
+
+    case 'pdv_estoque':
+      title = 'Fechamento e Conferência de Estoque';
+      text1 = 'Relatório administrativo de controle de estoque.';
+      text2 = 'A conferência periódica de estoque foi concluída. Resumo das movimentações:';
+      details = [
+        ['Data e Evento:', '{data} - {evento}'],
+        ['Itens Vendidos:', '{itens_vendidos}'],
+        ['Estoque Final:', '{estoque_final}'],
+        ['Produtos em Baixa:', '{produtos_baixos}'],
+        ['Produtos Zerados:', '{produtos_zerados}'],
+        ['Responsável:', '{responsavel}']
+      ];
+      buttonText = 'Ver Relatório Completo';
+      break;
+
+    case 'mem_inscricao':
+      title = 'Você agora é Membro do RG Bar Club!';
+      text2 = 'Bem-vindo ao clube! Como membro cadastrado, você tem acesso exclusivo a benefícios reais:\n\n• Acompanhar ingressos e vouchers antecipados\n• Consultar pontuação do programa de fidelidade\n• Premiações e promoções exclusivas\n• Reservas de armários e agendamentos';
+      details = [
+        ['Acesso:', 'E-mail + CPF ou Google'],
+        ['Status:', 'Membro Ativo']
+      ];
+      buttonText = 'Entrar na Área de Membros';
+      break;
+
+    case 'vou_cadastro':
+      title = 'Seu Voucher de R$ 30 foi gerado!';
+      text2 = 'Apresente seu código na recepção em sua primeira visita. Você tem <strong>7 dias</strong> para utilizar o benefício de consumo!';
+      details = [
+        ['Código do Voucher:', '{codigo}'],
+        ['Valor de Consumo:', 'R$ 30,00'],
+        ['Data de Emissão:', '{data_emissao}'],
+        ['Válido até:', '{validade}']
+      ];
+      buttonText = 'Ver Meu Voucher';
+      break;
+
+    case 'vou_vence':
+      title = 'Último dia para usar seu Voucher de R$ 30!';
+      text2 = 'Atenção: seu voucher de consumo expira <strong>HOJE</strong>! Não perca a oportunidade de curtir a noite no RG Bar Club com este benefício.';
+      details = [
+        ['Código:', '{codigo}'],
+        ['Valor:', 'R$ 30,00'],
+        ['Expiração:', 'Hoje às 23:59']
+      ];
+      buttonText = 'Usar Meu Voucher Hoje';
+      break;
+
+    case 'mem_bonus':
+      title = 'Atualização de Pontos e Fidelidade';
+      text2 = 'Você acumulou novos pontos em sua conta! Confira seu progresso atualizado nas promoções de fidelidade ativas do clube.';
+      details = [
+        ['Promoção:', '{promocao}'],
+        ['Pontos Atuais:', '{pontos}'],
+        ['Meta Necessária:', '{meta}'],
+        ['Falta para o Benefício:', '{restante}'],
+        ['Prêmio:', '{beneficio}']
+      ];
+      buttonText = 'Consultar Meus Pontos';
+      break;
+
+    case 'not_resgate_vip':
+      title = 'Você conquistou um benefício VIP!';
+      text2 = 'Parabéns! Sua pontuação atingiu a meta da promoção de fidelidade. Seu benefício VIP está liberado para resgate.';
+      details = [
+        ['Promoção Conquistada:', '{promocao}'],
+        ['Benefício:', '{beneficio}'],
+        ['Código de Resgate:', '{codigo}'],
+        ['Válido até:', '{validade}']
+      ];
+      buttonText = 'Resgatar Benefício VIP';
+      break;
+
+    case 'not_news':
+      title = 'Programação Semanal do RG Bar Club';
+      text2 = 'Confira os destaques da nossa programação desta semana! Garanta seu ingresso antecipado com desconto e evite filas.';
+      details = [
+        ['Período:', '{data_inicio} a {data_fim}'],
+        ['Destaques:', 'Eventos Fetiche, Naturismo e Cruising'],
+        ['Local:', 'Rua Rio Grande, 33 - Vila Mariana | SP']
+      ];
+      buttonText = 'Ver Programação Completa';
+      break;
+
+    default:
+      title = 'Comunicado RG Bar Club';
+      text2 = 'Mensagem automática do sistema.';
+      buttonText = 'Acessar Site';
+  }
+
+  return { title, text1, text2, details, buttonText, subject };
+}
+
+function generatePreviewHtml(t: ReturnType<typeof getTemplateContent>, flowId: string): string {
+  const detailsHtml = t.details.map(d => `
+    <tr style="border-bottom: 1px solid #222;">
+      <td style="padding: 8px 0; color: #888; font-size: 13px;">${d[0]}</td>
+      <td style="padding: 8px 0; color: #fff; font-weight: bold; text-align: right; font-size: 13px;">${d[1]}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"/></head>
+    <body style="margin: 0; padding: 0; background-color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; background-color: #0a0a0a; border: 1px solid #222222; border-radius: 8px; overflow: hidden; color: #ffffff;">
+        <div style="background-color: #000000; padding: 25px 20px; text-align: center; border-bottom: 2px solid #ff4d00;">
+          <h2 style="color: #ff4d00; margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG BAR CLUB</h2>
+          <p style="color: #888888; font-size: 11px; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 1px;">Leather, Rubber, Naturism & Cruising</p>
+        </div>
+        <div style="padding: 30px 25px;">
+          <h1 style="color: #ffffff; font-size: 20px; margin-top: 0; text-transform: uppercase; letter-spacing: 1px; border-left: 3px solid #ff4d00; padding-left: 12px;">${t.title}</h1>
+          <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">${t.text1}</p>
+          <p style="color: #cccccc; font-size: 14px; line-height: 1.6; white-space: pre-line;">${t.text2}</p>
+          ${t.details.length > 0 ? `
+          <div style="background-color: #111111; border: 1px solid #222222; border-radius: 6px; padding: 15px; margin: 20px 0;">
+            <table style="width: 100%; border-collapse: collapse;">
+              ${detailsHtml}
+            </table>
+          </div>` : ''}
+          <div style="text-align: center; margin-top: 30px;">
+            <a href="https://rgbarclub.com.br" style="background-color: #ff4d00; color: #000000; padding: 12px 28px; text-decoration: none; font-weight: bold; text-transform: uppercase; font-size: 13px; letter-spacing: 1px; border-radius: 4px; display: inline-block;">${t.buttonText}</a>
+          </div>
+        </div>
+        <div style="background-color: #050505; padding: 20px; text-align: center; border-top: 1px solid #1a1a1a; font-size: 11px; color: #666666; line-height: 1.5;">
+          <p style="margin: 0 0 5px 0; color: #888888; font-weight: bold;">RG BAR CLUB</p>
+          <p style="margin: 0 0 5px 0;">Rua Rio Grande, 33 - Vila Mariana | São Paulo - SP</p>
+          <p style="margin: 0;">WhatsApp: (11) 92525-6659 | rgbarclubleather@gmail.com</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
 }

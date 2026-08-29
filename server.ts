@@ -2758,127 +2758,383 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
 
-    // Mapeamento de assuntos e conteúdos padrão para os fluxos pré-definidos
+    // Mapeamento oficial dos 24 fluxos de e-mail do RG Bar Club
     const defaultFlowTemplates: Record<string, { subject: string; body: (d: any) => string }> = {
-      ev_interesse: {
-        subject: "[RG] Não seja tímido - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, notamos seu interesse no evento <strong>${d.evento || 'RG Bar Club'}</strong>. Garanta seu ingresso antecipado!</p>`
-      },
-      ev_aprovada: {
-        subject: "[RG] Ingresso Comprado! - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu ingresso para <strong>${d.evento || 'RG Bar Club'}</strong> está confirmado!</p>`
-      },
-      ev_recusada: {
-        subject: "[RG] Pagamento Recusado - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, a tentativa de pagamento para <strong>${d.evento || 'RG Bar Club'}</strong> foi recusada.</p>`
-      },
-      ev_abertura: {
-        subject: "[RG] Você vem né? - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, faltam poucas horas para o evento <strong>${d.evento || 'RG Bar Club'}</strong>!</p>`
-      },
-      ev_mudanca: {
-        subject: "[RG] Tivemos mudanças! - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, atualizamos as informações do evento <strong>${d.evento || 'RG Bar Club'}</strong>.</p>`
-      },
-      ev_avaliacao: {
-        subject: "[RG] Gostou safadinho? - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, conte-nos como foi sua experiência no evento <strong>${d.evento || 'RG Bar Club'}</strong>!</p>`
-      },
-      age_solicita: {
-        subject: "[RG] Agendamento Solicitado - {tipo}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, recebemos sua solicitação de agendamento de <strong>${d.tipo || 'Serviço'}</strong>.</p>`
-      },
-      age_confirma: {
-        subject: "[RG] Confirmação do Agendamento - {tipo}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu agendamento de <strong>${d.tipo || 'Serviço'}</strong> está confirmado!</p>`
-      },
-      age_avaliacao: {
-        subject: "[RG] O que Achou? - {tipo}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, o que achou do seu atendimento de <strong>${d.tipo || 'Serviço'}</strong>?</p>`
-      },
-      loj_abandono: {
-        subject: "[RG] Não seja tímido - {produto}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu item <strong>${d.produto || 'da loja'}</strong> ainda está te esperando!</p>`
-      },
-      loj_aprovada: {
-        subject: "[RG] Compra Aprovada - {produto}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, sua compra de <strong>${d.produto || 'produtos'}</strong> foi aprovada!</p>`
-      },
-      loj_recusada: {
-        subject: "[RG] Compra Não Aprovada - {produto}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, o pagamento para <strong>${d.produto || 'produtos'}</strong> não foi aprovado.</p>`
-      },
-      loj_avaliacao: {
-        subject: "[RG] Gostou safadinho? - {produto}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, avalie sua compra de <strong>${d.produto || 'produtos'}</strong>!</p>`
-      },
-      pdv_cadastro: {
-        subject: "[RG] Entrada Liberada! - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu cadastro foi realizado no balcão PDV!</p>`
-      },
-      pdv_fechamento: {
-        subject: "[RG] Seu Consumo - {evento}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, sua comanda referente ao evento <strong>${d.evento || 'RG Bar Club'}</strong> foi encerrada. Valor total: R$ ${(d.valorTotal || 0).toFixed(2).replace('.', ',')}.</p>`
-      },
-      pdv_fatura: {
-        subject: "[RG] Fechamento Caixa - {data}",
-        body: (d) => `<p>Relatório de Fechamento de Caixa do dia <strong>${d.data || new Date().toLocaleDateString('pt-BR')}</strong>. Faturamento: R$ ${(d.total || 0).toFixed(2).replace('.', ',')}.</p>`
-      },
-      pdv_estoque: {
-        subject: "[RG] Estoque Atualizado - {data}",
-        body: (d) => `<p>Relatório de Atualização de Estoque do dia <strong>${d.data || new Date().toLocaleDateString('pt-BR')}</strong>.</p>`
-      },
-      mem_inscricao: {
-        subject: "[RG] Bem Vindo! - {data}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seja muito bem-vindo como membro do RG Bar Club!</p>`
-      },
-      mem_bonus: {
-        subject: "[RG] Você pontuou! - Voucher Fidelidade",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, você acumulou pontos no programa de fidelidade do RG Bar Club!</p>`
-      },
-      not_resgate_vip: {
-        subject: "[RG] Resgate Seu VIP! - Voucher Fidelidade",
-        body: (d) => `<p>Parabéns ${d.nome || 'Cliente'}, você atingiu os pontos necessários para resgatar sua entrada VIP!</p>`
-      },
-      vou_cadastro: {
-        subject: "[RG] Voucher 1ª Vez - R$30 Consuma até {validade}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu voucher de R$ 30,00 de primeira vez foi emitido com sucesso!</p>`
-      },
-      vou_existente: {
-        subject: "[RG] Safadinho, você já tem cadastro!",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, você já possui cadastro em nosso sistema.</p>`
-      },
-      vou_vence: {
-        subject: "[RG] Seu Voucher R$30 Consuma vence {validade}",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu voucher de R$ 30,00 vence em breve (${d.validade || 'esta semana'})!</p>`
-      },
-      vou_resgate: {
-        subject: "[RG] Seu Voucher R$30 Tá te esperando",
-        body: (d) => `<p>Olá ${d.nome || 'Cliente'}, seu benefício promocional está disponível para uso!</p>`
-      },
-      not_news: {
-        subject: "[RG] Eventos da Semana {periodo}",
-        body: (d) => `<p>Confira a programação de eventos desta semana no RG Bar Club!</p>`
-      },
-      not_blog: {
-        subject: "[RG] Curiosidade - {titulo}",
-        body: (d) => `<p>Novo artigo disponível no blog do RG Bar Club: <strong>${d.titulo || 'Confira no site'}</strong></p>`
-      },
+      // 1. Notificações Administrativas (Clube + CC Anderson)
       n_ingresso: {
-        subject: "NOVO Ingresso Comprado - {evento}",
-        body: (d) => `<p>Novo ingresso comprado: <strong>${d.evento || 'Evento'}</strong> por ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
+        subject: "[ADMIN] NOVO INGRESSO COMPRADO! - {evento}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">NOVO INGRESSO COMPRADO!</h3>
+          <p>Um novo ingresso antecipado foi comprado e aprovado com sucesso.</p>
+          <ul style="background:#111;padding:15px 25px;border-radius:6px;list-style:none;line-height:1.8;">
+            <li><strong>Cliente:</strong> ${d.nome || ''} ${d.sobrenome || ''}</li>
+            <li><strong>E-mail:</strong> ${d.email || ''}</li>
+            <li><strong>WhatsApp:</strong> ${d.whatsapp || d.telefone || ''}</li>
+            <li><strong>Código do Ingresso:</strong> <span style="color:#ff4d00;font-family:monospace;">${d.codigo || d.codigoIngresso || ''}</span></li>
+            <li><strong>Evento:</strong> ${d.evento || d.eventoNome || ''}</li>
+            <li><strong>Data do Evento:</strong> ${d.data || ''}</li>
+            <li><strong>Valor:</strong> R$ ${(Number(d.valor || d.totalAmount || 0)).toFixed(2).replace('.', ',')}</li>
+            <li><strong>Forma de Pagamento:</strong> ${d.forma_pagamento || d.paymentMethod || 'Mercado Pago'}</li>
+            <li><strong>Payment ID:</strong> ${d.payment_id || d.paymentId || 'N/A'}</li>
+          </ul>
+        `
       },
       n_agendamento: {
-        subject: "NOVO Agendamento Solicitado - {tipo}",
-        body: (d) => `<p>Novo agendamento recebido: <strong>${d.tipo || 'Serviço'}</strong> para ${d.nome || 'Cliente'} (${d.telefone || ''}).</p>`
+        subject: "[ADMIN] NOVO AGENDAMENTO! - {servico}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">NOVO AGENDAMENTO RECEBIDO!</h3>
+          <p>Uma nova solicitação de agendamento foi enviada pelo site.</p>
+          <ul style="background:#111;padding:15px 25px;border-radius:6px;list-style:none;line-height:1.8;">
+            <li><strong>Solicitante:</strong> ${d.nome || ''} ${d.sobrenome || ''}</li>
+            <li><strong>WhatsApp:</strong> ${d.whatsapp || d.telefone || ''}</li>
+            <li><strong>E-mail:</strong> ${d.email || ''}</li>
+            <li><strong>Serviço:</strong> ${d.servico || d.tipo || 'Agendamento'}</li>
+            <li><strong>Data Solicitada:</strong> ${d.data || ''}</li>
+            <li><strong>Horário:</strong> ${d.horario || d.hora || ''}</li>
+            <li><strong>Observações:</strong> ${d.observacoes || 'Nenhuma'}</li>
+            <li><strong>Código/ID:</strong> ${d.id || d.codigo || ''}</li>
+          </ul>
+        `
       },
       n_whatsapp: {
-        subject: "NOVO Whatsapp Enviado - {assunto}",
-        body: (d) => `<p>Contato recebido via WhatsApp Widget: ${d.nome || 'Cliente'} (${d.telefone || ''}) sobre o assunto <strong>${d.assunto || 'Contato'}</strong>.</p>`
+        subject: "[ADMIN] NOVO WHATSAPP! - {assunto}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">NOVO FORMULÁRIO DE WHATSAPP!</h3>
+          <p>O pop-up de WhatsApp foi preenchido por um visitante do site.</p>
+          <ul style="background:#111;padding:15px 25px;border-radius:6px;list-style:none;line-height:1.8;">
+            <li><strong>Nome:</strong> ${d.nome || ''}</li>
+            <li><strong>WhatsApp:</strong> ${d.whatsapp || d.telefone || ''}</li>
+            <li><strong>E-mail:</strong> ${d.email || 'Não informado'}</li>
+            <li><strong>Assunto:</strong> ${d.assunto || ''}</li>
+            <li><strong>Classificação:</strong> ${d.tipo_cliente || d.tipo || ''}</li>
+            <li><strong>Data e Hora:</strong> ${d.data || new Date().toLocaleDateString('pt-BR')} às ${d.horario || new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</li>
+            <li><strong>Origem:</strong> ${d.origem || 'Site'}</li>
+          </ul>
+        `
       },
-      n_loja: {
-        subject: "NOVO Compra Feita - {produto}",
-        body: (d) => `<p>Nova compra realizada na loja: <strong>${d.produto || 'Produto'}</strong> por ${d.nome || 'Cliente'}.</p>`
+
+      // 2. Aba Eventos
+      ev_interesse: {
+        subject: "[RG] Não perca seu lugar no evento {evento}!",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Interesse no Evento: ${d.evento || ''}</h3>
+          <p>Olá <strong>${d.nome || 'Cliente'}</strong>,</p>
+          <p>Notamos que você iniciou o processo de compra para o evento <strong>${d.evento || ''}</strong> no RG Bar Club.</p>
+          <p>Esse evento está despertando grande interesse e os ingressos antecipados oferecem desconto especial e entrada facilitada!</p>
+          ${d.descricao ? `<p style="font-style:italic;color:#aaa;">"${d.descricao}"</p>` : ''}
+          <p>Data: <strong>${d.data || ''}</strong> às <strong>${d.horario || '22:00'}</strong></p>
+          <p style="margin-top:25px;text-align:center;">
+            <a href="${d.link || 'https://rgbarclub.com.br/agenda'}" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;text-transform:uppercase;">Garantir Ingresso Antecipado</a>
+          </p>
+        `
+      },
+      ev_aprovada: {
+        subject: "[RG] INGRESSO COMPRADO | {evento}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Seu Ingresso foi Confirmado!</h3>
+          <p>Olá <strong>${d.nome || ''} ${d.sobrenome || ''}</strong>,</p>
+          <p>Seu pagamento para o evento <strong>${d.evento || ''}</strong> foi confirmado com sucesso!</p>
+          <div style="background:#111;border-left:4px solid #ff4d00;padding:15px;margin:20px 0;border-radius:0 6px 6px 0;">
+            <p style="margin:0 0 8px 0;"><strong>Código do Ingresso/Voucher:</strong> <span style="font-family:monospace;color:#ff4d00;font-weight:bold;font-size:16px;">${d.codigo || d.codigoIngresso || ''}</span></p>
+            <p style="margin:0 0 8px 0;"><strong>Evento:</strong> ${d.evento || ''}</p>
+            <p style="margin:0 0 8px 0;"><strong>Data e Horário:</strong> ${d.data || ''} às ${d.horario || '22:00'}</p>
+            <p style="margin:0;"><strong>Valor Pago:</strong> R$ ${(Number(d.valor || d.totalAmount || 0)).toFixed(2).replace('.', ',')}</p>
+          </div>
+          <h4 style="color:#fff;margin-bottom:5px;">Instruções Importantes de Entrada:</h4>
+          <ul style="color:#bbb;font-size:13px;line-height:1.6;margin-top:5px;">
+            <li>Apresente na recepção o e-mail utilizado na compra OU o código do voucher.</li>
+            <li>Apresente documento original com foto válido.</li>
+            <li>Evento exclusivo para o público masculino adulto conforme regras do clube.</li>
+            <li>Acesso estritamente proibido para menores de 18 anos.</li>
+            <li>Ingresso sujeito às regras e orientações cadastradas do evento.</li>
+          </ul>
+        `
+      },
+      ev_abertura: {
+        subject: "[RG] O RG abre em 1 hora! Prepare-se para {evento}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">O RG abre em 1 hora. Já pode ir se preparando...</h3>
+          <p>Olá <strong>${d.nome || 'Cliente'}</strong>,</p>
+          <p>Falta apenas 1 hora para a abertura das portas para o evento <strong>${d.evento || ''}</strong>!</p>
+          ${d.descricao ? `<p style="color:#aaa;background:#111;padding:12px;border-radius:4px;">${d.descricao}</p>` : ''}
+          <p>Endereço: <strong>Rua Rio Grande, 33 - Vila Mariana | SP</strong> (próximo ao Metrô Ana Rosa).</p>
+          <p>Temos armários individuais e chapelaria à disposição para seu conforto.</p>
+        `
+      },
+      ev_mudanca: {
+        subject: "[RG] AVISO IMPORTANTE: Mudança no evento {evento}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Atualização Relevante no Evento</h3>
+          <p>Olá <strong>${d.nome || 'Cliente'}</strong>,</p>
+          <p>Informamos uma alteração operacional importante sobre o evento <strong>${d.evento || ''}</strong>:</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="color:#ef4444;margin:0 0 8px 0;"><strong>Informação Anterior:</strong> ${d.info_anterior || 'Data/horário anterior'}</p>
+            <p style="color:#22c55e;margin:0 0 8px 0;"><strong>Nova Informação:</strong> ${d.info_nova || d.data || ''}</p>
+            <p style="margin:0;"><strong>Data / Horário Atualizado:</strong> ${d.data || ''} às ${d.horario || ''}</p>
+          </div>
+          <p>Acesse o link atualizado: <a href="${d.link || 'https://rgbarclub.com.br/agenda'}" style="color:#ff4d00;">Ver Evento no Site</a></p>
+        `
+      },
+      ev_avaliacao: {
+        subject: "[RG] Como foi sua experiência no evento {evento}?",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Obrigado pela sua presença!</h3>
+          <p>Olá <strong>${d.nome || 'Cliente'}</strong>,</p>
+          <p>Foi um prazer receber você no evento <strong>${d.evento || 'RG Bar Club'}</strong>!</p>
+          <p>Sua opinião é fundamental para aprimorarmos continuamente nossa infraestrutura, atendimento e eventos.</p>
+          <p style="text-align:center;margin:25px 0;">
+            <a href="https://g.page/r/CbG9r7mR-3kQEBM/review" target="_blank" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;text-transform:uppercase;">Avaliar no Google Meu Negócio</a>
+          </p>
+        `
+      },
+
+      // 3. Aba Agendamentos
+      age_solicita: {
+        subject: "[RG] Solicitação de Agendamento Recebida - {servico}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Solicitação de Agendamento Recebida</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Recebemos sua solicitação para o serviço <strong>${d.servico || d.tipo || 'Agendamento'}</strong>.</p>
+          <ul style="background:#111;padding:15px 25px;border-radius:6px;list-style:none;line-height:1.8;">
+            <li><strong>Serviço:</strong> ${d.servico || d.tipo || ''}</li>
+            <li><strong>Data Solicitada:</strong> ${d.data || ''}</li>
+            <li><strong>Horário:</strong> ${d.horario || d.hora || ''}</li>
+            <li><strong>Código da Solicitação:</strong> ${d.id || d.codigo || ''}</li>
+            <li><strong>Status:</strong> Em análise / Aguardando confirmação</li>
+          </ul>
+          <p style="color:#aaa;font-size:13px;">Nossa equipe entrará em contato via WhatsApp para confirmar a sua reserva.</p>
+        `
+      },
+      age_confirma: {
+        subject: "[RG] Confirmação de Agendamento - {servico}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Seu Agendamento está Confirmado!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Confirmamos seu agendamento de <strong>${d.servico || d.tipo || ''}</strong> no RG Bar Club.</p>
+          <div style="background:#111;border-left:4px solid #ff4d00;padding:15px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Serviço:</strong> ${d.servico || d.tipo || ''}</p>
+            <p style="margin:0 0 6px 0;"><strong>Data:</strong> ${d.data || ''}</p>
+            <p style="margin:0 0 6px 0;"><strong>Horário:</strong> ${d.horario || d.hora || ''}</p>
+            <p style="margin:0;"><strong>Endereço:</strong> Rua Rio Grande, 33 - Vila Mariana, São Paulo - SP</p>
+          </div>
+          ${d.orientacoes ? `<p style="color:#ccc;font-size:13px;"><strong>Orientações:</strong> ${d.orientacoes}</p>` : ''}
+        `
+      },
+      age_avaliacao: {
+        subject: "[RG] Como foi seu atendimento de {servico}?",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Agradecemos sua visita!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Esperamos que sua experiência com <strong>${d.servico || d.tipo || 'nosso serviço'}</strong> tenha sido impecável.</p>
+          <p>Avalie nosso atendimento no Google para ajudar a comunidade:</p>
+          <p style="text-align:center;margin:20px 0;">
+            <a href="https://g.page/r/CbG9r7mR-3kQEBM/review" target="_blank" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;">Avaliar Atendimento no Google</a>
+          </p>
+        `
+      },
+
+      // 4. Aba Loja
+      loj_abandono: {
+        subject: "[RG] Não perca seus itens da Loja RG Bar Club!",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Seu carrinho te espera!</h3>
+          <p>Olá <strong>${d.nome || 'Cliente'}</strong>,</p>
+          <p>Você iniciou a compra de <strong>${d.produto || 'produtos oficiais'}</strong> na Loja RG Bar Club.</p>
+          <p>Nossas peças e acessórios são exclusivos e com estoque limitado. Conclua seu pedido para garantir os itens!</p>
+          <p style="text-align:center;margin:25px 0;">
+            <a href="${d.link || 'https://rgbarclub.com.br/loja'}" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;">Retornar à Compra</a>
+          </p>
+        `
+      },
+      loj_aprovada: {
+        subject: "[RG] Compra Aprovada na Loja Oficial! Pedido #{codigo}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Pagamento Confirmado na Loja RG!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Sua compra na Loja Oficial RG Bar Club foi aprovada com sucesso.</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Código do Pedido:</strong> <span style="color:#ff4d00;font-family:monospace;">#${d.codigo || d.orderId || ''}</span></p>
+            <p style="margin:0 0 6px 0;"><strong>Itens:</strong> ${d.itens || d.produto || ''}</p>
+            <p style="margin:0 0 6px 0;"><strong>Total:</strong> R$ ${(Number(d.total || d.valor || 0)).toFixed(2).replace('.', ',')}</p>
+            <p style="margin:0 0 6px 0;"><strong>Forma de Pagamento:</strong> ${d.forma_pagamento || 'Mercado Pago'}</p>
+            <p style="margin:0;"><strong>Envio / Retirada:</strong> ${d.frete_tipo || 'Conforme selecionado'}</p>
+          </div>
+        `
+      },
+      loj_avaliacao: {
+        subject: "[RG] O que achou da sua compra na Loja RG?",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Sua compra foi entregue/retirada!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Conte-nos o que achou da qualidade dos produtos e da sua experiência de compra no RG Bar Club.</p>
+          <p style="text-align:center;margin:20px 0;">
+            <a href="https://g.page/r/CbG9r7mR-3kQEBM/review" target="_blank" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;">Avaliar Produtos</a>
+          </p>
+        `
+      },
+
+      // 5. Aba Balcão (PDV)
+      pdv_cadastro: {
+        subject: "[RG] Bem-vindo à Área de Membros do RG Bar Club!",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Bem-vindo ao RG Bar Club!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Seu cadastro foi realizado com sucesso em nosso balcão. Agora você é oficialmente um <strong>Membro RG</strong>!</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <h4 style="color:#fff;margin-top:0;">Em seu painel de Membros você pode consultar:</h4>
+            <ul style="color:#ccc;font-size:13px;line-height:1.6;margin-bottom:0;">
+              <li>Ingressos antecipados e vouchers ativos</li>
+              <li>Pontuação do programa de fidelidade</li>
+              <li>Premiações e cortesias VIP resgatáveis</li>
+              <li>Histórico de visitas e consumo</li>
+            </ul>
+          </div>
+          <p>Acesse o portal usando seu e-mail e CPF cadastrados.</p>
+          <p style="text-align:center;margin:25px 0;">
+            <a href="https://rgbarclub.com.br/membros" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;">Acessar Área de Membros</a>
+          </p>
+        `
+      },
+      pdv_fechamento: {
+        subject: "[RG] Resumo do seu consumo - {evento}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Resumo da sua noite no RG Bar Club</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Agradecemos sua visita! Abaixo segue o demonstrativo informativo da sua comanda referente ao evento <strong>${d.evento || ''}</strong>.</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Data da Visita:</strong> ${d.data || new Date().toLocaleDateString('pt-BR')}</p>
+            <p style="margin:0 0 6px 0;"><strong>Entrada / Saída:</strong> ${d.entrada || ''} às ${d.saida || ''}</p>
+            <p style="margin:0 0 6px 0;"><strong>Consumo:</strong> ${d.itens || ''}</p>
+            ${d.desconto ? `<p style="margin:0 0 6px 0;color:#22c55e;"><strong>Descontos/Vouchers:</strong> R$ ${(Number(d.desconto)).toFixed(2).replace('.', ',')}</p>` : ''}
+            <p style="margin:0 0 6px 0;"><strong>Total Final:</strong> <span style="color:#ff4d00;font-weight:bold;">R$ ${(Number(d.total || d.valorTotal || 0)).toFixed(2).replace('.', ',')}</span></p>
+            <p style="margin:0;"><strong>Forma(s) de Pagamento:</strong> ${d.forma_pagamento || ''}</p>
+          </div>
+        `
+      },
+      pdv_fatura: {
+        subject: "[RG] Fechamento de Caixa e Relatório Diário - {data}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Relatório Oficial de Fechamento de Caixa</h3>
+          <p>Relatório administrativo gerado automaticamente no encerramento do turno.</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Evento:</strong> ${d.evento || 'N/A'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Data:</strong> ${d.data || new Date().toLocaleDateString('pt-BR')}</p>
+            <p style="margin:0 0 6px 0;"><strong>Operador:</strong> ${d.operador || 'PDV'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Abertura / Fechamento:</strong> ${d.abertura || ''} / ${d.fechamento || ''}</p>
+            <p style="margin:0 0 6px 0;"><strong>Clientes Atendidos:</strong> ${d.clientes || 0}</p>
+            <p style="margin:0 0 6px 0;"><strong>Faturamento Total:</strong> <span style="color:#22c55e;font-weight:bold;">R$ ${(Number(d.faturamento || d.total || 0)).toFixed(2).replace('.', ',')}</span></p>
+            <p style="margin:0 0 6px 0;"><strong>Divergência:</strong> ${d.divergencia || 'Nenhuma'}</p>
+            <p style="margin:0;"><strong>Status:</strong> ${d.status || 'Fechado'}</p>
+          </div>
+        `
+      },
+      pdv_estoque: {
+        subject: "[RG] Fechamento e Conferência de Estoque - {data}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Relatório de Conferência de Estoque</h3>
+          <p>Relatório administrativo periódico de movimentação de produtos.</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Data:</strong> ${d.data || new Date().toLocaleDateString('pt-BR')}</p>
+            <p style="margin:0 0 6px 0;"><strong>Evento:</strong> ${d.evento || 'Geral'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Itens Vendidos:</strong> ${d.itens_vendidos || 0}</p>
+            <p style="margin:0 0 6px 0;"><strong>Estoque Final:</strong> ${d.estoque_final || 'OK'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Produtos Baixos:</strong> ${d.produtos_baixos || 'Nenhum'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Produtos Zerados:</strong> ${d.produtos_zerados || 'Nenhum'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Divergências:</strong> ${d.divergencias || 'Nenhuma'}</p>
+            <p style="margin:0;"><strong>Responsável:</strong> ${d.responsavel || 'Operador'}</p>
+          </div>
+        `
+      },
+
+      // 6. Aba Membros
+      mem_inscricao: {
+        subject: "[RG] Bem-vindo ao Clube! Conheça seus benefícios de Membro",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Você agora faz parte da comunidade RG Bar Club!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Seu cadastro de membro foi ativado com sucesso. Você tem acesso a:</p>
+          <ul style="background:#111;padding:15px 25px;border-radius:6px;list-style:none;line-height:1.8;">
+            <li>🎟️ <strong>Ingressos e Vouchers:</strong> Acesso antecipado com desconto</li>
+            <li>💎 <strong>Programa Fidelidade:</strong> Acúmulo de pontos e premiações VIP</li>
+            <li>📅 <strong>Reservas:</strong> Agendamento prioritário e armários</li>
+            <li>🔐 <strong>Área de Membros:</strong> Acesso rápido via E-mail + CPF</li>
+          </ul>
+          <p style="text-align:center;margin:25px 0;">
+            <a href="https://rgbarclub.com.br/membros" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;">Acessar Portal de Membros</a>
+          </p>
+        `
+      },
+      vou_cadastro: {
+        subject: "[RG] Seu Voucher de R$30 está liberado!",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Seu Voucher de R$ 30,00 foi Gerado!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Seu voucher de primeira visita foi emitido com sucesso! Apresente o código abaixo na entrada/caixa do clube.</p>
+          <div style="background:#111;border:1px solid #ff4d00;padding:20px;text-align:center;border-radius:8px;margin:20px 0;">
+            <p style="margin:0 0 5px 0;font-size:12px;color:#aaa;text-transform:uppercase;">Código do seu Voucher</p>
+            <p style="margin:0;font-family:monospace;font-size:24px;color:#ff4d00;font-weight:bold;letter-spacing:2px;">${d.codigo || d.voucherCode || ''}</p>
+            <p style="margin:10px 0 0 0;color:#22c55e;font-size:15px;font-weight:bold;">Crédito de R$ 30,00</p>
+            <p style="margin:5px 0 0 0;color:#888;font-size:12px;">Válido até: <strong>${d.validade || '7 dias'}</strong></p>
+          </div>
+          <p style="color:#ff4d00;font-weight:bold;text-align:center;">Você tem 7 dias para usar seu voucher no clube.</p>
+        `
+      },
+      vou_vence: {
+        subject: "[RG] ÚLTIMO DIA: Seu Voucher de R$30 vence hoje!",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Última oportunidade de usar seu Voucher!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Atenção: seu voucher de primeira visita no valor de <strong>R$ 30,00</strong> expira <strong>HOJE às 23:59</strong>!</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;text-align:center;">
+            <p style="margin:0 0 5px 0;font-family:monospace;font-size:20px;color:#ff4d00;font-weight:bold;">${d.codigo || ''}</p>
+            <p style="margin:0;color:#fff;">Crédito: R$ 30,00 para consumo no clube</p>
+          </div>
+          <p>Não perca o benefício! Esperamos você hoje no RG Bar Club.</p>
+        `
+      },
+      mem_bonus: {
+        subject: "[RG] Atualização de Pontos e Fidelidade RG",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Você acumulou novos pontos!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Sua pontuação no programa de fidelidade do RG Bar Club foi atualizada:</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Promoção Ativa:</strong> ${d.promocao || 'Fidelidade RG'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Pontos Atuais:</strong> <span style="color:#ff4d00;font-weight:bold;">${d.pontos || 0} pts</span></p>
+            <p style="margin:0 0 6px 0;"><strong>Meta Necessária:</strong> ${d.meta || 0} pts</p>
+            <p style="margin:0 0 6px 0;"><strong>Falta para o Benefício:</strong> ${d.restante || 0} pts</p>
+            <p style="margin:0;"><strong>Prêmio ao Atingir:</strong> ${d.beneficio || 'Entrada VIP'}</p>
+          </div>
+        `
+      },
+      not_resgate_vip: {
+        subject: "[RG] PARABÉNS! Você conquistou um benefício VIP resgatável!",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Benefício VIP Conquistado!</h3>
+          <p>Olá <strong>${d.nome || ''}</strong>,</p>
+          <p>Parabéns! Sua pontuação atingiu a meta do programa de fidelidade.</p>
+          <div style="background:#111;border:1px solid #22c55e;padding:20px;border-radius:8px;text-align:center;margin:20px 0;">
+            <p style="margin:0 0 5px 0;color:#22c55e;font-weight:bold;text-transform:uppercase;">${d.promocao || 'VIP RG'}</p>
+            <h2 style="margin:0 0 10px 0;color:#fff;">${d.beneficio || 'Entrada VIP Gratuita'}</h2>
+            <p style="margin:0;font-family:monospace;font-size:20px;color:#ff4d00;font-weight:bold;">${d.codigo || 'VIP-' + Date.now()}</p>
+            <p style="margin:10px 0 0 0;color:#888;font-size:12px;">Válido até: <strong>${d.validade || '30 dias'}</strong></p>
+          </div>
+          <p style="text-align:center;">Apresente este código na portaria para usufruir do seu VIP.</p>
+        `
+      },
+      not_news: {
+        subject: "[RG] PROGRAMAÇÃO DA SEMANA | {data_inicio} a {data_fim}",
+        body: (d) => `
+          <h3 style="color:#ff4d00;margin-top:0;">Programação da Semana no RG Bar Club</h3>
+          <p>Olá <strong>${d.nome || 'Membro'}</strong>,</p>
+          <p>Confira os destaques dos nossos eventos para esta semana (${d.data_inicio || ''} a ${d.data_fim || ''}):</p>
+          <div style="margin:20px 0;">
+            ${d.eventosHtml || '<p style="color:#aaa;">Consulte nossa agenda completa no site!</p>'}
+          </div>
+          <p style="text-align:center;margin-top:25px;">
+            <a href="https://rgbarclub.com.br/agenda" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;text-transform:uppercase;">Ver Agenda & Ingressos</a>
+          </p>
+        `
       }
     };
 
@@ -2903,22 +3159,33 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
       <!DOCTYPE html>
       <html>
       <head><meta charset="utf-8"/></head>
-      <body style="background-color: #0d0d0d; color: #ffffff; font-family: sans-serif; padding: 30px;">
-        <div style="max-width: 600px; margin: 0 auto; background-color: #141414; border: 1px solid #ff4d00; padding: 30px; border-radius: 8px;">
-          <h2 style="color: #ff4d00; text-transform: uppercase; margin-top: 0;">RG BAR CLUB</h2>
-          <div style="font-size: 15px; line-height: 1.6; color: #dddddd;">
+      <body style="background-color: #000000; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 25px; margin: 0;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: #0a0a0a; border: 1px solid #222222; border-radius: 8px; overflow: hidden;">
+          <div style="background-color: #000000; padding: 20px; text-align: center; border-bottom: 2px solid #ff4d00;">
+            <h2 style="color: #ff4d00; margin: 0; font-size: 22px; text-transform: uppercase; letter-spacing: 2px;">RG BAR CLUB</h2>
+            <p style="color: #888888; font-size: 11px; margin: 4px 0 0 0; text-transform: uppercase; letter-spacing: 1px;">Leather, Rubber, Naturism & Cruising</p>
+          </div>
+          <div style="padding: 25px; font-size: 14px; line-height: 1.6; color: #cccccc;">
             ${innerContent}
           </div>
-          <hr style="border: 0; border-top: 1px solid #333333; margin: 25px 0;"/>
-          <p style="font-size: 12px; color: #777777; text-align: center;">RG Bar Club — Rua Rio Grande, 33, Vila Mariana, SP</p>
+          <div style="background-color: #050505; border-top: 1px solid #1a1a1a; padding: 15px 20px; text-align: center; font-size: 11px; color: #666666;">
+            <p style="margin: 0 0 4px 0; color: #888888; font-weight: bold;">RG BAR CLUB</p>
+            <p style="margin: 0 0 4px 0;">Rua Rio Grande, 33 - Vila Mariana | São Paulo - SP</p>
+            <p style="margin: 0;">WhatsApp: (11) 92525-6659 | rgbarclubleather@gmail.com</p>
+          </div>
         </div>
       </body>
       </html>
     `;
 
-    const cleanKey = idempotencyKey || `${recipient}_${flowId}_${payload.codigo || payload.comandaId || Date.now()}`;
-    const queueId = await queueEmail(db, recipient, finalSubject, fullHtml, {
+    const isAdministrativeFlow = flowId.startsWith('n_') || flowId === 'pdv_fatura' || flowId === 'pdv_estoque';
+    const targetRecipient = isAdministrativeFlow ? "rgbarclubleather@gmail.com" : recipient;
+    const targetCc = isAdministrativeFlow ? "andergomes.sp@gmail.com" : (payload.cc || null);
+
+    const cleanKey = idempotencyKey || `${targetRecipient}_${flowId}_${payload.codigo || payload.comandaId || payload.id || Date.now()}`;
+    const queueId = await queueEmail(db, targetRecipient, finalSubject, fullHtml, {
       flowId,
+      cc: targetCc,
       idempotencyKey: cleanKey,
       data: payload
     });
@@ -3359,106 +3626,237 @@ app.get("/api/cron/reminders", async (req, res) => {
 
     const processedLogs: string[] = [];
     const now = new Date();
+    const todayIsoDate = now.toISOString().split('T')[0];
 
+    // ==========================================
+    // 1. EVENTOS: ev_abertura (1h antes) e ev_avaliacao (10h depois)
+    // ==========================================
     for (const compra of approvedCompras) {
       if (!compra.email) continue;
 
       const eventName = (compra.ingresso?.eventoNome || compra.eventoId || "").toLowerCase().trim();
       const matchedEvent = eventsList.find(e => (e.title || "").toLowerCase().trim() === eventName);
-
       if (!matchedEvent) continue;
 
-      // Extract event date and time
       let eventDateStr = matchedEvent.date || "";
       if (!eventDateStr && Array.isArray(matchedEvent.selectedDates) && matchedEvent.selectedDates.length > 0) {
         const sorted = [...matchedEvent.selectedDates].sort();
-        const todayStr = now.toISOString().split('T')[0];
-        const upcoming = sorted.find(d => d >= todayStr);
+        const upcoming = sorted.find(d => d >= todayIsoDate);
         eventDateStr = upcoming || sorted[0];
       }
 
       if (!eventDateStr) continue;
 
-      const eventTimeStr = matchedEvent.time || "20:00";
+      const eventTimeStr = matchedEvent.time || "22:00";
       const eventDateTime = new Date(`${eventDateStr}T${eventTimeStr}:00`);
-
       if (isNaN(eventDateTime.getTime())) continue;
 
-      const timeDiffMs = eventDateTime.getTime() - now.getTime();
-      const timeDiffHrs = timeDiffMs / (1000 * 60 * 60);
+      const diffMs = eventDateTime.getTime() - now.getTime();
+      const diffHrs = diffMs / (1000 * 60 * 60);
 
-      let triggerType: "reminder_24h" | "reminder_1h" | null = null;
-      if (timeDiffHrs <= 25 && timeDiffHrs >= 22) {
-        triggerType = "reminder_24h";
-      } else if (timeDiffHrs <= 1.5 && timeDiffHrs >= 0) {
-        triggerType = "reminder_1h";
-      }
-
-      if (!triggerType) continue;
-
-      // Duplicate protection: unique automation log ID
-      const uniqueKey = compra.codigoIngresso || `${compra.email.replace(/\W/g, "")}_${eventName.replace(/\s/g, "")}`;
-      const logId = `${uniqueKey}_${triggerType}`;
-
-      const logRef = db.collection("automation_logs").doc(logId);
-      const logSnap = await logRef.get();
-
-      if (logSnap.exists) {
-        // Already processed
-        continue;
-      }
-
-      // Resolve subject and flow content
-      let subject = triggerType === "reminder_24h"
-        ? `Lembrete de Evento: "${compra.ingresso?.eventoNome}" é amanhã!`
-        : `Falta pouco! Seu evento "${compra.ingresso?.eventoNome}" começa em breve!`;
-
-      // Try fetching custom subject from email_flows if configured
-      const flowIdToFetch = triggerType === "reminder_1h" ? "ev_abertura" : triggerType;
-      const flowDoc = await db.collection("email_flows").doc(flowIdToFetch).get();
-      if (flowDoc.exists) {
-        const flowData = flowDoc.data();
-        if (flowData.emailSubject) {
-          subject = flowData.emailSubject.replace("{evento}", compra.ingresso?.eventoNome || "");
+      // Abertura: 1 hora antes (janela de 0 a 1.5h antes)
+      if (diffHrs <= 1.5 && diffHrs >= 0) {
+        const uniqueKey = `${compra.id || compra.codigoIngresso || compra.email}_ev_abertura`;
+        const logSnap = await db.collection("automation_logs").doc(uniqueKey).get();
+        if (!logSnap.exists) {
+          await queueEmail(db, compra.email.toLowerCase(), `[RG] O RG abre em 1 hora! Prepare-se para ${matchedEvent.title}`, "", {
+            flowId: "ev_abertura",
+            idempotencyKey: uniqueKey,
+            data: {
+              nome: compra.clienteNome || "Cliente",
+              evento: matchedEvent.title,
+              horario: eventTimeStr,
+              descricao: matchedEvent.description || ""
+            }
+          });
+          processedLogs.push(`${compra.email} (ev_abertura)`);
         }
       }
 
-      const emailBody = `
-        <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px; border-radius: 8px; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #ff4d00; border-bottom: 2px solid #ff4d00; padding-bottom: 10px; margin-top: 0;">PREPARE-SE PARA O EVENTO!</h2>
-          <p>Olá <strong>${compra.clienteNome || "Cliente"}</strong>,</p>
-          <p>Este é um lembrete amigável de que o evento <strong>${compra.ingresso?.eventoNome || "Ingresso"}</strong> está chegando!</p>
-          <div style="background-color: #111; padding: 15px; border-left: 4px solid #ff4d00; margin: 20px 0; border-radius: 0 4px 4px 0;">
-            <p style="margin: 0 0 10px 0; font-size: 15px;"><strong>Evento:</strong> ${compra.ingresso?.eventoNome}</p>
-            <p style="margin: 0 0 10px 0; font-size: 15px;"><strong>Data e Hora:</strong> ${new Date(eventDateTime).toLocaleDateString('pt-BR')} às ${eventTimeStr}</p>
-            <p style="margin: 0; font-size: 15px;"><strong>Código do Ingresso/Voucher:</strong> <span style="font-family: monospace; color: #ff4d00; font-weight: bold;">${compra.codigoIngresso || "N/A"}</span></p>
-          </div>
-          <p style="font-size: 14px; line-height: 1.5; color: #ccc;">Por favor, apresente este e-mail ou o código de referência acima na portaria do evento para liberação de sua entrada.</p>
-          <p style="font-size: 14px; line-height: 1.5; color: #ccc;">Chegue cedo, evite filas e aproveite a noite!</p>
-          <br/>
-          <p style="border-top: 1px solid #222; padding-top: 15px; font-size: 13px; color: #888; margin-bottom: 0;">Atenciosamente,<br/>Equipe <strong>RG Bar Club</strong></p>
-        </div>
-      `;
+      // Avaliação: 10 horas após término do evento (evento considerado com 6h de duração, término + 10h = ~16h após início)
+      const eventEndDateTime = new Date(eventDateTime.getTime() + (6 * 60 * 60 * 1000));
+      const hoursSinceEnd = (now.getTime() - eventEndDateTime.getTime()) / (1000 * 60 * 60);
 
-      console.log(`[CRON] Enviando lembrete ${triggerType} para: ${compra.email}`);
-
-      let sent = false;
-      if (smtpPass) {
-        const result = await sendGmailEmail(db, compra.email.toLowerCase(), subject, emailBody, triggerType);
-        sent = !!result;
+      if (hoursSinceEnd >= 9.5 && hoursSinceEnd <= 12.0) {
+        const uniqueKey = `${compra.id || compra.codigoIngresso || compra.email}_ev_avaliacao`;
+        const logSnap = await db.collection("automation_logs").doc(uniqueKey).get();
+        if (!logSnap.exists) {
+          await queueEmail(db, compra.email.toLowerCase(), `[RG] Como foi sua experiência no evento ${matchedEvent.title}?`, "", {
+            flowId: "ev_avaliacao",
+            idempotencyKey: uniqueKey,
+            data: {
+              nome: compra.clienteNome || "Cliente",
+              evento: matchedEvent.title
+            }
+          });
+          processedLogs.push(`${compra.email} (ev_avaliacao)`);
+        }
       }
+    }
 
-      // Log execution status so it's not run again
-      await logRef.set({
-        flowId: triggerType,
-        uniqueKey,
-        recipient: compra.email.toLowerCase(),
-        statusSent: sent,
-        timestamp: new Date().toISOString(),
-        isPendingConfig: !smtpPass
-      });
+    // ==========================================
+    // 2. AGENDAMENTOS: age_confirma (1h antes) e age_avaliacao (10h depois)
+    // ==========================================
+    try {
+      const agendamentosSnap = await db.collection("agendamentos").get();
+      for (const aDoc of agendamentosSnap.docs) {
+        const ag = aDoc.data();
+        if (!ag.email || !ag.dataAgendamento) continue;
 
-      processedLogs.push(`${compra.email} (${triggerType})`);
+        const agTimeStr = ag.horaAgendamento || "14:00";
+        const agDateTime = new Date(`${ag.dataAgendamento}T${agTimeStr}:00`);
+        if (isNaN(agDateTime.getTime())) continue;
+
+        const diffMs = agDateTime.getTime() - now.getTime();
+        const diffHrs = diffMs / (1000 * 60 * 60);
+
+        // Confirmação / Lembrete 1h antes
+        if (diffHrs <= 1.5 && diffHrs >= 0) {
+          const uniqueKey = `${aDoc.id}_age_confirma`;
+          const logSnap = await db.collection("automation_logs").doc(uniqueKey).get();
+          if (!logSnap.exists) {
+            await queueEmail(db, ag.email.toLowerCase(), `[RG] Lembrete: Seu agendamento de ${ag.servico || 'Serviço'} é em 1 hora!`, "", {
+              flowId: "age_confirma",
+              idempotencyKey: uniqueKey,
+              data: {
+                nome: ag.nome || "Cliente",
+                servico: ag.servico || ag.tipo || "Agendamento",
+                data: ag.dataAgendamento,
+                horario: agTimeStr,
+                orientacoes: ag.orientacoes || ""
+              }
+            });
+            processedLogs.push(`${ag.email} (age_confirma)`);
+          }
+        }
+
+        // Avaliação 10h após atendimento
+        const hoursSinceEnd = (now.getTime() - agDateTime.getTime() - 3600000) / (1000 * 60 * 60);
+        if (hoursSinceEnd >= 9.5 && hoursSinceEnd <= 12.0) {
+          const uniqueKey = `${aDoc.id}_age_avaliacao`;
+          const logSnap = await db.collection("automation_logs").doc(uniqueKey).get();
+          if (!logSnap.exists) {
+            await queueEmail(db, ag.email.toLowerCase(), `[RG] Como foi seu atendimento de ${ag.servico || 'Serviço'}?`, "", {
+              flowId: "age_avaliacao",
+              idempotencyKey: uniqueKey,
+              data: {
+                nome: ag.nome || "Cliente",
+                servico: ag.servico || ag.tipo || "Atendimento",
+                data: ag.dataAgendamento
+              }
+            });
+            processedLogs.push(`${ag.email} (age_avaliacao)`);
+          }
+        }
+      }
+    } catch (agErr: any) {
+      console.warn("[CRON] Verificação de agendamentos:", agErr.message);
+    }
+
+    // ==========================================
+    // 3. VOUCHERS: vou_vence (Último dia de validade)
+    // ==========================================
+    try {
+      const contactsSnap = await db.collection("crm_contatos").get();
+      for (const d of contactsSnap.docs) {
+        const cData = d.data();
+        if (!cData.email || !cData.validadeVoucher) continue;
+        if (cData.voucherStatus !== 'Ativo') continue;
+
+        const parts = cData.validadeVoucher.split('/');
+        if (parts.length === 3) {
+          const day = parseInt(parts[0], 10);
+          const month = parseInt(parts[1], 10) - 1;
+          const year = parseInt(parts[2], 10);
+          const expDate = new Date(year, month, day, 23, 59, 59);
+
+          const isTodayExp = expDate.toLocaleDateString('pt-BR') === now.toLocaleDateString('pt-BR');
+          if (isTodayExp) {
+            const uniqueKey = `${d.id}_vou_vence_${todayIsoDate}`;
+            const logSnap = await db.collection("automation_logs").doc(uniqueKey).get();
+            if (!logSnap.exists) {
+              await queueEmail(db, cData.email.toLowerCase(), `[RG] ÚLTIMO DIA: Seu Voucher de R$30 vence hoje!`, "", {
+                flowId: "vou_vence",
+                idempotencyKey: uniqueKey,
+                data: {
+                  nome: cData.nome || "Cliente",
+                  codigo: cData.codigoVoucher || cData.voucherCode || "R$ 30",
+                  validade: "Hoje às 23:59"
+                }
+              });
+              processedLogs.push(`${cData.email} (vou_vence)`);
+            }
+          }
+        }
+      }
+    } catch (vErr: any) {
+      console.warn("[CRON] Verificação de vencimento de vouchers:", vErr.message);
+    }
+
+    // ==========================================
+    // 4. MEMBROS: not_news (Programação Semanal às Terças 09:00 SP)
+    // ==========================================
+    try {
+      const spDate = new Date(now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const isTuesday = spDate.getDay() === 2;
+      const isMorningSlot = spDate.getHours() === 9; // 09:00 AM
+
+      if (isTuesday && isMorningSlot) {
+        const weekKey = `not_news_weekly_${todayIsoDate}`;
+        const weekDoc = await db.collection("system_settings").doc(weekKey).get();
+
+        if (!weekDoc.exists) {
+          console.log("[CRON] Disparando Programação Semanal para até 300 membros ativos...");
+          
+          // Buscar eventos da semana
+          const upcomingEvents = eventsList.slice(0, 5);
+          const eventosHtml = upcomingEvents.map(e => `
+            <div style="background:#111;padding:12px 16px;border-radius:6px;margin-bottom:10px;border-left:3px solid #ff4d00;">
+              <h4 style="margin:0 0 4px 0;color:#fff;font-size:15px;">${e.title || 'Evento'}</h4>
+              <p style="margin:0;color:#aaa;font-size:12px;">📅 ${e.date || 'Esta semana'} | ⏰ ${e.time || '22:00'}</p>
+            </div>
+          `).join('');
+
+          // Buscar top 300 contatos ativos com e-mail válido
+          const crmSnap = await db.collection("crm_contatos")
+            .where("status", "==", "ATIVO")
+            .limit(400)
+            .get();
+
+          let sentCount = 0;
+          for (const cDoc of crmSnap.docs) {
+            if (sentCount >= 300) break;
+            const cData = cDoc.data();
+            const email = (cData.email || "").toLowerCase().trim();
+            const tags: string[] = cData.tags || [];
+
+            if (!email || !email.includes('@') || tags.includes('DESCADASTRADO') || tags.includes('OPT_OUT')) {
+              continue;
+            }
+
+            const uniqueKey = `${cDoc.id}_${weekKey}`;
+            await queueEmail(db, email, `[RG] PROGRAMAÇÃO DA SEMANA | RG Bar Club`, "", {
+              flowId: "not_news",
+              idempotencyKey: uniqueKey,
+              data: {
+                nome: cData.nome || "Membro",
+                data_inicio: new Date().toLocaleDateString('pt-BR'),
+                data_fim: new Date(Date.now() + 6 * 86400000).toLocaleDateString('pt-BR'),
+                eventosHtml
+              }
+            });
+            sentCount++;
+          }
+
+          await db.collection("system_settings").doc(weekKey).set({
+            dispatchedAt: new Date().toISOString(),
+            totalSent: sentCount
+          });
+          processedLogs.push(`Programação Semanal (${sentCount} membros)`);
+        }
+      }
+    } catch (newsErr: any) {
+      console.warn("[CRON] Disparo de newsletter semanal:", newsErr.message);
     }
 
     if (smtpPass) {
@@ -3470,7 +3868,7 @@ app.get("/api/cron/reminders", async (req, res) => {
       });
     }
 
-    // Varredura de vouchers expirados
+    // Varredura de vouchers expirados (Tagging SITE)
     try {
       console.log("[CRON] Varrendo contatos do CRM para detectar vouchers expirados...");
       const contactsSnap = await db.collection("crm_contatos").get();
@@ -4994,6 +5392,24 @@ async function processEmailQueue(db: any) {
           timestamp: new Date().toISOString()
         });
 
+        // Gravação completa e oficial no automation_logs
+        await db.collection("automation_logs").add({
+          automationId: emailData.flowId || "system",
+          automationType: emailData.flowId || "system",
+          destinatario: emailData.to,
+          cc: emailData.cc || null,
+          assunto: emailData.subject,
+          timestamp: new Date().toISOString(),
+          status: "enviado",
+          statusSent: true,
+          messageId: info.messageId,
+          erro: null,
+          tentativa: retryCount + 1,
+          entidadeOrigem: emailData.entidadeOrigem || "automacao",
+          origemId: emailData.origemId || null,
+          flowId: emailData.flowId || "system"
+        });
+
       } catch (sendErr: any) {
         console.error(`[EMAIL WORKER] Falha ao enviar e-mail para ${emailData.to}:`, sendErr.message);
         
@@ -5013,6 +5429,23 @@ async function processEmailQueue(db: any) {
           status: "failed",
           error: sendErr.message || String(sendErr),
           timestamp: new Date().toISOString()
+        });
+
+        await db.collection("automation_logs").add({
+          automationId: emailData.flowId || "system",
+          automationType: emailData.flowId || "system",
+          destinatario: emailData.to,
+          cc: emailData.cc || null,
+          assunto: emailData.subject,
+          timestamp: new Date().toISOString(),
+          status: "failed",
+          statusSent: false,
+          messageId: null,
+          erro: sendErr.message || String(sendErr),
+          tentativa: nextRetryCount,
+          entidadeOrigem: emailData.entidadeOrigem || "automacao",
+          origemId: emailData.origemId || null,
+          flowId: emailData.flowId || "system"
         });
       }
     }

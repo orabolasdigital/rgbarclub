@@ -4,45 +4,38 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 
 type Period = 'Hoje' | 'Ontem' | 'Esta semana' | 'Últimos 7 dias' | 'Este mês' | 'Últimos 30 dias' | 'Últimos 90 dias' | 'Últimos 12 meses' | 'Personalizado';
 
-// Tabela de fluxos mockada para cruzar IDs com Nomes e Categorias
+// Tabela de 24 fluxos oficiais do RG Bar Club
 const FLOW_MAP: Record<string, { name: string, category: string }> = {
+  // Notificações
+  'n_ingresso': { name: '[RG] NOVO INGRESSO COMPRADO!', category: 'Notificações' },
+  'n_agendamento': { name: '[RG] NOVO AGENDAMENTO!', category: 'Notificações' },
+  'n_whatsapp': { name: '[RG] NOVO WHATSAPP!', category: 'Notificações' },
   // Eventos
-  'ev_interesse': { name: 'Interesse em evento', category: 'Eventos' },
-  'ev_aprovada': { name: 'Compra aprovada', category: 'Eventos' },
-  'ev_abertura': { name: 'Abertura de evento', category: 'Eventos' },
-  'ev_mudanca': { name: 'Mudança de evento', category: 'Eventos' },
-  'ev_avaliacao': { name: 'Avaliação de evento', category: 'Eventos' },
-  // Agendamentos (Locação)
-  'age_loc_solicita': { name: 'Solicitação de agendamento (Locação)', category: 'Agendamentos' },
-  'age_loc_confirma': { name: 'Confirmação de agendamento (Locação)', category: 'Agendamentos' },
-  'age_loc_avaliacao': { name: 'Avaliação de agendamento (Locação)', category: 'Agendamentos' },
-  // Agendamentos (Massagem)
-  'age_mass_solicita': { name: 'Solicitação de agendamento (Massagem)', category: 'Agendamentos' },
-  'age_mass_confirma': { name: 'Confirmação de agendamento (Massagem)', category: 'Agendamentos' },
-  'age_mass_avaliacao': { name: 'Avaliação de agendamento (Massagem)', category: 'Agendamentos' },
-  // Agendamentos (Barbearia)
-  'age_barb_solicita': { name: 'Solicitação de agendamento (Barbearia)', category: 'Agendamentos' },
-  'age_barb_confirma': { name: 'Confirmação de agendamento (Barbearia)', category: 'Agendamentos' },
-  'age_barb_avaliacao': { name: 'Avaliação de agendamento (Barbearia)', category: 'Agendamentos' },
+  'ev_interesse': { name: '[RG] INTERESSE EVENTO', category: 'Eventos' },
+  'ev_aprovada': { name: '[RG] INGRESSO COMPRADO', category: 'Eventos' },
+  'ev_abertura': { name: '[RG] ABERTURA EVENTO', category: 'Eventos' },
+  'ev_mudanca': { name: '[RG] MUDANÇA EVENTO', category: 'Eventos' },
+  'ev_avaliacao': { name: '[RG] AVALIAÇÃO EVENTO', category: 'Eventos' },
+  // Agendamentos
+  'age_solicita': { name: '[RG] SOLICITAÇÃO AGENDAMENTO', category: 'Agendamentos' },
+  'age_confirma': { name: '[RG] CONFIRMAÇÃO AGENDAMENTO', category: 'Agendamentos' },
+  'age_avaliacao': { name: '[RG] AVALIAÇÃO AGENDAMENTO', category: 'Agendamentos' },
   // Loja
-  'loj_abandono': { name: 'Interesse', category: 'Loja' },
-  'loj_aprovada': { name: 'Compra aprovada', category: 'Loja' },
-  'loj_avaliacao': { name: 'Avaliação', category: 'Loja' },
+  'loj_abandono': { name: '[RG] INTERESSE PRODUTO', category: 'Loja' },
+  'loj_aprovada': { name: '[RG] PRODUTO COMPRADO', category: 'Loja' },
+  'loj_avaliacao': { name: '[RG] AVALIAÇÃO PRODUTO', category: 'Loja' },
   // Balcão
-  'pdv_cadastro': { name: 'Cadastro de cliente', category: 'Balcão' },
-  'pdv_fechamento': { name: 'Fechamento de cliente', category: 'Balcão' },
-  'pdv_fatura': { name: 'Relatório diário', category: 'Balcão' },
-  'pdv_estoque': { name: 'Estoque diário', category: 'Balcão' },
+  'pdv_cadastro': { name: '[RG] CADASTRO NOVO', category: 'Balcão' },
+  'pdv_fechamento': { name: '[RG] FECHAMENTO CLIENTE', category: 'Balcão' },
+  'pdv_fatura': { name: '[RG] FECHAMENTO EVENTO', category: 'Balcão' },
+  'pdv_estoque': { name: '[RG] FECHAMENTO ESTOQUE', category: 'Balcão' },
   // Membros
-  'mem_inscricao': { name: 'Inscrições', category: 'Membros' },
-  'mem_bonus': { name: 'Atualização de pontos', category: 'Membros' },
-  'not_resgate_vip': { name: 'Resgate de pontos', category: 'Membros' },
-  'vou_cadastro': { name: 'Voucher de cadastro', category: 'Membros' },
-  'vou_existente': { name: 'Voucher existente', category: 'Membros' },
-  'vou_vence': { name: 'Voucher próximo do vencimento', category: 'Membros' },
-  'vou_resgate': { name: 'Voucher resgatado', category: 'Membros' },
-  'not_news': { name: 'Newsletter', category: 'Membros' },
-  'not_blog': { name: 'Blog', category: 'Membros' }
+  'mem_inscricao': { name: '[RG] INSCRIÇÃO', category: 'Membros' },
+  'vou_cadastro': { name: '[RG] VOUCHER CADASTRADO', category: 'Membros' },
+  'vou_vence': { name: '[RG] VOUCHER VENCIMENTO', category: 'Membros' },
+  'mem_bonus': { name: '[RG] PONTUAÇÃO STATUS', category: 'Membros' },
+  'not_resgate_vip': { name: '[RG] PONTUAÇÃO RESGATE', category: 'Membros' },
+  'not_news': { name: '[RG] PROGRAMAÇÃO SEMANAL', category: 'Membros' }
 };
 
 export function AutomationsDashboard() {
