@@ -4056,28 +4056,34 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
     }
 
     const cleanCpf = String(document || "").replace(/\D/g, "");
-    if (cleanCpf.length !== 11) {
-      return res.status(400).json({ error: "CPF deve conter exatamente 11 dígitos." });
-    }
+    
+    // Algoritmo e inteligência rigorosa de validação de CPF (rejeita incompletos, repetidos, falsos conhecidos e dígitos verificadores inválidos)
+    const isFakeCPF = (cpf: string) => {
+      if (!cpf || cpf.length !== 11) return true;
+      if (/^(\d)\1{10}$/.test(cpf)) return true;
+      const fakeList = [
+        "00000000000", "11111111111", "22222222222", "33333333333",
+        "44444444444", "55555555555", "66666666666", "77777777777",
+        "88888888888", "99999999999", "12345678909", "01234567890",
+        "98765432100", "12345678900", "00000000191", "12345678910",
+        "11122233344", "01010101010", "12121212121"
+      ];
+      if (fakeList.includes(cpf)) return true;
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += parseInt(cpf.charAt(i), 10) * (10 - i);
+      let rev = 11 - (sum % 11);
+      if (rev === 10 || rev === 11) rev = 0;
+      if (rev !== parseInt(cpf.charAt(9), 10)) return true;
+      sum = 0;
+      for (let i = 0; i < 10; i++) sum += parseInt(cpf.charAt(i), 10) * (11 - i);
+      rev = 11 - (sum % 11);
+      if (rev === 10 || rev === 11) rev = 0;
+      if (rev !== parseInt(cpf.charAt(10), 10)) return true;
+      return false;
+    };
 
-    // Algoritmo oficial de validação de CPF
-    let sum = 0;
-    for (let i = 0; i < 9; i++) {
-      sum += parseInt(cleanCpf.charAt(i)) * (10 - i);
-    }
-    let rev = 11 - (sum % 11);
-    if (rev === 10 || rev === 11) rev = 0;
-    if (rev !== parseInt(cleanCpf.charAt(9))) {
-      return res.status(400).json({ error: "CPF inválido. Verifique o número digitado." });
-    }
-    sum = 0;
-    for (let i = 0; i < 10; i++) {
-      sum += parseInt(cleanCpf.charAt(i)) * (11 - i);
-    }
-    rev = 11 - (sum % 11);
-    if (rev === 10 || rev === 11) rev = 0;
-    if (rev !== parseInt(cleanCpf.charAt(10))) {
-      return res.status(400).json({ error: "CPF inválido. Verifique o número digitado." });
+    if (isFakeCPF(cleanCpf)) {
+      return res.status(400).json({ error: "CPF informado é inválido ou falso. Por favor, forneça um CPF válido para prosseguir." });
     }
 
     // 2. Inicializar Firebase Admin

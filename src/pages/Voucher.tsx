@@ -7,7 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF } from '../utils/formValidation';
 import { SEO } from '../components/seo/SEO';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
@@ -140,9 +140,12 @@ export function Voucher() {
       return;
     }
 
-    if (docType === 'CPF' && formData.document.replace(/\D/g, '').length !== 11) {
-      setErrorMsg('CPF inválido ou incompleto.');
-      return;
+    if (docType === 'CPF') {
+      const cleanCpf = formData.document.replace(/\D/g, '');
+      if (!validateCPF(cleanCpf)) {
+        setErrorMsg('CPF inválido ou falso. Digite um CPF válido com 11 dígitos para resgatar seu benefício.');
+        return;
+      }
     }
 
     if (docType !== 'CPF' && formData.document.length < 5) {

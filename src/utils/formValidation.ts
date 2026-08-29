@@ -145,25 +145,40 @@ export function formatWhatsApp(phone: string): string {
 }
 
 export function validateCPF(cpf: string): boolean {
+  if (!cpf) return false;
   const clean = cpf.replace(/\D/g, '');
   if (clean.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(clean)) return false;
   
+  // Rejeita todos os 11 dígitos iguais (00000000000, 11111111111, etc.)
+  if (/^(\d)\1{10}$/.test(clean)) return false;
+
+  // Rejeita sequências conhecidas de testes ou números falsos comuns
+  const fakeSequences = [
+    '00000000000', '11111111111', '22222222222', '33333333333', 
+    '44444444444', '55555555555', '66666666666', '77777777777', 
+    '88888888888', '99999999999', '12345678909', '01234567890',
+    '98765432100', '12345678900', '00000000191', '12345678910',
+    '11122233344', '01010101010', '12121212121'
+  ];
+  if (fakeSequences.includes(clean)) return false;
+  
+  // Validação oficial do 1º dígito verificador (Módulo 11)
   let sum = 0;
   for (let i = 0; i < 9; i++) {
-    sum += parseInt(clean.charAt(i)) * (10 - i);
+    sum += parseInt(clean.charAt(i), 10) * (10 - i);
   }
   let rev = 11 - (sum % 11);
   if (rev === 10 || rev === 11) rev = 0;
-  if (rev !== parseInt(clean.charAt(9))) return false;
+  if (rev !== parseInt(clean.charAt(9), 10)) return false;
   
+  // Validação oficial do 2º dígito verificador (Módulo 11)
   sum = 0;
   for (let i = 0; i < 10; i++) {
-    sum += parseInt(clean.charAt(i)) * (11 - i);
+    sum += parseInt(clean.charAt(i), 10) * (11 - i);
   }
   rev = 11 - (sum % 11);
   if (rev === 10 || rev === 11) rev = 0;
-  if (rev !== parseInt(clean.charAt(10))) return false;
+  if (rev !== parseInt(clean.charAt(10), 10)) return false;
   
   return true;
 }
@@ -193,42 +208,24 @@ export function formatCPFPlain(cpf: string): string {
 }
 
 export function validateCPFDetailed(cpf: string): { isValid: boolean; message: string; formatted: string } {
-  const formatted = formatCPFPlain(cpf);
+  if (!cpf) {
+    return { isValid: false, message: 'CPF é obrigatório', formatted: '' };
+  }
+  const clean = cpf.replace(/\D/g, '');
+  const formatted = formatCPF(clean);
   
-  if (formatted.length !== 11) {
-    return { isValid: false, message: 'CPF deve conter 11 dígitos', formatted };
+  if (clean.length === 0) {
+    return { isValid: false, message: 'CPF é obrigatório', formatted: '' };
   }
-
-  const fakeSequences = [
-    '00000000000', '11111111111', '22222222222', '33333333333', 
-    '44444444444', '55555555555', '66666666666', '77777777777', 
-    '88888888888', '99999999999'
-  ];
-
-  if (fakeSequences.includes(formatted)) {
-    return { isValid: false, message: 'CPF inválido', formatted };
+  if (clean.length !== 11) {
+    return { isValid: false, message: 'CPF deve conter exatamente 11 dígitos', formatted };
   }
-
-  let sum = 0;
-  let remainder;
-
-  for (let i = 1; i <= 9; i++) {
-    sum = sum + parseInt(formatted.substring(i - 1, i)) * (11 - i);
+  if (/^(\d)\1{10}$/.test(clean)) {
+    return { isValid: false, message: 'CPF inválido (todos os dígitos repetidos)', formatted };
   }
-  remainder = (sum * 10) % 11;
-  if ((remainder === 10) || (remainder === 11)) remainder = 0;
-  if (remainder !== parseInt(formatted.substring(9, 10))) {
-    return { isValid: false, message: 'CPF inválido', formatted };
-  }
-
-  sum = 0;
-  for (let i = 1; i <= 10; i++) {
-    sum = sum + parseInt(formatted.substring(i - 1, i)) * (12 - i);
-  }
-  remainder = (sum * 10) % 11;
-  if ((remainder === 10) || (remainder === 11)) remainder = 0;
-  if (remainder !== parseInt(formatted.substring(10, 11))) {
-    return { isValid: false, message: 'CPF inválido', formatted };
+  
+  if (!validateCPF(clean)) {
+    return { isValid: false, message: 'CPF inválido ou falso. Verifique os dígitos digitados.', formatted };
   }
 
   return { isValid: true, message: '', formatted };
