@@ -297,6 +297,29 @@ export function PDVFechamento({
         { merge: true },
       );
 
+      // Enviar relatório completo de fechamento diretamente para o e-mail oficial do clube
+      try {
+        await fetch('/api/pdv/enviar-fechamento-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            relatorio: relatorioObj,
+            comandas: comandasPagas.map(c => ({
+              armarioNumero: c.armarioNumero,
+              clienteNome: c.clienteNome || 'Sem Nome',
+              clienteWhatsapp: c.clienteWhatsapp || '',
+              formaPagamento: c.formaPagamento || 'N/A',
+              totalPago: c.totalPago || 0,
+              desconto: c.desconto || 0,
+              itensQtd: c.itens?.length || 0
+            }))
+          })
+        });
+        console.log("[FECHAMENTO] E-mail de fechamento de caixa enviado com sucesso para o clube.");
+      } catch (errEmail) {
+        console.error("Erro ao enviar e-mail de fechamento de caixa:", errEmail);
+      }
+
       // Disparar automações de e-mail do Fechamento de Caixa (pdv_fatura e pdv_estoque)
       fetch('/api/admin/automations/trigger-flow', {
         method: 'POST',
@@ -325,7 +348,7 @@ export function PDVFechamento({
         })
       }).catch(e => console.error("Erro ao disparar fluxo pdv_estoque:", e));
 
-      alert("Relatório de caixa gerado com sucesso! O PDF será gerado agora.");
+      alert("Relatório de caixa gerado e enviado para o e-mail do clube com sucesso! O PDF será gerado agora.");
       setShowFechamentoCaixaModal(false);
       onFecharCaixa?.();
 

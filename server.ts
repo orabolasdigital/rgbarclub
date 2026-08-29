@@ -2925,10 +2925,234 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
 
     return res.status(200).json({ success: true, queueId, flowId });
 
-    return res.status(200).json({ success: true, queueId, flowId });
-
   } catch (err: any) {
     console.error("[TRIGGER FLOW ENDPOINT] Erro:", err);
+    return res.status(500).json({ error: err.message || String(err) });
+  }
+});
+
+// Endpoint dedicado para envio de relatório completo de Fechamento de Caixa para o e-mail do clube
+app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
+  try {
+    const { relatorio, comandas } = req.body;
+    if (!relatorio) {
+      return res.status(400).json({ error: "Objeto de relatório é obrigatório." });
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const smtpConfig = await getSmtpConfig(db);
+
+    const destinatario = smtpConfig.user || "rgbarclubleather@gmail.com";
+    const dataFechamento = relatorio.dataFechamento ? new Date(relatorio.dataFechamento) : new Date();
+    const dataAbertura = relatorio.dataAbertura ? new Date(relatorio.dataAbertura) : null;
+
+    const dataFechamentoStr = dataFechamento.toLocaleDateString("pt-BR") + " às " + dataFechamento.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const dataAberturaStr = dataAbertura ? dataAbertura.toLocaleDateString("pt-BR") + " às " + dataAbertura.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Não informada";
+
+    const faturamentoTotal = Number(relatorio.faturamentoTotal || 0);
+    const valorInicialCaixa = Number(relatorio.valorInicialCaixa || 0);
+    const totalDinheiroSistema = Number(relatorio.totalDinheiroSistema || 0);
+    const totalMaquininhaSistema = Number(relatorio.totalMaquininhaSistema || 0);
+    const valorInformadoDinheiro = Number(relatorio.valorInformadoDinheiro || 0);
+    const valorInformadoMaquininha = Number(relatorio.valorInformadoMaquininha || 0);
+    const diffDinheiro = Number(relatorio.diffDinheiro || 0);
+    const diffMaquininha = Number(relatorio.diffMaquininha || 0);
+    const hasDivergence = !!relatorio.hasDivergence || Math.abs(diffDinheiro) > 0.01 || Math.abs(diffMaquininha) > 0.01;
+    const justificativa = relatorio.justificativaDivergencia || "Nenhuma divergência registrada.";
+    const eventoNome = relatorio.evento || "Sem Evento Específico";
+    const operador = relatorio.funcionarioFechamento || relatorio.funcionarioAbertura || "Operador PDV";
+    const totalComandas = Number(relatorio.comandas || (Array.isArray(comandas) ? comandas.length : 0));
+
+    const subject = `[RG BAR CLUB] Relatório de Fechamento de Caixa - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`;
+
+    let comandasRowsHtml = "";
+    if (Array.isArray(comandas) && comandas.length > 0) {
+      comandasRowsHtml = comandas.map((c: any) => `
+        <tr style="border-bottom: 1px solid #222222;">
+          <td style="padding: 8px; font-weight: bold; color: #ff4d00; text-align: center;">${c.armarioNumero || '-'}</td>
+          <td style="padding: 8px; color: #ffffff;">${c.clienteNome || 'Cliente'}</td>
+          <td style="padding: 8px; color: #aaaaaa;">${c.formaPagamento || 'N/A'}</td>
+          <td style="padding: 8px; color: #22c55e; font-weight: bold; text-align: right;">R$ ${Number(c.totalPago || 0).toFixed(2).replace('.', ',')}</td>
+        </tr>
+      `).join("");
+    }
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+      </head>
+      <body style="background-color: #080808; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 20px;">
+        <div style="max-width: 650px; margin: 0 auto; background-color: #121212; border: 1px solid #282828; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.8);">
+          
+          <!-- Header -->
+          <div style="background-color: #000000; border-bottom: 3px solid #ff4d00; padding: 25px 30px; text-align: center;">
+            <h1 style="margin: 0; color: #ff4d00; font-size: 24px; letter-spacing: 2px; text-transform: uppercase;">RG BAR CLUB</h1>
+            <p style="margin: 5px 0 0 0; color: #888888; font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">Relatório Oficial de Fechamento de Caixa</p>
+          </div>
+
+          <div style="padding: 25px 30px;">
+
+            <!-- Status Banner -->
+            <div style="background-color: ${hasDivergence ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)'}; border: 1px solid ${hasDivergence ? '#ef4444' : '#22c55e'}; border-radius: 6px; padding: 12px 18px; margin-bottom: 25px; text-align: center;">
+              <span style="font-weight: bold; font-size: 14px; text-transform: uppercase; color: ${hasDivergence ? '#ef4444' : '#22c55e'};">
+                ${hasDivergence ? '⚠️ FECHAMENTO COM DIVERGÊNCIA REGISTRADA' : '✅ FECHAMENTO CONCILIADO SEM DIVERGÊNCIAS'}
+              </span>
+            </div>
+
+            <!-- Dados Operacionais -->
+            <div style="background-color: #181818; border: 1px solid #2a2a2a; border-radius: 8px; padding: 18px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0; margin-bottom: 12px; color: #ff4d00; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #333333; padding-bottom: 6px;">📋 Informações do Turno</h3>
+              <table style="width: 100%; font-size: 13px; line-height: 1.8;">
+                <tr>
+                  <td style="color: #888888; width: 40%;">Evento:</td>
+                  <td style="color: #ffffff; font-weight: bold;">${eventoNome}</td>
+                </tr>
+                <tr>
+                  <td style="color: #888888;">Operador Responsável:</td>
+                  <td style="color: #ffffff; font-weight: bold; text-transform: uppercase;">${operador}</td>
+                </tr>
+                <tr>
+                  <td style="color: #888888;">Abertura do Caixa:</td>
+                  <td style="color: #dddddd;">${dataAberturaStr}</td>
+                </tr>
+                <tr>
+                  <td style="color: #888888;">Fechamento do Caixa:</td>
+                  <td style="color: #dddddd;">${dataFechamentoStr}</td>
+                </tr>
+                <tr>
+                  <td style="color: #888888;">Total de Comandas:</td>
+                  <td style="color: #ffffff; font-weight: bold;">${totalComandas} comandas atendidas</td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Resumo Financeiro -->
+            <div style="background-color: #181818; border: 1px solid #2a2a2a; border-radius: 8px; padding: 18px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0; margin-bottom: 12px; color: #ff4d00; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #333333; padding-bottom: 6px;">💰 Resumo Financeiro</h3>
+              
+              <div style="background-color: #0a0a0a; border: 1px solid #ff4d00; border-radius: 6px; padding: 15px; text-align: center; margin-bottom: 15px;">
+                <span style="font-size: 11px; text-transform: uppercase; color: #aaaaaa; letter-spacing: 1px; display: block;">Faturamento Total do Turno</span>
+                <span style="font-size: 28px; font-weight: bold; color: #22c55e;">R$ ${faturamentoTotal.toFixed(2).replace('.', ',')}</span>
+              </div>
+
+              <table style="width: 100%; font-size: 13px; line-height: 1.8; border-collapse: collapse;">
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Dinheiro de Abertura (Troco):</td>
+                  <td style="padding: 6px 0; color: #ffffff; text-align: right; font-weight: bold;">R$ ${valorInicialCaixa.toFixed(2).replace('.', ',')}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Dinheiro em Espécie (Sistema):</td>
+                  <td style="padding: 6px 0; color: #ffffff; text-align: right;">R$ ${totalDinheiroSistema.toFixed(2).replace('.', ',')}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Dinheiro Físico Informado (Gaveta):</td>
+                  <td style="padding: 6px 0; color: #ffffff; text-align: right;">R$ ${valorInformadoDinheiro.toFixed(2).replace('.', ',')}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Diferença Dinheiro:</td>
+                  <td style="padding: 6px 0; color: ${Math.abs(diffDinheiro) < 0.01 ? '#22c55e' : '#ef4444'}; text-align: right; font-weight: bold;">
+                    R$ ${diffDinheiro.toFixed(2).replace('.', ',')}
+                  </td>
+                </tr>
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Maquininhas / Cartões / Pix (Sistema):</td>
+                  <td style="padding: 6px 0; color: #ffffff; text-align: right;">R$ ${totalMaquininhaSistema.toFixed(2).replace('.', ',')}</td>
+                </tr>
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Maquininhas Físico Informado:</td>
+                  <td style="padding: 6px 0; color: #ffffff; text-align: right;">R$ ${valorInformadoMaquininha.toFixed(2).replace('.', ',')}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #888888;">Diferença Maquininhas:</td>
+                  <td style="padding: 6px 0; color: ${Math.abs(diffMaquininha) < 0.01 ? '#22c55e' : '#ef4444'}; text-align: right; font-weight: bold;">
+                    R$ ${diffMaquininha.toFixed(2).replace('.', ',')}
+                  </td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Justificativa se houver -->
+            ${hasDivergence ? `
+            <div style="background-color: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+              <h4 style="margin: 0 0 8px 0; color: #ef4444; font-size: 12px; text-transform: uppercase;">Justificativa Informada pelo Operador:</h4>
+              <p style="margin: 0; color: #fca5a5; font-size: 13px; line-height: 1.5;">${justificativa}</p>
+            </div>
+            ` : ''}
+
+            <!-- Tabela de Comandas -->
+            ${comandasRowsHtml ? `
+            <div style="background-color: #181818; border: 1px solid #2a2a2a; border-radius: 8px; padding: 18px; margin-bottom: 20px;">
+              <h3 style="margin-top: 0; margin-bottom: 12px; color: #ff4d00; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #333333; padding-bottom: 6px;">🎟️ Detalhamento das Comandas do Turno</h3>
+              <table style="width: 100%; font-size: 12px; border-collapse: collapse;">
+                <thead>
+                  <tr style="border-bottom: 2px solid #333333; color: #888888; text-transform: uppercase; font-size: 11px;">
+                    <th style="padding: 6px; text-align: center;">Armário</th>
+                    <th style="padding: 6px; text-align: left;">Cliente</th>
+                    <th style="padding: 6px; text-align: left;">Pagamento</th>
+                    <th style="padding: 6px; text-align: right;">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${comandasRowsHtml}
+                </tbody>
+              </table>
+            </div>
+            ` : ''}
+
+            <p style="font-size: 12px; color: #777777; text-align: center; margin-top: 30px; border-top: 1px solid #222222; padding-top: 15px;">
+              Este e-mail foi gerado automaticamente pelo Sistema PDV do RG Bar Club.<br/>
+              Rua Rio Grande, 33, Vila Mariana, São Paulo - SP
+            </p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    // Enviar diretamente via nodemailer transporter
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpConfig.host,
+        port: smtpConfig.port,
+        secure: smtpConfig.secure === true,
+        auth: {
+          user: smtpConfig.user,
+          pass: smtpConfig.pass
+        },
+        tls: {
+          rejectUnauthorized: false
+        }
+      });
+
+      const mailOptions = {
+        from: smtpConfig.fromName ? `"${smtpConfig.fromName}" <${smtpConfig.from}>` : smtpConfig.from,
+        to: destinatario,
+        subject: subject,
+        html: htmlContent
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      console.log(`[FECHAMENTO CAIXA EMAIL] E-mail de fechamento enviado com sucesso para ${destinatario}:`, info.messageId);
+    } catch (smtpErr) {
+      console.warn("[FECHAMENTO CAIXA EMAIL] Falha no envio direto SMTP, enfileirando na fila de e-mails:", smtpErr);
+      await queueEmail(db, destinatario, subject, htmlContent, {
+        flowId: "pdv_fatura",
+        idempotencyKey: `fechamento_${relatorio.dataFechamento || Date.now()}`,
+        data: {
+          evento: eventoNome,
+          data: dataFechamento.toLocaleDateString("pt-BR"),
+          total: faturamentoTotal
+        }
+      });
+    }
+
+    return res.status(200).json({ success: true, message: "E-mail de fechamento de caixa enviado com sucesso para o clube." });
+  } catch (err: any) {
+    console.error("[FECHAMENTO CAIXA EMAIL] Erro:", err);
     return res.status(500).json({ error: err.message || String(err) });
   }
 });
