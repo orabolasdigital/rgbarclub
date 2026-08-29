@@ -456,17 +456,6 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, [searchTerm, view]);
 
   const handleSelectClient = async (cli: any) => {
-    if (!cli.name || (!cli.whatsapp && !cli.email)) {
-       alert("Cliente precisa ter Nome e (WhatsApp ou E-mail).");
-       const parts = (cli.name || '').split(' ');
-       setNome(parts[0] || '');
-       setSobrenome(parts.slice(1).join(' ') || '');
-       setWhatsapp(cli.whatsapp || '');
-       setEmail(cli.email || '');
-       setCpf(cli.cpf || '');
-       setView('new');
-       return;
-    }
     const parts = (cli.name || '').split(' ');
     setNome(parts[0] || '');
     setSobrenome(parts.slice(1).join(' ') || '');
@@ -474,6 +463,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     setEmail(cli.email || '');
     setCpf(cli.cpf || cli.documento || '');
     setSelectedClient(cli);
+    setFormErrors({});
     setView('confirm_client');
   };
 
@@ -490,17 +480,31 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
     }
 
-    const phoneValidation = validatePhone(whatsapp);
-    if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+    const hasPhone = !!whatsapp.trim();
+    const hasEmail = !!email.trim();
+    const hasCpf = !!cpf.trim();
 
-    let emailValidation = { isValid: true, message: '', formatted: email };
-    if (email.trim()) {
+    if (!hasPhone && !hasEmail && !hasCpf) {
+      errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
+      errors.email = "Preencha WhatsApp, E-mail ou CPF";
+      errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
+      errors.general = "É obrigatório preencher pelo menos um dos seguintes dados: WhatsApp, E-mail ou CPF.";
+    }
+
+    let phoneValidation = { isValid: true, message: '', formatted: '' };
+    if (hasPhone) {
+      phoneValidation = validatePhone(whatsapp);
+      if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+    }
+
+    let emailValidation = { isValid: true, message: '', formatted: '' };
+    if (hasEmail) {
       emailValidation = validateEmail(email);
       if (!emailValidation.isValid) errors.email = emailValidation.message;
     }
 
-    let cpfValidation = { isValid: true, message: '', formatted: cpf };
-    if (cpf.trim() && docType === 'cpf') {
+    let cpfValidation = { isValid: true, message: '', formatted: '' };
+    if (hasCpf && docType === 'cpf') {
       cpfValidation = validateCPF(cpf);
       if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
     }
@@ -522,12 +526,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
+    const formattedCpf = docType === 'cpf' ? (cpfValidation.formatted || cpf.trim()) : cpf.trim();
+
     const newLeadRef = doc(collection(db, 'leads'));
     const cliData = {
        name: `${nameValidation.formatted} ${surnameValidation.formatted}`.trim(),
-       whatsapp: phoneValidation.formatted,
-       email: emailValidation.formatted,
-       cpf: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
+       whatsapp: phoneValidation.formatted || '',
+       email: emailValidation.formatted || '',
+       cpf: formattedCpf,
+       documento: formattedCpf,
        docType,
        tags: ['BALCAO'],
        createdAt: new Date().toISOString(),
@@ -541,9 +548,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         {
           nome: nameValidation.formatted,
           sobrenome: surnameValidation.formatted,
-          whatsapp: phoneValidation.formatted,
-          email: emailValidation.formatted,
-          documento: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
+          whatsapp: phoneValidation.formatted || '',
+          email: emailValidation.formatted || '',
+          documento: formattedCpf,
           tags: ['BALCAO']
         },
         'PDV',
@@ -554,7 +561,106 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     
     setSelectedClient({ id: newLeadRef.id, ...cliData });
+    setFormErrors({});
     setView('ingresso');
+  };
+
+  const handleConfirmClient = async (e: any) => {
+    e.preventDefault();
+    
+    const errors: any = {};
+    const nameValidation = validateName(nome, 'Nome');
+    if (!nameValidation.isValid) errors.nome = nameValidation.message;
+    
+    let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
+    if (sobrenome.trim()) {
+      surnameValidation = validateSobrenome(sobrenome);
+      if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
+    }
+
+    const hasPhone = !!whatsapp.trim();
+    const hasEmail = !!email.trim();
+    const hasCpf = !!cpf.trim();
+
+    if (!hasPhone && !hasEmail && !hasCpf) {
+      errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
+      errors.email = "Preencha WhatsApp, E-mail ou CPF";
+      errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
+      errors.general = "É obrigatório confirmar pelo menos um dado de contato ou documento (WhatsApp, E-mail ou CPF) para abrir a comanda e o armário.";
+    }
+
+    let phoneValidation = { isValid: true, message: '', formatted: '' };
+    if (hasPhone) {
+      phoneValidation = validatePhone(whatsapp);
+      if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+    }
+
+    let emailValidation = { isValid: true, message: '', formatted: '' };
+    if (hasEmail) {
+      emailValidation = validateEmail(email);
+      if (!emailValidation.isValid) errors.email = emailValidation.message;
+    }
+
+    let cpfValidation = { isValid: true, message: '', formatted: '' };
+    if (hasCpf && docType === 'cpf') {
+      cpfValidation = validateCPF(cpf);
+      if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
+    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+
+    if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
+      alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 não podem ser usados nos cadastros de clientes. Por favor, solicite e insira o e-mail e WhatsApp reais do cliente.");
+      setFormErrors({
+        email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail informado não permitido' : '',
+        whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp informado não permitido' : ''
+      });
+      return;
+    }
+
+    const formattedCpf = docType === 'cpf' ? (cpfValidation.formatted || cpf.trim()) : cpf.trim();
+    const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
+
+    try {
+      if (selectedClient.source === 'crm_contatos') {
+        await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
+          nome: nameValidation.formatted,
+          sobrenome: surnameValidation.formatted,
+          whatsapp: phoneValidation.formatted || '',
+          email: emailValidation.formatted || '',
+          documento: formattedCpf,
+          updatedAt: new Date().toISOString()
+        });
+      } else {
+        await updateDoc(doc(db, 'leads', selectedClient.id), {
+          name: fullName,
+          whatsapp: phoneValidation.formatted || '',
+          email: emailValidation.formatted || '',
+          cpf: formattedCpf,
+          documento: formattedCpf,
+          updatedAt: new Date().toISOString()
+        });
+      }
+      setSelectedClient({
+        ...selectedClient,
+        name: fullName,
+        whatsapp: phoneValidation.formatted || '',
+        email: emailValidation.formatted || '',
+        cpf: formattedCpf,
+        documento: formattedCpf
+      });
+      setFormErrors({});
+      setView('ingresso');
+    } catch (err) {
+      console.error("Erro ao atualizar dados:", err);
+      alert("Erro ao atualizar dados.");
+    }
   };
 
   const handleConfirmarEntrada = async () => {
@@ -702,13 +808,30 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         }
     }
 
-    await openLockerForClient(selectedClient.id, cleanClientName(selectedClient.name), selectedClient.whatsapp || '', selectedClient.email || '');
+    const clientName = (clienteNome || selectedClient?.name || '').trim();
+    const clientPhone = (clienteWhatsapp || selectedClient?.whatsapp || '').trim();
+    const clientEmail = (clienteEmail || selectedClient?.email || '').trim();
+    const clientCpf = (selectedClient?.cpf || selectedClient?.documento || '').trim();
+
+    if (!clientName) {
+      alert("Erro de validação: O nome do cliente é obrigatório para abrir a comanda.");
+      setView('confirm_client');
+      return;
+    }
+
+    if (!clientPhone && !clientEmail && !clientCpf) {
+      alert("Erro de validação: É obrigatório confirmar pelo menos WhatsApp, E-mail ou CPF do cliente antes de abrir a comanda e o armário.");
+      setView('confirm_client');
+      return;
+    }
+
+    await openLockerForClient(selectedClient.id, cleanClientName(clientName), clientPhone, clientEmail, clientCpf);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '') => {
+  const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '', clienteCpf: string = '') => {
     const valorEntrada = getValorIngresso();
     
     let targetArmarioId = armario.id;
@@ -839,6 +962,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        clienteNome,
        clienteWhatsapp,
        clienteEmail,
+       clienteCpf: clienteCpf || '',
        armarioId: targetArmarioId,
        armarioNumero: targetArmarioNumero,
        ingresso: {
@@ -858,6 +982,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
        status: 'ocupado',
        clienteNome,
+       clienteWhatsapp,
+       clienteEmail,
+       clienteCpf: clienteCpf || '',
        comandaAtualId: comandaRef.id,
        horaEntrada: new Date().toISOString()
     });
@@ -1034,6 +1161,19 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
+               <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded mb-4">
+                  <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-1 font-bold">Cadastro de Novo Cliente</h4>
+                  <p className="font-barlow text-gray-300 text-xs">
+                     Preencha o <strong>Nome</strong> e obrigatoriamente pelo menos <strong>UM</strong> dos dados de contato/documento: <strong>WhatsApp, E-mail ou CPF</strong> para liberar o armário e abrir comanda.
+                  </p>
+               </div>
+
+               {formErrors.general && (
+                  <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
+                     ⚠️ {formErrors.general}
+                  </div>
+               )}
+
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
                     label="Nome *"
@@ -1041,39 +1181,38 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     onChange={e=>setNome(e.target.value)}
                     required
                     error={formErrors.nome}
-                    onClearError={() => setFormErrors({ ...formErrors, nome: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, nome: '', general: '' })}
                  />
                  <ValidatedInput
                     label="Sobrenome"
                     value={sobrenome}
                     onChange={e=>setSobrenome(e.target.value)}
                     error={formErrors.sobrenome}
-                    onClearError={() => setFormErrors({ ...formErrors, sobrenome: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, sobrenome: '', general: '' })}
                  />
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
-                    label="WhatsApp *"
+                    label="WhatsApp (Obrigatório se sem E-mail/CPF)"
                     value={whatsapp}
                     onChange={e=>setWhatsapp(e.target.value)}
-                    required
                     placeholder="(DD) 99999-9999"
                     error={formErrors.whatsapp}
-                    onClearError={() => setFormErrors({ ...formErrors, whatsapp: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
                  />
                  <ValidatedInput
-                    label="E-mail"
+                    label="E-mail (Obrigatório se sem WhatsApp/CPF)"
                     type="email"
                     value={email}
                     onChange={e=>setEmail(e.target.value)}
                     error={formErrors.email}
-                    onClearError={() => setFormErrors({ ...formErrors, email: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, email: '', general: '' })}
                  />
                </div>
                <div>
                   <div className="flex gap-2 mb-1 items-end">
                      <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none">
-                       <option value="cpf">CPF</option>
+                       <option value="cpf">CPF (Obrigatório se sem WhatsApp/E-mail)</option>
                        <option value="passaporte">Passaporte</option>
                      </select>
                   </div>
@@ -1081,101 +1220,31 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      value={cpf}
                      onChange={e=>setCpf(e.target.value)}
                      error={formErrors.cpf}
-                     onClearError={() => setFormErrors({ ...formErrors, cpf: '' })}
+                     onClearError={() => setFormErrors({ ...formErrors, cpf: '', general: '' })}
                   />
                </div>
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
-                  <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
+                  <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button type="submit" className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Avançar</button>
                </div>
             </form>
           )}
 
           {view === 'confirm_client' && (
-            <form onSubmit={async (e) => {
-               e.preventDefault();
-               
-               const errors: any = {};
-               const nameValidation = validateName(nome);
-               if (!nameValidation.isValid) errors.nome = nameValidation.message;
-               
-               let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
-               if (sobrenome.trim()) {
-                 surnameValidation = validateName(sobrenome);
-                 if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
-               }
-
-               const phoneValidation = validatePhone(whatsapp);
-               if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
-
-               let emailValidation = { isValid: true, message: '', formatted: email };
-               if (email.trim()) {
-                 emailValidation = validateEmail(email);
-                 if (!emailValidation.isValid) errors.email = emailValidation.message;
-               }
-
-               let cpfValidation = { isValid: true, message: '', formatted: cpf };
-               if (cpf.trim() && docType === 'cpf') {
-                 cpfValidation = validateCPF(cpf);
-                 if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
-               }
-
-               if (Object.keys(errors).length > 0) {
-                 setFormErrors(errors);
-                 return;
-               }
-
-               const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
-               const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
-
-               if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
-                 alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 não podem ser usados nos cadastros de clientes. Por favor, solicite e insira o e-mail e WhatsApp reais do cliente.");
-                 setFormErrors({
-                   email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail informado não permitido' : '',
-                   whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp informado não permitido' : ''
-                 });
-                 return;
-               }
-
-               try {
-                  const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
-                    if (selectedClient.source === 'crm_contatos') {
-                      await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
-                        nome: nameValidation.formatted,
-                        sobrenome: surnameValidation.formatted,
-                        whatsapp: phoneValidation.formatted,
-                        email: emailValidation.formatted,
-                        documento: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
-                        updatedAt: new Date().toISOString()
-                     });
-                  } else {
-                     await updateDoc(doc(db, 'leads', selectedClient.id), {
-                        name: fullName,
-                        whatsapp: phoneValidation.formatted,
-                        email: emailValidation.formatted,
-                        cpf: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
-                        documento: docType === 'cpf' ? cpfValidation.formatted : cpf.trim(),
-                        updatedAt: new Date().toISOString()
-                     });
-                  }
-                  setSelectedClient({
-                     ...selectedClient,
-                     name: fullName,
-                     whatsapp: phoneValidation.formatted,
-                     email: emailValidation.formatted,
-                     cpf: docType === 'cpf' ? cpfValidation.formatted : cpf.trim()
-                  });
-                  setView('ingresso');
-               } catch (err) {
-                  console.error("Erro ao atualizar dados:", err);
-                  alert("Erro ao atualizar dados.");
-               }
-            }} className="space-y-4">
-               <div className="bg-white/5 p-4 rounded mb-4">
-                  <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-2">Confirme os Dados do Cliente</h4>
-                  <p className="font-barlow text-gray-400 text-sm">Altere o que for necessário. Os dados serão atualizados no sistema ao avançar.</p>
+            <form onSubmit={handleConfirmClient} className="space-y-4">
+               <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded mb-4">
+                  <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-1 font-bold">Confirmação Obrigatória dos Dados</h4>
+                  <p className="font-barlow text-gray-300 text-xs">
+                     Após a pesquisa por nome, é obrigatório confirmar o <strong>WhatsApp, E-mail ou CPF</strong> do cliente. Pelo menos um desses dados deve estar preenchido para abrir o armário e a comanda.
+                  </p>
                </div>
+
+               {formErrors.general && (
+                  <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
+                     ⚠️ {formErrors.general}
+                  </div>
+               )}
                
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
@@ -1184,39 +1253,38 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     onChange={e=>setNome(e.target.value)}
                     required
                     error={formErrors.nome}
-                    onClearError={() => setFormErrors({ ...formErrors, nome: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, nome: '', general: '' })}
                  />
                  <ValidatedInput
                     label="Sobrenome"
                     value={sobrenome}
                     onChange={e=>setSobrenome(e.target.value)}
                     error={formErrors.sobrenome}
-                    onClearError={() => setFormErrors({ ...formErrors, sobrenome: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, sobrenome: '', general: '' })}
                  />
                </div>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
-                    label="WhatsApp *"
+                    label="WhatsApp (Obrigatório se sem E-mail/CPF)"
                     value={whatsapp}
                     onChange={e=>setWhatsapp(e.target.value)}
-                    required
                     placeholder="(DD) 99999-9999"
                     error={formErrors.whatsapp}
-                    onClearError={() => setFormErrors({ ...formErrors, whatsapp: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
                  />
                  <ValidatedInput
-                    label="E-mail"
+                    label="E-mail (Obrigatório se sem WhatsApp/CPF)"
                     type="email"
                     value={email}
                     onChange={e=>setEmail(e.target.value)}
                     error={formErrors.email}
-                    onClearError={() => setFormErrors({ ...formErrors, email: '' })}
+                    onClearError={() => setFormErrors({ ...formErrors, email: '', general: '' })}
                  />
                </div>
                <div>
                   <div className="flex gap-2 mb-1 items-end">
                      <select value={docType} onChange={e=>setDocType(e.target.value)} className="bg-black text-gray-400 text-xs font-oswald uppercase tracking-widest outline-none">
-                       <option value="cpf">CPF</option>
+                       <option value="cpf">CPF (Obrigatório se sem WhatsApp/E-mail)</option>
                        <option value="passaporte">Passaporte</option>
                      </select>
                   </div>
@@ -1224,12 +1292,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      value={cpf}
                      onChange={e=>setCpf(e.target.value)}
                      error={formErrors.cpf}
-                     onClearError={() => setFormErrors({ ...formErrors, cpf: '' })}
+                     onClearError={() => setFormErrors({ ...formErrors, cpf: '', general: '' })}
                   />
                </div>
                
                <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
-                  <button type="button" onClick={() => setView('search')} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
+                  <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button type="submit" className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors">Confirmar & Avançar</button>
                </div>
             </form>
