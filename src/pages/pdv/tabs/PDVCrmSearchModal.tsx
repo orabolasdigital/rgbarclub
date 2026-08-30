@@ -716,164 +716,182 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     
     try {
       if (tipoIngresso === 'site') {
-      if (!codigoSite.trim()) {
-        alert('Informe o código da compra pelo site.');
-        return;
+        if (!codigoSite.trim()) {
+          alert('Informe o código da compra pelo site.');
+          return;
+        }
+        
+        try {
+          const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', codigoSite.trim()));
+          const snapCode = await getDocs(qCode);
+          
+          let compraDoc = snapCode.docs.find(d => {
+            const st = (d.data().statusPagamento || d.data().status || '').toLowerCase();
+            return ['aprovado', 'approved', 'confirmed'].includes(st);
+          }) || snapCode.docs[0];
+
+          if (!compraDoc) {
+             const directDoc = await getDoc(doc(db, 'compras', codigoSite.trim()));
+             if (directDoc.exists()) {
+                compraDoc = directDoc;
+             }
+          }
+          
+          if (!compraDoc) {
+             if (armario && armario.status === 'reservado') {
+                console.warn("Código não encontrado em compras, mas armário está reservado.");
+             } else {
+                alert("Código de ingresso não encontrado.");
+                return;
+             }
+          } else {
+             const compra = compraDoc.data();
+             const st = (compra.statusPagamento || compra.status || '').toLowerCase();
+             if (!['aprovado', 'approved', 'confirmed'].includes(st)) {
+                if (!window.confirm("⚠️ O pagamento deste código consta como pendente ou não aprovado. Deseja autorizar a entrada do cliente mesmo assim?")) {
+                   return;
+                }
+             }
+
+             if (compra.usado) {
+                const confirmRevalidate = window.confirm("⚠️ Este ingresso consta como já utilizado ou baixado anteriormente no sistema. Deseja revalidar e autorizar a entrada do cliente no armário agora?");
+                if (!confirmRevalidate) {
+                   return;
+                }
+             }
+
+             // Mark as used
+             await updateDoc(doc(db, 'compras', compraDoc.id), {
+                usado: true,
+                dataUso: new Date().toISOString(),
+                motivoBaixa: 'Check-in efetuado no balcão PDV'
+             });
+          }
+        } catch (err: any) {
+          console.error("Erro ao validar código da compra:", err);
+          if (!window.confirm("Ocorreu uma instabilidade na consulta da compra online. Deseja autorizar a entrada e abrir a comanda com os dados do cliente?")) {
+             return;
+          }
+        }
       }
       
-      try {
-        const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', codigoSite.trim()));
-        const snapCode = await getDocs(qCode);
-        if (snapCode.empty) {
-           alert("Código não encontrado.");
-           return;
+      if (tipoIngresso === 'vip') {
+        if (voucherValidado && selectedClient?.vouchers) {
+            try {
+               const updatedVouchers = selectedClient.vouchers.map((v: any) => {
+                  if (v.code.toUpperCase().trim() === inputCodigoVoucher.toUpperCase().trim()) {
+                      return { ...v, status: 'Utilizado', dataUso: new Date().toISOString() };
+                  }
+                  return v;
+               });
+               
+               if (selectedClient.source === 'crm_contatos') {
+                   const contactRef = doc(db, 'crm_contatos', selectedClient.id);
+                   const historicoEntry = {
+                       date: new Date().toISOString(),
+                       description: `Voucher VIP ${inputCodigoVoucher.toUpperCase().trim()} validado e utilizado na portaria.`,
+                       canal: "PDV"
+                   };
+                   await updateDoc(contactRef, {
+                       vouchers: updatedVouchers,
+                       historico: arrayUnion(historicoEntry)
+                   });
+               }
+            } catch (e) {
+               console.error('Erro ao atualizar status do voucher VIP: ', e);
+            }
         }
-        
-        const compraRef = snapCode.docs[0];
-        const compra = compraRef.data();
-        
-        if (compra.statusPagamento !== 'aprovado' && compra.statusPagamento !== 'confirmed' && compra.statusPagamento !== 'approved') {
-           alert("Pagamento não confirmado para este código.");
-           return;
+
+        try {
+          const ag = new Date();
+          const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
+          const qCom = query(collection(db, 'pdv_comandas'), where('clienteId', '==', selectedClient?.id || 'temp'));
+          const cSnap = await getDocs(qCom);
+          
+          const vipsThisMonth = cSnap.docs.filter(d => {
+             const data = d.data();
+             const isVip = data.ingresso?.tipo === 'vip';
+             if (!isVip) return false;
+             
+             const he = new Date(data.horaEntrada).getTime();
+             return he >= startOfMonth;
+          }).length;
+          
+          if (vipsThisMonth >= 6) {
+             alert(`ATENÇÃO: Este cliente já utilizou ${vipsThisMonth} VIPs neste mês! O limite é de 6 VIPs mensais. A entrada VIP foi bloqueada.`);
+             return;
+          }
+        } catch (e) {
+          console.error('Erro ao verificar limite de VIPs: ', e);
         }
-        
-        if (compra.usado) {
-           const confirmRevalidate = window.confirm("⚠️ Este ingresso consta como já utilizado ou baixado anteriormente no sistema. Deseja revalidar e autorizar a entrada do cliente no armário agora?");
-           if (!confirmRevalidate) {
-              return;
-           }
-        }
-        
-        // Mark as used
-        await updateDoc(doc(db, 'compras', compraRef.id), {
-           usado: true,
-           dataUso: new Date().toISOString(),
-           motivoBaixa: 'Check-in efetuado no balcão PDV'
-        });
 
-      } catch (err) {
-        console.error(err);
-        alert("Erro ao validar código.");
-        return;
-      }
-    }
-    
-    if (tipoIngresso === 'vip') {
-       if (voucherValidado && selectedClient?.vouchers) {
-           try {
-              const updatedVouchers = selectedClient.vouchers.map((v: any) => {
-                 if (v.code.toUpperCase().trim() === inputCodigoVoucher.toUpperCase().trim()) {
-                     return { ...v, status: 'Utilizado', dataUso: new Date().toISOString() };
-                 }
-                 return v;
-              });
-              
-              if (selectedClient.source === 'crm_contatos') {
-                  const contactRef = doc(db, 'crm_contatos', selectedClient.id);
-                  const historicoEntry = {
-                      date: new Date().toISOString(),
-                      description: `Voucher VIP ${inputCodigoVoucher.toUpperCase().trim()} validado e utilizado na portaria.`,
-                      canal: "PDV"
-                  };
-                  await updateDoc(contactRef, {
-                      vouchers: updatedVouchers,
-                      historico: arrayUnion(historicoEntry)
-                  });
-              }
-           } catch (e) {
-              console.error('Erro ao atualizar status do voucher VIP: ', e);
-           }
-       }
-
-       try {
-         const ag = new Date();
-         const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
-         const qCom = query(collection(db, 'pdv_comandas'), where('clienteId', '==', selectedClient.id));
-         const cSnap = await getDocs(qCom);
-         
-         const vipsThisMonth = cSnap.docs.filter(d => {
-            const data = d.data();
-            const isVip = data.ingresso?.tipo === 'vip';
-            if (!isVip) return false;
-            
-            const he = new Date(data.horaEntrada).getTime();
-            return he >= startOfMonth;
-         }).length;
-         
-         if (vipsThisMonth >= 6) {
-            alert(`ATENÇÃO: Este cliente já utilizou ${vipsThisMonth} VIPs neste mês! O limite é de 6 VIPs mensais. A entrada VIP foi bloqueada.`);
-            return;
-         }
-       } catch (e) {
-         console.error('Erro ao verificar limite de VIPs: ', e);
-       }
-
-       if (subTipoVip === 'aniversariante') {
-           if (!dataNasc) {
-              alert('Informe a data de nascimento.');
-              return;
-           }
-           const aniverStr = dataNasc + 'T12:00:00'; // arbitrary time to avoid timezone shifts
-           const n = new Date(aniverStr);
-           const hoje = new Date();
-           
-           // Compare ignoring year
-           n.setFullYear(hoje.getFullYear());
-           
-           const diffTime = Math.abs(hoje.getTime() - n.getTime());
-           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
-           
-           if (diffDays > 3) {
-              alert('Aniversário fora do período permitido para VIP Aniversariante.');
-              return;
-           }
-       }
-       if (subTipoVip === 'all_leather') {
-           const evTitle = eventoCaixa?.title?.toLowerCase() || '';
-           if (!evTitle.includes('hunters') && !evTitle.includes('letter') && !evTitle.includes('leather')) {
-              alert('VIP All Leather disponível apenas em eventos The Hunters ou All Leather.');
-              return;
-           }
-       }
-    }
-    
-    if (tipoIngresso === 'promo') {
-        const evTitle = eventoCaixa?.title?.toLowerCase() || '';
-        if (subTipoPromo === 'fidelidade') {
-           const dayOfWeek = new Date().getDay();
-           const curHour = new Date().getHours();
-           // Allow Sunday (0) or Tuesday (2) or any day if event string has Sunday/Tuesday
-           const isTueOrSun = dayOfWeek === 0 || dayOfWeek === 2 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Terça');
-           if (!isTueOrSun || curHour !== 18) {
-               alert('Promoção Fidelidade disponível apenas Terças e Domingos das 18h às 19h.');
+        if (subTipoVip === 'aniversariante') {
+            if (!dataNasc) {
+               alert('Informe a data de nascimento.');
                return;
-           }
-        } else if (subTipoPromo === 'FIST CLUB' || subTipoPromo === 'fist club') {
-           if (!evTitle.includes('fisting') && !evTitle.includes('fist')) {
-              alert('Promoção Fist Club disponível apenas em eventos Fisting Night ou Full Fist.');
-              return;
-           }
+            }
+            const aniverStr = dataNasc + 'T12:00:00'; // arbitrary time to avoid timezone shifts
+            const n = new Date(aniverStr);
+            const hoje = new Date();
+            
+            // Compare ignoring year
+            n.setFullYear(hoje.getFullYear());
+            
+            const diffTime = Math.abs(hoje.getTime() - n.getTime());
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+            
+            if (diffDays > 3) {
+               alert('Aniversário fora do período permitido para VIP Aniversariante.');
+               return;
+            }
         }
-    }
+        if (subTipoVip === 'all_leather') {
+            const evTitle = eventoCaixa?.title?.toLowerCase() || '';
+            if (!evTitle.includes('hunters') && !evTitle.includes('letter') && !evTitle.includes('leather')) {
+               alert('VIP All Leather disponível apenas em eventos The Hunters ou All Leather.');
+               return;
+            }
+        }
+     }
+     
+     if (tipoIngresso === 'promo') {
+         const evTitle = eventoCaixa?.title?.toLowerCase() || '';
+         if (subTipoPromo === 'fidelidade') {
+            const dayOfWeek = new Date().getDay();
+            const curHour = new Date().getHours();
+            // Allow Sunday (0) or Tuesday (2) or any day if event string has Sunday/Tuesday
+            const isTueOrSun = dayOfWeek === 0 || dayOfWeek === 2 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Terça');
+            if (!isTueOrSun || curHour !== 18) {
+                alert('Promoção Fidelidade disponível apenas Terças e Domingos das 18h às 19h.');
+                return;
+            }
+         } else if (subTipoPromo === 'FIST CLUB' || subTipoPromo === 'fist club') {
+            if (!evTitle.includes('fisting') && !evTitle.includes('fist')) {
+               alert('Promoção Fist Club disponível apenas em eventos Fisting Night ou Full Fist.');
+               return;
+            }
+         }
+     }
 
-    const clientName = (clienteNome || selectedClient?.name || '').trim();
-    const clientPhone = (clienteWhatsapp || selectedClient?.whatsapp || '').trim();
-    const clientEmail = (clienteEmail || selectedClient?.email || '').trim();
-    const clientCpf = (selectedClient?.cpf || selectedClient?.documento || '').trim();
+     const clientName = (nome.trim() || selectedClient?.name || armario?.clienteNome || '').trim();
+     const clientPhone = (whatsapp.trim() || selectedClient?.whatsapp || armario?.clienteWhatsapp || '').trim();
+     const clientEmail = (email.trim() || selectedClient?.email || armario?.clienteEmail || '').trim();
+     const clientCpf = (cpf.trim() || selectedClient?.cpf || selectedClient?.documento || armario?.clienteCpf || '').trim();
+     const targetClienteId = selectedClient?.id || armario?.clienteId || 'reservado_temp';
 
-    if (!clientName) {
-      alert("Erro de validação: O nome do cliente é obrigatório para abrir a comanda.");
-      setView('confirm_client');
-      return;
-    }
+     if (!clientName) {
+       alert("Erro de validação: O nome do cliente é obrigatório para abrir a comanda.");
+       setView('confirm_client');
+       return;
+     }
 
-    if (!clientPhone && !clientEmail && !clientCpf) {
-      alert("Erro de validação: É obrigatório confirmar pelo menos WhatsApp, E-mail ou CPF do cliente antes de abrir a comanda e o armário.");
-      setView('confirm_client');
-      return;
-    }
+     if (!clientPhone && !clientEmail && !clientCpf) {
+       alert("Erro de validação: É obrigatório confirmar pelo menos WhatsApp, E-mail ou CPF do cliente antes de abrir a comanda e o armário.");
+       setView('confirm_client');
+       return;
+     }
 
-    await openLockerForClient(selectedClient.id, cleanClientName(clientName), clientPhone, clientEmail, clientCpf);
+     await openLockerForClient(targetClienteId, cleanClientName(clientName), clientPhone, clientEmail, clientCpf);
     } finally {
       setIsSubmitting(false);
     }
@@ -1041,7 +1059,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     // garantimos devolver o original como disponivel
     if (targetArmarioId !== armario.id) {
        batch.update(doc(db, 'pdv_armarios', armario.id), {
-          status: 'disponivel',
+          status: 'livre',
           clienteNome: null,
           comandaAtualId: null,
           horaEntrada: null
