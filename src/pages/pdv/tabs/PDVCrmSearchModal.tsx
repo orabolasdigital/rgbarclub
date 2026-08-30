@@ -738,16 +738,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         }
         
         if (compra.usado) {
-           alert("Este código já foi utilizado.");
-           return;
+           const confirmRevalidate = window.confirm("⚠️ Este ingresso consta como já utilizado ou baixado anteriormente no sistema. Deseja revalidar e autorizar a entrada do cliente no armário agora?");
+           if (!confirmRevalidate) {
+              return;
+           }
         }
         
-        // Em um cenário real, você verificaria se compra.eventoId bate com o evento vinculado ao caixa
-
         // Mark as used
         await updateDoc(doc(db, 'compras', compraRef.id), {
            usado: true,
-           dataUso: new Date().toISOString()
+           dataUso: new Date().toISOString(),
+           motivoBaixa: 'Check-in efetuado no balcão PDV'
         });
 
       } catch (err) {
