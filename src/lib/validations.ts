@@ -5,10 +5,16 @@ import {
   isValidName,
   formatEmail,
   validateEmail,
+  isValidEmail,
+  isBlockedEmail,
   formatPhone,
   validatePhone,
+  isValidWhatsApp,
+  isBlockedPhone,
   formatCPFPlain as formatCPF,
-  validateCPFDetailed as validateCPF
+  validateCPFDetailed as validateCPF,
+  isBlockedCPF,
+  VALID_BRAZILIAN_DDDS
 } from '../utils/formValidation';
 
 export {
@@ -18,8 +24,14 @@ export {
   isValidName,
   formatEmail,
   validateEmail,
+  isValidEmail,
+  isBlockedEmail,
   formatPhone,
   validatePhone,
+  isValidWhatsApp,
+  isBlockedPhone,
   formatCPF,
-  validateCPF
+  validateCPF,
+  isBlockedCPF,
+  VALID_BRAZILIAN_DDDS
 };

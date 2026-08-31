@@ -84,6 +84,112 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, []);
   
   const [formErrors, setFormErrors] = useState<any>({});
+  const [duplicateClientMatch, setDuplicateClientMatch] = useState<{
+    client: any;
+    field: 'email' | 'whatsapp' | 'cpf';
+    fieldLabel: string;
+  } | null>(null);
+
+  const findExistingClient = async (emailVal: string, phoneVal: string, cpfVal: string) => {
+    const cleanE = emailVal ? emailVal.toLowerCase().trim() : '';
+    const cleanP = phoneVal ? phoneVal.replace(/\D/g, '') : '';
+    const cleanPLocal = cleanP.startsWith('55') && cleanP.length > 11 ? cleanP.substring(2) : cleanP;
+    const cleanC = cpfVal ? cpfVal.replace(/\D/g, '') : '';
+
+    if (!cleanE && !cleanP && !cleanC) return null;
+
+    try {
+      // 1. Check in crm_contatos
+      const snapCrm = await getDocs(collection(db, 'crm_contatos'));
+      for (const d of snapCrm.docs) {
+        const data = d.data();
+        const cEmail = (data.email || '').toLowerCase().trim();
+        const cPhone = (data.whatsapp || data.telefone || '').replace(/\D/g, '');
+        const cPhoneLocal = cPhone.startsWith('55') && cPhone.length > 11 ? cPhone.substring(2) : cPhone;
+        const cCpf = (data.documento || data.cpf || '').replace(/\D/g, '');
+
+        if (cleanE && cEmail && cEmail === cleanE) {
+          return {
+            client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanE, ...data, source: 'crm_contatos' },
+            field: 'email' as const,
+            fieldLabel: 'E-mail'
+          };
+        }
+        if (cleanP && cPhone && (cPhone === cleanP || cPhoneLocal === cleanPLocal || cPhone.includes(cleanPLocal) || cleanP.includes(cPhoneLocal))) {
+          return {
+            client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanP, ...data, source: 'crm_contatos' },
+            field: 'whatsapp' as const,
+            fieldLabel: 'WhatsApp'
+          };
+        }
+        if (cleanC && cCpf && cCpf === cleanC) {
+          return {
+            client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanC, ...data, source: 'crm_contatos' },
+            field: 'cpf' as const,
+            fieldLabel: 'CPF'
+          };
+        }
+      }
+
+      // 2. Check in leads
+      const snapLeads = await getDocs(collection(db, 'leads'));
+      for (const d of snapLeads.docs) {
+        const data = d.data();
+        const lEmail = (data.email || '').toLowerCase().trim();
+        const lPhone = (data.whatsapp || data.phone || '').replace(/\D/g, '');
+        const lPhoneLocal = lPhone.startsWith('55') && lPhone.length > 11 ? lPhone.substring(2) : lPhone;
+        const lCpf = (data.cpf || data.documento || '').replace(/\D/g, '');
+
+        if (cleanE && lEmail && lEmail === cleanE) {
+          return {
+            client: { id: d.id, name: data.name || cleanE, ...data, source: 'leads' },
+            field: 'email' as const,
+            fieldLabel: 'E-mail'
+          };
+        }
+        if (cleanP && lPhone && (lPhone === cleanP || lPhoneLocal === cleanPLocal || lPhone.includes(cleanPLocal) || cleanP.includes(lPhoneLocal))) {
+          return {
+            client: { id: d.id, name: data.name || cleanP, ...data, source: 'leads' },
+            field: 'whatsapp' as const,
+            fieldLabel: 'WhatsApp'
+          };
+        }
+        if (cleanC && lCpf && lCpf === cleanC) {
+          return {
+            client: { id: d.id, name: data.name || cleanC, ...data, source: 'leads' },
+            field: 'cpf' as const,
+            fieldLabel: 'CPF'
+          };
+        }
+      }
+    } catch (e) {
+      console.error("Erro ao verificar duplicidade de cliente:", e);
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (view !== 'new') {
+      setDuplicateClientMatch(null);
+      return;
+    }
+
+    const cleanE = email.trim();
+    const cleanW = whatsapp.trim();
+    const cleanC = cpf.trim();
+
+    if (!cleanE && !cleanW && !cleanC) {
+      setDuplicateClientMatch(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      const match = await findExistingClient(cleanE, cleanW, cleanC);
+      setDuplicateClientMatch(match);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [email, whatsapp, cpf, view]);
   
   const [reservaInfo, setReservaInfo] = useState<{
     eventoNome?: string;
@@ -561,14 +667,16 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
-    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
-    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : email.toLowerCase().trim();
+    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : whatsapp.replace(/\D/g, '');
+    const cleanCpfDigits = cpf.replace(/\D/g, '');
 
-    if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
-      alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 não podem ser usados nos cadastros de clientes. Por favor, solicite e insira o e-mail e WhatsApp reais do cliente.");
+    // Check duplicate in database
+    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits);
+    if (existingMatch) {
+      setDuplicateClientMatch(existingMatch);
       setFormErrors({
-        email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail informado não permitido' : '',
-        whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp informado não permitido' : ''
+        general: `⚠️ Já existe um cadastro com este ${existingMatch.fieldLabel} em nome de "${cleanClientName(existingMatch.client.name)}". Clique no botão acima para usar o cadastro existente.`
       });
       return;
     }
@@ -609,6 +717,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     
     setSelectedClient({ id: newLeadRef.id, ...cliData });
     setFormErrors({});
+    setDuplicateClientMatch(null);
     setView('ingresso');
   };
 
@@ -659,18 +768,6 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
-    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
-    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
-
-    if (cleanEmail === 'andergomes.sp@gmail.com' || cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) {
-      alert("⚠️ ATENÇÃO: O e-mail andergomes.sp@gmail.com e o WhatsApp (11) 98335-3793 não podem ser usados nos cadastros de clientes. Por favor, solicite e insira o e-mail e WhatsApp reais do cliente.");
-      setFormErrors({
-        email: cleanEmail === 'andergomes.sp@gmail.com' ? 'E-mail informado não permitido' : '',
-        whatsapp: (cleanPhoneDigits.includes('11983353793') || cleanPhoneDigits.includes('983353793')) ? 'WhatsApp informado não permitido' : ''
-      });
-      return;
-    }
-
     const formattedCpf = docType === 'cpf' ? (cpfValidation.formatted || cpf.trim()) : cpf.trim();
     const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
 
@@ -703,6 +800,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         documento: formattedCpf
       });
       setFormErrors({});
+      setDuplicateClientMatch(null);
       setView('ingresso');
     } catch (err) {
       console.error("Erro ao atualizar dados:", err);
@@ -1227,7 +1325,33 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
-               {formErrors.general && (
+               {duplicateClientMatch && (
+                  <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xl animate-fadeIn">
+                     <div>
+                        <div className="flex items-center gap-2 mb-1">
+                           <span className="bg-amber-500 text-black font-oswald text-xs uppercase font-bold px-2 py-0.5 rounded tracking-wider">
+                              CLIENTE JÁ CADASTRADO
+                           </span>
+                        </div>
+                        <p className="font-barlow text-gray-200 text-sm">
+                           Já existe cadastro com este <strong>{duplicateClientMatch.fieldLabel}</strong> em nome de <strong className="text-amber-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>.
+                        </p>
+                     </div>
+                     <button
+                        type="button"
+                        onClick={() => {
+                           const cli = duplicateClientMatch.client;
+                           setDuplicateClientMatch(null);
+                           handleSelectClient(cli);
+                        }}
+                        className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-black font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all shadow-md shrink-0 flex items-center justify-center gap-2"
+                     >
+                        <span>Usar Cadastro Existente ➔</span>
+                     </button>
+                  </div>
+               )}
+
+               {formErrors.general && !duplicateClientMatch && (
                   <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
                      ⚠️ {formErrors.general}
                   </div>

@@ -107,32 +107,131 @@ export function validateSobrenome(sobrenome: string): { isValid: boolean; messag
   return validateName(sobrenome, 'Sobrenome');
 }
 
+export const VALID_BRAZILIAN_DDDS = new Set([
+  11, 12, 13, 14, 15, 16, 17, 18, 19, // SP
+  21, 22, 24,                         // RJ
+  27, 28,                             // ES
+  31, 32, 33, 34, 35, 37, 38,         // MG
+  41, 42, 43, 44, 45, 46,             // PR
+  47, 48, 49,                         // SC
+  51, 53, 54, 55,                     // RS
+  61,                                 // DF
+  62, 64,                             // GO
+  63,                                 // TO
+  65, 66,                             // MT
+  67,                                 // MS
+  68,                                 // AC
+  69,                                 // RO
+  71, 73, 74, 75, 77,                 // BA
+  79,                                 // SE
+  81, 87,                             // PE
+  82,                                 // AL
+  83,                                 // PB
+  84,                                 // RN
+  85, 88,                             // CE
+  86, 89,                             // PI
+  91, 93, 94,                         // PA
+  92, 97,                             // AM
+  95,                                 // RR
+  96,                                 // AP
+  98, 99                              // MA
+]);
+
+export const BLOCKED_EMAILS = [
+  'andergomes.sp@gmail.com',
+  'andergomes.sp@gmail',
+  'andergomesx@gmail.com',
+  'rgbarclubleather@gmail.com'
+];
+
+export function isBlockedEmail(email: string): boolean {
+  if (!email) return false;
+  const clean = email.toLowerCase().trim();
+  if (BLOCKED_EMAILS.includes(clean)) return true;
+  if (clean.startsWith('andergomes.sp@') || clean.startsWith('andergomesx@')) return true;
+  return false;
+}
+
+export const BLOCKED_PHONES = [
+  '11983353793',
+  '5511983353793',
+  '983353793'
+];
+
+export function isBlockedPhone(phone: string): boolean {
+  if (!phone) return false;
+  const digits = phone.replace(/\D/g, '');
+  if (BLOCKED_PHONES.some(p => digits.includes(p) || digits === p)) return true;
+  return false;
+}
+
+export const BLOCKED_CPFS = [
+  '10213960877'
+];
+
+export function isBlockedCPF(cpf: string): boolean {
+  if (!cpf) return false;
+  const digits = cpf.replace(/\D/g, '');
+  return BLOCKED_CPFS.includes(digits);
+}
+
 export function isValidEmail(email: string): boolean {
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  if (!emailRegex.test(email)) return false;
+  if (!email) return false;
+  const clean = email.trim().toLowerCase();
+  
+  if (isBlockedEmail(clean)) return false;
+
+  // Basic structure
+  if (clean.includes(' ') || clean.includes(',') || clean.includes(';') || clean.includes('/') || clean.includes('\\')) return false;
+  if (clean.includes('..') || clean.includes('@.') || clean.includes('.@')) return false;
+
+  const parts = clean.split('@');
+  if (parts.length !== 2) return false;
+
+  const [user, domain] = parts;
+  if (!user || user.length < 2 || !domain || domain.length < 3) return false;
+  if (user.startsWith('.') || user.endsWith('.')) return false;
+
+  // User regex
+  if (!/^[a-z0-9._%+-]+$/.test(user)) return false;
+
+  // Domain structure: must have at least one dot
+  if (!domain.includes('.')) return false;
+  if (domain.startsWith('.') || domain.endsWith('.')) return false;
+
+  const domainParts = domain.split('.');
+  if (domainParts.some(p => p.length < 2)) return false;
+
+  const tld = domainParts[domainParts.length - 1];
+  if (!/^[a-z]{2,}$/.test(tld)) return false;
+
+  // Detect common domain typos
+  const invalidTlds = ['con', 'cm', 'cpm', 'comm', 'coom', 'gmai', 'hotmial', 'yaho'];
+  if (invalidTlds.includes(tld)) return false;
+
+  // Detect repeating dummy sequences
+  if (/^([a-z0-9])\1{4,}@/.test(clean)) return false;
+
   return true;
 }
 
 export function isValidWhatsApp(phone: string): boolean {
   if (!phone) return false;
   const digits = phone.replace(/\D/g, '');
+  if (isBlockedPhone(digits)) return false;
   
   if (/(.)\1{5,}/.test(digits)) return false;
   
-  if (digits.startsWith('55')) {
-    const local = digits.substring(2);
-    if (local.length !== 10 && local.length !== 11) return false;
-    const ddd = parseInt(local.substring(0, 2), 10);
-    if (ddd < 11 || ddd > 99) return false;
-    if (local.length === 11 && local[2] !== '9') return false;
-  } else {
-    if (digits.length !== 10 && digits.length !== 11) return false;
-    const ddd = parseInt(digits.substring(0, 2), 10);
-    if (ddd < 11 || ddd > 99) return false;
-    if (digits.length === 11 && digits[2] !== '9') return false;
+  let localNumber = digits;
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) {
+    localNumber = digits.substring(2);
   }
+
+  if (localNumber.length !== 10 && localNumber.length !== 11) return false;
+  const ddd = parseInt(localNumber.substring(0, 2), 10);
+  if (!VALID_BRAZILIAN_DDDS.has(ddd)) return false;
+  if (localNumber.length === 11 && localNumber[2] !== '9') return false;
   
-  if (digits.length < 10 || digits.length > 15) return false;
   return true;
 }
 
@@ -149,6 +248,8 @@ export function validateCPF(cpf: string): boolean {
   const clean = cpf.replace(/\D/g, '');
   if (clean.length !== 11) return false;
   
+  if (isBlockedCPF(clean)) return false;
+
   // Rejeita todos os 11 dígitos iguais (00000000000, 11111111111, etc.)
   if (/^(\d)\1{10}$/.test(clean)) return false;
 
@@ -196,10 +297,49 @@ export function formatEmail(email: string): string {
 }
 
 export function validateEmail(email: string): { isValid: boolean; message: string; formatted: string } {
-  const formatted = formatEmail(email);
-  if (!isValidEmail(formatted)) {
-    return { isValid: false, message: 'E-mail inválido', formatted };
+  if (!email || !email.trim()) {
+    return { isValid: false, message: 'E-mail é obrigatório', formatted: '' };
   }
+  const formatted = formatEmail(email);
+
+  if (isBlockedEmail(formatted)) {
+    return { isValid: false, message: 'Este e-mail não é permitido para cadastro de clientes', formatted };
+  }
+
+  if (formatted.includes(' ') || formatted.includes(',') || formatted.includes(';') || formatted.includes('/') || formatted.includes('\\')) {
+    return { isValid: false, message: 'E-mail contém caracteres inválidos (espaços ou símbolos)', formatted };
+  }
+
+  if (formatted.includes('..') || formatted.includes('@.') || formatted.includes('.@')) {
+    return { isValid: false, message: 'E-mail com sequência de pontos inválida', formatted };
+  }
+
+  const parts = formatted.split('@');
+  if (parts.length === 1) {
+    return { isValid: false, message: 'E-mail inválido: falta o "@" no endereço', formatted };
+  }
+  if (parts.length > 2) {
+    return { isValid: false, message: 'E-mail inválido: contém múltiplos símbolos "@"', formatted };
+  }
+
+  const [user, domain] = parts;
+  if (!user || user.length < 2) {
+    return { isValid: false, message: 'Nome de usuário do e-mail muito curto antes do @', formatted };
+  }
+  if (!domain || !domain.includes('.')) {
+    return { isValid: false, message: 'Domínio do e-mail incompleto (ex: .com ou .com.br)', formatted };
+  }
+
+  const domainParts = domain.split('.');
+  const tld = domainParts[domainParts.length - 1];
+  if (['con', 'cm', 'cpm', 'comm', 'coom'].includes(tld)) {
+    return { isValid: false, message: `Final de e-mail inválido ".${tld}". Você quis dizer ".com"?`, formatted };
+  }
+
+  if (!isValidEmail(formatted)) {
+    return { isValid: false, message: 'Formato de e-mail inválido. Verifique os dados digitados.', formatted };
+  }
+
   return { isValid: true, message: '', formatted };
 }
 
@@ -217,6 +357,11 @@ export function validateCPFDetailed(cpf: string): { isValid: boolean; message: s
   if (clean.length === 0) {
     return { isValid: false, message: 'CPF é obrigatório', formatted: '' };
   }
+
+  if (isBlockedCPF(clean)) {
+    return { isValid: false, message: 'Este CPF não é permitido para cadastro de clientes', formatted };
+  }
+
   if (clean.length !== 11) {
     return { isValid: false, message: 'CPF deve conter exatamente 11 dígitos', formatted };
   }
@@ -244,28 +389,56 @@ export function validatePhone(phone: string): { isValid: boolean; message: strin
   const formatted = formatPhone(phone);
   
   if (!phone || cleaned.length === 0) {
-    return { isValid: false, message: 'WhatsApp é obrigatório', formatted };
+    return { isValid: false, message: 'WhatsApp é obrigatório', formatted: '' };
   }
-  if (/(.)\1{5,}/.test(cleaned)) {
-    return { isValid: false, message: 'Número inválido (dígitos repetidos)', formatted };
+
+  if (isBlockedPhone(cleaned)) {
+    return { isValid: false, message: 'Este WhatsApp não é permitido para cadastro de clientes', formatted };
   }
-  if (formatted.startsWith('55')) {
-    const localNumber = formatted.substring(2);
-    if (localNumber.length !== 10 && localNumber.length !== 11) {
-      return { isValid: false, message: 'Número brasileiro inválido', formatted };
+
+  let localNumber = cleaned;
+  if (cleaned.startsWith('55') && (cleaned.length === 12 || cleaned.length === 13)) {
+    localNumber = cleaned.substring(2);
+  }
+
+  if (localNumber.length < 10) {
+    return { isValid: false, message: 'WhatsApp incompleto: informe o DDD e o número (mínimo 10 dígitos)', formatted };
+  }
+  if (localNumber.length > 11) {
+    return { isValid: false, message: 'WhatsApp deve ter no máximo 11 dígitos com DDD', formatted };
+  }
+
+  const ddd = parseInt(localNumber.substring(0, 2), 10);
+  if (!VALID_BRAZILIAN_DDDS.has(ddd)) {
+    return { isValid: false, message: `DDD (${localNumber.substring(0, 2)}) inválido. Informe um DDD brasileiro válido.`, formatted };
+  }
+
+  if (localNumber.length === 11) {
+    if (localNumber[2] !== '9') {
+      return { isValid: false, message: 'Celular com DDD deve iniciar com o dígito 9', formatted };
     }
-    const ddd = parseInt(localNumber.substring(0, 2), 10);
-    if (ddd < 11 || ddd > 99) {
-      return { isValid: false, message: 'DDD inválido', formatted };
-    }
-    if (localNumber.length === 11 && localNumber[2] !== '9') {
-      return { isValid: false, message: 'Celular deve iniciar com o dígito 9', formatted };
-    }
-  } else {
-    if (cleaned.length < 10 || cleaned.length > 15) {
-      return { isValid: false, message: 'Número de WhatsApp inválido', formatted };
+    if (['0', '1'].includes(localNumber[3])) {
+      return { isValid: false, message: 'Número de celular inválido após o dígito 9', formatted };
     }
   }
+
+  if (/^(\d)\1{9,10}$/.test(localNumber)) {
+    return { isValid: false, message: 'Número de WhatsApp inválido (todos os dígitos repetidos)', formatted };
+  }
+
+  if (/(.)\1{5,}/.test(localNumber)) {
+    return { isValid: false, message: 'Número inválido (muitos dígitos repetidos em sequência)', formatted };
+  }
+
+  const fakePhones = [
+    '11999999999', '11988888888', '11977777777', '11966666666', '11955555555',
+    '11944444444', '11933333333', '11922222222', '11911111111', '11900000000',
+    '12345678901', '1234567890', '9876543210'
+  ];
+  if (fakePhones.includes(localNumber)) {
+    return { isValid: false, message: 'Número de WhatsApp de teste ou falso não permitido', formatted };
+  }
+
   return { isValid: true, message: '', formatted };
 }
 
