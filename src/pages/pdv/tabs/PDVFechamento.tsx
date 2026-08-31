@@ -25,7 +25,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 
-import { generateFechamentoPDF } from "../../../lib/fechamentoExport";
+import { generateFechamentoPDF, generateFechamentoHTML } from "../../../lib/fechamentoExport";
 
 export function PDVFechamento({
   activeComandaId,
@@ -297,25 +297,19 @@ export function PDVFechamento({
         { merge: true },
       );
 
-      // Enviar relatório completo de fechamento diretamente para o e-mail oficial do clube
+      // Enviar relatório completo de fechamento formatado em HTML diretamente para o e-mail oficial do clube
       try {
+        const htmlBody = await generateFechamentoHTML(relatorioObj, true);
         await fetch('/api/pdv/enviar-fechamento-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             relatorio: relatorioObj,
-            comandas: comandasPagas.map(c => ({
-              armarioNumero: c.armarioNumero,
-              clienteNome: c.clienteNome || 'Sem Nome',
-              clienteWhatsapp: c.clienteWhatsapp || '',
-              formaPagamento: c.formaPagamento || 'N/A',
-              totalPago: c.totalPago || 0,
-              desconto: c.desconto || 0,
-              itensQtd: c.itens?.length || 0
-            }))
+            htmlBody,
+            subject: `[RG] Relatório de Fechamento de Caixa - ${new Date().toLocaleDateString('pt-BR')} - ${relatorioObj.evento}`
           })
         });
-        console.log("[FECHAMENTO] E-mail de fechamento de caixa enviado com sucesso para o clube.");
+        console.log("[FECHAMENTO] E-mail com relatório HTML completo de fechamento enviado com sucesso para o clube.");
       } catch (errEmail) {
         console.error("Erro ao enviar e-mail de fechamento de caixa:", errEmail);
       }

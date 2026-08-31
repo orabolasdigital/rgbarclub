@@ -33,6 +33,15 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "../components/ui/Table";
 import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { SEO } from "../components/seo/SEO";
+import { 
+  validateName, 
+  validateSobrenome, 
+  validatePhone, 
+  validateEmail, 
+  validateCPF, 
+  formatPhone, 
+  formatCPF 
+} from "../lib/validations";
 
 export function ClientDashboard() {
   const navigate = useNavigate();
@@ -51,11 +60,19 @@ export function ClientDashboard() {
   >("profile");
 
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [loginStep, setLoginStep] = useState<"email" | "code">("email");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginCpf, setLoginCpf] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+
+  // Form de Novo Cadastro
+  const [regNome, setRegNome] = useState("");
+  const [regSobrenome, setRegSobrenome] = useState("");
+  const [regWhatsapp, setRegWhatsapp] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regCpf, setRegCpf] = useState("");
+  const [regErrors, setRegErrors] = useState<any>({});
   const [vipEvents, setVipEvents] = useState<any[]>([]);
   const [realTickets, setRealTickets] = useState<any[]>([]);
   const [realProductPurchases, setRealProductPurchases] = useState<any[]>([]);
@@ -767,24 +784,42 @@ export function ClientDashboard() {
         matchedCrmId = snapCrm.docs[0].id;
         matchedDoc = snapCrm.docs[0].data();
       } else {
-        // 2. Procurar na coleção compras (por email, clienteEmail ou clienteCpf)
-        const comprasQueries = [
-          query(collection(db, "compras"), where("email", "==", cleanEmail), limit(1)),
-          query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail), limit(1)),
-          query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail), limit(1))
+        // 2. Procurar na coleção leads
+        const leadsQueries = [
+          query(collection(db, "leads"), where("email", "==", cleanEmail), limit(1))
         ];
         if (cleanCpf) {
-          comprasQueries.push(query(collection(db, "compras"), where("clienteCpf", "==", cleanCpf), limit(1)));
+          leadsQueries.push(query(collection(db, "leads"), where("cpf", "==", cleanCpf), limit(1)));
+          leadsQueries.push(query(collection(db, "leads"), where("documento", "==", cleanCpf), limit(1)));
         }
-        for (const qComp of comprasQueries) {
-          const snapComp = await getDocs(qComp).catch(() => ({ empty: true, docs: [] }));
-          if (!snapComp.empty) {
-            matchedDoc = snapComp.docs[0].data();
+        for (const qLead of leadsQueries) {
+          const snapLead = await getDocs(qLead).catch(() => ({ empty: true, docs: [] }));
+          if (!snapLead.empty) {
+            matchedDoc = snapLead.docs[0].data();
             break;
           }
         }
 
-        // 3. Procurar na coleção orders se ainda não encontrou
+        // 3. Procurar na coleção compras (por email, clienteEmail ou clienteCpf)
+        if (!matchedDoc) {
+          const comprasQueries = [
+            query(collection(db, "compras"), where("email", "==", cleanEmail), limit(1)),
+            query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail), limit(1)),
+            query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail), limit(1))
+          ];
+          if (cleanCpf) {
+            comprasQueries.push(query(collection(db, "compras"), where("clienteCpf", "==", cleanCpf), limit(1)));
+          }
+          for (const qComp of comprasQueries) {
+            const snapComp = await getDocs(qComp).catch(() => ({ empty: true, docs: [] }));
+            if (!snapComp.empty) {
+              matchedDoc = snapComp.docs[0].data();
+              break;
+            }
+          }
+        }
+
+        // 4. Procurar na coleção orders se ainda não encontrou
         if (!matchedDoc) {
           const ordersQueries = [
             query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail), limit(1)),
@@ -804,7 +839,7 @@ export function ClientDashboard() {
       }
 
       if (!matchedDoc) {
-        setLoginError("Nenhum cadastro ou compra foi encontrada para este e-mail/CPF. Verifique os dados digitados ou entre com sua conta Google.");
+        setLoginError("Nenhum cadastro encontrado para este e-mail/CPF. Se ainda não possui conta, clique na aba 'NOVO CADASTRO' para se cadastrar.");
         setLoginLoading(false);
         return;
       }
@@ -813,17 +848,23 @@ export function ClientDashboard() {
       const storedDoc = (matchedDoc.documento || matchedDoc.document || matchedDoc.cpf || matchedDoc.customerDetails?.document || "").replace(/\D/g, "");
 
       if (storedDoc && storedDoc !== cleanCpf) {
-        setLoginError("Senha (CPF) incorreta para este e-mail. Digite o CPF cadastrado na compra.");
+        setLoginError("Senha (CPF) incorreta para este e-mail. Digite o CPF cadastrado.");
         setLoginLoading(false);
         return;
       }
 
       // Se o CPF não estava gravado anteriormente no CRM, atualiza o documento com o CPF digitado
       if (!storedDoc && matchedCrmId) {
-        await updateDoc(doc(db, "crm_contatos", matchedCrmId), { documento: cleanCpf }).catch(() => {});
+        await updateDoc(doc(db, "crm_contatos", matchedCrmId), { documento: cleanCpf, cpf: cleanCpf }).catch(() => {});
       }
 
-      const displayName = matchedDoc.nome ? `${matchedDoc.nome} ${matchedDoc.sobrenome || ''}`.trim() : (matchedDoc.customerDetails?.firstName ? `${matchedDoc.customerDetails.firstName} ${matchedDoc.customerDetails.lastName || ''}`.trim() : cleanEmail.split('@')[0]);
+      const displayName = matchedDoc.nome 
+        ? `${matchedDoc.nome} ${matchedDoc.sobrenome || ''}`.trim() 
+        : (matchedDoc.name 
+            ? matchedDoc.name 
+            : (matchedDoc.customerDetails?.firstName 
+                ? `${matchedDoc.customerDetails.firstName} ${matchedDoc.customerDetails.lastName || ''}`.trim() 
+                : cleanEmail.split('@')[0]));
 
       const memberUser = {
         uid: 'member_' + cleanEmail.replace(/[^a-z0-9]/g, '_'),
@@ -854,6 +895,142 @@ export function ClientDashboard() {
     } catch (err: any) {
       console.error("Erro ao realizar login por E-mail + CPF:", err);
       setLoginError("Erro de autenticação: " + (err.message || 'Falha ao conectar'));
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleRegisterMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    const errors: any = {};
+
+    const nameValidation = validateName(regNome, 'Nome');
+    if (!nameValidation.isValid) errors.nome = nameValidation.message;
+
+    let surnameValidation = { isValid: true, message: '', formatted: regSobrenome };
+    if (regSobrenome.trim()) {
+      surnameValidation = validateSobrenome(regSobrenome);
+      if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
+    }
+
+    const phoneValidation = validatePhone(regWhatsapp);
+    if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+
+    const emailValidation = validateEmail(regEmail);
+    if (!emailValidation.isValid) errors.email = emailValidation.message;
+
+    const cpfValidation = validateCPF(regCpf);
+    if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+
+    if (Object.keys(errors).length > 0) {
+      setRegErrors(errors);
+      return;
+    }
+
+    setRegErrors({});
+    setLoginLoading(true);
+
+    const cleanEmail = (emailValidation.formatted || regEmail).toLowerCase().trim();
+    const cleanCpf = (cpfValidation.formatted || regCpf).replace(/\D/g, "");
+    const cleanPhone = (phoneValidation.formatted || regWhatsapp).trim();
+    const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
+
+    try {
+      // 1. Verificar se e-mail já existe
+      const snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1))).catch(() => ({ empty: true, docs: [] }));
+      if (!snapCrm.empty) {
+        setLoginError("Já existe uma conta com este e-mail. Por favor, acesse na aba 'ENTRAR' informando seu e-mail e CPF como senha.");
+        setAuthMode("login");
+        setLoginEmail(cleanEmail);
+        setLoginLoading(false);
+        return;
+      }
+
+      // 2. Verificar se CPF já existe
+      const snapCrmCpf = await getDocs(query(collection(db, "crm_contatos"), where("documento", "==", cleanCpf), limit(1))).catch(() => ({ empty: true, docs: [] }));
+      if (!snapCrmCpf.empty) {
+        setLoginError("Já existe uma conta com este CPF. Por favor, acesse na aba 'ENTRAR' informando seu e-mail e CPF como senha.");
+        setAuthMode("login");
+        setLoginCpf(cleanCpf);
+        setLoginLoading(false);
+        return;
+      }
+
+      // 3. Salvar no CRM Contatos
+      const newContactObj = {
+        nome: nameValidation.formatted,
+        sobrenome: surnameValidation.formatted,
+        email: cleanEmail,
+        whatsapp: cleanPhone,
+        documento: cleanCpf,
+        cpf: cleanCpf,
+        tags: ['MEMBRO', 'SITE'],
+        status: 'Ativo',
+        createdAt: new Date().toISOString()
+      };
+
+      await addOrUpdateCRMContact(
+        newContactObj,
+        'Site',
+        'Novo cadastro de membro realizado pelo site na Área de Membros.'
+      );
+
+      // 4. Salvar também em leads
+      const newLeadRef = doc(collection(db, "leads"));
+      await setDoc(newLeadRef, {
+        name: fullName,
+        email: cleanEmail,
+        whatsapp: cleanPhone,
+        cpf: cleanCpf,
+        documento: cleanCpf,
+        docType: "cpf",
+        tags: ['MEMBRO', 'SITE'],
+        createdAt: new Date().toISOString(),
+        source: 'Site'
+      });
+
+      // 5. Salvar na coleção users
+      const memberUid = 'member_' + cleanEmail.replace(/[^a-z0-9]/g, '_');
+      const userRef = doc(db, "users", memberUid);
+      const userProfile = {
+        firstName: nameValidation.formatted,
+        lastName: surnameValidation.formatted,
+        email: cleanEmail,
+        whatsapp: cleanPhone,
+        cpf: cleanCpf,
+        tags: ['MEMBRO'],
+        points: 0,
+        createdAt: Date.now()
+      };
+      await setDoc(userRef, userProfile);
+
+      // 6. Iniciar sessão do membro
+      const memberUser = {
+        uid: memberUid,
+        email: cleanEmail,
+        displayName: fullName,
+        isCustomAuth: true
+      };
+
+      window.localStorage.setItem("rg_member_auth", JSON.stringify({
+        email: cleanEmail,
+        cpf: cleanCpf,
+        whatsapp: cleanPhone,
+        displayName: fullName,
+        loggedAt: Date.now()
+      }));
+
+      setUser(memberUser);
+      setProfileData(prev => ({
+        ...prev,
+        ...userProfile
+      }));
+
+      fetchUserHistory(cleanEmail, cleanCpf, cleanPhone);
+    } catch (err: any) {
+      console.error("Erro ao registrar novo membro:", err);
+      setLoginError("Erro ao criar cadastro: " + (err.message || 'Tente novamente.'));
     } finally {
       setLoginLoading(false);
     }
@@ -1144,32 +1321,49 @@ export function ClientDashboard() {
 
   if (!user) {
     return (
-      <div className="min-h-screen relative flex flex-col items-center justify-center text-white p-4 pt-24 font-barlow overflow-hidden bg-black">
+      <div className="min-h-screen relative flex flex-col items-center justify-center text-white p-4 pt-24 pb-16 font-barlow overflow-hidden bg-black">
         {/* Fundo Desfocado (Tons Escuros e Destaque Laranja) */}
         <div className="absolute inset-0 bg-black bg-gradient-to-br from-[#ff4d00]/10 via-black to-red-600/10 pointer-events-none z-0"></div>
         <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#ff4d00]/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-red-600/10 rounded-full blur-[100px] pointer-events-none z-0"></div>
 
-        <div className="max-w-md w-full bg-[#0A0A0A]/90 backdrop-blur-xl border border-white/10 p-8 flex flex-col items-center text-center shadow-2xl relative z-10 rounded-xl">
-          <i className="ph ph-user-circle text-6xl text-[#ff4d00] mb-3 relative z-10 animate-pulse"></i>
+        <div className="max-w-md w-full bg-[#0A0A0A]/95 backdrop-blur-xl border border-white/10 p-6 md:p-8 flex flex-col items-center shadow-2xl relative z-10 rounded-2xl">
+          <div className="w-14 h-14 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] mb-3 shadow-[0_0_15px_rgba(255,77,0,0.2)]">
+            <svg viewBox="0 0 24 24" className="w-7 h-7" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
           
-          <h1 className="font-oswald font-bold text-3xl text-white uppercase tracking-widest relative z-10 mb-1">
+          <h1 className="font-oswald font-bold text-2xl md:text-3xl text-white uppercase tracking-widest relative z-10 mb-1">
             Área de Membros
           </h1>
 
-          <p className="font-barlow text-gray-400 text-sm mb-6 relative z-10">
-            Acesse seu histórico de compras, ingressos, vouchers e pontuação.
+          <p className="font-barlow text-gray-400 text-xs md:text-sm mb-6 relative z-10 text-center">
+            Acesse seu histórico, ingressos, vouchers e benefícios exclusivos.
           </p>
 
-          {/* Banner explicativo das duas opções de acesso */}
-          <div className="w-full bg-white/5 border border-white/10 rounded-lg p-3.5 text-left mb-6 text-xs font-barlow text-gray-300">
-             <p className="font-bold text-[#ff4d00] uppercase tracking-wider mb-1.5 font-oswald text-xs flex items-center gap-1.5">
-                <i className="ph ph-info text-sm"></i> Formas de acesso:
-             </p>
-             <ul className="space-y-1 text-gray-300">
-                <li>• <strong>Opção 1:</strong> Com sua conta <strong>Google (Gmail)</strong>.</li>
-                <li>• <strong>Opção 2:</strong> Com seu <strong>E-mail cadastrado</strong> e a senha sendo o seu <strong>CPF (apenas números)</strong>.</li>
-             </ul>
+          {/* Abas de Alternância: ENTRAR / NOVO CADASTRO */}
+          <div className="w-full flex rounded-lg bg-white/5 p-1 border border-white/10 mb-6">
+            <button
+              type="button"
+              onClick={() => { setAuthMode("login"); setLoginError(""); }}
+              className={`flex-1 py-2.5 text-xs font-oswald uppercase tracking-wider font-bold rounded-md transition-all ${
+                authMode === "login"
+                  ? "bg-[#ff4d00] text-black shadow-md"
+                  : "text-gray-400 hover:text-white"
+              }`}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              onClick={() => { setAuthMode("register"); setLoginError(""); }}
+              className={`flex-1 py-2.5 text-xs font-oswald uppercase tracking-wider font-bold rounded-md transition-all ${
+                authMode === "register"
+                  ? "bg-[#ff4d00] text-black shadow-md"
+                  : "text-gray-400 hover:text-white"
+              }`}
+            >
+              Novo Cadastro
+            </button>
           </div>
 
           {loginError && (
@@ -1178,78 +1372,164 @@ export function ClientDashboard() {
              </div>
           )}
 
-          {/* OPÇÃO 2: LOGIN POR E-MAIL + CPF */}
-          <form onSubmit={handleEmailCpfLogin} className="w-full text-left space-y-4 relative z-10">
-             <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-barlow">
-                   E-mail Cadastrado na Compra
-                </label>
-                <input
-                   type="email"
-                   required
-                   value={loginEmail}
-                   onChange={(e) => setLoginEmail(e.target.value)}
-                   placeholder="seu@email.com"
-                   className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded px-3 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors"
-                />
-             </div>
+          {authMode === "login" ? (
+            /* FORMULÁRIO DE LOGIN (E-MAIL + CPF) */
+            <form onSubmit={handleEmailCpfLogin} className="w-full text-left space-y-4 relative z-10">
+               <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-barlow">
+                     E-mail de Cadastro
+                  </label>
+                  <input
+                     type="email"
+                     required
+                     value={loginEmail}
+                     onChange={(e) => setLoginEmail(e.target.value)}
+                     placeholder="seu@email.com"
+                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                  />
+               </div>
 
-             <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-barlow">
-                   Senha (Seu CPF)
-                </label>
-                <input
-                   type="password"
-                   required
-                   value={loginCpf}
-                   onChange={(e) => setLoginCpf(e.target.value)}
-                   placeholder="Digite seu CPF (apenas números)"
-                   className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded px-3 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors"
-                />
-             </div>
+               <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest font-barlow">
+                       Senha (Seu CPF)
+                    </label>
+                    <span className="text-[10px] text-gray-500">Apenas números</span>
+                  </div>
+                  <input
+                     type="password"
+                     required
+                     value={loginCpf}
+                     onChange={(e) => setLoginCpf(e.target.value)}
+                     placeholder="Digite seu CPF"
+                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                  />
+               </div>
 
-             <Button
-                disabled={loginLoading}
-                type="submit"
-                variant="primary"
-                fullWidth
-                size="lg"
-                className="mt-2 font-oswald text-xs uppercase tracking-widest bg-[#ff4d00] hover:bg-[#ff6a2a] py-3 font-bold"
-             >
-                {loginLoading ? "VERIFICANDO CADASTRO..." : "ENTRAR COM E-MAIL E CPF"}
-             </Button>
-          </form>
+               <Button
+                  disabled={loginLoading}
+                  type="submit"
+                  variant="primary"
+                  fullWidth
+                  size="lg"
+                  className="mt-2 font-oswald text-xs uppercase tracking-widest bg-[#ff4d00] hover:bg-[#ff6a2a] py-3.5 font-bold rounded-lg"
+               >
+                  {loginLoading ? "VERIFICANDO DADOS..." : "ACESSAR ÁREA DE MEMBROS"}
+               </Button>
 
-          {/* Divisor Visual */}
-          <div className="w-full flex items-center justify-center my-6 gap-3 select-none">
-            <span className="h-[1px] bg-white/10 flex-1"></span>
-            <span className="text-gray-500 font-barlow text-xs uppercase tracking-widest font-semibold">
-              OU
-            </span>
-            <span className="h-[1px] bg-white/10 flex-1"></span>
-          </div>
+               <div className="text-center pt-3 border-t border-white/10">
+                 <button
+                   type="button"
+                   onClick={() => { setAuthMode("register"); setLoginError(""); }}
+                   className="text-xs text-gray-400 hover:text-[#ff4d00] transition-colors"
+                 >
+                   Não tem cadastro? <span className="text-[#ff4d00] font-bold underline">Cadastre-se gratuitamente</span>
+                 </button>
+               </div>
+            </form>
+          ) : (
+            /* FORMULÁRIO DE NOVO CADASTRO */
+            <form onSubmit={handleRegisterMember} className="w-full text-left space-y-3.5 relative z-10">
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                 <div>
+                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 font-barlow">
+                       Nome *
+                    </label>
+                    <input
+                       type="text"
+                       required
+                       value={regNome}
+                       onChange={(e) => setRegNome(e.target.value)}
+                       placeholder="Ex: Carlos"
+                       className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                    />
+                    {regErrors.nome && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.nome}</span>}
+                 </div>
+                 <div>
+                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 font-barlow">
+                       Sobrenome
+                    </label>
+                    <input
+                       type="text"
+                       value={regSobrenome}
+                       onChange={(e) => setRegSobrenome(e.target.value)}
+                       placeholder="Ex: Silva"
+                       className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                    />
+                    {regErrors.sobrenome && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.sobrenome}</span>}
+                 </div>
+               </div>
 
-          {/* OPÇÃO 1: LOGIN GOOGLE (GMAIL) */}
-          <Button
-            type="button"
-            id="btn-google-auth"
-            disabled={loginLoading}
-            onClick={handleLogin}
-            variant="secondary"
-            fullWidth
-            size="lg"
-            className="border border-white/20 hover:bg-white/10 font-oswald text-xs uppercase tracking-widest py-3"
-            icon={
-              <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
-                <path
-                  fill="currentColor"
-                  d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.578-7.859-8s3.53-8 7.859-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.983 0-.74-.08-1.302-.178-1.854H12.24Z"
-                />
-              </svg>
-            }
-          >
-            {loginLoading ? "Conectando ao Google..." : "ENTRAR COM O GOOGLE (GMAIL)"}
-          </Button>
+               <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 font-barlow">
+                     WhatsApp *
+                  </label>
+                  <input
+                     type="tel"
+                     required
+                     value={regWhatsapp}
+                     onChange={(e) => setRegWhatsapp(formatPhone(e.target.value))}
+                     placeholder="(11) 99999-9999"
+                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                  />
+                  {regErrors.whatsapp && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.whatsapp}</span>}
+               </div>
+
+               <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 font-barlow">
+                     E-mail (Seu Login) *
+                  </label>
+                  <input
+                     type="email"
+                     required
+                     value={regEmail}
+                     onChange={(e) => setRegEmail(e.target.value)}
+                     placeholder="seu@email.com"
+                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                  />
+                  {regErrors.email && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.email}</span>}
+               </div>
+
+               <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest font-barlow">
+                       CPF (Sua Senha) *
+                    </label>
+                    <span className="text-[10px] text-gray-500">Validação obrigatória</span>
+                  </div>
+                  <input
+                     type="text"
+                     required
+                     value={regCpf}
+                     onChange={(e) => setRegCpf(formatCPF(e.target.value))}
+                     placeholder="000.000.000-00"
+                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                  />
+                  {regErrors.cpf && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.cpf}</span>}
+               </div>
+
+               <Button
+                  disabled={loginLoading}
+                  type="submit"
+                  variant="primary"
+                  fullWidth
+                  size="lg"
+                  className="mt-3 font-oswald text-xs uppercase tracking-widest bg-[#ff4d00] hover:bg-[#ff6a2a] py-3.5 font-bold rounded-lg"
+               >
+                  {loginLoading ? "CADASTRANDO..." : "CRIAR CADASTRO DE MEMBRO"}
+               </Button>
+
+               <div className="text-center pt-3 border-t border-white/10">
+                 <button
+                   type="button"
+                   onClick={() => { setAuthMode("login"); setLoginError(""); }}
+                   className="text-xs text-gray-400 hover:text-[#ff4d00] transition-colors"
+                 >
+                   Já tem cadastro? <span className="text-[#ff4d00] font-bold underline">Acesse aqui</span>
+                 </button>
+               </div>
+            </form>
+          )}
         </div>
       </div>
     );

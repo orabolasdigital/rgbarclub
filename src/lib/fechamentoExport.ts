@@ -842,3 +842,317 @@ export async function generateFechamentoExcel(relatorio: any, isFinalizing = fal
     alert("Houve um erro ao gerar a planilha. Verifique os logs.");
   }
 }
+
+export async function generateFechamentoHTML(relatorio: any, isFinalizing = false): Promise<string> {
+  try {
+    const data = await getReportData(relatorio, isFinalizing);
+    
+    let html = `
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="utf-8"/>
+      <title>Relatório de Fechamento de Caixa - ${data.codigo}</title>
+      <style>
+        body { font-family: Arial, Helvetica, sans-serif; background-color: #0c0c0c; color: #e5e5e5; margin: 0; padding: 20px; font-size: 12px; }
+        .container { max-width: 1000px; margin: 0 auto; background-color: #141414; border: 1px solid #262626; border-radius: 8px; overflow: hidden; }
+        .header { background: linear-gradient(135deg, #1f1f1f 0%, #0a0a0a 100%); border-bottom: 2px solid #ff4d00; padding: 24px; }
+        .header-top { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #333; padding-bottom: 16px; margin-bottom: 16px; }
+        .logo-title { display: flex; align-items: center; gap: 16px; }
+        .logo-title h1 { color: #ffffff; font-size: 20px; text-transform: uppercase; margin: 0; letter-spacing: 1px; }
+        .logo-title h1 span { color: #ff4d00; }
+        .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; font-size: 12px; }
+        .meta-item { background: rgba(255,255,255,0.03); padding: 8px 12px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.05); }
+        .meta-label { color: #888; text-transform: uppercase; font-size: 10px; font-weight: bold; margin-bottom: 2px; }
+        .meta-val { color: #fff; font-weight: bold; }
+        .section-title { background-color: #ff4d00; color: #000; font-weight: bold; text-transform: uppercase; padding: 8px 16px; font-size: 13px; letter-spacing: 1px; margin-top: 24px; border-radius: 4px 4px 0 0; }
+        .sub-header { background-color: #262626; color: #fff; font-weight: bold; text-transform: uppercase; padding: 6px 14px; font-size: 11px; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 11px; background: #111; }
+        th { background-color: #1a1a1a; color: #aaa; text-transform: uppercase; font-size: 10px; padding: 8px 6px; text-align: center; border: 1px solid #2a2a2a; }
+        td { padding: 6px 8px; border: 1px solid #222; text-align: center; color: #ddd; }
+        td.text-left { text-align: left; }
+        td.text-right { text-align: right; }
+        tr.total-row { background-color: rgba(255, 77, 0, 0.1); font-weight: bold; color: #ff4d00; }
+        tr.total-row td { border-top: 2px solid #ff4d00; }
+        .summary-card { background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 16px; margin: 16px 0; }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+        .summary-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .highlight-val { color: #ff4d00; font-weight: bold; }
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .status-badge.ok { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid #22c55e; }
+        .status-badge.divergencia { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .footer { padding: 20px; text-align: center; color: #666; font-size: 11px; border-top: 1px solid #222; background: #0d0d0d; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <!-- CABEÇALHO -->
+        <div class="header">
+          <div class="header-top">
+            <div class="logo-title">
+              <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" width="48" height="48" style="object-fit: contain; vertical-align: middle;"/>
+              <div>
+                <h1>RELATÓRIO DE <span>FECHAMENTO DE CAIXA</span></h1>
+                <span style="color: #888; font-size: 11px;">RG BAR CLUB — SISTEMA PDV OFICIAL</span>
+              </div>
+            </div>
+            <div>
+              <span class="status-badge ${data.status.includes('Sem') ? 'ok' : 'divergencia'}">${data.status}</span>
+            </div>
+          </div>
+          
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Código Fechamento</div><div class="meta-val">${data.codigo}</div></div>
+            <div class="meta-item"><div class="meta-label">Data e Duração</div><div class="meta-val">${data.dataAbertura.toLocaleDateString("pt-BR")} (${data.tempoTotalCaixa})</div></div>
+            <div class="meta-item"><div class="meta-label">Horários</div><div class="meta-val">${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})} às ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}</div></div>
+            <div class="meta-item"><div class="meta-label">Responsável</div><div class="meta-val">${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}</div></div>
+            <div class="meta-item"><div class="meta-label">Evento</div><div class="meta-val">${data.evento}</div></div>
+            <div class="meta-item"><div class="meta-label">Total de Clientes</div><div class="meta-val">${data.totaisGlobais.qtdClientes}</div></div>
+          </div>
+        </div>
+
+        <div style="padding: 20px;">
+          <!-- BLOCO 1 - VENDAS -->
+          <div class="section-title">BLOCO 1 — VENDAS POR FORMA DE PAGAMENTO</div>
+          `;
+
+    const order = ["Débito", "Crédito", "PIX", "Dinheiro", "Site"];
+    order.forEach(pg => {
+       const info = data.blocosPagamento[pg];
+       if (info && info.qtdComandas > 0) {
+          html += `
+          <div class="sub-header">${pg.toUpperCase()} (${info.qtdComandas} comandas)</div>
+          <table>
+            <thead>
+              <tr>
+                <th>IN</th>
+                <th>OUT</th>
+                <th>TEMPO</th>
+                <th style="text-align: left;">CLIENTE</th>
+                <th>ARMÁRIO</th>
+                <th style="text-align: right;">ENTRADA</th>
+                <th>TIPO</th>
+                <th>QTD ITENS</th>
+                <th style="text-align: right;">CONSUMO</th>
+                <th style="text-align: right;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>`;
+
+          info.comandas.forEach((c: any) => {
+             html += `
+              <tr>
+                <td>${c.horaEntrada}</td>
+                <td>${c.horaSaida}</td>
+                <td>${c.permanencia}</td>
+                <td class="text-left" style="font-weight: bold; color: #fff;">${c.clienteNome}</td>
+                <td>${c.armario}</td>
+                <td class="text-right">${formatMoney(c.valorEntrada)}</td>
+                <td>${c.tipoEntrada}</td>
+                <td>${c.qtdItens}</td>
+                <td class="text-right">${formatMoney(c.valorConsumo)}</td>
+                <td class="text-right" style="font-weight: bold; color: #ff4d00;">${formatMoney(c.valorTotal)}</td>
+              </tr>`;
+          });
+
+          html += `
+              <tr class="total-row">
+                <td colspan="5" class="text-left">SUBTOTAL ${pg.toUpperCase()}</td>
+                <td class="text-right">${formatMoney(info.valorEntradas)}</td>
+                <td></td>
+                <td>${info.qtdItens}</td>
+                <td class="text-right">${formatMoney(info.valorConsumo)}</td>
+                <td class="text-right">${formatMoney(info.total)}</td>
+              </tr>
+            </tbody>
+          </table>`;
+       }
+    });
+
+    html += `
+          <div class="summary-card">
+            <h3 style="color: #ff4d00; margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase;">Resumo Geral de Vendas</h3>
+            <div class="summary-grid">
+              <div class="summary-row"><span>Total de Entradas:</span><span class="meta-val">${data.totaisGlobais.qtdEntradas}</span></div>
+              <div class="summary-row"><span>Valor das Entradas:</span><span class="meta-val">${formatMoney(data.totaisGlobais.entradas)}</span></div>
+              <div class="summary-row"><span>Itens Consumidos:</span><span class="meta-val">${data.totaisGlobais.qtdItensConsumidos}</span></div>
+              <div class="summary-row"><span>Valor do Consumo:</span><span class="meta-val">${formatMoney(data.totaisGlobais.consumo)}</span></div>
+              <div class="summary-row"><span>Ticket Médio Entrada:</span><span class="meta-val">${formatMoney(data.totaisGlobais.ticketMedioEntrada)}</span></div>
+              <div class="summary-row"><span>Ticket Médio Consumo:</span><span class="meta-val">${formatMoney(data.totaisGlobais.ticketMedioConsumo)}</span></div>
+              <div class="summary-row"><span>Ticket Médio Geral:</span><span class="meta-val">${formatMoney(data.totaisGlobais.ticketMedioGeral)}</span></div>
+              <div class="summary-row"><span>Descontos Concedidos:</span><span class="meta-val">${formatMoney(data.totaisGlobais.descontos)}</span></div>
+              <div class="summary-row" style="grid-column: 1 / -1; border-top: 1px solid #ff4d00; padding-top: 8px; font-size: 14px;">
+                <span><strong>FATURAMENTO BRUTO TOTAL:</strong></span>
+                <span class="highlight-val" style="font-size: 16px;">${formatMoney(data.totaisGlobais.vendido)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCO 2 - PRODUTOS VENDIDOS -->
+          <div class="section-title">BLOCO 2 — PRODUTOS VENDIDOS POR CATEGORIA</div>
+          `;
+
+    data.resCategorias.forEach(cat => {
+       const qtdCat = cat.produtos.reduce((acc: any, p: any) => acc + p.quantidade, 0);
+       html += `
+       <div class="sub-header">${cat.categoria.toUpperCase()}</div>
+       <table>
+         <thead>
+           <tr>
+             <th style="text-align: left;">PRODUTO</th>
+             <th>QUANTIDADE</th>
+             <th style="text-align: right;">CUSTO UNIT.</th>
+             <th style="text-align: right;">FATURAMENTO</th>
+             <th style="text-align: right;">MARGEM LUCRO %</th>
+           </tr>
+         </thead>
+         <tbody>`;
+
+       cat.produtos.forEach((p: any) => {
+          html += `
+           <tr>
+             <td class="text-left" style="color: #fff;">${p.produto}</td>
+             <td>${p.quantidade}</td>
+             <td class="text-right">${formatMoney(p.custoUn)}</td>
+             <td class="text-right">${formatMoney(p.faturamento)}</td>
+             <td class="text-right" style="color: #22c55e;">${p.lucroPerc.toFixed(1)}%</td>
+           </tr>`;
+       });
+
+       html += `
+           <tr class="total-row">
+             <td class="text-left">TOTAL ${cat.categoria.toUpperCase()}</td>
+             <td>${qtdCat}</td>
+             <td class="text-right">${formatMoney(cat.totalCusto)}</td>
+             <td class="text-right">${formatMoney(cat.totalVendido)}</td>
+             <td class="text-right">${cat.margemPerc.toFixed(1)}%</td>
+           </tr>
+         </tbody>
+       </table>`;
+    });
+
+    html += `
+          <!-- BLOCO 3 - MOVIMENTAÇÃO FINANCEIRA -->
+          <div class="section-title">BLOCO 3 — MOVIMENTAÇÃO FINANCEIRA</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align: left;">ETAPA</th>
+                <th style="text-align: right;">DINHEIRO</th>
+                <th style="text-align: right;">DÉBITO</th>
+                <th style="text-align: right;">CRÉDITO</th>
+                <th style="text-align: right;">PIX</th>
+                <th style="text-align: right;">TOTAL RECEBIDO</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-left">ABERTURA (TROCO)</td>
+                <td class="text-right">${formatMoney(data.financeiro.saldoInicial)}</td>
+                <td class="text-right">${formatMoney(0)}</td>
+                <td class="text-right">${formatMoney(0)}</td>
+                <td class="text-right">${formatMoney(0)}</td>
+                <td class="text-right" style="font-weight: bold;">${formatMoney(data.financeiro.saldoInicial)}</td>
+              </tr>
+              <tr>
+                <td class="text-left">VENDAS NO TURNO</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasDin)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasDeb)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasCred)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasPix)}</td>
+                <td class="text-right" style="font-weight: bold; color: #22c55e;">${formatMoney(data.financeiro.totalRecebido)}</td>
+              </tr>
+              <tr class="total-row">
+                <td class="text-left">TOTAL ESPERADO (ABERTURA + VENDAS)</td>
+                <td class="text-right">${formatMoney(data.financeiro.saldoInicial + data.financeiro.entradasDin)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasDeb)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasCred)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.entradasPix)}</td>
+                <td class="text-right">${formatMoney(data.financeiro.saldoInicial + data.financeiro.totalRecebido)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="summary-card">
+            <h3 style="color: #ff4d00; margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase;">Conferência de Fechamento</h3>
+            <div class="summary-grid">
+              <div class="summary-row"><span>Sangrias Efetuadas:</span><span class="meta-val">${formatMoney(data.financeiro.sangrias)}</span></div>
+              <div class="summary-row"><span>Suprimentos Adicionados:</span><span class="meta-val">${formatMoney(data.financeiro.suprimentos)}</span></div>
+              <div class="summary-row"><span>Saldo Final Esperado:</span><span class="meta-val">${formatMoney(data.financeiro.saldoEsperado)}</span></div>
+              <div class="summary-row"><span>Saldo Informado pelo Operador:</span><span class="meta-val">${formatMoney(data.financeiro.saldoInformado)}</span></div>
+              <div class="summary-row" style="grid-column: 1 / -1; border-top: 1px solid #333; padding-top: 6px;">
+                <span>Diferença Apurada:</span>
+                <span class="meta-val" style="color: ${Math.abs(data.financeiro.diferenca) > 0.01 ? '#ef4444' : '#22c55e'}; font-weight: bold;">
+                  ${formatMoney(data.financeiro.diferenca)} (${Math.abs(data.financeiro.diferenca) > 0.01 ? 'DIVERGÊNCIA' : 'CAIXA QUADRADO'})
+                </span>
+              </div>
+              ${relatorio.justificativaDivergencia ? `
+              <div class="summary-row" style="grid-column: 1 / -1; background: rgba(255,255,255,0.03); padding: 8px; border-radius: 4px;">
+                <span><strong>Justificativa:</strong></span>
+                <span style="color: #ffaa00;">${relatorio.justificativaDivergencia}</span>
+              </div>` : ''}
+            </div>
+          </div>
+
+          <!-- BLOCO 4 - TRIBUTAÇÃO -->
+          <div class="section-title">BLOCO 4 — TRIBUTAÇÃO ESTIMADA</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align: left;">CATEGORIA</th>
+                <th style="text-align: right;">RECEITA</th>
+                <th>CÓD. TRIBUTÁRIO</th>
+                <th>ALÍQUOTA</th>
+                <th style="text-align: right;">VALOR ESTIMADO</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.taxSimul.map((t: any) => `
+              <tr>
+                <td class="text-left">${t.categoria}</td>
+                <td class="text-right">${formatMoney(t.receita)}</td>
+                <td>${t.codTributario}</td>
+                <td>${t.aliquota.toFixed(1)}%</td>
+                <td class="text-right">${formatMoney(t.impostoEstimado)}</td>
+              </tr>
+              `).join('')}
+              <tr class="total-row">
+                <td class="text-left">RECEITA TRIBUTÁVEL TOTAL</td>
+                <td class="text-right">${formatMoney(data.receitaTributavel)}</td>
+                <td></td>
+                <td></td>
+                <td class="text-right">${formatMoney(data.tributosEstimados)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="font-size: 10px; color: #888; margin-top: -6px; margin-bottom: 16px; font-style: italic;">* Esta área é uma simulação gerencial para apoio contábil.</p>
+
+          <!-- BLOCO 5 - ACUMULADO DO MÊS -->
+          <div class="section-title">BLOCO 5 — ACUMULADO DO MÊS ATUAL</div>
+          <div class="summary-card">
+            <div class="summary-grid">
+              <div class="summary-row"><span>Receita Acumulada:</span><span class="meta-val">${formatMoney(data.acmData.receitaAcumulada)}</span></div>
+              <div class="summary-row"><span>Consumo Acumulado:</span><span class="meta-val">${formatMoney(data.acmData.consumoAcumulado)}</span></div>
+              <div class="summary-row"><span>Entradas Acumuladas:</span><span class="meta-val">${formatMoney(data.acmData.entradasAcumuladas)}</span></div>
+              <div class="summary-row"><span>Lucro Bruto Acumulado:</span><span class="meta-val">${formatMoney(data.acmData.lucroBrutoAcumulado)}</span></div>
+              <div class="summary-row"><span>Tributação Estimada Acumulada:</span><span class="meta-val">${formatMoney(data.acmData.tributacaoAcumulada)}</span></div>
+              <div class="summary-row"><span>Clientes Atendidos no Mês:</span><span class="meta-val">${data.acmData.qtdClientesAcumulado}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <p style="margin: 0 0 4px 0;"><strong>RG BAR CLUB</strong> — São Paulo / SP</p>
+          <p style="margin: 0;">Relatório gerado automaticamente pelo Sistema Central PDV em ${new Date().toLocaleString("pt-BR")}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    `;
+
+    return html;
+  } catch (err) {
+    console.error("Erro gerando HTML de fechamento:", err);
+    return `<p>Erro ao gerar relatório HTML de fechamento.</p>`;
+  }
+}

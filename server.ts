@@ -3532,6 +3532,50 @@ app.post("/api/resend-ticket-email", async (req, res) => {
   }
 });
 
+// Endpoint para envio do Relatório Completo de Fechamento de Caixa em HTML por e-mail
+app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
+  try {
+    const { relatorio, htmlBody, subject } = req.body;
+    let admin;
+    try {
+      admin = await getFirebaseAdmin();
+    } catch (e) {
+      return res.status(500).json({ error: "Erro de conexão com o banco de dados." });
+    }
+    const db = await getFirestoreDB(admin);
+
+    const eventTitle = relatorio?.evento || "Caixa";
+    const dataStr = new Date().toLocaleDateString("pt-BR");
+    const finalSubject = subject || `[RG] Relatório de Fechamento de Caixa - ${dataStr} - ${eventTitle}`;
+
+    // Buscar configurações de e-mail do CRM
+    const settingsSnap = await db.collection("crm_config").doc("settings").get();
+    const settings = settingsSnap.exists ? settingsSnap.data() : {};
+    
+    const recipients = new Set<string>();
+    recipients.add("rgbarclubleather@gmail.com");
+    if (settings?.emailCopyTo) {
+      recipients.add(settings.emailCopyTo.toLowerCase().trim());
+    }
+
+    const htmlContent = htmlBody || `<p>Relatório de Fechamento de Caixa (${dataStr}) gerado pelo sistema PDV.</p>`;
+    const timestamp = Date.now();
+
+    for (const recipient of Array.from(recipients)) {
+      await queueEmail(db, recipient, finalSubject, htmlContent, {
+        flowId: "pdv_fechamento_caixa",
+        idempotencyKey: `fechamento_${relatorio?.codigo || timestamp}_${recipient}`
+      });
+      console.log(`[FECHAMENTO EMAIL] Relatório completo de caixa enfileirado com sucesso para ${recipient}`);
+    }
+
+    res.json({ success: true, message: "Relatório de fechamento enviado com sucesso!" });
+  } catch (err: any) {
+    console.error("[FECHAMENTO EMAIL ERROR]", err);
+    res.status(500).json({ error: "Erro ao enviar e-mail de fechamento: " + err.message });
+  }
+});
+
 // Endpoint para dar baixa em massa nas entradas antecipadas com mais de 7 dias de validade
 app.post("/api/admin/pdv/baixar-antecipados-expirados", async (req, res) => {
   try {
