@@ -378,18 +378,18 @@ export function Home() {
   const TARGET_HERO_VIDEO = 'https://video.wixstatic.com/video/02c8e0_e033922eeb3a4982a6e0c02b02f3adcb/1080p/mp4/file.mp4';
   const defaultBannerVideo = TARGET_HERO_VIDEO;
   const fallbackCommunities = [
-      { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar' },
-      { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat' },
-      { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat' },
-      { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig' },
-      { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist' },
-      { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop' },
-      { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp' }
+      { title: '[RG] AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/JJJ69o2yeVmDHljtbNDQD5', icon: 'calendar', desc: 'Canal de divulgação semanal dos eventos e recados do RG Bar Club, aberto a todos, só os administradores podem postar!' },
+      { title: '[RG] CLUBE SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat', desc: '' },
+      { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/Kl21PU5wDqI8FNmAJw350n', icon: 'chat', desc: 'Apenas frequentadores e membros de São Paulo. Grupo destinado a conversas quentes entre homens e que curtem todos os tipos de fetiche e que frequentam o RG. Qualquer compartilhamento inadequado ou ofensa resulta em remoção e bloqueio imediato.' },
+      { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', icon: 'pig', desc: 'Apenas frequentadores e membros que residem em São Paulo. Grupo destinado para quem curte pig, piss, spit e fluidos corporais. Qualquer compartilhamento inadequado ou ofensa resulta em remoção e bloqueio imediato.' },
+      { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', desc: 'Apenas frequentadores e membros das noites de Fisting do clube. Grupo destinado para quem é praticante e frequentador de fist. Saiu por qualquer motivo, só entra fazendo cadastro presencialmente no evento de fisting' },
+      { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', desc: 'Apenas frequentadores e membros do evento Scat Raw do clube. Grupo destinado para quem é praticante de scat e praticas extremas. Saiu por qualquer motivo, só entra com o próximo voucher de compra do evento.' },
+      { title: '[RG] BRASIL', link: 'https://www.rgbarclub.com/guias/gruposwhatsapprgbarclub', icon: 'whatsapp', desc: 'Lista de links de grupos de whatsapp do Brasil todo' }
   ];
   let communities = fallbackCommunities;
 
   if (config?.communities && config.communities.length > 0) {
-      if (config.communities.length === 3 && config.communities[0].title === '[RG] AGENDA') {
+      if (config.communities.length === 3 && config.communities[0].title?.includes('AGENDA')) {
           communities = fallbackCommunities;
       } else {
           // Strictly deduplicate by URL to ensure no repeated identical links

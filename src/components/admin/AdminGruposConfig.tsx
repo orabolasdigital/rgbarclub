@@ -25,51 +25,16 @@ export function AdminGruposConfig() {
         communities = data.communities || [];
         if (communities.length === 0) {
             communities = [
-              { title: '[RG] AGENDA', link: 'https://chat.whatsapp.com/BchBKH7pQ31FHCJqYKcAde', icon: 'calendar', status: 'ativo', category: 'Comunidades Oficiais' },
-              { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/IbrOTbD0xchHXGJSYFF5ZC', icon: 'chat', status: 'ativo', category: 'Comunidades Oficiais' },
-              { title: '[RG] CLUB SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', icon: 'chat', status: 'ativo', category: 'Comunidades Oficiais' },
-              { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT', icon: 'pig', status: 'ativo', category: 'Comunidades Oficiais' },
-              { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', icon: 'fist', status: 'ativo', category: 'Comunidades Oficiais' },
-              { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', icon: 'poop', status: 'ativo', category: 'Comunidades Oficiais' },
-              { title: '[RG] BRASIL', link: '/guias/gruposwhatsapprgbarclub', icon: 'whatsapp', status: 'ativo', category: 'Comunidades Oficiais' }
+              { title: '[RG] AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/JJJ69o2yeVmDHljtbNDQD5', desc: 'Canal de divulgação semanal dos eventos e recados do RG Bar Club, aberto a todos, só os administradores podem postar!', icon: 'calendar', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] CLUBE SP', link: 'https://chat.whatsapp.com/LYo4R3jOCdFAKgmAjTuaha', desc: '', icon: 'chat', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] MEMBROS', link: 'https://chat.whatsapp.com/Kl21PU5wDqI8FNmAJw350n', desc: 'Apenas frequentadores e membros de São Paulo. Grupo destinado a conversas quentes entre homens e que curtem todos os tipos de fetiche e que frequentam o RG. Qualquer compartilhamento inadequado ou ofensa resulta em remoção e bloqueio imediato.', icon: 'chat', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] PIG & PISS', link: 'https://chat.whatsapp.com/Hc5bOpMLbjJ16pNXp1qlT1', desc: 'Apenas frequentadores e membros que residem em São Paulo. Grupo destinado para quem curte pig, piss, spit e fluidos corporais. Qualquer compartilhamento inadequado ou ofensa resulta em remoção e bloqueio imediato.', icon: 'pig', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] FIST CLUB', link: 'https://chat.whatsapp.com/L4L0YjackAr1kC3PX4xJmJ', desc: 'Apenas frequentadores e membros das noites de Fisting do clube. Grupo destinado para quem é praticante e frequentador de fist. Saiu por qualquer motivo, só entra fazendo cadastro presencialmente no evento de fisting', icon: 'fist', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] SCAT CLUB', link: 'https://chat.whatsapp.com/IWvYLyrrG7nAxCGauh0Rr6', desc: 'Apenas frequentadores e membros do evento Scat Raw do clube. Grupo destinado para quem é praticante de scat e praticas extremas. Saiu por qualquer motivo, só entra com o próximo voucher de compra do evento.', icon: 'poop', status: 'ativo', category: 'Comunidades Oficiais' },
+              { title: '[RG] BRASIL', link: 'https://www.rgbarclub.com/guias/gruposwhatsapprgbarclub', desc: 'Lista de links de grupos de whatsapp do Brasil todo', icon: 'whatsapp', status: 'ativo', category: 'Comunidades Oficiais' }
             ];
         }
         categories = data.grupoCategories && data.grupoCategories.length > 0 ? data.grupoCategories : ['Comunidades Oficiais', 'Grupos Facebook', 'Outros'];
-      }
-
-      // Check if there are any Facebook groups loaded
-      const hasFacebookGroups = communities.some((c: any) => {
-        const catLow = (c.category || '').toLowerCase();
-        return catLow.includes('facebook') || c.icon === 'facebook';
-      });
-
-      // If we don't have Facebook groups loaded, let's pull them from gallery_config
-      if (!hasFacebookGroups) {
-        try {
-          const gallerySnap = await getDoc(doc(db, 'settings', 'gallery_config'));
-          if (gallerySnap.exists() && gallerySnap.data().categories) {
-            const catArr = gallerySnap.data().categories as any[];
-            const fbTerms = ["facebook"];
-            catArr.forEach(cat => {
-              const titleLow = cat.title.toLowerCase();
-              if (fbTerms.some(t => titleLow.includes(t))) {
-                cat.items.forEach((item: any) => {
-                  if (item.link) {
-                    communities.push({
-                      title: item.label || cat.title,
-                      link: item.link,
-                      icon: 'facebook',
-                      status: 'ativo',
-                      category: 'Grupos Facebook'
-                    });
-                  }
-                });
-              }
-            });
-          }
-        } catch (err) {
-          console.error("Error loading facebook groups from gallery_config:", err);
-        }
       }
 
       setFormData({
@@ -254,6 +219,9 @@ export function AdminGruposConfig() {
                                        {c.icon === 'facebook' && <i className="ph ph-facebook-logo"></i>}
                                        {c.icon === 'calendar' && <i className="ph ph-calendar-blank"></i>}
                                        {c.icon === 'chat' && <i className="ph ph-chat-circle-dots"></i>}
+                                       {c.icon === 'pig' && <i className="ph ph-piggy-bank"></i>}
+                                       {c.icon === 'fist' && <i className="ph ph-hand-fist"></i>}
+                                       {c.icon === 'poop' && <i className="ph ph-toilet"></i>}
                                        {c.icon === 'users' && <i className="ph ph-users-three"></i>}
                                      </span>
                                      <select 
@@ -262,12 +230,15 @@ export function AdminGruposConfig() {
                                        className="bg-black border border-white/10 text-white p-1 text-xs outline-none focus:border-[#ff4d00] flex-1"
                                      >
                                        <option value="whatsapp">💬 WhatsApp</option>
+                                       <option value="calendar">🗓️ Agenda / Calendário</option>
+                                       <option value="chat">💬 Chat / Conversas</option>
+                                       <option value="pig">🐷 Pig & Piss</option>
+                                       <option value="fist">👊 Fist Club</option>
+                                       <option value="poop">🚽 Scat Club</option>
                                        <option value="telegram">✈️ Telegram</option>
                                        <option value="instagram">📸 Instagram</option>
                                        <option value="twitter">🐦 Twitter / X</option>
                                        <option value="facebook">👤 Facebook</option>
-                                       <option value="calendar">🗓️ Agenda</option>
-                                       <option value="chat">💬 Chat</option>
                                        <option value="users">👥 Link Geral</option>
                                      </select>
                                    </div>

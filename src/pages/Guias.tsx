@@ -153,7 +153,18 @@ export function Guias() {
         }
         
         setMidias(loadedMidias);
-        setGrupos(loadedGrupos);
+        
+        // Strict deduplication of groups by link
+        const seenLinks = new Set();
+        const deduplicatedGrupos = loadedGrupos.filter((g: any) => {
+            const l = (g.link || '').trim();
+            if (l && l !== '#' && l !== '/') {
+                if (seenLinks.has(l)) return false;
+                seenLinks.add(l);
+            }
+            return true;
+        });
+        setGrupos(deduplicatedGrupos);
 
       } catch (e) {
         console.error(e);
@@ -181,6 +192,11 @@ export function Guias() {
 
   const getIconForGroup = (icon: string) => {
       if (icon === 'whatsapp') return <i className="ph ph-whatsapp-logo"></i>;
+      if (icon === 'calendar') return <i className="ph ph-calendar-blank"></i>;
+      if (icon === 'chat') return <i className="ph ph-chat-circle-dots"></i>;
+      if (icon === 'pig') return <i className="ph ph-piggy-bank"></i>;
+      if (icon === 'fist') return <i className="ph ph-hand-fist"></i>;
+      if (icon === 'poop') return <i className="ph ph-toilet"></i>;
       if (icon === 'telegram') return <i className="ph ph-paper-plane"></i>;
       if (icon === 'instagram') return <i className="ph ph-instagram-logo"></i>;
       if (icon === 'twitter') return <i className="ph ph-twitter-logo"></i>;
@@ -367,8 +383,11 @@ export function Guias() {
                                          {getIconForGroup(g.icon)}
                                       </div>
                                       <div className="flex flex-col items-center flex-grow">
-                                         <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-lg line-clamp-2">{g.title}</h4>
-                                      </div>
+                                          <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-lg line-clamp-2">{g.title}</h4>
+                                          {g.desc && (
+                                             <p className="font-barlow text-xs text-gray-400 mt-2 line-clamp-3 leading-relaxed">{g.desc}</p>
+                                          )}
+                                       </div>
                                       <span className="bg-[#050505] border border-[#ff4d00]/50 px-6 py-2.5 font-oswald text-sm uppercase tracking-widest text-white group-hover:bg-[#ff4d00] group-hover:text-black shrink-0 transition-colors w-full mt-auto">
                                         PARTICIPAR AGORA
                                       </span>

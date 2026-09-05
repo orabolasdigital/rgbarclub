@@ -29,7 +29,7 @@ export function Footer() {
   const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
   
   const rawSocials = config?.footerSocials || [
-      { id: '1', type: 'whatsapp', link: 'https://www.whatsapp.com/rgbarclubleathers' },
+      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
       { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
       { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleatherss' },
@@ -38,7 +38,7 @@ export function Footer() {
 
   const socials = rawSocials.map((s: any) => {
     if (s.type === 'whatsapp') {
-      return { ...s, link: 'https://www.whatsapp.com/rgbarclubleathers' };
+      return { ...s, link: 'https://wa.me/5511925256659' };
     }
     if (s.type === 'instagram') {
       return { ...s, link: 'https://www.instagram.com/rgbarclubleathers' };
