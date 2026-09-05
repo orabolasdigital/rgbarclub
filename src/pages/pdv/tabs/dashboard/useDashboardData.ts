@@ -307,7 +307,22 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
          }
 
-         if (isToday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga' || c.status === 'fechada')) {
+          const shiftStart = (caixaAberto && horaAbertura) ? new Date(horaAbertura) : todayStart;
+          let isInCurrentShift = false;
+          if (caixaAberto) {
+             if (c.status === 'aberta' || c.status === 'reservado') {
+                isInCurrentShift = true;
+             } else if (c.status === 'paga' || c.status === 'fechada') {
+                const comandaSaidaOrEntrada = c.horaSaida ? new Date(c.horaSaida) : comandaDate;
+                if (comandaSaidaOrEntrada >= shiftStart) {
+                   isInCurrentShift = true;
+                }
+             }
+          } else {
+             isInCurrentShift = isToday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga' || c.status === 'fechada');
+          }
+
+          if (isInCurrentShift) {
             currentReceitaEntrada += entradaTotal;
             currentReceitaConsumo += itemsTotal;
             currentTotalClientes += 1;
@@ -369,11 +384,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          getDocs(collection(db, 'orders'))
       ]);
 
-      console.log("comprasSnap size:", comprasSnap.size);
-      comprasSnap.docs.forEach(d => console.log("COMPRA:", d.id, d.data()));
-      console.log("ordersSnap size:", ordersSnap.size);
-      ordersSnap.docs.forEach(d => console.log("ORDER:", d.id, d.data()));
-
       const processTicket = (c: any, dId: string, isOrder: boolean) => {
          const dataHora = c.dataHora || c.dataCompra || c.createdAt;
          if (!dataHora) return;
@@ -406,9 +416,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              }
          }
          
-         const isToday = eventDate >= todayStart && eventDate < new Date(todayStart.getTime() + 86400000);
-         const isYesterday = eventDate >= yesterdayStart && eventDate <= yesterdayEnd;
-
          let isNewClient = false;
          const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
          if (phone) {
@@ -428,36 +435,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
          // Adicionar no dailyData para cálculo de médias
          addDataToDay(eventDate, isNewClient, 'site');
-
-         if (isToday) {
-             currentTotalClientes++;
-             currentReceitaEntrada += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
-             faturamentoTurno += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
-             faturamentoFechadas += Number(c.valorTotal || c.price || c.valor || c.totalAmount || c.total || 0);
-             clientesFechados += 1;
-             
-             let isNewClient = false;
-             const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
-             if (phone) {
-                const crmRef = crmMap.get(phone);
-                if (!crmRef) isNewClient = true;
-             } else {
-                isNewClient = true;
-             }
-             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
-         }
-         
-         if (isYesterday) {
-             let isNewClient = false;
-             const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
-             if (phone) {
-                const crmRef = crmMap.get(phone);
-                if (!crmRef) isNewClient = true;
-             } else {
-                isNewClient = true;
-             }
-             if (isNewClient) yesterdayClientesNovos++; else yesterdayClientesCadastrados++;
-         }
 
          const orderId = c.orderId || (isOrder ? dId : null);
          if (orderId) {
@@ -483,8 +460,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
                evDateObj = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10), 23, 59, 59);
              }
            }
-           const cutoffDate = new Date(2026, 7, 15, 23, 59, 59);
-           if (evDateObj && evDateObj.getTime() <= cutoffDate.getTime()) {
+           if (evDateObj && evDateObj.getTime() < todayStart.getTime()) {
              isEventPastCutoff = true;
            }
          }
@@ -684,13 +660,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const todayStrBR = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
       const receitaAntecipada = entradasSite
          .filter((ing: any) => {
+            if (ing.status === 'usado') return false;
             const dateEv = ing.dataEvento || '';
             return dateEv === todayStr || dateEv === todayStrBR || dateEv.includes(todayStr.split('-').reverse().join('/').slice(0,5));
          })
          .reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0);
 
       const progressoAntecipado = metaFinanceira > 0 ? Math.min(100, (receitaAntecipada / metaFinanceira) * 100) : 0;
-      const progressoFechadasSemAntec = caixaAberto ? (metaFinanceira > 0 ? Math.min(100, ((faturamentoFechadas - receitaAntecipada) / metaFinanceira) * 100) : 0) : 100;
+      const progressoFechadasSemAntec = caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100;
 
       setData({
          financeiro: {
