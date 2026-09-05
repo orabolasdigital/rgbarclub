@@ -23,7 +23,9 @@ export function PDVConfiguracoes() {
      metaPeriodo: 'Mensal',
      cnpj: '',
      contato: '',
-     endereco: ''
+     endereco: '',
+     tempoAvisoFechamentoMin: 30,
+     tempoLimiteFechamentoHoras: 6
   });
   const [estimativas, setEstimativas] = useState<any>({});
   const [tributacao, setTributacao] = useState<Record<string, any>>({});
@@ -560,6 +562,19 @@ export function PDVConfiguracoes() {
                             <option value="Semestral">Semestral</option>
                             <option value="Anual">Anual</option>
                          </select>
+                     </div>
+
+                     <div className="bg-white/5 border border-white/10 p-4 rounded md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                         <div>
+                             <label className="font-oswald text-[10px] uppercase tracking-widest text-[#ff4d00] mb-1 block">Início do Aviso de Fechamento (Minutos após o fim do evento)</label>
+                             <input type="number" min="0" max="360" value={sistema.tempoAvisoFechamentoMin !== undefined ? sistema.tempoAvisoFechamentoMin : 30} onChange={e => setSistema({...sistema, tempoAvisoFechamentoMin: Number(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" placeholder="30" />
+                             <span className="text-[11px] text-gray-400 font-barlow mt-1 block">Tempo após o término do evento para exibir o aviso e cronômetro de fechamento (Padrão: 30 min).</span>
+                         </div>
+                         <div>
+                             <label className="font-oswald text-[10px] uppercase tracking-widest text-[#ff4d00] mb-1 block">Limite para Auto-Fechamento (Horas após o fim do evento)</label>
+                             <input type="number" min="1" max="24" value={sistema.tempoLimiteFechamentoHoras !== undefined ? sistema.tempoLimiteFechamentoHoras : 6} onChange={e => setSistema({...sistema, tempoLimiteFechamentoHoras: Number(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" placeholder="6" />
+                             <span className="text-[11px] text-gray-400 font-barlow mt-1 block">Tempo máximo tolerado antes de fechar o caixa e liberar todos os armários reservados (Padrão: 6 horas).</span>
+                         </div>
                      </div>
 
                      <div className="md:col-span-2 mt-4 pt-6 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-6">

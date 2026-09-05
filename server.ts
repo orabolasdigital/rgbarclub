@@ -1119,6 +1119,65 @@ const runFabianoComandaCorrection = async (db: any) => {
   }
 };
 
+// Periodic safety routine to auto-close caixa after configured limit (default: 6h after event ends) and release reserved lockers
+const runAutoCloseCaixaRoutine = async (db: any) => {
+  try {
+    const snap = await db.collection("admin_config").doc("pdv_caixa_atual").get();
+    if (!snap.exists) return;
+    const caixa = snap.data();
+    if (!caixa || !caixa.aberto) return;
+
+    let limiteHoras = 6;
+    try {
+      const sysDoc = await db.collection("system_settings").doc("pdv").get();
+      if (sysDoc.exists && sysDoc.data()?.sistema?.tempoLimiteFechamentoHoras !== undefined) {
+        limiteHoras = Number(sysDoc.data().sistema.tempoLimiteFechamentoHoras);
+      }
+    } catch(e) {}
+
+    const closingTimeStr = caixa.evento?.closingTime || caixa.evento?.endTime || '23:00';
+    const [clH, clM] = String(closingTimeStr).split(":").map(Number);
+    if (isNaN(clH) || isNaN(clM)) return;
+
+    const now = new Date();
+    const refDate = caixa.horaAbertura?.toDate ? caixa.horaAbertura.toDate() : (caixa.horaAbertura ? new Date(caixa.horaAbertura) : new Date());
+    const eventEndDate = new Date(refDate);
+    eventEndDate.setHours(clH, clM, 0, 0);
+
+    // Se o evento encerra de madrugada (ex: 02:00) e o caixa abriu à noite (ex: 18:00), adicionar 1 dia
+    if (clH < 12 && refDate.getHours() >= 12) {
+      eventEndDate.setDate(eventEndDate.getDate() + 1);
+    }
+
+    const limiteTimestamp = eventEndDate.getTime() + (limiteHoras * 60 * 60 * 1000);
+
+    if (now.getTime() >= limiteTimestamp) {
+      console.log(`[AUTO-FECHAMENTO SERVER] Limite de ${limiteHoras}h expirado para o caixa aberto às ${refDate.toISOString()}. Auto-fechando e liberando armários...`);
+      await db.collection("admin_config").doc("pdv_caixa_atual").set({
+        aberto: false,
+        dataFechamento: new Date().toISOString(),
+        autoFechado: true,
+        motivoFechamento: `Auto-fechado pelo servidor após limite de ${limiteHoras}h do término do evento`
+      }, { merge: true });
+
+      const armSnap = await db.collection("pdv_armarios").where("status", "==", "reservado").get();
+      for (const d of armSnap.docs) {
+        await d.ref.update({
+          status: "livre",
+          clienteNome: "",
+          clienteEmail: "",
+          clienteWhatsapp: "",
+          codigoSite: "",
+          comandaAtualId: ""
+        });
+      }
+      console.log(`[AUTO-FECHAMENTO SERVER] Caixa auto-fechado e ${armSnap.size} armários reservados liberados.`);
+    }
+  } catch(err: any) {
+    console.error("[AUTO-FECHAMENTO SERVER ERROR]", err.message);
+  }
+};
+
 // Reusable helper function to run CRM contacts consolidation and deduplication and comprehensive standardization
 const executeCrmConsolidation = async (db: any) => {
   console.log("=== EXECUÇÃO DA ROTINA DE CONSOLIDAÇÃO E PADRONIZAÇÃO REAL DA BASE ===");
@@ -7352,6 +7411,12 @@ async function startViteServer() {
 
           console.log("[BOOT] Iniciando correção específica da comanda do Fabiano Nunes (armário 11)...");
           await runFabianoComandaCorrection(db);
+
+          console.log("[BOOT] Verificando regra de auto-fechamento do caixa...");
+          await runAutoCloseCaixaRoutine(db);
+          setInterval(() => {
+            runAutoCloseCaixaRoutine(db);
+          }, 5 * 60 * 1000);
         }
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);

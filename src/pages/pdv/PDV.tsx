@@ -83,82 +83,140 @@ export function PDV() {
   const [eventoCaixa, setEventoCaixa] = useState<any>(null);
   const [valorInicialCaixa, setValorInicialCaixa] = useState(0);
   const [passouDaHora, setPassouDaHora] = useState(false);
+  const [avisoFechamento, setAvisoFechamento] = useState(false);
+  const [tempoRestanteFechamento, setTempoRestanteFechamento] = useState("");
+  const [horarioEncerramentoEvento, setHorarioEncerramentoEvento] = useState("23:00");
+  const [tempoLimiteHoras, setTempoLimiteHoras] = useState(6);
 
   useEffect(() => {
     document.title = "PDV | Frente de Caixa | RG Bar Club";
   }, []);
 
-  useEffect(() => {
-    let unsub: any = null;
-    let isMounted = true;
+  const executeAutoFechamentoCaixa = async (limiteHorasVal: number) => {
+    try {
+      const { doc, setDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
+      const { db } = await import('../../lib/firebase');
+      
+      // 1. Fechar o caixa no Firestore
+      await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
+        aberto: false,
+        dataFechamento: new Date().toISOString(),
+        autoFechado: true,
+        motivoFechamento: `Auto-fechado por ultrapassar o limite de ${limiteHorasVal}h após o término do evento.`
+      }, { merge: true });
 
-    Promise.all([
-      import('firebase/firestore'),
-      import('../../lib/firebase')
-    ]).then(([{ doc, onSnapshot }, { db }]) => {
-      if (!isMounted) return;
-      unsub = onSnapshot(doc(db, "admin_config", "pdv_caixa_atual"), (snap) => {
-        if (snap.exists() && snap.data().aberto) {
-           const data = snap.data();
-           setCaixaAberto(true);
-           setFuncionarioCaixa(data.funcionario || "");
-           setEventoCaixa(data.evento || null);
-           setValorInicialCaixa(data.valorInicial || 0);
-           
-           if (data.horaAbertura && data.horaAbertura.toDate) {
-             setHoraAbertura(data.horaAbertura.toDate());
-           } else if (data.horaAbertura) {
-             setHoraAbertura(new Date(data.horaAbertura));
-           } else {
-             setHoraAbertura(new Date());
-           }
-        } else {
-           setCaixaAberto(false);
-           setFuncionarioCaixa("");
-           setEventoCaixa(null);
-           setValorInicialCaixa(0);
-           setHoraAbertura(null);
+      // 2. Liberar todos os armários reservados para não haver sobreturno
+      const qReservados = query(collection(db, 'pdv_armarios'), where('status', '==', 'reservado'));
+      const snap = await getDocs(qReservados);
+      let liberadosCount = 0;
+      for (const d of snap.docs) {
+        await updateDoc(d.ref, {
+          status: 'livre',
+          clienteNome: '',
+          clienteEmail: '',
+          clienteWhatsapp: '',
+          codigoSite: '',
+          comandaAtualId: ''
+        });
+        liberadosCount++;
+      }
+
+      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente. ${liberadosCount} armários reservados liberados.`);
+      setCaixaAberto(false);
+      setHoraAbertura(null);
+      setAvisoFechamento(false);
+      setPassouDaHora(false);
+      
+      alert(`⚠️ O tempo limite de ${limiteHorasVal}h após o término do evento expirou. O caixa foi fechado automaticamente e todos os armários reservados foram liberados para o próximo turno.`);
+    } catch (err) {
+      console.error("Erro ao executar auto-fechamento do caixa:", err);
+    }
+  };
+
+  useEffect(() => {
+    let timerId: any = null;
+
+    const checkClosingRule = async () => {
+      if (!caixaAberto) {
+        setAvisoFechamento(false);
+        setPassouDaHora(false);
+        setTempoRestanteFechamento("");
+        return;
+      }
+
+      try {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const { db } = await import('../../lib/firebase');
+
+        let avisoMin = 30;
+        let limiteHoras = 6;
+
+        try {
+          const sysDoc = await getDoc(doc(db, 'system_settings', 'pdv'));
+          if (sysDoc.exists() && sysDoc.data().sistema) {
+            const sysData = sysDoc.data().sistema;
+            if (sysData.tempoAvisoFechamentoMin !== undefined && !isNaN(Number(sysData.tempoAvisoFechamentoMin))) {
+              avisoMin = Number(sysData.tempoAvisoFechamentoMin);
+            }
+            if (sysData.tempoLimiteFechamentoHoras !== undefined && !isNaN(Number(sysData.tempoLimiteFechamentoHoras))) {
+              limiteHoras = Number(sysData.tempoLimiteFechamentoHoras);
+            }
+          }
+        } catch(eConfig) {}
+
+        setTempoLimiteHoras(limiteHoras);
+
+        const closingTimeStr = eventoCaixa?.closingTime || eventoCaixa?.endTime || '23:00';
+        setHorarioEncerramentoEvento(closingTimeStr);
+
+        const [clH, clM] = closingTimeStr.split(":").map(Number);
+        if (isNaN(clH) || isNaN(clM)) return;
+
+        const now = new Date();
+        const refDate = horaAbertura ? new Date(horaAbertura) : new Date();
+        const eventEndDate = new Date(refDate);
+        eventEndDate.setHours(clH, clM, 0, 0);
+
+        // Se o evento encerra de madrugada (ex: 02:00) e o caixa abriu à noite (ex: 18:00), adicionar 1 dia
+        if (clH < 12 && refDate.getHours() >= 12) {
+          eventEndDate.setDate(eventEndDate.getDate() + 1);
         }
-      });
-    });
+
+        const avisoTimestamp = eventEndDate.getTime() + (avisoMin * 60 * 1000);
+        const limiteTimestamp = eventEndDate.getTime() + (limiteHoras * 60 * 60 * 1000);
+
+        if (now.getTime() >= limiteTimestamp) {
+          // Limite estourado -> Auto-fechamento imediato
+          executeAutoFechamentoCaixa(limiteHoras);
+        } else if (now.getTime() >= avisoTimestamp) {
+          // Passou do tempo de aviso (30min) -> Exibir aviso com cronômetro regressivo
+          setAvisoFechamento(true);
+          setPassouDaHora(true);
+          const diffMs = Math.max(0, limiteTimestamp - now.getTime());
+          const totalSeconds = Math.floor(diffMs / 1000);
+          const h = Math.floor(totalSeconds / 3600);
+          const m = Math.floor((totalSeconds % 3600) / 60);
+          const s = totalSeconds % 60;
+          setTempoRestanteFechamento(
+            `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`
+          );
+        } else {
+          setAvisoFechamento(false);
+          setPassouDaHora(false);
+          setTempoRestanteFechamento("");
+        }
+      } catch (err) {
+        console.error("Erro ao verificar regras de fechamento:", err);
+      }
+    };
+
+    checkClosingRule();
+    timerId = setInterval(checkClosingRule, 3000);
 
     return () => {
-      isMounted = false;
-      if (unsub) unsub();
+      if (timerId) clearInterval(timerId);
     };
-  }, []);
-
-  useEffect(() => {
-     const closingTimeStr = eventoCaixa?.closingTime || eventoCaixa?.endTime;
-     if (!caixaAberto || !closingTimeStr) {
-        setPassouDaHora(false);
-        return;
-     }
-     const checkTime = () => {
-         try {
-             const now = new Date();
-             const [clH, clM] = closingTimeStr.split(":").map(Number);
-             if (isNaN(clH) || isNaN(clM)) return;
-             const closeDate = new Date(now);
-             closeDate.setHours(clH, clM, 0, 0);
-             if (clH < 12 && now.getHours() >= 12) {
-                 closeDate.setDate(closeDate.getDate() + 1);
-             }
-             const limitTime = closeDate.getTime() + 3600000;
-             if (now.getTime() >= limitTime) {
-                 setPassouDaHora(true);
-             } else {
-                 setPassouDaHora(false);
-             }
-         } catch(e) {
-             console.error("Erro ao verificar tempo do evento:", e);
-         }
-     };
-
-     checkTime();
-     const t = setInterval(checkTime, 60000);
-     return () => clearInterval(t);
-  }, [caixaAberto, eventoCaixa]);
+  }, [caixaAberto, horaAbertura, eventoCaixa]);
 
   const handleAbrirCaixa = (valor: number, func: string, evt: any) => {
     setCaixaAberto(true);
@@ -422,9 +480,33 @@ export function PDV() {
           </div>
         )}
 
-        {passouDaHora && (
-          <div className="bg-red-500 text-white font-oswald tracking-widest text-sm text-center py-2 px-4 shadow-md uppercase mt-2">
-            Atenção: O caixa está pendente de fechamento. Você pode continuar gerenciando as comandas para concluir o encerramento do turno.
+        {avisoFechamento && (
+          <div className="bg-gradient-to-r from-red-950 via-red-900 to-orange-950 border border-red-500/60 text-white font-barlow py-3 px-4 shadow-2xl mt-3 rounded flex items-center justify-between flex-wrap gap-3 animate-pulse">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0 text-xl font-bold">
+                ⏰
+              </div>
+              <div>
+                <div className="font-oswald uppercase tracking-wider text-sm md:text-base font-bold flex items-center gap-2 flex-wrap">
+                  <span className="text-white">ATENÇÃO: O EVENTO ENCERROU ÀS {horarioEncerramentoEvento}</span>
+                  <span className="bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+                    FECHAMENTO PENDENTE
+                  </span>
+                </div>
+                <div className="text-xs md:text-sm text-gray-300 mt-0.5">
+                  O caixa deve ser fechado. Tempo restante para auto-fechamento e liberação de armários:{" "}
+                  <strong className="text-yellow-400 font-mono text-sm md:text-base bg-black/40 px-2 py-0.5 rounded border border-yellow-400/30 inline-block mt-0.5">
+                    {tempoRestanteFechamento || `até ${tempoLimiteHoras}h`}
+                  </strong>
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setActiveTab('fechamento')}
+              className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white px-5 py-2.5 rounded text-xs md:text-sm font-oswald uppercase tracking-widest font-bold transition-all shadow-lg shrink-0 flex items-center gap-2"
+            >
+              Ir para Fechamento de Caixa →
+            </button>
           </div>
         )}
       </div>
