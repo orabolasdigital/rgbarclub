@@ -301,6 +301,7 @@ export function AdminDashboard() {
     const adminUser = sessionStorage.getItem("adminUsername");
     if (authStatus === "true") {
       setIsAuthenticated(true);
+      window.dispatchEvent(new Event("adminAuthChange"));
       // Buscar o usuário real no BD para pegar o nome e níveis de acesso
       const fetchUser = async () => {
          try {
@@ -390,6 +391,7 @@ export function AdminDashboard() {
         sessionStorage.setItem("adminAuth", "true");
         sessionStorage.setItem("adminUsername", username);
         sessionStorage.setItem("adminPassword", password);
+        window.dispatchEvent(new Event("adminAuthChange"));
       } else {
         alert("Credenciais inválidas");
       }
@@ -404,6 +406,7 @@ export function AdminDashboard() {
     sessionStorage.removeItem("adminAuth");
     sessionStorage.removeItem("adminUsername");
     sessionStorage.removeItem("adminPassword");
+    window.dispatchEvent(new Event("adminAuthChange"));
   };
 
   if (loading) {
