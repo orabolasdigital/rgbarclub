@@ -24,7 +24,7 @@ export function AdminEventDetailsConfig({
     restrictionsList: 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.',
     ticketBlockTitle: 'Entrada Antecipada',
     ticketBlockText: 'Tipo de ingresso',
-    ticketRulesList: 'Compra antecipada with desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
+    ticketRulesList: 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
     ticketAuxText: '',
     seoTitle: 'Agenda | RG Bar Club',
     seoDescription: 'Confira a agenda completa de eventos e festas do RG Bar Club.',

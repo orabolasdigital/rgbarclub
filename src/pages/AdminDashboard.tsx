@@ -31,7 +31,6 @@ import { AdminBarConfig } from "../components/admin/AdminBarConfig";
 import { AdminProdutosConfig } from "../components/admin/AdminProdutosConfig";
 import { AdminTributacaoConfig } from "../components/admin/AdminTributacaoConfig";
 
-import { AdminStoreConfig } from "../components/admin/AdminStoreConfig";
 import { AdminToysConfig } from "../components/admin/AdminToysConfig";
 import { AdminShippingConfig } from "../components/admin/AdminShippingConfig";
 import { AdminVoucherConfig } from "../components/admin/AdminVoucherConfig";

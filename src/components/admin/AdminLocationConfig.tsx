@@ -59,6 +59,59 @@ const DEFAULT_CATEGORIES = [
         horariosDisponiveis: []
       }
     ]
+  },
+  {
+    id: 'festas-colabs',
+    name: 'Festas e Collabs',
+    items: [
+      {
+        id: 'festa-grupal',
+        name: 'Festa Grupal',
+        icon: '👥',
+        valor: 'R$10 OFF no ingresso do clube',
+        duracao: '6 horas',
+        capacidade: 'Mínimo de 15 participantes (pagantes)',
+        incluso: [
+          'Acesso completo a todas as dependências do clube e acessórios.',
+          'Serviço de bar com um barman exclusivo.',
+          'Bebidas e drinks não inclusos; consumo livre no bar.',
+          'Possibilidade de desenvolver um drink exclusivo para seu grupo.'
+        ],
+        regras: [
+          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
+          'Desconto válido apenas para compra antecipada pelo site.'
+        ],
+        profissional: '',
+        comissao: 0,
+        valorNumerico: 0,
+        diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+        horariosDisponiveis: []
+      },
+      {
+        id: 'eventos-parceria',
+        name: 'Eventos Parceria',
+        icon: '🤝',
+        valor: 'R$20 OFF no ingresso do clube',
+        duracao: '6 horas',
+        capacidade: 'Mínimo de 20 participantes na lista (pagantes)',
+        incluso: [
+          'Criação de identidade e divulgação do evento em nosso mailing e redes sociais.',
+          'Acesso completo a todas as dependências do clube e acessórios.',
+          'Serviço de bar com um barman exclusivo.',
+          'Bebidas e drinks não inclusos; consumo livre no bar.',
+          'Possibilidade de desenvolver um drink exclusivo para seu grupo.'
+        ],
+        regras: [
+          'Envio de uma lista com nome e contato dos participantes para controle do clube.',
+          'Participação na bilheteria: 40% da bilheteria para o organizador, desde que a lista tenha ao menos 20 participantes pagantes. Caso o mínimo não seja atingido, o percentual será calculado apenas sobre os participantes da lista.'
+        ],
+        profissional: '',
+        comissao: 0,
+        valorNumerico: 0,
+        diasDisponiveis: [0, 1, 2, 3, 4, 5, 6],
+        horariosDisponiveis: []
+      }
+    ]
   }
 ];
 

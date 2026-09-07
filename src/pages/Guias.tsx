@@ -105,54 +105,8 @@ export function Guias() {
            }
         }
 
-        // Fetch Gallery Config to extract social media that shouldn't be in Gallery
-        const galleryDoc = await getDoc(doc(db, 'settings', 'gallery_config'));
-        let loadedGrupos = fetchedGrupos;
-        if (galleryDoc.exists() && galleryDoc.data().categories) {
-            const catArr = galleryDoc.data().categories as any[];
-            const fbTerms = ["facebook"];
-            const midiaTerms = ["xvideos", "x vídeos", "x videos", "twitter", "instagram", "do x", "rg no x", "x e "];
-            
-            // Check if we already have Facebook groups in fetchedGrupos to avoid duplicates
-            const alreadyHasFB = fetchedGrupos.some((g: any) => {
-               const catLow = (g.category || '').toLowerCase();
-               return catLow.includes('facebook') || g.icon === 'facebook';
-            });
-
-            catArr.forEach(cat => {
-               const titleLow = cat.title.toLowerCase();
-               if (fbTerms.some(t => titleLow.includes(t))) {
-                  // Add to grupos if not already present in the unified config
-                  if (!alreadyHasFB) {
-                     cat.items.forEach((item: any) => {
-                        if (item.link) {
-                            loadedGrupos.push({
-                               title: item.label || cat.title,
-                               link: item.link,
-                               icon: 'facebook',
-                               status: 'ativo',
-                               category: 'Grupos Facebook'
-                            });
-                        }
-                     });
-                  }
-               } else if (midiaTerms.some(t => titleLow.includes(t))) {
-                  // Add to midias
-                  cat.items.forEach((item: any) => {
-                     if (item.link) {
-                         loadedMidias.push({
-                            title: item.label || cat.title,
-                            link: item.link,
-                            platform: cat.title,
-                            status: 'ativo'
-                         });
-                     }
-                  });
-               }
-            });
-        }
-        
         setMidias(loadedMidias);
+        const loadedGrupos = fetchedGrupos;
         
         // Strict deduplication of groups by link
         const seenLinks = new Set();

@@ -1,13 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  GoogleAuthProvider,
-  signOut,
-  sendSignInLinkToEmail,
-  isSignInWithEmailLink,
-  signInWithEmailLink
+  signOut
 } from "firebase/auth";
 import { auth, db } from "../lib/firebase";
 import {
@@ -120,37 +114,6 @@ export function ClientDashboard() {
   useEffect(() => {
     document.title = "Área do Cliente | RG Bar Club";
 
-    // Check URL params for login methods and Magic Link
-    const searchParams = new URLSearchParams(window.location.search);
-    const loginMethod = searchParams.get("login");
-    if (loginMethod === "google" && !user) {
-      handleLogin();
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-    
-    // Check if handling a magic link callback
-    if (isSignInWithEmailLink(auth, window.location.href)) {
-      let em = window.localStorage.getItem('emailForSignIn');
-      if (!em) {
-        em = window.prompt('Por favor, informe seu e-mail para confirmação:');
-      }
-      if (em) {
-        setLoginLoading(true);
-        signInWithEmailLink(auth, em, window.location.href)
-          .then((result) => {
-            window.localStorage.removeItem('emailForSignIn');
-            // Log successful sign in
-            window.history.replaceState({}, document.title, window.location.pathname);
-          })
-          .catch((error) => {
-            console.error("Erro no magic link", error);
-            alert("O link de acesso expirou ou é inválido. Tente enviar novamente.");
-          })
-          .finally(() => {
-            setLoginLoading(false);
-          });
-      }
-    }
 
     const fetchUserHistory = async (emailStr: string, userCpf?: string, userPhone?: string) => {
       if (!emailStr && !userCpf && !userPhone) return;
@@ -1197,58 +1160,6 @@ export function ClientDashboard() {
     }
   };
 
-  const handleLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    setLoginLoading(true);
-    console.log("==================================================");
-    console.log("AUDITORIA DE AUTENTICAÇÃO: INICIANDO FLUXO GOOGLE");
-    console.log(`Domínio Atual: ${window.location.hostname}`);
-    console.log(`Origem Atual: ${window.location.origin}`);
-    console.log(`Provedor Utilizado: ${GoogleAuthProvider.PROVIDER_ID}`);
-    console.log(`Firebase Project ID Configurado: ${auth.app.options.projectId}`);
-    console.log(`Firebase Auth Domain Configurado: ${auth.app.options.authDomain}`);
-    console.log(`Firebase App ID Configurado: ${auth.app.options.appId}`);
-    console.log("==================================================");
-
-    try {
-      console.log("Abrindo popup Firebase Google Auth...");
-      const result = await signInWithPopup(auth, provider);
-      console.log(
-        `✅ Login Google realizado com sucesso! Usuário: ${result.user.displayName || "Sem Nome"} - E-mail: ${result.user.email}`,
-      );
-      console.log(`UID do usuário no Firebase: ${result.user.uid}`);
-    } catch (e: any) {
-      const firebaseErrorDetails = {
-        code: e.code || "unknown_code",
-        message: e.message || "No message available",
-        stack: e.stack || "No stack trace available",
-        httpStatus: e.customData?.httpStatus || "N/A",
-        origin: window.location.origin,
-        domain: window.location.hostname,
-        redirectUri: auth.app.options.authDomain ? `https://${auth.app.options.authDomain}/__/auth/handler` : "N/A",
-        provider: GoogleAuthProvider.PROVIDER_ID,
-        projectId: auth.app.options.projectId || "N/A",
-        appId: auth.app.options.appId || "N/A",
-        apiKey: auth.app.options.apiKey ? "PRESENT" : "MISSING"
-      };
-
-      console.error("❌ ERRO DETALHADO NO LOGIN GOOGLE:", firebaseErrorDetails);
-
-      if (e.code === "auth/unauthorized-domain") {
-        const errorMsg = `O domínio ${window.location.hostname} não está autorizado no Firebase Authentication.\n\nPara corrigir, adicione este domínio exato em: Console do Firebase > Authentication > Settings > Authorized domains.`;
-        console.warn(`[DIAGNÓSTICO AUTORIZAÇÃO DE DOMÍNIO] ${errorMsg}`);
-        alert(errorMsg);
-      } else if (e.code === "auth/popup-blocked") {
-        alert("O popup de autenticação do Google foi bloqueado pelo seu navegador. Por favor, permita popups para este site e tente novamente.");
-      } else if (e.code === "auth/configuration-not-found") {
-        alert(`O provedor de login do Google não está ativado no projeto Firebase '${auth.app.options.projectId}'. Os administradores precisam habilitar o provedor Google no Console do Firebase.`);
-      } else {
-        alert(`Erro de Autenticação [${e.code}]: ${e.message}`);
-      }
-    } finally {
-      setLoginLoading(false);
-    }
-  };
 
   const handleLogout = async () => {
     window.localStorage.removeItem("rg_member_auth");
