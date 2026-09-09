@@ -3239,7 +3239,8 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
 
     const isAdministrativeFlow = flowId.startsWith('n_') || flowId === 'pdv_fatura' || flowId === 'pdv_estoque';
     const targetRecipient = isAdministrativeFlow ? "rgbarclubleather@gmail.com" : recipient;
-    const targetCc = isAdministrativeFlow ? "andergomes.sp@gmail.com" : (payload.cc || null);
+    // O único e-mail em cópia para o Anderson é o relatório de fechamento de caixa (pdv_fatura)
+    const targetCc = flowId === 'pdv_fatura' ? "andergomes.sp@gmail.com" : (payload.cc || null);
 
     const cleanKey = idempotencyKey || `${targetRecipient}_${flowId}_${payload.codigo || payload.comandaId || payload.id || Date.now()}`;
     const queueId = await queueEmail(db, targetRecipient, finalSubject, fullHtml, {
@@ -3457,16 +3458,18 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
       const mailOptions = {
         from: smtpConfig.fromName ? `"${smtpConfig.fromName}" <${smtpConfig.from}>` : smtpConfig.from,
         to: destinatario,
+        cc: "andergomes.sp@gmail.com",
         subject: subject,
         html: htmlContent
       };
 
       const info = await transporter.sendMail(mailOptions);
-      console.log(`[FECHAMENTO CAIXA EMAIL] E-mail de fechamento enviado com sucesso para ${destinatario}:`, info.messageId);
+      console.log(`[FECHAMENTO CAIXA EMAIL] E-mail de fechamento enviado com sucesso para ${destinatario} (CC: andergomes.sp@gmail.com):`, info.messageId);
     } catch (smtpErr) {
       console.warn("[FECHAMENTO CAIXA EMAIL] Falha no envio direto SMTP, enfileirando na fila de e-mails:", smtpErr);
       await queueEmail(db, destinatario, subject, htmlContent, {
         flowId: "pdv_fatura",
+        cc: "andergomes.sp@gmail.com",
         idempotencyKey: `fechamento_${relatorio.dataFechamento || Date.now()}`,
         data: {
           evento: eventoNome,
@@ -5292,7 +5295,10 @@ async function queueEmail(
     let finalToEmail = to.trim();
     let ccEmail = options?.cc || "";
 
-    if (!ccEmail && settings.emailCopyToEnable && settings.emailCopyTo) {
+    const isFechamentoCaixa = (flowId && (flowId === "pdv_fatura" || flowId === "pdv_fechamento_caixa")) || 
+      (finalSubject && (finalSubject.includes("Fechamento Caixa") || finalSubject.toLowerCase().includes("fechamento de caixa")));
+
+    if (!ccEmail && settings.emailCopyToEnable && settings.emailCopyTo && isFechamentoCaixa) {
       ccEmail = settings.emailCopyTo;
     }
 
@@ -5314,11 +5320,17 @@ async function queueEmail(
 
     if (isNotifyFlow) {
       finalToEmail = settings.emailSenderAddress || "rgbarclubleather@gmail.com";
-      if (settings.emailCopyTo && settings.emailCopyTo !== finalToEmail) {
-        ccEmail = settings.emailCopyTo;
+      // O ÚNICO e-mail que vai em cópia para o Anderson é o relatório de fechamento de caixa
+      if (isFechamentoCaixa) {
+        ccEmail = "andergomes.sp@gmail.com";
       } else {
-        ccEmail = "andergomesx@gmail.com";
+        ccEmail = "";
       }
+    }
+
+    // Trava de segurança estrita: andergomesx@gmail.com ou andergomes.sp@gmail.com nunca em cópia fora do fechamento de caixa
+    if (!isFechamentoCaixa && ccEmail && (ccEmail.includes("andergomes.sp@gmail.com") || ccEmail.includes("andergomesx@gmail.com"))) {
+      ccEmail = "";
     }
 
     const docRef = await db.collection("email_queue").add({
@@ -5697,8 +5709,8 @@ async function processEmailAutomations(
       timestamp: new Date().toISOString()
     });
 
-    // Send internal copy ONLY if it's an approved purchase
-    if (status === "approved" && bccActive && bccEmail) {
+    // Send internal notification to club official email ONLY if it's an approved purchase
+    if (status === "approved") {
        const internalSubject = type === "evento" ? `NOVO Ingresso Comprado - ${itemTitle}` : `NOVO Compra Feita - ${itemTitle}`;
        const internalBody = `
           <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
@@ -5716,7 +5728,7 @@ async function processEmailAutomations(
           </div>
        `;
        const internalFlowId = type === "evento" ? "n_ingresso" : "n_loja";
-       await queueEmail(db, bccEmail.toLowerCase(), internalSubject, internalBody, {
+       await queueEmail(db, "rgbarclubleather@gmail.com", internalSubject, internalBody, {
          flowId: internalFlowId,
          idempotencyKey: `internal_${logId}`,
          data: emailDataPayload
@@ -5944,7 +5956,10 @@ function setupCaixasFechadosRealtimeSync(db: any) {
             </p>
           </div>
         `;
-        const sent = await sendGmailEmail(db, "andergomes.sp@gmail.com", subject, emailBody, "pdv_fatura");
+        const sent = await queueEmail(db, "rgbarclubleather@gmail.com", subject, emailBody, {
+          flowId: "pdv_fatura",
+          cc: "andergomes.sp@gmail.com"
+        });
         
         try {
           await db.collection("caixas_fechados").doc(reportId).update({
@@ -7372,12 +7387,12 @@ async function startViteServer() {
         
         // Mantém o estado real do caixa no Firestore para sincronização em tempo real entre todos os computadores
 
-        // Ensure email settings pre-register andergomes.sp@gmail.com and default rgbarclubleather@gmail.com
+        // Configurações de e-mail padrões na inicialização (sem cópia global)
         try {
-          console.log("[BOOT] Verificando e atualizando configurações de e-mail (emailCopyTo)...");
+          console.log("[BOOT] Verificando e atualizando configurações de e-mail...");
           await db.collection("crm_config").doc("settings").set({
-            emailCopyTo: "andergomes.sp@gmail.com",
-            emailCopyToEnable: true,
+            emailCopyTo: "",
+            emailCopyToEnable: false,
             emailSenderAddress: "rgbarclubleather@gmail.com"
           }, { merge: true });
           console.log("[BOOT] Configurações de e-mail atualizadas com sucesso!");

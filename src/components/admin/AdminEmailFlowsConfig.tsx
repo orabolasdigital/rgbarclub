@@ -24,9 +24,9 @@ export type FlowItem = {
 
 export const FLOWS_MOCK: Record<string, FlowItem[]> = {
   'Notificações': [
-    { id: 'n_ingresso', name: '[RG] NOVO INGRESSO COMPRADO!', trigger: 'Pagamento de ingresso antecipado confirmado/aprovado', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'ticket', active: true },
-    { id: 'n_agendamento', name: '[RG] NOVO AGENDAMENTO!', trigger: 'Formulário enviado (Locação, Massagem, Barbearia)', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'calendar-plus', active: true },
-    { id: 'n_whatsapp', name: '[RG] NOVO WHATSAPP!', trigger: 'Formulário do pop-up de WhatsApp preenchido', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'whatsapp-logo', active: true },
+    { id: 'n_ingresso', name: '[RG] NOVO INGRESSO COMPRADO!', trigger: 'Pagamento de ingresso antecipado confirmado/aprovado', time: 'Imediato', recipient: 'Clube Oficial', icon: 'ticket', active: true },
+    { id: 'n_agendamento', name: '[RG] NOVO AGENDAMENTO!', trigger: 'Formulário enviado (Locação, Massagem, Barbearia)', time: 'Imediato', recipient: 'Clube Oficial', icon: 'calendar-plus', active: true },
+    { id: 'n_whatsapp', name: '[RG] NOVO WHATSAPP!', trigger: 'Formulário do pop-up de WhatsApp preenchido', time: 'Imediato', recipient: 'Clube Oficial', icon: 'whatsapp-logo', active: true },
   ],
   'Eventos': [
     { id: 'ev_interesse', name: '[RG] INTERESSE EVENTO', trigger: 'Iniciou processo de compra com e-mail, sem aprovação', time: '1 hora', recipient: 'E-mail do Cliente', icon: 'cursor-click', active: true },
@@ -49,7 +49,7 @@ export const FLOWS_MOCK: Record<string, FlowItem[]> = {
     { id: 'pdv_cadastro', name: '[RG] CADASTRO NOVO', trigger: 'Primeiro cadastro real pelo PDV', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'user-plus', active: true },
     { id: 'pdv_fechamento', name: '[RG] FECHAMENTO CLIENTE', trigger: 'Comanda finalizada e paga', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'receipt', active: true },
     { id: 'pdv_fatura', name: '[RG] FECHAMENTO EVENTO', trigger: 'Fechamento oficial do caixa/evento', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'chart-bar', active: true },
-    { id: 'pdv_estoque', name: '[RG] FECHAMENTO ESTOQUE', trigger: 'Fechamento/conferência de estoque', time: 'Imediato', recipient: 'Clube Oficial + CC: Anderson', icon: 'warning-octagon', active: true },
+    { id: 'pdv_estoque', name: '[RG] FECHAMENTO ESTOQUE', trigger: 'Fechamento/conferência de estoque', time: 'Imediato', recipient: 'Clube Oficial', icon: 'warning-octagon', active: true },
   ],
   'Membros': [
     { id: 'mem_inscricao', name: '[RG] INSCRIÇÃO', trigger: 'Primeiro cadastro em qualquer formulário ou PDV', time: 'Imediato', recipient: 'E-mail do Membro', icon: 'users', active: true },

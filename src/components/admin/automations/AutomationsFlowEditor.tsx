@@ -343,7 +343,7 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
                   {isAdministrative && (
                     <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded text-xs font-barlow text-amber-200">
-                      ℹ️ <strong>Destinatário Administrativo Fixo:</strong> Este e-mail é entregue obrigatoriamente para o e-mail oficial do clube (<code>rgbarclubleather@gmail.com</code>) com cópia para o Anderson (<code>andergomes.sp@gmail.com</code>).
+                      ℹ️ <strong>Destinatário Administrativo:</strong> Este e-mail é entregue para o e-mail oficial do clube (<code>rgbarclubleather@gmail.com</code>){flowId === 'pdv_fatura' ? ' com cópia para o Anderson (andergomes.sp@gmail.com)' : ''}.
                     </div>
                   )}
                </div>
