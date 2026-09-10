@@ -1152,14 +1152,79 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
     const limiteTimestamp = eventEndDate.getTime() + (limiteHoras * 60 * 60 * 1000);
 
     if (now.getTime() >= limiteTimestamp) {
-      console.log(`[AUTO-FECHAMENTO SERVER] Limite de ${limiteHoras}h expirado para o caixa aberto às ${refDate.toISOString()}. Auto-fechando e liberando armários...`);
+      console.log(`[AUTO-FECHAMENTO SERVER] Limite de ${limiteHoras}h expirado para o caixa aberto às ${refDate.toISOString()}. Auto-fechando como SISTEMA e registrando relatório...`);
+      
+      const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
+      
+      // 1. Apurar faturamento das comandas pagas do turno
+      let totDinheiro = 0;
+      let totMaquininha = 0;
+      let countComandas = 0;
+      try {
+        const comSnap = await db.collection("comandas").where("status", "==", "paga").get();
+        comSnap.docs.forEach((d: any) => {
+          const c = d.data();
+          const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
+          if (hSaida >= refDate) {
+            countComandas++;
+            if (c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento)) {
+              c.divisaoPagamento.forEach((dp: any) => {
+                const dV = Number(dp.valor || 0);
+                if (dp.forma === "Dinheiro") totDinheiro += dV;
+                else totMaquininha += dV;
+              });
+            } else {
+              if (c.formaPagamento === "Dinheiro") {
+                totDinheiro += Number(c.totalPago || 0);
+              } else if (c.formaPagamento !== "Cortesia" && c.formaPagamento) {
+                totMaquininha += Number(c.totalPago || 0);
+              }
+            }
+          }
+        });
+      } catch (errCom) {
+        console.error("[AUTO-FECHAMENTO SERVER] Erro ao buscar comandas:", errCom);
+      }
+
+      const faturamentoTotal = totDinheiro + totMaquininha;
+
+      // 2. Registrar relatório em caixas_fechados assinado pelo SISTEMA
+      const relatorioObj = {
+        dataAbertura: refDate.toISOString(),
+        dataFechamento: now.toISOString(),
+        funcionarioAbertura: caixa.funcionarioAbertura || caixa.funcionarioCaixa || "Operador",
+        funcionarioFechamento: "SISTEMA",
+        evento: caixa.evento?.title || caixa.evento?.titulo || "Sem Evento",
+        valorInicialCaixa: Number(caixa.valorInicialCaixa || 0),
+        faturamentoTotal: faturamentoTotal,
+        faturamentoLiquido: faturamentoTotal,
+        totalDinheiroSistema: totDinheiro,
+        totalMaquininhaSistema: totMaquininha,
+        valorInformadoDinheiro: totDinheiro,
+        valorInformadoMaquininha: totMaquininha,
+        diffDinheiro: 0,
+        diffMaquininha: 0,
+        observacao: obsTexto,
+        justificativaDivergencia: obsTexto,
+        motivoFechamento: `Auto-fechado pelo SISTEMA após limite de ${limiteHoras}h do término do evento`,
+        autoFechado: true,
+        comandas: countComandas,
+        hasDivergence: false,
+        createdAt: now.toISOString()
+      };
+      await db.collection("caixas_fechados").add(relatorioObj);
+
+      // 3. Atualizar pdv_caixa_atual como fechado pelo SISTEMA
       await db.collection("admin_config").doc("pdv_caixa_atual").set({
         aberto: false,
-        dataFechamento: new Date().toISOString(),
+        dataFechamento: now.toISOString(),
+        funcionarioFechamento: "SISTEMA",
         autoFechado: true,
-        motivoFechamento: `Auto-fechado pelo servidor após limite de ${limiteHoras}h do término do evento`
+        motivoFechamento: `Auto-fechado pelo servidor após limite de ${limiteHoras}h do término do evento`,
+        observacao: obsTexto
       }, { merge: true });
 
+      // 4. Liberar armários reservados
       const armSnap = await db.collection("pdv_armarios").where("status", "==", "reservado").get();
       for (const d of armSnap.docs) {
         await d.ref.update({
@@ -1168,10 +1233,12 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
           clienteEmail: "",
           clienteWhatsapp: "",
           codigoSite: "",
-          comandaAtualId: ""
+          comandaAtualId: "",
+          eventDate: null,
+          reservadoEm: null
         });
       }
-      console.log(`[AUTO-FECHAMENTO SERVER] Caixa auto-fechado e ${armSnap.size} armários reservados liberados.`);
+      console.log(`[AUTO-FECHAMENTO SERVER] Caixa auto-fechado pelo SISTEMA e ${armSnap.size} armários reservados liberados.`);
     }
   } catch(err: any) {
     console.error("[AUTO-FECHAMENTO SERVER ERROR]", err.message);

@@ -144,36 +144,80 @@ async function getReportData(relatorio: any, isFinalizing = false) {
        somaPermanenciaMins += durMins;
     }
 
-    // Identify primary payment form for the block (simplified if divided)
-    let pgForm = c.formaPagamento || "Dinheiro";
-    if (pgForm.toLowerCase().includes("dinheiro")) pgForm = "Dinheiro";
-    else if (pgForm.toLowerCase().includes("pix")) pgForm = "PIX";
-    else if (pgForm.toLowerCase().includes("débito") || pgForm.toLowerCase().includes("debito")) pgForm = "Débito";
-    else if (pgForm.toLowerCase().includes("crédito") || pgForm.toLowerCase().includes("credito")) pgForm = "Crédito";
-    else pgForm = "Dinheiro"; // fallback requested: Debito, Credito, PIX, Dinheiro.
-
-    if (!blocosPagamento[pgForm]) blocosPagamento[pgForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
+    // Process payment forms (supports single and divided payments)
+    const isDividido = c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento) && c.divisaoPagamento.length > 0;
     
-    if (vEntrada > 0) blocosPagamento[pgForm].qtdEntradas++;
-    blocosPagamento[pgForm].valorEntradas += vEntrada;
-    blocosPagamento[pgForm].qtdItens += comandasQtdItens;
-    blocosPagamento[pgForm].valorConsumo += vConsumo;
-    blocosPagamento[pgForm].total += vTotal;
-    blocosPagamento[pgForm].qtdComandas++;
-    blocosPagamento[pgForm].comandas.push({
-      horaEntrada: c.horaEntrada ? new Date(c.horaEntrada).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
-      horaSaida: c.horaSaida ? new Date(c.horaSaida).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
-      permanencia: perm,
-      clienteNome: c.clienteNome || "Não informado",
-      numeroComanda: c.id.slice(-4).toUpperCase(),
-      armario: c.armarioNumero || "-",
-      valorEntrada: vEntrada,
-      tipoEntrada: c.tipoEntrada || "Balcão",
-      qtdItens: comandasQtdItens,
-      valorConsumo: vConsumo,
-      valorTotal: vTotal,
-      formaPagamento: c.formaPagamento || "-"
-    });
+    if (isDividido) {
+      c.divisaoPagamento.forEach((dp: any) => {
+        let partForm = dp.forma || "Dinheiro";
+        if (partForm.toLowerCase().includes("dinheiro")) partForm = "Dinheiro";
+        else if (partForm.toLowerCase().includes("pix")) partForm = "PIX";
+        else if (partForm.toLowerCase().includes("débito") || partForm.toLowerCase().includes("debito")) partForm = "Débito";
+        else if (partForm.toLowerCase().includes("crédito") || partForm.toLowerCase().includes("credito")) partForm = "Crédito";
+        else partForm = "Dinheiro";
+
+        if (!blocosPagamento[partForm]) blocosPagamento[partForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
+        blocosPagamento[partForm].total += Number(dp.valor || 0);
+      });
+
+      // Add to primary block's list of comandas for the detail breakdown table
+      let primaryForm = "Dinheiro";
+      const p1 = c.divisaoPagamento[0]?.forma?.toLowerCase() || "";
+      if (p1.includes("pix")) primaryForm = "PIX";
+      else if (p1.includes("débito") || p1.includes("debito")) primaryForm = "Débito";
+      else if (p1.includes("crédito") || p1.includes("credito")) primaryForm = "Crédito";
+
+      if (!blocosPagamento[primaryForm]) blocosPagamento[primaryForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
+      if (vEntrada > 0) blocosPagamento[primaryForm].qtdEntradas++;
+      blocosPagamento[primaryForm].valorEntradas += vEntrada;
+      blocosPagamento[primaryForm].qtdItens += comandasQtdItens;
+      blocosPagamento[primaryForm].valorConsumo += vConsumo;
+      blocosPagamento[primaryForm].qtdComandas++;
+      blocosPagamento[primaryForm].comandas.push({
+        horaEntrada: c.horaEntrada ? new Date(c.horaEntrada).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
+        horaSaida: c.horaSaida ? new Date(c.horaSaida).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
+        permanencia: perm,
+        clienteNome: c.clienteNome || "Não informado",
+        numeroComanda: c.id.slice(-4).toUpperCase(),
+        armario: c.armarioNumero || "-",
+        valorEntrada: vEntrada,
+        tipoEntrada: c.tipoEntrada || "Balcão",
+        qtdItens: comandasQtdItens,
+        valorConsumo: vConsumo,
+        valorTotal: vTotal,
+        formaPagamento: `Dividido (${c.divisaoPagamento.map((d: any) => `${d.forma}: R$${Number(d.valor || 0).toFixed(2).replace('.', ',')}`).join(" + ")})`
+      });
+    } else {
+      let pgForm = c.formaPagamento || "Dinheiro";
+      if (pgForm.toLowerCase().includes("dinheiro")) pgForm = "Dinheiro";
+      else if (pgForm.toLowerCase().includes("pix")) pgForm = "PIX";
+      else if (pgForm.toLowerCase().includes("débito") || pgForm.toLowerCase().includes("debito")) pgForm = "Débito";
+      else if (pgForm.toLowerCase().includes("crédito") || pgForm.toLowerCase().includes("credito")) pgForm = "Crédito";
+      else pgForm = "Dinheiro";
+
+      if (!blocosPagamento[pgForm]) blocosPagamento[pgForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
+      
+      if (vEntrada > 0) blocosPagamento[pgForm].qtdEntradas++;
+      blocosPagamento[pgForm].valorEntradas += vEntrada;
+      blocosPagamento[pgForm].qtdItens += comandasQtdItens;
+      blocosPagamento[pgForm].valorConsumo += vConsumo;
+      blocosPagamento[pgForm].total += vTotal;
+      blocosPagamento[pgForm].qtdComandas++;
+      blocosPagamento[pgForm].comandas.push({
+        horaEntrada: c.horaEntrada ? new Date(c.horaEntrada).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
+        horaSaida: c.horaSaida ? new Date(c.horaSaida).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : "-",
+        permanencia: perm,
+        clienteNome: c.clienteNome || "Não informado",
+        numeroComanda: c.id.slice(-4).toUpperCase(),
+        armario: c.armarioNumero || "-",
+        valorEntrada: vEntrada,
+        tipoEntrada: c.tipoEntrada || "Balcão",
+        qtdItens: comandasQtdItens,
+        valorConsumo: vConsumo,
+        valorTotal: vTotal,
+        formaPagamento: c.formaPagamento || "-"
+      });
+    }
 
     // Process Products
     if (c.itens && Array.isArray(c.itens)) {
@@ -327,7 +371,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
 
   // Mov Financeira
   const financeiro = {
-     saldoInicial: Number(relatorio.valorInicial || 0),
+     saldoInicial: Number(relatorio.valorInicialCaixa || relatorio.valorInicial || 0),
      entradasDin: blocosPagamento["Dinheiro"]?.total || 0,
      entradasPix: blocosPagamento["PIX"]?.total || 0,
      entradasDeb: blocosPagamento["Débito"]?.total || 0,
@@ -720,6 +764,19 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
     addResumoItemRight("Comparação mês anterior:", "Sem histórico");
     y += 10;
 
+    // OBSERVAÇÕES
+    if (relatorio.observacao || relatorio.justificativaDivergencia) {
+      if (y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); y = 45; }
+      addSubTitle("OBSERVAÇÕES DO FECHAMENTO");
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(255, 77, 0);
+      const splitObs = doc.splitTextToSize(relatorio.observacao || relatorio.justificativaDivergencia, pageWidth - 28);
+      doc.text(splitObs, 14, y);
+      doc.setTextColor(0, 0, 0);
+      y += (splitObs.length * 4) + 6;
+    }
+
     const pageCount = (doc.internal as any).getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
        doc.setPage(i);
@@ -1086,10 +1143,10 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
                   ${formatMoney(data.financeiro.diferenca)} (${Math.abs(data.financeiro.diferenca) > 0.01 ? 'DIVERGÊNCIA' : 'CAIXA QUADRADO'})
                 </span>
               </div>
-              ${relatorio.justificativaDivergencia ? `
-              <div class="summary-row" style="grid-column: 1 / -1; background: rgba(255,255,255,0.03); padding: 8px; border-radius: 4px;">
-                <span><strong>Justificativa:</strong></span>
-                <span style="color: #ffaa00;">${relatorio.justificativaDivergencia}</span>
+              ${(relatorio.observacao || relatorio.justificativaDivergencia) ? `
+              <div class="summary-row" style="grid-column: 1 / -1; background: rgba(255,255,255,0.03); padding: 10px; border-radius: 4px; border-left: 3px solid #ff4d00;">
+                <span><strong>Observações / Justificativa:</strong></span>
+                <span style="color: #ffaa00;">${relatorio.observacao || relatorio.justificativaDivergencia}</span>
               </div>` : ''}
             </div>
           </div>

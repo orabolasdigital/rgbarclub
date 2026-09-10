@@ -94,18 +94,84 @@ export function PDV() {
 
   const executeAutoFechamentoCaixa = async (limiteHorasVal: number) => {
     try {
-      const { doc, setDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
+      const { doc, setDoc, addDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
       const { db } = await import('../../lib/firebase');
       
-      // 1. Fechar o caixa no Firestore
+      const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
+      const dataFechamentoIso = new Date().toISOString();
+
+      // 1. Carregar comandas pagas do turno para apuração financeira do relatório
+      let totDinheiro = 0;
+      let totMaquininha = 0;
+      let countComandas = 0;
+      try {
+        const qPagas = query(collection(db, "comandas"), where("status", "==", "paga"));
+        const snapComandas = await getDocs(qPagas);
+        const refDate = horaAbertura ? new Date(horaAbertura) : new Date(0);
+        snapComandas.docs.forEach(d => {
+          const c = d.data() as any;
+          const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
+          if (hSaida >= refDate) {
+            countComandas++;
+            if (c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento)) {
+              c.divisaoPagamento.forEach((dp: any) => {
+                const dV = Number(dp.valor || 0);
+                if (dp.forma === "Dinheiro") totDinheiro += dV;
+                else totMaquininha += dV;
+              });
+            } else {
+              if (c.formaPagamento === "Dinheiro") {
+                totDinheiro += Number(c.totalPago || 0);
+              } else if (c.formaPagamento !== "Cortesia" && c.formaPagamento) {
+                totMaquininha += Number(c.totalPago || 0);
+              }
+            }
+          }
+        });
+      } catch (errCom) {
+        console.error("[AUTO-FECHAMENTO] Erro ao carregar comandas pagas do turno:", errCom);
+      }
+
+      const faturamentoTotal = totDinheiro + totMaquininha;
+
+      // 2. Registrar o relatório oficial em caixas_fechados assinado como SISTEMA
+      const relatorioObj = {
+        dataAbertura: horaAbertura ? new Date(horaAbertura).toISOString() : new Date().toISOString(),
+        dataFechamento: dataFechamentoIso,
+        funcionarioAbertura: funcionarioCaixa || "Operador",
+        funcionarioFechamento: "SISTEMA",
+        evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
+        valorInicialCaixa: Number(valorInicialCaixa || 0),
+        faturamentoTotal: faturamentoTotal,
+        faturamentoLiquido: faturamentoTotal,
+        totalDinheiroSistema: totDinheiro,
+        totalMaquininhaSistema: totMaquininha,
+        valorInformadoDinheiro: totDinheiro,
+        valorInformadoMaquininha: totMaquininha,
+        diffDinheiro: 0,
+        diffMaquininha: 0,
+        observacao: obsTexto,
+        justificativaDivergencia: obsTexto,
+        motivoFechamento: `Auto-fechado pelo SISTEMA após expiração do prazo de ${limiteHorasVal}h após o término do evento.`,
+        autoFechado: true,
+        comandas: countComandas,
+        hasDivergence: false,
+        createdAt: dataFechamentoIso
+      };
+
+      await addDoc(collection(db, "caixas_fechados"), relatorioObj);
+
+      // 3. Atualizar o caixa no Firestore como fechado pelo SISTEMA
       await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
         aberto: false,
-        dataFechamento: new Date().toISOString(),
+        dataFechamento: dataFechamentoIso,
+        funcionarioFechamento: "SISTEMA",
         autoFechado: true,
-        motivoFechamento: `Auto-fechado por ultrapassar o limite de ${limiteHorasVal}h após o término do evento.`
+        motivoFechamento: `Auto-fechado pelo SISTEMA por ultrapassar o limite de ${limiteHorasVal}h após o término do evento.`,
+        observacao: obsTexto
       }, { merge: true });
 
-      // 2. Liberar todos os armários reservados para não haver sobreturno
+      // 4. Liberar todos os armários reservados para não haver sobreturno
       const qReservados = query(collection(db, 'pdv_armarios'), where('status', '==', 'reservado'));
       const snap = await getDocs(qReservados);
       let liberadosCount = 0;
@@ -116,18 +182,38 @@ export function PDV() {
           clienteEmail: '',
           clienteWhatsapp: '',
           codigoSite: '',
-          comandaAtualId: ''
+          comandaAtualId: '',
+          eventDate: null,
+          reservadoEm: null
         });
         liberadosCount++;
       }
 
-      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente. ${liberadosCount} armários reservados liberados.`);
+      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${liberadosCount} armários reservados liberados.`);
+
+      // 5. Enviar relatório completo por e-mail para o clube
+      try {
+        const { generateFechamentoHTML } = await import('../../lib/fechamentoExport');
+        const htmlBody = await generateFechamentoHTML(relatorioObj, true);
+        await fetch('/api/pdv/enviar-fechamento-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            relatorio: relatorioObj,
+            htmlBody,
+            subject: `[RG] Relatório de Fechamento Automático (SISTEMA) - ${new Date().toLocaleDateString('pt-BR')} - ${relatorioObj.evento}`
+          })
+        });
+      } catch (errEmail) {
+        console.error("Erro ao enviar email de auto-fechamento:", errEmail);
+      }
+
       setCaixaAberto(false);
       setHoraAbertura(null);
       setAvisoFechamento(false);
       setPassouDaHora(false);
       
-      alert(`⚠️ O tempo limite de ${limiteHorasVal}h após o término do evento expirou. O caixa foi fechado automaticamente e todos os armários reservados foram liberados para o próximo turno.`);
+      alert(`⚠️ O tempo limite de ${limiteHorasVal}h após o término do evento expirou. O caixa foi fechado automaticamente pelo SISTEMA e o relatório oficial foi gerado.\n\nObservação: ${obsTexto}`);
     } catch (err) {
       console.error("Erro ao executar auto-fechamento do caixa:", err);
     }
