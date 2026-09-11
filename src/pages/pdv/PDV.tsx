@@ -92,6 +92,53 @@ export function PDV() {
     document.title = "PDV | Frente de Caixa | RG Bar Club";
   }, []);
 
+  // Sincronização em tempo real do Caixa Global (admin_config/pdv_caixa_atual)
+  useEffect(() => {
+    let unsubscribe: () => void;
+    (async () => {
+      try {
+        const { doc, onSnapshot } = await import("firebase/firestore");
+        const { db } = await import("../../lib/firebase");
+        unsubscribe = onSnapshot(doc(db, "admin_config", "pdv_caixa_atual"), (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data?.aberto) {
+              setCaixaAberto(true);
+              const dt = data.horaAbertura?.toDate
+                ? data.horaAbertura.toDate()
+                : (data.horaAbertura ? new Date(data.horaAbertura) : new Date());
+              setHoraAbertura(dt);
+              setFuncionarioCaixa(data.funcionario || "");
+              setEventoCaixa(data.evento || null);
+              setValorInicialCaixa(Number(data.valorInicial || 0));
+              if (data.funcionario) {
+                localStorage.setItem("pdv_funcionarioCaixa", data.funcionario);
+              }
+            } else {
+              setCaixaAberto(false);
+              setHoraAbertura(null);
+              setFuncionarioCaixa("");
+              setEventoCaixa(null);
+              setValorInicialCaixa(0);
+            }
+          } else {
+            setCaixaAberto(false);
+            setHoraAbertura(null);
+            setFuncionarioCaixa("");
+            setEventoCaixa(null);
+            setValorInicialCaixa(0);
+          }
+        });
+      } catch (e) {
+        console.error("Erro ao sincronizar status global do caixa:", e);
+      }
+    })();
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
+  }, []);
+
   const executeAutoFechamentoCaixa = async (limiteHorasVal: number) => {
     try {
       const { doc, setDoc, addDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
@@ -354,6 +401,7 @@ export function PDV() {
             funcionarioAbertura={funcionarioCaixa}
             eventoCaixa={eventoCaixa}
             valorInicialCaixa={valorInicialCaixa}
+            setActiveTab={setActiveTab}
           />
         );
       case "entrada":

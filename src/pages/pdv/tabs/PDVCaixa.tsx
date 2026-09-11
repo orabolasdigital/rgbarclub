@@ -10,7 +10,7 @@ const cleanNameText = (val: string) => {
   return val.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF])/g, '').trim();
 };
 
-export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa }: any) {
+export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa, setActiveTab }: any) {
   const [valorInicial, setValorInicial] = useState('');
   const [funcionario, setFuncionario] = useState('');
   const [bloqueado, setBloqueado] = useState(false);
@@ -176,12 +176,32 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
        return;
     }
 
+    if (globalCaixa?.aberto) {
+      alert("O caixa deste evento já está aberto no sistema!");
+      const evt = eventos.find((e: any) => e.id === eventoSelecionado);
+      onAbrirCaixa(Number(globalCaixa.valorInicial || 0), globalCaixa.funcionario || funcionario, globalCaixa.evento || { ...evt, date: dataEdicaoEvento });
+      return;
+    }
+
     try {
       const { collection, getDocs, query, where } = await import('firebase/firestore');
       const qComandas = query(collection(db, 'comandas'), where('status', '==', 'aberta'));
       const snapComandas = await getDocs(qComandas);
       if (!snapComandas.empty) {
-        alert("Não é possível abrir um novo caixa: existem comandas em aberto. É obrigatório dar baixa em todas as comandas pendentes (do dia anterior) antes de iniciar um novo turno.");
+        const detalhesAbertas = snapComandas.docs.map(d => {
+          const cd = d.data();
+          return `• ${cd.clienteNome || 'Cliente'} (Armário ${cd.armarioNumero || cd.armarioId || 'S/N'})`;
+        }).join('\n');
+
+        const msg = `Não é possível abrir um novo caixa enquanto houver comanda(s) em aberto:\n\n${detalhesAbertas}\n\nÉ obrigatório dar baixa ou cancelar as comandas pendentes antes de iniciar um novo turno.`;
+        if (setActiveTab) {
+          const querIrFechamento = window.confirm(`${msg}\n\nDeseja ir para a tela de Fechamento/Comandas para verificar estas comandas?`);
+          if (querIrFechamento) {
+            setActiveTab('fechamento');
+          }
+        } else {
+          alert(msg);
+        }
         return;
       }
     } catch(errComandas) {
@@ -1209,6 +1229,16 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                        }
                         if (!window.confirm("⚠️ CONFIRMAÇÃO DE ENCERRAMENTO:\n\nDeseja realmente ENCERRAR O CAIXA GLOBALMENTE no sistema?\n\nIsso fechará o caixa para todos os computadores e operadores em tempo real.")) {
                            return;
+                        }
+                        try {
+                           const { doc, setDoc } = await import('firebase/firestore');
+                           await setDoc(doc(db, 'admin_config', 'pdv_caixa_atual'), {
+                              aberto: false,
+                              dataFechamento: new Date().toISOString(),
+                              funcionarioFechamento: funcionarioAbertura || 'Operador Atual'
+                           }, { merge: true });
+                        } catch (errClose) {
+                           console.error('Erro ao atualizar pdv_caixa_atual no fechamento:', errClose);
                         }
                         setShowRelatorio(false); 
                         onFecharCaixa(); 
