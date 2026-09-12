@@ -141,18 +141,17 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     const isEventToday = (evDateStr: string | null) => {
       if (!evDateStr) return false;
-      let evD;
-      if (evDateStr.includes('/')) {
-        const [d, m, y] = evDateStr.split('/');
-        evD = new Date(Number(y), Number(m)-1, Number(d));
-      } else {
-        const [y, m, d] = evDateStr.split('-');
-        evD = new Date(Number(y), Number(m)-1, Number(d));
+      const clean = evDateStr.split('T')[0].trim();
+      if (clean === activeDate || clean === activeDateBR) return true;
+      if (clean.includes('/')) {
+        const [d, m, y] = clean.split('/');
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` === activeDate;
       }
-      const actD = new Date(activeDate + 'T00:00:00'); 
-      const diffTime = actD.getTime() - evD.getTime();
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays === 0;
+      if (clean.includes('-')) {
+        const [y, m, d] = clean.split('-');
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` === activeDate;
+      }
+      return false;
     };
 
     const isDateValidForReservation = (evDateStr: string | null) => {
@@ -225,7 +224,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     }
 
     // 2. AUTO-ALLOCATE LOCKERS FOR TODAY'S COMPRAS (APPROVED OR PENDING)
-    if (eventoCaixa) {
+    const activeEvt = eventoCaixa || (eventsSnap?.docs ? eventsSnap.docs.map(d => ({ id: d.id, ...d.data() } as any)).find(ev => {
+      if (ev.date === activeDate) return true;
+      if (Array.isArray(ev.selectedDates) && ev.selectedDates.includes(activeDate)) return true;
+      return false;
+    }) : null);
+
+    if (activeEvt) {
       try {
         const armariosDisponiveis = data.filter((a: any) => 
           a.categoria === 'Armário' && 
@@ -241,10 +246,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             if (armariosDisponiveis.length === 0) break;
             const c = compDoc.data();
 
-            const matchEvent = String(c.eventId || "") === String(eventoCaixa.id || "") || 
-                               String(c.eventoId || "") === String(eventoCaixa.id || "") || 
-                               String(c.nomeEvento || "").toUpperCase().includes(String(eventoCaixa.title || "").toUpperCase()) ||
-                               String(c.ingresso?.eventoNome || "").toUpperCase().includes(String(eventoCaixa.title || "").toUpperCase());
+            const targetTitle = (activeEvt.title || "").toUpperCase().trim();
+            const targetId = String(activeEvt.id || "");
+            const docTitle = (c.nomeEvento || c.eventoId || c.ingresso?.eventoNome || c.items?.title || "").toUpperCase().trim();
+
+            const matchEvent = 
+              (c.eventId && String(c.eventId) === targetId) ||
+              (c.eventoId && String(c.eventoId) === targetId) ||
+              (targetTitle && docTitle.includes(targetTitle));
 
             const evDateStr = getEventDateOfDoc(c);
             const matchDate = isEventToday(evDateStr);
@@ -263,7 +272,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
                   clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
                   clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                  codigoSite: c.codigoIngresso || compDoc.id
+                  clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                  codigoSite: c.codigoIngresso || compDoc.id,
+                  eventDate: activeDate,
+                  reservadoEm: new Date().toISOString()
                 };
                 const batch = writeBatch(db);
                 batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);

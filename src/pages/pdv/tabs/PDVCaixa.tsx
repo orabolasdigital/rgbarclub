@@ -231,7 +231,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         if (evt) {
             const qsArm = await getDocs(collection(db, 'pdv_armarios'));
             const armariosDisponiveis = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}))
-              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 11 && parseInt(a.numero) <= 70);
+              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 30 && parseInt(a.numero) <= 70);
             
             // Randomizar armariosDisponiveis
             armariosDisponiveis.sort(() => Math.random() - 0.5);
@@ -262,18 +262,25 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
               if (title && eventDateMap[title]) {
                 return eventDateMap[title];
               }
-              // NÃO deve fazer fallback para a data da compra (dataCompra ou createdAt)
-              // pois a data da compra não é a data do evento!
               return null;
             };
+
+            const targetTitle = (evt.title || "").toUpperCase().trim();
+            const targetId = String(eventoSelecionado || "");
 
             for (const compDoc of snapCompras.docs) {
                if (armariosDisponiveis.length === 0) break;
                const c = compDoc.data();
-               const matchEvent = String(c.eventId) === String(eventoSelecionado) || String(c.eventoId) === String(eventoSelecionado) || String(c.nomeEvento).includes(evt.title);
+               const docTitle = (c.nomeEvento || c.eventoId || c.ingresso?.eventoNome || c.items?.title || "").toUpperCase().trim();
+               const matchEvent = 
+                  (c.eventId && String(c.eventId) === targetId) ||
+                  (c.eventoId && String(c.eventoId) === targetId) ||
+                  (targetTitle && docTitle.includes(targetTitle));
                
                const evDateStr = getEventDateOfDoc(c);
-               const matchDate = evDateStr === evtDateBR || evDateStr === dataEdicaoEvento || evDateStr?.split('-').reverse().join('/') === evtDateBR;
+               const cleanEvDate = evDateStr ? evDateStr.split('T')[0].trim() : '';
+               const cleanEvDateBR = cleanEvDate.includes('-') ? cleanEvDate.split('-').reverse().join('/') : cleanEvDate;
+               const matchDate = cleanEvDate === dataEdicaoEvento || cleanEvDateBR === evtDateBR;
 
                const isApproved = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
                
@@ -285,7 +292,10 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                          clienteNome: c.nome || c.customerName || c.clienteNome || 'Comprador Online',
                          clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
                          clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                         codigoSite: c.codigoIngresso || compDoc.id
+                         clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                         codigoSite: c.codigoIngresso || compDoc.id,
+                         eventDate: dataEdicaoEvento,
+                         reservadoEm: new Date().toISOString()
                       });
                       await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
                       alocadosCount++;
