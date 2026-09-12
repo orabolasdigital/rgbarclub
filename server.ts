@@ -9,6 +9,7 @@ import crypto from "crypto";
 import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 import dotenv from "dotenv";
 import { google } from "googleapis";
+import dns from "dns";
 
 dotenv.config();
 
@@ -4621,6 +4622,15 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
       return res.status(400).json({ error: "E-mail inválido. Por favor, forneça um endereço de e-mail válido." });
     }
 
+    const emailDeliverability = await verifyEmailDeliverability(email);
+    if (!emailDeliverability.valid) {
+      return res.status(400).json({
+        error: emailDeliverability.reason,
+        message: emailDeliverability.reason,
+        suggestion: emailDeliverability.suggestion
+      });
+    }
+
     const cleanPhone = String(phone || "").replace(/\D/g, "");
     if (cleanPhone.length < 10 || cleanPhone.length > 11) {
       return res.status(400).json({ error: "Número de WhatsApp inválido (DDD + número com 10 ou 11 dígitos)." });
@@ -6483,6 +6493,138 @@ app.get("/api/mercadopago/config/public", async (req, res) => {
   }
 });
 
+// Provedores descartáveis ou temporários conhecidos (bloqueio preventivo)
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  "mailinator.com", "yopmail.com", "tempmail.com", "10minutemail.com",
+  "guerrillamail.com", "sharklasers.com", "dispostable.com", "getairmail.com",
+  "trashmail.com", "throwawaymail.com", "maildrop.cc", "mohmal.com",
+  "inboxbear.com", "temp-mail.org", "fakeinbox.com", "emailondeck.com",
+  "crazymailing.com", "tmail.ws", "tempinbox.com", "burnermail.io"
+]);
+
+// Erros comuns de digitação de domínio com sugestão de correção
+const COMMON_DOMAIN_TYPOS: Record<string, string> = {
+  "gmai.com": "gmail.com",
+  "gmaill.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gmial.com": "gmail.com",
+  "gmeil.com": "gmail.com",
+  "gmail.com.br": "gmail.com",
+  "hotmial.com": "hotmail.com",
+  "hotmaill.com": "hotmail.com",
+  "hotmai.com": "hotmail.com",
+  "hotmal.com": "hotmail.com",
+  "outlok.com": "outlook.com",
+  "outloo.com": "outlook.com",
+  "yaho.com": "yahoo.com",
+  "yahooo.com": "yahoo.com",
+  "yaho.com.br": "yahoo.com.br"
+};
+
+// Verificação profunda e silenciosa da autenticidade e entregabilidade do e-mail
+async function verifyEmailDeliverability(rawEmail: string): Promise<{
+  valid: boolean;
+  reason?: string;
+  suggestion?: string;
+}> {
+  try {
+    const email = String(rawEmail || "").trim().toLowerCase();
+    
+    // 1. Sintaxe RFC básica
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+    if (!email || !emailRegex.test(email)) {
+      return { valid: false, reason: "Formato de e-mail inválido. Verifique o endereço digitado." };
+    }
+
+    const parts = email.split('@');
+    if (parts.length !== 2) {
+      return { valid: false, reason: "Formato de e-mail inválido." };
+    }
+
+    const [user, domain] = parts;
+
+    // Checagem de usuário
+    if (user.length < 1 || user.length > 64) {
+      return { valid: false, reason: "Nome de usuário do e-mail inválido." };
+    }
+
+    // Checagem de erros de digitação comuns
+    if (COMMON_DOMAIN_TYPOS[domain]) {
+      const suggested = `${user}@${COMMON_DOMAIN_TYPOS[domain]}`;
+      return {
+        valid: false,
+        reason: `Domínio de e-mail parece incorreto (@${domain}). Você quis dizer: ${suggested}?`,
+        suggestion: suggested
+      };
+    }
+
+    // 2. Bloqueio de domínios descartáveis/temporários
+    if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
+      return {
+        valid: false,
+        reason: "E-mails temporários ou descartáveis não são permitidos. Por favor, utilize seu e-mail pessoal verdadeiro."
+      };
+    }
+
+    // 3. Verificação de existência do servidor de e-mail (DNS MX Records)
+    // Permite saber se o domínio existe e aceita mensagens sem incomodar o usuário com códigos extras
+    const hasMx = await new Promise<boolean>((resolve) => {
+      const timeout = setTimeout(() => resolve(true), 3500); // Fail-open rápido se DNS demorar
+      dns.promises.resolveMx(domain)
+        .then((records) => {
+          clearTimeout(timeout);
+          if (records && records.length > 0) {
+            resolve(true);
+          } else {
+            resolve(false);
+          }
+        })
+        .catch(async () => {
+          // Fallback: alguns domínios usam registro A direto como fallback de MX
+          try {
+            const aRecords = await dns.promises.resolve4(domain);
+            clearTimeout(timeout);
+            resolve(aRecords && aRecords.length > 0);
+          } catch {
+            clearTimeout(timeout);
+            resolve(false);
+          }
+        });
+    });
+
+    if (!hasMx) {
+      return {
+        valid: false,
+        reason: `O provedor de e-mail '@${domain}' não foi encontrado ou não recebe mensagens. Verifique se digitou o e-mail corretamente.`
+      };
+    }
+
+    return { valid: true };
+  } catch (err: any) {
+    console.error("[EMAIL DELIVERABILITY VERIFICATION ERROR]", err);
+    return { valid: true }; // Se houver erro de rede inesperado, não bloqueia o usuário
+  }
+}
+
+// Endpoint universal para qualquer formulário validar o e-mail em tempo real
+app.post("/api/validate-email", async (req, res) => {
+  try {
+    const { email } = req.body;
+    const result = await verifyEmailDeliverability(email);
+    if (!result.valid) {
+      return res.status(400).json({
+        valid: false,
+        error: result.reason,
+        message: result.reason,
+        suggestion: result.suggestion
+      });
+    }
+    return res.json({ valid: true });
+  } catch (err: any) {
+    return res.status(500).json({ valid: false, error: err.message });
+  }
+});
+
 // Helper de validação: mesmo evento no mesmo dia não permite comprar com mesmo email, whatsapp ou cpf
 async function checkDuplicateTicketBuyer(db: any, params: {
   email: string;
@@ -6566,6 +6708,20 @@ async function checkDuplicateTicketBuyer(db: any, params: {
 app.post("/api/tickets/validate-buyer", async (req, res) => {
   try {
     const { email, phone, document, eventDate, eventTitle } = req.body;
+
+    // 1. Verificação de autenticidade e entregabilidade do e-mail
+    if (email) {
+      const emailDeliverability = await verifyEmailDeliverability(email);
+      if (!emailDeliverability.valid) {
+        return res.status(400).json({
+          valid: false,
+          error: emailDeliverability.reason,
+          message: emailDeliverability.reason,
+          suggestion: emailDeliverability.suggestion
+        });
+      }
+    }
+
     const admin = await getFirebaseAdmin();
     const db = await getFirestoreDB(admin);
 
@@ -6611,6 +6767,16 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     }
 
     const { firstName, lastName, email, phone, document } = customerDetails;
+
+    // Verificação de autenticidade e entregabilidade do e-mail do comprador
+    const emailDeliverability = await verifyEmailDeliverability(email);
+    if (!emailDeliverability.valid) {
+      return res.status(400).json({
+        error: emailDeliverability.reason,
+        message: emailDeliverability.reason,
+        suggestion: emailDeliverability.suggestion
+      });
+    }
 
     step = "STEP 2: Inicialização do Firebase";
     console.log(`[${step}] Executando getFirebaseAdmin()...`);

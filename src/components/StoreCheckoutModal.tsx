@@ -309,10 +309,32 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
     return true;
   };
 
-  const nextStep = () => {
+  const [validatingEmail, setValidatingEmail] = useState(false);
+
+  const nextStep = async () => {
     setErrorMsg('');
     if (step === 1) {
       if (!validateStep1()) return;
+
+      try {
+        setValidatingEmail(true);
+        const emailRes = await fetch('/api/validate-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.toLowerCase().trim() })
+        });
+        const emailData = await emailRes.json().catch(() => ({}));
+        if (!emailRes.ok || emailData.valid === false) {
+          setErrorMsg(emailData.message || emailData.error || 'O e-mail informado não parece ser válido ou capaz de receber mensagens. Digite um e-mail verdadeiro.');
+          setValidatingEmail(false);
+          return;
+        }
+      } catch (errEmail) {
+        console.warn('[STORE EMAIL VALIDATION WARN]', errEmail);
+      } finally {
+        setValidatingEmail(false);
+      }
+
       setStep(2);
     } else if (step === 2) {
       if (deliveryData.type === 'delivery') {
@@ -760,8 +782,8 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
               </button>
             ) : <div/>}
             
-            <button onClick={nextStep} className="bg-[#ff4d00] text-black hover:bg-black hover:text-[#ff4d00] border border-transparent hover:border-[#ff4d00] font-oswald font-bold text-xs uppercase tracking-widest py-3 px-8 rounded-full transition-all duration-300 shadow-[0_4px_15px_rgba(255,77,0,0.25)] flex items-center gap-1 cursor-pointer">
-              <span>Avançar</span> <ArrowRight size={14} weight="bold"/>
+            <button onClick={nextStep} disabled={validatingEmail} className="bg-[#ff4d00] text-black hover:bg-black hover:text-[#ff4d00] border border-transparent hover:border-[#ff4d00] font-oswald font-bold text-xs uppercase tracking-widest py-3 px-8 rounded-full transition-all duration-300 shadow-[0_4px_15px_rgba(255,77,0,0.25)] flex items-center gap-1 cursor-pointer disabled:opacity-50">
+              <span>{validatingEmail ? 'Validando...' : 'Avançar'}</span> <ArrowRight size={14} weight="bold"/>
             </button>
           </div>
         )}

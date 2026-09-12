@@ -209,6 +209,13 @@ export function isValidEmail(email: string): boolean {
   const invalidTlds = ['con', 'cm', 'cpm', 'comm', 'coom', 'gmai', 'hotmial', 'yaho'];
   if (invalidTlds.includes(tld)) return false;
 
+  const commonTypos = ['gmai.com', 'gmaill.com', 'gamil.com', 'gmial.com', 'gmeil.com', 'gmail.com.br', 'hotmial.com', 'hotmaill.com', 'hotmai.com', 'outlok.com', 'yaho.com', 'yahooo.com'];
+  if (commonTypos.includes(domain)) return false;
+
+  // Block disposable email domains
+  const disposable = ['mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'sharklasers.com', 'dispostable.com', 'trashmail.com', 'throwawaymail.com', 'maildrop.cc', 'temp-mail.org', 'fakeinbox.com'];
+  if (disposable.includes(domain)) return false;
+
   // Detect repeating dummy sequences
   if (/^([a-z0-9])\1{4,}@/.test(clean)) return false;
 

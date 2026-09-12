@@ -163,6 +163,23 @@ export function Voucher() {
 
     setLoading(true);
 
+    // Validação de entregabilidade e autenticidade do e-mail
+    try {
+      const emailRes = await fetch('/api/validate-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailF })
+      });
+      const emailData = await emailRes.json().catch(() => ({}));
+      if (!emailRes.ok || emailData.valid === false) {
+        setErrorMsg(emailData.message || emailData.error || 'O e-mail informado não parece ser válido ou capaz de receber mensagens. Digite um e-mail verdadeiro.');
+        setLoading(false);
+        return;
+      }
+    } catch (errEmail) {
+      console.warn('[VOUCHER EMAIL VALIDATION WARN]', errEmail);
+    }
+
     try {
       const { findContactDuplicate } = await import('../utils/crm');
       const dup = await findContactDuplicate({
