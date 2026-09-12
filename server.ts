@@ -4698,6 +4698,20 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
           return res.status(400).json({ error: "Discrepância de preço detectada. Operação cancelada por segurança." });
         }
       }
+
+      // Validação anti-duplicação: mesmo evento no mesmo dia não pode repetir email, whatsapp ou cpf
+      const duplicateCheck = await checkDuplicateTicketBuyer(db, {
+        email,
+        phone: cleanPhone,
+        document: cleanCpf,
+        eventDate: singleItem.eventDate || null,
+        eventTitle: singleItem.title || null
+      });
+
+      if (duplicateCheck.hasDuplicate) {
+        console.warn(`[DUPLICATE TICKET BLOCKED IN PREFERENCE] ${duplicateCheck.reason}`);
+        return res.status(400).json({ error: duplicateCheck.reason, message: duplicateCheck.reason });
+      }
     } else {
       const itemsList = Array.isArray(items) ? items : [items];
       for (const item of itemsList) {
@@ -6469,6 +6483,115 @@ app.get("/api/mercadopago/config/public", async (req, res) => {
   }
 });
 
+// Helper de validação: mesmo evento no mesmo dia não permite comprar com mesmo email, whatsapp ou cpf
+async function checkDuplicateTicketBuyer(db: any, params: {
+  email: string;
+  phone: string;
+  document: string;
+  eventDate?: string | null;
+  eventTitle?: string | null;
+}): Promise<{ hasDuplicate: boolean; reason?: string }> {
+  try {
+    const cleanEmail = (params.email || "").trim().toLowerCase();
+    const cleanPhone = (params.phone || "").replace(/\D/g, "");
+    const cleanCpf = (params.document || "").replace(/\D/g, "");
+    const targetDate = (params.eventDate || "").split('T')[0].trim();
+    const targetDateBR = targetDate.includes('-') ? targetDate.split('-').reverse().join('/') : targetDate;
+    const cleanTargetTitle = (params.eventTitle || "").replace(/^Antecipado:\s*/i, '').trim().toUpperCase();
+
+    if (!cleanEmail && !cleanPhone && !cleanCpf) {
+      return { hasDuplicate: false };
+    }
+
+    // Buscar compras existentes
+    const comprasSnap = await db.collection("compras").get();
+
+    for (const docSnap of comprasSnap.docs) {
+      const c = docSnap.data();
+
+      // Ignorar compras canceladas/rejeitadas
+      const status = (c.statusPagamento || c.status || "").toLowerCase();
+      if (['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(status)) {
+        continue;
+      }
+
+      // 1. Verificar data do evento
+      const evDate = (c.eventDate || "").split('T')[0].trim();
+      const evDateBR = (c.dateStr || "").split('T')[0].trim();
+      const matchDate = (targetDate && (evDate === targetDate || evDate === targetDateBR || evDateBR === targetDate || evDateBR === targetDateBR));
+
+      // 2. Verificar evento/título
+      const cTitle = (c.ingresso?.eventoNome || c.eventoId || c.nomeEvento || c.items?.title || "").replace(/^Antecipado:\s*/i, '').trim().toUpperCase();
+      const matchTitle = cleanTargetTitle ? (cTitle.includes(cleanTargetTitle) || cleanTargetTitle.includes(cTitle)) : true;
+
+      // Se é o mesmo evento ou mesma data
+      if (matchDate || (cleanTargetTitle && matchTitle && (evDate === targetDate || !targetDate))) {
+        // Verificar e-mail
+        const docEmail = (c.email || c.clienteEmail || c.customerDetails?.email || "").trim().toLowerCase();
+        if (cleanEmail && docEmail && docEmail === cleanEmail) {
+          return {
+            hasDuplicate: true,
+            reason: `Já existe uma compra de ingresso para este evento nesta data com o e-mail informado (${params.email}). Forneça dados novos para continuar.`
+          };
+        }
+
+        // Verificar WhatsApp / Telefone
+        const docPhone = String(c.whatsapp || c.clienteWhatsapp || c.celular || c.customerDetails?.phone || "").replace(/\D/g, "");
+        if (cleanPhone && docPhone && docPhone.length >= 8 && (docPhone === cleanPhone || docPhone.endsWith(cleanPhone.slice(-8)))) {
+          return {
+            hasDuplicate: true,
+            reason: `Já existe uma compra de ingresso para este evento nesta data com o WhatsApp informado (${params.phone}). Forneça dados novos para continuar.`
+          };
+        }
+
+        // Verificar CPF / Documento
+        const docCpf = String(c.clienteCpf || c.customerDetails?.document || "").replace(/\D/g, "");
+        if (cleanCpf && docCpf && docCpf.length === 11 && docCpf === cleanCpf) {
+          return {
+            hasDuplicate: true,
+            reason: `Já existe uma compra de ingresso para este evento nesta data com o CPF informado. Forneça dados novos para continuar.`
+          };
+        }
+      }
+    }
+
+    return { hasDuplicate: false };
+  } catch (err) {
+    console.error("[CHECK DUPLICATE BUYER ERROR]", err);
+    return { hasDuplicate: false };
+  }
+}
+
+// Endpoint para validação prévia em tempo real no frontend
+app.post("/api/tickets/validate-buyer", async (req, res) => {
+  try {
+    const { email, phone, document, eventDate, eventTitle } = req.body;
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const check = await checkDuplicateTicketBuyer(db, {
+      email,
+      phone,
+      document,
+      eventDate,
+      eventTitle
+    });
+
+    if (check.hasDuplicate) {
+      return res.status(400).json({
+        valid: false,
+        error: check.reason,
+        message: check.reason
+      });
+    }
+
+    return res.json({ valid: true });
+  } catch (err: any) {
+    console.error("[VALIDATE BUYER ENDPOINT ERROR]", err);
+    return res.status(500).json({ error: "Erro ao validar dados do comprador.", details: err?.message });
+  }
+});
+
 app.post("/api/mercadopago/create-payment", async (req, res) => {
   let step = "STEP 1: Entrada da requisição";
   try {
@@ -6539,6 +6662,20 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
 
       const requestedQty = Number(singleItem.quantity) || 1;
       calculatedTotal = (matchedPrice || basePrice) * requestedQty;
+
+      // Validação anti-duplicação: mesmo evento no mesmo dia não pode repetir email, whatsapp ou cpf
+      const duplicateCheck = await checkDuplicateTicketBuyer(db, {
+        email,
+        phone,
+        document,
+        eventDate: eventDate || null,
+        eventTitle: singleItem.title || null
+      });
+
+      if (duplicateCheck.hasDuplicate) {
+        console.warn(`[DUPLICATE TICKET BLOCKED] ${duplicateCheck.reason}`);
+        return res.status(400).json({ error: duplicateCheck.reason, message: duplicateCheck.reason });
+      }
     } else {
       const itemsList = Array.isArray(items) ? items : [items];
       for (const item of itemsList) {

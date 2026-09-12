@@ -112,9 +112,39 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     return true;
   };
 
-  const handleNextStep = () => {
+  const [validatingBuyer, setValidatingBuyer] = useState(false);
+
+  const handleNextStep = async () => {
     if (step === 1) {
       if (validateStep1()) {
+        try {
+          setValidatingBuyer(true);
+          setErrorMsg('');
+
+          const res = await fetch('/api/tickets/validate-buyer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: email.toLowerCase().trim(),
+              phone: phone.replace(/\D/g, ''),
+              document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
+              eventDate: itemData.eventDate || null,
+              eventTitle: itemData.title || null
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.valid === false) {
+            setErrorMsg(data.message || data.error || 'Estes dados já foram utilizados para comprar ingresso deste evento nesta data. Forneça dados novos.');
+            setValidatingBuyer(false);
+            return;
+          }
+        } catch (e: any) {
+          console.warn('[VALIDATE BUYER ERROR]', e);
+        } finally {
+          setValidatingBuyer(false);
+        }
+
         addOrUpdateCRMContact(
           {
             nome: firstName.trim(),
@@ -418,10 +448,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     variant="primary"
                     fullWidth
                     size="lg"
+                    disabled={validatingBuyer}
                     className="shadow-[0_4px_20px_rgba(255,77,0,0.25)]"
                     icon={<i className="ph ph-arrow-right"></i>}
                   >
-                    CONTINUAR
+                    {validatingBuyer ? 'VALIDANDO DADOS...' : 'CONTINUAR'}
                   </Button>
                 </div>
               </div>

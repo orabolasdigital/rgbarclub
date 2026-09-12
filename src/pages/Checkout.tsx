@@ -123,6 +123,32 @@ export function Checkout() {
        }
     }
 
+    try {
+      setLoading(true);
+      const res = await fetch('/api/tickets/validate-buyer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleanEmail,
+          phone: cleanPhone,
+          document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
+          eventDate: itemData.eventDate || null,
+          eventTitle: itemData.title || null
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.valid === false) {
+        setErrorMsg(data.message || data.error || 'Estes dados já foram utilizados para comprar ingresso deste evento nesta data. Forneça dados novos.');
+        setLoading(false);
+        return;
+      }
+    } catch (e: any) {
+      console.warn('[VALIDATE BUYER ERROR]', e);
+    } finally {
+      setLoading(false);
+    }
+
     // Registra/atualiza o contato no CRM imediatamente após preenchimento dos dados
     addOrUpdateCRMContact(
       {
@@ -169,7 +195,8 @@ export function Checkout() {
               quantity: Number(itemData.quantity)
             }
           ],
-          totalAmount: Number(amount)
+          totalAmount: Number(amount),
+          eventDate: itemData.eventDate || null
         }
       };
 
