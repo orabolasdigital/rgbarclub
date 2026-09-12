@@ -141,7 +141,7 @@ export function PDV() {
 
   const executeAutoFechamentoCaixa = async (limiteHorasVal: number) => {
     try {
-      const { doc, setDoc, addDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
+      const { doc, getDoc, setDoc, addDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
       const { db } = await import('../../lib/firebase');
       
       const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
@@ -218,16 +218,47 @@ export function PDV() {
         observacao: obsTexto
       }, { merge: true });
 
-      // 4. Liberar todos os armários reservados para não haver sobreturno
+      // 4. Dar baixa nas compras online associadas e liberar todos os armários reservados
       const qReservados = query(collection(db, 'pdv_armarios'), where('status', '==', 'reservado'));
       const snap = await getDocs(qReservados);
       let liberadosCount = 0;
       for (const d of snap.docs) {
+        const armData = d.data();
+        if (armData.codigoSite) {
+          try {
+            const compDocRef = doc(db, 'compras', armData.codigoSite);
+            const compSnap = await getDoc(compDocRef);
+            let targetRef = null;
+            if (compSnap.exists()) {
+              targetRef = compDocRef;
+            } else {
+              const qVoucher = query(collection(db, 'compras'), where('codigoIngresso', '==', armData.codigoSite));
+              const snapVoucher = await getDocs(qVoucher);
+              if (!snapVoucher.empty) {
+                targetRef = snapVoucher.docs[0].ref;
+              }
+            }
+
+            if (targetRef) {
+              await updateDoc(targetRef, {
+                usado: true,
+                dataUso: dataFechamentoIso,
+                motivoBaixa: "Baixa automática no fechamento do caixa (SISTEMA) - no-show considerado utilizado",
+                armarioAlocado: null
+              });
+              console.log(`[AUTO-FECHAMENTO PDV] Compra ${armData.codigoSite} baixada automaticamente como utilizada (no-show).`);
+            }
+          } catch (errCompra) {
+            console.error(`[AUTO-FECHAMENTO PDV] Erro ao dar baixa na compra ${armData.codigoSite}:`, errCompra);
+          }
+        }
+
         await updateDoc(d.ref, {
           status: 'livre',
           clienteNome: '',
           clienteEmail: '',
           clienteWhatsapp: '',
+          clienteCpf: '',
           codigoSite: '',
           comandaAtualId: '',
           eventDate: null,
@@ -236,7 +267,7 @@ export function PDV() {
         liberadosCount++;
       }
 
-      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${liberadosCount} armários reservados liberados.`);
+      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${liberadosCount} armários reservados tiveram baixa e foram liberados.`);
 
       // 5. Enviar relatório completo por e-mail para o clube
       try {

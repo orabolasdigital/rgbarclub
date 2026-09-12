@@ -6366,13 +6366,15 @@ async function reserveLockerForApprovedTicket(
       return;
     }
 
-    let lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").where("categoria", "==", "Armário").limit(1).get();
-    if (lockerQuery.empty) {
-      lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").limit(1).get();
-    }
+    let lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").get();
+    let candidates = lockerQuery.docs.filter((d: any) => {
+      const data = d.data();
+      const num = parseInt(data.numero || d.id);
+      return num >= 30 && num <= 70 && (!data.categoria || data.categoria === "Armário");
+    });
 
-    if (!lockerQuery.empty) {
-      const lockerDoc = lockerQuery.docs[0];
+    if (candidates.length > 0) {
+      const lockerDoc = candidates[0];
       await lockerDoc.ref.update({
         status: "reservado",
         clienteNome: fullName,
@@ -6380,11 +6382,12 @@ async function reserveLockerForApprovedTicket(
         clienteWhatsapp: customerDetails.phone,
         clienteCpf: customerDetails.document,
         codigoSite: voucherCode,
+        eventDate: finalEventDate || null,
         reservadoEm: new Date().toISOString()
       });
-      console.log(`[LOCKER RESERVATION] Armário #${lockerDoc.id} reservado com sucesso para ${fullName}`);
+      console.log(`[LOCKER RESERVATION] Armário #${lockerDoc.id} (30-70) reservado com sucesso para ${fullName}`);
     } else {
-      console.log("[LOCKER RESERVATION] Nenhum armário livre foi localizado para reservar.");
+      console.log("[LOCKER RESERVATION] Nenhum armário livre na faixa 30-70 foi localizado para reservar.");
     }
   } catch (err: any) {
     console.error("[LOCKER RESERVATION] Erro ao reservar armário:", err);

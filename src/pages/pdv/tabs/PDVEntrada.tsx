@@ -109,9 +109,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     // 1. RETRIEVE ALL EVENTS TO MAP TITLES TO DATES
     const eventDateMap: Record<string, string> = {};
+    let eventsSnap: any = null;
     try {
-      const eventsSnap = await getDocs(collection(db, 'events'));
-      eventsSnap.docs.forEach(doc => {
+      eventsSnap = await getDocs(collection(db, 'events'));
+      eventsSnap.docs.forEach((doc: any) => {
         const evData = doc.data();
         if (evData.title && evData.date) {
           eventDateMap[evData.title.toUpperCase().trim()] = evData.date;
@@ -224,75 +225,81 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     }
 
     // 2. AUTO-ALLOCATE LOCKERS FOR TODAY'S COMPRAS (APPROVED OR PENDING)
-    const activeEvt = eventoCaixa || (eventsSnap?.docs ? eventsSnap.docs.map(d => ({ id: d.id, ...d.data() } as any)).find(ev => {
+    // Regra 1: Toda compra de ingresso antecipado pelo site deve aparecer como reservado, independente se o caixa estiver aberto ou fechado.
+    // Regra 2: A reserva do armário deve ser correspondente à data do evento comprado e nunca à data da compra.
+    const activeEvt = eventoCaixa || (eventsSnap?.docs ? eventsSnap.docs.map((d: any) => ({ id: d.id, ...d.data() })).find((ev: any) => {
       if (ev.date === activeDate) return true;
       if (Array.isArray(ev.selectedDates) && ev.selectedDates.includes(activeDate)) return true;
       return false;
     }) : null);
 
-    if (activeEvt) {
-      try {
-        const armariosDisponiveis = data.filter((a: any) => 
-          a.categoria === 'Armário' && 
-          a.status === 'livre' && 
-          parseInt(a.numero) >= 30 && 
-          parseInt(a.numero) <= 70
-        ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
+    try {
+      const armariosDisponiveis = data.filter((a: any) => 
+        a.categoria === 'Armário' && 
+        a.status === 'livre' && 
+        parseInt(a.numero) >= 30 && 
+        parseInt(a.numero) <= 70
+      ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
 
-        if (armariosDisponiveis.length > 0) {
-          const snapCompras = await getDocs(collection(db, 'compras'));
+      if (armariosDisponiveis.length > 0) {
+        const snapCompras = await getDocs(collection(db, 'compras'));
 
-          for (const compDoc of snapCompras.docs) {
-            if (armariosDisponiveis.length === 0) break;
-            const c = compDoc.data();
+        for (const compDoc of snapCompras.docs) {
+          if (armariosDisponiveis.length === 0) break;
+          const c = compDoc.data();
 
+          const evDateStr = getEventDateOfDoc(c);
+          const matchDate = isEventToday(evDateStr);
+
+          let matchEvent = true;
+          if (activeEvt) {
             const targetTitle = (activeEvt.title || "").toUpperCase().trim();
             const targetId = String(activeEvt.id || "");
             const docTitle = (c.nomeEvento || c.eventoId || c.ingresso?.eventoNome || c.items?.title || "").toUpperCase().trim();
 
-            const matchEvent = 
+            const isSpecificMatch = 
               (c.eventId && String(c.eventId) === targetId) ||
               (c.eventoId && String(c.eventoId) === targetId) ||
               (targetTitle && docTitle.includes(targetTitle));
 
-            const evDateStr = getEventDateOfDoc(c);
-            const matchDate = isEventToday(evDateStr);
+            // Se a data bate com hoje, dá match mesmo se o título divergir levemente
+            matchEvent = matchDate || isSpecificMatch;
+          }
 
-            const isEligibleStatus = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
+          const isEligibleStatus = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
 
-            if (matchEvent && matchDate && isEligibleStatus && !c.usado && !c.armarioAlocado) {
-              const isAlreadyAllocated = data.some((a: any) => a.codigoSite === (c.codigoIngresso || compDoc.id));
-              if (isAlreadyAllocated) continue;
+          if (matchDate && matchEvent && isEligibleStatus && !c.usado && !c.armarioAlocado) {
+            const isAlreadyAllocated = data.some((a: any) => a.codigoSite === (c.codigoIngresso || compDoc.id));
+            if (isAlreadyAllocated) continue;
 
-              const armAlocado = armariosDisponiveis.pop();
-              if (armAlocado) {
-                console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
-                const updateObj = {
-                  status: 'reservado',
-                  clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
-                  clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
-                  clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                  clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
-                  codigoSite: c.codigoIngresso || compDoc.id,
-                  eventDate: activeDate,
-                  reservadoEm: new Date().toISOString()
-                };
-                const batch = writeBatch(db);
-                batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
-                batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
-                await batch.commit();
+            const armAlocado = armariosDisponiveis.pop();
+            if (armAlocado) {
+              console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
+              const updateObj = {
+                status: 'reservado',
+                clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
+                clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                codigoSite: c.codigoIngresso || compDoc.id,
+                eventDate: activeDate,
+                reservadoEm: new Date().toISOString()
+              };
+              const batch = writeBatch(db);
+              batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
+              batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
+              await batch.commit();
 
-                const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
-                if (localIdx !== -1) {
-                  data[localIdx] = { ...data[localIdx], ...updateObj };
-                }
+              const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
+              if (localIdx !== -1) {
+                data[localIdx] = { ...data[localIdx], ...updateObj };
               }
             }
           }
         }
-      } catch (errAlloc) {
-        console.error("Erro ao rodar auto alocacao em fetchArmarios:", errAlloc);
       }
+    } catch (errAlloc) {
+      console.error("Erro ao rodar auto alocacao em fetchArmarios:", errAlloc);
     }
 
     // 3. FETCH DETAILED VOUCHERS FOR ALL CURRENTLY RESERVED LOCKERS TO VERIFY DATES
