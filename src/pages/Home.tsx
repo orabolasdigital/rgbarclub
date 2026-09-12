@@ -570,7 +570,23 @@ export function Home() {
                             <span id="proofTextBanner">CALCULANDO INTERESSADOS...</span>
                         </div>
                         
-                        <a href="#" id="btnBannerLink" className="btn-ingresso-destaque w-full text-center py-4 font-oswald text-[14px] md:text-[16px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2">
+                        <a 
+                            href="#" 
+                            id="btnBannerLink" 
+                            onClick={(e) => {
+                                const currentHref = e.currentTarget.getAttribute('href');
+                                if (!currentHref || currentHref === '#' || currentHref === '') {
+                                    e.preventDefault();
+                                    const w = window as any;
+                                    if (w.CURRENT_EVENT_URL && w.CURRENT_EVENT_URL !== '#') {
+                                        window.location.href = w.CURRENT_EVENT_URL;
+                                    } else {
+                                        window.location.href = '/agenda';
+                                    }
+                                }
+                            }}
+                            className="btn-ingresso-destaque w-full text-center py-4 font-oswald text-[14px] md:text-[16px] font-bold uppercase tracking-widest rounded-none flex items-center justify-center gap-2"
+                        >
                             COMPRAR INGRESSO ANTECIPADO &rarr;
                         </a>
                     </div>

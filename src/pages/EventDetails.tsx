@@ -339,7 +339,9 @@ export function EventDetails() {
   }, [event, passedDate]);
 
   const handleCheckout = async () => {
-    if (!event || !event.priceAdvance) {
+    const rawPrice = event?.priceAdvance;
+    const numPrice = Number(String(rawPrice ?? '').replace(/[^\d.,]/g, '').replace(',', '.'));
+    if (!event || isNaN(numPrice) || numPrice <= 0) {
        alert("Preço antecipado não definido para este evento.");
        return;
     }

@@ -556,7 +556,11 @@ export function initHomeLogic() {
       }
       
       const btnBanner = document.getElementById('btnBannerLink') as HTMLAnchorElement;
-      if (btnBanner) btnBanner.href = w.generateWixEventUrl(ev, targetDate);
+      if (btnBanner) {
+          const generatedUrl = w.generateWixEventUrl(ev, targetDate);
+          btnBanner.href = generatedUrl;
+          w.CURRENT_EVENT_URL = generatedUrl;
+      }
 
       const animContainer = document.getElementById('animacao-container');
       if (animContainer) {

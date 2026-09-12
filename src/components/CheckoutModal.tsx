@@ -42,12 +42,15 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const [docType, setDocType] = useState('CPF'); // CPF or Passaporte
   const [document, setDocument] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [validatingBuyer, setValidatingBuyer] = useState(false);
   
   const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
 
-  const amount = itemData.price * itemData.quantity;
+  const priceNum = Number(itemData?.price) || 0;
+  const quantityNum = Number(itemData?.quantity) || 1;
+  const amount = priceNum * quantityNum;
 
   useEffect(() => {
     if (isOpen) {
@@ -111,8 +114,6 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     
     return true;
   };
-
-  const [validatingBuyer, setValidatingBuyer] = useState(false);
 
   const handleNextStep = async () => {
     if (step === 1) {
@@ -473,7 +474,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                   <ul className="text-gray-300 font-barlow text-sm space-y-4 marker-orange">
                     <li className="flex items-start gap-2">
                       <div className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00] mt-1.5"></div>
-                      <p>Sua entrada no valor de <strong>R$ {itemData.basePrice ? itemData.basePrice.toFixed(2).replace('.', ',') : ''}</strong> será acrescida da <strong>taxa administrativa de R$ {itemData.taxValue ? itemData.taxValue.toFixed(2).replace('.', ',') : ''}</strong>, totalizando <strong>R$ {amount.toFixed(2).replace('.', ',')}</strong>.</p>
+                      <p>Sua entrada no valor de <strong>R$ {itemData?.basePrice !== undefined ? Number(itemData.basePrice).toFixed(2).replace('.', ',') : (Number(itemData?.price) || 0).toFixed(2).replace('.', ',')}</strong> será acrescida da <strong>taxa administrativa de R$ {itemData?.taxValue !== undefined ? Number(itemData.taxValue).toFixed(2).replace('.', ',') : '0,00'}</strong>, totalizando <strong>R$ {amount.toFixed(2).replace('.', ',')}</strong>.</p>
                     </li>
                     <li className="flex items-start gap-2">
                       <div className="w-1.5 h-1.5 shrink-0 rounded-full bg-[#ff4d00] mt-1.5"></div>

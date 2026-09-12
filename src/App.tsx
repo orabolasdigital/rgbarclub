@@ -43,6 +43,7 @@ const PDVEspelhoPage = React.lazy(() => import('./pages/pdv/PDVEspelhoPage').the
 
 import { TrackingInjector } from './components/TrackingInjector';
 import { AgeGate } from './components/AgeGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 function ProtectedRoute({ pageKey, children }: { pageKey: string; children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
@@ -150,7 +151,8 @@ export default function App() {
         <SubdomainHandler />
         <AgeGate />
         <Layout>
-          <React.Suspense fallback={<PageLoadingFallback />}>
+          <ErrorBoundary>
+            <React.Suspense fallback={<PageLoadingFallback />}>
             {isPainelSubdomain ? (
               <Routes>
                 <Route path="/" element={<AdminDashboard />} />
@@ -330,7 +332,8 @@ export default function App() {
               </Routes>
             )}
           </React.Suspense>
-        </Layout>
+        </ErrorBoundary>
+      </Layout>
       </BrowserRouter>
     </HelmetProvider>
   );
