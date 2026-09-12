@@ -1537,20 +1537,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           <button
                              type="button"
                              onClick={handleExtenderValidade}
-                             disabled={extendingValidity || cancelingReserva}
+                             disabled={extendingValidity}
                              className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-oswald uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-purple-500/30 disabled:opacity-50 font-bold border border-purple-400/30"
                              title="Adicionar mais 7 dias de validade a este ingresso/reserva"
                           >
                              <span>{extendingValidity ? 'RENOVANDO...' : '+7 DIAS DE VALIDADE'}</span>
-                          </button>
-                          <button
-                             type="button"
-                             onClick={handleDarBaixaReserva}
-                             disabled={extendingValidity || cancelingReserva}
-                             className="w-full sm:w-auto bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-oswald uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-red-500/30 disabled:opacity-50 font-bold border border-red-400/30"
-                             title="Dar baixa nesta reserva antiga e liberar o armário"
-                          >
-                             <span>{cancelingReserva ? 'BAIXANDO...' : 'DAR BAIXA / LIBERAR'}</span>
                           </button>
                        </div>
                     </div>
