@@ -141,7 +141,29 @@ export const BLOCKED_EMAILS = [
   'andergomes.sp@gmail.com',
   'andergomes.sp@gmail',
   'andergomesx@gmail.com',
-  'rgbarclubleather@gmail.com'
+  'rgbarclubleather@gmail.com',
+  // E-mails inválidos/rejeitados na campanha de e-mails:
+  'pedroasi7@gmail.com',
+  'silverthechoixe@gmail.com',
+  'penetra@gmail.com',
+  'orabolds@gmail.com',
+  'eduardo@usp.br',
+  'matheustoledodecampos@gmail.com',
+  'fe-henmrique@hotmail.com',
+  'leomrlima@gmail.com',
+  'danielapolloh869@icloud.com',
+  'o_quim99@yahoo.com',
+  'andreo@gmail.com',
+  'spicom83@gmail.com.br',
+  'nd@gmail.com',
+  'guiilhermeyago@yahoo.com',
+  'pedro_tancini@gmail.com',
+  'markuslevu@gmail.com',
+  'gigho@glail.com',
+  'diasevangivaldo373@gmail.com',
+  'jon.holguon17@gmail.com',
+  'samuel.pereir.2012@gmail.com',
+  'jun.ju@hotmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -343,8 +365,12 @@ export function validateEmail(email: string): { isValid: boolean; message: strin
     return { isValid: false, message: `Final de e-mail inválido ".${tld}". Você quis dizer ".com"?`, formatted };
   }
 
+  if (isBlockedEmail(formatted)) {
+    return { isValid: false, message: 'Este e-mail é inválido. Por favor, utilize um e-mail válido.', formatted };
+  }
+
   if (!isValidEmail(formatted)) {
-    return { isValid: false, message: 'Formato de e-mail inválido. Verifique os dados digitados.', formatted };
+    return { isValid: false, message: 'Este e-mail é inválido. Verifique os dados digitados.', formatted };
   }
 
   return { isValid: true, message: '', formatted };

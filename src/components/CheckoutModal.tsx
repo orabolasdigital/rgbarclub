@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome, isBlockedEmail } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { Button } from './ui/Button';
@@ -88,8 +88,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       return false;
     }
 
-    if (!isValidEmail(email)) {
-      setErrorMsg('E-mail inválido.');
+    if (isBlockedEmail(email) || !isValidEmail(email)) {
+      setErrorMsg('Este e-mail é inválido. Por favor, utilize um e-mail válido.');
       return false;
     }
     

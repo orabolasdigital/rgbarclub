@@ -7,7 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF, isBlockedEmail } from '../utils/formValidation';
 import { SEO } from '../components/seo/SEO';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
@@ -130,8 +130,8 @@ export function Voucher() {
       return;
     }
 
-    if (!isValidEmail(formData.email)) {
-      setErrorMsg('E-mail inválido ou incompleto.');
+    if (isBlockedEmail(formData.email) || !isValidEmail(formData.email)) {
+      setErrorMsg('Este e-mail é inválido. Por favor, utilize um e-mail válido.');
       return;
     }
 

@@ -6521,6 +6521,34 @@ const COMMON_DOMAIN_TYPOS: Record<string, string> = {
   "yaho.com.br": "yahoo.com.br"
 };
 
+const BLOCKED_INVALID_EMAILS = new Set([
+  'pedroasi7@gmail.com',
+  'silverthechoixe@gmail.com',
+  'penetra@gmail.com',
+  'orabolds@gmail.com',
+  'eduardo@usp.br',
+  'matheustoledodecampos@gmail.com',
+  'fe-henmrique@hotmail.com',
+  'leomrlima@gmail.com',
+  'danielapolloh869@icloud.com',
+  'o_quim99@yahoo.com',
+  'andreo@gmail.com',
+  'spicom83@gmail.com.br',
+  'nd@gmail.com',
+  'guiilhermeyago@yahoo.com',
+  'pedro_tancini@gmail.com',
+  'markuslevu@gmail.com',
+  'gigho@glail.com',
+  'diasevangivaldo373@gmail.com',
+  'jon.holguon17@gmail.com',
+  'samuel.pereir.2012@gmail.com',
+  'jun.ju@hotmail.com',
+  'andergomes.sp@gmail.com',
+  'andergomes.sp@gmail',
+  'andergomesx@gmail.com',
+  'rgbarclubleather@gmail.com'
+]);
+
 // Verificação profunda e silenciosa da autenticidade e entregabilidade do e-mail
 async function verifyEmailDeliverability(rawEmail: string): Promise<{
   valid: boolean;
@@ -6530,6 +6558,13 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
   try {
     const email = String(rawEmail || "").trim().toLowerCase();
     
+    if (BLOCKED_INVALID_EMAILS.has(email)) {
+      return {
+        valid: false,
+        reason: "Este e-mail é inválido. Por favor, forneça um e-mail válido para continuar."
+      };
+    }
+
     // 1. Sintaxe RFC básica
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
     if (!email || !emailRegex.test(email)) {

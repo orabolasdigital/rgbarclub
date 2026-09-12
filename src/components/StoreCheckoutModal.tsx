@@ -6,7 +6,7 @@ import { X, MapPinLine, House, IdentificationCard, Truck, ShoppingCart, ArrowRig
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome, isBlockedEmail } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { useNavigate } from 'react-router-dom';
@@ -280,8 +280,8 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
       return false;
     }
 
-    if (!isValidEmail(email)) {
-      setErrorMsg('Formato de e-mail inválido.');
+    if (isBlockedEmail(email) || !isValidEmail(email)) {
+      setErrorMsg('Este e-mail é inválido. Por favor, utilize um e-mail válido.');
       return false;
     }
     

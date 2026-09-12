@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
-import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome } from '../utils/formValidation';
+import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -91,8 +91,8 @@ export function Checkout() {
     }
 
     // Validação de E-mail
-    if (!isValidEmail(email)) {
-      setErrorMsg('Por favor, digite um endereço de e-mail válido.');
+    if (isBlockedEmail(email) || !isValidEmail(email)) {
+      setErrorMsg('Este e-mail é inválido. Por favor, forneça um e-mail válido.');
       return;
     }
 

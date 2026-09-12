@@ -1,5 +1,6 @@
 import { db } from '../lib/firebase';
 import { collection, query, getDocs, doc, setDoc, updateDoc, addDoc, serverTimestamp, where, limit } from 'firebase/firestore';
+import { isBlockedEmail } from './formValidation';
 
 export interface CRMContact {
   id?: string;
@@ -175,6 +176,11 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
         }
         if (data.whatsapp && (data.whatsapp.replace(/\D/g, '').includes('11983353793') || data.whatsapp.replace(/\D/g, '').includes('983353793'))) {
           data.whatsapp = '';
+        }
+
+        if (data.email && isBlockedEmail(data.email)) {
+          console.warn('[CRM BLOCKED] Tentativa de cadastro com e-mail bloqueado/inválido ignorada:', data.email);
+          return null;
         }
 
         // Standardize Name, Sobrenome, WhatsApp, Email, Documento
