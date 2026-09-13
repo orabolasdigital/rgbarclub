@@ -43,14 +43,20 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     prodMap.set(d.id, p);
   });
 
-  // 2. Fetch all comandas pagas between abertura and fechamento
+  // 2. Fetch all comandas pagas between abertura and fechamento (with tolerance window for events)
   const qComandas = query(collection(db, "comandas"), where("status", "==", "paga"));
   const comSnap = await getDocs(qComandas);
+  const inicioJanela = new Date(dataAbertura.getTime() - 3600000); // 1h antes
+  const fimJanela = new Date(dataFechamento.getTime() + 1800000);   // 30m após
+
   let comandas = comSnap.docs
     .map(d => ({ id: d.id, ...d.data() } as any))
     .filter(c => {
-       const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
-       return hSaida >= dataAbertura && hSaida <= dataFechamento;
+       const hSaida = c.horaSaida ? new Date(c.horaSaida) : null;
+       const hEntrada = c.horaEntrada ? new Date(c.horaEntrada) : null;
+       const cDate = c.createdAt ? new Date(c.createdAt) : null;
+       const dates = [hSaida, hEntrada, cDate].filter(Boolean) as Date[];
+       return dates.some(d => d >= inicioJanela && d <= fimJanela);
     });
 
   // 3. Fetch compras for this event/day

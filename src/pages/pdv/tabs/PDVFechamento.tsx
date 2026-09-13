@@ -1056,9 +1056,38 @@ export function PDVFechamento({
         ) : null}
 
         <div className="mt-12 flex flex-col gap-4 pt-8">
-          <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
-            Histórico de Fechamentos
-          </h3>
+          <div className="flex justify-between items-center">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+              Histórico de Fechamentos
+            </h3>
+            <button
+              onClick={async () => {
+                if (window.confirm("Deseja verificar e recalcular todos os relatórios com faturamento zerado no histórico com base nas comandas reais?")) {
+                  try {
+                    const res = await fetch("/api/admin/pdv/fix-caixas-zerados", { method: "POST" });
+                    const data = await res.json();
+                    if (data.success) {
+                      alert(`Concluído! ${data.updatedCount} relatórios foram recalculados com o faturamento real.`);
+                      // Recarrega histórico
+                      const q = query(collection(db, "caixas_fechados"));
+                      const snap = await getDocs(q);
+                      const d = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+                        .sort((a: any, b: any) => new Date(b.dataFechamento).getTime() - new Date(a.dataFechamento).getTime());
+                      setHistoricoFechamentos(d);
+                    } else {
+                      alert("Erro: " + (data.error || "Não foi possível recalcular."));
+                    }
+                  } catch (e: any) {
+                    alert("Falha na requisição: " + e.message);
+                  }
+                }
+              }}
+              className="bg-white/10 hover:bg-[#ff4d00] hover:text-black text-gray-300 px-3 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors flex items-center gap-1.5"
+            >
+              <i className="ph ph-arrows-clockwise text-sm"></i>
+              Recalcular Fechamentos Zerados
+            </button>
+          </div>
           <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>

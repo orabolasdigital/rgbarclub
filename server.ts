@@ -1121,6 +1121,129 @@ const runFabianoComandaCorrection = async (db: any) => {
   }
 };
 
+// Rotina de boot para recalcular e corrigir todos os relatórios de caixa fechados zerados
+const fixAllZeroCaixasReports = async (db: any) => {
+  try {
+    console.log("[BOOT CORREÇÃO CAIXAS ZERADOS] Iniciando auditoria e recálculo dos caixas_fechados zerados...");
+    const caixasSnap = await db.collection("caixas_fechados").get();
+    const comSnap = await db.collection("comandas").get();
+    const comandas = comSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+
+    let correctedCount = 0;
+
+    for (const docSnap of caixasSnap.docs) {
+      const c = docSnap.data();
+      const id = docSnap.id;
+      const faturamentoTotal = Number(c.faturamentoTotal || 0);
+
+      // Abertura e fechamento
+      const dtAbertura = c.dataAbertura ? new Date(c.dataAbertura) : null;
+      const dtFechamento = c.dataFechamento ? new Date(c.dataFechamento) : null;
+
+      if (!dtAbertura || !dtFechamento) continue;
+
+      // Obter a data local (AAAA-MM-DD) do evento e do turno
+      const dateAberturaIso = dtAbertura.toISOString().split("T")[0];
+      const prevDay = new Date(dtAbertura.getTime() - 86400000).toISOString().split("T")[0];
+      const nextDay = new Date(dtAbertura.getTime() + 86400000).toISOString().split("T")[0];
+
+      // Buscar comandas correspondentes por janela de horário ou por proximidade de data do evento
+      const inicio = new Date(dtAbertura.getTime() - 3600000); // 1h antes
+      const fim = new Date(dtFechamento.getTime() + 1800000);   // 30min após
+
+      const turnoComandas = comandas.filter((com: any) => {
+        const hEntrada = com.horaEntrada ? new Date(com.horaEntrada) : null;
+        const hSaida = com.horaSaida ? new Date(com.horaSaida) : null;
+        const cDate = com.createdAt ? new Date(com.createdAt) : null;
+        const dates = [hEntrada, hSaida, cDate].filter(Boolean) as Date[];
+
+        // 1. Coincidência direta de timestamp na janela
+        const inWindow = dates.some(d => d >= inicio && d <= fim);
+        if (inWindow) return true;
+
+        // 2. Coincidência pelo nome do evento e data do evento se o caixa estava zerado
+        if (faturamentoTotal === 0 && c.evento && c.evento !== "Sem Evento") {
+          const comEvento = (com.evento?.title || com.evento?.titulo || com.nomeEvento || com.evento || "").toLowerCase();
+          const caixaEvento = String(c.evento).toLowerCase();
+          const eventMatches = comEvento && (caixaEvento.includes(comEvento) || comEvento.includes(caixaEvento));
+
+          const datesStr = [com.horaEntrada, com.horaSaida, com.createdAt, com.date].filter(Boolean).map(String);
+          const dateMatches = datesStr.some(ds => ds.includes(dateAberturaIso) || ds.includes(nextDay) || ds.includes(prevDay));
+
+          if (eventMatches && dateMatches) return true;
+        }
+
+        return false;
+      });
+
+      let sumTotalPago = 0;
+      let sumIngresso = 0;
+      let sumConsumo = 0;
+      let sumDinheiro = 0;
+      let sumMaquininha = 0;
+
+      turnoComandas.forEach((tc: any) => {
+        // Ingresso real do cliente (seja balcão, site ou promo)
+        const vIngressoReal = Number(tc.ingresso?.valor || 0);
+        const vEntradaBalcao = Number(tc.ingresso?.tipo === 'site' ? 0 : tc.ingresso?.valor || 0) || 0;
+        const cSubtotal = Number(tc.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+        const descSafe = Number(tc.desconto || 0);
+        const credVoucher = Number(tc.creditoVoucher || 0);
+        
+        // Total no PDV (consumo + entrada balcão)
+        const calcTotalBalcao = Math.max(0, cSubtotal + vEntradaBalcao - descSafe - credVoucher);
+        const pagoBalcao = tc.totalPago !== undefined && tc.totalPago !== null ? Number(tc.totalPago) : calcTotalBalcao;
+
+        // Faturamento total do evento (ingresso total gasto + consumação total gasta)
+        const gastoRealTotal = cSubtotal + vIngressoReal - descSafe;
+
+        sumIngresso += vIngressoReal;
+        sumConsumo += cSubtotal;
+
+        // Para os caixas zerados pelo sistema, considerar o valor total gasto real
+        sumTotalPago += (tc.ingresso?.tipo === 'site' && pagoBalcao === 0) ? vIngressoReal : (pagoBalcao + (tc.ingresso?.tipo === 'site' ? vIngressoReal : 0));
+
+        if (tc.formaPagamento === "Dividido" && Array.isArray(tc.divisaoPagamento)) {
+          tc.divisaoPagamento.forEach((dp: any) => {
+            const dV = Number(dp.valor || 0);
+            if (dp.forma === "Dinheiro") sumDinheiro += dV;
+            else sumMaquininha += dV;
+          });
+        } else if (tc.formaPagamento === "Dinheiro") {
+          sumDinheiro += pagoBalcao;
+        } else {
+          sumMaquininha += (tc.ingresso?.tipo === 'site' && pagoBalcao === 0) ? vIngressoReal : pagoBalcao;
+        }
+      });
+
+      console.log(`[AUDIT CAIXA] ${c.evento} (${c.dataFechamento}) -> Faturamento gravado: R$ ${faturamentoTotal} | Recalculado: R$ ${sumTotalPago} (Ingressos: R$ ${sumIngresso}, Consumo: R$ ${sumConsumo}, ${turnoComandas.length} comandas)`);
+
+      // Se o caixa fechado está zerado e encontramos comandas com faturamento
+      if (faturamentoTotal === 0 && sumTotalPago > 0) {
+        await docSnap.ref.update({
+          faturamentoTotal: sumTotalPago,
+          faturamentoLiquido: sumTotalPago,
+          totalDinheiroSistema: sumDinheiro,
+          totalMaquininhaSistema: sumMaquininha,
+          valorInformadoDinheiro: sumDinheiro,
+          valorInformadoMaquininha: sumMaquininha,
+          totalIngressos: sumIngresso,
+          totalConsumo: sumConsumo,
+          comandas: turnoComandas.length,
+          recalculadoEm: new Date().toISOString(),
+          observacaoCorrecao: `Valores recalculados pelo sistema com base em ${turnoComandas.length} comandas do turno (R$ ${sumIngresso} ingressos + R$ ${sumConsumo} consumo).`
+        });
+        console.log(`[BOOT CORREÇÃO CAIXAS ZERADOS] Relatório ${id} (${c.evento}) atualizado de R$ 0,00 para R$ ${sumTotalPago.toFixed(2)} com sucesso!`);
+        correctedCount++;
+      }
+    }
+
+    console.log(`[BOOT CORREÇÃO CAIXAS ZERADOS] Concluído! ${correctedCount} relatórios zerados foram corrigidos com os valores reais de ingressos e consumo.`);
+  } catch (err: any) {
+    console.error("[BOOT CORREÇÃO CAIXAS ZERADOS ERROR]", err.message);
+  }
+};
+
 // Periodic safety routine to auto-close caixa after configured limit (default: 6h after event ends) and release reserved lockers
 const runAutoCloseCaixaRoutine = async (db: any) => {
   try {
@@ -1158,17 +1281,56 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
       
       const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
       
-      // 1. Apurar faturamento das comandas pagas do turno
+      // 1. Fechar automaticamente todas as comandas que ainda estiverem abertas como 'Débito'
+      let autoFechadasDebito = 0;
+      let totDebitoAuto = 0;
+      try {
+        const openComSnap = await db.collection("comandas").where("status", "==", "aberta").get();
+        for (const cDoc of openComSnap.docs) {
+          const cData = cDoc.data();
+          const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
+          const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+          const descSafe = Number(cData?.desconto || 0);
+          const creditoVoucher = Number(cData?.creditoVoucher || 0);
+          const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+
+          await cDoc.ref.update({
+            status: "paga",
+            formaPagamento: "Débito",
+            desconto: descSafe,
+            totalPago: totalLiquido,
+            horaSaida: now.toISOString(),
+            observacaoFechamento: "Fechada automaticamente no encerramento do caixa (SISTEMA) como Débito"
+          });
+
+          totDebitoAuto += totalLiquido;
+          autoFechadasDebito++;
+        }
+      } catch (errOpen) {
+        console.error("[AUTO-FECHAMENTO SERVER] Erro ao fechar comandas abertas:", errOpen);
+      }
+
+      // 2. Apurar faturamento total das comandas do turno (pagas e auto-fechadas)
       let totDinheiro = 0;
-      let totMaquininha = 0;
-      let countComandas = 0;
+      let totMaquininha = totDebitoAuto;
+      let countComandas = autoFechadasDebito;
       try {
         const comSnap = await db.collection("comandas").where("status", "==", "paga").get();
         comSnap.docs.forEach((d: any) => {
           const c = d.data();
-          const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
-          if (hSaida >= refDate) {
+          if (c.observacaoFechamento === "Fechada automaticamente no encerramento do caixa (SISTEMA) como Débito") {
+            return; // Já computada acima
+          }
+          const hSaida = c.horaSaida ? new Date(c.horaSaida) : (c.horaEntrada ? new Date(c.horaEntrada) : new Date(0));
+          if (hSaida >= new Date(refDate.getTime() - 3600000)) {
             countComandas++;
+            const vEntrada = Number(c?.ingresso?.tipo === 'site' ? 0 : c?.ingresso?.valor || 0) || 0;
+            const cSubtotal = Number(c?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+            const descSafe = Number(c?.desconto || 0);
+            const creditoVoucher = Number(c?.creditoVoucher || 0);
+            const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+            const pagoReal = c.totalPago !== undefined && c.totalPago !== null ? Number(c.totalPago) : totalLiquido;
+
             if (c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento)) {
               c.divisaoPagamento.forEach((dp: any) => {
                 const dV = Number(dp.valor || 0);
@@ -1177,20 +1339,20 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
               });
             } else {
               if (c.formaPagamento === "Dinheiro") {
-                totDinheiro += Number(c.totalPago || 0);
-              } else if (c.formaPagamento !== "Cortesia" && c.formaPagamento) {
-                totMaquininha += Number(c.totalPago || 0);
+                totDinheiro += pagoReal;
+              } else if (c.formaPagamento !== "Cortesia") {
+                totMaquininha += pagoReal;
               }
             }
           }
         });
       } catch (errCom) {
-        console.error("[AUTO-FECHAMENTO SERVER] Erro ao buscar comandas:", errCom);
+        console.error("[AUTO-FECHAMENTO SERVER] Erro ao buscar comandas pagas:", errCom);
       }
 
       const faturamentoTotal = totDinheiro + totMaquininha;
 
-      // 2. Registrar relatório em caixas_fechados assinado pelo SISTEMA
+      // 3. Registrar relatório em caixas_fechados assinado pelo SISTEMA
       const relatorioObj = {
         dataAbertura: refDate.toISOString(),
         dataFechamento: now.toISOString(),
@@ -1216,7 +1378,7 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
       };
       await db.collection("caixas_fechados").add(relatorioObj);
 
-      // 3. Atualizar pdv_caixa_atual como fechado pelo SISTEMA
+      // 4. Atualizar pdv_caixa_atual como fechado pelo SISTEMA
       await db.collection("admin_config").doc("pdv_caixa_atual").set({
         aberto: false,
         dataFechamento: now.toISOString(),
@@ -1226,21 +1388,28 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
         observacao: obsTexto
       }, { merge: true });
 
-      // 4. Liberar armários reservados
-      const armSnap = await db.collection("pdv_armarios").where("status", "==", "reservado").get();
+      // 5. Liberar TODOS os armários (ocupados e reservados)
+      const armSnap = await db.collection("pdv_armarios").get();
+      let liberados = 0;
       for (const d of armSnap.docs) {
-        await d.ref.update({
-          status: "livre",
-          clienteNome: "",
-          clienteEmail: "",
-          clienteWhatsapp: "",
-          codigoSite: "",
-          comandaAtualId: "",
-          eventDate: null,
-          reservadoEm: null
-        });
+        const aData = d.data();
+        if (aData.status !== "livre") {
+          await d.ref.update({
+            status: "livre",
+            clienteNome: "",
+            clienteEmail: "",
+            clienteWhatsapp: "",
+            clienteCpf: "",
+            codigoSite: "",
+            comandaAtualId: "",
+            horaEntrada: null,
+            eventDate: null,
+            reservadoEm: null
+          });
+          liberados++;
+        }
       }
-      console.log(`[AUTO-FECHAMENTO SERVER] Caixa auto-fechado pelo SISTEMA e ${armSnap.size} armários reservados liberados.`);
+      console.log(`[AUTO-FECHAMENTO SERVER] Caixa auto-fechado pelo SISTEMA. ${autoFechadasDebito} comandas abertas fechadas como Débito e ${liberados} armários liberados.`);
     }
   } catch(err: any) {
     console.error("[AUTO-FECHAMENTO SERVER ERROR]", err.message);
@@ -4965,6 +5134,230 @@ app.get("/api/admin/automations/blocked-emails", async (req, res) => {
   }
 });
 
+// Endpoint de auditoria e recálculo dos caixas fechados zerados
+app.get("/api/admin/pdv/audit-caixas-zerados", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const caixasSnap = await db.collection("caixas_fechados").get();
+    const comSnap = await db.collection("comandas").get();
+    const comandas = comSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+
+    const reports: any[] = [];
+
+    caixasSnap.docs.forEach((docSnap: any) => {
+      const c = docSnap.data();
+      const id = docSnap.id;
+      const faturamentoTotal = Number(c.faturamentoTotal || 0);
+
+      // Abertura e fechamento
+      const dtAbertura = c.dataAbertura ? new Date(c.dataAbertura) : null;
+      const dtFechamento = c.dataFechamento ? new Date(c.dataFechamento) : null;
+
+      // Buscar comandas correspondentes
+      const turnoComandas = comandas.filter((com: any) => {
+        const hEntrada = com.horaEntrada ? new Date(com.horaEntrada) : null;
+        const hSaida = com.horaSaida ? new Date(com.horaSaida) : null;
+        const cDate = com.createdAt ? new Date(com.createdAt) : null;
+        const dates = [hEntrada, hSaida, cDate].filter(Boolean) as Date[];
+
+        if (!dtAbertura || !dtFechamento) return false;
+        // Tolerância de 1h antes da abertura até o momento do fechamento
+        const inicio = new Date(dtAbertura.getTime() - 3600000);
+        const fim = new Date(dtFechamento.getTime() + 1800000);
+
+        return dates.some(d => d >= inicio && d <= fim);
+      });
+
+      let sumTotalPago = 0;
+      let sumIngresso = 0;
+      let sumConsumo = 0;
+      let sumDinheiro = 0;
+      let sumMaquininha = 0;
+
+      turnoComandas.forEach((tc: any) => {
+        const vEntrada = Number(tc.ingresso?.tipo === 'site' ? 0 : tc.ingresso?.valor || 0) || 0;
+        const cSubtotal = Number(tc.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+        const descSafe = Number(tc.desconto || 0);
+        const credVoucher = Number(tc.creditoVoucher || 0);
+        const calcTotal = Math.max(0, cSubtotal + vEntrada - descSafe - credVoucher);
+
+        const pagoReal = tc.totalPago !== undefined && tc.totalPago !== null ? Number(tc.totalPago) : calcTotal;
+        sumTotalPago += pagoReal;
+        sumIngresso += vEntrada;
+        sumConsumo += cSubtotal;
+
+        if (tc.formaPagamento === "Dividido" && Array.isArray(tc.divisaoPagamento)) {
+          tc.divisaoPagamento.forEach((dp: any) => {
+            const dV = Number(dp.valor || 0);
+            if (dp.forma === "Dinheiro") sumDinheiro += dV;
+            else sumMaquininha += dV;
+          });
+        } else if (tc.formaPagamento === "Dinheiro") {
+          sumDinheiro += pagoReal;
+        } else {
+          sumMaquininha += pagoReal;
+        }
+      });
+
+      reports.push({
+        id,
+        evento: c.evento,
+        dataAbertura: c.dataAbertura,
+        dataFechamento: c.dataFechamento,
+        funcionarioFechamento: c.funcionarioFechamento || c.funcionarioAbertura,
+        faturamentoGravado: faturamentoTotal,
+        faturamentoRecalculado: sumTotalPago,
+        totalIngressos: sumIngresso,
+        totalConsumo: sumConsumo,
+        totalDinheiro: sumDinheiro,
+        totalMaquininha: sumMaquininha,
+        comandasGravadas: c.comandas || 0,
+        comandasLocalizadas: turnoComandas.length,
+        zerado: faturamentoTotal === 0,
+        autoFechado: !!c.autoFechado
+      });
+    });
+
+    reports.sort((a, b) => new Date(b.dataFechamento || 0).getTime() - new Date(a.dataFechamento || 0).getTime());
+
+    return res.json({
+      success: true,
+      totalRelatorios: reports.length,
+      reports
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Endpoint para corrigir e atualizar definitivamente os caixas fechados zerados
+app.post("/api/admin/pdv/fix-caixas-zerados", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const caixasSnap = await db.collection("caixas_fechados").get();
+    const comSnap = await db.collection("comandas").get();
+    const comandas = comSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+
+    const updatedReports: any[] = [];
+
+    for (const docSnap of caixasSnap.docs) {
+      const c = docSnap.data();
+      const id = docSnap.id;
+      const faturamentoTotal = Number(c.faturamentoTotal || 0);
+
+      const dtAbertura = c.dataAbertura ? new Date(c.dataAbertura) : null;
+      const dtFechamento = c.dataFechamento ? new Date(c.dataFechamento) : null;
+
+      if (!dtAbertura || !dtFechamento) continue;
+
+      // Obter a data local (AAAA-MM-DD) do evento e do turno
+      const dateAberturaIso = dtAbertura.toISOString().split("T")[0];
+      const prevDay = new Date(dtAbertura.getTime() - 86400000).toISOString().split("T")[0];
+      const nextDay = new Date(dtAbertura.getTime() + 86400000).toISOString().split("T")[0];
+
+      // Buscar comandas correspondentes
+      const inicio = new Date(dtAbertura.getTime() - 3600000);
+      const fim = new Date(dtFechamento.getTime() + 1800000);
+
+      const turnoComandas = comandas.filter((com: any) => {
+        const hEntrada = com.horaEntrada ? new Date(com.horaEntrada) : null;
+        const hSaida = com.horaSaida ? new Date(com.horaSaida) : null;
+        const cDate = com.createdAt ? new Date(com.createdAt) : null;
+        const dates = [hEntrada, hSaida, cDate].filter(Boolean) as Date[];
+
+        const inWindow = dates.some(d => d >= inicio && d <= fim);
+        if (inWindow) return true;
+
+        if (faturamentoTotal === 0 && c.evento && c.evento !== "Sem Evento") {
+          const comEvento = (com.evento?.title || com.evento?.titulo || com.nomeEvento || com.evento || "").toLowerCase();
+          const caixaEvento = String(c.evento).toLowerCase();
+          const eventMatches = comEvento && (caixaEvento.includes(comEvento) || comEvento.includes(caixaEvento));
+
+          const datesStr = [com.horaEntrada, com.horaSaida, com.createdAt, com.date].filter(Boolean).map(String);
+          const dateMatches = datesStr.some(ds => ds.includes(dateAberturaIso) || ds.includes(nextDay) || ds.includes(prevDay));
+
+          if (eventMatches && dateMatches) return true;
+        }
+
+        return false;
+      });
+
+      let sumTotalPago = 0;
+      let sumIngresso = 0;
+      let sumConsumo = 0;
+      let sumDinheiro = 0;
+      let sumMaquininha = 0;
+
+      turnoComandas.forEach((tc: any) => {
+        const vIngressoReal = Number(tc.ingresso?.valor || 0);
+        const vEntradaBalcao = Number(tc.ingresso?.tipo === 'site' ? 0 : tc.ingresso?.valor || 0) || 0;
+        const cSubtotal = Number(tc.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+        const descSafe = Number(tc.desconto || 0);
+        const credVoucher = Number(tc.creditoVoucher || 0);
+        const calcTotalBalcao = Math.max(0, cSubtotal + vEntradaBalcao - descSafe - credVoucher);
+        const pagoBalcao = tc.totalPago !== undefined && tc.totalPago !== null ? Number(tc.totalPago) : calcTotalBalcao;
+
+        sumIngresso += vIngressoReal;
+        sumConsumo += cSubtotal;
+
+        sumTotalPago += (tc.ingresso?.tipo === 'site' && pagoBalcao === 0) ? vIngressoReal : (pagoBalcao + (tc.ingresso?.tipo === 'site' ? vIngressoReal : 0));
+
+        if (tc.formaPagamento === "Dividido" && Array.isArray(tc.divisaoPagamento)) {
+          tc.divisaoPagamento.forEach((dp: any) => {
+            const dV = Number(dp.valor || 0);
+            if (dp.forma === "Dinheiro") sumDinheiro += dV;
+            else sumMaquininha += dV;
+          });
+        } else if (tc.formaPagamento === "Dinheiro") {
+          sumDinheiro += pagoBalcao;
+        } else {
+          sumMaquininha += (tc.ingresso?.tipo === 'site' && pagoBalcao === 0) ? vIngressoReal : pagoBalcao;
+        }
+      });
+
+      // Se o caixa estava zerado e localizamos faturamento ou comandas, atualizar no Firestore!
+      if (faturamentoTotal === 0 && sumTotalPago > 0) {
+        await docSnap.ref.update({
+          faturamentoTotal: sumTotalPago,
+          faturamentoLiquido: sumTotalPago,
+          totalDinheiroSistema: sumDinheiro,
+          totalMaquininhaSistema: sumMaquininha,
+          valorInformadoDinheiro: sumDinheiro,
+          valorInformadoMaquininha: sumMaquininha,
+          totalIngressos: sumIngresso,
+          totalConsumo: sumConsumo,
+          comandas: turnoComandas.length,
+          recalculadoEm: new Date().toISOString(),
+          observacaoCorrecao: `Valores recalculados pelo sistema com base em ${turnoComandas.length} comandas do turno (R$ ${sumIngresso} ingressos + R$ ${sumConsumo} consumo).`
+        });
+
+        updatedReports.push({
+          id,
+          evento: c.evento,
+          dataFechamento: c.dataFechamento,
+          faturamentoAnterior: faturamentoTotal,
+          faturamentoNovo: sumTotalPago,
+          ingressos: sumIngresso,
+          consumo: sumConsumo,
+          comandasCount: turnoComandas.length
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      updatedCount: updatedReports.length,
+      updatedReports
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // Endpoint para envio de e-mails de Voucher (Sucesso / Safadinho)
 app.post("/api/vouchers/send-email", async (req, res) => {
   try {
@@ -6251,6 +6644,9 @@ function startEmailQueueWorker(db: any) {
 
   // Carregar lista de e-mails bloqueados no início
   loadBlockedInvalidEmails(db).catch(e => console.error(e));
+
+  // Executar auditoria e correção dos relatórios de caixa zerados
+  fixAllZeroCaixasReports(db).catch(e => console.error(e));
 
   console.log("[EMAIL WORKER] Iniciando processador de fila de e-mails (intervalo de 15s)...");
   emailWorkerInterval = setInterval(async () => {
@@ -8632,7 +9028,7 @@ async function startViteServer() {
         }
         
         if (db.isClientFallback) {
-          console.log("[BOOT] Servidor usando Client SDK Fallback. Pulando auto-consolidação e realtime sync para evitar erros de permissão.");
+          console.log("[BOOT] Servidor usando Client SDK Fallback. Pulando auto-consolidação de contatos pesada.");
         } else {
           console.log("[BOOT] Iniciando auto-consolidação de contatos CRM...");
           const result = await executeCrmConsolidation(db);
@@ -8657,13 +9053,18 @@ async function startViteServer() {
 
           console.log("[BOOT] Iniciando correção específica da comanda do Fabiano Nunes (armário 11)...");
           await runFabianoComandaCorrection(db);
-
-          console.log("[BOOT] Verificando regra de auto-fechamento do caixa...");
-          await runAutoCloseCaixaRoutine(db);
-          setInterval(() => {
-            runAutoCloseCaixaRoutine(db);
-          }, 5 * 60 * 1000);
         }
+
+        console.log("[BOOT] Verificando regra de auto-fechamento do caixa...");
+        await runAutoCloseCaixaRoutine(db);
+        setInterval(() => {
+          runAutoCloseCaixaRoutine(db);
+        }, 5 * 60 * 1000);
+
+        console.log("[BOOT] Executando correção de relatórios de caixa zerados...");
+        await fixAllZeroCaixasReports(db);
+
+        startEmailQueueWorker(db);
       } catch (err) {
         console.error("[BOOT] Falha na auto-consolidação de contatos:", err);
       }
