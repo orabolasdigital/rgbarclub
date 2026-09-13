@@ -1082,6 +1082,47 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        return;
     }
 
+    // Verificar se já existe uma comanda aberta para este ingresso do site (evitar duplicatas)
+    if (tipoIngresso === 'site' && codigoSite) {
+       try {
+          const existingTicketQuery = query(
+             collection(db, 'comandas'),
+             where('status', '==', 'aberta'),
+             where('ingresso.codigoSite', '==', codigoSite.trim())
+          );
+          const snapTicket = await getDocs(existingTicketQuery);
+          if (!snapTicket.empty) {
+             const existing = snapTicket.docs[0].data();
+             alert(`ERRO CRÍTICO: Este ingresso (${codigoSite}) já possui uma comanda aberta (Ativa) no armário ${existing.armarioNumero} para o cliente ${existing.clienteNome}. Não é permitido abrir comanda duplicada!`);
+             return;
+          }
+       } catch (errTicket) {
+          console.error("Erro ao validar comanda por ingresso:", errTicket);
+       }
+    }
+
+    // Verificar se já existe uma comanda aberta para este CPF de cliente
+    if (clienteCpf) {
+       const cleanCpf = clienteCpf.replace(/\D/g, '');
+       if (cleanCpf && cleanCpf.length === 11) {
+          try {
+             const existingCpfQuery = query(
+                collection(db, 'comandas'),
+                where('status', '==', 'aberta'),
+                where('clienteCpf', '==', cleanCpf)
+             );
+             const existingCpfSnap = await getDocs(existingCpfQuery);
+             if (!existingCpfSnap.empty) {
+                const existing = existingCpfSnap.docs[0].data();
+                alert(`ERRO CRÍTICO: O cliente ${existing.clienteNome} (CPF: ${clienteCpf}) já possui uma comanda aberta (Ativa) no armário ${existing.armarioNumero}. Não é permitido abrir comanda duplicada!`);
+                return;
+             }
+          } catch (errCpf) {
+             console.error("Erro ao validar comanda por CPF:", errCpf);
+          }
+       }
+    }
+
     // 4. VALIDAÇÃO DAS COMANDAS: Verificar se cliente e armário existem
     if (!clienteId || clienteId.length < 5) {
        alert("ERRO CRÍTICO: Cliente inexistente ou inválido!");
@@ -1162,6 +1203,45 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           comandaAtualId: null,
           horaEntrada: null
        });
+    }
+
+    // Se o ingresso do site possuía outro armário previamente reservado (ex: alocado no checkout ou por antecipação),
+    // liberamos o outro armário para não ficar duplicado como reservado no sistema
+    if (tipoIngresso === 'site' && codigoSite) {
+       try {
+          const otherReservedQuery = query(
+             collection(db, 'pdv_armarios'),
+             where('codigoSite', '==', codigoSite.trim())
+          );
+          const otherReservedSnap = await getDocs(otherReservedQuery);
+          otherReservedSnap.forEach(d => {
+             if (d.id !== targetArmarioId) {
+                batch.update(d.ref, {
+                   status: 'livre',
+                   clienteNome: '',
+                   clienteEmail: '',
+                   clienteWhatsapp: '',
+                   clienteCpf: '',
+                   codigoSite: '',
+                   eventDate: null,
+                   reservadoEm: null,
+                   comandaAtualId: ''
+                });
+             }
+          });
+       } catch (eOtherArm) {
+          console.error("Erro ao desocupar armário reservado anterior:", eOtherArm);
+       }
+
+       try {
+          const qComp = query(collection(db, 'compras'), where('codigoIngresso', '==', codigoSite.trim()));
+          const snapComp = await getDocs(qComp);
+          snapComp.forEach(cd => {
+             batch.update(cd.ref, { armarioAlocado: targetArmarioNumero });
+          });
+       } catch (eCompUp) {
+          console.error("Erro ao sincronizar armarioAlocado na compra:", eCompUp);
+       }
     }
 
     if (voucherValidado && clienteId && clienteId.length > 5) { // Ensure it's a real document ID

@@ -347,36 +347,38 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           const docData = voucherDocMap[arm.codigoSite];
           if (docData) {
             const evDate = getEventDateOfDoc(docData);
-            if (evDate) {
-              const isValid = isDateValidForReservation(evDate);
+            const isValid = evDate ? isDateValidForReservation(evDate) : false;
+            const isAlreadyUsed = docData.usado === true || docData.status === 'utilizado' || docData.statusPagamento === 'estornado' || docData.statusPagamento === 'cancelled';
+            const hasAnotherOccupied = data.some((other: any) => other.id !== arm.id && other.status === 'ocupado' && other.codigoSite === arm.codigoSite);
 
-              if (!isValid) {
-                console.log(`[NORMALIZATION] Freeing invalid locker #${arm.id} for ${arm.clienteNome} (Event Date: ${evDate}, Today: ${activeDate})`);
-                
-                // Free in database as well to correct bad data
-                updateDoc(doc(db, 'pdv_armarios', arm.id), {
-                  status: 'livre',
-                  clienteNome: '',
-                  clienteEmail: '',
-                  clienteWhatsapp: '',
-                  clienteCpf: '',
-                  codigoSite: '',
-                  eventDate: null,
-                  reservadoEm: null
-                }).catch(e => console.error(e));
+            if (!isValid || isAlreadyUsed || hasAnotherOccupied) {
+              console.log(`[NORMALIZATION] Freeing invalid/used locker #${arm.id} for ${arm.clienteNome} (Already Used: ${isAlreadyUsed}, Another Occupied: ${hasAnotherOccupied}, Date Valid: ${isValid})`);
+              
+              // Free in database as well to correct bad data
+              updateDoc(doc(db, 'pdv_armarios', arm.id), {
+                status: 'livre',
+                clienteNome: '',
+                clienteEmail: '',
+                clienteWhatsapp: '',
+                clienteCpf: '',
+                codigoSite: '',
+                eventDate: null,
+                reservadoEm: null,
+                comandaAtualId: ''
+              }).catch(e => console.error(e));
 
-                return {
-                  ...arm,
-                  status: 'livre',
-                  clienteNome: '',
-                  clienteEmail: '',
-                  clienteWhatsapp: '',
-                  clienteCpf: '',
-                  codigoSite: '',
-                  eventDate: null,
-                  reservadoEm: null
-                };
-              }
+              return {
+                ...arm,
+                status: 'livre',
+                clienteNome: '',
+                clienteEmail: '',
+                clienteWhatsapp: '',
+                clienteCpf: '',
+                codigoSite: '',
+                eventDate: null,
+                reservadoEm: null,
+                comandaAtualId: ''
+              };
             }
           }
         }
