@@ -666,13 +666,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          })
          .reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0);
 
+      const totalComAntecipado = faturamentoTurno + receitaAntecipada;
       const progressoAntecipado = metaFinanceira > 0 ? Math.min(100, (receitaAntecipada / metaFinanceira) * 100) : 0;
       const progressoFechadasSemAntec = caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100;
 
       setData({
          financeiro: {
             metaFinanceira,
-            faturamentoTurno: caixaAberto ? faturamentoTurno : faturamentoMesAtual,
+            faturamentoTurno: caixaAberto ? totalComAntecipado : faturamentoMesAtual,
             faturamentoFechadas: caixaAberto ? faturamentoFechadas : faturamentoMesAtual,
             faturamentoAbertas: caixaAberto ? faturamentoAbertas : 0,
             receitaAntecipada,
@@ -682,7 +683,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             ticketMedioEntrada,
             ticketMedioConsumo,
             ticketMedioGeral,
-            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoTurno / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
+            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (totalComAntecipado / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
          },
           movimento: {
              metaClientes: metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes,
