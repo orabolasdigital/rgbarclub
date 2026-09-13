@@ -308,7 +308,7 @@ export function PDV() {
           body: JSON.stringify({
             relatorio: relatorioObj,
             htmlBody,
-            subject: `[RG] Relatório de Fechamento Automático (SISTEMA) - ${new Date().toLocaleDateString('pt-BR')} - ${relatorioObj.evento}`
+            subject: `[FECHADO PELO SISTEMA - FORA DO PRAZO] [RG BAR CLUB] Relatório de Fechamento de Caixa - ${new Date().toLocaleDateString('pt-BR')} (${relatorioObj.evento})`
           })
         });
       } catch (errEmail) {

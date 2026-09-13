@@ -465,6 +465,14 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      });
   });
 
+  const isAutoFechado = Boolean(
+    relatorio.autoFechado === true ||
+    relatorio.funcionarioFechamento === "SISTEMA" ||
+    relatorio.operador === "SISTEMA" ||
+    (typeof relatorio.motivoFechamento === "string" && /auto-fech|sistema|toler[âa]ncia|expir/i.test(relatorio.motivoFechamento)) ||
+    (typeof relatorio.observacao === "string" && /auto-fech|sistema|automaticamente|expirou/i.test(relatorio.observacao))
+  );
+
   return {
     codigo: dataAbertura.toISOString().replace(/\D/g, '').slice(0,12),
     dataAbertura,
@@ -474,6 +482,8 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     funcAbertura: relatorio.funcionarioAbertura || "Não informado",
     funcFechamento: relatorio.funcionarioFechamento || "Não informado",
     status: relatorio.hasDivergence ? "Com divergência" : "Sem divergência",
+    autoFechado: isAutoFechado,
+    motivoFechamento: relatorio.motivoFechamento || relatorio.observacao || "",
     
     totaisGlobais,
     blocosPagamento,
@@ -518,9 +528,9 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
         d.text(`Código: ${data.codigo}`, 40, 22);
         d.text(`Data: ${data.dataAbertura.toLocaleDateString("pt-BR")}   Tempo: ${data.tempoTotalCaixa}`, 40, 27);
         d.text(`Abertura: ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Fechamento: ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}`, 40, 32);
-        d.text(`Responsável: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}`, 40, 37);
+        d.text(`Responsável: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}${data.autoFechado ? ' (SISTEMA - FORA DO PRAZO)' : ''}`, 40, 37);
         d.text(`Evento: ${data.evento}`, 150, 22);
-        d.text(`Status: ${data.status}`, 150, 27);
+        d.text(`Status: ${data.status} ${data.autoFechado ? '[FORA DO PRAZO]' : ''}`, 150, 27);
         d.text(`Clientes: ${data.totaisGlobais.qtdClientes}`, 150, 32);
     };
 
@@ -954,6 +964,11 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
               </div>
             </div>
             <div>
+              ${data.autoFechado ? `
+              <span class="status-badge" style="background: rgba(239, 68, 68, 0.25); color: #ef4444; border: 1px solid #ef4444; margin-right: 6px; font-weight: bold;">
+                🚨 FECHADO PELO SISTEMA (FORA DO PRAZO)
+              </span>
+              ` : ''}
               <span class="status-badge ${data.status.includes('Sem') ? 'ok' : 'divergencia'}">${data.status}</span>
             </div>
           </div>
@@ -962,9 +977,21 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
             <div class="meta-item"><div class="meta-label">Código Fechamento</div><div class="meta-val">${data.codigo}</div></div>
             <div class="meta-item"><div class="meta-label">Data e Duração</div><div class="meta-val">${data.dataAbertura.toLocaleDateString("pt-BR")} (${data.tempoTotalCaixa})</div></div>
             <div class="meta-item"><div class="meta-label">Horários</div><div class="meta-val">${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})} às ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}</div></div>
-            <div class="meta-item"><div class="meta-label">Responsável</div><div class="meta-val">${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}</div></div>
+            <div class="meta-item">
+              <div class="meta-label">Responsável</div>
+              <div class="meta-val" style="${data.autoFechado ? 'color: #ef4444;' : ''}">
+                ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}
+                ${data.autoFechado ? ' (SISTEMA - FORA DO PRAZO)' : ''}
+              </div>
+            </div>
             <div class="meta-item"><div class="meta-label">Evento</div><div class="meta-val">${data.evento}</div></div>
             <div class="meta-item"><div class="meta-label">Total de Clientes</div><div class="meta-val">${data.totaisGlobais.qtdClientes}</div></div>
+            ${data.autoFechado ? `
+            <div class="meta-item" style="border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.1);">
+              <div class="meta-label" style="color: #ef4444;">Status do Prazo</div>
+              <div class="meta-val" style="color: #ef4444; font-weight: bold;">❌ FORA DO PRAZO REGULAMENTAR</div>
+            </div>
+            ` : ''}
           </div>
         </div>
 

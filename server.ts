@@ -3359,7 +3359,25 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
     const operador = relatorio.funcionarioFechamento || relatorio.funcionarioAbertura || "Operador PDV";
     const totalComandas = Number(relatorio.comandas || (Array.isArray(comandas) ? comandas.length : 0));
 
-    const subject = `[RG BAR CLUB] Relatório de Fechamento de Caixa - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`;
+    // Identificar se o caixa foi fechado compulsoriamente pelo sistema (fora do prazo regulamentar)
+    const isAutoFechado = Boolean(
+      relatorio.autoFechado === true ||
+      relatorio.funcionarioFechamento === "SISTEMA" ||
+      relatorio.operador === "SISTEMA" ||
+      String(operador).toUpperCase() === "SISTEMA" ||
+      (typeof relatorio.motivoFechamento === "string" && /auto-fech|sistema|toler[âa]ncia|expir/i.test(relatorio.motivoFechamento)) ||
+      (typeof relatorio.observacao === "string" && /auto-fech|sistema|automaticamente|expirou/i.test(relatorio.observacao)) ||
+      (typeof req.body.subject === "string" && /sistema|automático|automatico|fora do prazo/i.test(req.body.subject))
+    );
+
+    const defaultSubject = isAutoFechado
+      ? `[FECHADO PELO SISTEMA - FORA DO PRAZO] [RG BAR CLUB] Relatório de Fechamento de Caixa - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`
+      : `[RG BAR CLUB] Relatório de Fechamento de Caixa - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`;
+
+    let subject = req.body.subject || defaultSubject;
+    if (isAutoFechado && !subject.includes("FECHADO PELO SISTEMA") && !subject.includes("FORA DO PRAZO")) {
+      subject = `[FECHADO PELO SISTEMA - FORA DO PRAZO] ${subject}`;
+    }
 
     let comandasRowsHtml = "";
     if (Array.isArray(comandas) && comandas.length > 0) {
@@ -3384,12 +3402,40 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
         <div style="max-width: 650px; margin: 0 auto; background-color: #121212; border: 1px solid #282828; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.8);">
           
           <!-- Header -->
-          <div style="background-color: #000000; border-bottom: 3px solid #ff4d00; padding: 25px 30px; text-align: center;">
-            <h1 style="margin: 0; color: #ff4d00; font-size: 24px; letter-spacing: 2px; text-transform: uppercase;">RG BAR CLUB</h1>
+          <div style="background-color: #000000; border-bottom: 3px solid ${isAutoFechado ? '#ef4444' : '#ff4d00'}; padding: 25px 30px; text-align: center;">
+            <h1 style="margin: 0; color: ${isAutoFechado ? '#ef4444' : '#ff4d00'}; font-size: 24px; letter-spacing: 2px; text-transform: uppercase;">RG BAR CLUB</h1>
             <p style="margin: 5px 0 0 0; color: #888888; font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">Relatório Oficial de Fechamento de Caixa</p>
+            ${isAutoFechado ? `
+            <div style="margin-top: 12px;">
+              <span style="display: inline-block; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; padding: 4px 12px; border-radius: 4px; text-transform: uppercase; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);">
+                🚨 FECHADO PELO SISTEMA — FORA DO PRAZO
+              </span>
+            </div>
+            ` : ''}
           </div>
 
           <div style="padding: 25px 30px;">
+
+            ${isAutoFechado ? `
+            <!-- Alerta Destacado: Fechado pelo Sistema fora do prazo regulamentar -->
+            <div style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(127, 29, 29, 0.2) 100%); border: 2px solid #ef4444; border-radius: 8px; padding: 18px 20px; margin-bottom: 25px; text-align: center; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);">
+              <div style="display: inline-block; background-color: #ef4444; color: #ffffff; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; padding: 5px 14px; border-radius: 4px; text-transform: uppercase; margin-bottom: 8px;">
+                🚨 ENCERRAMENTO COMPULSÓRIO — FORA DO PRAZO REGULAMENTAR
+              </div>
+              <div style="color: #fca5a5; font-size: 14px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase;">
+                ⚠️ ATENÇÃO: ESTE CAIXA NÃO FOI FECHADO NO PRAZO PELO OPERADOR
+              </div>
+              <p style="margin: 0; color: #fecaca; font-size: 13px; line-height: 1.5;">
+                O operador responsável não efetuou o fechamento deste caixa dentro do limite de tolerância regulamentar estabelecido após o término do evento.<br/>
+                O <strong>SISTEMA</strong> executou o encerramento automático compulsório, baixou todas as comandas pendentes como Débito e liberou todos os armários do clube.
+              </p>
+              ${relatorio.motivoFechamento || relatorio.observacao ? `
+              <div style="margin-top: 12px; padding: 8px 12px; background-color: rgba(0, 0, 0, 0.5); border: 1px dashed #ef4444; border-radius: 4px; font-size: 12px; color: #fca5a5; text-align: left;">
+                <strong>Registro do Sistema:</strong> ${relatorio.motivoFechamento || relatorio.observacao}
+              </div>
+              ` : ''}
+            </div>
+            ` : ''}
 
             <!-- Status Banner -->
             <div style="background-color: ${hasDivergence ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)'}; border: 1px solid ${hasDivergence ? '#ef4444' : '#22c55e'}; border-radius: 6px; padding: 12px 18px; margin-bottom: 25px; text-align: center;">
@@ -3408,7 +3454,15 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
                 </tr>
                 <tr>
                   <td style="color: #888888;">Operador Responsável:</td>
-                  <td style="color: #ffffff; font-weight: bold; text-transform: uppercase;">${operador}</td>
+                  <td style="color: ${isAutoFechado ? '#ef4444' : '#ffffff'}; font-weight: bold; text-transform: uppercase;">
+                    ${operador} ${isAutoFechado ? '<span style="background-color: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 3px; margin-left: 6px; letter-spacing: 0.5px;">SISTEMA (AUTO)</span>' : ''}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="color: #888888;">Prazo Regulamentar:</td>
+                  <td style="color: ${isAutoFechado ? '#ef4444' : '#22c55e'}; font-weight: bold; text-transform: uppercase;">
+                    ${isAutoFechado ? '❌ FORA DO PRAZO (ENCERRADO COMPULSORIAMENTE)' : '✅ FECHADO NO PRAZO REGULAMENTAR'}
+                  </td>
                 </tr>
                 <tr>
                   <td style="color: #888888;">Abertura do Caixa:</td>
@@ -3523,21 +3577,44 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
         }
       });
 
+      // Buscar possíveis e-mails adicionais configurados no CRM
+      const settingsSnap = await db.collection("crm_config").doc("settings").get();
+      const settings = settingsSnap.exists ? settingsSnap.data() : {};
+      const ccList: string[] = ["andergomes.sp@gmail.com"];
+      if (settings?.emailCopyTo && typeof settings.emailCopyTo === "string") {
+        const copyTo = settings.emailCopyTo.toLowerCase().trim();
+        if (copyTo && !ccList.includes(copyTo) && copyTo !== destinatario) {
+          ccList.push(copyTo);
+        }
+      }
+
       const mailOptions = {
         from: smtpConfig.fromName ? `"${smtpConfig.fromName}" <${smtpConfig.from}>` : smtpConfig.from,
         to: destinatario,
-        cc: "andergomes.sp@gmail.com",
+        cc: ccList.join(", "),
         subject: subject,
         html: htmlContent
       };
 
       const info = await transporter.sendMail(mailOptions);
-      console.log(`[FECHAMENTO CAIXA EMAIL] E-mail de fechamento enviado com sucesso para ${destinatario} (CC: andergomes.sp@gmail.com):`, info.messageId);
+      console.log(`[FECHAMENTO CAIXA EMAIL] E-mail de fechamento enviado com sucesso para ${destinatario} (CC: ${ccList.join(", ")}):`, info.messageId);
     } catch (smtpErr) {
       console.warn("[FECHAMENTO CAIXA EMAIL] Falha no envio direto SMTP, enfileirando na fila de e-mails:", smtpErr);
+      const ccListFallback = ["andergomes.sp@gmail.com"];
+      try {
+        const settingsSnap = await db.collection("crm_config").doc("settings").get();
+        const settings = settingsSnap.exists ? settingsSnap.data() : {};
+        if (settings?.emailCopyTo && typeof settings.emailCopyTo === "string") {
+          const copyTo = settings.emailCopyTo.toLowerCase().trim();
+          if (copyTo && !ccListFallback.includes(copyTo) && copyTo !== destinatario) {
+            ccListFallback.push(copyTo);
+          }
+        }
+      } catch (_) {}
+
       await queueEmail(db, destinatario, subject, htmlContent, {
         flowId: "pdv_fatura",
-        cc: "andergomes.sp@gmail.com",
+        cc: ccListFallback.join(", "),
         idempotencyKey: `fechamento_${relatorio.dataFechamento || Date.now()}`,
         data: {
           evento: eventoNome,
@@ -3659,50 +3736,6 @@ app.post("/api/resend-ticket-email", async (req, res) => {
   } catch (err: any) {
     console.error("[RESEND EMAIL API ERROR]", err);
     res.status(500).json({ error: "Erro ao reenviar e-mail: " + err.message });
-  }
-});
-
-// Endpoint para envio do Relatório Completo de Fechamento de Caixa em HTML por e-mail
-app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
-  try {
-    const { relatorio, htmlBody, subject } = req.body;
-    let admin;
-    try {
-      admin = await getFirebaseAdmin();
-    } catch (e) {
-      return res.status(500).json({ error: "Erro de conexão com o banco de dados." });
-    }
-    const db = await getFirestoreDB(admin);
-
-    const eventTitle = relatorio?.evento || "Caixa";
-    const dataStr = new Date().toLocaleDateString("pt-BR");
-    const finalSubject = subject || `[RG] Relatório de Fechamento de Caixa - ${dataStr} - ${eventTitle}`;
-
-    // Buscar configurações de e-mail do CRM
-    const settingsSnap = await db.collection("crm_config").doc("settings").get();
-    const settings = settingsSnap.exists ? settingsSnap.data() : {};
-    
-    const recipients = new Set<string>();
-    recipients.add("rgbarclubleather@gmail.com");
-    if (settings?.emailCopyTo) {
-      recipients.add(settings.emailCopyTo.toLowerCase().trim());
-    }
-
-    const htmlContent = htmlBody || `<p>Relatório de Fechamento de Caixa (${dataStr}) gerado pelo sistema PDV.</p>`;
-    const timestamp = Date.now();
-
-    for (const recipient of Array.from(recipients)) {
-      await queueEmail(db, recipient, finalSubject, htmlContent, {
-        flowId: "pdv_fechamento_caixa",
-        idempotencyKey: `fechamento_${relatorio?.codigo || timestamp}_${recipient}`
-      });
-      console.log(`[FECHAMENTO EMAIL] Relatório completo de caixa enfileirado com sucesso para ${recipient}`);
-    }
-
-    res.json({ success: true, message: "Relatório de fechamento enviado com sucesso!" });
-  } catch (err: any) {
-    console.error("[FECHAMENTO EMAIL ERROR]", err);
-    res.status(500).json({ error: "Erro ao enviar e-mail de fechamento: " + err.message });
   }
 });
 
