@@ -188,6 +188,55 @@ export function PDVFechamento({
 
     try {
       const dataFechamentoIso = new Date().toISOString();
+
+      // 1. Fechar todas as comandas abertas restantes definindo como Débito
+      const snapComandasAbertas = await getDocs(query(collection(db, "comandas"), where("status", "==", "aberta")));
+      let debitoAutoManual = 0;
+      let countAutoFechadasManual = 0;
+      for (const cDoc of snapComandasAbertas.docs) {
+        const cData = cDoc.data() as any;
+        const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
+        const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+        const descSafe = Number(cData?.desconto || 0);
+        const creditoVoucher = Number(cData?.creditoVoucher || 0);
+        const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+
+        await updateDoc(cDoc.ref, {
+          status: "paga",
+          formaPagamento: "Débito",
+          desconto: descSafe,
+          totalPago: totalLiquido,
+          horaSaida: dataFechamentoIso,
+          observacaoFechamento: "Fechada automaticamente no encerramento do caixa como Débito"
+        });
+        debitoAutoManual += totalLiquido;
+        countAutoFechadasManual++;
+      }
+
+      // 2. Liberar TODOS os armários (ocupados e reservados)
+      const snapTodosArmarios = await getDocs(collection(db, "pdv_armarios"));
+      for (const aDoc of snapTodosArmarios.docs) {
+        const aData = aDoc.data();
+        if (aData.status !== "livre") {
+          await updateDoc(aDoc.ref, {
+            status: "livre",
+            clienteNome: "",
+            clienteEmail: "",
+            clienteWhatsapp: "",
+            clienteCpf: "",
+            codigoSite: "",
+            comandaAtualId: "",
+            horaEntrada: null,
+            eventDate: null,
+            reservadoEm: null
+          });
+        }
+      }
+
+      const totDinheiroFinal = totaisCaixa.totDinheiro;
+      const totMaquininhaFinal = totaisCaixa.totMaquininha + debitoAutoManual;
+      const totalFatFinal = totDinheiroFinal + totMaquininhaFinal;
+
       const relatorioObj = {
         dataAbertura: horaAbertura?.toISOString(),
         dataFechamento: dataFechamentoIso,
@@ -195,16 +244,16 @@ export function PDVFechamento({
         funcionarioFechamento: funcionarioCaixa,
         evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
         valorInicialCaixa: editableValorInicialCaixa, // updated
-        faturamentoTotal: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
-        faturamentoLiquido: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha,
-        totalDinheiroSistema: totaisCaixa.totDinheiro,
-        totalMaquininhaSistema: totaisCaixa.totMaquininha,
+        faturamentoTotal: totalFatFinal,
+        faturamentoLiquido: totalFatFinal,
+        totalDinheiroSistema: totDinheiroFinal,
+        totalMaquininhaSistema: totMaquininhaFinal,
         valorInformadoDinheiro: Number(valorEspecieModal),
         valorInformadoMaquininha: Number(valorMaquininhaModal),
         diffDinheiro,
         diffMaquininha: diffMaq,
         justificativaDivergencia: finalJustificativa,
-        comandas: comandasPagas.length,
+        comandas: comandasPagas.length + countAutoFechadasManual,
         hasDivergence,
       };
 
@@ -863,18 +912,10 @@ export function PDVFechamento({
                       >
                         Encerrado pelo SISTEMA (Prazo Expirado)
                       </button>
-                    ) : (comandasRealmenteAbertas.length === 0 && armariosRealmenteOcupados.length === 0) ? (
+                    ) : (
                       <button
                         onClick={() => setShowFechamentoCaixaModal(true)}
                         className="bg-red-600 hover:bg-red-500 text-white font-oswald font-bold uppercase tracking-widest px-6 py-3 rounded shadow-[0_0_15px_rgba(220,38,38,0.4)] text-lg transition-all animate-pulse"
-                      >
-                        Fechar o Caixa
-                      </button>
-                    ) : (
-                      <button
-                        disabled
-                        title="Existem comandas ou armários em aberto"
-                        className="bg-gray-800 text-gray-500 font-oswald font-bold uppercase tracking-widest px-6 py-3 rounded text-lg cursor-not-allowed opacity-60"
                       >
                         Fechar o Caixa
                       </button>
@@ -886,9 +927,9 @@ export function PDVFechamento({
 
             {/* Aviso de Comandas ou Armários Pendentes */}
             {caixaAberto && (comandasRealmenteAbertas.length > 0 || armariosRealmenteOcupados.length > 0) && (
-              <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3.5 rounded mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-2 text-sm font-barlow">
+              <div className="bg-amber-500/10 border border-amber-500/30 text-amber-300 p-3.5 rounded mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-2 text-sm font-barlow">
                 <p className="font-bold">
-                  ⚠️ Existem {comandasRealmenteAbertas.length} comanda(s) e {armariosRealmenteOcupados.length} armário(s) em aberto. Finalize todas as comandas e libere os armários antes de fechar o caixa.
+                  ℹ️ Existem {comandasRealmenteAbertas.length} comanda(s) e {armariosRealmenteOcupados.length} armário(s) em aberto. Ao clicar em "Fechar o Caixa", todas as comandas pendentes serão automaticamente baixadas como Débito e todos os armários serão liberados.
                 </p>
                 <div className="flex gap-3 shrink-0">
                   <button onClick={() => setActiveTab("entrada")} className="font-oswald uppercase text-[#ff4d00] underline hover:text-white text-xs">Ir para Armários</button>

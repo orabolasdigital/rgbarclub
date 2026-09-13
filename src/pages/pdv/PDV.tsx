@@ -147,10 +147,37 @@ export function PDV() {
       const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
       const dataFechamentoIso = new Date().toISOString();
 
-      // 1. Carregar comandas pagas do turno para apuração financeira do relatório
+      // 1. Carregar comandas abertas e fechá-las automaticamente com pagamento Débito
+      const qAbertas = query(collection(db, "comandas"), where("status", "==", "aberta"));
+      const snapAbertas = await getDocs(qAbertas);
+      let autoFechadasDebito = 0;
+      let totDebitoAuto = 0;
+
+      for (const cDoc of snapAbertas.docs) {
+        const cData = cDoc.data() as any;
+        const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
+        const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+        const descSafe = Number(cData?.desconto || 0);
+        const creditoVoucher = Number(cData?.creditoVoucher || 0);
+        const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+
+        await updateDoc(cDoc.ref, {
+          status: "paga",
+          formaPagamento: "Débito",
+          desconto: descSafe,
+          totalPago: totalLiquido,
+          horaSaida: dataFechamentoIso,
+          observacaoFechamento: "Fechada automaticamente no encerramento do caixa (SISTEMA) como Débito"
+        });
+
+        totDebitoAuto += totalLiquido;
+        autoFechadasDebito++;
+      }
+
+      // 2. Carregar comandas pagas do turno para apuração financeira do relatório
       let totDinheiro = 0;
-      let totMaquininha = 0;
-      let countComandas = 0;
+      let totMaquininha = totDebitoAuto;
+      let countComandas = autoFechadasDebito;
       try {
         const qPagas = query(collection(db, "comandas"), where("status", "==", "paga"));
         const snapComandas = await getDocs(qPagas);
@@ -158,7 +185,7 @@ export function PDV() {
         snapComandas.docs.forEach(d => {
           const c = d.data() as any;
           const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
-          if (hSaida >= refDate) {
+          if (hSaida >= refDate && c.observacaoFechamento !== "Fechada automaticamente no encerramento do caixa (SISTEMA) como Débito") {
             countComandas++;
             if (c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento)) {
               c.divisaoPagamento.forEach((dp: any) => {
@@ -181,7 +208,7 @@ export function PDV() {
 
       const faturamentoTotal = totDinheiro + totMaquininha;
 
-      // 2. Registrar o relatório oficial em caixas_fechados assinado como SISTEMA
+      // 3. Registrar o relatório oficial em caixas_fechados assinado como SISTEMA
       const relatorioObj = {
         dataAbertura: horaAbertura ? new Date(horaAbertura).toISOString() : new Date().toISOString(),
         dataFechamento: dataFechamentoIso,
@@ -208,7 +235,7 @@ export function PDV() {
 
       await addDoc(collection(db, "caixas_fechados"), relatorioObj);
 
-      // 3. Atualizar o caixa no Firestore como fechado pelo SISTEMA
+      // 4. Atualizar o caixa no Firestore como fechado pelo SISTEMA
       await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
         aberto: false,
         dataFechamento: dataFechamentoIso,
@@ -218,56 +245,58 @@ export function PDV() {
         observacao: obsTexto
       }, { merge: true });
 
-      // 4. Dar baixa nas compras online associadas e liberar todos os armários reservados
-      const qReservados = query(collection(db, 'pdv_armarios'), where('status', '==', 'reservado'));
-      const snap = await getDocs(qReservados);
+      // 5. Dar baixa nas compras online associadas e liberar TODOS os armários (ocupados e reservados)
+      const snapArmarios = await getDocs(collection(db, 'pdv_armarios'));
       let liberadosCount = 0;
-      for (const d of snap.docs) {
+      for (const d of snapArmarios.docs) {
         const armData = d.data();
-        if (armData.codigoSite) {
-          try {
-            const compDocRef = doc(db, 'compras', armData.codigoSite);
-            const compSnap = await getDoc(compDocRef);
-            let targetRef = null;
-            if (compSnap.exists()) {
-              targetRef = compDocRef;
-            } else {
-              const qVoucher = query(collection(db, 'compras'), where('codigoIngresso', '==', armData.codigoSite));
-              const snapVoucher = await getDocs(qVoucher);
-              if (!snapVoucher.empty) {
-                targetRef = snapVoucher.docs[0].ref;
+        if (armData.status !== 'livre') {
+          if (armData.codigoSite) {
+            try {
+              const compDocRef = doc(db, 'compras', armData.codigoSite);
+              const compSnap = await getDoc(compDocRef);
+              let targetRef = null;
+              if (compSnap.exists()) {
+                targetRef = compDocRef;
+              } else {
+                const qVoucher = query(collection(db, 'compras'), where('codigoIngresso', '==', armData.codigoSite));
+                const snapVoucher = await getDocs(qVoucher);
+                if (!snapVoucher.empty) {
+                  targetRef = snapVoucher.docs[0].ref;
+                }
               }
-            }
 
-            if (targetRef) {
-              await updateDoc(targetRef, {
-                usado: true,
-                dataUso: dataFechamentoIso,
-                motivoBaixa: "Baixa automática no fechamento do caixa (SISTEMA) - no-show considerado utilizado",
-                armarioAlocado: null
-              });
-              console.log(`[AUTO-FECHAMENTO PDV] Compra ${armData.codigoSite} baixada automaticamente como utilizada (no-show).`);
+              if (targetRef) {
+                await updateDoc(targetRef, {
+                  usado: true,
+                  dataUso: dataFechamentoIso,
+                  motivoBaixa: "Baixa automática no fechamento do caixa (SISTEMA) - no-show considerado utilizado",
+                  armarioAlocado: null
+                });
+                console.log(`[AUTO-FECHAMENTO PDV] Compra ${armData.codigoSite} baixada automaticamente.`);
+              }
+            } catch (errCompra) {
+              console.error(`[AUTO-FECHAMENTO PDV] Erro ao dar baixa na compra ${armData.codigoSite}:`, errCompra);
             }
-          } catch (errCompra) {
-            console.error(`[AUTO-FECHAMENTO PDV] Erro ao dar baixa na compra ${armData.codigoSite}:`, errCompra);
           }
-        }
 
-        await updateDoc(d.ref, {
-          status: 'livre',
-          clienteNome: '',
-          clienteEmail: '',
-          clienteWhatsapp: '',
-          clienteCpf: '',
-          codigoSite: '',
-          comandaAtualId: '',
-          eventDate: null,
-          reservadoEm: null
-        });
-        liberadosCount++;
+          await updateDoc(d.ref, {
+            status: 'livre',
+            clienteNome: '',
+            clienteEmail: '',
+            clienteWhatsapp: '',
+            clienteCpf: '',
+            codigoSite: '',
+            comandaAtualId: '',
+            horaEntrada: null,
+            eventDate: null,
+            reservadoEm: null
+          });
+          liberadosCount++;
+        }
       }
 
-      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${liberadosCount} armários reservados tiveram baixa e foram liberados.`);
+      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${autoFechadasDebito} comandas baixadas como Débito e ${liberadosCount} armários liberados.`);
 
       // 5. Enviar relatório completo por e-mail para o clube
       try {
