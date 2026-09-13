@@ -7765,7 +7765,15 @@ const BLOCKED_INVALID_EMAILS = new Set([
   'andergomes.sp@gmail.com',
   'andergomes.sp@gmail',
   'andergomesx@gmail.com',
-  'rgbarclubleather@gmail.com'
+  'rgbarclubleather@gmail.com',
+  'fatoctbap@gotmail.com',
+  'silvaarcanjo_6@hotmai.com',
+  'renata.2013.freitas@gmail.com',
+  'osmarferreiraosmar82@gmail.com',
+  'oswaldo2020h@gmail.com',
+  'naotem@gmail.com',
+  'gabrielcabralpt@gmail.com',
+  'andersonfranceschini64@gmail.com'
 ]);
 
 // Verificação profunda e silenciosa da autenticidade e entregabilidade do e-mail
