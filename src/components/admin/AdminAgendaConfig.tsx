@@ -36,6 +36,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     priceAdvance: '',
     priceDoor: '',
     promo: '',
+    desafio: '',
     estimatedAudience: '',
     color: '#ff4d00',
     description: '',
@@ -422,6 +423,7 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       priceAdvance: '',
       priceDoor: '',
       promo: '',
+      desafio: '',
       estimatedAudience: '',
       color: '#ff4d00',
       description: '',
@@ -656,7 +658,11 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
              </div>
            </div>
 
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white/5 p-4 border border-white/10">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white/5 p-4 border border-white/10">
+             <div>
+               <label className="block text-[11px] font-bold uppercase tracking-widest text-amber-400 mb-2">Desafio da Noite (Opcional)</label>
+               <input name="desafio" value={formData.desafio || ''} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-amber-400/30 p-3 text-white outline-none focus:border-amber-400" placeholder="Ex: Ganhe um shot ao entrar fantasiado..." />
+             </div>
              <div>
                <label className="block text-[11px] font-bold uppercase tracking-widest text-[#00e676] mb-2">Promoção (Opcional)</label>
                <input name="promo" value={formData.promo} onChange={handleChange} className="w-full bg-[#0a0a0a] border border-[#00e676]/30 p-3 text-white outline-none focus:border-[#00e676]" placeholder="EX: PROMO: R$40 das 18h..." />

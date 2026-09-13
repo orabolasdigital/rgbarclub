@@ -72,6 +72,7 @@ const SCHEMAS: Record<string, CrudSchema> = {
         type: "text",
       },
       { name: "publico", label: "Público Alvo", type: "text" },
+      { name: "desafio", label: "Desafio da Noite", type: "text" },
       { name: "priceAdvance", label: "Valor Antecipado (R$)", type: "number" },
       { name: "priceDoor", label: "Valor Portaria (R$)", type: "number" },
       { name: "promo", label: "Promoção (Opcional)", type: "text" },

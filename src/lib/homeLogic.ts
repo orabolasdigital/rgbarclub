@@ -499,15 +499,16 @@ export function initHomeLogic() {
       const txtDest = document.getElementById('txtDestaque'); if(txtDest) txtDest.innerText = ev.highlight || '--';
       const txtPub = document.getElementById('txtPublico'); if(txtPub) txtPub.innerText = ev.audience || '--';
       
+      const txtDesafio = document.getElementById('txtDesafio');
+      if (txtDesafio) {
+          txtDesafio.innerText = ev.desafio || '--';
+      }
+
       const promoInfoWrap = document.getElementById('promo-info-wrapper');
       const txtPromo = document.getElementById('txtPromo');
       if (promoInfoWrap && txtPromo) {
-          if (ev.promo) {
-              promoInfoWrap.style.display = 'block';
-              txtPromo.innerText = ev.promo;
-          } else {
-              promoInfoWrap.style.display = 'none';
-          }
+          promoInfoWrap.style.display = 'block';
+          txtPromo.innerText = ev.promo || '--';
       }
       
       const promoWrapper = document.getElementById('containerPromoWrapper');

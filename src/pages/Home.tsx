@@ -146,6 +146,7 @@ export function Home() {
                   })(),
                  highlight: selected.highlight,
                  audience: selected.audience || selected.publico,
+                 desafio: selected.desafio || selected.challenge,
                  desc: selected.description || selected.desc,
                  promo: selected.promo,
                  dateTags: selected.dateTags,
@@ -173,7 +174,7 @@ export function Home() {
               return timeB - timeA;
           });
 
-          const translatedEvents = translateList(dbEvents, ['title', 'description', 'highlight', 'infoFrequencia', 'dressCode']);
+          const translatedEvents = translateList(dbEvents, ['title', 'description', 'highlight', 'desafio', 'promo', 'infoFrequencia', 'dressCode']);
           const translatedGuides = translateList(dbGuides, ['title', 'excerpt', 'category']);
 
           w.RAW_EVENTS = translatedEvents;
@@ -561,7 +562,8 @@ export function Home() {
                     <div className="flex flex-col gap-1.5 mb-8 font-barlow text-[13px] md:text-[14px] text-gray-300 leading-tight border-y border-dashed border-white/10 py-5">
                         <div><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Destaque:</strong> <span id="txtDestaque">--</span></div>
                         <div><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Público:</strong> <span id="txtPublico">--</span></div>
-                        <div id="promo-info-wrapper" style={{ display: 'none' }}><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Promoção:</strong> <span id="txtPromo">--</span></div>
+                        <div id="desafio-info-wrapper"><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Desafio da Noite:</strong> <span id="txtDesafio">--</span></div>
+                        <div id="promo-info-wrapper"><strong className="text-[var(--evento-cor-atual)] mr-2 font-oswald uppercase tracking-widest text-[11px] md:text-[12px] font-medium" style={{ color: 'var(--evento-cor-atual)' }}>Promoção:</strong> <span id="txtPromo">--</span></div>
                     </div>
 
                     <div className="flex flex-col gap-3 mb-6 w-full relative z-30">
