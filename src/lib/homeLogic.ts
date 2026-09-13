@@ -87,8 +87,9 @@ export function initHomeLogic() {
 
               // 1. Check specific date image (dateImages)
               let dateSpecificImg = undefined;
+              let matchingRaw = undefined;
               if (w.RAW_EVENTS && Array.isArray(w.RAW_EVENTS)) {
-                  const matchingRaw = w.RAW_EVENTS.find((e: any) => (e.title || '').toLowerCase() === key.toLowerCase());
+                  matchingRaw = w.RAW_EVENTS.find((e: any) => (e.title || '').toLowerCase() === key.toLowerCase() || (e.id && String(e.id).toLowerCase() === key.toLowerCase()));
                   if (matchingRaw && matchingRaw.dateImages) {
                       dateSpecificImg = matchingRaw.dateImages[dateStrPadded] || 
                                         matchingRaw.dateImages[dateStrNoPad] || 
@@ -99,25 +100,24 @@ export function initHomeLogic() {
 
               if (dateSpecificImg) {
                   eventInfo.img = dateSpecificImg;
+              } else if (matchingRaw && (matchingRaw.imageUrl || matchingRaw.image || matchingRaw.img || matchingRaw.socialShareImage)) {
+                  // 2. CONFIGURED IMAGE FROM ADMIN
+                  eventInfo.img = matchingRaw.imageUrl || matchingRaw.image || matchingRaw.img || matchingRaw.socialShareImage;
               } else {
-                  // 2. Resolve tag
+                  // 3. Resolve tag
                   let editionTag = w.EDITION_TAGS ? (w.EDITION_TAGS[mdNoPad] || w.EDITION_TAGS[mdPadded]) : undefined;
-                  if (!editionTag && w.RAW_EVENTS && Array.isArray(w.RAW_EVENTS)) {
-                      const matchingRaw = w.RAW_EVENTS.find((e: any) => (e.title || '').toLowerCase() === key.toLowerCase());
-                      if (matchingRaw) {
-                          if (matchingRaw.dateTags) {
-                              editionTag = matchingRaw.dateTags[dateStrPadded] || 
-                                           matchingRaw.dateTags[dateStrNoPad] || 
-                                           matchingRaw.dateTags[mdPadded] || 
-                                           matchingRaw.dateTags[mdNoPad];
-                          }
-                          if (!editionTag && matchingRaw.editionTag) editionTag = matchingRaw.editionTag;
-                          if (!editionTag && Array.isArray(matchingRaw.tags) && matchingRaw.tags.length > 0) editionTag = matchingRaw.tags.join(' ');
-                          if (!editionTag && typeof matchingRaw.tags === 'string') editionTag = matchingRaw.tags;
+                  if (!editionTag && matchingRaw) {
+                      if (matchingRaw.dateTags) {
+                          editionTag = matchingRaw.dateTags[dateStrPadded] || 
+                                       matchingRaw.dateTags[dateStrNoPad] || 
+                                       matchingRaw.dateTags[mdPadded] || 
+                                       matchingRaw.dateTags[mdNoPad];
                       }
+                      if (!editionTag && matchingRaw.editionTag) editionTag = matchingRaw.editionTag;
+                      if (!editionTag && Array.isArray(matchingRaw.tags) && matchingRaw.tags.length > 0) editionTag = matchingRaw.tags.join(' ');
+                      if (!editionTag && typeof matchingRaw.tags === 'string') editionTag = matchingRaw.tags;
                   }
 
-                  const titleLower = key.toLowerCase();
                   if (editionTag) {
                       const tagLower = editionTag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
                       if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
@@ -133,10 +133,8 @@ export function initHomeLogic() {
                       } else if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
                           eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
                       } else if (tagLower.includes('leather')) {
-                          eventInfo.img = '/media/wix_1781725028457_0pxwef.jpeg';
+                          eventInfo.img = '/images/@rgbarclub-agenda-allleather.webp';
                       }
-                  } else if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                      eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
                   }
               }
 
@@ -686,11 +684,12 @@ export function initHomeLogic() {
           }
 
           const periodicidadeTag = event.isBimestral ? 'BIMESTRAL' : 'MENSAL';
+          const cardImg = event.img || event.rawEvent?.imageUrl || event.rawEvent?.image || event.rawEvent?.img || event.rawEvent?.socialShareImage || '/images/@rgbarclub-geral-logo.webp';
 
           return `
               <div class="group relative min-w-[80vw] w-[80vw] shrink-0 md:min-w-0 md:w-auto h-[380px] md:h-[420px] snap-center flex flex-col bg-[#000] border border-[#ff4d00] rounded-none overflow-hidden transition-all duration-300 hover:shadow-[0_0_15px_rgba(255,77,0,0.5)]">
                   <div class="absolute inset-0 w-full h-[45%] md:h-[55%] overflow-hidden bg-black flex-1">
-                      <img src="${event.img}" onError="this.src='/images/@rgbarclub-geral-logo.webp'" class="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
+                      <img src="${cardImg}" onError="this.src='/images/@rgbarclub-geral-logo.webp'" class="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
                       <div class="absolute inset-0 pointer-events-none mix-blend-color" style="background-color: ${event.color}; opacity: 0.15;"></div>
                       <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to bottom, ${event.color}20 0%, #000000 90%);"></div>
                       
