@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { Check, Plus, MapPin, Info, TwitterLogo, WhatsappLogo } from '@phosphor-icons/react';
 import { SEO } from '../components/seo/SEO';
 import { useTranslation } from '../contexts/LanguageContext';
+import { sanitizeImageUrl } from '../utils/imageUtils';
 
 interface Event {
   id: string;
@@ -199,7 +200,7 @@ export function EventDetails() {
             }
 
             if (dateSpecificImg && typeof dateSpecificImg === 'string' && dateSpecificImg.trim()) {
-              ev.imageUrl = dateSpecificImg.trim();
+              ev.imageUrl = sanitizeImageUrl(dateSpecificImg.trim());
             } else {
               // 2. Resolve Tag
               const w = window as any;
@@ -218,27 +219,28 @@ export function EventDetails() {
               }
 
               // 3. Tag-to-Image mapping
+              let tagImg = '';
               if (tag) {
                 const tagLower = tag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
                 if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
-                  ev.imageUrl = '/images/@rgbarclub-agenda-hardplay.webp';
+                  tagImg = '/images/@rgbarclub-agenda-hardplay.webp';
                 } else if (tagLower.includes('executivo') || tagLower.includes('hunter')) {
-                  ev.imageUrl = '/images/@rgbarclub-agenda-thehunters.webp';
+                  tagImg = '/images/@rgbarclub-agenda-thehunters.webp';
+                } else if (tagLower.includes('gang')) {
+                  tagImg = '/images/@rgbarclub-agenda-gangbang.webp';
+                } else if (tagLower.includes('blind')) {
+                  tagImg = '/images/@rgbarclub-agenda-blindcontrol.webp';
                 } else if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
-                  ev.imageUrl = '/images/@rgbarclub-agenda-pissparty.webp';
-                } else if (tagLower.includes('gang') || tagLower.includes('blind')) {
-                  ev.imageUrl = '/images/@rgbarclub-agenda-blindcontrol.webp';
-                } else if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
-                  ev.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
+                  if ((ev.title || '').toLowerCase().includes('piss')) {
+                    tagImg = '/images/@rgbarclub-agenda-pissparty.webp';
+                  }
                 } else if (tagLower.includes('leather')) {
-                  ev.imageUrl = '/media/wix_1781725028457_0pxwef.jpeg';
-                }
-              } else {
-                const titleLower = (ev.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                  ev.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
+                  tagImg = '/media/wix_1781725028457_0pxwef.jpeg';
                 }
               }
+
+              const baseImg = tagImg || ev.imageUrl || ev.socialShareImage;
+              ev.imageUrl = sanitizeImageUrl(baseImg);
             }
           } catch (err) {}
 
@@ -510,7 +512,7 @@ export function EventDetails() {
     }
   };
 
-  const resolvedEventImage = (passedDate && (event as any).dateImages?.[passedDate]) || (event as any).socialShareImage || event.imageUrl || '/images/@rgbarclub-geral-logo.webp';
+  const resolvedEventImage = sanitizeImageUrl((passedDate && (event as any).dateImages?.[passedDate]) || (event as any).socialShareImage || event.imageUrl);
 
   return (
     <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden -mt-20 md:mt-0 pt-0 md:pt-0">

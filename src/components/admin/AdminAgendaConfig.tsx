@@ -8,6 +8,7 @@ import { AdminEventDetailsConfig } from './AdminEventDetailsConfig';
 import { AdminHeader } from './ui/AdminHeader';
 import { EmojiSelector } from './ui/EmojiSelector';
 import { adminSave, adminDelete, adminDuplicate } from '../../utils/adminApi';
+import { sanitizeImageUrl } from '../../utils/imageUtils';
 
 
 export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
@@ -121,9 +122,23 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       
       let payload = { ...formData };
       delete payload.id;
-      // Guarantee socialShareImage fallback to imageUrl if missing
-      if (!payload.socialShareImage && payload.imageUrl) {
+      // Sanitize URLs to prevent duplicates
+      if (payload.imageUrl) {
+        payload.imageUrl = sanitizeImageUrl(payload.imageUrl);
+      }
+      if (payload.socialShareImage) {
+        payload.socialShareImage = sanitizeImageUrl(payload.socialShareImage);
+      } else if (payload.imageUrl) {
         payload.socialShareImage = payload.imageUrl;
+      }
+      if (payload.dateImages && typeof payload.dateImages === 'object') {
+        const cleanedDateImages: Record<string, string> = {};
+        for (const [k, v] of Object.entries(payload.dateImages)) {
+          if (typeof v === 'string' && v.trim()) {
+            cleanedDateImages[k] = sanitizeImageUrl(v);
+          }
+        }
+        payload.dateImages = cleanedDateImages;
       }
       payload = JSON.parse(JSON.stringify(payload)); // remove undefined values
 
@@ -148,7 +163,8 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     const updatedEv = { ...ev };
     const titleLower = (ev.title || '').toLowerCase();
     
-    if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
+    // Only set fallback if imageUrl is completely empty
+    if (!updatedEv.imageUrl && (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear'))) {
       updatedEv.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
     }
 

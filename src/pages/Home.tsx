@@ -7,6 +7,7 @@ import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { AnimatedMemberCounter } from '../components/AnimatedMemberCounter';
 import { SEO } from '../components/seo/SEO';
 import { useTranslation } from '../contexts/LanguageContext';
+import { sanitizeImageUrl } from '../utils/imageUtils';
 
 export function Home() {
   const [config, setConfig] = useState<any>(null);
@@ -93,7 +94,7 @@ export function Home() {
                                               selected.dateImages[mdPadded] || 
                                               selected.dateImages[mdNoPad];
                           if (specificImg && typeof specificImg === 'string' && specificImg.trim()) {
-                              return specificImg.trim();
+                              return sanitizeImageUrl(specificImg.trim());
                           }
                       }
 
@@ -112,7 +113,7 @@ export function Home() {
                           tag = w.EDITION_TAGS[mdNoPad] || w.EDITION_TAGS[mdPadded] || '';
                       }
 
-                      // 3. Tag-to-Image mapping
+                      // 3. Tag-to-Image mapping (thematic editions)
                       if (tag) {
                           const tagLower = tag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
                           if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
@@ -121,28 +122,24 @@ export function Home() {
                           if (tagLower.includes('executivo') || tagLower.includes('hunter')) {
                               return '/images/@rgbarclub-agenda-thehunters.webp';
                           }
-                          if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
-                              return '/images/@rgbarclub-agenda-pissparty.webp';
+                          if (tagLower.includes('gang')) {
+                              return '/images/@rgbarclub-agenda-gangbang.webp';
                           }
-                          if (tagLower.includes('gang') || tagLower.includes('blind')) {
+                          if (tagLower.includes('blind')) {
                               return '/images/@rgbarclub-agenda-blindcontrol.webp';
                           }
-                          if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
-                              return '/images/@rgbarclub-agenda-truckbeer.webp';
+                          if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
+                              if ((selected.title || '').toLowerCase().includes('piss')) {
+                                  return '/images/@rgbarclub-agenda-pissparty.webp';
+                              }
                           }
                           if (tagLower.includes('leather')) {
                               return '/media/wix_1781725028457_0pxwef.jpeg';
                           }
                       }
 
-                      // 4. Base title fallback
-                      const titleLower = (selected.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                      if (titleLower.includes('truck') || titleLower.includes('bear') || titleLower.includes('urso')) {
-                          return '/images/@rgbarclub-agenda-truckbeer.webp';
-                      }
-
-                      const baseImg = selected.imageUrl || selected.img || selected.image || selected.socialShareImage;
-                      return baseImg || '/images/@rgbarclub-geral-logo.webp';
+                      const baseImg = selected.imageUrl || selected.socialShareImage || selected.img || selected.image;
+                      return sanitizeImageUrl(baseImg);
                   })(),
                  highlight: selected.highlight,
                  audience: selected.audience || selected.publico,
@@ -605,7 +602,10 @@ export function Home() {
         {/* PRÓXIMOS EVENTOS CAROUSEL FETCHED FROM JS */}
         <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative z-20" id="proximosEventos">
             <div className="text-center mb-10 md:mb-12">
-                <h2 className="font-alfa text-4xl md:text-5xl text-rg-orange uppercase tracking-tighter leading-none mb-3">{(config?.carouselTitle === 'Eventos Fetichistas' ? 'PRÓXIMOS EVENTOS' : config?.carouselTitle) || 'PRÓXIMOS EVENTOS'}</h2>
+                <h2 className="font-alfa text-4xl md:text-5xl text-rg-orange uppercase tracking-tighter leading-none mb-3">{config?.carouselTitle || 'EVENTOS FETICHISTAS'}</h2>
+                {config?.carouselSubtitle && (
+                    <p className="font-oswald text-xs md:text-sm text-gray-400 uppercase tracking-widest">{config.carouselSubtitle}</p>
+                )}
             </div>
 
             <div className="relative w-full">

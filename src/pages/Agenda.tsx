@@ -8,6 +8,7 @@ import { db } from '../lib/firebase';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { useTranslation } from '../contexts/LanguageContext';
+import { sanitizeImageUrl } from '../utils/imageUtils';
 
 const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -144,7 +145,7 @@ export function Agenda() {
         }
 
         if (dateSpecificImg && typeof dateSpecificImg === 'string' && dateSpecificImg.trim()) {
-            enriched.imageUrl = dateSpecificImg.trim();
+            enriched.imageUrl = sanitizeImageUrl(dateSpecificImg.trim());
             enriched.img = enriched.imageUrl;
             enriched.image = enriched.imageUrl;
         } else {
@@ -163,32 +164,29 @@ export function Agenda() {
                 editionTag = (window as any).EDITION_TAGS[mdNoPad] || (window as any).EDITION_TAGS[mdPadded] || '';
             }
 
-            // 3. Tag-to-Image mapping
+            // 3. Tag-to-Image mapping (thematic editions)
+            let tagImg = '';
             if (editionTag) {
                 const tagLower = editionTag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
                 if (tagLower.includes('malhado') || tagLower.includes('hardplay') || tagLower.includes('musculo') || tagLower.includes('fit')) {
-                    enriched.imageUrl = '/images/@rgbarclub-agenda-hardplay.webp';
+                    tagImg = '/images/@rgbarclub-agenda-hardplay.webp';
                 } else if (tagLower.includes('executivo') || tagLower.includes('hunter')) {
-                    enriched.imageUrl = '/images/@rgbarclub-agenda-thehunters.webp';
+                    tagImg = '/images/@rgbarclub-agenda-thehunters.webp';
+                } else if (tagLower.includes('gang')) {
+                    tagImg = '/images/@rgbarclub-agenda-gangbang.webp';
+                } else if (tagLower.includes('blind')) {
+                    tagImg = '/images/@rgbarclub-agenda-blindcontrol.webp';
                 } else if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
-                    enriched.imageUrl = '/images/@rgbarclub-agenda-pissparty.webp';
-                } else if (tagLower.includes('gang') || tagLower.includes('blind')) {
-                    enriched.imageUrl = '/images/@rgbarclub-agenda-blindcontrol.webp';
-                } else if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
-                    enriched.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
+                    if ((enriched.title || '').toLowerCase().includes('piss')) {
+                        tagImg = '/images/@rgbarclub-agenda-pissparty.webp';
+                    }
                 } else if (tagLower.includes('leather')) {
-                    enriched.imageUrl = '/media/wix_1781725028457_0pxwef.jpeg';
-                }
-            } else {
-                const titleLower = (enriched.title || enriched.name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                if (titleLower.includes('truck') || titleLower.includes('turkey') || titleLower.includes('bear')) {
-                    enriched.imageUrl = '/images/@rgbarclub-agenda-truckbeer.webp';
+                    tagImg = '/media/wix_1781725028457_0pxwef.jpeg';
                 }
             }
 
-            if (!enriched.imageUrl) {
-                enriched.imageUrl = enriched.img || enriched.image || '/images/@rgbarclub-geral-logo.webp';
-            }
+            const baseImg = tagImg || enriched.imageUrl || enriched.socialShareImage || enriched.img || enriched.image;
+            enriched.imageUrl = sanitizeImageUrl(baseImg);
             enriched.img = enriched.imageUrl;
             enriched.image = enriched.imageUrl;
         }
@@ -320,8 +318,18 @@ export function Agenda() {
 
     const cellContent = ev ? (
       <>
-        <div className="absolute inset-0 z-0">
-           <div className="absolute inset-0 bg-cover bg-center event-bg-img filter grayscale brightness-50 group-hover:grayscale-0 group-hover:brightness-75 transition-all duration-500" style={{backgroundImage: `url(${ev.imageUrl || ''})`}}></div>
+        <div className="absolute inset-0 z-0 overflow-hidden">
+           <img 
+             src={sanitizeImageUrl(ev.imageUrl)} 
+             alt={ev.title}
+             onError={(e) => {
+               const fallback = ev.socialShareImage || '/images/@rgbarclub-geral-logo.webp';
+               if (e.currentTarget.src !== fallback) {
+                 e.currentTarget.src = fallback;
+               }
+             }}
+             className="w-full h-full object-cover filter grayscale brightness-50 group-hover:grayscale-0 group-hover:brightness-75 transition-all duration-500"
+           />
            <div className="absolute inset-0 opacity-20 group-hover:opacity-40 mix-blend-color" style={{backgroundColor: color}}></div>
            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/20"></div>
         </div>

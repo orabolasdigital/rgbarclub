@@ -126,7 +126,9 @@ export function initHomeLogic() {
                           eventInfo.img = '/images/@rgbarclub-agenda-thehunters.webp';
                       } else if (tagLower.includes('feet') || tagLower.includes('pes') || tagLower.includes('foot') || tagLower.includes('piss')) {
                           eventInfo.img = '/images/@rgbarclub-agenda-pissparty.webp';
-                      } else if (tagLower.includes('gang') || tagLower.includes('blind')) {
+                      } else if (tagLower.includes('gang')) {
+                          eventInfo.img = '/images/@rgbarclub-agenda-gangbang.webp';
+                      } else if (tagLower.includes('blind')) {
                           eventInfo.img = '/images/@rgbarclub-agenda-blindcontrol.webp';
                       } else if (tagLower.includes('truck') || tagLower.includes('bear') || tagLower.includes('urso')) {
                           eventInfo.img = '/images/@rgbarclub-agenda-truckbeer.webp';
@@ -603,7 +605,8 @@ export function initHomeLogic() {
       let advanceLimit = 0;
       const cfg = w.HOME_CONFIG || {};
       
-      while (carouselEvents.length < 4 && advanceLimit < 60) {
+      const targetLimit = typeof cfg.carouselLimit === 'number' ? cfg.carouselLimit : 8;
+      while (carouselEvents.length < targetLimit && advanceLimit < 60) {
           const ev = w.getEventForDate(checkDate.getDate(), checkDate.getMonth(), checkDate.getFullYear());
           if (ev) {
               let skip = false;
@@ -612,7 +615,12 @@ export function initHomeLogic() {
                   if (!cfg.carouselCategories.includes(freq)) skip = true;
               } else if (cfg.carouselCategory && cfg.carouselCategory !== 'todos') {
                   const freq = ev.rawEvent?.frequencyType?.toLowerCase() || '';
-                  if (freq !== cfg.carouselCategory.toLowerCase()) skip = true;
+                  const isMensalOrBimestral = freq === 'mensal' || freq === 'bimestral' || ev.rawEvent?.infoFrequencia?.toLowerCase().includes('mensal') || ev.rawEvent?.infoFrequencia?.toLowerCase().includes('bimestral') || (Array.isArray(ev.rawEvent?.selectedDates) && ev.rawEvent.selectedDates.length > 0);
+                  if (cfg.carouselCategory.toLowerCase() === 'mensal') {
+                      if (!isMensalOrBimestral) skip = true;
+                  } else if (freq !== cfg.carouselCategory.toLowerCase()) {
+                      skip = true;
+                  }
               }
               if (!skip && !carouselEvents.find((existing: any) => existing.id === ev.id)) {
                   ev.dateISO = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate(), 18, 0, 0).toISOString();
@@ -680,7 +688,7 @@ export function initHomeLogic() {
           return `
               <div class="group relative min-w-[80vw] w-[80vw] shrink-0 md:min-w-0 md:w-auto h-[380px] md:h-[420px] snap-center flex flex-col bg-[#000] border border-[#ff4d00] rounded-none overflow-hidden transition-all duration-300 hover:shadow-[0_0_15px_rgba(255,77,0,0.5)]">
                   <div class="absolute inset-0 w-full h-[45%] md:h-[55%] overflow-hidden bg-black flex-1">
-                      <img src="${event.img}" class="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
+                      <img src="${event.img}" onError="this.src='/images/@rgbarclub-geral-logo.webp'" class="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
                       <div class="absolute inset-0 pointer-events-none mix-blend-color" style="background-color: ${event.color}; opacity: 0.15;"></div>
                       <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to bottom, ${event.color}20 0%, #000000 90%);"></div>
                       
