@@ -506,9 +506,9 @@ export function Home() {
                        e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
                    }}
                 >
-                    <img id="imgEvento" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-80 brightness-[0.70] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    <img id="imgEvento" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-95 brightness-[0.90] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
                     
-                    <div className="absolute inset-0 bg-black/25 pointer-events-none"></div>
+                    <div className="absolute inset-0 bg-black/15 pointer-events-none"></div>
 
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
                          <img id="imgEventoReveal" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
@@ -516,7 +516,7 @@ export function Home() {
                     </div>
 
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/20 via-[#080808]/75 to-[#080808] md:hidden pointer-events-none"></div>
-                    <div className="hidden md:block absolute top-0 bottom-0 right-0 w-64 bg-gradient-to-r from-transparent via-[#080808]/65 to-[#080808] pointer-events-none z-10"></div>
+                    <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent via-[#080808]/40 to-[#080808] pointer-events-none z-10"></div>
                 </div>
                 
                 {/* Conteudo */}

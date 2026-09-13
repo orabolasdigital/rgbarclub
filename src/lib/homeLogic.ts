@@ -605,33 +605,31 @@ export function initHomeLogic() {
       let advanceLimit = 0;
       const cfg = w.HOME_CONFIG || {};
       
-      const targetLimit = typeof cfg.carouselLimit === 'number' ? cfg.carouselLimit : 8;
-      while (carouselEvents.length < targetLimit && advanceLimit < 60) {
-          const ev = w.getEventForDate(checkDate.getDate(), checkDate.getMonth(), checkDate.getFullYear());
-          if (ev) {
-              let skip = false;
-              if (cfg.carouselCategories && cfg.carouselCategories.length > 0) {
+      // Apenas uma linha com 4 eventos: apenas eventos de sexta e sábado que são eventos mensais/bimestrais
+      const targetLimit = 4;
+      while (carouselEvents.length < targetLimit && advanceLimit < 90) {
+          const dow = checkDate.getDay();
+          // Apenas sexta-feira (5) e sábado (6)
+          if (dow === 5 || dow === 6) {
+              const ev = w.getEventForDate(checkDate.getDate(), checkDate.getMonth(), checkDate.getFullYear());
+              if (ev) {
                   const freq = ev.rawEvent?.frequencyType?.toLowerCase() || '';
-                  if (!cfg.carouselCategories.includes(freq)) skip = true;
-              } else if (cfg.carouselCategory && cfg.carouselCategory !== 'todos') {
-                  const freq = ev.rawEvent?.frequencyType?.toLowerCase() || '';
-                  const isMensalOrBimestral = freq === 'mensal' || freq === 'bimestral' || ev.rawEvent?.infoFrequencia?.toLowerCase().includes('mensal') || ev.rawEvent?.infoFrequencia?.toLowerCase().includes('bimestral') || (Array.isArray(ev.rawEvent?.selectedDates) && ev.rawEvent.selectedDates.length > 0);
-                  if (cfg.carouselCategory.toLowerCase() === 'mensal') {
-                      if (!isMensalOrBimestral) skip = true;
-                  } else if (freq !== cfg.carouselCategory.toLowerCase()) {
-                      skip = true;
+                  const infoF = (ev.rawEvent?.infoFrequencia || '').toLowerCase();
+                  const isBimestral = freq === 'bimestral' || infoF.includes('bimestral') || (ev.title && ev.title.toLowerCase().includes('scat'));
+                  const isMensal = freq === 'mensal' || infoF.includes('mensal') || (Array.isArray(ev.rawEvent?.selectedDates) && ev.rawEvent.selectedDates.length > 0);
+
+                  if ((isMensal || isBimestral) && !carouselEvents.find((existing: any) => existing.id === ev.id)) {
+                      ev.dateISO = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate(), 18, 0, 0).toISOString();
+                      const m = checkDate.getMonth(); const d = checkDate.getDate();
+                      const dStr = `${checkDate.getFullYear()}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                      ev.specialTag = (ev.dateTags && (ev.dateTags[dStr] || ev.dateTags[`${checkDate.getFullYear()}-${m+1}-${d}`])) ? { text: (ev.dateTags[dStr] || ev.dateTags[`${checkDate.getFullYear()}-${m+1}-${d}`]) } : w.SPECIAL_TAGS[`${m}-${d}`];
+                      ev.editionTag = w.EDITION_TAGS[`${m+1}-${d}`];
+                      ev.dateStr = `${String(d).padStart(2, '0')} DE ${["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"][m]}`;
+                      ev.isBimestral = isBimestral;
+                      // Evita ids duplicados que possam quebrar seletores
+                      ev.id = `${ev.id}_${checkDate.getTime()}`;
+                      carouselEvents.push(ev);
                   }
-              }
-              if (!skip && !carouselEvents.find((existing: any) => existing.id === ev.id)) {
-                  ev.dateISO = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate(), 18, 0, 0).toISOString();
-                  const m = checkDate.getMonth(); const d = checkDate.getDate();
-                  const dStr = `${checkDate.getFullYear()}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-                  ev.specialTag = (ev.dateTags && (ev.dateTags[dStr] || ev.dateTags[`${checkDate.getFullYear()}-${m+1}-${d}`])) ? { text: (ev.dateTags[dStr] || ev.dateTags[`${checkDate.getFullYear()}-${m+1}-${d}`]) } : w.SPECIAL_TAGS[`${m}-${d}`];
-                  ev.editionTag = w.EDITION_TAGS[`${m+1}-${d}`];
-                  ev.dateStr = `${String(d).padStart(2, '0')} DE ${["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"][m]}`;
-                  // Evita ids duplicados que possam quebrar seletores
-                  ev.id = `${ev.id}_${checkDate.getTime()}`;
-                  carouselEvents.push(ev);
               }
           }
           checkDate.setDate(checkDate.getDate() + 1);
@@ -667,9 +665,9 @@ export function initHomeLogic() {
                   else if (day === 4) freqStr = 'Toda Quinta - Feira';
                   else if (day === 5) freqStr = 'Toda Sexta - Feira';
                   else if (day === 6) freqStr = 'Todo Sábado';
-              } else if (r.frequencyType === 'mensal') {
+              } else if (r.frequencyType === 'mensal' || r.frequencyType === 'bimestral') {
                   if (isScatRaw && day === 6 && weekNum === 4) {
-                      freqStr = 'Toda 4º Sábado Bimestral'; // Note: User requested "Todo 4º Sábado Bimestral", keeping exact phrase
+                      freqStr = 'Todo 4º Sábado Bimestral';
                   } else if (day === 5) {
                       freqStr = `Toda ${weekNum}ª Sexta do Mês`;
                   } else if (day === 6) {
@@ -681,9 +679,10 @@ export function initHomeLogic() {
                       freqStr = `Toda ${weekNum}ª ${diasW[day]}`;
                   }
               }
-              // capitalize according to user requirement
               freqStr = freqStr.replace('Toda 4º Sábado Bimestral', 'Todo 4º Sábado Bimestral');
           }
+
+          const periodicidadeTag = event.isBimestral ? 'BIMESTRAL' : 'MENSAL';
 
           return `
               <div class="group relative min-w-[80vw] w-[80vw] shrink-0 md:min-w-0 md:w-auto h-[380px] md:h-[420px] snap-center flex flex-col bg-[#000] border border-[#ff4d00] rounded-none overflow-hidden transition-all duration-300 hover:shadow-[0_0_15px_rgba(255,77,0,0.5)]">
@@ -707,7 +706,10 @@ export function initHomeLogic() {
                   
                   <div class="flex flex-col h-full relative z-20 justify-end pb-5 pt-[100px] md:pt-[140px]">
                       <div class="flex flex-col items-center w-full px-5 pb-0">
-                          ${event.specialTag ? `<div class="mb-2 px-2 py-0.5 bg-black/60 font-oswald text-[10px] tracking-widest uppercase border inline-block whitespace-nowrap" style="border-color: ${event.color}; color: white; border-width: 0.5px;">${event.specialTag.text}</div>` : ''}
+                          <div class="flex items-center gap-1.5 mb-1.5 flex-wrap justify-center">
+                              <span class="px-2 py-0.5 bg-[#ff4d00]/20 border border-[#ff4d00]/50 font-oswald text-[9px] tracking-widest uppercase text-[#ff4d00] font-semibold">${periodicidadeTag}</span>
+                              ${event.specialTag ? `<span class="px-2 py-0.5 bg-black/60 font-oswald text-[9px] tracking-widest uppercase border inline-block whitespace-nowrap" style="border-color: ${event.color}; color: white; border-width: 0.5px;">${event.specialTag.text}</span>` : ''}
+                          </div>
                           <span class="font-oswald text-gray-400 text-[10px] uppercase tracking-[0.15em] mb-1">${event.dateStr} • ${event.time}</span>
                           <h3 class="font-alfa text-[1.4rem] md:text-[1.6rem] tracking-tighter text-center leading-none uppercase mb-1 drop-shadow-md" style="color: ${event.color}">${event.title}</h3>
                           <span class="font-oswald text-[9px] md:text-[10px] uppercase tracking-wider text-[#ff4d00] text-center drop-shadow-sm mb-1">${freqStr}</span>
