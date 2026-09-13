@@ -15,6 +15,7 @@ export function Home() {
   const [eventsList, setEventsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorObj, setErrorObj] = useState<string | null>(null);
+  const [bannerData, setBannerData] = useState<any>(null);
 
   const { translateList, t } = useTranslation();
 
@@ -134,12 +135,48 @@ export function Home() {
                               }
                           }
                           if (tagLower.includes('leather')) {
-                              return '/media/wix_1781725028457_0pxwef.jpeg';
+                              return '/images/@rgbarclub-agenda-allleather.webp';
                           }
                       }
 
+                      // 4. Title fallback to thematic image
+                      const titleLower = (selected.title || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                      if (titleLower.includes('hard play') || titleLower.includes('hardplay')) {
+                          return '/images/@rgbarclub-agenda-hardplay.webp';
+                      }
+                      if (titleLower.includes('hunter')) {
+                          return '/images/@rgbarclub-agenda-thehunters.webp';
+                      }
+                      if (titleLower.includes('hot men')) {
+                          return '/images/@rgbarclub-agenda-hotmen.webp';
+                      }
+                      if (titleLower.includes('stank')) {
+                          return '/images/@rgbarclub-agenda-stankgear.webp';
+                      }
+                      if (titleLower.includes('full fister')) {
+                          return '/images/@rgbarclub-agenda-fullfisters.webp';
+                      }
+                      if (titleLower.includes('blind control')) {
+                          return '/images/@rgbarclub-agenda-blindcontrol.webp';
+                      }
+                      if (titleLower.includes('all leather')) {
+                          return '/images/@rgbarclub-agenda-allleather.webp';
+                      }
+                      if (titleLower.includes('truck beer')) {
+                          return '/images/@rgbarclub-agenda-truckbeer.webp';
+                      }
+                      if (titleLower.includes('piss party')) {
+                          return '/images/@rgbarclub-agenda-pissparty.webp';
+                      }
+                      if (titleLower.includes('fisting night')) {
+                          return '/images/@rgbarclub-agenda-fistingnight.webp';
+                      }
+                      if (titleLower.includes('pig rush')) {
+                          return '/images/@rgbarclub-agenda-pigrush.webp';
+                      }
+
                       const baseImg = selected.imageUrl || selected.socialShareImage || selected.img || selected.image;
-                      return sanitizeImageUrl(baseImg);
+                      return sanitizeImageUrl(baseImg, '/images/@rgbarclub-agenda-gangbang.webp');
                   })(),
                  highlight: selected.highlight,
                  audience: selected.audience || selected.publico,
@@ -183,6 +220,24 @@ export function Home() {
 
           defineGetEventFunction(cfg);
           runHomeLogic();
+
+          const today = new Date();
+          let targetDate = new Date(today);
+          let ev = null;
+          let diasAvanco = 0;
+          while (diasAvanco < 7) {
+              ev = w.getEventForDate?.(targetDate.getDate(), targetDate.getMonth(), targetDate.getFullYear());
+              if (ev) break;
+              targetDate.setDate(targetDate.getDate() + 1);
+              diasAvanco++;
+          }
+          if (ev) {
+              setBannerData(ev);
+          }
+
+          w.setHomeBannerData = (data: any) => {
+              if (data) setBannerData(data);
+          };
 
           if (w.appLogicStart) {
               w.appLogicStart();
@@ -506,12 +561,36 @@ export function Home() {
                        e.currentTarget.style.setProperty('--mouse-ty', `${y}%`);
                    }}
                 >
-                    <img id="imgEvento" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Base" className="w-full h-full object-cover opacity-95 brightness-[0.90] transition-transform duration-[800ms] ease-out group-hover:scale-105" />
+                    <img 
+                      id="imgEvento" 
+                      src={bannerData?.img || "/images/@rgbarclub-agenda-gangbang.webp"} 
+                      onError={(e) => { 
+                        if (bannerData?.img && e.currentTarget.src !== bannerData.img) {
+                          e.currentTarget.src = bannerData.img;
+                        } else {
+                          e.currentTarget.src = '/images/@rgbarclub-agenda-gangbang.webp';
+                        }
+                      }} 
+                      alt={bannerData?.title || "Evento Destaque Base"} 
+                      className="w-full h-full object-cover opacity-95 brightness-[0.90] transition-transform duration-[800ms] ease-out group-hover:scale-105" 
+                    />
                     
                     <div className="absolute inset-0 bg-black/15 pointer-events-none"></div>
 
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
-                         <img id="imgEventoReveal" src="/images/@rgbarclub-geral-logo.webp" onError={(e) => { e.currentTarget.src = '/images/@rgbarclub-geral-logo.webp'; }} alt="Evento Destaque Reveal" className="w-full h-full object-cover saturate-[1.6] brightness-110" />
+                         <img 
+                           id="imgEventoReveal" 
+                           src={bannerData?.img || "/images/@rgbarclub-agenda-gangbang.webp"} 
+                           onError={(e) => { 
+                             if (bannerData?.img && e.currentTarget.src !== bannerData.img) {
+                               e.currentTarget.src = bannerData.img;
+                             } else {
+                               e.currentTarget.src = '/images/@rgbarclub-agenda-gangbang.webp';
+                             }
+                           }} 
+                           alt={bannerData?.title || "Evento Destaque Reveal"} 
+                           className="w-full h-full object-cover saturate-[1.6] brightness-110" 
+                         />
                          <div className="absolute inset-0 opacity-45 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
                     </div>
 
