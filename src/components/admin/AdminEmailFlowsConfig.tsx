@@ -34,6 +34,7 @@ export const FLOWS_MOCK: Record<string, FlowItem[]> = {
     { id: 'ev_abertura', name: '[RG] ABERTURA EVENTO', trigger: 'Possui ingresso/cadastro relacionado ao evento', time: '1 hora antes', recipient: 'E-mail do Cliente', icon: 'door-open', active: true },
     { id: 'ev_mudanca', name: '[RG] MUDANÇA EVENTO', trigger: 'Alteração relevante (data, horário, local, cancelamento)', time: 'Imediato', recipient: 'Pessoas impactadas', icon: 'warning', active: true },
     { id: 'ev_avaliacao', name: '[RG] AVALIAÇÃO EVENTO', trigger: 'Cliente relacionado ao evento ocorrido', time: '10 horas após o fim', recipient: 'E-mail do Cliente', icon: 'star', active: true },
+    { id: 'ev_sabado', name: '[RG] DIVULGAÇÃO EVENTO DE SÁBADO', trigger: 'Todo sábado às 17:00 (America/Sao_Paulo)', time: 'Sábado 17:00', recipient: 'Lote Rotativo de 400 Contatos (Sem repetição)', icon: 'calendar-star', active: true },
   ],
   'Agendamentos': [
     { id: 'age_solicita', name: '[RG] SOLICITAÇÃO AGENDAMENTO', trigger: 'Envio do formulário (Locação, Massagem, Barbearia)', time: 'Imediato', recipient: 'E-mail do Cliente', icon: 'envelope', active: true },

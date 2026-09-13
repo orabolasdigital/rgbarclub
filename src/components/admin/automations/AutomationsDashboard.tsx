@@ -16,6 +16,7 @@ const FLOW_MAP: Record<string, { name: string, category: string }> = {
   'ev_abertura': { name: '[RG] ABERTURA EVENTO', category: 'Eventos' },
   'ev_mudanca': { name: '[RG] MUDANÇA EVENTO', category: 'Eventos' },
   'ev_avaliacao': { name: '[RG] AVALIAÇÃO EVENTO', category: 'Eventos' },
+  'ev_sabado': { name: '[RG] DIVULGAÇÃO EVENTO DE SÁBADO', category: 'Eventos' },
   // Agendamentos
   'age_solicita': { name: '[RG] SOLICITAÇÃO AGENDAMENTO', category: 'Agendamentos' },
   'age_confirma': { name: '[RG] CONFIRMAÇÃO AGENDAMENTO', category: 'Agendamentos' },

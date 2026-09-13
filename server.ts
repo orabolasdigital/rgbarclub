@@ -10,6 +10,7 @@ import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 import dotenv from "dotenv";
 import { google } from "googleapis";
 import dns from "dns";
+import tls from "tls";
 
 dotenv.config();
 
@@ -3262,6 +3263,24 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
             <a href="https://rgbarclub.com.br/agenda" style="background:#ff4d00;color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;text-transform:uppercase;">Ver Agenda & Ingressos</a>
           </p>
         `
+      },
+      ev_sabado: {
+        subject: "[RG] {evento_nome} | HOJE NO RG BAR CLUB!",
+        body: (d: any) => `
+          <h3 style="color:${d.evento_cor || '#ff4d00'};margin-top:0;">${d.evento_nome || 'Evento de Sábado'}</h3>
+          <p>Olá <strong>${d.nome || 'Membro'}</strong>,</p>
+          <p>${d.evento_descricao || 'Hoje é dia de evento especial no RG Bar Club!'}</p>
+          <div style="background:#111;padding:15px;border-radius:6px;margin:15px 0;">
+            <p style="margin:0 0 6px 0;"><strong>Horário:</strong> ${d.evento_horario || '18h às 02h'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Ingressos:</strong> ${d.evento_ingresso || 'R$ 60 antecipado | R$ 70 balcão'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Incluso:</strong> ${d.evento_incluso || 'Armário individual e banho livre'}</p>
+            <p style="margin:0 0 6px 0;"><strong>Destaques:</strong> ${d.evento_destaque || 'Ambiente exclusivo e total liberdade'}</p>
+            <p style="margin:0;"><strong>Público:</strong> ${d.evento_publico || 'Comunidade e admiradores'}</p>
+          </div>
+          <p style="text-align:center;margin-top:25px;">
+            <a href="https://rgbarclub.com.br/agenda" style="background:${d.evento_cor || '#ff4d00'};color:#000;padding:12px 24px;text-decoration:none;font-weight:bold;border-radius:4px;display:inline-block;text-transform:uppercase;">Comprar Ingresso Antecipado</a>
+          </p>
+        `
       }
     };
 
@@ -4066,6 +4085,28 @@ app.get("/api/cron/reminders", async (req, res) => {
       console.warn("[CRON] Disparo de newsletter semanal:", newsErr.message);
     }
 
+    // ==========================================
+    // 5. EVENTO DE SÁBADO: ev_sabado (Divulgação Semanal aos Sábados 17:00 SP - 400 Contatos em Ciclo)
+    // ==========================================
+    try {
+      const spDate = new Date(now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const isSaturday = spDate.getDay() === 6;
+      const is5pm = spDate.getHours() === 17; // 17:00 (5 PM)
+
+      if (isSaturday && is5pm) {
+        const satKey = `sabado_campaign_${todayIsoDate}`;
+        const satDoc = await db.collection("system_settings").doc(satKey).get();
+
+        if (!satDoc.exists) {
+          console.log("[CRON] Disparando Divulgação do Evento de Sábado para lote de 400 contatos em ciclo...");
+          const resSabado = await dispatchSabadoCampaign(db, false);
+          processedLogs.push(`Evento de Sábado: ${resSabado.eventTitle} (${resSabado.dispatchedCount} membros)`);
+        }
+      }
+    } catch (satErr: any) {
+      console.warn("[CRON] Disparo de campanha do evento de sábado:", satErr.message);
+    }
+
     if (smtpPass) {
       await db.collection("system_settings").doc("cron_reminders_status").set({
         status: "active",
@@ -4211,6 +4252,716 @@ app.get("/api/cron/backup-crm", async (req, res) => {
       }, { merge: true });
     } catch (_) {}
     return res.status(500).json({ error: e.message });
+  }
+});
+
+// =========================================================================
+// SISTEMA DE DIVULGAÇÃO DO EVENTO DE SÁBADO (400 E-MAILS EM CICLO ROTATIVO)
+// & GESTÃO E PURGE AUTOMÁTICO DE BOUNCES / E-MAILS INVÁLIDOS
+// =========================================================================
+
+// Resolve dinamicamente o evento de sábado da coleção events
+function getSaturdayEvent(eventsList: any[], referenceDate = new Date()) {
+  const spNow = new Date(referenceDate.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const currentDayOfWeek = spNow.getDay();
+  
+  // Se hoje é sábado (6), a data alvo é hoje. Senão, o próximo sábado.
+  const daysUntilSaturday = (6 - currentDayOfWeek + 7) % 7;
+  const targetSaturday = new Date(spNow.getTime() + daysUntilSaturday * 86400000);
+  
+  const yyyy = targetSaturday.getFullYear();
+  const mm = String(targetSaturday.getMonth() + 1).padStart(2, '0');
+  const dd = String(targetSaturday.getDate()).padStart(2, '0');
+  const targetIsoDate = `${yyyy}-${mm}-${dd}`;
+  
+  // Qual sábado do mês é este? (1, 2, 3, 4, 5)
+  const dayOfMonth = targetSaturday.getDate();
+  const weekNumber = Math.ceil(dayOfMonth / 7);
+  const weekNumberStr = String(weekNumber);
+
+  // 1. Prioridade: Evento com data específica ou selectedDates contendo targetIsoDate
+  const byDate = eventsList.find((e: any) => {
+    if (e.specificDate === targetIsoDate) return true;
+    if (Array.isArray(e.selectedDates) && e.selectedDates.includes(targetIsoDate)) return true;
+    return false;
+  });
+  if (byDate) return { event: byDate, saturdayDate: targetSaturday, isoDate: targetIsoDate, weekNumber };
+
+  // 2. Prioridade: Evento mensal no sábado (dayOfWeek == '6') com weekOfMonth correspondente
+  const byMonthWeek = eventsList.find((e: any) => {
+    const isSat = String(e.dayOfWeek) === '6';
+    const isMonthly = e.frequencyType === 'mensal';
+    if (!isSat || !isMonthly) return false;
+    if (Array.isArray(e.weekOfMonth)) {
+      return e.weekOfMonth.map(String).includes(weekNumberStr);
+    }
+    return String(e.weekOfMonth) === weekNumberStr;
+  });
+  if (byMonthWeek) return { event: byMonthWeek, saturdayDate: targetSaturday, isoDate: targetIsoDate, weekNumber };
+
+  // 3. Prioridade: Evento semanal de sábado
+  const byWeeklySat = eventsList.find((e: any) => String(e.dayOfWeek) === '6' && e.frequencyType === 'semanal');
+  if (byWeeklySat) return { event: byWeeklySat, saturdayDate: targetSaturday, isoDate: targetIsoDate, weekNumber };
+
+  // 4. Fallback: Qualquer evento de sábado ou contendo Piss
+  const fallbackSat = eventsList.find((e: any) => String(e.dayOfWeek) === '6') || 
+                      eventsList.find((e: any) => (e.title || '').toLowerCase().includes('piss')) ||
+                      eventsList[0];
+
+  return { event: fallbackSat, saturdayDate: targetSaturday, isoDate: targetIsoDate, weekNumber };
+}
+
+// Gera o template HTML de alta fidelidade visual com o logo oficial do RG Bar Club e dados do evento
+function generateSaturdayEventHtml(event: any, recipientName: string, saturdayDate: Date, weekNumber: number): string {
+  const saudacaoNome = recipientName && recipientName.trim() && recipientName.trim().toLowerCase() !== "cliente" ? recipientName.trim() : "Membro";
+  const corEvento = event.color || "#ddbe17";
+  const precoAntecipado = event.priceAdvance ? `R$ ${event.priceAdvance}` : "R$ 60";
+  const precoBalcao = event.priceDoor ? `R$ ${event.priceDoor}` : "R$ 70";
+  const horario = `${event.startTime || "18h"} às ${event.endTime || "02h"} (Entrada permitida até 01h)`;
+  const destaques = event.highlight || "Corredor temático, copos de confraternização e ambiente com total liberdade e sem julgamentos.";
+  const publico = event.audience || "Pigs, admiradores, comunidade fetiche e frequentadores do clube.";
+  const descricao = event.description || "Uma das noites mais conhecidas do clube, voltada para quem se identifica com o universo fetiche, seja como praticante, admirador ou voyeur. O ambiente é reservado, controlado e pensado para quem quer viver seus desejos com total liberdade e sem julgamentos.";
+  
+  let imageUrl = event.imageUrl || "";
+  if (imageUrl.startsWith("/")) {
+    imageUrl = `https://rgbarclub.com.br${imageUrl}`;
+  }
+  if (!imageUrl || imageUrl.includes("@rgbarclub-agenda-pissparty.webp")) {
+    imageUrl = "https://static.wixstatic.com/media/02c8e0_7d8df224e8ab4d4a896ca6b81b9b6a23~mv2.jpeg";
+  }
+
+  const logoUrl = "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
+  const dataExtenso = saturdayDate.toLocaleDateString("pt-BR", { day: "numeric", month: "long" }).toUpperCase();
+  const badgeTexto = event.infoFrequencia || `${weekNumber}º SÁBADO DO MÊS • ${dataExtenso}`;
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${event.title || 'Evento de Sábado'} | RG Bar Club</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0b0c10; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #f3f4f6; -webkit-font-smoothing: antialiased;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0b0c10; padding: 25px 10px;">
+    <tr>
+      <td align="center">
+        <!-- Container Principal -->
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #12141a; border-radius: 16px; overflow: hidden; border: 1px solid #232733; box-shadow: 0 15px 35px rgba(0,0,0,0.6);">
+          
+          <!-- Top Header Brand com Logotipo Oficial -->
+          <tr>
+            <td align="center" style="padding: 24px 20px; background: linear-gradient(180deg, #181c26 0%, #12141a 100%); border-bottom: 1px solid #232733;">
+              <table border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="center" style="padding-bottom: 10px;">
+                    <img src="${logoUrl}" alt="RG Logo" width="56" height="56" style="display: block; object-fit: contain; border: 0;" />
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center">
+                    <span style="font-size: 24px; font-weight: 900; letter-spacing: 3px; color: #ffffff; text-transform: uppercase;">RG BAR CLUB</span>
+                    <div style="font-size: 11px; color: ${corEvento}; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-top: 4px;">Leather • Fetish • Freedom • São Paulo</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Banner / Imagem de Destaque do Evento -->
+          <tr>
+            <td align="center" style="background-color: #000000; line-height: 0;">
+              <a href="https://rgbarclub.com.br/agenda" target="_blank" style="text-decoration: none; display: block;">
+                <img src="${imageUrl}" alt="${event.title || 'Evento'} - RG BAR CLUB" style="width: 100%; max-width: 600px; height: auto; display: block; border: 0;" />
+              </a>
+            </td>
+          </tr>
+
+          <!-- Conteúdo Principal -->
+          <tr>
+            <td style="padding: 32px 28px 24px 28px;">
+              
+              <!-- Tag do Evento -->
+              <div style="display: inline-block; background-color: rgba(245, 158, 11, 0.15); border: 1px solid ${corEvento}; color: ${corEvento}; font-size: 11px; font-weight: 800; padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px;">
+                ${badgeTexto}
+              </div>
+
+              <!-- Saudação Personalizada -->
+              <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 0 0 16px 0; line-height: 1.3;">
+                Olá, <span style="color: ${corEvento};">${saudacaoNome}</span>! Você foi marcado neste convite exclusivo:
+              </h1>
+
+              <p style="color: #9ca3af; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">
+                ${descricao}
+              </p>
+
+              <!-- Card com Informações Chave -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #181c26; border-radius: 12px; border: 1px solid #2a3142; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 18px 20px;">
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="padding: 6px 0; font-size: 14px; color: #e5e7eb;">
+                          <strong style="color: ${corEvento};">⏰ Horário:</strong> ${horario}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; font-size: 14px; color: #e5e7eb;">
+                          <strong style="color: ${corEvento};">💸 Ingressos:</strong> <span style="color: #10b981; font-weight: 700;">${precoAntecipado} antecipado no site</span> <span style="color: #6b7280;">| ${precoBalcao} no balcão</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; font-size: 14px; color: #e5e7eb;">
+                          <strong style="color: ${corEvento};">🔐 Incluso:</strong> Armário individual com chave e banho livre inclusos
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; font-size: 14px; color: #e5e7eb;">
+                          <strong style="color: ${corEvento};">🌟 Destaques da Noite:</strong> ${destaques}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px 0; font-size: 14px; color: #e5e7eb;">
+                          <strong style="color: ${corEvento};">👥 Público predominante:</strong> ${publico}
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Botão Principal de Compra com a Cor do Evento -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
+                <tr>
+                  <td align="center">
+                    <a href="https://rgbarclub.com.br/agenda" target="_blank" style="display: block; background: linear-gradient(135deg, ${corEvento} 0%, #b45309 100%); color: #000000; text-decoration: none; font-size: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; padding: 16px 28px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); text-align: center;">
+                      🎟️ COMPRAR INGRESSO ANTECIPADO (${precoAntecipado})
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Destaque Vídeo / Teaser do Instagram -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #141720; border-radius: 12px; border: 1px dashed #374151; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 18px 20px; text-align: center;">
+                    <div style="font-size: 13px; color: #9ca3af; margin-bottom: 10px; font-weight: 600;">
+                      🎬 VEJA O VÍDEO OFICIAL DO EVENTO NO INSTAGRAM:
+                    </div>
+                    <a href="https://www.instagram.com/rgbarclub/" target="_blank" style="display: inline-block; background-color: #e1306c; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 10px 20px; border-radius: 8px;">
+                      Assistir Teaser no Instagram (@rgbarclub) ➔
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Bloco Grupo WhatsApp -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: rgba(16, 185, 129, 0.08); border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.3); margin-bottom: 20px;">
+                <tr>
+                  <td style="padding: 18px 20px; text-align: center;">
+                    <div style="font-size: 14px; color: #34d399; font-weight: 700; margin-bottom: 6px;">
+                      💬 Quer entrar no clima antes de chegar?
+                    </div>
+                    <p style="font-size: 13px; color: #9ca3af; margin: 0 0 12px 0;">
+                      Participe do nosso grupo de confraternização no WhatsApp e conheça quem vai hoje:
+                    </p>
+                    <a href="https://chat.whatsapp.com/JJJ69o2yeVmDHljtbNDQD5" target="_blank" style="display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 10px 22px; border-radius: 8px;">
+                      Entrar no Grupo VIP do WhatsApp ➔
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+          <!-- Rodapé -->
+          <tr>
+            <td style="background-color: #0d0e12; padding: 25px 20px; text-align: center; border-top: 1px solid #1f2430;">
+              <p style="color: #ffffff; font-size: 13px; font-weight: 700; margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 1px;">
+                RG BAR CLUB
+              </p>
+              <p style="color: #6b7280; font-size: 12px; margin: 0 0 14px 0; line-height: 1.5;">
+                Rua Rio Grande, 33 • Vila Mariana • São Paulo - SP<br/>
+                Próximo às estações Ana Rosa e Vila Mariana do Metrô
+              </p>
+              <p style="color: #4b5563; font-size: 11px; margin: 0; line-height: 1.4;">
+                Você está recebendo este convite exclusivo porque faz parte da base de membros do RG Bar Club.<br/>
+                Para gerenciar suas preferências ou cancelar o recebimento, <a href="https://rgbarclub.com.br" style="color: #6b7280; text-decoration: underline;">clique aqui</a>.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+// Dispara o lote rotativo de 400 e-mails para o evento de sábado
+async function dispatchSabadoCampaign(db: any, manualTrigger = false, testEmail?: string): Promise<{
+  success: boolean;
+  dispatchedCount: number;
+  eventTitle: string;
+  cycle: number;
+  offset: number;
+  message: string;
+}> {
+  try {
+    const eventsSnap = await db.collection("events").get();
+    const eventsList = eventsSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+    const { event, saturdayDate, isoDate, weekNumber } = getSaturdayEvent(eventsList);
+
+    if (!event) {
+      return { success: false, dispatchedCount: 0, eventTitle: "", cycle: 0, offset: 0, message: "Nenhum evento localizado para o sábado." };
+    }
+
+    console.log(`[SABADO CAMPAIGN] Evento selecionado: "${event.title}" para a data ${isoDate}`);
+
+    // Disparo de teste individual
+    if (testEmail) {
+      const emailHtml = generateSaturdayEventHtml(event, "Teste", saturdayDate, weekNumber);
+      const subject = `[RG] ${event.title.toUpperCase()} | HOJE NO RG BAR CLUB!`;
+      await queueEmail(db, testEmail, subject, emailHtml, {
+        flowId: "ev_sabado",
+        data: {
+          nome: "Teste",
+          evento_nome: event.title,
+          evento_cor: event.color
+        }
+      });
+      return {
+        success: true,
+        dispatchedCount: 1,
+        eventTitle: event.title,
+        cycle: 1,
+        offset: 0,
+        message: `E-mail de teste enviado com sucesso para ${testEmail}!`
+      };
+    }
+
+    // Carregar contatos válidos do CRM
+    const crmSnap = await db.collection("crm_contatos").get();
+    const validContacts: any[] = [];
+
+    crmSnap.docs.forEach((d: any) => {
+      const data = d.data();
+      const email = (data.email || "").toLowerCase().trim();
+      const tags: string[] = data.tags || [];
+      const status = (data.status || "").toUpperCase();
+
+      if (
+        email &&
+        email.includes("@") &&
+        email.includes(".") &&
+        !BLOCKED_INVALID_EMAILS.has(email) &&
+        !tags.includes("DESCADASTRADO") &&
+        !tags.includes("OPT_OUT") &&
+        !tags.includes("INVALIDO") &&
+        !tags.includes("BOUNCED") &&
+        status !== "DESCADASTRADO" &&
+        status !== "INVALIDO"
+      ) {
+        validContacts.push({
+          id: d.id,
+          nome: data.nome || "Membro",
+          email,
+          createdAt: data.createdAt || ""
+        });
+      }
+    });
+
+    const totalContacts = validContacts.length;
+    if (totalContacts === 0) {
+      return { success: false, dispatchedCount: 0, eventTitle: event.title, cycle: 0, offset: 0, message: "Nenhum contato válido encontrado para disparo." };
+    }
+
+    // Ordenação estável (mais novos primeiro)
+    validContacts.sort((a, b) => {
+      if (a.createdAt && b.createdAt) {
+        return b.createdAt.localeCompare(a.createdAt);
+      }
+      return b.id.localeCompare(a.id);
+    });
+
+    // Ler estado do ciclo rotativo
+    const stateDocRef = db.collection("system_settings").doc("sabado_campaign_state");
+    const stateSnap = await stateDocRef.get();
+    const stateData = stateSnap.exists ? stateSnap.data() : {};
+
+    let currentCycle = Number(stateData.currentCycle || 1);
+    let currentOffset = Number(stateData.currentOffset || 0);
+
+    if (currentOffset >= totalContacts) {
+      currentOffset = 0;
+      currentCycle += 1;
+    }
+
+    const BATCH_SIZE = 400;
+    const batchSlice: any[] = [];
+
+    // Fatiar 400 contatos sem repetição
+    for (let i = 0; i < BATCH_SIZE; i++) {
+      const idx = (currentOffset + i) % totalContacts;
+      batchSlice.push(validContacts[idx]);
+    }
+
+    const nextOffset = (currentOffset + BATCH_SIZE) % totalContacts;
+    const isNewCycle = (currentOffset + BATCH_SIZE) >= totalContacts;
+    const nextCycle = isNewCycle ? currentCycle + 1 : currentCycle;
+
+    console.log(`[SABADO CAMPAIGN] Disparando lote de ${batchSlice.length} e-mails (Offset: ${currentOffset} a ${currentOffset + batchSlice.length} de ${totalContacts} contatos, Ciclo: ${currentCycle})...`);
+
+    const subject = `[RG] ${event.title.toUpperCase()} | HOJE NO RG BAR CLUB!`;
+    let queuedCount = 0;
+
+    for (const c of batchSlice) {
+      const emailHtml = generateSaturdayEventHtml(event, c.nome, saturdayDate, weekNumber);
+      const idempotencyKey = `${c.id}_sabado_${isoDate}_c${currentCycle}`;
+
+      await queueEmail(db, c.email, subject, emailHtml, {
+        flowId: "ev_sabado",
+        idempotencyKey,
+        data: {
+          nome: c.nome,
+          evento_nome: event.title,
+          evento_cor: event.color,
+          evento_horario: `${event.startTime || '18h'} às ${event.endTime || '02h'}`,
+          evento_ingresso: `R$ ${event.priceAdvance || '60'} antecipado | R$ ${event.priceDoor || '70'} balcão`,
+          evento_incluso: "Armário individual e banho livre",
+          evento_destaque: event.highlight || "Total liberdade e respeito",
+          evento_publico: event.audience || "Pigs, admiradores e fetiche"
+        }
+      });
+      queuedCount++;
+    }
+
+    // Salvar estado atualizado do ciclo rotativo
+    const historyEntry = {
+      date: isoDate,
+      dispatchedAt: new Date().toISOString(),
+      cycle: currentCycle,
+      offset: currentOffset,
+      count: queuedCount,
+      event: event.title,
+      manual: manualTrigger
+    };
+
+    const prevHistory = Array.isArray(stateData.history) ? stateData.history.slice(0, 20) : [];
+
+    await stateDocRef.set({
+      currentCycle: nextCycle,
+      currentOffset: nextOffset,
+      totalContacts,
+      lastDispatchedAt: new Date().toISOString(),
+      lastDispatchedEvent: event.title,
+      lastBatchCount: queuedCount,
+      history: [historyEntry, ...prevHistory]
+    }, { merge: true });
+
+    // Marcar idempotência diária para este sábado
+    await db.collection("system_settings").doc(`sabado_campaign_${isoDate}`).set({
+      dispatchedAt: new Date().toISOString(),
+      count: queuedCount,
+      event: event.title,
+      cycle: currentCycle
+    });
+
+    console.log(`[SABADO CAMPAIGN] Disparo concluído com sucesso: ${queuedCount} e-mails enfileirados. Próximo offset: ${nextOffset} (Ciclo ${nextCycle}).`);
+
+    return {
+      success: true,
+      dispatchedCount: queuedCount,
+      eventTitle: event.title,
+      cycle: currentCycle,
+      offset: currentOffset,
+      message: `Lote de ${queuedCount} e-mails do evento ${event.title} disparado com sucesso!`
+    };
+  } catch (err: any) {
+    console.error("[SABADO CAMPAIGN ERROR]", err);
+    return {
+      success: false,
+      dispatchedCount: 0,
+      eventTitle: "",
+      cycle: 0,
+      offset: 0,
+      message: "Erro no disparo: " + err.message
+    };
+  }
+}
+
+// Remove e-mail com falha/bounce de todo o banco de dados e adiciona à blacklist definitiva
+async function purgeInvalidEmail(db: any, rawEmail: string, reason = "Falha de entrega / Bounce"): Promise<boolean> {
+  try {
+    const email = String(rawEmail || "").trim().toLowerCase();
+    if (!email || !email.includes("@")) return false;
+
+    // 1. Adicionar ao Set em memória
+    BLOCKED_INVALID_EMAILS.add(email);
+
+    // 2. Gravar no Firestore em blocked_invalid_emails
+    const docKey = email.replace(/[/.]/g, "_");
+    await db.collection("blocked_invalid_emails").doc(docKey).set({
+      email,
+      reason,
+      blockedAt: new Date().toISOString()
+    }, { merge: true });
+
+    // 3. Remover de crm_contatos
+    const crmSnap = await db.collection("crm_contatos").where("email", "==", email).get();
+    for (const d of crmSnap.docs) {
+      await d.ref.delete();
+    }
+
+    // 4. Remover de clientes
+    const clientesSnap = await db.collection("clientes").where("email", "==", email).get();
+    for (const d of clientesSnap.docs) {
+      await d.ref.delete();
+    }
+
+    // 5. Remover de newsletter_subscribers
+    const newsSnap = await db.collection("newsletter_subscribers").where("email", "==", email).get();
+    for (const d of newsSnap.docs) {
+      await d.ref.delete();
+    }
+
+    console.log(`[PURGE INVALID EMAIL] E-mail ${email} purgado do banco de dados e bloqueado definitivamente. Motivo: ${reason}`);
+    return true;
+  } catch (err: any) {
+    console.error(`[PURGE INVALID EMAIL ERROR] Falha ao purgar ${rawEmail}:`, err.message);
+    return false;
+  }
+}
+
+// Carrega a lista negra de e-mails bloqueados do Firestore para a memória
+async function loadBlockedInvalidEmails(db: any) {
+  try {
+    const snap = await db.collection("blocked_invalid_emails").get();
+    let count = 0;
+    snap.docs.forEach((d: any) => {
+      const em = d.data().email;
+      if (em) {
+        BLOCKED_INVALID_EMAILS.add(em.toLowerCase().trim());
+        count++;
+      }
+    });
+    console.log(`[BLOCKED EMAILS] Carregados ${count} e-mails inválidos/bloqueados do Firestore.`);
+  } catch (err: any) {
+    console.warn("[BLOCKED EMAILS] Erro ao carregar e-mails bloqueados:", err.message);
+  }
+}
+
+// Scanner IMAP para detecção de bounces recebidos na caixa postal do clube
+async function scanInboxForBounces(db: any): Promise<{ success: boolean; scannedCount: number; purgedEmails: string[]; message: string }> {
+  try {
+    const smtpConfig = await getSmtpConfig(db);
+    const user = smtpConfig.user || "rgbarclubleather@gmail.com";
+    const pass = smtpConfig.pass;
+    if (!pass) {
+      return { success: false, scannedCount: 0, purgedEmails: [], message: "Credenciais de e-mail ausentes para conexão IMAP." };
+    }
+
+    const imapHost = smtpConfig.host?.includes("gmail") ? "imap.gmail.com" : (smtpConfig.host || "imap.gmail.com");
+    const imapPort = 993;
+
+    return new Promise((resolve) => {
+      const socket = tls.connect(imapPort, imapHost, { rejectUnauthorized: false }, () => {
+        let buffer = "";
+        let step = 0;
+        const purgedEmails: string[] = [];
+
+        const sendCmd = (tag: string, cmd: string) => {
+          socket.write(`${tag} ${cmd}\r\n`);
+        };
+
+        socket.on("data", async (chunk) => {
+          buffer += chunk.toString("utf8");
+
+          if (step === 0 && buffer.includes("* OK")) {
+            step = 1;
+            buffer = "";
+            sendCmd("a1", `LOGIN "${user}" "${pass}"`);
+          } else if (step === 1 && (buffer.includes("a1 OK") || buffer.includes("a1 NO"))) {
+            if (buffer.includes("a1 NO")) {
+              socket.end();
+              return resolve({ success: false, scannedCount: 0, purgedEmails: [], message: "Falha de autenticação IMAP no Gmail. Verifique senha de aplicativo." });
+            }
+            step = 2;
+            buffer = "";
+            sendCmd("a2", `SELECT INBOX`);
+          } else if (step === 2 && buffer.includes("a2 OK")) {
+            step = 3;
+            buffer = "";
+            sendCmd("a3", `SEARCH OR (FROM "mailer-daemon") (FROM "postmaster")`);
+          } else if (step === 3 && buffer.includes("a3 OK")) {
+            const match = buffer.match(/\* SEARCH ([\d ]+)/);
+            const msgIds = match && match[1] ? match[1].trim().split(/\s+/).filter(Boolean) : [];
+            if (msgIds.length === 0) {
+              sendCmd("a99", "LOGOUT");
+              socket.end();
+              return resolve({ success: true, scannedCount: 0, purgedEmails: [], message: "Nenhum e-mail de bounce (mailer-daemon/postmaster) encontrado na caixa de entrada." });
+            }
+
+            const targetIds = msgIds.slice(-50).join(",");
+            step = 4;
+            buffer = "";
+            sendCmd("a4", `FETCH ${targetIds} (BODY.PEEK[TEXT]<0.1500>)`);
+          } else if (step === 4 && buffer.includes("a4 OK")) {
+            const emailRegex = /([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+)/gi;
+            const matches = buffer.match(emailRegex) || [];
+            
+            for (const raw of matches) {
+              const em = raw.toLowerCase().trim();
+              if (
+                em &&
+                !em.includes("rgbarclubleather") &&
+                !em.includes("andergomes") &&
+                !em.includes("google.com") &&
+                !em.includes("gmail.com") &&
+                !em.includes("rfc822") &&
+                !em.includes("postmaster") &&
+                !em.includes("mailer-daemon") &&
+                !purgedEmails.includes(em)
+              ) {
+                purgedEmails.push(em);
+                await purgeInvalidEmail(db, em, "Detectado via leitor de bounces da caixa de entrada (DSN)");
+              }
+            }
+
+            sendCmd("a99", "LOGOUT");
+            socket.end();
+            return resolve({
+              success: true,
+              scannedCount: purgedEmails.length,
+              purgedEmails,
+              message: `${purgedEmails.length} e-mails devolvidos identificados e purgados da base com sucesso!`
+            });
+          }
+        });
+
+        socket.on("error", (err) => {
+          resolve({ success: false, scannedCount: 0, purgedEmails: [], message: "Erro na conexão TLS IMAP: " + err.message });
+        });
+
+        setTimeout(() => {
+          if (!socket.destroyed) {
+            socket.destroy();
+            resolve({ success: true, scannedCount: 0, purgedEmails: [], message: "Tempo limite do escaneamento IMAP atingido." });
+          }
+        }, 12000);
+      });
+    });
+  } catch (err: any) {
+    return { success: false, scannedCount: 0, purgedEmails: [], message: "Erro ao escanear caixa de e-mails: " + err.message };
+  }
+}
+
+// Endpoints da Campanha do Sábado e Gestão de Bounces
+app.get("/api/admin/automations/sabado-campaign-status", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const eventsSnap = await db.collection("events").get();
+    const eventsList = eventsSnap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+    const { event, saturdayDate, isoDate, weekNumber } = getSaturdayEvent(eventsList);
+
+    const stateSnap = await db.collection("system_settings").doc("sabado_campaign_state").get();
+    const state = stateSnap.exists ? stateSnap.data() : { currentCycle: 1, currentOffset: 0, totalContacts: 0 };
+
+    const crmSnap = await db.collection("crm_contatos").get();
+    let validCount = 0;
+    crmSnap.docs.forEach((d: any) => {
+      const em = (d.data().email || "").toLowerCase().trim();
+      if (em && em.includes("@") && !BLOCKED_INVALID_EMAILS.has(em)) validCount++;
+    });
+
+    return res.json({
+      success: true,
+      state: {
+        ...state,
+        totalContacts: validCount
+      },
+      resolvedEvent: {
+        title: event?.title || "Evento não configurado",
+        color: event?.color || "#ff4d00",
+        imageUrl: event?.imageUrl || "",
+        saturdayDate: saturdayDate.toLocaleDateString("pt-BR"),
+        isoDate,
+        weekNumber,
+        priceAdvance: event?.priceAdvance || "60",
+        priceDoor: event?.priceDoor || "70",
+        description: event?.description || ""
+      }
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/automations/trigger-sabado-campaign", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const { testEmail } = req.body;
+
+    const result = await dispatchSabadoCampaign(db, true, testEmail);
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/automations/scan-bounces", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const result = await scanInboxForBounces(db);
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/automations/purge-invalid-emails", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const { emails, reason } = req.body;
+
+    if (!Array.isArray(emails) || emails.length === 0) {
+      return res.status(400).json({ error: "Lista de e-mails para purgar é obrigatória." });
+    }
+
+    let purgedCount = 0;
+    for (const em of emails) {
+      const clean = String(em).trim().toLowerCase();
+      if (clean && clean.includes("@")) {
+        const ok = await purgeInvalidEmail(db, clean, reason || "Purge manual pelo administrador");
+        if (ok) purgedCount++;
+      }
+    }
+
+    return res.json({
+      success: true,
+      purgedCount,
+      message: `${purgedCount} e-mails removidos com sucesso do banco de dados e bloqueados para novos cadastros.`
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/admin/automations/blocked-emails", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const snap = await db.collection("blocked_invalid_emails").limit(500).get();
+    const list = snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+    return res.json({ success: true, count: list.length, blockedEmails: list });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
   }
 });
 
@@ -5497,6 +6248,10 @@ function startEmailQueueWorker(db: any) {
   if (emailWorkerInterval) {
     clearInterval(emailWorkerInterval);
   }
+
+  // Carregar lista de e-mails bloqueados no início
+  loadBlockedInvalidEmails(db).catch(e => console.error(e));
+
   console.log("[EMAIL WORKER] Iniciando processador de fila de e-mails (intervalo de 15s)...");
   emailWorkerInterval = setInterval(async () => {
     if (isProcessingEmailQueue) {
@@ -5511,6 +6266,24 @@ function startEmailQueueWorker(db: any) {
       isProcessingEmailQueue = false;
     }
   }, 15000);
+
+  // Verificação em background para campanha aos sábados às 17:00 (SP)
+  setInterval(async () => {
+    try {
+      const now = new Date();
+      const spDate = new Date(now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      if (spDate.getDay() === 6 && spDate.getHours() === 17) {
+        const todayIso = spDate.toISOString().split("T")[0];
+        const satDoc = await db.collection("system_settings").doc(`sabado_campaign_${todayIso}`).get();
+        if (!satDoc.exists) {
+          console.log("[CRON INTERNAL WORKER] 17h de Sábado detectado! Disparando campanha semanal de 400 e-mails...");
+          await dispatchSabadoCampaign(db, false);
+        }
+      }
+    } catch (e: any) {
+      console.error("[CRON INTERNAL WORKER] Erro na checagem de sábado:", e.message);
+    }
+  }, 60000);
 }
 
 async function processEmailQueue(db: any) {
@@ -5651,10 +6424,27 @@ async function processEmailQueue(db: any) {
 
       } catch (sendErr: any) {
         console.error(`[EMAIL WORKER] Falha ao enviar e-mail para ${emailData.to}:`, sendErr.message);
+
+        // Detecção de falha permanente / bounce na entrega
+        const errMsg = (sendErr.message || "").toLowerCase();
+        const respCode = sendErr.responseCode;
+        const isHardBounce = respCode === 550 || respCode === 553 || respCode === 554 ||
+          errMsg.includes("no such user") ||
+          errMsg.includes("user not found") ||
+          errMsg.includes("mailbox unavailable") ||
+          errMsg.includes("recipient rejected") ||
+          errMsg.includes("does not exist") ||
+          errMsg.includes("invalid address") ||
+          errMsg.includes("address rejected");
+
+        if (isHardBounce && emailData.to) {
+          console.warn(`[EMAIL WORKER BOUNCE DETECTED] E-mail rejeitado na entrega: ${emailData.to}. Purgando da base...`);
+          purgeInvalidEmail(db, emailData.to, `Falha de entrega SMTP (${respCode || 'Rejeição'}): ${sendErr.message}`).catch((e: any) => console.error(e));
+        }
         
         const nextRetryCount = retryCount + 1;
         await docRef.update({
-          status: "failed",
+          status: isHardBounce ? "failed_permanently" : "failed",
           retryCount: nextRetryCount,
           lastError: sendErr.message || String(sendErr),
           lastAttemptAt: new Date().toISOString()

@@ -24,6 +24,16 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
   const [ultimoDisparo, setUltimoDisparo] = useState<string>('Nunca disparado');
   const [ultimoErro, setUltimoErro] = useState<string | null>(null);
 
+  // Sabado Campaign specific state
+  const [sabadoStatus, setSabadoStatus] = useState<any>(null);
+  const [loadingSabadoStatus, setLoadingSabadoStatus] = useState<boolean>(false);
+  const [sabadoTestEmail, setSabadoTestEmail] = useState<string>('ocristianogarcia@gmail.com');
+  const [runningBatch, setRunningBatch] = useState<boolean>(false);
+  const [scanningBounces, setScanningBounces] = useState<boolean>(false);
+  const [purgingBounces, setPurgingBounces] = useState<boolean>(false);
+  const [manualBounceList, setManualBounceList] = useState<string>('');
+  const [blockedCount, setBlockedCount] = useState<number>(0);
+
   // Identify current flow metadata
   let currentFlow: FlowItem | undefined;
   let currentCategory = '';
@@ -95,7 +105,148 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
 
     fetchFlowData();
     fetchMetrics();
+    if (flowId === 'ev_sabado') {
+      fetchSabadoStatus();
+      fetchBlockedCount();
+    }
   }, [flowId]);
+
+  const fetchSabadoStatus = async () => {
+    setLoadingSabadoStatus(true);
+    try {
+      const res = await fetch('/api/admin/automations/sabado-campaign-status');
+      const data = await res.json();
+      if (data.success) {
+        setSabadoStatus(data);
+      }
+    } catch (err) {
+      console.error('Erro ao carregar status da campanha de sábado:', err);
+    } finally {
+      setLoadingSabadoStatus(false);
+    }
+  };
+
+  const fetchBlockedCount = async () => {
+    try {
+      const res = await fetch('/api/admin/automations/blocked-emails');
+      const data = await res.json();
+      if (data.success) {
+        setBlockedCount(data.totalBlocked || 0);
+      }
+    } catch (err) {
+      console.error('Erro ao buscar total de e-mails bloqueados:', err);
+    }
+  };
+
+  const handleTriggerSabadoBatch = async () => {
+    const confirmDispatch = window.confirm(
+      `Confirma o disparo imediato do lote de 400 e-mails para o evento "${sabadoStatus?.resolvedEvent?.title || 'Sábado'}"?\n\nO ciclo continuará a partir do offset atual.`
+    );
+    if (!confirmDispatch) return;
+
+    setRunningBatch(true);
+    try {
+      const res = await fetch('/api/admin/automations/trigger-sabado-campaign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || 'Erro ao disparar lote');
+      alert(`Sucesso! ${data.message}\nTotal disparados: ${data.dispatchedCount}`);
+      await fetchSabadoStatus();
+    } catch (err: any) {
+      alert(`Falha no disparo: ${err.message}`);
+    } finally {
+      setRunningBatch(false);
+    }
+  };
+
+  const handleSendSabadoIndividualTest = async () => {
+    if (!sabadoTestEmail || !sabadoTestEmail.includes('@')) {
+      alert('Por favor, informe um e-mail de teste válido.');
+      return;
+    }
+
+    setRunningBatch(true);
+    try {
+      const res = await fetch('/api/admin/automations/trigger-sabado-campaign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ testEmail: sabadoTestEmail.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || 'Erro ao enviar e-mail de teste');
+      alert(`Sucesso! E-mail de teste enviado para ${sabadoTestEmail.trim()}`);
+    } catch (err: any) {
+      alert(`Falha no envio de teste: ${err.message}`);
+    } finally {
+      setRunningBatch(false);
+    }
+  };
+
+  const handleScanBounces = async () => {
+    setScanningBounces(true);
+    try {
+      const res = await fetch('/api/admin/automations/scan-bounces', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || 'Falha no escaneamento de bounces');
+      
+      const count = data.purgedEmails?.length || 0;
+      alert(`Varredura concluída!\n\nBounces identificados e removidos: ${count}\n${count > 0 ? data.purgedEmails.join(', ') : 'Nenhum bounce recente encontrado.'}`);
+      await fetchBlockedCount();
+      await fetchSabadoStatus();
+    } catch (err: any) {
+      alert(`Erro no escaneamento IMAP: ${err.message}`);
+    } finally {
+      setScanningBounces(false);
+    }
+  };
+
+  const handlePurgeManualBounces = async () => {
+    if (!manualBounceList.trim()) {
+      alert('Cole um ou mais e-mails na caixa de texto para purgar.');
+      return;
+    }
+
+    const emails = manualBounceList
+      .split(/[\n,; ]+/)
+      .map(e => e.trim().toLowerCase())
+      .filter(e => e.includes('@') && e.includes('.'));
+
+    if (emails.length === 0) {
+      alert('Nenhum e-mail válido foi identificado na lista.');
+      return;
+    }
+
+    const confirmPurge = window.confirm(
+      `Tem certeza que deseja PURGAR e BLOQUEAR definitivamente ${emails.length} e-mails?\nEles serão excluídos de CRM, Clientes e Newsletter, e impedidos de se cadastrar novamente.`
+    );
+    if (!confirmPurge) return;
+
+    setPurgingBounces(true);
+    try {
+      const res = await fetch('/api/admin/automations/purge-invalid-emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails, reason: 'Purge manual via Painel de Automações' })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Falha ao purgar e-mails');
+
+      alert(`Sucesso! ${data.purgedCount} e-mails purgados e adicionados à lista de bloqueio permanente.`);
+      setManualBounceList('');
+      await fetchBlockedCount();
+      await fetchSabadoStatus();
+    } catch (err: any) {
+      alert(`Erro no expurgo: ${err.message}`);
+    } finally {
+      setPurgingBounces(false);
+    }
+  };
 
   useEffect(() => {
     fetchTags();
@@ -347,6 +498,182 @@ export function AutomationsFlowEditor({ flowId, flowName, onBack }: AutomationsF
                     </div>
                   )}
                </div>
+
+                {/* PAINEL OPERACIONAL: CAMPANHA ROTATIVA DE SÁBADO & PURGE DE BOUNCES */}
+                {flowId === 'ev_sabado' && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    {/* Status do Ciclo e Evento */}
+                    <div className="bg-[#111] border border-amber-500/30 p-6 rounded-lg space-y-5">
+                      <div className="flex justify-between items-start border-b border-white/10 pb-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="bg-amber-500 text-black text-[10px] font-oswald font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                              Campanha Rotativa Ativa
+                            </span>
+                            <h3 className="font-oswald text-base uppercase text-white tracking-wider font-bold">
+                              Painel de Controle — Divulgação de Sábado
+                            </h3>
+                          </div>
+                          <p className="text-gray-400 font-barlow text-xs mt-1">
+                            Disparo automático todo sábado às 17:00 para 400 contatos rotativos sem repetição até cobrir a base completa.
+                          </p>
+                        </div>
+                        <button
+                          onClick={fetchSabadoStatus}
+                          disabled={loadingSabadoStatus}
+                          className="text-xs font-oswald uppercase text-gray-400 hover:text-white flex items-center gap-1 border border-white/10 px-3 py-1.5 rounded"
+                        >
+                          <i className={`ph ph-arrows-clockwise ${loadingSabadoStatus ? 'animate-spin' : ''}`}></i>
+                          Atualizar
+                        </button>
+                      </div>
+
+                      {/* Dados do Ciclo Atual e Evento Selecionado */}
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="bg-black/60 p-4 rounded border border-white/10">
+                          <span className="text-[10px] font-oswald uppercase text-gray-500 tracking-wider block">Ciclo Rotativo</span>
+                          <strong className="text-amber-400 text-lg font-bold font-oswald">
+                            Ciclo #{sabadoStatus?.state?.currentCycle || 1}
+                          </strong>
+                          <span className="text-[11px] text-gray-400 block font-barlow mt-0.5">
+                            Offset: {sabadoStatus?.state?.currentOffset || 0} / {sabadoStatus?.state?.totalContacts || '~3.714'} contatos
+                          </span>
+                        </div>
+
+                        <div className="bg-black/60 p-4 rounded border border-white/10">
+                          <span className="text-[10px] font-oswald uppercase text-gray-500 tracking-wider block">Evento do Próximo Disparo</span>
+                          <strong className="text-white text-sm font-bold font-oswald block truncate" title={sabadoStatus?.resolvedEvent?.title}>
+                            {sabadoStatus?.resolvedEvent?.title || 'Buscando evento...'}
+                          </strong>
+                          <span className="text-[11px] text-emerald-400 block font-barlow mt-0.5">
+                            Data: {sabadoStatus?.resolvedEvent?.saturdayDate || 'Sábado'} (Semana {sabadoStatus?.resolvedEvent?.weekNumber || '1'})
+                          </span>
+                        </div>
+
+                        <div className="bg-black/60 p-4 rounded border border-white/10">
+                          <span className="text-[10px] font-oswald uppercase text-gray-500 tracking-wider block">Preço e Ingresso</span>
+                          <strong className="text-white text-sm font-bold font-oswald block">
+                            R$ {sabadoStatus?.resolvedEvent?.priceAdvance || '60'} antecipado
+                          </strong>
+                          <span className="text-[11px] text-gray-400 block font-barlow mt-0.5">
+                            R$ {sabadoStatus?.resolvedEvent?.priceDoor || '70'} na porta
+                          </span>
+                        </div>
+
+                        <div className="bg-black/60 p-4 rounded border border-white/10">
+                          <span className="text-[10px] font-oswald uppercase text-gray-500 tracking-wider block">E-mails Bloqueados (Bounces)</span>
+                          <strong className="text-red-400 text-lg font-bold font-oswald">
+                            {blockedCount} banidos
+                          </strong>
+                          <span className="text-[11px] text-gray-400 block font-barlow mt-0.5">
+                            Excluídos de novos envios
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Ações de Disparo: Teste Individual e Lote Manual de 400 */}
+                      <div className="pt-2 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-black/40 p-4 rounded border border-white/5 space-y-3">
+                          <label className="text-xs font-oswald uppercase text-gray-300 font-bold tracking-wider block">
+                            ✉️ Envio de Teste Individual
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="email"
+                              value={sabadoTestEmail}
+                              onChange={e => setSabadoTestEmail(e.target.value)}
+                              placeholder="seu-email@gmail.com"
+                              className="bg-black border border-white/20 p-2.5 text-xs text-white rounded flex-1 outline-none focus:border-amber-500 font-barlow"
+                            />
+                            <button
+                              onClick={handleSendSabadoIndividualTest}
+                              disabled={runningBatch}
+                              className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 text-xs font-oswald uppercase font-bold rounded tracking-wider disabled:opacity-50"
+                            >
+                              {runningBatch ? 'Enviando...' : 'Enviar Teste'}
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-gray-500 font-barlow">
+                            Envia uma prévia real do e-mail com layout escuro, imagem do evento e link oficial do RG Bar Club.
+                          </p>
+                        </div>
+
+                        <div className="bg-black/40 p-4 rounded border border-white/5 space-y-3 flex flex-col justify-between">
+                          <div>
+                            <label className="text-xs font-oswald uppercase text-amber-400 font-bold tracking-wider block">
+                              🚀 Disparar Lote Rotativo de 400 Agora
+                            </label>
+                            <p className="text-[11px] text-gray-400 font-barlow mt-1">
+                              Dispara os próximos 400 e-mails da fila imediatamente e avança o ponteiro de rotação para a próxima semana.
+                            </p>
+                          </div>
+                          <button
+                            onClick={handleTriggerSabadoBatch}
+                            disabled={runningBatch}
+                            className="bg-gradient-to-r from-amber-500 to-[#ff4d00] hover:brightness-110 text-black px-4 py-2.5 text-xs font-oswald uppercase font-black rounded tracking-widest disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg"
+                          >
+                            <i className="ph ph-paper-plane-tilt text-base"></i>
+                            {runningBatch ? 'Disparando Lote de 400...' : 'Disparar Lote de 400 Imediatamente'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Gestão e Purge de E-mails Inválidos e Bounces */}
+                    <div className="bg-[#111] border border-red-500/30 p-6 rounded-lg space-y-5">
+                      <div className="flex justify-between items-start border-b border-white/10 pb-4">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="bg-red-500 text-white text-[10px] font-oswald font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                              Proteção de Reputação
+                            </span>
+                            <h3 className="font-oswald text-base uppercase text-white tracking-wider font-bold">
+                              Detecção e Purge Automático de Bounces / E-mails Inválidos
+                            </h3>
+                          </div>
+                          <p className="text-gray-400 font-barlow text-xs mt-1">
+                            Varre a caixa de e-mails via IMAP em busca de rejeições (Mailer-Daemon) ou remove listas manuais de e-mails com erro, banindo-os de novos cadastros.
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={handleScanBounces}
+                          disabled={scanningBounces}
+                          className="bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-300 px-4 py-2 rounded text-xs font-oswald uppercase tracking-widest font-bold flex items-center gap-2 disabled:opacity-50"
+                        >
+                          <i className={`ph ph-radar ${scanningBounces ? 'animate-spin' : ''}`}></i>
+                          {scanningBounces ? 'Escanear Caixa IMAP...' : 'Escanear Bounces no Gmail (IMAP)'}
+                        </button>
+                      </div>
+
+                      <div className="space-y-3">
+                        <label className="text-xs font-oswald uppercase text-gray-300 font-bold tracking-wider block">
+                          🗑️ Purge Manual de E-mails com Falha (Cole um por linha ou separados por vírgula):
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={manualBounceList}
+                          onChange={e => setManualBounceList(e.target.value)}
+                          placeholder="pedroasi7@gmail.com&#10;silverthechoixe@gmail.com&#10;penetra@gmail.com&#10;orabolds@gmail.com"
+                          className="w-full bg-black border border-white/20 p-3 text-xs text-white rounded outline-none focus:border-red-500 font-mono"
+                        />
+                        <div className="flex justify-between items-center">
+                          <span className="text-[11px] text-gray-500 font-barlow">
+                            Os e-mails serão deletados de CRM, Clientes e Newsletter, e salvos na lista negra permanente para nunca mais serem aceitos.
+                          </span>
+                          <button
+                            onClick={handlePurgeManualBounces}
+                            disabled={purgingBounces || !manualBounceList.trim()}
+                            className="bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-xs font-oswald uppercase font-black rounded tracking-wider disabled:opacity-40 flex items-center gap-2"
+                          >
+                            <i className="ph ph-trash"></i>
+                            {purgingBounces ? 'Purgando...' : 'Purgar e Banir E-mails'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
            </div>
         ) : (
            <div className="flex-1 flex overflow-hidden">
@@ -477,6 +804,7 @@ function getDefaultSubject(flowId: string, flowName: string): string {
     case 'mem_bonus': return '[RG] Atualização de Pontos e Fidelidade RG';
     case 'not_resgate_vip': return '[RG] PARABÉNS! Você conquistou um benefício VIP resgatável!';
     case 'not_news': return '[RG] PROGRAMAÇÃO DA SEMANA | {data_inicio} a {data_fim}';
+    case 'ev_sabado': return '[RG] {evento_nome} | HOJE NO RG BAR CLUB!';
     default: return `[RG] ${flowName}`;
   }
 }
@@ -785,6 +1113,20 @@ function getTemplateContent(flowId: string) {
         ['Local:', 'Rua Rio Grande, 33 - Vila Mariana | SP']
       ];
       buttonText = 'Ver Programação Completa';
+      break;
+
+    case 'ev_sabado':
+      title = '{evento_nome} — É HOJE NO RG!';
+      text1 = 'Olá <strong>{nome}</strong>, sua noite de sábado já tem destino certo.';
+      text2 = 'Hoje o RG Bar Club abre suas portas para uma edição imperdível: <strong>{evento_nome}</strong>!\n\nAmbiente totalmente climatizado, labirinto, cabines privativas, darkroom, bar completo e vestiário com armário individual incluso no ingresso.';
+      details = [
+        ['Data do Evento:', 'Hoje, Sábado ({evento_data})'],
+        ['Horário:', 'A partir das {evento_horario}'],
+        ['Ingresso Antecipado:', 'R$ {evento_preco}'],
+        ['Incluso:', 'Armário privativo + Ducha higiênica'],
+        ['Endereço:', 'Rua Rio Grande, 33 - Vila Mariana | SP']
+      ];
+      buttonText = 'COMPRAR INGRESSO ANTECIPADO';
       break;
 
     default:
