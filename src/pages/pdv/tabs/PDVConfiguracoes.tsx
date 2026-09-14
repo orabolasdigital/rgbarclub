@@ -564,18 +564,79 @@ export function PDVConfiguracoes() {
                          </select>
                      </div>
 
-                     <div className="bg-white/5 border border-white/10 p-4 rounded md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-                         <div>
-                             <label className="font-oswald text-[10px] uppercase tracking-widest text-[#ff4d00] mb-1 block">Início do Aviso de Fechamento (Minutos após o fim do evento)</label>
-                             <input type="number" min="0" max="360" value={sistema.tempoAvisoFechamentoMin !== undefined ? sistema.tempoAvisoFechamentoMin : 30} onChange={e => setSistema({...sistema, tempoAvisoFechamentoMin: Number(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" placeholder="30" />
-                             <span className="text-[11px] text-gray-400 font-barlow mt-1 block">Tempo após o término do evento para exibir o aviso e cronômetro de fechamento (Padrão: 30 min).</span>
-                         </div>
-                         <div>
-                             <label className="font-oswald text-[10px] uppercase tracking-widest text-[#ff4d00] mb-1 block">Limite para Auto-Fechamento (Horas após o fim do evento)</label>
-                             <input type="number" min="1" max="24" value={sistema.tempoLimiteFechamentoHoras !== undefined ? sistema.tempoLimiteFechamentoHoras : 6} onChange={e => setSistema({...sistema, tempoLimiteFechamentoHoras: Number(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" placeholder="6" />
-                             <span className="text-[11px] text-gray-400 font-barlow mt-1 block">Tempo máximo tolerado antes de fechar o caixa e liberar todos os armários reservados (Padrão: 6 horas).</span>
-                         </div>
-                     </div>
+                      {/* Horário de Fechamento por Dia da Semana e Regras de Auto-Fechamento */}
+                      <div className="bg-white/5 border border-white/10 p-5 rounded md:col-span-2 flex flex-col gap-4">
+                          <div>
+                              <h4 className="font-oswald text-base text-[#ff4d00] uppercase tracking-wider mb-1">
+                                Horário de Fechamento do Caixa por Dia da Semana (Padrão: 00:00)
+                              </h4>
+                              <p className="text-gray-400 text-xs font-barlow">
+                                Defina o horário limite padrão em que o turno se encerra em cada dia da semana. Após esse horário, o sistema inicia imediatamente a contagem regressiva de 6 horas para auto-fechamento único caso o operador não finalize o caixa.
+                              </p>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
+                              {[
+                                { dia: 'Domingo', key: '0' },
+                                { dia: 'Segunda', key: '1' },
+                                { dia: 'Terça', key: '2' },
+                                { dia: 'Quarta', key: '3' },
+                                { dia: 'Quinta', key: '4' },
+                                { dia: 'Sexta', key: '5' },
+                                { dia: 'Sábado', key: '6' }
+                              ].map(item => (
+                                <div key={item.key} className="bg-[#111] p-2.5 rounded border border-white/10 flex flex-col">
+                                  <label className="font-oswald text-[11px] uppercase tracking-widest text-[#ff4d00] mb-1.5 block">
+                                    {item.dia}
+                                  </label>
+                                  <input 
+                                    type="time" 
+                                    value={sistema.horariosFechamentoSemana?.[item.key] || sistema.horarioFechamentoPadrao || '00:00'} 
+                                    onChange={e => {
+                                      const nSem = { ...(sistema.horariosFechamentoSemana || {}) };
+                                      nSem[item.key] = e.target.value;
+                                      setSistema({ ...sistema, horariosFechamentoSemana: nSem });
+                                    }}
+                                    className="w-full bg-black border border-white/20 p-2 rounded text-sm text-center text-white outline-none focus:border-[#ff4d00]"
+                                  />
+                                </div>
+                              ))}
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-white/5">
+                              <div>
+                                  <label className="font-oswald text-[10px] uppercase tracking-widest text-[#ff4d00] mb-1 block">
+                                    Tolerância para Auto-Fechamento (Horas após o término estipulado)
+                                  </label>
+                                  <input 
+                                    type="number" 
+                                    min="1" 
+                                    max="24" 
+                                    value={sistema.tempoLimiteFechamentoHoras !== undefined ? sistema.tempoLimiteFechamentoHoras : 6} 
+                                    onChange={e => setSistema({...sistema, tempoLimiteFechamentoHoras: Number(e.target.value)})} 
+                                    className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" 
+                                    placeholder="6" 
+                                  />
+                                  <span className="text-[11px] text-gray-400 font-barlow mt-1 block">
+                                    Prazo em horas (padrão: 6h) em que o caixa exibe a contagem regressiva antes de encerrar compulsoriamente pelo SISTEMA.
+                                  </span>
+                              </div>
+                              <div>
+                                  <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-400 mb-1 block">
+                                    Horário Padrão de Fechamento Geral (Fallback)
+                                  </label>
+                                  <input 
+                                    type="time" 
+                                    value={sistema.horarioFechamentoPadrao || '00:00'} 
+                                    onChange={e => setSistema({...sistema, horarioFechamentoPadrao: e.target.value})} 
+                                    className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" 
+                                  />
+                                  <span className="text-[11px] text-gray-400 font-barlow mt-1 block">
+                                    Horário padrão geral (padrão: 00:00) utilizado quando o dia da semana não for configurado individualmente.
+                                  </span>
+                              </div>
+                          </div>
+                      </div>
 
                      <div className="md:col-span-2 mt-4 pt-6 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-6">
                          <div>

@@ -806,5 +806,23 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
   font-family: var(--font-oswald);
 }
 
+/* MARQUEE CONTÍNUO LENTO (DIREITA PARA ESQUERDA) PARA NA MÍDIA */
+@keyframes marqueeSlow {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
 
+.animate-marquee-slow {
+  display: flex;
+  width: max-content;
+  animation: marqueeSlow 85s linear infinite;
+  will-change: transform;
+}
 
+.animate-marquee-slow:hover {
+  animation-play-state: paused;
+}

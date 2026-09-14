@@ -1247,29 +1247,42 @@ const fixAllZeroCaixasReports = async (db: any) => {
 // Periodic safety routine to auto-close caixa after configured limit (default: 6h after event ends) and release reserved lockers
 const runAutoCloseCaixaRoutine = async (db: any) => {
   try {
-    const snap = await db.collection("admin_config").doc("pdv_caixa_atual").get();
+    const caixaRef = db.collection("admin_config").doc("pdv_caixa_atual");
+    const snap = await caixaRef.get();
     if (!snap.exists) return;
     const caixa = snap.data();
-    if (!caixa || !caixa.aberto) return;
+    if (!caixa || !caixa.aberto || caixa.fechamentoEmAndamento) return;
 
     let limiteHoras = 6;
+    let horariosSemana: Record<string, string> = {};
+    let horarioPadrao = '00:00';
     try {
       const sysDoc = await db.collection("system_settings").doc("pdv").get();
-      if (sysDoc.exists && sysDoc.data()?.sistema?.tempoLimiteFechamentoHoras !== undefined) {
-        limiteHoras = Number(sysDoc.data().sistema.tempoLimiteFechamentoHoras);
+      if (sysDoc.exists && sysDoc.data()?.sistema) {
+        const sys = sysDoc.data().sistema;
+        if (sys.tempoLimiteFechamentoHoras !== undefined && !isNaN(Number(sys.tempoLimiteFechamentoHoras))) {
+          limiteHoras = Number(sys.tempoLimiteFechamentoHoras);
+        }
+        if (sys.horariosFechamentoSemana) {
+          horariosSemana = sys.horariosFechamentoSemana;
+        }
+        if (sys.horarioFechamentoPadrao) {
+          horarioPadrao = sys.horarioFechamentoPadrao;
+        }
       }
     } catch(e) {}
 
-    const closingTimeStr = caixa.evento?.closingTime || caixa.evento?.endTime || '23:00';
+    const now = new Date();
+    const refDate = caixa.horaAbertura?.toDate ? caixa.horaAbertura.toDate() : (caixa.horaAbertura ? new Date(caixa.horaAbertura) : new Date());
+    const dayOfWeek = refDate.getDay().toString();
+    const closingTimeStr = (horariosSemana && horariosSemana[dayOfWeek]) || horarioPadrao || caixa.evento?.closingTime || caixa.evento?.endTime || '00:00';
     const [clH, clM] = String(closingTimeStr).split(":").map(Number);
     if (isNaN(clH) || isNaN(clM)) return;
 
-    const now = new Date();
-    const refDate = caixa.horaAbertura?.toDate ? caixa.horaAbertura.toDate() : (caixa.horaAbertura ? new Date(caixa.horaAbertura) : new Date());
     const eventEndDate = new Date(refDate);
     eventEndDate.setHours(clH, clM, 0, 0);
 
-    // Se o evento encerra de madrugada (ex: 02:00) e o caixa abriu à noite (ex: 18:00), adicionar 1 dia
+    // Se o evento encerra de madrugada (ex: 00:00, 02:00) e o caixa abriu à noite (ex: >= 12:00), adicionar 1 dia
     if (clH < 12 && refDate.getHours() >= 12) {
       eventEndDate.setDate(eventEndDate.getDate() + 1);
     }
@@ -1277,15 +1290,28 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
     const limiteTimestamp = eventEndDate.getTime() + (limiteHoras * 60 * 60 * 1000);
 
     if (now.getTime() >= limiteTimestamp) {
-      console.log(`[AUTO-FECHAMENTO SERVER] Limite de ${limiteHoras}h expirado para o caixa aberto às ${refDate.toISOString()}. Auto-fechando como SISTEMA e registrando relatório...`);
+      // 1. Trava atômica de concorrência para evitar qualquer duplicidade de execução
+      await caixaRef.set({ fechamentoEmAndamento: true, dataInicioFechamento: now.toISOString() }, { merge: true });
+
+      const relatorioId = "cx_" + refDate.toISOString().replace(/[^0-9]/g, "").slice(0, 14);
+      const existingDoc = await db.collection("caixas_fechados").doc(relatorioId).get();
+      if (existingDoc.exists) {
+        console.log(`[AUTO-FECHAMENTO SERVER] Relatório ${relatorioId} já registrado. Cancelando auto-fechamento duplicado.`);
+        await caixaRef.set({ aberto: false, fechamentoEmAndamento: false }, { merge: true });
+        return;
+      }
+
+      console.log(`[AUTO-FECHAMENTO SERVER] Limite de ${limiteHoras}h expirado para o caixa (horário término: ${closingTimeStr}). Auto-fechando com ID ${relatorioId}...`);
       
-      const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
+      const obsTexto = `Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até ${limiteHoras}h após o horário de encerramento (${closingTimeStr}), não sendo permitido o fechamento em dia posterior.`;
       
-      // 1. Fechar automaticamente todas as comandas que ainda estiverem abertas como 'Débito'
+      // 2. Fechar automaticamente todas as comandas abertas e inclusive reservas pendentes como 'Débito'
       let autoFechadasDebito = 0;
       let totDebitoAuto = 0;
       try {
-        const openComSnap = await db.collection("comandas").where("status", "==", "aberta").get();
+        const openComSnap = await db.collection("comandas")
+          .where("status", "in", ["aberta", "reservado", "reserva"])
+          .get();
         for (const cDoc of openComSnap.docs) {
           const cData = cDoc.data();
           const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
@@ -1307,10 +1333,10 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
           autoFechadasDebito++;
         }
       } catch (errOpen) {
-        console.error("[AUTO-FECHAMENTO SERVER] Erro ao fechar comandas abertas:", errOpen);
+        console.error("[AUTO-FECHAMENTO SERVER] Erro ao fechar comandas abertas e reservas:", errOpen);
       }
 
-      // 2. Apurar faturamento total das comandas do turno (pagas e auto-fechadas)
+      // 3. Apurar faturamento total das comandas do turno (pagas e auto-fechadas)
       let totDinheiro = 0;
       let totMaquininha = totDebitoAuto;
       let countComandas = autoFechadasDebito;
@@ -1352,14 +1378,14 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
 
       const faturamentoTotal = totDinheiro + totMaquininha;
 
-      // 3. Registrar relatório em caixas_fechados assinado pelo SISTEMA
+      // 4. Registrar relatório com ID ÚNICO e DETERMINÍSTICO assinado pelo SISTEMA
       const relatorioObj = {
         dataAbertura: refDate.toISOString(),
         dataFechamento: now.toISOString(),
-        funcionarioAbertura: caixa.funcionarioAbertura || caixa.funcionarioCaixa || "Operador",
+        funcionarioAbertura: caixa.funcionarioAbertura || caixa.funcionarioCaixa || caixa.funcionario || "Operador",
         funcionarioFechamento: "SISTEMA",
         evento: caixa.evento?.title || caixa.evento?.titulo || "Sem Evento",
-        valorInicialCaixa: Number(caixa.valorInicialCaixa || 0),
+        valorInicialCaixa: Number(caixa.valorInicialCaixa || caixa.valorInicial || 0),
         faturamentoTotal: faturamentoTotal,
         faturamentoLiquido: faturamentoTotal,
         totalDinheiroSistema: totDinheiro,
@@ -1370,25 +1396,26 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
         diffMaquininha: 0,
         observacao: obsTexto,
         justificativaDivergencia: obsTexto,
-        motivoFechamento: `Auto-fechado pelo SISTEMA após limite de ${limiteHoras}h do término do evento`,
+        motivoFechamento: `Auto-fechado pelo SISTEMA após expiração do prazo de ${limiteHoras}h após o horário de fechamento (${closingTimeStr}).`,
         autoFechado: true,
         comandas: countComandas,
         hasDivergence: false,
         createdAt: now.toISOString()
       };
-      await db.collection("caixas_fechados").add(relatorioObj);
+      await db.collection("caixas_fechados").doc(relatorioId).set(relatorioObj);
 
-      // 4. Atualizar pdv_caixa_atual como fechado pelo SISTEMA
-      await db.collection("admin_config").doc("pdv_caixa_atual").set({
+      // 5. Atualizar pdv_caixa_atual como fechado pelo SISTEMA
+      await caixaRef.set({
         aberto: false,
+        fechamentoEmAndamento: false,
         dataFechamento: now.toISOString(),
         funcionarioFechamento: "SISTEMA",
         autoFechado: true,
-        motivoFechamento: `Auto-fechado pelo servidor após limite de ${limiteHoras}h do término do evento`,
+        motivoFechamento: `Auto-fechado pelo servidor após limite de ${limiteHoras}h do horário de fechamento (${closingTimeStr})`,
         observacao: obsTexto
       }, { merge: true });
 
-      // 5. Liberar TODOS os armários (ocupados e reservados)
+      // 6. Liberar TODOS os armários (ocupados e reservados)
       const armSnap = await db.collection("pdv_armarios").get();
       let liberados = 0;
       for (const d of armSnap.docs) {
@@ -1409,7 +1436,7 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
           liberados++;
         }
       }
-      console.log(`[AUTO-FECHAMENTO SERVER] Caixa auto-fechado pelo SISTEMA. ${autoFechadasDebito} comandas abertas fechadas como Débito e ${liberados} armários liberados.`);
+      console.log(`[AUTO-FECHAMENTO SERVER] Caixa ${relatorioId} fechado com sucesso pelo SISTEMA. ${autoFechadasDebito} comandas abertas/reservadas fechadas como Débito e ${liberados} armários liberados.`);
     }
   } catch(err: any) {
     console.error("[AUTO-FECHAMENTO SERVER ERROR]", err.message);
@@ -3607,21 +3634,15 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
             ${isAutoFechado ? `
             <!-- Alerta Destacado: Fechado pelo Sistema fora do prazo regulamentar -->
             <div style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(127, 29, 29, 0.2) 100%); border: 2px solid #ef4444; border-radius: 8px; padding: 18px 20px; margin-bottom: 25px; text-align: center; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);">
-              <div style="display: inline-block; background-color: #ef4444; color: #ffffff; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; padding: 5px 14px; border-radius: 4px; text-transform: uppercase; margin-bottom: 8px;">
-                🚨 ENCERRAMENTO COMPULSÓRIO — FORA DO PRAZO REGULAMENTAR
-              </div>
-              <div style="color: #fca5a5; font-size: 14px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase;">
+              <div style="color: #fca5a5; font-size: 15px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
                 ⚠️ ATENÇÃO: ESTE CAIXA NÃO FOI FECHADO NO PRAZO PELO OPERADOR
               </div>
-              <p style="margin: 0; color: #fecaca; font-size: 13px; line-height: 1.5;">
-                O operador responsável não efetuou o fechamento deste caixa dentro do limite de tolerância regulamentar estabelecido após o término do evento.<br/>
-                O <strong>SISTEMA</strong> executou o encerramento automático compulsório, baixou todas as comandas pendentes como Débito e liberou todos os armários do clube.
+              <p style="margin: 0 0 12px 0; color: #fecaca; font-size: 13px; line-height: 1.6;">
+                O SISTEMA executou o encerramento automático, baixou todas as comandas pendentes como Débito e liberou todos os armários do clube. Evite este tipo de fechamento e utilize o prazo para fechamento para não dar divergência de caixa para fins tributários e de organização financeira.
               </p>
-              ${relatorio.motivoFechamento || relatorio.observacao ? `
-              <div style="margin-top: 12px; padding: 8px 12px; background-color: rgba(0, 0, 0, 0.5); border: 1px dashed #ef4444; border-radius: 4px; font-size: 12px; color: #fca5a5; text-align: left;">
-                <strong>Registro do Sistema:</strong> ${relatorio.motivoFechamento || relatorio.observacao}
+              <div style="padding: 10px 14px; background-color: rgba(0, 0, 0, 0.5); border: 1px dashed #ef4444; border-radius: 4px; font-size: 12px; color: #fca5a5; text-align: left; line-height: 1.5;">
+                <strong>Registro do Sistema:</strong> ${relatorio.motivoFechamento || relatorio.observacao || 'Auto-fechado pelo SISTEMA após expiração do prazo de 6h após o término do evento.'}
               </div>
-              ` : ''}
             </div>
             ` : ''}
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Monitor,
@@ -139,21 +139,63 @@ export function PDV() {
     };
   }, []);
 
+  const isAutoClosingRef = useRef(false);
+
   const executeAutoFechamentoCaixa = async (limiteHorasVal: number) => {
+    if (isAutoClosingRef.current) return;
+    isAutoClosingRef.current = true;
+
     try {
-      const { doc, getDoc, setDoc, addDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
+      const { doc, getDoc, setDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
       const { db } = await import('../../lib/firebase');
       
-      const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário final do evento do dia, não sendo permitido o fechamento em dia posterior.";
+      const obsTexto = "Fechamento automático executado pelo SISTEMA. O prazo para fechamento de caixa é de até 6h após o horário de fechamento estipulado para o evento, não sendo permitido o fechamento em dia posterior.";
       const dataFechamentoIso = new Date().toISOString();
+      const horaAberturaIso = horaAbertura ? new Date(horaAbertura).toISOString() : dataFechamentoIso;
 
-      // 1. Carregar comandas abertas e fechá-las automaticamente com pagamento Débito
-      const qAbertas = query(collection(db, "comandas"), where("status", "==", "aberta"));
-      const snapAbertas = await getDocs(qAbertas);
+      // Trava atômica no documento do caixa atual
+      const caixaAtualRef = doc(db, "admin_config", "pdv_caixa_atual");
+      const caixaAtualSnap = await getDoc(caixaAtualRef);
+      if (!caixaAtualSnap.exists() || !caixaAtualSnap.data()?.aberto) {
+        console.log("[AUTO-FECHAMENTO PDV] Caixa já se encontra encerrado.");
+        isAutoClosingRef.current = false;
+        return;
+      }
+      if (caixaAtualSnap.data()?.fechamentoEmAndamento) {
+        console.log("[AUTO-FECHAMENTO PDV] Encerramento já está em andamento por outro processo.");
+        return;
+      }
+
+      await setDoc(caixaAtualRef, { fechamentoEmAndamento: true }, { merge: true });
+
+      // ID determinístico baseado no instante de abertura: impede relatórios duplicados
+      const deterministicCaixaId = `cx_${horaAberturaIso.replace(/[^0-9]/g, '').slice(0, 14)}`;
+      const reportDocRef = doc(db, "caixas_fechados", deterministicCaixaId);
+      const reportSnap = await getDoc(reportDocRef);
+      if (reportSnap.exists()) {
+        console.log(`[AUTO-FECHAMENTO PDV] Relatório determinístico ${deterministicCaixaId} já existe. Finalizando caixa sem duplicar.`);
+        await setDoc(caixaAtualRef, {
+          aberto: false,
+          dataFechamento: dataFechamentoIso,
+          funcionarioFechamento: "SISTEMA",
+          autoFechado: true,
+          fechamentoEmAndamento: false
+        }, { merge: true });
+        setCaixaAberto(false);
+        setHoraAbertura(null);
+        setAvisoFechamento(false);
+        setPassouDaHora(false);
+        isAutoClosingRef.current = false;
+        return;
+      }
+
+      // 1. Carregar TODAS as comandas pendentes (aberta, reservado, reserva) e fechá-las como Débito
+      const qPendentes = query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado", "reserva"]));
+      const snapPendentes = await getDocs(qPendentes);
       let autoFechadasDebito = 0;
       let totDebitoAuto = 0;
 
-      for (const cDoc of snapAbertas.docs) {
+      for (const cDoc of snapPendentes.docs) {
         const cData = cDoc.data() as any;
         const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
         const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
@@ -208,9 +250,10 @@ export function PDV() {
 
       const faturamentoTotal = totDinheiro + totMaquininha;
 
-      // 3. Registrar o relatório oficial em caixas_fechados assinado como SISTEMA
+      // 3. Registrar o relatório oficial em caixas_fechados de forma determinística (setDoc)
       const relatorioObj = {
-        dataAbertura: horaAbertura ? new Date(horaAbertura).toISOString() : new Date().toISOString(),
+        id: deterministicCaixaId,
+        dataAbertura: horaAberturaIso,
         dataFechamento: dataFechamentoIso,
         funcionarioAbertura: funcionarioCaixa || "Operador",
         funcionarioFechamento: "SISTEMA",
@@ -233,14 +276,15 @@ export function PDV() {
         createdAt: dataFechamentoIso
       };
 
-      await addDoc(collection(db, "caixas_fechados"), relatorioObj);
+      await setDoc(reportDocRef, relatorioObj);
 
       // 4. Atualizar o caixa no Firestore como fechado pelo SISTEMA
-      await setDoc(doc(db, "admin_config", "pdv_caixa_atual"), {
+      await setDoc(caixaAtualRef, {
         aberto: false,
         dataFechamento: dataFechamentoIso,
         funcionarioFechamento: "SISTEMA",
         autoFechado: true,
+        fechamentoEmAndamento: false,
         motivoFechamento: `Auto-fechado pelo SISTEMA por ultrapassar o limite de ${limiteHorasVal}h após o término do evento.`,
         observacao: obsTexto
       }, { merge: true });
@@ -298,7 +342,7 @@ export function PDV() {
 
       console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${autoFechadasDebito} comandas baixadas como Débito e ${liberadosCount} armários liberados.`);
 
-      // 5. Enviar relatório completo por e-mail para o clube
+      // 6. Enviar relatório completo por e-mail para o clube
       try {
         const { generateFechamentoHTML } = await import('../../lib/fechamentoExport');
         const htmlBody = await generateFechamentoHTML(relatorioObj, true);
@@ -323,6 +367,8 @@ export function PDV() {
       alert(`⚠️ O tempo limite de ${limiteHorasVal}h após o término do evento expirou. O caixa foi fechado automaticamente pelo SISTEMA e o relatório oficial foi gerado.\n\nObservação: ${obsTexto}`);
     } catch (err) {
       console.error("Erro ao executar auto-fechamento do caixa:", err);
+    } finally {
+      isAutoClosingRef.current = false;
     }
   };
 
@@ -341,25 +387,36 @@ export function PDV() {
         const { doc, getDoc } = await import('firebase/firestore');
         const { db } = await import('../../lib/firebase');
 
-        let avisoMin = 30;
         let limiteHoras = 6;
+        let closingTimeStr = '00:00';
 
         try {
           const sysDoc = await getDoc(doc(db, 'system_settings', 'pdv'));
           if (sysDoc.exists() && sysDoc.data().sistema) {
             const sysData = sysDoc.data().sistema;
-            if (sysData.tempoAvisoFechamentoMin !== undefined && !isNaN(Number(sysData.tempoAvisoFechamentoMin))) {
-              avisoMin = Number(sysData.tempoAvisoFechamentoMin);
-            }
             if (sysData.tempoLimiteFechamentoHoras !== undefined && !isNaN(Number(sysData.tempoLimiteFechamentoHoras))) {
               limiteHoras = Number(sysData.tempoLimiteFechamentoHoras);
             }
+            // Obter horário do dia da semana (0 = Domingo, 1 = Segunda, etc.)
+            const refDate = horaAbertura ? new Date(horaAbertura) : new Date();
+            const diaSemanaKey = String(refDate.getDay());
+            if (sysData.horariosFechamentoSemana && sysData.horariosFechamentoSemana[diaSemanaKey]) {
+              closingTimeStr = sysData.horariosFechamentoSemana[diaSemanaKey];
+            } else if (sysData.horarioFechamentoPadrao) {
+              closingTimeStr = sysData.horarioFechamentoPadrao;
+            } else if (eventoCaixa?.closingTime || eventoCaixa?.endTime) {
+              closingTimeStr = eventoCaixa.closingTime || eventoCaixa.endTime;
+            }
+          } else if (eventoCaixa?.closingTime || eventoCaixa?.endTime) {
+            closingTimeStr = eventoCaixa.closingTime || eventoCaixa.endTime;
           }
-        } catch(eConfig) {}
+        } catch(eConfig) {
+          if (eventoCaixa?.closingTime || eventoCaixa?.endTime) {
+            closingTimeStr = eventoCaixa.closingTime || eventoCaixa.endTime;
+          }
+        }
 
         setTempoLimiteHoras(limiteHoras);
-
-        const closingTimeStr = eventoCaixa?.closingTime || eventoCaixa?.endTime || '23:00';
         setHorarioEncerramentoEvento(closingTimeStr);
 
         const [clH, clM] = closingTimeStr.split(":").map(Number);
@@ -370,19 +427,23 @@ export function PDV() {
         const eventEndDate = new Date(refDate);
         eventEndDate.setHours(clH, clM, 0, 0);
 
-        // Se o evento encerra de madrugada (ex: 02:00) e o caixa abriu à noite (ex: 18:00), adicionar 1 dia
-        if (clH < 12 && refDate.getHours() >= 12) {
+        // Se o horário estipulado for 00:00 ou de madrugada e a abertura tiver sido no mesmo dia antes da meia-noite
+        if (clH === 0 && clM === 0) {
+          eventEndDate.setDate(eventEndDate.getDate() + 1);
+        } else if (clH < 12 && refDate.getHours() >= 12) {
           eventEndDate.setDate(eventEndDate.getDate() + 1);
         }
 
-        const avisoTimestamp = eventEndDate.getTime() + (avisoMin * 60 * 1000);
+        // A contagem regressiva inicia logo após o horário de fechamento estipulado
         const limiteTimestamp = eventEndDate.getTime() + (limiteHoras * 60 * 60 * 1000);
 
         if (now.getTime() >= limiteTimestamp) {
-          // Limite estourado -> Auto-fechamento imediato
-          executeAutoFechamentoCaixa(limiteHoras);
-        } else if (now.getTime() >= avisoTimestamp) {
-          // Passou do tempo de aviso (30min) -> Exibir aviso com cronômetro regressivo
+          // Limite de 6h expirou -> Auto-fechamento único
+          if (!isAutoClosingRef.current) {
+            executeAutoFechamentoCaixa(limiteHoras);
+          }
+        } else if (now.getTime() >= eventEndDate.getTime()) {
+          // Após o horário estipulado -> Exibir aviso com contagem regressiva de até 6h
           setAvisoFechamento(true);
           setPassouDaHora(true);
           const diffMs = Math.max(0, limiteTimestamp - now.getTime());

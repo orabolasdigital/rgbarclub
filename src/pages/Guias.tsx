@@ -5,6 +5,7 @@ import { collection, query, getDocs, orderBy, doc, getDoc } from 'firebase/fires
 import { db } from '../lib/firebase';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../contexts/LanguageContext';
+import { DEFAULT_CLIPPING_ITEMS } from '../data/defaultClipping';
 
 interface Guide {
   id: string;
@@ -27,6 +28,7 @@ interface NewsItem {
   source: string;
   link: string;
   imageUrl: string;
+  desc?: string;
   createdAt: number; // To sort with guides
   type: 'news';
 }
@@ -76,7 +78,8 @@ export function Guias() {
                  source: n.portal || n.source || '',
                  link: n.url || n.link || '',
                  imageUrl: n.img || n.image || '',
-                 createdAt: n.createdAt || (n.date ? new Date(n.date).getTime() : Date.now() - idx * 1000),
+                 desc: n.desc || '',
+                 createdAt: n.date ? new Date(n.date).getTime() : (n.createdAt || (Date.now() - idx * 1000)),
                  type: 'news'
               }));
            }
@@ -86,6 +89,18 @@ export function Guias() {
            if (data.grupoCategories && Array.isArray(data.grupoCategories)) {
               setGrupoCatsState(data.grupoCategories);
            }
+        }
+        if (fetchedNews.length === 0) {
+           fetchedNews = DEFAULT_CLIPPING_ITEMS.map((n, idx) => ({
+              id: `news_${idx}`,
+              title: n.title,
+              source: n.portal,
+              link: n.url,
+              imageUrl: n.img,
+              desc: n.desc,
+              createdAt: n.date ? new Date(n.date).getTime() : (Date.now() - idx * 1000),
+              type: 'news'
+           }));
         }
 
         // Split Guides and News
@@ -225,25 +240,35 @@ export function Guias() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
                       {news.map(item => (
                         <div key={item.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 transition-colors flex flex-col">
-                          <div className="w-full h-48 bg-black overflow-hidden relative">
+                          <div className="w-full h-52 bg-black overflow-hidden relative">
                               {item.imageUrl ? (
-                                <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
+                                <img 
+                                  src={item.imageUrl} 
+                                  alt={item.title} 
+                                  onError={(e: any) => {
+                                    e.target.src = 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png';
+                                  }}
+                                  className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" 
+                                />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-[#050505]">
                                   <i className="ph ph-newspaper text-4xl text-[#ff4d00]/30"></i>
                                 </div>
                               )}
+                              <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-sm border border-[#ff4d00]/40 text-[#ff4d00] font-oswald text-[11px] uppercase tracking-wider px-2.5 py-1">
+                                {item.source || 'Clipping'}
+                              </div>
                           </div>
                           <div className="p-6 flex flex-col flex-grow">
                             <div className="font-oswald text-xs text-gray-500 mb-2 uppercase tracking-widest flex justify-between">
                               <span>{new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
-                              <span className="text-[#ff4d00]">CLIPPING</span>
+                              <span className="text-[#ff4d00]">CLIPPING OFICIAL</span>
                             </div>
-                            <h2 className="font-oswald font-bold text-2xl uppercase mb-3 text-white group-hover:text-[#ff4d00] transition-colors">{item.title}</h2>
-                            <p className="font-barlow text-sm text-gray-400 line-clamp-3 mb-6 flex-grow">
-                               {(item as NewsItem).source}
+                            <h2 className="font-oswald font-bold text-xl uppercase mb-3 text-white group-hover:text-[#ff4d00] transition-colors leading-snug">{item.title}</h2>
+                            <p className="font-barlow text-sm text-gray-300 line-clamp-3 mb-6 flex-grow leading-relaxed">
+                               {item.desc || item.source}
                             </p>
-                            <a href={(item as NewsItem).link} target="_blank" rel="noopener noreferrer" className="text-[#ff4d00] font-oswald text-sm uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto">
+                            <a href={(item as NewsItem).link} target="_blank" rel="noopener noreferrer" className="text-[#ff4d00] font-oswald text-xs uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto border border-[#ff4d00]/30 hover:border-[#ff4d00] p-2.5 justify-center bg-black/40">
                               ACESSAR MATÉRIA <i className="ph ph-arrow-square-out"></i>
                             </a>
                           </div>

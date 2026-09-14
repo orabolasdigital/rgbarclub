@@ -8,6 +8,7 @@ import { AnimatedMemberCounter } from '../components/AnimatedMemberCounter';
 import { SEO } from '../components/seo/SEO';
 import { useTranslation } from '../contexts/LanguageContext';
 import { sanitizeImageUrl } from '../utils/imageUtils';
+import { DEFAULT_CLIPPING_ITEMS } from '../data/defaultClipping';
 
 export function Home() {
   const [config, setConfig] = useState<any>(null);
@@ -764,83 +765,81 @@ export function Home() {
         </div>
 
         {/* NA MÍDIA / FEED EXTERNO */}
-        <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative mb-10 z-20" id="noticiasSecrect">
-            <div className="text-center mb-10 md:mb-16">
-                <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-3">{config?.mediaTitle || 'NA MÍDIA'}</h2>
+        <div className="w-full mx-auto py-16 md:py-24 bg-black relative mb-10 z-20 overflow-hidden" id="noticiasSecrect">
+            <div className="text-center mb-10 md:mb-16 px-4">
+                <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-3">
+                    {config?.mediaTitle || 'NA MÍDIA'}
+                </h2>
+                <p className="font-oswald text-xs md:text-sm text-gray-400 uppercase tracking-widest">
+                    O que a imprensa e os principais guias do mundo dizem sobre o RG Bar Club
+                </p>
             </div>
 
-            <div className="relative group w-full">
-                <button className="absolute -left-2 md:-left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-rg-orange/50 rounded-full hidden md:flex items-center justify-center text-rg-orange hover:bg-rg-orange hover:text-black z-10 transition-all bg-black" aria-label="Anterior" onClick={() => scrollCarousel('noticiasScroll', -1)}>
-                    <i className="ph ph-caret-left font-bold text-sm md:text-base"></i>
-                </button>
-                <div className="flex px-4 md:px-0 hide-scrollbar snap-x snap-mandatory pb-4 gap-4 md:gap-5 overflow-x-auto w-full" id="noticiasScroll">
-                    {/* Combined internal guides and external links */}
-                    {(() => {
-                        const mediaItems: any[] = [];
-                        
-                        // Default to false based on user preference to ONLY show specified links
-                        const useInternal = false;
-                        const internalMediaTag = config?.internalMediaTag || 'GUIA RG';
-                        
-                        // Internal content logic removed to strictly prioritize User links
-                        if (useInternal && internalGuides?.length > 0) {
-                            internalGuides.forEach((g: any) => {
-                                mediaItems.push({
-                                    title: g.title,
-                                    url: '/guias',
-                                    portal: internalMediaTag,
-                                    img: g.imageUrl,
-                                    type: 'internal',
-                                    excerpt: g.excerpt
-                                });
-                            });
-                        }
-                        
-                        // Then add external items
-                        if (config?.mediaLinks?.length > 0) {
-                            config.mediaLinks.forEach((m: any) => {
-                                mediaItems.push({
-                                    title: m.title,
-                                    url: m.url,
-                                    portal: m.portal,
-                                    img: m.img,
-                                    type: 'external',
-                                    excerpt: m.desc
-                                });
-                            });
-                        }
+            <div className="relative w-full overflow-hidden group">
+                {(() => {
+                    const rawList = (config?.mediaLinks && Array.isArray(config.mediaLinks) && config.mediaLinks.length > 0)
+                        ? config.mediaLinks.filter((m: any) => m.status !== 'Inativo')
+                        : DEFAULT_CLIPPING_ITEMS;
+                    
+                    const mediaItems = rawList.map((m: any) => ({
+                        title: m.title,
+                        url: m.url || m.link,
+                        portal: m.portal || m.source || 'Mídia',
+                        img: m.img || m.imageUrl || 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png',
+                        excerpt: m.desc || m.excerpt || ''
+                    }));
 
-                        if (mediaItems.length === 0) {
-                            return <p className="text-gray-500 font-barlow text-center w-full my-10">Nenhuma matéria publicada ainda.</p>;
-                        }
+                    if (mediaItems.length === 0) {
+                        return <p className="text-gray-500 font-barlow text-center w-full my-10">Nenhuma matéria publicada ainda.</p>;
+                    }
 
-                        return mediaItems.map((m: any, i: number) => {
-                            const Component = m.type === 'internal' ? Link : 'a';
-                            const props = m.type === 'internal' ? { to: m.url } : { href: m.url, target: '_blank', rel: 'noreferrer' };
-                            
-                            return (
-                               <Component {...props as any} key={i} className="relative min-w-[80vw] w-[80vw] md:w-auto md:min-w-[340px] xl:min-w-[calc(33.3333%-13.33px)] shrink-0 h-[400px] md:h-[450px] snap-center flex flex-col bg-rg-card border border-rg-orange/20 hover:border-rg-orange transition-colors duration-300 rounded-none overflow-hidden group">
-                                  <div className="absolute inset-0 w-full h-full bg-black">
-                                      <img src={m.img || 'https://images.unsplash.com/photo-1542204165-65bf26472b9b?auto=format&fit=crop&q=80'} className="w-full h-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700" alt="Mídia" />
-                                      <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-black/80 to-transparent opacity-90"></div>
-                                  </div>
-                                  <div className="relative z-10 p-6 md:p-8 flex flex-col h-full justify-end">
-                                      <div className="mt-auto text-left flex flex-col items-start">
-                                          <div className={`mb-4 font-oswald text-[10px] md:text-[11px] font-bold tracking-widest px-3 py-1.5 uppercase ${m.type === 'internal' ? 'bg-rg-orange/10 text-rg-orange border border-rg-orange/30' : 'bg-white/10 text-white border border-white/20'}`}>
-                                              {m.portal}
-                                          </div>
-                                          <h3 className="font-oswald font-medium text-[1.4rem] md:text-[1.6rem] text-white uppercase tracking-wide mb-3 leading-tight line-clamp-3 group-hover:text-rg-orange transition-colors duration-300">{m.title}</h3>
-                                          {m.excerpt && <p className="font-barlow text-gray-300 text-[14px] md:text-[15px] line-clamp-3 leading-relaxed">{m.excerpt}</p>}
-                                      </div>
-                                  </div>
-                               </Component>
-                            );
-                        });
-                    })()}
-                </div>
-                <button className="absolute -right-2 md:-right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 border border-rg-orange/50 rounded-full hidden md:flex items-center justify-center text-rg-orange hover:bg-rg-orange hover:text-black z-10 transition-all bg-black" aria-label="Próximo" onClick={() => scrollCarousel('noticiasScroll', 1)}>
-                    <i className="ph ph-caret-right font-bold text-sm md:text-base"></i>
-                </button>
+                    // Duplicamos a lista para criar o loop contínuo e infinito
+                    const loopItems = [...mediaItems, ...mediaItems];
+
+                    return (
+                        <div className="animate-marquee-slow flex gap-5 py-4 px-2">
+                            {loopItems.map((m: any, i: number) => (
+                                <a 
+                                    key={i} 
+                                    href={m.url} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer" 
+                                    className="relative w-[320px] md:w-[380px] shrink-0 h-[430px] md:h-[470px] flex flex-col bg-rg-card border border-rg-orange/20 hover:border-rg-orange transition-all duration-300 rounded-none overflow-hidden group/card shadow-lg hover:shadow-[0_0_25px_rgba(255,77,0,0.25)]"
+                                >
+                                    <div className="absolute inset-0 w-full h-full bg-black">
+                                        <img 
+                                          src={m.img} 
+                                          onError={(e: any) => {
+                                            e.target.src = 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png';
+                                          }}
+                                          className="w-full h-full object-cover grayscale opacity-55 group-hover/card:grayscale-0 group-hover/card:opacity-90 group-hover/card:scale-105 transition-all duration-700" 
+                                          alt={m.title} 
+                                        />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-black/80 to-transparent opacity-95"></div>
+                                    </div>
+                                    <div className="relative z-10 p-6 md:p-8 flex flex-col h-full justify-end">
+                                        <div className="mt-auto text-left flex flex-col items-start">
+                                            <div className="mb-3 font-oswald text-[10px] md:text-[11px] font-bold tracking-widest px-3 py-1 uppercase bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/40">
+                                                {m.portal}
+                                            </div>
+                                            <h3 className="font-oswald font-medium text-[1.25rem] md:text-[1.45rem] text-white uppercase tracking-wide mb-2.5 leading-tight line-clamp-3 group-hover/card:text-rg-orange transition-colors duration-300">
+                                                {m.title}
+                                            </h3>
+                                            {m.excerpt && (
+                                              <p className="font-barlow text-gray-300 text-[13px] md:text-[14px] line-clamp-3 leading-relaxed mb-4">
+                                                {m.excerpt}
+                                              </p>
+                                            )}
+                                            <span className="text-[#ff4d00] font-oswald text-xs uppercase tracking-wider flex items-center gap-1.5 group-hover/card:underline">
+                                              Ler Matéria Completa <i className="ph ph-arrow-up-right"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </a>
+                            ))}
+                        </div>
+                    );
+                })()}
             </div>
         </div>
 

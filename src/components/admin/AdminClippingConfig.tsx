@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { DEFAULT_CLIPPING_ITEMS } from '../../data/defaultClipping';
 
 export function AdminClippingConfig() {
   const [loading, setLoading] = useState(true);
@@ -18,13 +19,20 @@ export function AdminClippingConfig() {
       const snap = await getDoc(doc(db, 'settings', 'home_config'));
       if (snap.exists()) {
         const data = snap.data();
-        let mediaLinks = data.mediaLinks || [];
+        let mediaLinks = (data.mediaLinks && data.mediaLinks.length > 0) ? data.mediaLinks : DEFAULT_CLIPPING_ITEMS;
         setFormData({
           mediaLinks
+        });
+      } else {
+        setFormData({
+          mediaLinks: DEFAULT_CLIPPING_ITEMS
         });
       }
     } catch (e) {
       console.error(e);
+      setFormData({
+        mediaLinks: DEFAULT_CLIPPING_ITEMS
+      });
     } finally {
       setLoading(false);
     }
