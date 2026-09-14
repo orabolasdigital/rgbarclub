@@ -236,46 +236,28 @@ export function Home() {
   const renderIcon = (item: any, className: string) => {
       let ic = getAutoIcon(item);
       if (ic && (ic.startsWith('http') || ic.startsWith('data:'))) {
-          // Extrai apenas as classes de tamanho para ajustar a imagem (ex: text-[50px] vira h-[50px])
-          // Como className tem "text-[42px] md:text-[50px]", vamos usar w-12 h-12 md:w-16 md:h-16 ou similar,
-          // Ou simplesmente deixar a imagem se ajustar com object-contain
           return <img src={ic} alt={item.title} className={`${className.replace(/text-\S+/g, '')} w-[42px] h-[42px] md:w-[50px] md:h-[50px] object-contain`} />;
       }
-      if (ic === 'pig') {
-          return (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
-                  <path d="M16 16v3M8 16v3" />
-                  <path d="M12 21a9 9 0 0 1-8.9-8C2.5 12 2 11.5 2 11c0-1.5 2-1 2-1" />
-                  <path d="M12 3a9 9 0 0 1 8.9 8c.6 1 1.1 1.5 1.1 2 0 1.5-2 1-2 1" />
-                  <path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
-                  <ellipse cx="10" cy="12" rx="1" ry="1.5" fill="currentColor" />
-                  <ellipse cx="14" cy="12" rx="1" ry="1.5" fill="currentColor" />
-                  <path d="M5 6l2 2" />
-                  <path d="M19 6l-2 2" />
-              </svg>
-          );
+      if (ic === 'pig' || ic === 'piggy-bank') {
+          return <i className={`ph ph-piggy-bank ${className}`}></i>;
       }
-      if (ic === 'fist') {
-          return (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
-                  <path d="M10 13V5a2 2 0 0 1 4 0v2.5" />
-                  <path d="M14 10V6.5a2 2 0 0 1 4 0V11" />
-                  <path d="M18 11v-1.5a2 2 0 0 1 4 0V14c0 3.5-3 6.5-6.5 6.5H8.5A6.5 6.5 0 0 1 2 14v-1.5a2 2 0 0 1 4 0V16" />
-                  <path d="M6 13V8.5a2 2 0 0 1 4 0V14" />
-              </svg>
-          );
+      if (ic === 'fist' || ic === 'hand-fist') {
+          return <i className={`ph ph-hand-fist ${className}`}></i>;
       }
-      if (ic === 'poop') {
-           return (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} width="1em" height="1em">
-                  <path d="M10 8a2 2 0 0 1 3.5 0" />
-                  <path d="M7 11a2.5 2.5 0 0 1 8 0" />
-                  <path d="M5 15a3 3 0 0 1 12 0" />
-                  <path d="M3 19a4 4 0 0 1 16 0H3z" />
-                  <circle cx="9" cy="15" r="1" fill="currentColor" />
-                  <circle cx="13" cy="15" r="1" fill="currentColor" />
-              </svg>
-           );
+      if (ic === 'poop' || ic === 'toilet') {
+          return <i className={`ph ph-toilet ${className}`}></i>;
+      }
+      if (ic === 'chat' || ic === 'chat-circle-dots' || ic === 'chats') {
+          return <i className={`ph ph-chat-circle-dots ${className}`}></i>;
+      }
+      if (ic === 'calendar' || ic === 'calendar-blank') {
+          return <i className={`ph ph-calendar-blank ${className}`}></i>;
+      }
+      if (ic === 'whatsapp' || ic === 'whatsapp-logo') {
+          return <i className={`ph ph-whatsapp-logo ${className}`}></i>;
+      }
+      if (ic === 'facebook' || ic === 'facebook-logo') {
+          return <i className={`ph ph-facebook-logo ${className}`}></i>;
       }
       return <i className={`ph ph-${ic} ${className}`}></i>;
   };
@@ -318,15 +300,16 @@ export function Home() {
               'booking': 'calendar-plus',
               'star': 'star',
               'users': 'users',
-              'chat': 'chats',
+              'chat': 'chat-circle-dots',
               'pin': 'map-pin',
               'whatsapp': 'whatsapp-logo',
-              'pig': 'pig',
-              'fist': 'fist',
-              'poop': 'poop'
+              'pig': 'piggy-bank',
+              'fist': 'hand-fist',
+              'poop': 'toilet',
+              'facebook': 'facebook-logo'
           };
           if (map[item.icon]) return map[item.icon];
-          return item.icon; // Directly return the icon string from Phosphor icons
+          return item.icon;
       }
       
       const t = (item.title || '').toLowerCase();

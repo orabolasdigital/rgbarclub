@@ -53,11 +53,18 @@ export function Guias() {
         // Fetch Guides
         const q = query(collection(db, 'guides')); // removing orderBy from query to sort manually in memory
         const querySnapshot = await getDocs(q);
+        const REMOVED_GUIDE_IDS = ['EvYkmZM2gsLSPEIAwRtG', 'jrZZ2F3SBwG1pB4q4HJi', 'Pn4LRVQlrHObQQVBnXsN'];
         const fetchedGuides = querySnapshot.docs.map(d => ({
           id: d.id,
           ...(d.data() as Omit<Guide, 'id' | 'type'>),
           type: 'guide' as const
-        })).filter(g => g.visible !== false && g.status !== 'draft')
+        })).filter(g => {
+          if (g.visible === false || g.status === 'draft') return false;
+          if (REMOVED_GUIDE_IDS.includes(g.id)) return false;
+          const t = (g.title || '').toUpperCase();
+          if (t.includes('TOYS E ACESSÓRIOS') || t.includes('BENEFÍCIOS MEMBROS') || t.includes('O BDSM E A CLASSIFICAÇÃO')) return false;
+          return true;
+        })
         .sort((a, b) => {
           const timeA = new Date(a.dataPublicacaoOriginal || a.createdAt).getTime();
           const timeB = new Date(b.dataPublicacaoOriginal || b.createdAt).getTime();
@@ -83,7 +90,9 @@ export function Guias() {
                  type: 'news'
               }));
            }
-           if (data.communities) {
+           if (data.allCommunities && Array.isArray(data.allCommunities)) {
+              fetchedGrupos = data.allCommunities.filter((c: any) => c.status === 'ativo' || !c.status);
+           } else if (data.communities) {
               fetchedGrupos = data.communities.filter((c: any) => c.status === 'ativo' || !c.status);
            }
            if (data.grupoCategories && Array.isArray(data.grupoCategories)) {
@@ -121,7 +130,28 @@ export function Guias() {
         }
 
         setMidias(loadedMidias);
-        const loadedGrupos = fetchedGrupos;
+        
+        // Fallback robusto para Grupos de Facebook caso não carregue do DB
+        const fallbackFbGroups = [
+          { title: "Leathermen Brazil", link: "https://www.facebook.com/groups/8131269283626765/about", category: "Grupos Facebook", icon: "facebook", desc: "Comunidade nacional voltada para homens do couro, gear e fetiches masculinos no Brasil." },
+          { title: "Fetish Men Brasil", link: "https://www.facebook.com/groups/302930847165568/", category: "Grupos Facebook", icon: "facebook", desc: "Grupo brasileiro para troca de experiências, encontros e debate sobre fetiches." },
+          { title: "Leathermen UK", link: "https://www.facebook.com/groups/leathermenuk/", category: "Grupos Facebook", icon: "facebook", desc: "Comunidade internacional de homens leathermen e entusiastas do estilo gear." },
+          { title: "Gear & Leather Community", link: "https://www.facebook.com/groups/396901008486916/", category: "Grupos Facebook", icon: "facebook", desc: "Grupo dedicado a uniformes, botas, couro, neoprene e borracha." },
+          { title: "BDSM & Fetish Brotherhood", link: "https://www.facebook.com/groups/2447778192127069/", category: "Grupos Facebook", icon: "facebook", desc: "Irmandade fetichista para praticantes e admiradores do universo BDSM." },
+          { title: "Rubber & Latex Men", link: "https://www.facebook.com/groups/715728099613094/", category: "Grupos Facebook", icon: "facebook", desc: "Espaço para entusiastas de roupas, máscaras e sensações em látex e borracha." },
+          { title: "Fisting Enthusiasts", link: "https://www.facebook.com/groups/192205472676849/", category: "Grupos Facebook", icon: "facebook", desc: "Comunidade para praticantes de fisting com foco em técnica, segurança e encontros." },
+          { title: "Kink & Bondage Brazil", link: "https://www.facebook.com/groups/1562482770728560/", category: "Grupos Facebook", icon: "facebook", desc: "Grupo focado em amarras, cordas, imobilização e dominação." },
+          { title: "Piss & Watersports Network", link: "https://www.facebook.com/groups/1921491971324140/", category: "Grupos Facebook", icon: "facebook", desc: "Rede de admiradores e praticantes de urolagnia e jogos com fluidos corporais." },
+          { title: "Heavy Leather & Cigar Club", link: "https://www.facebook.com/groups/3984654381577256/", category: "Grupos Facebook", icon: "facebook", desc: "Apreciação de fumo de charuto associado ao universo de fetiche masculino pesado." },
+          { title: "Master & Slave Community", link: "https://www.facebook.com/groups/620059424860805/", category: "Grupos Facebook", icon: "facebook", desc: "Dinâmicas de poder, relações D/s, mestres e submissos." },
+          { title: "Pup & Handlers Club", link: "https://www.facebook.com/groups/262138460921968/", category: "Grupos Facebook", icon: "facebook", desc: "Comunidade dedicada à cultura puppy play, máscaras de cachorro e handlers." },
+          { title: "Fetish World Global", link: "https://www.facebook.com/groups/330991030605486/", category: "Grupos Facebook", icon: "facebook", desc: "Grupo internacional com membros do mundo todo sobre eventos e clubes fetichistas." }
+        ];
+
+        let loadedGrupos = fetchedGrupos;
+        if (!loadedGrupos.some((g: any) => g.category === 'Grupos Facebook')) {
+           loadedGrupos = [...loadedGrupos, ...fallbackFbGroups];
+        }
         
         // Strict deduplication of groups by link
         const seenLinks = new Set();
@@ -237,39 +267,42 @@ export function Guias() {
                   news.length === 0 ? (
                     <div className="font-barlow text-gray-400 text-center py-10">Nenhuma matéria de clipping publicada ainda.</div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
+                    <div className="flex flex-col gap-4 w-full">
                       {news.map(item => (
-                        <div key={item.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 transition-colors flex flex-col">
-                          <div className="w-full h-52 bg-black overflow-hidden relative">
-                              {item.imageUrl ? (
-                                <img 
-                                  src={item.imageUrl} 
-                                  alt={item.title} 
-                                  onError={(e: any) => {
-                                    e.target.src = 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png';
-                                  }}
-                                  className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" 
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-[#050505]">
-                                  <i className="ph ph-newspaper text-4xl text-[#ff4d00]/30"></i>
-                                </div>
-                              )}
-                              <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-sm border border-[#ff4d00]/40 text-[#ff4d00] font-oswald text-[11px] uppercase tracking-wider px-2.5 py-1">
+                        <div 
+                          key={item.id} 
+                          className="bg-[#0A0A0A] border border-white/10 hover:border-[#ff4d00] transition-all duration-300 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 group shadow-lg hover:shadow-[0_0_20px_rgba(255,77,0,0.15)]"
+                        >
+                          <div className="flex flex-col gap-2 flex-grow">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <span className="inline-flex items-center gap-1.5 font-oswald text-xs font-black tracking-widest px-3 py-1 uppercase bg-[#ff4d00] text-white shadow-[0_0_10px_rgba(255,77,0,0.4)]">
+                                <i className="ph ph-newspaper-clipping text-sm"></i>
                                 {item.source || 'Clipping'}
-                              </div>
-                          </div>
-                          <div className="p-6 flex flex-col flex-grow">
-                            <div className="font-oswald text-xs text-gray-500 mb-2 uppercase tracking-widest flex justify-between">
-                              <span>{new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
-                              <span className="text-[#ff4d00]">CLIPPING OFICIAL</span>
+                              </span>
+                              <span className="font-oswald text-xs text-gray-400 tracking-wider uppercase">
+                                {new Date(item.createdAt).toLocaleDateString('pt-BR')}
+                              </span>
+                              <span className="text-[11px] font-oswald tracking-widest uppercase text-gray-500">
+                                • CLIPPING OFICIAL DA IMPRENSA
+                              </span>
                             </div>
-                            <h2 className="font-oswald font-bold text-xl uppercase mb-3 text-white group-hover:text-[#ff4d00] transition-colors leading-snug">{item.title}</h2>
-                            <p className="font-barlow text-sm text-gray-300 line-clamp-3 mb-6 flex-grow leading-relaxed">
-                               {item.desc || item.source}
-                            </p>
-                            <a href={(item as NewsItem).link} target="_blank" rel="noopener noreferrer" className="text-[#ff4d00] font-oswald text-xs uppercase tracking-widest text-left flex items-center gap-2 hover:text-white transition-colors mt-auto border border-[#ff4d00]/30 hover:border-[#ff4d00] p-2.5 justify-center bg-black/40">
-                              ACESSAR MATÉRIA <i className="ph ph-arrow-square-out"></i>
+                            <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase text-white group-hover:text-[#ff4d00] transition-colors leading-tight">
+                              &ldquo;{item.title}&rdquo;
+                            </h2>
+                            {item.desc && (
+                              <p className="font-barlow text-sm text-gray-300 leading-relaxed max-w-4xl">
+                                {item.desc}
+                              </p>
+                            )}
+                          </div>
+                          <div className="shrink-0 flex items-center">
+                            <a 
+                              href={(item as NewsItem).link} 
+                              target="_blank" 
+                              rel="noopener noreferrer" 
+                              className="w-full md:w-auto text-[#ff4d00] font-oswald text-xs md:text-sm uppercase tracking-widest flex items-center justify-center gap-2 hover:text-black hover:bg-[#ff4d00] border border-[#ff4d00] px-6 py-3 transition-all duration-300 whitespace-nowrap bg-black/60 shadow-sm"
+                            >
+                              LER NO PORTAL <i className="ph ph-arrow-square-out text-base"></i>
                             </a>
                           </div>
                         </div>
@@ -288,7 +321,6 @@ export function Guias() {
                     platform: cat,
                     items: midias.filter(m => {
                        const mCat = m.platform?.trim() || cats[0];
-                       // exact match OR substring match for platforms like "XVIDEOS" where user might enter "XVIDEOS 1"
                        return mCat === cat || mCat.toUpperCase().includes(cat.split(' ')[0].toUpperCase()) || (!cats.includes(mCat) && cat === cats[cats.length - 1]);
                     })
                  })).filter(g => g.items.length > 0);
@@ -297,32 +329,56 @@ export function Guias() {
                     <div className="flex flex-col gap-12 w-full">
                        {midiasByPlatform.map((group, gIdx) => (
                           <div key={gIdx}>
-                             <h2 className="font-oswald text-2xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">
-                               {group.platform}
-                             </h2>
-                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                             <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-6">
+                               <h2 className="font-oswald text-2xl uppercase tracking-widest text-white flex items-center gap-3">
+                                 <span className="text-[#ff4d00]">{getIconForMedia(group.platform, group.platform)}</span>
+                                 {group.platform}
+                               </h2>
+                               <span className="font-oswald text-xs text-gray-500 uppercase tracking-widest">
+                                 {group.items.length} {group.items.length === 1 ? 'item' : 'itens'}
+                               </span>
+                             </div>
+
+                             {/* 5 ITENS POR LINHA EM TELAS DESKTOP */}
+                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
                                 {group.items.map((m, idx) => (
-                                   <a key={idx} href={m.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-white/10 flex flex-col group hover:border-[#ff4d00] transition-all overflow-hidden h-full">
-                                      {/* Thumbnail area */}
-                                      <div className="w-full h-48 bg-black border-b border-white/10 relative overflow-hidden flex items-center justify-center">
+                                   <a 
+                                      key={idx} 
+                                      href={m.link || m.url} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer" 
+                                      className="bg-[#0A0A0A] border border-white/10 flex flex-col group hover:border-[#ff4d00] transition-all overflow-hidden h-full shadow hover:shadow-[0_0_15px_rgba(255,77,0,0.2)]"
+                                   >
+                                      {/* Thumbnail area com aspect-video */}
+                                      <div className="w-full aspect-video bg-black border-b border-white/10 relative overflow-hidden flex items-center justify-center">
                                          {m.img ? (
-                                             <img src={m.img} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-80 group-hover:opacity-100" referrerPolicy="no-referrer" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                                             <img 
+                                               src={m.img} 
+                                               alt={m.title} 
+                                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-80 group-hover:opacity-100" 
+                                               referrerPolicy="no-referrer" 
+                                               onError={(e) => { 
+                                                 (e.target as HTMLImageElement).src = 'https://static.wixstatic.com/media/02c8e0_49fb861ba6f14c17a791add252e8fdf8~mv2.jpg'; 
+                                               }} 
+                                             />
                                          ) : (
-                                             <div className="text-4xl text-gray-700 group-hover:text-[#ff4d00]/50 transition-colors">
+                                             <div className="text-3xl text-gray-700 group-hover:text-[#ff4d00]/50 transition-colors">
                                                  {getIconForMedia(m.title, m.platform)}
                                              </div>
                                          )}
-                                         <div className="absolute top-2 right-2 bg-black/80 p-2 rounded text-[#ff4d00] backdrop-blur-sm border border-white/10 text-xl">
+                                         <div className="absolute top-1.5 right-1.5 bg-black/80 px-2 py-1 rounded text-[#ff4d00] backdrop-blur-sm border border-white/10 text-sm">
                                              {getIconForMedia(m.title, m.platform)}
                                          </div>
                                       </div>
                                       
-                                      <div className="p-5 flex-grow flex flex-col justify-between">
+                                      <div className="p-3.5 flex-grow flex flex-col justify-between">
                                          <div>
-                                            <h3 className="font-oswald text-white uppercase tracking-wider mb-2 line-clamp-2">{m.title}</h3>
+                                            <h3 className="font-oswald text-white uppercase tracking-wider text-xs md:text-sm line-clamp-2 leading-snug group-hover:text-[#ff4d00] transition-colors mb-2">
+                                              {m.title}
+                                            </h3>
                                          </div>
-                                         <div className="mt-4 flex items-center gap-2 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest">
-                                             Assistir <i className="ph ph-arrow-square-out"></i>
+                                         <div className="mt-2 flex items-center gap-1.5 text-[#ff4d00] font-oswald text-[11px] uppercase tracking-widest pt-2 border-t border-white/5">
+                                             <span>Acessar</span> <i className="ph ph-arrow-square-out"></i>
                                          </div>
                                       </div>
                                    </a>
@@ -352,27 +408,70 @@ export function Guias() {
                     <div className="flex flex-col gap-12 w-full">
                        {gruposByCat.map((group, idx) => (
                           <div key={idx}>
-                             <h2 className="font-oswald text-2xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">
+                             <h2 className="font-oswald text-2xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2 flex items-center gap-3">
+                               {group.category.toLowerCase().includes('facebook') ? (
+                                  <i className="ph ph-facebook-logo text-[#1877F2]"></i>
+                               ) : (
+                                  <i className="ph ph-users-three text-[#ff4d00]"></i>
+                               )}
                                {group.category}
                              </h2>
-                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-                                {group.items.map((g: any, itemIdx: number) => (
-                                   <a key={itemIdx} href={g.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-[#ff4d00]/30 p-6 flex flex-col items-center justify-between hover:border-[#ff4d00] transition-all group rounded shadow-[0_0_15px_rgba(255,77,0,0.05)] hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] hover:-translate-y-1 h-full gap-4 text-center">
-                                      <div className="w-16 h-16 rounded-full bg-black border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-3xl shrink-0 group-hover:bg-[#ff4d00] group-hover:text-black transition-colors">
-                                         {getIconForGroup(g.icon)}
-                                      </div>
-                                      <div className="flex flex-col items-center flex-grow">
-                                          <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-lg line-clamp-2">{g.title}</h4>
-                                          {g.desc && (
-                                             <p className="font-barlow text-xs text-gray-400 mt-2 line-clamp-3 leading-relaxed">{g.desc}</p>
-                                          )}
-                                       </div>
-                                      <span className="bg-[#050505] border border-[#ff4d00]/50 px-6 py-2.5 font-oswald text-sm uppercase tracking-widest text-white group-hover:bg-[#ff4d00] group-hover:text-black shrink-0 transition-colors w-full mt-auto">
-                                        PARTICIPAR AGORA
-                                      </span>
-                                   </a>
-                                ))}
-                             </div>
+
+                             {/* SE FOR GRUPOS FACEBOOK: LISTA VERTICAL (UMA POR LINHA) */}
+                             {group.category.toLowerCase().includes('facebook') ? (
+                                <div className="flex flex-col divide-y divide-white/10 border border-white/10 bg-[#0A0A0A] w-full shadow-lg">
+                                  {group.items.map((g: any, itemIdx: number) => (
+                                     <div 
+                                        key={itemIdx} 
+                                        className="p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white/5 transition-colors group"
+                                     >
+                                        <div className="flex items-center gap-4">
+                                          <div className="w-11 h-11 rounded-full bg-[#1877F2]/10 border border-[#1877F2]/30 flex items-center justify-center text-[#1877F2] text-2xl shrink-0 group-hover:bg-[#1877F2] group-hover:text-white transition-colors">
+                                             <i className="ph ph-facebook-logo"></i>
+                                          </div>
+                                          <div>
+                                             <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-base md:text-lg group-hover:text-[#ff4d00] transition-colors">
+                                                {g.title}
+                                             </h4>
+                                             {g.desc && (
+                                                <p className="font-barlow text-xs md:text-sm text-gray-400 line-clamp-1 mt-0.5">
+                                                   {g.desc}
+                                                </p>
+                                             )}
+                                          </div>
+                                        </div>
+                                        <a 
+                                           href={g.link} 
+                                           target="_blank" 
+                                           rel="noopener noreferrer" 
+                                           className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-[#1877F2]/40 hover:border-[#1877F2] bg-[#1877F2]/20 hover:bg-[#1877F2] text-white font-oswald text-xs uppercase tracking-widest transition-all self-start md:self-auto"
+                                        >
+                                           ENTRAR NO GRUPO <i className="ph ph-arrow-square-out text-sm"></i>
+                                        </a>
+                                     </div>
+                                  ))}
+                                </div>
+                             ) : (
+                                /* COMUNIDADES OFICIAIS: CARDS COMUNIDADES */
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                                   {group.items.map((g: any, itemIdx: number) => (
+                                      <a key={itemIdx} href={g.link} target="_blank" rel="noopener noreferrer" className="bg-[#0A0A0A] border border-[#ff4d00]/30 p-6 flex flex-col items-center justify-between hover:border-[#ff4d00] transition-all group rounded-none shadow-[0_0_15px_rgba(255,77,0,0.05)] hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] hover:-translate-y-1 h-full gap-4 text-center">
+                                         <div className="w-16 h-16 rounded-full bg-black border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-3xl shrink-0 group-hover:bg-[#ff4d00] group-hover:text-black transition-colors">
+                                            {getIconForGroup(g.icon)}
+                                         </div>
+                                         <div className="flex flex-col items-center flex-grow">
+                                             <h4 className="font-oswald font-bold uppercase tracking-wider text-white text-lg line-clamp-2">{g.title}</h4>
+                                             {g.desc && (
+                                                <p className="font-barlow text-xs text-gray-400 mt-2 line-clamp-3 leading-relaxed">{g.desc}</p>
+                                             )}
+                                          </div>
+                                         <span className="bg-[#050505] border border-[#ff4d00]/50 px-6 py-2.5 font-oswald text-sm uppercase tracking-widest text-white group-hover:bg-[#ff4d00] group-hover:text-black shrink-0 transition-colors w-full mt-auto">
+                                           PARTICIPAR AGORA
+                                         </span>
+                                      </a>
+                                   ))}
+                                </div>
+                             )}
                           </div>
                        ))}
                     </div>
