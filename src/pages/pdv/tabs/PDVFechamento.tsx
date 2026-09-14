@@ -53,21 +53,31 @@ export function PDVFechamento({
   const [valorEspecieModal, setValorEspecieModal] = useState("");
 
   const [tempoLimiteHoras, setTempoLimiteHoras] = useState<number>(6);
+  const [horariosFechamentoSemana, setHorariosFechamentoSemana] = useState<Record<string, string>>({});
+  const [horarioFechamentoPadrao, setHorarioFechamentoPadrao] = useState<string>("00:00");
 
   const isPrazoExpirado = useMemo(() => {
     if (!caixaAberto || !horaAbertura) return false;
-    const closingTimeStr = eventoCaixa?.closingTime || eventoCaixa?.endTime || '23:00';
+    const refDate = new Date(horaAbertura);
+    const diaSemanaKey = String(refDate.getDay());
+    const closingTimeStr = 
+      horariosFechamentoSemana?.[diaSemanaKey] || 
+      horarioFechamentoPadrao || 
+      eventoCaixa?.closingTime || 
+      eventoCaixa?.endTime || 
+      '00:00';
     const [clH, clM] = String(closingTimeStr).split(":").map(Number);
     if (isNaN(clH) || isNaN(clM)) return false;
-    const refDate = new Date(horaAbertura);
     const eventEndDate = new Date(refDate);
     eventEndDate.setHours(clH, clM, 0, 0);
-    if (clH < 12 && refDate.getHours() >= 12) {
+    if (clH === 0 && clM === 0) {
+      eventEndDate.setDate(eventEndDate.getDate() + 1);
+    } else if (clH < 12 && refDate.getHours() >= 12) {
       eventEndDate.setDate(eventEndDate.getDate() + 1);
     }
     const limiteTimestamp = eventEndDate.getTime() + (tempoLimiteHoras * 60 * 60 * 1000);
     return Date.now() >= limiteTimestamp;
-  }, [caixaAberto, horaAbertura, eventoCaixa, tempoLimiteHoras]);
+  }, [caixaAberto, horaAbertura, eventoCaixa, tempoLimiteHoras, horariosFechamentoSemana, horarioFechamentoPadrao]);
 
   const [show24hAlert, setShow24hAlert] = useState(false);
   useEffect(() => {
@@ -189,8 +199,8 @@ export function PDVFechamento({
     try {
       const dataFechamentoIso = new Date().toISOString();
 
-      // 1. Fechar todas as comandas abertas restantes definindo como Débito
-      const snapComandasAbertas = await getDocs(query(collection(db, "comandas"), where("status", "==", "aberta")));
+      // 1. Fechar todas as comandas pendentes restantes (abertas e reservas) definindo como Débito
+      const snapComandasAbertas = await getDocs(query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado", "reserva"])));
       let debitoAutoManual = 0;
       let countAutoFechadasManual = 0;
       for (const cDoc of snapComandasAbertas.docs) {
@@ -252,12 +262,15 @@ export function PDVFechamento({
         valorInformadoMaquininha: Number(valorMaquininhaModal),
         diffDinheiro,
         diffMaquininha: diffMaq,
-        justificativaDivergencia: finalJustificativa,
-        comandas: comandasPagas.length + countAutoFechadasManual,
-        hasDivergence,
+        createdAt: dataFechamentoIso,
       };
 
-      await setDoc(doc(collection(db, "caixas_fechados")), relatorioObj);
+      const horaAberturaIso = horaAbertura?.toISOString() || dataFechamentoIso;
+      const deterministicCaixaId = `cx_${horaAberturaIso.replace(/[^0-9]/g, '').slice(0, 14)}`;
+      await setDoc(doc(db, "caixas_fechados", deterministicCaixaId), {
+        ...relatorioObj,
+        id: deterministicCaixaId
+      });
 
       // Reagendar reservas não utilizadas (no-show)
       const reservados = armariosOcupados.filter((a: any) => a.status === "reservado");
@@ -606,6 +619,12 @@ export function PDVFechamento({
         }
         if (d.sistema?.tempoLimiteFechamentoHoras !== undefined && !isNaN(Number(d.sistema.tempoLimiteFechamentoHoras))) {
           setTempoLimiteHoras(Number(d.sistema.tempoLimiteFechamentoHoras));
+        }
+        if (d.sistema?.horariosFechamentoSemana) {
+          setHorariosFechamentoSemana(d.sistema.horariosFechamentoSemana);
+        }
+        if (d.sistema?.horarioFechamentoPadrao) {
+          setHorarioFechamentoPadrao(d.sistema.horarioFechamentoPadrao);
         }
       }
     };
