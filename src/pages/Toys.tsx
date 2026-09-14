@@ -139,45 +139,66 @@ export function Toys() {
               return assigned.includes('/toys') && p.showOnSite !== false;
            });
            
-           if (filtered.length > 0) {
-              list = filtered.map((p: any) => {
-                 let category = p.category || p.categoria || 'brinquedos';
-                 category = category.toLowerCase().trim();
-                 if (category === 'dominação e submissão' || category === 'dominação' || category === 'dominacao') {
-                   category = 'dominacao';
-                 } else if (category === 'vestuário fetichista' || category === 'vestuário' || category === 'vestuario') {
-                   category = 'vestuario';
-                 } else {
-                   category = 'brinquedos';
-                 }
+            if (filtered.length > 0) {
+               list = filtered.map((p: any) => {
+                  let category = p.category || p.categoria || 'brinquedos';
+                  category = category.toLowerCase().trim();
+                  if (category === 'dominação e submissão' || category === 'dominação' || category === 'dominacao') {
+                    category = 'dominacao';
+                  } else if (category === 'vestuário fetichista' || category === 'vestuário' || category === 'vestuario') {
+                    category = 'vestuario';
+                  } else {
+                    category = 'brinquedos';
+                  }
 
-                 return {
-                    id: p.id,
-                    category,
-                    name: p.nome || '',
-                    price: p.venda || 0,
-                    image: p.imagem || p.image || 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
-                    description: p.descricao || '',
-                    originalDoc: p
-                 };
-              });
-           }
-        }
-        
-        // Sync TOYS_CATALOG into Firestore line by line
-        try {
-          const maxCodigo = snap.docs.map(d => parseInt(d.data().codigo || '0', 10)).filter(n => !isNaN(n)).reduce((a,b) => Math.max(a,b), 0);
-          let nextCodigo = maxCodigo > 0 ? maxCodigo + 1 : 1000;
-          const { doc, setDoc } = await import('firebase/firestore');
+                  return {
+                     id: p.id,
+                     category,
+                     name: p.nome || '',
+                     price: p.venda || 0,
+                     image: p.imagem || p.image || 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
+                     description: p.descricao || '',
+                     originalDoc: p
+                  };
+               });
 
-          for (const toy of TOYS_CATALOG) {
-             const existing = list.find((t: any) => t.name.toLowerCase() === toy.name.toLowerCase());
-             if (existing && existing.originalDoc) {
-                 // Update if needed
-                 if (!(existing.originalDoc.grupo || '').includes('/toys') || !(existing.originalDoc.grupo || '').includes('/cardápio') || existing.originalDoc.categoria !== 'Toys') {
-                     await setDoc(doc(db, 'pdv_produtos', existing.originalDoc.id), { grupo: '/cardápio, /toys', categoria: 'Toys' }, { merge: true });
-                 }
-             } else {
+               // Deduplicate keeping most complete description
+               const uniqueMap = new Map();
+               for (const item of list) {
+                   const key = item.name.toLowerCase().trim();
+                   if (!uniqueMap.has(key)) {
+                       uniqueMap.set(key, item);
+                   } else {
+                       const existing = uniqueMap.get(key);
+                       if ((item.description?.length || 0) > (existing.description?.length || 0)) {
+                           uniqueMap.set(key, item);
+                       }
+                   }
+               }
+               list = Array.from(uniqueMap.values());
+               setToysList(list);
+            }
+         }
+         
+         // Sync TOYS_CATALOG into Firestore line by line
+         try {
+           const maxCodigo = snap.docs.map(d => parseInt(d.data().codigo || '0', 10)).filter(n => !isNaN(n)).reduce((a,b) => Math.max(a,b), 0);
+           let nextCodigo = maxCodigo > 0 ? maxCodigo + 1 : 1000;
+           const { doc, setDoc } = await import('firebase/firestore');
+
+           for (const toy of TOYS_CATALOG) {
+              const existing = list.find((t: any) => t.name.toLowerCase() === toy.name.toLowerCase());
+              if (existing && existing.originalDoc) {
+                  // Update if needed
+                  const updates: any = {};
+                  if (!(existing.originalDoc.grupo || '').includes('/toys')) updates.grupo = '/cardápio, /toys, PDV';
+                  if (existing.originalDoc.categoria !== 'Toys') updates.categoria = 'Toys';
+                  if (!existing.originalDoc.descricao && toy.description) updates.descricao = toy.description;
+                  if (!existing.originalDoc.imagem && toy.image) updates.imagem = toy.image;
+                  if (Object.keys(updates).length > 0) {
+                      await setDoc(doc(db, 'pdv_produtos', existing.originalDoc.id), updates, { merge: true });
+                  }
+              } else {
                  // Create new
                  const cod = nextCodigo.toString().padStart(4, '0');
                  const newRef = doc(collection(db, 'pdv_produtos'));

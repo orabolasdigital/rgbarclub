@@ -23,8 +23,8 @@ export function Combos() {
             const snap = await getDocs(collection(db, 'pdv_produtos'));
             let allProds = snap.docs.map(d => ({ id: d.id, ...d.data() } as any));
             
-            let foundDrinks = allProds.filter(p => p.categoria === 'Autorais' || p.tags?.includes('autorais') || p.grupo === 'Drinks Autorais');
-            let foundCombos = allProds.filter(p => p.categoria === 'Combos' || p.tags?.includes('combo') || p.grupo === 'Combos');
+            let foundDrinks = allProds.filter(p => p.categoria === 'Autorais' || p.tags?.includes('autorais') || p.grupo === 'Drinks Autorais' || (p.grupo || '').includes('Autorais'));
+            let foundCombos = allProds.filter(p => p.categoria === 'Combos' || p.tags?.includes('combo') || p.grupo === 'Combos' || (p.grupo || '').includes('/combos'));
             
             if (foundDrinks.length === 0 || foundCombos.length === 0) {
                 // Auto-seed missing ones based on default
@@ -149,8 +149,8 @@ export function Combos() {
                 }
 
                 allProds = [...allProds, ...newProds];
-                foundDrinks = allProds.filter(p => p.categoria === 'Autorais' || p.tags?.includes('autorais') || p.grupo === 'Drinks Autorais');
-                foundCombos = allProds.filter(p => p.categoria === 'Combos' || p.tags?.includes('combo') || p.grupo === 'Combos');
+                foundDrinks = allProds.filter(p => p.categoria === 'Autorais' || p.tags?.includes('autorais') || p.grupo === 'Drinks Autorais' || (p.grupo || '').includes('Autorais'));
+                foundCombos = allProds.filter(p => p.categoria === 'Combos' || p.tags?.includes('combo') || p.grupo === 'Combos' || (p.grupo || '').includes('/combos'));
             }
             
             // Format for display

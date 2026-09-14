@@ -34,16 +34,22 @@ export const DEFAULT_MENU_DATA = [
     ]
   },
   {
-    title: 'Águas Energéticos',
-    icon: 'Lightning',
+    title: 'Águas',
+    icon: 'Drop',
     items: [
       { name: 'Água Sem Gás 500ml', price: 10 },
       { name: 'Água Com Gás 500ml', price: 10 },
       { name: 'Água De Coco 200ml', price: 10 },
+    ]
+  },
+  {
+    title: 'Energéticos',
+    icon: 'Lightning',
+    items: [
       { name: 'Guaraviton 500ml', price: 10 },
       { name: 'Gatorade 500ml', price: 15 },
-      { name: 'Red Bull 355ml', price: 20 },
-      { name: 'Red Bull Zero 355ml', price: 20 },
+      { name: 'Red Bull 355ml', price: 25 },
+      { name: 'Red Bull Zero 355ml', price: 25 },
     ]
   },
   {

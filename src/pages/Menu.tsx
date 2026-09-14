@@ -20,14 +20,14 @@ export function Menu() {
         // Filter out those not meant to be in cardapio
         // Only keep items matching the allowed categories or having the group /cardápio
         // The allowed categories for drinks/cardápio:
-        const allowedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Drink"];
+        const allowedCats = ["Cervejas", "Refrigerantes", "Coquetéis", "Drinks", "Doses", "Águas", "Energéticos", "Serviços"];
         
         let menuProds = allProds.filter(p => {
            if (p.hideFromSite) return false;
            
            if (allowedCats.includes(p.categoria)) return true;
            // Fallback for group
-           if (p.grupo?.includes('/cardápio') && !p.grupo?.includes('/combos') && !p.grupo?.includes('/toys') && p.categoria !== 'Toys' && p.categoria !== 'Loja') return true;
+           if (p.grupo?.includes('/cardápio') && !p.grupo?.includes('/combos') && !p.grupo?.includes('/toys') && p.categoria !== 'Toys' && p.categoria !== 'Loja' && p.categoria !== 'Autorais' && p.categoria !== 'Combos') return true;
            return false;
         });
 
@@ -51,18 +51,19 @@ export function Menu() {
         }));
         
         if (formattedCategories.length > 0) {
-           // Sort by predefined order
-           const orderMap: Record<string, number> = {
-              "Cervejas": 1,
-              "Refrigerantes": 2,
-              "Coquetéis": 3,
-              "Drinks": 4,
-              "Doses": 5,
-              "Águas": 6,
-              "Energéticos": 7
-           };
-           formattedCategories.sort((a, b) => (orderMap[a.title] || 99) - (orderMap[b.title] || 99));
-           setMenuCategories(formattedCategories);
+            // Sort by predefined order
+            const orderMap: Record<string, number> = {
+               "Cervejas": 1,
+               "Refrigerantes": 2,
+               "Coquetéis": 3,
+               "Drinks": 4,
+               "Doses": 5,
+               "Águas": 6,
+               "Energéticos": 7,
+               "Serviços": 8
+            };
+            formattedCategories.sort((a, b) => (orderMap[a.title] || 99) - (orderMap[b.title] || 99));
+            setMenuCategories(formattedCategories);
         } else {
            setMenuCategories(DEFAULT_MENU_DATA);
         }
@@ -81,11 +82,13 @@ export function Menu() {
      const c = catStr.toLowerCase();
      if (c.includes('cerveja')) return 'BeerBottle';
      if (c.includes('vinho')) return 'Wine';
-     if (c.includes('água') || c.includes('agua') || c.includes('energético')) return 'Lightning';
+     if (c.includes('água') || c.includes('agua')) return 'Drop';
+     if (c.includes('energético') || c.includes('energetico')) return 'Lightning';
      if (c.includes('refri')) return 'Drop';
      if (c.includes('dose') || c.includes('shot')) return 'Brandy';
      if (c.includes('coquet')) return 'Martini';
      if (c.includes('drinq') || c.includes('drink')) return 'Wine';
+     if (c.includes('servi')) return 'Bell';
      return 'Bell';
   };
 
