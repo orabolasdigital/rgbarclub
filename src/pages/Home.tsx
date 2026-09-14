@@ -781,13 +781,27 @@ export function Home() {
                         ? config.mediaLinks.filter((m: any) => m.status !== 'Inativo')
                         : DEFAULT_CLIPPING_ITEMS;
                     
-                    const mediaItems = rawList.map((m: any) => ({
-                        title: m.title,
-                        url: m.url || m.link,
-                        portal: m.portal || m.source || 'Mídia',
-                        img: m.img || m.imageUrl || 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png',
-                        excerpt: m.desc || m.excerpt || ''
-                    }));
+                    const mediaItems = rawList.map((m: any, idx: number) => {
+                        let portalName = (m.portal || m.source || 'Mídia').trim();
+                        if (portalName.toLowerCase().includes('guia gay')) {
+                            portalName = 'Guia Gay São Paulo';
+                        }
+                        
+                        // Determinar quantidade de estrelas:
+                        // Guia Gay São Paulo = 3 estrelas
+                        // Outros portais = 4 ou 5 estrelas
+                        const isGuiaGay = portalName === 'Guia Gay São Paulo';
+                        const starCount = isGuiaGay ? 3 : (idx % 2 === 0 ? 5 : 4);
+
+                        return {
+                            title: m.title,
+                            url: m.url || m.link,
+                            portal: portalName,
+                            img: m.img || m.imageUrl || 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png',
+                            excerpt: m.desc || m.excerpt || '',
+                            stars: starCount
+                        };
+                    });
 
                     if (mediaItems.length === 0) {
                         return <p className="text-gray-500 font-barlow text-center w-full my-10">Nenhuma matéria publicada ainda.</p>;
@@ -804,7 +818,7 @@ export function Home() {
                                     href={m.url} 
                                     target="_blank" 
                                     rel="noopener noreferrer" 
-                                    className="relative w-[360px] md:w-[440px] shrink-0 h-[210px] md:h-[230px] flex flex-col justify-between bg-[#0a0a0a] border border-[#ff4d00]/30 hover:border-[#ff4d00] transition-all duration-300 rounded-none overflow-hidden group/card shadow-lg hover:shadow-[0_0_20px_rgba(255,77,0,0.35)]"
+                                    className="relative w-[360px] md:w-[440px] shrink-0 h-[220px] md:h-[240px] flex flex-col justify-between bg-[#0a0a0a] border border-[#ff4d00]/30 hover:border-[#ff4d00] transition-all duration-300 rounded-none overflow-hidden group/card shadow-lg hover:shadow-[0_0_20px_rgba(255,77,0,0.35)]"
                                 >
                                     {/* Imagem ao fundo colorida com overlay escuro sutil para garantir legibilidade perfeita do texto na frente */}
                                     <div className="absolute inset-0 w-full h-full bg-black overflow-hidden pointer-events-none">
@@ -823,8 +837,8 @@ export function Home() {
                                     {/* Conteúdo na frente com super destaque para a TAG do portal */}
                                     <div className="relative z-10 p-5 md:p-6 flex flex-col justify-between h-full">
                                         <div className="flex items-center justify-between gap-2">
-                                            {/* Tag do Portal com Máximo Destaque */}
-                                            <div className="inline-flex items-center gap-1.5 font-oswald text-[11px] md:text-[12px] font-black tracking-widest px-3 py-1.5 uppercase bg-[#ff4d00] text-black shadow-[0_0_12px_rgba(255,77,0,0.5)]">
+                                            {/* Tag do Portal com Fundo Laranja e Texto Branco */}
+                                            <div className="inline-flex items-center gap-1.5 font-oswald text-[11px] md:text-[12px] font-black tracking-widest px-3 py-1.5 uppercase bg-[#ff4d00] text-white shadow-[0_0_12px_rgba(255,77,0,0.5)]">
                                                 <i className="ph ph-newspaper-clipping text-sm"></i>
                                                 <span>{m.portal}</span>
                                             </div>
@@ -833,17 +847,25 @@ export function Home() {
 
                                         <div className="my-auto pt-2">
                                             <h3 className="font-oswald font-bold text-[1.05rem] md:text-[1.2rem] text-white uppercase tracking-wide leading-snug line-clamp-2 group-hover/card:text-[#ff4d00] transition-colors duration-300 drop-shadow-md">
-                                                {m.title}
+                                                &ldquo;{m.title}&rdquo;
                                             </h3>
                                             {m.excerpt && (
-                                              <p className="font-barlow text-gray-300 text-[12px] md:text-[13px] line-clamp-2 leading-relaxed mt-1.5 opacity-90">
-                                                {m.excerpt}
+                                              <p className="font-barlow italic text-gray-300 text-[12px] md:text-[13px] line-clamp-2 leading-relaxed mt-1.5 opacity-90">
+                                                &ldquo;{m.excerpt}&rdquo;
                                               </p>
                                             )}
                                         </div>
 
                                         <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-oswald uppercase tracking-wider text-gray-400">
-                                            <span className="text-gray-400 group-hover/card:text-white transition-colors">RG Bar Club na Imprensa</span>
+                                            {/* Ícone de 5 estrelas: 3 para Guia Gay São Paulo e 4/5 para outros */}
+                                            <div className="flex items-center gap-1" title={`${m.stars} estrelas`}>
+                                                {[1, 2, 3, 4, 5].map((starIdx) => (
+                                                    <i 
+                                                      key={starIdx} 
+                                                      className={`ph-fill ph-star text-xs ${starIdx <= m.stars ? 'text-amber-400' : 'text-gray-600'}`}
+                                                    ></i>
+                                                ))}
+                                            </div>
                                             <span className="text-[#ff4d00] font-bold flex items-center gap-1">
                                               Ver Matéria <i className="ph ph-caret-right"></i>
                                             </span>

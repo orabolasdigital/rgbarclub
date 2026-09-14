@@ -19,7 +19,7 @@ export const DEFAULT_CLIPPING_ITEMS: ClippingItem[] = [
     status: "Ativo"
   },
   {
-    portal: "Guia Gay São Paulo — RG Bar & Club (Setembro de 2026)",
+    portal: "Guia Gay São Paulo",
     title: "ROTEIRO DE SÃO SÃO PAULO: MELHORES SEX CLUBS",
     url: "https://www.guiagaysaopaulo.com.br/roteiro/sex-clubs/rg-bar-club",
     date: "2026-09-01",
