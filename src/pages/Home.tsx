@@ -804,34 +804,48 @@ export function Home() {
                                     href={m.url} 
                                     target="_blank" 
                                     rel="noopener noreferrer" 
-                                    className="relative w-[320px] md:w-[380px] shrink-0 h-[430px] md:h-[470px] flex flex-col bg-rg-card border border-rg-orange/20 hover:border-rg-orange transition-all duration-300 rounded-none overflow-hidden group/card shadow-lg hover:shadow-[0_0_25px_rgba(255,77,0,0.25)]"
+                                    className="relative w-[360px] md:w-[440px] shrink-0 h-[210px] md:h-[230px] flex flex-col justify-between bg-[#0a0a0a] border border-[#ff4d00]/30 hover:border-[#ff4d00] transition-all duration-300 rounded-none overflow-hidden group/card shadow-lg hover:shadow-[0_0_20px_rgba(255,77,0,0.35)]"
                                 >
-                                    <div className="absolute inset-0 w-full h-full bg-black">
+                                    {/* Imagem ao fundo colorida com overlay escuro sutil para garantir legibilidade perfeita do texto na frente */}
+                                    <div className="absolute inset-0 w-full h-full bg-black overflow-hidden pointer-events-none">
                                         <img 
                                           src={m.img} 
                                           onError={(e: any) => {
                                             e.target.src = 'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png';
                                           }}
-                                          className="w-full h-full object-cover grayscale opacity-55 group-hover/card:grayscale-0 group-hover/card:opacity-90 group-hover/card:scale-105 transition-all duration-700" 
+                                          className="w-full h-full object-cover opacity-40 group-hover/card:opacity-60 group-hover/card:scale-105 transition-all duration-700" 
                                           alt={m.title} 
                                         />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-[#000] via-black/80 to-transparent opacity-95"></div>
+                                        <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/85 to-black/60"></div>
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/40"></div>
                                     </div>
-                                    <div className="relative z-10 p-6 md:p-8 flex flex-col h-full justify-end">
-                                        <div className="mt-auto text-left flex flex-col items-start">
-                                            <div className="mb-3 font-oswald text-[10px] md:text-[11px] font-bold tracking-widest px-3 py-1 uppercase bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/40">
-                                                {m.portal}
+
+                                    {/* Conteúdo na frente com super destaque para a TAG do portal */}
+                                    <div className="relative z-10 p-5 md:p-6 flex flex-col justify-between h-full">
+                                        <div className="flex items-center justify-between gap-2">
+                                            {/* Tag do Portal com Máximo Destaque */}
+                                            <div className="inline-flex items-center gap-1.5 font-oswald text-[11px] md:text-[12px] font-black tracking-widest px-3 py-1.5 uppercase bg-[#ff4d00] text-black shadow-[0_0_12px_rgba(255,77,0,0.5)]">
+                                                <i className="ph ph-newspaper-clipping text-sm"></i>
+                                                <span>{m.portal}</span>
                                             </div>
-                                            <h3 className="font-oswald font-medium text-[1.25rem] md:text-[1.45rem] text-white uppercase tracking-wide mb-2.5 leading-tight line-clamp-3 group-hover/card:text-rg-orange transition-colors duration-300">
+                                            <i className="ph ph-arrow-up-right text-gray-400 group-hover/card:text-[#ff4d00] text-lg transition-colors"></i>
+                                        </div>
+
+                                        <div className="my-auto pt-2">
+                                            <h3 className="font-oswald font-bold text-[1.05rem] md:text-[1.2rem] text-white uppercase tracking-wide leading-snug line-clamp-2 group-hover/card:text-[#ff4d00] transition-colors duration-300 drop-shadow-md">
                                                 {m.title}
                                             </h3>
                                             {m.excerpt && (
-                                              <p className="font-barlow text-gray-300 text-[13px] md:text-[14px] line-clamp-3 leading-relaxed mb-4">
+                                              <p className="font-barlow text-gray-300 text-[12px] md:text-[13px] line-clamp-2 leading-relaxed mt-1.5 opacity-90">
                                                 {m.excerpt}
                                               </p>
                                             )}
-                                            <span className="text-[#ff4d00] font-oswald text-xs uppercase tracking-wider flex items-center gap-1.5 group-hover/card:underline">
-                                              Ler Matéria Completa <i className="ph ph-arrow-up-right"></i>
+                                        </div>
+
+                                        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] font-oswald uppercase tracking-wider text-gray-400">
+                                            <span className="text-gray-400 group-hover/card:text-white transition-colors">RG Bar Club na Imprensa</span>
+                                            <span className="text-[#ff4d00] font-bold flex items-center gap-1">
+                                              Ver Matéria <i className="ph ph-caret-right"></i>
                                             </span>
                                         </div>
                                     </div>
