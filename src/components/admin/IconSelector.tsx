@@ -11,7 +11,7 @@ const COMMON_ICONS = [
   'check-circle', 'warning-circle', 'arrow-right', 'arrow-left',
   'crown', 'diamond', 'wine', 'martini', 'hamburger', 'pizza',
   't-shirt', 'pants', 'scissors', 'knife', 'drop', 'lightning',
-  'heart', 'thumb-up', 'globe', 'compass'
+  'heart', 'thumb-up', 'globe', 'compass', 'coins', 'hand-fist'
 ];
 
 interface IconSelectorProps {

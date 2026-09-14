@@ -13,6 +13,7 @@ const internalLinks = [
   { value: '/', label: 'Início' },
   { value: '/agenda', label: 'Agenda / Eventos' },
   { value: '/voucher', label: 'Voucher de Consumo' },
+  { value: '/clientes', label: 'Área do Cliente / Membros' },
   { value: '/loja', label: 'Loja' },
   { value: '/locacao', label: 'Locação' },
   { value: '/massagem', label: 'Massagem' },
@@ -40,17 +41,17 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
   const defaultBlocks = [
     {
        id: '1',
-       title: 'Cliente Fiel',
-       tag: '🔥 FIDELIDADE',
-       description: 'Você paga <strong className="text-white">R$ 40</strong> entrando na <strong className="text-white">quarta ou na sexta-feira</strong>, das <strong className="text-white">18 às 19h</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é válida para os outros dias e não é cumulativa.</span>',
+       title: '1ª Hora',
+       tag: '🔥 1ª HORA',
+       description: 'Nas quartas e domingos, a entrada das 18h às 19h é <strong className="text-white">R$ 40</strong>. Passou desse horário, é cobrado o valor cheio de balcão.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é cumulativa e pode sofrer alteração.</span>',
        icon: 'lightning',
        color: '#ff4d00',
-       buttonText: '',
-       buttonLink: ''
+       buttonText: 'Agenda',
+       buttonLink: '/agenda'
     },
     {
        id: '2',
-       title: 'Cliente Novo',
+       title: 'Primeira Vez?',
        tag: '⚡ VOUCHER CONSUMA',
        description: 'Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.',
        icon: 'ticket',
@@ -75,28 +76,48 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        description: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.</span>',
        icon: 'fist',
        color: '#e00000',
-       buttonText: '',
-       buttonLink: ''
+       buttonText: 'Próximos Encontros',
+       buttonLink: '/agenda'
     },
     {
        id: '5',
        title: 'Membros LEATHER',
-       tag: '🖤 DRESSCODE',
-       description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e De Hunters no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.',
-       icon: 'link',
+       tag: '🖤 DRESS CODE',
+       description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e <strong className="text-white">The Hunters</strong> no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.',
+       icon: 't-shirt',
        color: '#a855f7',
-       buttonText: '',
-       buttonLink: ''
+       buttonText: 'Próximos Encontros',
+       buttonLink: '/agenda'
     },
     {
        id: '6',
-       title: 'VIP Experience',
-       tag: '⭐ STAFF',
-       description: 'Se você quiser participar de alguma dinâmica dos eventos temáticos, ser um interativo, a gente te dá um <strong className="text-[#eab308]">VIP para você viver essa experiência</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Não pode ser cliente novo. Basta falar com o staff para eles te orientarem melhor.</span>',
+       title: 'Desafio VIP',
+       tag: '⭐ DESAFIO VIP',
+       description: 'Em alguns eventos semanais teremos desafios para os frequentadores se candidatarem. Os selecionados ganharão <strong className="text-[#eab308]">entrada cortesia + kit drink + kit banho</strong> para participar da experiência do desafio.<br/><br/><span className="text-rg-gray text-xs italic">*Consulte os eventos com desafios e fale com o staff para se candidatar.</span>',
        icon: 'crown',
        color: '#eab308',
        buttonText: 'Consultar Whatsapp',
-       buttonLink: 'https://wa.me/5511925256659?text=Oi%20gostaria%20de%20saber%20sobre%20ser%20interativo'
+       buttonLink: 'https://wa.me/5511925256659?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP'
+    },
+    {
+       id: '7',
+       title: 'Juntou Ganhou',
+       tag: '💎 PONTOS VIP',
+       description: 'Comprando ingresso antecipado pelo site ou no balcão você acumula pontos para trocar por entradas VIPs no sábado. Juntando <strong className="text-[#38bdf8]">100 pontos</strong> ganha <strong className="text-white">1 entrada VIP</strong> para o sábado válida para o mês.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Para ver sua pontuação, acesse a área de clientes.</span>',
+       icon: 'coins',
+       color: '#38bdf8',
+       buttonText: 'Área do Cliente',
+       buttonLink: '/clientes'
+    },
+    {
+       id: '8',
+       title: 'VIP Semanal',
+       tag: '🎟️ FREQUÊNCIA',
+       description: 'Comprando <strong className="text-white">duas entradas na mesma semana</strong> (seja antecipado pelo site ou no balcão) você ganha <strong className="text-[#f43f5e]">1 entrada cortesia</strong> para usar em até 15 dias.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Acompanhe pela área de membros.</span>',
+       icon: 'calendar',
+       color: '#f43f5e',
+       buttonText: 'Área de Membros',
+       buttonLink: '/clientes'
     }
   ];
 

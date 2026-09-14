@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StarFour, Lightning, Ticket, Cake, HandFist, Link as LinkIcon, Crown, CalendarCheck, Globe, ChatCircleDots } from '@phosphor-icons/react';
+import { StarFour, Lightning, Ticket, Cake, HandFist, Link as LinkIcon, Crown, CalendarCheck, Globe, ChatCircleDots, TShirt, Coins } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button';
 import { motion } from 'motion/react';
 import { doc, getDoc } from 'firebase/firestore';
@@ -7,6 +7,24 @@ import { db } from '../lib/firebase';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
+
+const renderBlockIcon = (iconName: string, color: string) => {
+  switch (iconName) {
+    case 'lightning': return <Lightning size={32} weight="fill" color={color} />;
+    case 'ticket': return <Ticket size={32} weight="fill" color={color} />;
+    case 'cake': return <Cake size={32} weight="fill" color={color} />;
+    case 'fist':
+    case 'hand-fist': return <HandFist size={32} weight="fill" color={color} />;
+    case 'link': return <LinkIcon size={32} weight="fill" color={color} />;
+    case 'crown': return <Crown size={32} weight="fill" color={color} />;
+    case 't-shirt': return <TShirt size={32} weight="fill" color={color} />;
+    case 'coins': return <Coins size={32} weight="fill" color={color} />;
+    case 'calendar':
+    case 'calendar-check': return <CalendarCheck size={32} weight="fill" color={color} />;
+    default:
+      return <StarFour size={32} weight="fill" color={color} />;
+  }
+};
 
 const fallbackCommunities = [
     { title: '[RG] AGENDA (Comunidade)', link: 'https://chat.whatsapp.com/JJJ69o2yeVmDHljtbNDQD5', icon: 'calendar', desc: 'Canal de divulgação semanal dos eventos e recados do RG Bar Club, aberto a todos, só os administradores podem postar!' },
@@ -58,12 +76,14 @@ export function Members() {
            setMembersConfig({
              title: 'Benefícios para quem é membro ou frequentador do clube',
              blocks: [
-               { title: 'Cliente Fiel', tag: '🔥 FIDELIDADE', description: 'Você paga <strong className="text-white">R$ 40</strong> entrando na <strong className="text-white">quarta ou na sexta-feira</strong>, das <strong className="text-white">18 às 19h</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é válida para os outros dias e não é cumulativa.</span>', icon: 'lightning', color: '#ff4d00' },
-               { title: 'Cliente Novo', tag: '⚡ VOUCHER CONSUMA', description: 'Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.', icon: 'ticket', color: '#22c55e', buttonText: 'Emitir meu Voucher', buttonLink: '/voucher' },
+               { title: '1ª Hora', tag: '🔥 1ª HORA', description: 'Nas quartas e domingos, a entrada das 18h às 19h é <strong className="text-white">R$ 40</strong>. Passou desse horário, é cobrado o valor cheio de balcão.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é cumulativa e pode sofrer alteração.</span>', icon: 'lightning', color: '#ff4d00', buttonText: 'Agenda', buttonLink: '/agenda' },
+               { title: 'Primeira Vez?', tag: '⚡ VOUCHER CONSUMA', description: 'Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.', icon: 'ticket', color: '#22c55e', buttonText: 'Emitir meu Voucher', buttonLink: '/voucher' },
                { title: 'Aniversariante', tag: '🎂 VIP NIVER', description: 'Na semana do seu aniversário, você garante uma <strong className="text-white">entrada VIP</strong> para você. Basta levar o seu RG original, na versão física ou no aplicativo oficial.<br/><br/><span className="text-rg-gray text-xs italic">Lembrando que consideramos a semana como 3 dias antes ou 3 dias após a data do seu aniversário.</span>', icon: 'cake', color: '#ffffff', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o` },
-               { title: 'Membros FIST', tag: '👊 FISTERS', description: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.</span>', icon: 'fist', color: '#e00000' },
-               { title: 'Membros LEATHER', tag: '🖤 DRESSCODE', description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e De Hunters no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.', icon: 'link', color: '#a855f7' },
-               { title: 'VIP Experience', tag: '⭐ STAFF', description: 'Se você quiser participar de alguma dinâmica dos eventos temáticos, ser um interativo, a gente te dá um <strong className="text-[#eab308]">VIP para você viver essa experiência</strong>.<br/><br/><span className="text-rg-gray text-xs italic">*Não pode ser cliente novo. Basta falar com o staff para eles te orientarem melhor.</span>', icon: 'crown', color: '#eab308', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20gostaria%20de%20saber%20sobre%20ser%20interativo` }
+               { title: 'Membros FIST', tag: '👊 FISTERS', description: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.</span>', icon: 'fist', color: '#e00000', buttonText: 'Próximos Encontros', buttonLink: '/agenda' },
+               { title: 'Membros LEATHER', tag: '🖤 DRESS CODE', description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e <strong className="text-white">The Hunters</strong> no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.', icon: 't-shirt', color: '#a855f7', buttonText: 'Próximos Encontros', buttonLink: '/agenda' },
+               { title: 'Desafio VIP', tag: '⭐ DESAFIO VIP', description: 'Em alguns eventos semanais teremos desafios para os frequentadores se candidatarem. Os selecionados ganharão <strong className="text-[#eab308]">entrada cortesia + kit drink + kit banho</strong> para participar da experiência do desafio.<br/><br/><span className="text-rg-gray text-xs italic">*Consulte os eventos com desafios e fale com o staff para se candidatar.</span>', icon: 'crown', color: '#eab308', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP` },
+               { title: 'Juntou Ganhou', tag: '💎 PONTOS VIP', description: 'Comprando ingresso antecipado pelo site ou no balcão você acumula pontos para trocar por entradas VIPs no sábado. Juntando <strong className="text-[#38bdf8]">100 pontos</strong> ganha <strong className="text-white">1 entrada VIP</strong> para o sábado válida para o mês.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Para ver sua pontuação, acesse a área de clientes.</span>', icon: 'coins', color: '#38bdf8', buttonText: 'Área do Cliente', buttonLink: '/clientes' },
+               { title: 'VIP Semanal', tag: '🎟️ FREQUÊNCIA', description: 'Comprando <strong className="text-white">duas entradas na mesma semana</strong> (seja antecipado pelo site ou no balcão) você ganha <strong className="text-[#f43f5e]">1 entrada cortesia</strong> para usar em até 15 dias.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Acompanhe pela área de membros.</span>', icon: 'calendar', color: '#f43f5e', buttonText: 'Área de Membros', buttonLink: '/clientes' }
              ]
            });
         }
@@ -119,14 +139,10 @@ export function Members() {
                   <div key={b.id || i} className="bg-rg-card p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group" style={{ border: `1px solid ${hex}33` }} onMouseEnter={(e) => { e.currentTarget.style.borderColor = hex; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = `${hex}33`; }}>
                      <div>
                         <div className="flex justify-between items-center mb-6">
-                           {b.icon === 'lightning' && <Lightning size={32} weight="fill" color={hex} />}
-                           {b.icon === 'ticket' && <Ticket size={32} weight="fill" color={hex} />}
-                           {b.icon === 'cake' && <Cake size={32} weight="fill" color={hex} />}
-                           {b.icon === 'fist' && <HandFist size={32} weight="fill" color={hex} />}
-                           {b.icon === 'link' && <LinkIcon size={32} weight="fill" color={hex} />}
-                           {b.icon === 'crown' && <Crown size={32} weight="fill" color={hex} />}
-                           
-                           <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase" style={{ backgroundColor: `${hex}1a`, color: hex, border: `1px solid ${hex}4d` }}>{b.tag}</span>
+                           <div className="flex items-center shrink-0">
+                              {renderBlockIcon(b.icon, hex)}
+                           </div>
+                           <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase ml-auto" style={{ backgroundColor: `${hex}1a`, color: hex, border: `1px solid ${hex}4d` }}>{b.tag}</span>
                         </div>
                         <h3 className="font-alfa text-xl mb-4 uppercase" style={{ color: hex }}>{b.title}</h3>
                         <p className="font-barlow text-rg-muted mb-6" dangerouslySetInnerHTML={{ __html: (b.description || '').replace(/\r?\n/g, '<br/>') }}></p>
