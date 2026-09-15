@@ -1,9 +1,10 @@
 {
-  "projectId": "gen-lang-client-0089905952",
-  "appId": "1:458369863669:web:08a366eab59b2cc7dcdabc",
-  "apiKey": "AIzaSyDHgiGXN8VyQEvGzleTgK6KDhxT8Gd6Z7A",
-  "authDomain": "gen-lang-client-0089905952.firebaseapp.com",
-  "storageBucket": "gen-lang-client-0089905952.firebasestorage.app",
-  "messagingSenderId": "458369863669",
-  "measurementId": ""
+  "projectId": "rgbarclub",
+  "appId": "1:94580691752:web:7ccd6621ec048f0bdeb61d",
+  "apiKey": "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+  "authDomain": "rgbarclub.firebaseapp.com",
+  "storageBucket": "rgbarclub.firebasestorage.app",
+  "messagingSenderId": "714023951034",
+  "measurementId": "G-5MN6Q706MV",
+  "databaseId": "rgbarclub"
 }
