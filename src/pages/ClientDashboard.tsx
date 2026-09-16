@@ -32,6 +32,7 @@ import {
   validateSobrenome, 
   validatePhone, 
   validateEmail, 
+  isBlockedEmail,
   validateCPF, 
   formatPhone, 
   formatCPF 
@@ -382,6 +383,14 @@ export function ClientDashboard() {
     };
 
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser?.email && isBlockedEmail(currentUser.email)) {
+        await signOut(auth).catch(() => {});
+        window.localStorage.removeItem("rg_member_auth");
+        setUser(null);
+        setLoginError("Acesso bloqueado para este e-mail.");
+        setLoading(false);
+        return;
+      }
       setUser(currentUser);
       if (currentUser) {
         // Fetch user data from Firestore
@@ -507,7 +516,7 @@ export function ClientDashboard() {
         if (savedAuth) {
           try {
             const parsed = JSON.parse(savedAuth);
-            if (parsed.email) {
+            if (parsed.email && !isBlockedEmail(parsed.email)) {
               const memberUser = {
                 uid: 'member_' + parsed.email.replace(/[^a-z0-9]/g, '_'),
                 email: parsed.email,
@@ -517,6 +526,7 @@ export function ClientDashboard() {
               setUser(memberUser);
               fetchUserHistory(parsed.email, parsed.cpf, parsed.whatsapp);
             } else {
+              window.localStorage.removeItem("rg_member_auth");
               setUser(null);
             }
           } catch(e) {
@@ -725,6 +735,11 @@ export function ClientDashboard() {
 
     const cleanEmail = loginEmail.trim().toLowerCase();
     const cleanCpf = loginCpf.replace(/\D/g, "");
+
+    if (isBlockedEmail(cleanEmail)) {
+      setLoginError("Acesso bloqueado para este e-mail. Por favor, entre em contato com a administração.");
+      return;
+    }
 
     if (cleanCpf.length < 5) {
       setLoginError("Digite os números do seu CPF como senha.");
