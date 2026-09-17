@@ -243,9 +243,50 @@ export function PDVFechamento({
         }
       }
 
+      let totAntecipadoFinal = 0;
+      comandasPagas.forEach((c: any) => {
+        const tEnt = String(c.tipoEntrada || c.ingresso?.tipo || "").toLowerCase();
+        if (tEnt.includes("site") || tEnt.includes("antecipado") || c.codigoSite) {
+          totAntecipadoFinal += Number(c.ingresso?.valor || c.valorEntrada || 0);
+        }
+      });
+
+      try {
+        const evNome = (eventoCaixa?.title || eventoCaixa?.titulo || "").toLowerCase().trim();
+        const evDateBR = horaAbertura ? horaAbertura.toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
+        const evDateISO = horaAbertura ? horaAbertura.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+
+        const snapCompras = await getDocs(collection(db, "compras"));
+        const countedCodigos = new Set(comandasPagas.map((c: any) => c.codigoSite || c.ingresso?.codigoSite).filter(Boolean));
+
+        snapCompras.forEach(docSnap => {
+          const comp = docSnap.data();
+          const st = (comp.statusPagamento || comp.status || "").toLowerCase();
+          const isApproved = st === "approved" || st === "aprovado" || st === "pago" || comp.usado === true;
+          if (!isApproved) return;
+
+          const cDate = String(comp.eventDate || comp.dateStr || comp.dataEvento || comp.date || "");
+          const cEvName = String(comp.nomeEvento || comp.title || comp.ingresso?.eventoNome || comp.eventoId || "").toLowerCase();
+
+          const dateMatches = cDate.includes(evDateBR) || cDate.includes(evDateISO);
+          const nameMatches = evNome && (cEvName.includes(evNome) || evNome.includes(cEvName.replace(/^antecipado:\s*/i, '').trim()));
+
+          if ((dateMatches && nameMatches) || (nameMatches && comp.usado === true && dateMatches)) {
+            const cod = comp.codigoIngresso || comp.ingresso?.codigoSite;
+            if (cod && countedCodigos.has(cod)) return;
+            if (cod) countedCodigos.add(cod);
+
+            const v = Number(comp.ingresso?.valor || comp.total || comp.valor || comp.price || 0);
+            if (v > 0) totAntecipadoFinal += v;
+          }
+        });
+      } catch (eAnt) {
+        console.warn("[PDVFechamento] Erro ao consolidar antecipados:", eAnt);
+      }
+
       const totDinheiroFinal = totaisCaixa.totDinheiro;
       const totMaquininhaFinal = totaisCaixa.totMaquininha + debitoAutoManual;
-      const totalFatFinal = totDinheiroFinal + totMaquininhaFinal;
+      const totalFatFinal = totDinheiroFinal + totMaquininhaFinal + totAntecipadoFinal;
 
       const relatorioObj = {
         dataAbertura: horaAbertura?.toISOString(),
@@ -254,6 +295,8 @@ export function PDVFechamento({
         funcionarioFechamento: funcionarioCaixa,
         evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
         valorInicialCaixa: editableValorInicialCaixa, // updated
+        totalAntecipado: totAntecipadoFinal,
+        recebidoAntecipado: totAntecipadoFinal,
         faturamentoTotal: totalFatFinal,
         faturamentoLiquido: totalFatFinal,
         totalDinheiroSistema: totDinheiroFinal,
@@ -262,6 +305,7 @@ export function PDVFechamento({
         valorInformadoMaquininha: Number(valorMaquininhaModal),
         diffDinheiro,
         diffMaquininha: diffMaq,
+        comandas: comandasPagas.length,
         createdAt: dataFechamentoIso,
       };
 
@@ -387,8 +431,9 @@ export function PDVFechamento({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             relatorio: relatorioObj,
+            comandas: comandasPagas,
             htmlBody,
-            subject: `[RG] Relatório de Fechamento de Caixa - ${new Date().toLocaleDateString('pt-BR')} - ${relatorioObj.evento}`
+            subject: `[RG BAR CLUB] Relatório de Fechamento de Caixa - ${new Date().toLocaleDateString('pt-BR')} (${relatorioObj.evento})`
           })
         });
         console.log("[FECHAMENTO] E-mail com relatório HTML completo de fechamento enviado com sucesso para o clube.");
@@ -405,7 +450,7 @@ export function PDVFechamento({
           recipient: 'rgbarclubleather@gmail.com',
           data: {
             data: new Date().toLocaleDateString('pt-BR'),
-            total: totaisCaixa.totDinheiro + totaisCaixa.totMaquininha
+            total: totalFatFinal
           },
           idempotencyKey: `pdv_fatura_${dataFechamentoIso.split('T')[0]}`
         })

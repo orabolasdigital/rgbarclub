@@ -62,16 +62,35 @@ async function getReportData(relatorio: any, isFinalizing = false) {
   // 3. Fetch compras for this event/day
   const qCompras = query(collection(db, "compras"));
   const comprasSnap = await getDocs(qCompras);
+  const evClean = String(relatorio.evento || "").toLowerCase().replace(/^antecipado:\s*/, "").trim();
+  const dStrIso = dataAbertura ? dataAbertura.toISOString().slice(0, 10) : "";
+  const dStrBr = dataAbertura ? dataAbertura.toLocaleDateString("pt-BR") : "";
+  const dFechIso = dataFechamento ? dataFechamento.toISOString().slice(0, 10) : "";
+  const dFechBr = dataFechamento ? dataFechamento.toLocaleDateString("pt-BR") : "";
+  const prevDay = dataAbertura ? new Date(dataAbertura.getTime() - 86400000) : null;
+  const prevIso = prevDay ? prevDay.toISOString().slice(0, 10) : "";
+  const prevBr = prevDay ? prevDay.toLocaleDateString("pt-BR") : "";
+
   const compras = comprasSnap.docs
     .map(d => ({ id: d.id, ...d.data() } as any))
     .filter(c => {
-       const isSameEvent = c.nomeEvento && c.nomeEvento === relatorio.evento;
+       const cEvClean = String(c.nomeEvento || c.evento || c.titulo || "").toLowerCase().replace(/^antecipado:\s*/, "").trim();
+       const isSameEvent = Boolean(evClean && cEvClean && (evClean.includes(cEvClean) || cEvClean.includes(evClean)));
        let dateMatch = false;
-       if (c.dataEvento && dataAbertura) {
-          const dStr = dataAbertura.toISOString().slice(0,10);
-          if (c.dataEvento === dStr || c.dataEvento.startsWith(dStr)) dateMatch = true;
+       const cDate = String(c.dataEvento || c.eventDate || c.dateStr || c.date || "");
+       if (cDate) {
+          if (
+            (dStrIso && cDate.includes(dStrIso)) ||
+            (dStrBr && cDate.includes(dStrBr)) ||
+            (dFechIso && cDate.includes(dFechIso)) ||
+            (dFechBr && cDate.includes(dFechBr)) ||
+            (prevIso && cDate.includes(prevIso)) ||
+            (prevBr && cDate.includes(prevBr))
+          ) {
+            dateMatch = true;
+          }
        }
-       return isSameEvent || dateMatch;
+       return (c.status === "approved" || c.status === "concluido" || !c.status) && (isSameEvent || dateMatch);
     });
 
   // Calculate Blocks
@@ -269,7 +288,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
   compras.forEach(c => {
     entradasSite++;
     totaisGlobais.qtdClientes += 1;
-    const vEntrada = Number(c.valorTotal || c.valor || 0);
+    const vEntrada = Number(c.ingresso?.valor || c.valorTotal || c.valor || c.total || 0);
     totaisGlobais.entradas += vEntrada;
     totaisGlobais.vendido += vEntrada;
     totaisGlobais.qtdEntradas++;
@@ -533,10 +552,9 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
         d.setFontSize(9);
         d.text(`Código: ${data.codigo}`, 40, 22);
         d.text(`Data: ${data.dataAbertura.toLocaleDateString("pt-BR")}   Tempo: ${data.tempoTotalCaixa}`, 40, 27);
-        d.text(`Abertura: ${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}   Fechamento: ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}`, 40, 32);
-        d.text(`Responsável: ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}${data.autoFechado ? ' (SISTEMA - FORA DO PRAZO)' : ''}`, 40, 37);
+        d.text(`Operador Responsável: ${data.autoFechado ? 'SISTEMA' : (data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura)}`, 40, 37);
         d.text(`Evento: ${data.evento}`, 150, 22);
-        d.text(`Status: ${data.status} ${data.autoFechado ? '[FORA DO PRAZO]' : ''}`, 150, 27);
+        d.text(`Prazo: ${data.autoFechado ? '❌ FORA DO PRAZO' : '✅ NO PRAZO'}`, 150, 27);
         d.text(`Clientes: ${data.totaisGlobais.qtdClientes}`, 150, 32);
     };
 
@@ -984,18 +1002,17 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
             <div class="meta-item"><div class="meta-label">Data e Duração</div><div class="meta-val">${data.dataAbertura.toLocaleDateString("pt-BR")} (${data.tempoTotalCaixa})</div></div>
             <div class="meta-item"><div class="meta-label">Horários</div><div class="meta-val">${data.dataAbertura.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})} às ${data.dataFechamento.toLocaleTimeString("pt-BR", {hour: '2-digit', minute:'2-digit'})}</div></div>
             <div class="meta-item">
-              <div class="meta-label">Responsável</div>
+              <div class="meta-label">Operador Responsável</div>
               <div class="meta-val" style="${data.autoFechado ? 'color: #ef4444;' : ''}">
-                ${data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura}
-                ${data.autoFechado ? ' (SISTEMA - FORA DO PRAZO)' : ''}
+                ${data.autoFechado ? 'SISTEMA' : (data.funcFechamento !== 'Não informado' ? data.funcFechamento : data.funcAbertura)}
               </div>
             </div>
             <div class="meta-item"><div class="meta-label">Evento</div><div class="meta-val">${data.evento}</div></div>
             <div class="meta-item"><div class="meta-label">Total de Clientes</div><div class="meta-val">${data.totaisGlobais.qtdClientes}</div></div>
             ${data.autoFechado ? `
             <div class="meta-item" style="border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.1);">
-              <div class="meta-label" style="color: #ef4444;">Status do Prazo</div>
-              <div class="meta-val" style="color: #ef4444; font-weight: bold;">❌ FORA DO PRAZO REGULAMENTAR</div>
+              <div class="meta-label" style="color: #ef4444;">Prazo Regulamentar</div>
+              <div class="meta-val" style="color: #ef4444; font-weight: bold;">❌ FORA DO PRAZO</div>
             </div>
             ` : ''}
           </div>

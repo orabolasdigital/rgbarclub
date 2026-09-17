@@ -3560,7 +3560,7 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
     const dataFechamentoStr = dataFechamento.toLocaleDateString("pt-BR") + " às " + dataFechamento.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     const dataAberturaStr = dataAbertura ? dataAbertura.toLocaleDateString("pt-BR") + " às " + dataAbertura.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Não informada";
 
-    const faturamentoTotal = Number(relatorio.faturamentoTotal || 0);
+    let faturamentoTotal = Number(relatorio.faturamentoTotal || 0);
     const valorInicialCaixa = Number(relatorio.valorInicialCaixa || 0);
     const totalDinheiroSistema = Number(relatorio.totalDinheiroSistema || 0);
     const totalMaquininhaSistema = Number(relatorio.totalMaquininhaSistema || 0);
@@ -3586,12 +3586,82 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
     );
 
     const defaultSubject = isAutoFechado
-      ? `[FECHADO PELO SISTEMA - FORA DO PRAZO] [RG BAR CLUB] Relatório de Fechamento de Caixa - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`
+      ? `[RG BAR CLUB] Relatório de Fechamento SISTEMA - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`
       : `[RG BAR CLUB] Relatório de Fechamento de Caixa - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`;
 
-    let subject = req.body.subject || defaultSubject;
-    if (isAutoFechado && !subject.includes("FECHADO PELO SISTEMA") && !subject.includes("FORA DO PRAZO")) {
-      subject = `[FECHADO PELO SISTEMA - FORA DO PRAZO] ${subject}`;
+    let subject = isAutoFechado
+      ? `[RG BAR CLUB] Relatório de Fechamento SISTEMA - ${dataFechamento.toLocaleDateString("pt-BR")} (${eventoNome})`
+      : (req.body.subject || defaultSubject);
+
+    // Regra geral para todos os fechamentos: deve conter o valor do ingresso antecipado somado ao valor e não estar zerado
+    let totalAntecipado = Number(relatorio.totalAntecipado || relatorio.recebidoAntecipado || relatorio.valorAntecipado || 0);
+
+    // Se ainda não veio o valor de antecipado somado ou se veio zerado, busca e calcula a partir das comandas e compras
+    if (totalAntecipado === 0) {
+      try {
+        const evNome = String(eventoNome || "").toLowerCase().replace(/^antecipado:\s*/i, '').trim();
+        const dataAberturaDt = dataAbertura || dataFechamento;
+        const dtIso = dataAberturaDt.toISOString().split('T')[0];
+        const dtBr = dataAberturaDt.toLocaleDateString("pt-BR");
+        const dtFechIso = dataFechamento.toISOString().split('T')[0];
+        const dtFechBr = dataFechamento.toLocaleDateString("pt-BR");
+        const prevDay = new Date(dataAberturaDt.getTime() - 24 * 60 * 60 * 1000);
+        const prevIso = prevDay.toISOString().split('T')[0];
+        const prevBr = prevDay.toLocaleDateString("pt-BR");
+
+        if (Array.isArray(comandas)) {
+          comandas.forEach((c: any) => {
+            const tEnt = String(c.tipoEntrada || c.ingresso?.tipo || "").toLowerCase();
+            const isSite = tEnt.includes("site") || tEnt.includes("antecipado") || !!c.codigoSite;
+            if (isSite) {
+              const v = Number(c.ingresso?.valor || c.valorEntrada || 0);
+              if (v > 0) totalAntecipado += v;
+            }
+          });
+        }
+
+        const comprasSnap = await db.collection("compras").get();
+        const countedCodigos = new Set();
+        if (Array.isArray(comandas)) {
+          comandas.forEach((c: any) => {
+            if (c.codigoSite) countedCodigos.add(c.codigoSite);
+            if (c.ingresso?.codigoSite) countedCodigos.add(c.ingresso.codigoSite);
+          });
+        }
+
+        comprasSnap.forEach((docSnap: any) => {
+          const comp = docSnap.data();
+          const st = String(comp.statusPagamento || comp.status || "").toLowerCase();
+          const isApproved = st === "approved" || st === "aprovado" || st === "pago" || comp.usado === true;
+          if (!isApproved) return;
+
+          const cDate = String(comp.eventDate || comp.dateStr || comp.dataEvento || comp.date || "");
+          const cEvName = String(comp.nomeEvento || comp.title || comp.ingresso?.eventoNome || comp.eventoId || "").toLowerCase();
+
+          const dateMatches = cDate.includes(dtIso) || cDate.includes(dtBr) || 
+                              cDate.includes(dtFechIso) || cDate.includes(dtFechBr) ||
+                              cDate.includes(prevIso) || cDate.includes(prevBr);
+
+          const nameMatches = evNome && (cEvName.includes(evNome) || evNome.includes(cEvName.replace(/^antecipado:\s*/i, '').trim()));
+
+          if ((dateMatches && nameMatches) || (nameMatches && comp.usado === true && dateMatches)) {
+            const cod = comp.codigoIngresso || comp.ingresso?.codigoSite;
+            if (cod && countedCodigos.has(cod)) return;
+            if (cod) countedCodigos.add(cod);
+
+            const v = Number(comp.ingresso?.valor || comp.total || comp.valor || comp.price || 0);
+            if (v > 0) totalAntecipado += v;
+          }
+        });
+      } catch (errAnt) {
+        console.warn("[FECHAMENTO EMAIL] Erro ao consolidar ingressos antecipados:", errAnt);
+      }
+    }
+
+    // Garante que o faturamento total do turno soma Dinheiro + Maquininha + Ingressos Antecipados
+    const somaBaseComAntecipado = totalDinheiroSistema + totalMaquininhaSistema + totalAntecipado;
+    if (faturamentoTotal < somaBaseComAntecipado || !relatorio.totalAntecipado) {
+      faturamentoTotal = somaBaseComAntecipado;
     }
 
     let comandasRowsHtml = "";
@@ -3600,8 +3670,8 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
         <tr style="border-bottom: 1px solid #222222;">
           <td style="padding: 8px; font-weight: bold; color: #ff4d00; text-align: center;">${c.armarioNumero || '-'}</td>
           <td style="padding: 8px; color: #ffffff;">${c.clienteNome || 'Cliente'}</td>
-          <td style="padding: 8px; color: #aaaaaa;">${c.formaPagamento || 'N/A'}</td>
-          <td style="padding: 8px; color: #22c55e; font-weight: bold; text-align: right;">R$ ${Number(c.totalPago || 0).toFixed(2).replace('.', ',')}</td>
+          <td style="padding: 8px; color: #aaaaaa;">${c.formaPagamento || (c.ingresso?.tipo === 'site' ? 'Antecipado (Site)' : 'N/A')}</td>
+          <td style="padding: 8px; color: #22c55e; font-weight: bold; text-align: right;">R$ ${Number(c.totalPago || (c.ingresso?.tipo === 'site' ? c.ingresso?.valor : 0) || 0).toFixed(2).replace('.', ',')}</td>
         </tr>
       `).join("");
     }
@@ -3623,28 +3693,13 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
             ${isAutoFechado ? `
             <div style="margin-top: 12px;">
               <span style="display: inline-block; background-color: #ef4444; color: #ffffff; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; padding: 4px 12px; border-radius: 4px; text-transform: uppercase; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);">
-                🚨 FECHADO PELO SISTEMA — FORA DO PRAZO
+                FECHADO PELO SISTEMA — FORA DO PRAZO
               </span>
             </div>
             ` : ''}
           </div>
 
           <div style="padding: 25px 30px;">
-
-            ${isAutoFechado ? `
-            <!-- Alerta Destacado: Fechado pelo Sistema fora do prazo regulamentar -->
-            <div style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(127, 29, 29, 0.2) 100%); border: 2px solid #ef4444; border-radius: 8px; padding: 18px 20px; margin-bottom: 25px; text-align: center; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);">
-              <div style="color: #fca5a5; font-size: 15px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
-                ⚠️ ATENÇÃO: ESTE CAIXA NÃO FOI FECHADO NO PRAZO PELO OPERADOR
-              </div>
-              <p style="margin: 0 0 12px 0; color: #fecaca; font-size: 13px; line-height: 1.6;">
-                O SISTEMA executou o encerramento automático, baixou todas as comandas pendentes como Débito e liberou todos os armários do clube. Evite este tipo de fechamento e utilize o prazo para fechamento para não dar divergência de caixa para fins tributários e de organização financeira.
-              </p>
-              <div style="padding: 10px 14px; background-color: rgba(0, 0, 0, 0.5); border: 1px dashed #ef4444; border-radius: 4px; font-size: 12px; color: #fca5a5; text-align: left; line-height: 1.5;">
-                <strong>Registro do Sistema:</strong> ${relatorio.motivoFechamento || relatorio.observacao || 'Auto-fechado pelo SISTEMA após expiração do prazo de 6h após o término do evento.'}
-              </div>
-            </div>
-            ` : ''}
 
             <!-- Status Banner -->
             <div style="background-color: ${hasDivergence ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)'}; border: 1px solid ${hasDivergence ? '#ef4444' : '#22c55e'}; border-radius: 6px; padding: 12px 18px; margin-bottom: 25px; text-align: center;">
@@ -3664,13 +3719,13 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
                 <tr>
                   <td style="color: #888888;">Operador Responsável:</td>
                   <td style="color: ${isAutoFechado ? '#ef4444' : '#ffffff'}; font-weight: bold; text-transform: uppercase;">
-                    ${operador} ${isAutoFechado ? '<span style="background-color: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 3px; margin-left: 6px; letter-spacing: 0.5px;">SISTEMA (AUTO)</span>' : ''}
+                    ${isAutoFechado ? 'SISTEMA' : operador}
                   </td>
                 </tr>
                 <tr>
                   <td style="color: #888888;">Prazo Regulamentar:</td>
                   <td style="color: ${isAutoFechado ? '#ef4444' : '#22c55e'}; font-weight: bold; text-transform: uppercase;">
-                    ${isAutoFechado ? '❌ FORA DO PRAZO (ENCERRADO COMPULSORIAMENTE)' : '✅ FECHADO NO PRAZO REGULAMENTAR'}
+                    ${isAutoFechado ? '❌ FORA DO PRAZO' : '✅ FECHADO NO PRAZO REGULAMENTAR'}
                   </td>
                 </tr>
                 <tr>
@@ -3724,11 +3779,15 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
                   <td style="padding: 6px 0; color: #888888;">Maquininhas Físico Informado:</td>
                   <td style="padding: 6px 0; color: #ffffff; text-align: right;">R$ ${valorInformadoMaquininha.toFixed(2).replace('.', ',')}</td>
                 </tr>
-                <tr>
+                <tr style="border-bottom: 1px solid #252525;">
                   <td style="padding: 6px 0; color: #888888;">Diferença Maquininhas:</td>
                   <td style="padding: 6px 0; color: ${Math.abs(diffMaquininha) < 0.01 ? '#22c55e' : '#ef4444'}; text-align: right; font-weight: bold;">
                     R$ ${diffMaquininha.toFixed(2).replace('.', ',')}
                   </td>
+                </tr>
+                <tr style="border-bottom: 1px solid #252525;">
+                  <td style="padding: 6px 0; color: #888888;">Ingressos Antecipados (Site):</td>
+                  <td style="padding: 6px 0; color: #38bdf8; text-align: right; font-weight: bold;">R$ ${totalAntecipado.toFixed(2).replace('.', ',')}</td>
                 </tr>
               </table>
             </div>
