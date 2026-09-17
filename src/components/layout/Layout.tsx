@@ -178,7 +178,7 @@ export function Layout({ children }: LayoutProps) {
         )}
         {isAdmin && isAdminAuthenticated && !hasActiveDrawer && (
            <>
-             <a href="https://wa.me/5511980295452?text=Olá, desejo solicitar suporte para o sistema." target="_blank" rel="noopener noreferrer" className="hidden md:flex fixed top-1/2 -translate-y-1/2 right-0 bg-black border-2 border-r-0 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all duration-300 z-[100] items-center justify-end p-3 gap-3 overflow-hidden group max-w-[52px] hover:max-w-[200px] rounded-l-lg shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+             <a href="https://wa.me/5511926596659?text=Olá, desejo solicitar suporte para o sistema." target="_blank" rel="noopener noreferrer" className="hidden md:flex fixed top-1/2 -translate-y-1/2 right-0 bg-black border-2 border-r-0 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all duration-300 z-[100] items-center justify-end p-3 gap-3 overflow-hidden group max-w-[52px] hover:max-w-[200px] rounded-l-lg shadow-[0_0_15px_rgba(255,77,0,0.3)]">
                 <span className="font-barlow tracking-widest uppercase font-bold text-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">SUPORTE</span>
                 <Headset size={24} weight="duotone" className="shrink-0" />
              </a>
@@ -186,7 +186,7 @@ export function Layout({ children }: LayoutProps) {
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#ff4d00] to-transparent bg-[length:200%_100%] animate-[gradient_2s_linear_infinite]"></div>
                 <div className="px-4 w-full mt-2">
                   <a 
-                    href="https://wa.me/5511980295452?text=Olá, desejo solicitar suporte para o sistema." target="_blank" rel="noopener noreferrer"
+                    href="https://wa.me/5511926596659?text=Olá, desejo solicitar suporte para o sistema." target="_blank" rel="noopener noreferrer"
                     className="w-full bg-black border border-white/5 text-[#ff4d00] font-barlow font-bold text-sm uppercase tracking-[0.1em] py-3 flex items-center justify-center gap-2 rounded-md shadow-[0_0_15px_rgba(255,77,0,0.15)]"
                   >
                     <Headset size={20} weight="fill" />
@@ -197,7 +197,7 @@ export function Layout({ children }: LayoutProps) {
            </>
         )}
         {isPDV && location.pathname !== '/pdv/espelho' && !hasActiveDrawer && (
-           <a href="https://wa.me/5511980295452?text=Olá, desejo solicitar suporte para o PDV." target="_blank" rel="noopener noreferrer" className="fixed top-1/2 -translate-y-1/2 right-0 bg-black border-2 border-r-0 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all duration-300 z-50 flex items-center justify-end p-3 gap-3 overflow-hidden group max-w-[52px] hover:max-w-[200px] rounded-l-lg shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+           <a href="https://wa.me/5511926596659?text=Olá, desejo solicitar suporte para o PDV." target="_blank" rel="noopener noreferrer" className="fixed top-1/2 -translate-y-1/2 right-0 bg-black border-2 border-r-0 border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black transition-all duration-300 z-50 flex items-center justify-end p-3 gap-3 overflow-hidden group max-w-[52px] hover:max-w-[200px] rounded-l-lg shadow-[0_0_15px_rgba(255,77,0,0.3)]">
               <span className="font-barlow tracking-widest uppercase font-bold text-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">SUPORTE</span>
               <Headset size={24} weight="duotone" className="shrink-0" />
            </a>

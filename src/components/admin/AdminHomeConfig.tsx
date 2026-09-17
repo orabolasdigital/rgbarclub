@@ -149,7 +149,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     footerLogo: 'https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png',
     footerText: '🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.',
     footerSocials: [
-      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
+      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511926596659' },
       { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
       { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleatherss' },
@@ -181,7 +181,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     footerHoursText: 'Segunda-feira: Fechado\nTerça-feira: Fechado\nQuarta-feira: 18:00–23:00\nQuinta-feira: 18:00–23:00\nSexta-feira: 18:00–23:00\nSábado: 18:00–02:00\nDomingo: 18:00–23:00',
     footerHoursWarning: '*Entrada permitida até 1h antes do fechamento.',
     footerEmail: 'rgbarclubleather@gmail.com',
-    footerAddress: 'RG Bar Club\nR. Rio Grande, 33 - Vila Mariana, São Paulo - SP, 04018-000\n(11) 92525-6659'
+    footerAddress: 'RG Bar Club\nR. Rio Grande, 33 - Vila Mariana, São Paulo - SP, 04018-000\n(11) 92659-6659'
   });
 
   useEffect(() => {

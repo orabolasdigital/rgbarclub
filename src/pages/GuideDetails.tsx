@@ -146,8 +146,8 @@ export function GuideDetails() {
         status: 'new'
       });
       
-      const text = `Oi Rick, vim pelo post "${guide.title}".\n\nMeu comentário:\n${commentText}`;
-      const url = `https://wa.me/5511925256659?text=${encodeURIComponent(text)}`;
+      const text = `Oi Rick, vim pelo post "${guide.title}".\n\nMeu comentário:\n${commentText}\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!`;
+      const url = `https://wa.me/5511926596659?text=${encodeURIComponent(text)}`;
       window.open(url, '_blank');
       setCommentText('');
     } catch (err) {
@@ -337,7 +337,7 @@ export function GuideDetails() {
                {/* Contatos Reais Discretos */}
                <div className="md:w-1/3 w-full flex flex-col gap-1 font-mono text-[10px] text-rg-orange">
                   <div className="font-alfa text-rg-orange text-xs uppercase mb-1">RG BAR CLUB</div>
-                  <div className="flex items-center gap-2"><i className="ph ph-whatsapp-logo text-sm"></i> (11) 92525-6659</div>
+                  <div className="flex items-center gap-2"><i className="ph ph-whatsapp-logo text-sm"></i> (11) 92659-6659</div>
                   <div className="flex items-center gap-2"><i className="ph ph-envelope-simple text-sm"></i> rgbarclubleather@gmail.com</div>
                   <div className="flex items-center gap-2"><i className="ph ph-map-pin text-sm"></i> Rua Rio Grande, 33 - Vila Mariana</div>
                   <div className="flex items-center gap-2"><i className="ph ph-globe text-sm"></i> rgbarclub.com</div>

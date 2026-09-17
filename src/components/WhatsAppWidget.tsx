@@ -225,9 +225,9 @@ export function WhatsAppWidget() {
       setIsOpen(false);
 
       // 3. Formatar a mensagem de WhatsApp perfeitamente
-      const textMessage = `*Novo Contato via Site*\n\n*Nome:* ${formData.name.trim()}\n*WhatsApp:* ${formData.phone}\n*Assunto:* ${formData.subject}\n*Tipo:* ${formData.visitorType}`;
+      const textMessage = `*Novo Contato via Site*\n\n*Nome:* ${formData.name.trim()}\n*WhatsApp:* ${formData.phone}\n*Assunto:* ${formData.subject}\n*Tipo:* ${formData.visitorType}\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!`;
       
-      const cleanCentralNum = ((wppConfig as any)?.centralNumber || '5511925256659').replace(/\D/g, '');
+      const cleanCentralNum = ((wppConfig as any)?.centralNumber || '5511926596659').replace(/\D/g, '');
       window.open(`https://wa.me/${cleanCentralNum}?text=${encodeURIComponent(textMessage)}`, '_blank');
       
       // Limpar formulário

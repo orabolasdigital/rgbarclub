@@ -1149,6 +1149,10 @@ export function ClientDashboard() {
         wppConfig?.msgResgateVip ||
         "Oi Rick,\nResgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nVoucher: {codigo}\n\nEvento: {evento}\nData: {data}";
 
+      if (!baseMsg.includes('salve este novo número')) {
+        baseMsg += '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
+      }
+
       const displayName = `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim() || (user ? user.email.split("@")[0] : "Cliente");
       baseMsg = baseMsg
         .replace(/{nome}/gi, displayName)
@@ -1164,7 +1168,7 @@ export function ClientDashboard() {
         `✅ Voucher VIP (${voucherCode}) resgatado com sucesso!\nOs 100 pontos foram debitados do seu saldo. Você será redirecionado para o WhatsApp do clube para confirmar o resgate.`
       );
       
-      const wppNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
+      const wppNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
       window.open(`https://wa.me/${wppNum}?text=${msg}`, "_blank");
       
     } catch (err: any) {
@@ -2033,7 +2037,7 @@ export function ClientDashboard() {
                   }
 
                   const voucherCode = t.codigoIngresso;
-                  const whatsappNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
+                  const whatsappNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
                   
                   // Nome do cliente para a mensagem
                   const customerName = t.clienteNome || 
@@ -2047,6 +2051,10 @@ export function ClientDashboard() {
                   let rawTemplate = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
                   if (!rawTemplate.includes('Orientações') && !rawTemplate.includes('portaria')) {
                     rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                  }
+
+                  if (!rawTemplate.includes('salve este novo número')) {
+                    rawTemplate += '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
                   }
 
                   const formattedWhatsappMsg = rawTemplate

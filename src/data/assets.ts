@@ -1,5 +1,5 @@
 export const LINKS = {
-    whatsapp: 'https://wa.me/5511925256659',
+    whatsapp: 'https://wa.me/5511926596659',
     comunidade: 'https://chat.whatsapp.com/JJJ69o2yeVmDHljtbNDQD5',
     agenda: 'https://chat.whatsapp.com/JJJ69o2yeVmDHljtbNDQD5',
     membrosSP: 'https://chat.whatsapp.com/Kl21PU5wDqI8FNmAJw350n',

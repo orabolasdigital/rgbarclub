@@ -268,7 +268,7 @@ export function AdminTrackingConfig({ onBack }: { onBack: () => void }) {
                     setData({ ...data, metaThreads: val })
                   )}
                   <div className="md:col-span-2">
-                    {renderInputField('WhatsApp Business Link ou Número', data.metaWhatsappBusiness || '', 'Ex: +5511980295452', (val) =>
+                    {renderInputField('WhatsApp Business Link ou Número', data.metaWhatsappBusiness || '', 'Ex: +5511926596659', (val) =>
                       setData({ ...data, metaWhatsappBusiness: val })
                     )}
                   </div>

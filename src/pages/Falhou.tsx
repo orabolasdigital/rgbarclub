@@ -11,8 +11,8 @@ export function Falhou() {
   const externalReference = searchParams.get('external_reference');
 
   // Mensagem do WhatsApp personalizada do suporte caso ocorra erro
-  const wppNum = "5511925256659";
-  const whatsappMessage = `Olá Suporte! Tentei realizar o pagamento do pedido Ref: ${externalReference || 'Sem Ref'} no site do RG Bar Club, mas o pagamento não foi aprovado pelo gateway. Gostaria de entender o ocorrido ou realizar o acerto via PIX de suporte.`;
+  const wppNum = "5511926596659";
+  const whatsappMessage = `Olá Suporte! Tentei realizar o pagamento do pedido Ref: ${externalReference || 'Sem Ref'} no site do RG Bar Club, mas o pagamento não foi aprovado pelo gateway. Gostaria de entender o ocorrido ou realizar o acerto via PIX de suporte.\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!`;
   const wppUrl = `https://wa.me/${wppNum}?text=${encodeURIComponent(whatsappMessage)}`;
 
   return (

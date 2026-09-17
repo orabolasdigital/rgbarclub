@@ -292,6 +292,9 @@ export default function BarberPage() {
 
     // WhatsApp Redirect text template
     let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*";
+    if (!text.includes('salve este novo número')) {
+      text += '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
+    }
     text = text.replace(/{nome}/gi, `${nomeF} ${sobrenomeF}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
     text = text.replace(/{email}/gi, emailF);
@@ -327,8 +330,8 @@ export default function BarberPage() {
           </p>
           <div className="w-full h-px bg-white/10 my-1"></div>
            <a 
-             href={`https://wa.me/${wppConfig?.centralNumber || '5511925256659'}?text=${encodeURIComponent(
-               'Olá! Gostaria de saber mais informações sobre o serviço de Barbearia do clube.'
+             href={`https://wa.me/${wppConfig?.centralNumber || '5511926596659'}?text=${encodeURIComponent(
+               'Olá! Gostaria de saber mais informações sobre o serviço de Barbearia do clube.\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!'
              )}`}
              target="_blank" 
              rel="noreferrer"
