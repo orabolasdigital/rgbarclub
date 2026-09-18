@@ -276,10 +276,6 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
                   }
 
-                  if (!whatsappMsg.includes('salve este novo número')) {
-                    whatsappMsg += '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
-                  }
-
                   whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
                     .replace(/{whatsapp}/gi, phone)
                     .replace(/{email}/gi, email)

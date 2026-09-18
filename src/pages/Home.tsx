@@ -436,10 +436,10 @@ export function Home() {
     "image": "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png",
     "@id": "https://www.rgbarclub.com",
     "url": "https://www.rgbarclub.com",
-    "telephone": "+5511926596659",
+    "telephone": "+5511980295452",
     "address": {
       "@type": "PostalAddress",
-      "streetAddress": "Rua Rio Grande, 33",
+      "streetAddress": "Av. São João",
       "addressLocality": "São Paulo",
       "addressRegion": "SP",
       "addressCountry": "BR"

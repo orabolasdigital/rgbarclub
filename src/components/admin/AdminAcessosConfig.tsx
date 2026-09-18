@@ -333,7 +333,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
                          return (
                           <Tr key={u.id} className="cursor-pointer hover:bg-white/5 transition-colors" onClick={() => {
                               if (isSuporte) {
-                                  window.open('https://wa.me/5511926596659', '_blank');
+                                  window.open('https://wa.me/5511980295452', '_blank');
                               } else {
                                   editUser(u);
                               }

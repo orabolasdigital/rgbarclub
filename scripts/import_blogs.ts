@@ -65,7 +65,7 @@ async function processBlog(url: string) {
   if (!data) return null;
 
   const prompt = `Você é um especialista em SEO e redator do RG Bar Club (um clube masculino de fetiche, cruising e naturismo em São Paulo).
-O RG Bar Club fica na Rua Rio Grande, 33 - Vila Mariana. WhatsApp: (11) 92659-6659.
+O RG Bar Club fica na Rua Rio Grande, 33 - Vila Mariana. WhatsApp: (11) 92525-6659.
   
 Vou fornecer o texto extraído de um artigo antigo do nosso blog.
 Seu objetivo é:

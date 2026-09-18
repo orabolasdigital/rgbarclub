@@ -51,12 +51,8 @@ export function SuccessDialog({
   const [emailNotice, setEmailNotice] = React.useState('');
 
   const handleWhatsAppRedirect = () => {
-    const phone = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, '');
-    const avisoAgenda = '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
-    const finalMsg = (whatsappMessage && !whatsappMessage.includes('salve este novo número'))
-      ? `${whatsappMessage}${avisoAgenda}`
-      : (whatsappMessage || '');
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(finalMsg)}`;
+    const phone = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, '');
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage)}`;
     window.open(url, '_blank');
     onClose();
   };

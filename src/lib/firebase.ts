@@ -29,8 +29,8 @@ const dbId = metaEnv.VITE_FIREBASE_DATABASE_ID || (isProductionRG ? "rgbarclub" 
 
 const app = initializeApp(firebaseConfig);
 export const db = (dbId && dbId !== "(default)") 
-  ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, dbId)
-  : initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+  ? initializeFirestore(app, { experimentalForceLongPolling: true }, dbId)
+  : initializeFirestore(app, { experimentalForceLongPolling: true });
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

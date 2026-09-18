@@ -40,7 +40,6 @@ const ClientDashboard = React.lazy(() => import('./pages/ClientDashboard').then(
 const EventDetails = React.lazy(() => import('./pages/EventDetails').then(m => ({ default: m.EventDetails })));
 const PDV = React.lazy(() => import('./pages/pdv/PDV').then(m => ({ default: m.PDV })));
 const PDVEspelhoPage = React.lazy(() => import('./pages/pdv/PDVEspelhoPage').then(m => ({ default: m.PDVEspelhoPage })));
-const WhatsAppWebPage = React.lazy(() => import('./pages/WhatsAppWebPage').then(m => ({ default: m.WhatsAppWebPage })));
 
 import { TrackingInjector } from './components/TrackingInjector';
 import { AgeGate } from './components/AgeGate';
@@ -118,7 +117,7 @@ function SubdomainHandler() {
     }
 
     if (isPainelSubdomain) {
-      const allowedPaths = ['/', '/pdv', '/pdv/espelho', '/painel', '/whatsapp-web', '/admin/whatsapp-web'];
+      const allowedPaths = ['/', '/pdv', '/pdv/espelho', '/painel'];
       if (!allowedPaths.includes(location.pathname)) {
         window.location.href = `https://rgbarclub.com${location.pathname}${location.search}`;
       }
@@ -160,8 +159,6 @@ export default function App() {
                 <Route path="/painel" element={<Navigate to="/" replace />} />
                 <Route path="/pdv" element={<PDV />} />
                 <Route path="/pdv/espelho" element={<PDVEspelhoPage />} />
-                <Route path="/whatsapp-web" element={<WhatsAppWebPage />} />
-                <Route path="/admin/whatsapp-web" element={<WhatsAppWebPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             ) : (
@@ -329,8 +326,6 @@ export default function App() {
                 <Route path="/painel" element={<AdminDashboard />} />
                 <Route path="/pdv" element={<PDV />} />
                 <Route path="/pdv/espelho" element={<PDVEspelhoPage />} />
-                <Route path="/whatsapp-web" element={<WhatsAppWebPage />} />
-                <Route path="/admin/whatsapp-web" element={<WhatsAppWebPage />} />
                 
                 {/* Catch-all */}
                 <Route path="*" element={<Navigate to="/" replace />} />

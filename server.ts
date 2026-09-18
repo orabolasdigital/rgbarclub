@@ -11,7 +11,6 @@ import dotenv from "dotenv";
 import { google } from "googleapis";
 import dns from "dns";
 import tls from "tls";
-import { registerWhatsAppRoutes, setWhatsAppDatabase } from "./server/whatsappService";
 
 dotenv.config();
 
@@ -9025,9 +9024,6 @@ app.get([
   }
 });
 
-// Registra rotas do módulo WhatsApp Web & Atendente Rick Guerra
-registerWhatsAppRoutes(app);
-
 // Vite middleware for development (async setup)
 async function startViteServer() {
   if (process.env.NODE_ENV !== "production") {
@@ -9064,13 +9060,6 @@ async function startViteServer() {
         const admin = await getFirebaseAdmin();
         const db = await getFirestoreDB(admin);
         
-        // Inicializa persistência do módulo WhatsApp Web
-        try {
-          setWhatsAppDatabase(db);
-        } catch (waErr: any) {
-          console.error("[BOOT] Erro ao conectar banco no módulo WhatsApp:", waErr.message);
-        }
-
         // Mantém o estado real do caixa no Firestore para sincronização em tempo real entre todos os computadores
 
         // Configurações de e-mail padrões na inicialização (sem cópia global)
