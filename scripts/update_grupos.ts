@@ -74,7 +74,7 @@ const officialGroups = [
 ];
 
 const footerSocials = [
-  { id: '1', type: 'whatsapp', link: 'https://wa.me/5511926596659' },
+  { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
   { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
   { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
   { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleatherss' },

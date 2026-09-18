@@ -248,51 +248,7 @@ export function PDV() {
         console.error("[AUTO-FECHAMENTO] Erro ao carregar comandas pagas do turno:", errCom);
       }
 
-      let totAntecipado = 0;
-      try {
-        snapComandas.forEach((d) => {
-          const c = d.data();
-          if (c.status === "paga" || c.status === "fechada") {
-            const tEnt = String(c.tipoEntrada || c.ingresso?.tipo || "").toLowerCase();
-            if (tEnt.includes("site") || tEnt.includes("antecipado") || c.codigoSite) {
-              totAntecipado += Number(c.ingresso?.valor || c.valorEntrada || 0);
-            }
-          }
-        });
-
-        // Buscar compras aprovadas para este evento/data no Firestore
-        const snapCompras = await getDocs(collection(db, "compras"));
-        const evNome = String(eventoCaixa?.title || eventoCaixa?.titulo || "").toLowerCase().trim();
-        const evDateBR = horaAbertura ? new Date(horaAbertura).toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
-        const evDateISO = horaAbertura ? new Date(horaAbertura).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
-        const countedCodigos = new Set(snapComandas.docs.map(d => d.data().codigoSite || d.data().ingresso?.codigoSite).filter(Boolean));
-
-        snapCompras.forEach(docSnap => {
-          const comp = docSnap.data();
-          const st = (comp.statusPagamento || comp.status || "").toLowerCase();
-          const isApproved = st === "approved" || st === "aprovado" || st === "pago" || comp.usado === true;
-          if (!isApproved) return;
-
-          const cDate = String(comp.eventDate || comp.dateStr || comp.dataEvento || comp.date || "");
-          const cEvName = String(comp.nomeEvento || comp.title || comp.ingresso?.eventoNome || comp.eventoId || "").toLowerCase();
-
-          const dateMatches = cDate.includes(evDateBR) || cDate.includes(evDateISO);
-          const nameMatches = evNome && (cEvName.includes(evNome) || evNome.includes(cEvName.replace(/^antecipado:\s*/i, '').trim()));
-
-          if ((dateMatches && nameMatches) || (nameMatches && comp.usado === true && dateMatches)) {
-            const cod = comp.codigoIngresso || comp.ingresso?.codigoSite;
-            if (cod && countedCodigos.has(cod)) return;
-            if (cod) countedCodigos.add(cod);
-
-            const v = Number(comp.ingresso?.valor || comp.total || comp.valor || comp.price || 0);
-            if (v > 0) totAntecipado += v;
-          }
-        });
-      } catch (errAnt) {
-        console.warn("[AUTO-FECHAMENTO] Erro ao consolidar antecipados:", errAnt);
-      }
-
-      const faturamentoTotal = totDinheiro + totMaquininha + totAntecipado;
+      const faturamentoTotal = totDinheiro + totMaquininha;
 
       // 3. Registrar o relatório oficial em caixas_fechados de forma determinística (setDoc)
       const relatorioObj = {
@@ -303,8 +259,6 @@ export function PDV() {
         funcionarioFechamento: "SISTEMA",
         evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
         valorInicialCaixa: Number(valorInicialCaixa || 0),
-        totalAntecipado: totAntecipado,
-        recebidoAntecipado: totAntecipado,
         faturamentoTotal: faturamentoTotal,
         faturamentoLiquido: faturamentoTotal,
         totalDinheiroSistema: totDinheiro,
@@ -398,7 +352,7 @@ export function PDV() {
           body: JSON.stringify({
             relatorio: relatorioObj,
             htmlBody,
-            subject: `[RG BAR CLUB] Relatório de Fechamento SISTEMA - ${new Date().toLocaleDateString('pt-BR')} (${relatorioObj.evento})`
+            subject: `[FECHADO PELO SISTEMA - FORA DO PRAZO] [RG BAR CLUB] Relatório de Fechamento de Caixa - ${new Date().toLocaleDateString('pt-BR')} (${relatorioObj.evento})`
           })
         });
       } catch (errEmail) {

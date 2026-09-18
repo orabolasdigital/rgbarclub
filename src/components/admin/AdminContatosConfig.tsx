@@ -482,7 +482,8 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
     if (Array.isArray(c.historico)) {
       for (const h of c.historico) {
-        const desc = typeof h === 'string' ? h : (h?.description || h?.detalhes || h?.observacao || '');
+        const hAny = h as any;
+        const desc = typeof h === 'string' ? h : (hAny?.description || hAny?.detalhes || hAny?.observacao || '');
         if (desc && desc.includes('Assunto:')) {
           const match = desc.match(/Assunto:\s*([^.\n\r]+)/i);
           if (match && match[1] && match[1].trim()) {
@@ -597,7 +598,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
 
     const isExpired = !isUsado && validadeDateObj ? validadeDateObj < new Date() : false;
 
-    const extraBadges: JSX.Element[] = [];
+    const extraBadges: React.ReactElement[] = [];
 
     const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
     const hasVipAccumulated = tagsUpper.includes('VIP') || c.historico?.some((h: any) => String(h?.description || '').toLowerCase().includes('vip'));
@@ -1797,7 +1798,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                         {/* Benefício (VIP acumulado, Voucher consumação, Galpão) */}
                         <Td>
                           {(() => {
-                             const extraBadges: JSX.Element[] = [];
+                             const extraBadges: React.ReactElement[] = [];
                              const tagsUpper = (c.tags || []).map(t => String(t).toUpperCase());
                              const hasVipAccumulated = tagsUpper.includes('VIP') || (c as any).pontos >= 10 || c.historico?.some((h: any) => String(h?.description || '').toLowerCase().includes('vip'));
                              if (hasVipAccumulated) {

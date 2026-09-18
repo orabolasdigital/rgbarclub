@@ -67,7 +67,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        icon: 'cake',
        color: '#ffffff',
        buttonText: 'Consultar Whatsapp',
-       buttonLink: `https://wa.me/5511926596659?text=${encodeURIComponent('Oi sou aniversariante como faço?\n\n⚠️ *IMPORTANTE:* Por favor, salve este novo número (+55 11 92659-6659) na sua agenda e exclua o nosso número anterior. Este é agora o nosso canal oficial do RG Bar Club!')}`
+       buttonLink: 'https://wa.me/5511925256659?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o'
     },
     {
        id: '4',
@@ -97,7 +97,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        icon: 'crown',
        color: '#eab308',
        buttonText: 'Consultar Whatsapp',
-       buttonLink: `https://wa.me/5511926596659?text=${encodeURIComponent('Oi gostaria de saber sobre o Desafio VIP\n\n⚠️ *IMPORTANTE:* Por favor, salve este novo número (+55 11 92659-6659) na sua agenda e exclua o nosso número anterior. Este é agora o nosso canal oficial do RG Bar Club!')}`
+       buttonLink: 'https://wa.me/5511925256659?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP'
     },
     {
        id: '7',

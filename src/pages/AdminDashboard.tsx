@@ -39,6 +39,7 @@ import { AdminTrackingConfig } from "../components/admin/AdminTrackingConfig";
 import { AdminPageBanners } from "../components/admin/AdminPageBanners";
 import { AdminMembersConfig } from "../components/admin/AdminMembersConfig";
 import { AdminGuiasConfig } from "../components/admin/AdminGuiasConfig";
+import { AdminWhatsAppConfig } from "../components/admin/AdminWhatsAppConfig";
 
 const SCHEMAS: Record<string, CrudSchema> = {
   events: {
@@ -238,8 +239,9 @@ import { PDVRelatorios } from "./pdv/tabs/PDVRelatorios";
 import { AdminAcessosConfig } from "../components/admin/AdminAcessosConfig";
 import { AdminPageVisibility } from "../components/admin/AdminPageVisibility";
 import { AdminCommercialModulesConfig } from "../components/admin/AdminCommercialModulesConfig";
+import { AdminWhatsAppWeb } from "../components/admin/AdminWhatsAppWeb";
 
-const ITEM_MODULES: Record<string, { module: 'presenca' | 'operacoes' | 'retencao' | 'expansao'; label: string }> = {
+const ITEM_MODULES: Record<string, { module: 'presenca' | 'operacoes' | 'retencao' | 'expansao' | 'conversas'; label: string }> = {
   // Presença
   events: { module: 'presenca', label: 'Presença' },
   mercadopago: { module: 'presenca', label: 'Presença' },
@@ -262,11 +264,14 @@ const ITEM_MODULES: Record<string, { module: 'presenca' | 'operacoes' | 'retenca
   relatorios: { module: 'operacoes', label: 'Operações' },
   bar: { module: 'operacoes', label: 'Operações' },
   tributacaoConfig: { module: 'operacoes', label: 'Operações' },
+  conversas: { module: 'operacoes', label: 'Operações' },
+  whatsappWeb: { module: 'operacoes', label: 'Operações' },
 
   // Retenção
   crm: { module: 'retencao', label: 'Retenção' },
   voucherConfig: { module: 'retencao', label: 'Retenção' },
   emailConfig: { module: 'retencao', label: 'Retenção' },
+  whatsappConfig: { module: 'retencao', label: 'Retenção' },
 
   // Expansão
   locationConfig: { module: 'expansao', label: 'Expansão' },
@@ -531,6 +536,9 @@ export function AdminDashboard() {
               <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.operacoes ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Operações</span>
               <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.retencao ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Retenção</span>
               <span className={`text-[10px] uppercase font-oswald tracking-widest px-2 py-1 rounded border ${modules?.expansao ? 'border-rg-orange bg-rg-orange/10 text-white shadow-[0_0_10px_rgba(255,77,0,0.3)]' : 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-50'}`}>Expansão</span>
+              <span className="text-[10px] uppercase font-oswald tracking-widest px-2.5 py-1 rounded border border-[#25D366] bg-[#25D366]/15 text-[#25D366] shadow-[0_0_12px_rgba(37,211,102,0.35)] flex items-center gap-1 font-bold">
+                <i className="ph-fill ph-whatsapp-logo text-xs"></i> Conversas
+              </span>
             </div>
             
             <h1 className="font-oswald md:font-alfa font-bold text-2xl md:text-3xl text-rg-orange uppercase mb-3 flex items-center gap-3">
@@ -646,6 +654,10 @@ export function AdminDashboard() {
           />
         ) : activeTab === "shippingConfig" ? (
           <AdminShippingConfig onBack={() => setActiveTab(null)} />
+        ) : activeTab === "conversas" || activeTab === "whatsappWeb" ? (
+          <AdminWhatsAppWeb onBack={() => setActiveTab(null)} />
+        ) : activeTab === "whatsappConfig" ? (
+          <AdminWhatsAppConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "voucherConfig" ? (
           <AdminVoucherConfig onBack={() => setActiveTab(null)} />
         ) : activeTab === "trackingConfig" ? (
@@ -674,7 +686,7 @@ export function AdminDashboard() {
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
                 Operações
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <AdminCard
                   onClick={handleCardClick("pdv", true)}
                   title="BALCÃO PDV"
@@ -701,6 +713,14 @@ export function AdminDashboard() {
                   description="Visualizar e gerenciar cadastros, tags e histórico."
                   variant="large"
                   inactive={!modules?.retencao}
+                />
+                <AdminCard
+                  onClick={handleCardClick("conversas")}
+                  title="CONVERSAS"
+                  icon="whatsapp-logo"
+                  color="#25D366"
+                  description="WhatsApp Web oficial: Conexão QR Code, mensagens em tempo real e atendimento."
+                  variant="large"
                 />
               </div>
             </div>
@@ -768,6 +788,14 @@ export function AdminDashboard() {
                 Fluxos
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <AdminCard
+                  onClick={handleCardClick("whatsappConfig")}
+                  title="WHATSAPP WEB"
+                  icon="whatsapp-logo"
+                  color="#ff4d00"
+                  description="Sessão QR Code, Atendente Rick Guerra e Respostas Programadas."
+                  inactive={!modules?.retencao}
+                />
                 <AdminCard
                   onClick={handleCardClick("voucherConfig")}
                   title="MENSAGENS"
@@ -1025,17 +1053,30 @@ function AdminCard({
   inactive?: boolean;
 }) {
   const isLarge = variant === "large";
+  const isWhatsAppGreen = color === '#25D366';
 
   const content = (
     <>
       <div
-        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} ${inactive ? 'bg-gray-800 text-gray-500' : 'bg-rg-orange/10 border border-white/5 group-hover:border-transparent'} flex items-center justify-center shrink-0 transition-colors`}
+        className={`${isLarge ? 'w-16 h-16 rounded-full' : 'w-12 h-12 rounded'} ${
+          inactive
+            ? 'bg-gray-800 text-gray-500'
+            : isWhatsAppGreen
+            ? 'bg-[#25D366]/10 border border-[#25D366]/20 group-hover:border-[#25D366]/40'
+            : 'bg-rg-orange/10 border border-white/5 group-hover:border-transparent'
+        } flex items-center justify-center shrink-0 transition-colors`}
         style={inactive ? {} : { color: color }}
       >
         <i className={`ph ph-${icon} ${isLarge ? 'text-3xl' : 'text-2xl'}`}></i>
       </div>
       <div className={isLarge ? "text-center" : ""}>
-        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight transition-colors ${inactive ? 'text-gray-500' : 'text-rg-orange'} ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
+        <h3 className={`font-oswald md:font-alfa font-bold uppercase tracking-tight transition-colors ${
+          inactive
+            ? 'text-gray-500'
+            : isWhatsAppGreen
+            ? 'text-[#25D366]'
+            : 'text-rg-orange'
+        } ${isLarge ? 'text-lg md:text-xl mb-2' : 'text-lg mb-1'}`}>
           {title}
         </h3>
         <p className={`font-barlow text-sm leading-tight ${inactive ? 'text-gray-600' : 'text-gray-400'}`}>
@@ -1048,7 +1089,9 @@ function AdminCard({
   const className = `rounded-lg border p-6 flex transition-all cursor-pointer group shadow-sm h-full ${
     inactive
       ? "bg-gray-950/20 border-gray-900 opacity-40 grayscale pointer-events-auto"
-      : `bg-[#0A0A0A] border-white/5 hover:border-rg-orange/50 hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-rg-orange/5 hover:-translate-y-1`
+      : isWhatsAppGreen
+      ? "bg-[#0A0A0A] border-white/5 hover:border-[#25D366]/50 hover:shadow-[0_0_15px_rgba(37,211,102,0.2)] hover:bg-[#25D366]/5 hover:-translate-y-1"
+      : "bg-[#0A0A0A] border-white/5 hover:border-rg-orange/50 hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-rg-orange/5 hover:-translate-y-1"
   } ${
     isLarge ? "flex-col items-center justify-center gap-4" : "items-start gap-4"
   }`;

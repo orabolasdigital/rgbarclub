@@ -8,7 +8,7 @@ import { QRCodeSVG } from 'qrcode.react';
 export function Footer() {
   const [config, setConfig] = useState<any>(null);
   const { config: wppConfig } = useWhatsApp();
-  const centralNumber = wppConfig?.centralNumber || '5511926596659';
+  const centralNumber = wppConfig?.centralNumber || '5511925256659';
 
   useEffect(() => {
     async function loadConfig() {
@@ -29,7 +29,7 @@ export function Footer() {
   const descText = config?.footerText || "🔥 RG Bar Club | Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens.";
   
   const rawSocials = config?.footerSocials || [
-      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511926596659' },
+      { id: '1', type: 'whatsapp', link: 'https://wa.me/5511925256659' },
       { id: '2', type: 'instagram', link: 'https://www.instagram.com/rgbarclubleathers' },
       { id: '3', type: 'twitter', link: 'https://x.com/rgbarclub' },
       { id: '4', type: 'facebook', link: 'https://www.facebook.com/rgbarclubleatherss' },
@@ -38,7 +38,7 @@ export function Footer() {
 
   const socials = rawSocials.map((s: any) => {
     if (s.type === 'whatsapp') {
-      return { ...s, link: 'https://wa.me/5511926596659' };
+      return { ...s, link: 'https://wa.me/5511925256659' };
     }
     if (s.type === 'instagram') {
       return { ...s, link: 'https://www.instagram.com/rgbarclubleathers' };
@@ -82,7 +82,7 @@ export function Footer() {
   ];
 
   const NEW_HOURS = 'Segunda-feira: Fechado\nTerça-feira: Fechado\nQuarta-feira: 18:00–23:00\nQuinta-feira: 18:00–23:00\nSexta-feira: 18:00–23:00\nSábado: 18:00–02:00\nDomingo: 18:00–23:00';
-  const NEW_ADDRESS = 'RG Bar Club\nR. Rio Grande, 33 - Vila Mariana, São Paulo - SP, 04018-000\n(11) 92659-6659';
+  const NEW_ADDRESS = 'RG Bar Club\nR. Rio Grande, 33 - Vila Mariana, São Paulo - SP, 04018-000\n(11) 92525-6659';
   const NEW_EMAIL = 'rgbarclubleather@gmail.com';
 
   const isOldHours = (h: string) => !h || h.includes('FECHADO - SEG. TER.') || h.includes('SEG / TER: FECHADO');
@@ -123,7 +123,7 @@ export function Footer() {
     "image": "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png",
     "@id": "https://rgbarclub.com.br",
     "url": "https://rgbarclub.com.br",
-    "telephone": "+5511926596659",
+    "telephone": "+5511925256659",
     "address": {
       "@type": "PostalAddress",
       "streetAddress": "R. Rio Grande, 33",

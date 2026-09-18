@@ -641,7 +641,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                 )}
                              </div>
                           </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('validade')} title="Clique para ordenar por data de validade (Data do evento + 7 dias)">
+                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('validade' as any)} title="Clique para ordenar por data de validade (Data do evento + 7 dias)">
                              <div className="flex items-center gap-1">
                                 <span>Validade</span>
                                 {entradasSortField === 'validade' ? (

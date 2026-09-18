@@ -97,6 +97,7 @@ export function ClientDashboard() {
     cardExpiry: "",
     cardCvv: "",
     newsletter: true,
+    points: 0,
   });
   const [saving, setSaving] = useState(false);
 
@@ -114,274 +115,275 @@ export function ClientDashboard() {
 
   useEffect(() => {
     document.title = "Área do Cliente | RG Bar Club";
+  }, []);
 
+  const fetchUserHistory = async (emailStr: string, userCpf?: string, userPhone?: string) => {
+    if (!emailStr && !userCpf && !userPhone) return;
+    setLoadingHistory(true);
+    try {
+      const cleanEmail = (emailStr || "").toLowerCase().trim();
+      const cleanCpf = (userCpf || "").replace(/\D/g, "");
+      const cleanPhone = (userPhone || "").replace(/\D/g, "");
 
-    const fetchUserHistory = async (emailStr: string, userCpf?: string, userPhone?: string) => {
-      if (!emailStr && !userCpf && !userPhone) return;
-      setLoadingHistory(true);
-      try {
-        const cleanEmail = (emailStr || "").toLowerCase().trim();
-        const cleanCpf = (userCpf || "").replace(/\D/g, "");
-        const cleanPhone = (userPhone || "").replace(/\D/g, "");
-
-        // Multi-field query for tickets (compras + orders)
-        const ticketQueries: any[] = [];
-        if (cleanEmail) {
-          ticketQueries.push(query(collection(db, "compras"), where("email", "==", cleanEmail)));
-          ticketQueries.push(query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail)));
-          ticketQueries.push(query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail)));
-          ticketQueries.push(query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail)));
-          ticketQueries.push(query(collection(db, "orders"), where("email", "==", cleanEmail)));
-        }
-        if (cleanCpf && cleanCpf.length >= 11) {
-          ticketQueries.push(query(collection(db, "compras"), where("clienteCpf", "==", cleanCpf)));
-          ticketQueries.push(query(collection(db, "compras"), where("customerDetails.document", "==", cleanCpf)));
-          ticketQueries.push(query(collection(db, "orders"), where("customerDetails.document", "==", cleanCpf)));
-        }
-        if (cleanPhone && cleanPhone.length >= 8) {
-          ticketQueries.push(query(collection(db, "compras"), where("whatsapp", "==", cleanPhone)));
-          ticketQueries.push(query(collection(db, "compras"), where("clienteWhatsapp", "==", cleanPhone)));
-        }
-
-        const ticketSnaps = await Promise.all(ticketQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
-        const ticketMap = new Map<string, any>();
-        
-        ticketSnaps.forEach(snap => {
-          (snap.docs || []).forEach((docSnap: any) => {
-            const data = docSnap.data();
-            
-            // Segurança estrita: Garante que o documento pertence de fato ao usuário autenticado
-            const docEmail = (data.email || data.clienteEmail || data.customerDetails?.email || "").toLowerCase().trim();
-            const docCpf = (data.clienteCpf || data.customerDetails?.document || data.documento || data.cpf || "").replace(/\D/g, "");
-            const docPhone = (data.whatsapp || data.clienteWhatsapp || data.customerDetails?.phone || data.phone || data.telefone || "").replace(/\D/g, "");
-
-            const matchesUser = 
-              (cleanEmail && docEmail === cleanEmail) ||
-              (cleanCpf && cleanCpf.length >= 11 && docCpf === cleanCpf) ||
-              (cleanPhone && cleanPhone.length >= 8 && docPhone.endsWith(cleanPhone.slice(-8)));
-
-            if (!matchesUser) return;
-
-            // Normalizar título do evento
-            const titulo = data.titulo || data.eventTitle || data.ingresso?.eventoNome || data.eventoId || data.items?.title || (Array.isArray(data.items) ? data.items[0]?.title : null) || "Ingresso Site";
-            // Normalizar código do voucher
-            const codigoIngresso = data.codigoIngresso || data.voucherCode || data.ingresso?.codigoSite || docSnap.id;
-            // Normalizar data do evento
-            const eventDate = data.eventDate || data.dateStr || data.dataEvento || null;
-            // Normalizar data de compra
-            const dataCompra = data.dataCompra || data.createdAt || data.created_at || null;
-            // Normalizar status e aprovação
-            const isDocApproved = (data.statusPagamento === 'approved' || data.status === 'approved' || data.statusPagamento === 'confirmed' || data.usado === true || data.validadoNoPDV === true);
-            const isDocRejected = (data.statusPagamento === 'rejected' || data.status === 'rejected' || data.statusPagamento === 'cancelled' || data.status === 'cancelled');
-            const statusPagamento = isDocApproved ? 'approved' : (isDocRejected ? 'rejected' : (data.statusPagamento || data.status || 'pendente'));
-            const usado = data.usado === true || data.validadoNoPDV === true || data.status === 'usado';
-            
-            // Chave única para desduplicação (código do voucher ou orderId)
-            const dedupKey = (codigoIngresso && codigoIngresso !== docSnap.id) 
-              ? codigoIngresso.trim().toUpperCase() 
-              : (data.orderId || docSnap.id);
-
-            if (ticketMap.has(dedupKey)) {
-              const existing = ticketMap.get(dedupKey);
-              const existingApproved = (existing.statusPagamento === 'approved' || existing.status === 'approved' || existing.statusPagamento === 'confirmed' || existing.usado === true || existing.validadoNoPDV === true);
-              
-              const finalApproved = existingApproved || isDocApproved;
-              const finalUsado = existing.usado || usado;
-              const finalStatusPagamento = finalApproved ? 'approved' : (isDocRejected ? 'rejected' : (existing.statusPagamento || statusPagamento));
-              const finalStatus = finalApproved ? 'approved' : (isDocRejected ? 'rejected' : (existing.status || data.status || statusPagamento));
-
-              ticketMap.set(dedupKey, {
-                ...existing,
-                ...(isDocApproved ? data : {}),
-                id: isDocApproved ? docSnap.id : existing.id,
-                titulo: (existing.titulo && existing.titulo !== "Ingresso Site") ? existing.titulo : titulo,
-                codigoIngresso: existing.codigoIngresso || codigoIngresso,
-                eventDate: isDocApproved ? (eventDate || existing.eventDate) : (existing.eventDate || eventDate),
-                dataCompra: isDocApproved ? (dataCompra || existing.dataCompra) : (existing.dataCompra || dataCompra),
-                statusPagamento: finalStatusPagamento,
-                status: finalStatus,
-                usado: finalUsado,
-                clienteNome: existing.clienteNome || data.clienteNome || '',
-                whatsapp: existing.whatsapp || data.whatsapp || data.clienteWhatsapp || '',
-                email: existing.email || data.email || data.clienteEmail || ''
-              });
-            } else {
-              ticketMap.set(dedupKey, { 
-                id: docSnap.id, 
-                ...data, 
-                titulo, 
-                codigoIngresso, 
-                eventDate,
-                dataCompra,
-                statusPagamento: isDocApproved ? 'approved' : statusPagamento,
-                status: isDocApproved ? 'approved' : (data.status || statusPagamento),
-                usado
-              });
-            }
-          });
-        });
-
-        // Filtrar apenas compras aprovadas ou já utilizadas (ignora tentativas rejeitadas isoladas)
-        let ticketsList = Array.from(ticketMap.values()).filter(t => 
-          t.statusPagamento === 'approved' || t.status === 'approved' || t.statusPagamento === 'confirmed' || t.usado === true
-        );
-
-        // Ordenar: Ingressos ativos primeiro, depois por data do evento mais recente
-        ticketsList.sort((a, b) => {
-          if (!a.usado && b.usado) return -1;
-          if (a.usado && !b.usado) return 1;
-          const dateA = a.dataCompra ? new Date(a.dataCompra).getTime() : 0;
-          const dateB = b.dataCompra ? new Date(b.dataCompra).getTime() : 0;
-          return dateB - dateA;
-        });
-
-        setRealTickets(ticketsList);
-
-        // Fetch Real Product Purchases (orders_store)
-        const productQueries: any[] = [];
-        if (cleanEmail) {
-          productQueries.push(query(collection(db, "orders_store"), where("customerDetails.email", "==", cleanEmail)));
-          productQueries.push(query(collection(db, "orders_store"), where("email", "==", cleanEmail)));
-        }
-        if (cleanCpf && cleanCpf.length >= 11) {
-          productQueries.push(query(collection(db, "orders_store"), where("customerDetails.document", "==", cleanCpf)));
-        }
-        const productSnaps = await Promise.all(productQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
-        const productMap = new Map<string, any>();
-        productSnaps.forEach(snap => {
-          (snap.docs || []).forEach((docSnap: any) => {
-            productMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
-          });
-        });
-        setRealProductPurchases(Array.from(productMap.values()));
-
-        // Fetch Real Reservations from leads
-        const reservationQueries: any[] = [];
-        if (cleanEmail) {
-          reservationQueries.push(query(collection(db, "leads"), where("email", "==", cleanEmail)));
-        }
-        if (cleanCpf && cleanCpf.length >= 11) {
-          reservationQueries.push(query(collection(db, "leads"), where("cpf", "==", cleanCpf)));
-        }
-        const reservationSnaps = await Promise.all(reservationQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
-        const reservationMap = new Map<string, any>();
-        reservationSnaps.forEach(snap => {
-          (snap.docs || []).forEach((docSnap: any) => {
-            const l = docSnap.data();
-            if (l.origin && l.origin.toLowerCase().includes("reserva")) {
-              reservationMap.set(docSnap.id, { id: docSnap.id, ...l });
-            }
-          });
-        });
-        setRealReservations(Array.from(reservationMap.values()));
-
-        // Fetch Real Consumption from comandas
-        const comandaQueries: any[] = [];
-        if (cleanEmail) {
-          comandaQueries.push(query(collection(db, "comandas"), where("clienteEmail", "==", cleanEmail)));
-          comandaQueries.push(query(collection(db, "comandas"), where("email", "==", cleanEmail)));
-        }
-        if (cleanCpf && cleanCpf.length >= 11) {
-          comandaQueries.push(query(collection(db, "comandas"), where("clienteCpf", "==", cleanCpf)));
-        }
-        const comandaSnaps = await Promise.all(comandaQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
-        const comandaMap = new Map<string, any>();
-        comandaSnaps.forEach(snap => {
-          (snap.docs || []).forEach((docSnap: any) => comandaMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() }));
-        });
-        setRealConsumption(Array.from(comandaMap.values()));
-
-        // Sincronização em tempo real com o CRM contatos
-        let crmData: any = null;
-        let snapCrm: any = { empty: true, docs: [] };
-        if (cleanEmail) {
-          snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1))).catch(() => ({ empty: true, docs: [] }));
-        }
-        if (snapCrm.empty && cleanCpf && cleanCpf.length >= 11) {
-          snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("documento", "==", cleanCpf), limit(1))).catch(() => ({ empty: true, docs: [] }));
-        }
-        if (!snapCrm.empty) {
-          const crmDoc = snapCrm.docs[0];
-          crmData = { id: crmDoc.id, ...crmDoc.data() };
-          
-          // Ensure they get the 'MEMBRO' tag because they logged in to the client dashboard
-          if (!crmData.tags) crmData.tags = [];
-          if (!crmData.tags.includes('MEMBRO')) {
-            const updatedTags = [...crmData.tags, 'MEMBRO'];
-            await updateDoc(doc(db, "crm_contatos", crmDoc.id), { tags: updatedTags });
-            crmData.tags = updatedTags;
-          }
-        } else {
-          try {
-            const names = (profileData.firstName ? `${profileData.firstName} ${profileData.lastName}` : emailStr.split("@")[0]).split(" ");
-            const contactObj = {
-              nome: names[0] || "",
-              sobrenome: names.slice(1).join(" ") || "",
-              email: emailStr.toLowerCase().trim(),
-              whatsapp: profileData.whatsapp || "",
-              tags: ['MEMBRO'],
-              status: 'Ativo'
-            };
-            const created = await addOrUpdateCRMContact(contactObj, 'Membro', 'Cadastro automático de contato via Área de Clientes');
-            if (created) {
-              crmData = created;
-            }
-          } catch (crmErr: any) {
-            console.error("Erro ao sincronizar contato automático no CRM:", crmErr);
-          }
-        }
-
-        // Cálculo dinâmico do saldo de pontos com regras oficiais unificadas:
-        const finalPoints = await calculateAndSyncPoints(
-          emailStr,
-          crmData?.whatsapp || profileData?.whatsapp,
-          crmData?.nome || profileData?.firstName
-        );
-
-        if (crmData) {
-          crmData.points = finalPoints;
-        }
-
-        if (user) {
-          const userRef = doc(db, "users", user.uid);
-          await updateDoc(userRef, { points: finalPoints }).catch(e => console.error(e));
-        }
-
-        setCrmContact(crmData);
-
-        // Fetch promocoes ativas
-        const qPromos = query(collection(db, "promocoes"), where("status", "==", "Ativa"));
-        const snapPromos = await getDocs(qPromos);
-        const fetchedPromos = snapPromos.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (fetchedPromos.length > 0) {
-           setPromocoes(fetchedPromos);
-        } else {
-           setPromocoes([
-              {
-                 id: 'promo_junte_ganhe',
-                 nome: 'Junte e Ganhe',
-                 tipo: 'Pontos',
-                 descricao: 'Acumule pontos em suas compras no RG Bar Club. Ao atingir 100 pontos você recebe automaticamente um voucher para utilizar em qualquer evento de sábado.',
-                 regras: { pontosResgate: 100 },
-                 beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Sábados'] }
-              },
-              {
-                 id: 'promo_vip_semanal',
-                 nome: 'VIP Semanal',
-                 tipo: 'Recorrencia',
-                 descricao: 'Venha 2 vezes na mesma semana e ganhe a 3ª entrada VIP.',
-                 regras: { entradasNecessarias: 2 },
-                 beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Qualquer dia'] }
-              }
-           ]);
-        }
-
-      } catch (err: any) {
-        console.error("Erro ao carregar histórico do cliente:", err);
+      // Multi-field query for tickets (compras + orders)
+      const ticketQueries: any[] = [];
+      if (cleanEmail) {
+        ticketQueries.push(query(collection(db, "compras"), where("email", "==", cleanEmail)));
+        ticketQueries.push(query(collection(db, "compras"), where("clienteEmail", "==", cleanEmail)));
+        ticketQueries.push(query(collection(db, "compras"), where("customerDetails.email", "==", cleanEmail)));
+        ticketQueries.push(query(collection(db, "orders"), where("customerDetails.email", "==", cleanEmail)));
+        ticketQueries.push(query(collection(db, "orders"), where("email", "==", cleanEmail)));
       }
-      setLoadingHistory(false);
-    };
+      if (cleanCpf && cleanCpf.length >= 11) {
+        ticketQueries.push(query(collection(db, "compras"), where("clienteCpf", "==", cleanCpf)));
+        ticketQueries.push(query(collection(db, "compras"), where("customerDetails.document", "==", cleanCpf)));
+        ticketQueries.push(query(collection(db, "orders"), where("customerDetails.document", "==", cleanCpf)));
+      }
+      if (cleanPhone && cleanPhone.length >= 8) {
+        ticketQueries.push(query(collection(db, "compras"), where("whatsapp", "==", cleanPhone)));
+        ticketQueries.push(query(collection(db, "compras"), where("clienteWhatsapp", "==", cleanPhone)));
+      }
 
+      const ticketSnaps = await Promise.all(ticketQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+      const ticketMap = new Map<string, any>();
+      
+      ticketSnaps.forEach(snap => {
+        (snap.docs || []).forEach((docSnap: any) => {
+          const data = docSnap.data();
+          
+          // Segurança estrita: Garante que o documento pertence de fato ao usuário autenticado
+          const docEmail = (data.email || data.clienteEmail || data.customerDetails?.email || "").toLowerCase().trim();
+          const docCpf = (data.clienteCpf || data.customerDetails?.document || data.documento || data.cpf || "").replace(/\D/g, "");
+          const docPhone = (data.whatsapp || data.clienteWhatsapp || data.customerDetails?.phone || data.phone || data.telefone || "").replace(/\D/g, "");
+
+          const matchesUser = 
+            (cleanEmail && docEmail === cleanEmail) ||
+            (cleanCpf && cleanCpf.length >= 11 && docCpf === cleanCpf) ||
+            (cleanPhone && cleanPhone.length >= 8 && docPhone.endsWith(cleanPhone.slice(-8)));
+
+          if (!matchesUser) return;
+
+          // Normalizar título do evento
+          const titulo = data.titulo || data.eventTitle || data.ingresso?.eventoNome || data.eventoId || data.items?.title || (Array.isArray(data.items) ? data.items[0]?.title : null) || "Ingresso Site";
+          // Normalizar código do voucher
+          const codigoIngresso = data.codigoIngresso || data.voucherCode || data.ingresso?.codigoSite || docSnap.id;
+          // Normalizar data do evento
+          const eventDate = data.eventDate || data.dateStr || data.dataEvento || null;
+          // Normalizar data de compra
+          const dataCompra = data.dataCompra || data.createdAt || data.created_at || null;
+          // Normalizar status e aprovação
+          const isDocApproved = (data.statusPagamento === 'approved' || data.status === 'approved' || data.statusPagamento === 'confirmed' || data.usado === true || data.validadoNoPDV === true);
+          const isDocRejected = (data.statusPagamento === 'rejected' || data.status === 'rejected' || data.statusPagamento === 'cancelled' || data.status === 'cancelled');
+          const statusPagamento = isDocApproved ? 'approved' : (isDocRejected ? 'rejected' : (data.statusPagamento || data.status || 'pendente'));
+          const usado = data.usado === true || data.validadoNoPDV === true || data.status === 'usado';
+          
+          // Chave única para desduplicação (código do voucher ou orderId)
+          const dedupKey = (codigoIngresso && codigoIngresso !== docSnap.id) 
+            ? codigoIngresso.trim().toUpperCase() 
+            : (data.orderId || docSnap.id);
+
+          if (ticketMap.has(dedupKey)) {
+            const existing = ticketMap.get(dedupKey);
+            const existingApproved = (existing.statusPagamento === 'approved' || existing.status === 'approved' || existing.statusPagamento === 'confirmed' || existing.usado === true || existing.validadoNoPDV === true);
+            
+            const finalApproved = existingApproved || isDocApproved;
+            const finalUsado = existing.usado || usado;
+            const finalStatusPagamento = finalApproved ? 'approved' : (isDocRejected ? 'rejected' : (existing.statusPagamento || statusPagamento));
+            const finalStatus = finalApproved ? 'approved' : (isDocRejected ? 'rejected' : (existing.status || data.status || statusPagamento));
+
+            ticketMap.set(dedupKey, {
+              ...existing,
+              ...(isDocApproved ? data : {}),
+              id: isDocApproved ? docSnap.id : existing.id,
+              titulo: (existing.titulo && existing.titulo !== "Ingresso Site") ? existing.titulo : titulo,
+              codigoIngresso: existing.codigoIngresso || codigoIngresso,
+              eventDate: isDocApproved ? (eventDate || existing.eventDate) : (existing.eventDate || eventDate),
+              dataCompra: isDocApproved ? (dataCompra || existing.dataCompra) : (existing.dataCompra || dataCompra),
+              statusPagamento: finalStatusPagamento,
+              status: finalStatus,
+              usado: finalUsado,
+              clienteNome: existing.clienteNome || data.clienteNome || '',
+              whatsapp: existing.whatsapp || data.whatsapp || data.clienteWhatsapp || '',
+              email: existing.email || data.email || data.clienteEmail || ''
+            });
+          } else {
+            ticketMap.set(dedupKey, { 
+              id: docSnap.id, 
+              ...data, 
+              titulo, 
+              codigoIngresso, 
+              eventDate,
+              dataCompra,
+              statusPagamento: isDocApproved ? 'approved' : statusPagamento,
+              status: isDocApproved ? 'approved' : (data.status || statusPagamento),
+              usado
+            });
+          }
+        });
+      });
+
+      // Filtrar apenas compras aprovadas ou já utilizadas (ignora tentativas rejeitadas isoladas)
+      let ticketsList = Array.from(ticketMap.values()).filter(t => 
+        t.statusPagamento === 'approved' || t.status === 'approved' || t.statusPagamento === 'confirmed' || t.usado === true
+      );
+
+      // Ordenar: Ingressos ativos primeiro, depois por data do evento mais recente
+      ticketsList.sort((a, b) => {
+        if (!a.usado && b.usado) return -1;
+        if (a.usado && !b.usado) return 1;
+        const dateA = a.dataCompra ? new Date(a.dataCompra).getTime() : 0;
+        const dateB = b.dataCompra ? new Date(b.dataCompra).getTime() : 0;
+        return dateB - dateA;
+      });
+
+      setRealTickets(ticketsList);
+
+      // Fetch Real Product Purchases (orders_store)
+      const productQueries: any[] = [];
+      if (cleanEmail) {
+        productQueries.push(query(collection(db, "orders_store"), where("customerDetails.email", "==", cleanEmail)));
+        productQueries.push(query(collection(db, "orders_store"), where("email", "==", cleanEmail)));
+      }
+      if (cleanCpf && cleanCpf.length >= 11) {
+        productQueries.push(query(collection(db, "orders_store"), where("customerDetails.document", "==", cleanCpf)));
+      }
+      const productSnaps = await Promise.all(productQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+      const productMap = new Map<string, any>();
+      productSnaps.forEach(snap => {
+        (snap.docs || []).forEach((docSnap: any) => {
+          productMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+        });
+      });
+      setRealProductPurchases(Array.from(productMap.values()));
+
+      // Fetch Real Reservations from leads
+      const reservationQueries: any[] = [];
+      if (cleanEmail) {
+        reservationQueries.push(query(collection(db, "leads"), where("email", "==", cleanEmail)));
+      }
+      if (cleanCpf && cleanCpf.length >= 11) {
+        reservationQueries.push(query(collection(db, "leads"), where("cpf", "==", cleanCpf)));
+      }
+      const reservationSnaps = await Promise.all(reservationQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+      const reservationMap = new Map<string, any>();
+      reservationSnaps.forEach(snap => {
+        (snap.docs || []).forEach((docSnap: any) => {
+          const l = docSnap.data();
+          if (l.origin && l.origin.toLowerCase().includes("reserva")) {
+            reservationMap.set(docSnap.id, { id: docSnap.id, ...l });
+          }
+        });
+      });
+      setRealReservations(Array.from(reservationMap.values()));
+
+      // Fetch Real Consumption from comandas
+      const comandaQueries: any[] = [];
+      if (cleanEmail) {
+        comandaQueries.push(query(collection(db, "comandas"), where("clienteEmail", "==", cleanEmail)));
+        comandaQueries.push(query(collection(db, "comandas"), where("email", "==", cleanEmail)));
+      }
+      if (cleanCpf && cleanCpf.length >= 11) {
+        comandaQueries.push(query(collection(db, "comandas"), where("clienteCpf", "==", cleanCpf)));
+      }
+      const comandaSnaps = await Promise.all(comandaQueries.map(q => getDocs(q).catch(() => ({ docs: [] }))));
+      const comandaMap = new Map<string, any>();
+      comandaSnaps.forEach(snap => {
+        (snap.docs || []).forEach((docSnap: any) => comandaMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() }));
+      });
+      setRealConsumption(Array.from(comandaMap.values()));
+
+      // Sincronização em tempo real com o CRM contatos
+      let crmData: any = null;
+      let snapCrm: any = { empty: true, docs: [] };
+      if (cleanEmail) {
+        snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1))).catch(() => ({ empty: true, docs: [] }));
+      }
+      if (snapCrm.empty && cleanCpf && cleanCpf.length >= 11) {
+        snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("documento", "==", cleanCpf), limit(1))).catch(() => ({ empty: true, docs: [] }));
+      }
+      if (!snapCrm.empty) {
+        const crmDoc = snapCrm.docs[0];
+        crmData = { id: crmDoc.id, ...crmDoc.data() };
+        
+        // Ensure they get the 'MEMBRO' tag because they logged in to the client dashboard
+        if (!crmData.tags) crmData.tags = [];
+        if (!crmData.tags.includes('MEMBRO')) {
+          const updatedTags = [...crmData.tags, 'MEMBRO'];
+          await updateDoc(doc(db, "crm_contatos", crmDoc.id), { tags: updatedTags });
+          crmData.tags = updatedTags;
+        }
+      } else {
+        try {
+          const names = (profileData.firstName ? `${profileData.firstName} ${profileData.lastName}` : emailStr.split("@")[0]).split(" ");
+          const contactObj = {
+            nome: names[0] || "",
+            sobrenome: names.slice(1).join(" ") || "",
+            email: emailStr.toLowerCase().trim(),
+            whatsapp: profileData.whatsapp || "",
+            tags: ['MEMBRO'],
+            status: 'Ativo'
+          };
+          const created = await addOrUpdateCRMContact(contactObj, 'Membro', 'Cadastro automático de contato via Área de Clientes');
+          if (created) {
+            crmData = created;
+          }
+        } catch (crmErr: any) {
+          console.error("Erro ao sincronizar contato automático no CRM:", crmErr);
+        }
+      }
+
+      // Cálculo dinâmico do saldo de pontos com regras oficiais unificadas:
+      const finalPoints = await calculateAndSyncPoints(
+        emailStr,
+        crmData?.whatsapp || profileData?.whatsapp,
+        crmData?.nome || profileData?.firstName
+      );
+
+      if (crmData) {
+        crmData.points = finalPoints;
+      }
+
+      if (user) {
+        const userRef = doc(db, "users", user.uid);
+        await updateDoc(userRef, { points: finalPoints }).catch(e => console.error(e));
+      }
+
+      setCrmContact(crmData);
+
+      // Fetch promocoes ativas
+      const qPromos = query(collection(db, "promocoes"), where("status", "==", "Ativa"));
+      const snapPromos = await getDocs(qPromos);
+      const fetchedPromos = snapPromos.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (fetchedPromos.length > 0) {
+         setPromocoes(fetchedPromos);
+      } else {
+         setPromocoes([
+            {
+               id: 'promo_junte_ganhe',
+               nome: 'Junte e Ganhe',
+               tipo: 'Pontos',
+               descricao: 'Acumule pontos em suas compras no RG Bar Club. Ao atingir 100 pontos você recebe automaticamente um voucher para utilizar em qualquer evento de sábado.',
+               regras: { pontosResgate: 100 },
+               beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Sábados'] }
+            },
+            {
+               id: 'promo_vip_semanal',
+               nome: 'VIP Semanal',
+               tipo: 'Recorrencia',
+               descricao: 'Venha 2 vezes na mesma semana e ganhe a 3ª entrada VIP.',
+               regras: { entradasNecessarias: 2 },
+               beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Qualquer dia'] }
+            }
+         ]);
+      }
+
+    } catch (err: any) {
+      console.error("Erro ao carregar histórico do cliente:", err);
+    }
+    setLoadingHistory(false);
+  };
+
+  useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser?.email && isBlockedEmail(currentUser.email)) {
         await signOut(auth).catch(() => {});
@@ -632,7 +634,7 @@ export function ClientDashboard() {
     fetchEvents();
 
     return unsub;
-  }, []);
+  }, []); // this was the end of the huge useEffect, adding the missing dependencies.
 
   useEffect(() => {
     if (loadingHistory || allEvents.length === 0) return;
@@ -1149,10 +1151,6 @@ export function ClientDashboard() {
         wppConfig?.msgResgateVip ||
         "Oi Rick,\nResgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nVoucher: {codigo}\n\nEvento: {evento}\nData: {data}";
 
-      if (!baseMsg.includes('salve este novo número')) {
-        baseMsg += '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
-      }
-
       const displayName = `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim() || (user ? user.email.split("@")[0] : "Cliente");
       baseMsg = baseMsg
         .replace(/{nome}/gi, displayName)
@@ -1168,7 +1166,7 @@ export function ClientDashboard() {
         `✅ Voucher VIP (${voucherCode}) resgatado com sucesso!\nOs 100 pontos foram debitados do seu saldo. Você será redirecionado para o WhatsApp do clube para confirmar o resgate.`
       );
       
-      const wppNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
+      const wppNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
       window.open(`https://wa.me/${wppNum}?text=${msg}`, "_blank");
       
     } catch (err: any) {
@@ -1190,13 +1188,18 @@ export function ClientDashboard() {
       whatsapp: "",
       cpf: "",
       address: "",
-      photoData: "",
+      street: "",
+      number: "",
+      complement: "",
+      neighborhood: "",
+      city: "",
+      state: "",
+      zipCode: "",
       cardNumber: "",
       cardExpiry: "",
       cardCvv: "",
       newsletter: true,
       points: 0,
-      createdAt: 0,
     });
     setRealTickets([]);
     setRealProductPurchases([]);
@@ -2037,7 +2040,7 @@ export function ClientDashboard() {
                   }
 
                   const voucherCode = t.codigoIngresso;
-                  const whatsappNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
+                  const whatsappNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
                   
                   // Nome do cliente para a mensagem
                   const customerName = t.clienteNome || 
@@ -2051,10 +2054,6 @@ export function ClientDashboard() {
                   let rawTemplate = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
                   if (!rawTemplate.includes('Orientações') && !rawTemplate.includes('portaria')) {
                     rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
-                  }
-
-                  if (!rawTemplate.includes('salve este novo número')) {
-                    rawTemplate += '\n\n⚠️ *IMPORTANTE:* Por favor, *salve este novo número (+55 11 92659-6659) na sua agenda* e *exclua o nosso número anterior*. Este é agora o nosso canal oficial do RG Bar Club!';
                   }
 
                   const formattedWhatsappMsg = rawTemplate

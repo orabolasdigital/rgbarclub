@@ -180,7 +180,7 @@ export function Header() {
     <>
       <header className={`rg-header ${isScrolled ? 'scrolled' : ''}`} id="main-header">
           <Link to="/" className="rg-logo flex items-center" aria-label="RG Bar Club Início">
-              <img src={logoUrl || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"} alt="RG Bar Club Logo" className="h-10 md:h-12 w-auto object-contain" decoding="async" fetchpriority="high" />
+              <img src={logoUrl || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"} alt="RG Bar Club Logo" className="h-10 md:h-12 w-auto object-contain" decoding="async" fetchPriority="high" />
           </Link>
 
           <nav className="rg-nav-desktop">

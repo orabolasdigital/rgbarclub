@@ -86,7 +86,7 @@ export const SEO: React.FC<SEOProps> = ({
           "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png"
         ],
         "description": activeDesc,
-        "telephone": "+55-11-92659-6659",
+        "telephone": "+55-11-92525-6659",
         "email": "rgbarclubleather@gmail.com",
         "priceRange": "$$",
         "currenciesAccepted": "BRL",

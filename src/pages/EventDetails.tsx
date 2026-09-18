@@ -24,8 +24,11 @@ interface Event {
   audience?: string;
   estimatedAudience?: string | number;
   hashtags?: string;
-  tags?: string;
+  tags?: string | string[];
   dateTags?: Record<string, string>;
+  dateImages?: Record<string, string>;
+  editionTag?: string;
+  socialShareImage?: string;
   infoFrequencia?: string;
   publico?: string;
   priceAdvance?: number;

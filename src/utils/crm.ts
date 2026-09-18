@@ -288,8 +288,7 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           // Update
           const newCanais = Array.from(new Set([...(existing.canais || []), targetCanal]));
           const combinedTags = Array.from(new Set([...(existing.tags || []), ...cleanedExplicitTags, ...cleanedImplicit]))
-            .map(t => t.toUpperCase())
-            .filter(t => allowTags.includes(t));
+            .map(t => t.toUpperCase());
             
           const newTotal = (existing.valorTotalGasto || 0) + addValue;
           
@@ -333,8 +332,7 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
         } else {
           // Insert
           const combinedTags = Array.from(new Set([...cleanedExplicitTags, ...cleanedImplicit]))
-            .map(t => t.toUpperCase())
-            .filter(t => allowTags.includes(t));
+            .map(t => t.toUpperCase());
 
           const testObj = {
               nome: data.nome || '',
