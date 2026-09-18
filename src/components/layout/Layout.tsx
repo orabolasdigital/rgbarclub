@@ -46,6 +46,7 @@ export function Layout({ children }: LayoutProps) {
   );
 
   const isPDV = location.pathname.startsWith('/pdv');
+  const isWhatsAppWeb = location.pathname.startsWith('/whatsapp-web') || location.pathname.startsWith('/admin/whatsapp-web');
   const isAdmin = location.pathname.startsWith('/painel') || isPainelSubdomain;
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
     return typeof window !== 'undefined' && sessionStorage.getItem('adminAuth') === 'true';
@@ -115,6 +116,14 @@ export function Layout({ children }: LayoutProps) {
 
     const bgType = theme?.background?.type || 'dark';
     const bgValue = theme?.background?.value || '';
+
+    if (isWhatsAppWeb) {
+      return (
+        <main className="h-screen w-screen overflow-hidden bg-[#111b21] flex flex-col p-0 m-0">
+          {children}
+        </main>
+      );
+    }
 
     return (
     <div 

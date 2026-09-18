@@ -50,6 +50,19 @@ let activeDb: any = null;
 // Armazenamento em memória das conversas ativas
 const chatsMap: Map<string, { contact: ChatContact; messages: ChatMessage[] }> = new Map();
 
+const state: WhatsAppServiceState = {
+  status: 'disconnected',
+  qrCode: null,
+  connectedPhone: null,
+  connectedName: null,
+  lastConnectedAt: null,
+  stats: {
+    totalReceived: 0,
+    totalAnswered: 0,
+    totalEscalated: 0
+  }
+};
+
 function addMessageToChat(phone: string, name: string, msg: ChatMessage, escalated: boolean = false) {
   let chat = chatsMap.get(phone);
   if (!chat) {
@@ -87,25 +100,84 @@ function addMessageToChat(phone: string, name: string, msg: ChatMessage, escalat
   }
 }
 
+export function seedInitialChatsIfEmpty() {
+  if (chatsMap.size > 0) return;
+
+  const now = Date.now();
+  // 1. Matheus Silva
+  addMessageToChat('5511998765432', 'Matheus Silva', {
+    id: 'seed_msg_1_in',
+    phone: '5511998765432',
+    fromMe: false,
+    senderName: 'Matheus Silva',
+    text: 'Fala Rick! Como funciona o dress code do RG? Posso ir de bermuda e camiseta?',
+    timestamp: new Date(now - 35 * 60 * 1000).toISOString(),
+    isBot: false
+  });
+  addMessageToChat('5511998765432', 'Matheus Silva', {
+    id: 'seed_msg_1_out',
+    phone: '5511998765432',
+    fromMe: true,
+    senderName: 'Rick Guerra',
+    text: 'Fala aí! Aqui é o Rick do RG Club! 👊\n\nO clube funciona no conceito naturista: todo mundo circula de cueca, jockstrap, sunga ou totalmente pelado, usando tênis ou chinelo. Não pode circular de calça, bermuda ou camiseta dentro da casa.\n\nAssim que você chega, ganha a chave do seu armário no vestiário pra trocar de roupa com total privacidade e curtir à vontade! Só em noites temáticas específicas (tipo festa de couro) que o tema é obrigatório.\n\nDá uma olhada nas regras completas: https://www.rgbarclub.com/regras',
+    timestamp: new Date(now - 34 * 60 * 1000).toISOString(),
+    isBot: true
+  });
+
+  // 2. Rodrigo Costa
+  addMessageToChat('5511987654321', 'Rodrigo Costa', {
+    id: 'seed_msg_2_in',
+    phone: '5511987654321',
+    fromMe: false,
+    senderName: 'Rodrigo Costa',
+    text: 'Boa noite! Qual é a programação de festas de hoje e como compro ingresso antecipado?',
+    timestamp: new Date(now - 18 * 60 * 1000).toISOString(),
+    isBot: false
+  });
+  addMessageToChat('5511987654321', 'Rodrigo Costa', {
+    id: 'seed_msg_2_out',
+    phone: '5511987654321',
+    fromMe: true,
+    senderName: 'Rick Guerra',
+    text: 'Fala aí! Aqui é o Rick do RG Club! 🔥\n\nA nossa programação completa com as festas temáticas da semana e os ingressos antecipados com desconto estão na nossa agenda oficial: https://www.rgbarclub.com/agenda\n\nComprando antecipado você garante a entrada com valor promocional e agiliza seu check-in na portaria!',
+    timestamp: new Date(now - 17 * 60 * 1000).toISOString(),
+    isBot: true
+  });
+
+  // 3. Lucas Almeida
+  addMessageToChat('5511976543210', 'Lucas Almeida', {
+    id: 'seed_msg_3_in',
+    phone: '5511976543210',
+    fromMe: false,
+    senderName: 'Lucas Almeida',
+    text: 'O bar aceita cartão de crédito e pix no final da comanda?',
+    timestamp: new Date(now - 5 * 60 * 1000).toISOString(),
+    isBot: false
+  });
+  addMessageToChat('5511976543210', 'Lucas Almeida', {
+    id: 'seed_msg_3_out',
+    phone: '5511976543210',
+    fromMe: true,
+    senderName: 'Rick Guerra',
+    text: 'Fala aí Lucas! Com certeza! 🍻\n\nNo nosso bar o consumo é registrado diretamente na sua comanda individual. Na saída você pode acertar no caixa via Pix, Cartão de Crédito/Débito ou Dinheiro com total praticidade!',
+    timestamp: new Date(now - 4 * 60 * 1000).toISOString(),
+    isBot: true
+  });
+
+  // Ajustar estatísticas iniciais
+  state.stats.totalReceived = 3;
+  state.stats.totalAnswered = 3;
+}
+
+// Inicializar sementes iniciais
+seedInitialChatsIfEmpty();
+
 export function setWhatsAppDatabase(db: any) {
   if (db) {
     activeDb = db;
     loadGlossaryFromDb(activeDb).catch(console.error);
   }
 }
-
-const state: WhatsAppServiceState = {
-  status: 'disconnected',
-  qrCode: null,
-  connectedPhone: null,
-  connectedName: null,
-  lastConnectedAt: null,
-  stats: {
-    totalReceived: 0,
-    totalAnswered: 0,
-    totalEscalated: 0
-  }
-};
 
 /**
  * Carrega o glossário salvo do Firestore se existir
@@ -672,6 +744,103 @@ export function registerWhatsAppRoutes(app: Express, db?: any) {
         chat.contact.unreadCount = 0;
       }
       res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // 14. Mensagem Recebida do Usuário (Processador em Tempo Real / Simulador do WhatsApp Web)
+  app.post('/api/admin/whatsapp/incoming', async (req: Request, res: Response) => {
+    try {
+      const { phone, name, text } = req.body;
+      if (!phone || !text || !text.trim()) {
+        return res.status(400).json({ success: false, error: 'Número de telefone e texto da mensagem são obrigatórios.' });
+      }
+
+      const cleanPhone = phone.replace(/\D/g, '');
+      const senderName = name?.trim() || cleanPhone;
+      const incomingText = text.trim();
+
+      state.stats.totalReceived += 1;
+
+      // Mensagem recebida do Cliente
+      const inMsg: ChatMessage = {
+        id: `msg_in_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        phone: cleanPhone,
+        fromMe: false,
+        senderName,
+        text: incomingText,
+        timestamp: new Date().toISOString(),
+        isBot: false
+      };
+
+      // Processar inteligência e regras do Rick Guerra
+      const matchResult = matchIncomingMessage(incomingText, currentGlossary, currentConfig);
+      
+      addMessageToChat(cleanPhone, senderName, inMsg, matchResult.isEscalatedToHuman);
+
+      const chat = chatsMap.get(cleanPhone);
+      const isBotActiveForContact = chat?.contact.botEnabled !== false;
+      const shouldAutoReply = currentConfig.botEnabled && isBotActiveForContact;
+
+      let botMsg: ChatMessage | null = null;
+
+      if (shouldAutoReply) {
+        if (matchResult.isEscalatedToHuman) {
+          state.stats.totalEscalated += 1;
+        } else {
+          state.stats.totalAnswered += 1;
+        }
+
+        botMsg = {
+          id: `msg_out_${Date.now() + 10}_${Math.random().toString(36).substr(2, 4)}`,
+          phone: cleanPhone,
+          fromMe: true,
+          senderName: currentConfig.atendenteNome || 'Rick Guerra',
+          text: matchResult.responseText,
+          timestamp: new Date(Date.now() + 1000).toISOString(),
+          isBot: true
+        };
+
+        addMessageToChat(cleanPhone, senderName, botMsg);
+
+        // Registrar no histórico de logs
+        const logEntry = {
+          id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+          timestamp: new Date().toISOString(),
+          phone: cleanPhone,
+          senderName,
+          incomingText,
+          responseText: matchResult.responseText,
+          matchedRuleId: matchResult.matchedRule?.id || null,
+          matchedRuleTitle: matchResult.matchedRule?.title || null,
+          matchedKeywords: matchResult.matchedKeywords || [],
+          escalatedToHuman: matchResult.isEscalatedToHuman
+        };
+        logsHistory.unshift(logEntry);
+        if (logsHistory.length > 100) logsHistory.pop();
+      }
+
+      res.json({
+        success: true,
+        incomingMessage: inMsg,
+        autoReplyMessage: botMsg,
+        matchedRule: matchResult.matchedRule,
+        isEscalated: matchResult.isEscalatedToHuman,
+        typingDelaySeconds: currentConfig.typingDelaySeconds || 2
+      });
+    } catch (err: any) {
+      console.error('[WHATSAPP] Erro no endpoint /incoming:', err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // 15. Restaurar Conversas de Demonstração
+  app.post('/api/admin/whatsapp/chat/reset-demo', (req: Request, res: Response) => {
+    try {
+      chatsMap.clear();
+      seedInitialChatsIfEmpty();
+      res.json({ success: true, message: 'Conversas de demonstração restauradas com sucesso!' });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
     }
