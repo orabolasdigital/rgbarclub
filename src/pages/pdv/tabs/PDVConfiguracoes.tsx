@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc, getDocs, query, collection, deleteDoc, writeBatch,
 import { db } from '../../../lib/firebase';
 import { PDVProdutosConsolidado } from './PDVProdutosConsolidado';
 import { PDVDrive } from './PDVDrive';
+import { formatPhone } from '../../../utils/formValidation';
 
 import { PDVPromocoesManager } from './PDVPromocoesManager';
 
@@ -645,7 +646,7 @@ export function PDVConfiguracoes() {
                          </div>
                          <div>
                              <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Contato / Telefone</label>
-                             <input type="text" value={sistema.contato || ''} onChange={e => setSistema({...sistema, contato: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 text-sm rounded outline-none text-white focus:border-[#ff4d00]" placeholder="(11) 99999-9999" />
+                             <input type="text" value={sistema.contato || ''} onChange={e => setSistema({...sistema, contato: formatPhone(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 text-sm rounded outline-none text-white focus:border-[#ff4d00]" placeholder="(11) 98029-5452" />
                          </div>
                          <div>
                              <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Endereço da Empresa</label>

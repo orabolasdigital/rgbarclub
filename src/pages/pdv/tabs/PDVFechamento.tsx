@@ -27,6 +27,7 @@ import {
 import { db } from "../../../lib/firebase";
 
 import { generateFechamentoPDF, generateFechamentoHTML } from "../../../lib/fechamentoExport";
+import { formatPhone, validatePhone } from "../../../utils/formValidation";
 
 export function PDVFechamento({
   activeComandaId,
@@ -698,7 +699,15 @@ export function PDVFechamento({
       alert("Por favor, informe ou verifique o número do WhatsApp.");
       return;
     }
-    const cleanNumber = whatsappMsg.replace(/\D/g, "");
+    const val = validatePhone(whatsappMsg);
+    if (!val.isValid) {
+      alert(val.error || "Número de WhatsApp inválido.");
+      return;
+    }
+    let cleanNumber = whatsappMsg.replace(/\D/g, "");
+    if (!whatsappMsg.trim().startsWith("+") && cleanNumber.length <= 11) {
+      cleanNumber = `55${cleanNumber}`;
+    }
     const url = `https://wa.me/${cleanNumber}?text=Olá!%20Obrigado%20por%20sua%20visita.%20Aqui%20está%20o%20comprovante%20da%20sua%20comanda%20finalizada.`;
     window.open(url, "_blank");
   };
@@ -2178,8 +2187,8 @@ export function PDVFechamento({
               <input
                 type="text"
                 value={whatsappMsg}
-                onChange={(e) => setWhatsappMsg(e.target.value)}
-                placeholder="Ex: 11999999999"
+                onChange={(e) => setWhatsappMsg(formatPhone(e.target.value))}
+                placeholder="(11) 98029-5452"
                 className="w-full bg-[#111] border border-white/20 p-3 text-white rounded outline-none focus:border-green-500 font-barlow"
               />
               <button

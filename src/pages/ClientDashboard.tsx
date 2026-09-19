@@ -1211,6 +1211,16 @@ export function ClientDashboard() {
     setSaving(true);
     try {
       const emailToSave = user.email || profileData.email;
+
+      if (profileData.whatsapp && profileData.whatsapp.trim()) {
+        const vPhone = validatePhone(profileData.whatsapp);
+        if (!vPhone.isValid) {
+          alert(`⚠️ ${vPhone.message}`);
+          setSaving(false);
+          return;
+        }
+        profileData.whatsapp = vPhone.formatted;
+      }
       
       // Validar duplicidade com outros contatos
       const dupCheck = await checkStrictContactDuplicate({
@@ -1409,7 +1419,7 @@ export function ClientDashboard() {
                      required
                      value={regWhatsapp}
                      onChange={(e) => setRegWhatsapp(formatPhone(e.target.value))}
-                     placeholder="(11) 99999-9999"
+                     placeholder="(11) 98029-5452"
                      className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
                   />
                   {regErrors.whatsapp && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.whatsapp}</span>}
@@ -1738,8 +1748,9 @@ export function ClientDashboard() {
                 type="tel"
                 value={profileData.whatsapp}
                 onChange={(e) =>
-                  setProfileData({ ...profileData, whatsapp: e.target.value })
+                  setProfileData({ ...profileData, whatsapp: formatPhone(e.target.value) })
                 }
+                placeholder="(11) 98029-5452"
               />
               {user.email ? (
                 <Input

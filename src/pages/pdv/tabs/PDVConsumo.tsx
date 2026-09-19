@@ -28,7 +28,7 @@ import { db } from "../../../lib/firebase";
 import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validatePhone, validateEmail } from '../../../lib/validations';
+import { validateName, validatePhone, validateEmail, formatPhone } from '../../../lib/validations';
 import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate } from '../../../utils/crm';
 
 export function PDVConsumo({
@@ -1268,9 +1268,9 @@ export function PDVConsumo({
                     <ValidatedInput
                        label="WhatsApp *"
                        value={editClientWhatsapp}
-                       onChange={e=>setEditClientWhatsapp(e.target.value)}
+                       onChange={e=>setEditClientWhatsapp(formatPhone(e.target.value))}
                        required
-                       placeholder="(DD) 99999-9999"
+                       placeholder="(11) 98029-5452"
                        error={editClientErrors.whatsapp}
                        onClearError={() => setEditClientErrors({ ...editClientErrors, whatsapp: '' })}
                     />

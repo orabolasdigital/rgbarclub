@@ -7,7 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF, isBlockedEmail, validateEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF, isBlockedEmail, validateEmail, validatePhone } from '../utils/formValidation';
 import { SEO } from '../components/seo/SEO';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
@@ -154,8 +154,9 @@ export function Voucher() {
       return;
     }
 
-    if (!isValidWhatsApp(formData.whatsapp)) {
-      setErrorMsg('O número de celular está inválido ou incompleto. Digite o código de área e os 9 números reais.');
+    const vWhats = validatePhone(formData.whatsapp);
+    if (!vWhats.isValid) {
+      setErrorMsg(vWhats.message);
       return;
     }
 
@@ -497,7 +498,7 @@ export function Voucher() {
                  </div>
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">WhatsApp (com DDD) *</label>
-                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="(11) 90000-0000" />
+                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="(11) 98029-5452" />
                  </div>
                </div>
                

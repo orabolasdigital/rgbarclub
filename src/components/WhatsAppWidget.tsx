@@ -3,6 +3,7 @@ import { WhatsappLogo, X, PaperPlaneRight } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { IMAGES } from '../data/assets';
 import { useWhatsApp } from '../hooks/useWhatsApp';
+import { validatePhone, formatPhone, isValidName, formatName } from '../utils/formValidation';
 
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby3c2-S6G68Mv7kO07MIf4yA_eEItGz33V2cEOfn3F33tBv3wT1L-Y51gC5aTjQ22F6qA/exec";
 const RICK_FALLBACK = "https://static.wixstatic.com/media/02c8e0_00bf771362cf4af1a8dfe92399626435~mv2.png";
@@ -29,22 +30,7 @@ function RickAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
   );
 }
 
-function isValidName(name: string) {
-  const trimmed = name.trim();
-  if (trimmed.length < 3) return false;
-  
-  // Apenas letras e espaços
-  const regex = /^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/;
-  if (!regex.test(trimmed)) return false;
-  
-  return true;
-}
 
-function isValidPhone(phone: string) {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 11) return false;
-  return true;
-}
 
 export function WhatsAppWidget() {
   const { config: wppConfig } = useWhatsApp();
@@ -92,14 +78,7 @@ export function WhatsAppWidget() {
   }, [step, isOpen]);
 
   const handlePhoneInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let v = e.target.value;
-    v = v.replace(/\D/g, "");
-    if (v.length > 11) v = v.substring(0, 11);
-    
-    let formatted = v;
-    if (v.length > 2) formatted = `(${v.slice(0, 2)}) ` + v.slice(2);
-    if (v.length > 7) formatted = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
-    
+    const formatted = formatPhone(e.target.value);
     setFormData(prev => ({ ...prev, phone: formatted }));
     setErrors(prev => ({ ...prev, phone: '' }));
   };
@@ -110,16 +89,19 @@ export function WhatsAppWidget() {
       setErrors(prev => ({ ...prev, name: 'Por favor, informe seu nome completo (apenas letras, mín. 3).' }));
       return;
     }
+    setFormData(prev => ({ ...prev, name: formatName(nameVal) }));
     setErrors(prev => ({ ...prev, name: '' }));
     setStep(2);
   };
 
   const handleNextPhone = () => {
     const phoneVal = formData.phone.trim();
-    if (!phoneVal || !isValidPhone(phoneVal)) {
-      setErrors(prev => ({ ...prev, phone: 'Informe um WhatsApp com DDD válido.' }));
+    const vPhone = validatePhone(phoneVal);
+    if (!vPhone.isValid) {
+      setErrors(prev => ({ ...prev, phone: vPhone.message }));
       return;
     }
+    setFormData(prev => ({ ...prev, phone: vPhone.formatted }));
     setErrors(prev => ({ ...prev, phone: '' }));
     setStep(3);
   };
@@ -156,15 +138,24 @@ export function WhatsAppWidget() {
       setStep(1);
       newErrors.name = 'Por favor, informe seu nome completo.';
       hasError = true;
-    } else if (!formData.phone.trim() || !isValidPhone(formData.phone)) {
+    } else if (!formData.phone.trim()) {
       setStep(2);
-      newErrors.phone = 'Informe um WhatsApp com DDD válido.';
+      newErrors.phone = 'WhatsApp é obrigatório.';
       hasError = true;
-    } else if (!formData.subject) {
+    } else {
+      const vPhone = validatePhone(formData.phone);
+      if (!vPhone.isValid) {
+        setStep(2);
+        newErrors.phone = vPhone.message;
+        hasError = true;
+      }
+    }
+    
+    if (!hasError && !formData.subject) {
       setStep(3);
       newErrors.subject = 'Selecione o assunto do seu contato.';
       hasError = true;
-    } else if (!formData.visitorType) {
+    } else if (!hasError && !formData.visitorType) {
       setStep(4);
       newErrors.visitorType = 'Selecione o tipo de visitante.';
       hasError = true;
@@ -403,7 +394,7 @@ export function WhatsAppWidget() {
                     <div className="flex gap-2">
                       <input
                         type="tel"
-                        placeholder="Coloque seu WhatsApp aqui"
+                        placeholder="(11) 98029-5452"
                         value={formData.phone}
                         onChange={handlePhoneInput}
                         onKeyDown={(e) => {
@@ -706,7 +697,7 @@ export function WhatsAppWidget() {
                   <div className="flex gap-2">
                     <input
                       type="tel"
-                      placeholder="Coloque seu WhatsApp aqui"
+                      placeholder="(11) 98029-5452"
                       value={formData.phone}
                       onChange={handlePhoneInput}
                       onKeyDown={(e) => {

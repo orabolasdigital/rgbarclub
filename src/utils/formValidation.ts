@@ -553,7 +553,7 @@ export function formatPhone(phone: string): string {
   // Caso internacional com +
   if (trimmed.startsWith('+')) {
     const rawDigits = trimmed.replace(/\D/g, '');
-    // Se for +55 seguido de 10 ou 11 dígitos brasileiros, converter para o padrão BR (XX) XXXXX-XXXX
+    // Se for +55 seguido de 10 ou 11 dígitos brasileiros, converter para o padrão BR (XX) 9XXXX-XXXX
     if (rawDigits.startsWith('55') && (rawDigits.length === 12 || rawDigits.length === 13)) {
       return formatBrazilianPhoneDigits(rawDigits.substring(2));
     }
@@ -604,46 +604,61 @@ export function toWhatsAppApiNumber(phone: string): string {
   return cleaned;
 }
 
-export function validatePhone(phone: string): { isValid: boolean; message: string; formatted: string } {
+export function validatePhone(phone: string): { isValid: boolean; message: string; error?: string; formatted: string } {
   if (!phone || !String(phone).trim()) {
-    return { isValid: false, message: 'WhatsApp é obrigatório', formatted: '' };
+    return { isValid: false, message: 'WhatsApp é obrigatório', error: 'WhatsApp é obrigatório', formatted: '' };
   }
 
   const trimmed = String(phone).trim();
   const formatted = formatPhone(trimmed);
+  const fail = (msg: string) => ({ isValid: false, message: msg, error: msg, formatted });
+
   const isInternational = trimmed.startsWith('+') && !trimmed.replace(/\D/g, '').startsWith('55');
 
   // Validação para número internacional (gringo)
   if (isInternational) {
     const digits = trimmed.replace(/\D/g, '');
     if (digits.length < 8) {
-      return { isValid: false, message: 'Número internacional incompleto (mínimo 8 dígitos)', formatted };
+      return fail('Número internacional incompleto (mínimo 8 dígitos)');
     }
     if (digits.length > 15) {
-      return { isValid: false, message: 'Número internacional inválido (máximo 15 dígitos conforme padrão E.164)', formatted };
+      return fail('Número internacional inválido (máximo 15 dígitos conforme padrão E.164)');
+    }
+    // DDI não pode começar com 0
+    if (digits.startsWith('0')) {
+      return fail('Número internacional inválido (código de país não pode iniciar com 0)');
     }
     if (isBlockedPhone(digits)) {
-      return { isValid: false, message: 'Este número não é permitido no sistema', formatted };
+      return fail('Este número não é permitido no sistema');
     }
     // Todos os dígitos iguais (ex: +1 1111111111)
     if (/^(\d)\1+$/.test(digits)) {
-      return { isValid: false, message: 'Número internacional inválido (todos os dígitos repetidos)', formatted };
+      return fail('Número internacional inválido (todos os dígitos repetidos)');
     }
     // Sequência de 4 ou mais dígitos iguais seguidos (ex: 5555)
     if (/(.)\1{3,}/.test(digits)) {
-      return { isValid: false, message: 'Número internacional inválido (sequência de dígitos repetidos)', formatted };
+      return fail('Número internacional inválido (sequência de 4 ou mais dígitos repetidos)');
     }
-    // Pouca variedade de dígitos (mínimo 3 dígitos distintos)
-    if (new Set(digits).size < 3) {
-      return { isValid: false, message: 'Número internacional inválido (pouca variedade de dígitos)', formatted };
+    // Padrão repetitivo de blocos (ex: 12121212, 123123123)
+    if (/^(\d{2})\1{3,}$/.test(digits) || /^(\d{3})\1{2,}$/.test(digits) || /^(\d{4})\1+$/.test(digits)) {
+      return fail('Número internacional inválido (padrão de repetição detectado)');
     }
-    // Sequências óbvias
-    const fakeSeqInt = ['12345678', '87654321', '98765432', '12341234', '01234567'];
+    // Pouca variedade de dígitos (mínimo 4 dígitos distintos para 9+ dígitos, ou 3 para menores)
+    const minVariety = digits.length >= 9 ? 4 : 3;
+    if (new Set(digits).size < minVariety) {
+      return fail('Número internacional inválido (pouca variedade de dígitos)');
+    }
+    // Sequências óbvias contínuas
+    const fakeSeqInt = [
+      '012345', '123456', '234567', '345678', '456789', '567890',
+      '987654', '876543', '765432', '654321', '543210',
+      '12341234', '121212', '989898'
+    ];
     if (fakeSeqInt.some(seq => digits.includes(seq))) {
-      return { isValid: false, message: 'Número internacional de teste ou falso não permitido', formatted };
+      return fail('Número internacional de teste ou sequência falsa não permitido');
     }
 
-    return { isValid: true, message: '', formatted };
+    return { isValid: true, message: '', error: undefined, formatted };
   }
 
   // Validação de número Nacional (Brasil)
@@ -653,40 +668,40 @@ export function validatePhone(phone: string): { isValid: boolean; message: strin
   }
 
   if (isBlockedPhone(rawDigits) || isBlockedPhone(`55${rawDigits}`)) {
-    return { isValid: false, message: 'Este WhatsApp não é permitido para cadastro de clientes', formatted };
+    return fail('Este WhatsApp não é permitido para cadastro de clientes');
   }
 
   if (rawDigits.length < 11) {
-    return { isValid: false, message: 'WhatsApp incompleto: celular com DDD deve ter 11 dígitos no formato (11) 98029-5452', formatted };
+    return fail('WhatsApp incompleto: celular com DDD deve ter 11 dígitos no formato (11) 98029-5452');
   }
   if (rawDigits.length > 11) {
-    return { isValid: false, message: 'WhatsApp brasileiro deve conter exatamente 11 dígitos com DDD (ex: (11) 98029-5452)', formatted };
+    return fail('WhatsApp brasileiro deve conter exatamente 11 dígitos com DDD (ex: (11) 98029-5452)');
   }
 
   // 1. DDD válido oficial da Anatel
   const ddd = parseInt(rawDigits.substring(0, 2), 10);
   if (!VALID_BRAZILIAN_DDDS.has(ddd)) {
-    return { isValid: false, message: `DDD (${rawDigits.substring(0, 2)}) inválido. Informe um DDD brasileiro válido (ex: 11, 21, 31, etc.)`, formatted };
+    return fail(`DDD (${rawDigits.substring(0, 2)}) inválido. Informe um DDD brasileiro válido (ex: 11, 21, 31, etc.)`);
   }
 
   // 2. Nono dígito obrigatório
   if (rawDigits[2] !== '9') {
-    return { isValid: false, message: 'Celular com DDD deve iniciar com o dígito 9 (ex: (11) 98029-5452)', formatted };
+    return fail('Celular com DDD deve iniciar com o dígito 9 (ex: (11) 98029-5452)');
   }
 
-  // 3. Segundo dígito do celular não pode ser 0 ou 1
+  // 3. Segundo dígito do celular não pode ser 0 ou 1 (não existem faixas móveis ativas 90 ou 91 no Brasil)
   if (rawDigits[3] === '0' || rawDigits[3] === '1') {
-    return { isValid: false, message: 'Número de celular inválido após o dígito 9 (não existem celulares iniciados em 90 ou 91)', formatted };
+    return fail('Número de celular inválido após o dígito 9 (não existem celulares iniciados em 90 ou 91)');
   }
 
-  // 4. Inteligência Anti-Fake: Todos os dígitos iguais (ex: 11111111111, 99999999999)
+  // 4. Inteligência Anti-Fake: Todos os dígitos iguais (ex: 11111111111, 99999999999, 00000000000)
   if (/^(\d)\1{10}$/.test(rawDigits)) {
-    return { isValid: false, message: 'Número de WhatsApp inválido (todos os dígitos repetidos)', formatted };
+    return fail('Número de WhatsApp inválido (todos os dígitos repetidos)');
   }
 
   // 5. Sequência de 4 ou mais dígitos iguais repetidos seguidos (ex: 1198888..., 1190000...)
   if (/(.)\1{3,}/.test(rawDigits)) {
-    return { isValid: false, message: 'Número de WhatsApp inválido (sequência de dígitos repetidos)', formatted };
+    return fail('Número de WhatsApp inválido (sequência de 4 ou mais dígitos repetidos)');
   }
 
   // 6. Repetição excessiva no corpo do telefone (os últimos 8 dígitos não podem ter 5 ou mais repetições do mesmo dígito)
@@ -695,27 +710,44 @@ export function validatePhone(phone: string): { isValid: boolean; message: strin
   for (const char of phoneBody) {
     digitCounts[char] = (digitCounts[char] || 0) + 1;
     if (digitCounts[char] >= 5) {
-      return { isValid: false, message: 'Número de WhatsApp inválido (dígitos repetidos no corpo do telefone)', formatted };
+      return fail('Número de WhatsApp inválido (dígitos repetidos excessivamente)');
     }
   }
 
-  // 7. Variedade mínima de dígitos: no mínimo 4 dígitos distintos
-  if (new Set(rawDigits).size < 4) {
-    return { isValid: false, message: 'Número de WhatsApp inválido ou suspeito (pouca variedade de dígitos)', formatted };
+  // 7. Padrões alternados ou repetitivos em blocos (ex: 82828282, 12121212, 12341234, 11223344)
+  if (/^(\d{2})\1{3}$/.test(phoneBody) || /^(\d{4})\1$/.test(phoneBody)) {
+    return fail('Número de WhatsApp inválido (padrão de repetição detectado)');
+  }
+  if (/^(\d)\1(\d)\2(\d)\3(\d)\4$/.test(phoneBody)) {
+    return fail('Número de WhatsApp inválido (sequência de pares repetidos)');
   }
 
-  // 8. Sequências óbvias e espelhadas / repetitivas
+  // 8. Variedade mínima de dígitos: no mínimo 4 dígitos distintos
+  if (new Set(rawDigits).size < 4) {
+    return fail('Número de WhatsApp inválido ou suspeito (pouca variedade de dígitos)');
+  }
+
+  // 9. Sequências contínuas óbvias (crescentes ou decrescentes de 5 ou mais dígitos)
+  const continuousSequences = [
+    '01234', '12345', '23456', '34567', '45678', '56789',
+    '98765', '87654', '76543', '65432', '54321', '43210'
+  ];
+  if (continuousSequences.some(seq => rawDigits.includes(seq))) {
+    return fail('Número de WhatsApp inválido (sequência numérica contínua detectada)');
+  }
+
+  // 10. Sequências e padrões falsos conhecidos
   const fakeSequences = [
     '123456', '234567', '345678', '456789', '012345',
     '987654', '876543', '765432', '654321', '543210',
-    '121212', '989898', '101010', '010101', '12341234',
+    '121212', '989898', '101010', '010101', '12341234', '98769876',
     '12345678', '87654321'
   ];
   if (fakeSequences.some(seq => rawDigits.includes(seq))) {
-    return { isValid: false, message: 'Número de WhatsApp de teste ou sequência falsa não permitido', formatted };
+    return fail('Número de WhatsApp de teste ou sequência falsa não permitido');
   }
 
-  // 9. Telefones falsos e de teste conhecidos
+  // 11. Telefones falsos e de teste conhecidos
   const fakePhones = [
     '11999999999', '11988888888', '11977777777', '11966666666', '11955555555',
     '11944444444', '11933333333', '11922222222', '11911111111', '11900000000',
@@ -723,10 +755,10 @@ export function validatePhone(phone: string): { isValid: boolean; message: strin
     '9876543210'
   ];
   if (fakePhones.includes(rawDigits)) {
-    return { isValid: false, message: 'Número de WhatsApp de teste ou falso não permitido', formatted };
+    return fail('Número de WhatsApp de teste ou falso não permitido');
   }
 
-  return { isValid: true, message: '', formatted };
+  return { isValid: true, message: '', error: undefined, formatted };
 }
 
 export function formatTextStartingWithCapital(text: string): string {

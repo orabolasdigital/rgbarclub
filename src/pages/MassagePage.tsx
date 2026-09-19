@@ -10,7 +10,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome, validateEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome, validateEmail, validatePhone } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Sparkles: Sparkle, Drop, Star, Info, CheckCircle, Clock
@@ -201,8 +201,9 @@ export default function MassagePage() {
         return;
     }
 
-    if (!isValidWhatsApp(formData.whatsapp)) {
-        alert("O CÓDIGO 08 APARECEU NO SISTEMA: O número de WhatsApp é inválido. Por favor, digite o ddd e seu numero ex: (11) 90000-0000");
+    const vWhats = validatePhone(formData.whatsapp);
+    if (!vWhats.isValid) {
+        alert(`O CÓDIGO 08 APARECEU NO SISTEMA: ${vWhats.message}`);
         return;
     }
 
@@ -474,7 +475,7 @@ export default function MassagePage() {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
-                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 90000-0000" />
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 98029-5452" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>

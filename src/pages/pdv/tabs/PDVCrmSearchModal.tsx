@@ -3,7 +3,7 @@ import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationC
 import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validateSobrenome, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
+import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF } from '../../../lib/validations';
 import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
@@ -1530,8 +1530,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="WhatsApp"
                     value={whatsapp}
-                    onChange={e=>setWhatsapp(e.target.value)}
-                    placeholder="(11) 99999-9999"
+                    onChange={e=>setWhatsapp(formatPhone(e.target.value))}
+                    placeholder="(11) 98029-5452"
                     error={formErrors.whatsapp}
                     onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
                  />
@@ -1610,8 +1610,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="WhatsApp"
                     value={whatsapp}
-                    onChange={e=>setWhatsapp(e.target.value)}
-                    placeholder="(11) 99999-9999"
+                    onChange={e=>setWhatsapp(formatPhone(e.target.value))}
+                    placeholder="(11) 98029-5452"
                     error={formErrors.whatsapp}
                     onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
                  />
