@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
-import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail, validatePhone, formatPhone } from '../utils/formValidation';
+import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail, validatePhone, formatPhone, formatName } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -376,7 +376,7 @@ export function Checkout() {
                       label="Nome *"
                       type="text"
                       value={firstName}
-                      onChange={e => setFirstName(e.target.value)}
+                      onChange={e => setFirstName(formatName(e.target.value))}
                       placeholder="Ex: Cristiano"
                       required
                     />
@@ -386,7 +386,7 @@ export function Checkout() {
                       label="Sobrenome *"
                       type="text"
                       value={lastName}
-                      onChange={e => setLastName(e.target.value)}
+                      onChange={e => setLastName(formatName(e.target.value))}
                       placeholder="Ex: Silva"
                       required
                     />

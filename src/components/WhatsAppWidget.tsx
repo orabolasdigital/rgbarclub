@@ -339,7 +339,7 @@ export function WhatsAppWidget() {
                         placeholder="Digite seu nome aqui"
                         value={formData.name}
                         onChange={(e) => {
-                          setFormData(prev => ({ ...prev, name: e.target.value }));
+                          setFormData(prev => ({ ...prev, name: formatName(e.target.value) }));
                           setErrors(prev => ({ ...prev, name: '' }));
                         }}
                         onKeyDown={(e) => {
@@ -642,7 +642,7 @@ export function WhatsAppWidget() {
                       placeholder="Digite seu nome aqui"
                       value={formData.name}
                       onChange={(e) => {
-                        setFormData(prev => ({ ...prev, name: e.target.value }));
+                        setFormData(prev => ({ ...prev, name: formatName(e.target.value) }));
                         setErrors(prev => ({ ...prev, name: '' }));
                       }}
                       onKeyDown={(e) => {

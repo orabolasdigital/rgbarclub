@@ -381,7 +381,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                       label="Primeiro Nome *"
                       type="text"
                       value={firstName}
-                      onChange={e => setFirstName(e.target.value)}
+                      onChange={e => setFirstName(formatName(e.target.value))}
                       placeholder="Seu nome"
                     />
                   </div>
@@ -390,7 +390,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                       label="Sobrenome *"
                       type="text"
                       value={lastName}
-                      onChange={e => setLastName(e.target.value)}
+                      onChange={e => setLastName(formatName(e.target.value))}
                       placeholder="Seu sobrenome"
                     />
                   </div>

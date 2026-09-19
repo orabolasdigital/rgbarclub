@@ -146,6 +146,10 @@ export default function BarberPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'nome' || name === 'sobrenome') {
+      setFormData({ ...formData, [name]: formatName(value) });
+      return;
+    }
     if (name === 'whatsapp') {
       setFormData({ ...formData, [name]: formatWhatsApp(value) });
       return;

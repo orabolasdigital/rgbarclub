@@ -35,7 +35,8 @@ import {
   isBlockedEmail,
   validateCPF, 
   formatPhone, 
-  formatCPF 
+  formatCPF,
+  formatName
 } from "../lib/validations";
 
 export function ClientDashboard() {
@@ -1212,6 +1213,26 @@ export function ClientDashboard() {
     try {
       const emailToSave = user.email || profileData.email;
 
+      if (profileData.firstName) {
+        const vNome = validateName(profileData.firstName, 'Nome');
+        if (!vNome.isValid) {
+          alert(`⚠️ ${vNome.message}`);
+          setSaving(false);
+          return;
+        }
+        profileData.firstName = vNome.formatted;
+      }
+
+      if (profileData.lastName) {
+        const vSobrenome = validateSobrenome(profileData.lastName);
+        if (!vSobrenome.isValid) {
+          alert(`⚠️ ${vSobrenome.message}`);
+          setSaving(false);
+          return;
+        }
+        profileData.lastName = vSobrenome.formatted;
+      }
+
       if (profileData.whatsapp && profileData.whatsapp.trim()) {
         const vPhone = validatePhone(profileData.whatsapp);
         if (!vPhone.isValid) {
@@ -1389,7 +1410,7 @@ export function ClientDashboard() {
                        type="text"
                        required
                        value={regNome}
-                       onChange={(e) => setRegNome(e.target.value)}
+                       onChange={(e) => setRegNome(formatName(e.target.value))}
                        placeholder="Ex: Carlos"
                        className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
                     />
@@ -1402,7 +1423,7 @@ export function ClientDashboard() {
                     <input
                        type="text"
                        value={regSobrenome}
-                       onChange={(e) => setRegSobrenome(e.target.value)}
+                       onChange={(e) => setRegSobrenome(formatName(e.target.value))}
                        placeholder="Ex: Silva"
                        className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
                     />
@@ -1729,7 +1750,7 @@ export function ClientDashboard() {
                 onChange={(e) =>
                   setProfileData({
                     ...profileData,
-                    firstName: e.target.value,
+                    firstName: formatName(e.target.value),
                   })
                 }
                 required
@@ -1739,7 +1760,7 @@ export function ClientDashboard() {
                 type="text"
                 value={profileData.lastName}
                 onChange={(e) =>
-                  setProfileData({ ...profileData, lastName: e.target.value })
+                  setProfileData({ ...profileData, lastName: formatName(e.target.value) })
                 }
                 required
               />

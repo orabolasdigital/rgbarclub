@@ -3,7 +3,7 @@ import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationC
 import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF } from '../../../lib/validations';
+import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName } from '../../../lib/validations';
 import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
@@ -1513,7 +1513,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="Nome *"
                     value={nome}
-                    onChange={e=>setNome(e.target.value)}
+                    onChange={e=>setNome(formatName(e.target.value))}
                     required
                     error={formErrors.nome}
                     onClearError={() => setFormErrors({ ...formErrors, nome: '', general: '' })}
@@ -1521,7 +1521,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="Sobrenome"
                     value={sobrenome}
-                    onChange={e=>setSobrenome(e.target.value)}
+                    onChange={e=>setSobrenome(formatName(e.target.value))}
                     error={formErrors.sobrenome}
                     onClearError={() => setFormErrors({ ...formErrors, sobrenome: '', general: '' })}
                  />
@@ -1593,7 +1593,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="Nome *"
                     value={nome}
-                    onChange={e=>setNome(e.target.value)}
+                    onChange={e=>setNome(formatName(e.target.value))}
                     required
                     error={formErrors.nome}
                     onClearError={() => setFormErrors({ ...formErrors, nome: '', general: '' })}
@@ -1601,7 +1601,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="Sobrenome"
                     value={sobrenome}
-                    onChange={e=>setSobrenome(e.target.value)}
+                    onChange={e=>setSobrenome(formatName(e.target.value))}
                     error={formErrors.sobrenome}
                     onClearError={() => setFormErrors({ ...formErrors, sobrenome: '', general: '' })}
                  />

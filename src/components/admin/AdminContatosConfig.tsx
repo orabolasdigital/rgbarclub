@@ -7,7 +7,7 @@ import { Tabs } from '../ui/Tabs';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
 import { Badge } from '../ui/Badge';
 import { CRMContact, addOrUpdateCRMContact, findContactDuplicate, checkStrictContactDuplicate } from '../../utils/crm';
-import { validateName, validateSobrenome } from '../../utils/formValidation';
+import { validateName, validateSobrenome, formatName } from '../../utils/formValidation';
 import { validatePhone, validateEmail, validateCPF } from '../../lib/validations';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
@@ -2072,11 +2072,11 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Nome</label>
-                    <input type="text" value={selectedContact.nome || ''} onChange={(e) => handleEditStart(selectedContact, 'nome', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                    <input type="text" value={selectedContact.nome || ''} onChange={(e) => handleEditStart(selectedContact, 'nome', formatName(e.target.value))} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                   </div>
                   <div>
                     <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Sobrenome</label>
-                    <input type="text" value={selectedContact.sobrenome || ''} onChange={(e) => handleEditStart(selectedContact, 'sobrenome', e.target.value)} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
+                    <input type="text" value={selectedContact.sobrenome || ''} onChange={(e) => handleEditStart(selectedContact, 'sobrenome', formatName(e.target.value))} onBlur={() => handleEditSave(selectedContact)} className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-rg-orange outline-none rounded" />
                   </div>
                   <div className="col-span-2">
                     <label className="block text-xs font-oswald text-gray-400 mb-1 flex justify-between items-center">

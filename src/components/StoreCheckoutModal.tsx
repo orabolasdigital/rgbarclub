@@ -540,11 +540,11 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Primeiro Nome *</label>
-                  <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-colors" placeholder="Ex: Cristiano" />
+                  <input type="text" value={firstName} onChange={e => setFirstName(formatName(e.target.value))} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-colors" placeholder="Ex: Cristiano" />
                 </div>
                 <div>
                   <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">Sobrenome *</label>
-                  <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-colors" placeholder="Ex: Silva" />
+                  <input type="text" value={lastName} onChange={e => setLastName(formatName(e.target.value))} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-colors" placeholder="Ex: Silva" />
                 </div>
               </div>
               <div>

@@ -26,25 +26,23 @@ export function isValidName(name: string): boolean {
    if (!name) return false;
    const trimmed = name.trim();
    
-   // Must contain only letters (with PT accents) and spaces
+   // Deve conter apenas letras (com acentos) e espaços (sem números e sem caracteres especiais)
    if (!/^[a-zA-Z\u00C0-\u00FF\s]+$/.test(trimmed)) return false;
 
-   // Length between 4 and 20 characters
-   if (trimmed.length < 4 || trimmed.length > 20) return false;
-
    const cleanLetters = trimmed.replace(/\s/g, '');
-   if (cleanLetters.length < 4 || cleanLetters.length > 20) return false;
+   // Mínimo de 3 caracteres (apenas letras)
+   if (cleanLetters.length < 3 || cleanLetters.length > 60) return false;
 
-   // Repeated sequences check
+   // Checagem de caracteres repetidos (ex: aaa, bbb)
    if (hasRepeatedSequences(trimmed)) return false;
 
-   // Intelligent check: Reject questions or phrases
+   // Rejeitar perguntas ou termos conversacionais
    const lower = trimmed.toLowerCase();
    for (const pattern of NON_NAME_PATTERNS) {
      if (pattern.test(lower)) return false;
    }
 
-   // At least one vowel required
+   // Pelo menos uma vogal
    if (!/[aeiouáéíóúâêîôûãõàèìòùäëïöü]/i.test(cleanLetters)) return false;
 
    return true;
@@ -52,58 +50,65 @@ export function isValidName(name: string): boolean {
 
 export function formatName(name: string): string {
   if (!name) return '';
-  const cleaned = name.replace(/[^a-zA-Z\u00C0-\u00FF\s]/g, '');
-  const words = cleaned.trim().replace(/\s+/g, ' ').split(' ');
-  const formatted = words
-    .map(word => {
-      if (word.length === 0) return '';
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-    })
-    .join(' ');
+  // Filtra tudo que NÃO for letra ou espaço (remove números e caracteres especiais)
+  const cleaned = name.replace(/[^a-zA-Z\u00C0-\u00FF\s]/g, '').replace(/\s{2,}/g, ' ');
+  const hasTrailingSpace = /\s$/.test(cleaned);
+  const words = cleaned.trim().split(' ').filter(Boolean);
   
-  return formatted.substring(0, 20);
+  // Máscara: Primeira letra maiúscula de cada palavra, restante minúsculo (ex: Cristiano Garcia, Ale Caldas)
+  const formattedWords = words.map(word => {
+    return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  });
+  
+  const joined = formattedWords.join(' ');
+  const result = hasTrailingSpace && joined.length > 0 ? joined + ' ' : joined;
+  return result.slice(0, 60);
 }
 
-export function validateName(name: string, fieldName: string = 'Nome'): { isValid: boolean; message: string; formatted: string } {
+export function validateName(name: string, fieldName: string = 'Nome'): { isValid: boolean; message: string; error?: string; formatted: string } {
   const formatted = formatName(name);
-  if (!name || name.trim().length === 0) {
-    return { isValid: false, message: `${fieldName} é obrigatório`, formatted };
+  const fail = (msg: string) => ({ isValid: false, message: msg, error: msg, formatted });
+
+  if (!name || !name.trim()) {
+    return fail(`${fieldName} é obrigatório`);
   }
 
   const trimmed = name.trim();
 
+  // Não pode conter números nem caracteres especiais
   if (!/^[a-zA-Z\u00C0-\u00FF\s]+$/.test(trimmed)) {
-    return { isValid: false, message: `${fieldName} deve conter apenas letras (sem números ou símbolos)`, formatted };
+    return fail(`${fieldName} deve conter apenas letras (sem números ou caracteres especiais)`);
   }
 
   const cleanLetters = trimmed.replace(/\s/g, '');
-  if (cleanLetters.length < 4) {
-    return { isValid: false, message: `${fieldName} deve ter no mínimo 4 letras`, formatted };
+  // Mínimo de 3 caracteres
+  if (cleanLetters.length < 3) {
+    return fail(`${fieldName} deve ter no mínimo 3 caracteres`);
   }
 
-  if (cleanLetters.length > 20 || trimmed.length > 20) {
-    return { isValid: false, message: `${fieldName} deve ter no máximo 20 caracteres`, formatted };
+  if (cleanLetters.length > 60 || trimmed.length > 60) {
+    return fail(`${fieldName} deve ter no máximo 60 caracteres`);
   }
 
   if (hasRepeatedSequences(trimmed)) {
-    return { isValid: false, message: `Insira um ${fieldName.toLowerCase()} válido (sem repetições)`, formatted };
+    return fail(`Insira um ${fieldName.toLowerCase()} válido (sem repetições)`);
   }
 
   const lower = trimmed.toLowerCase();
   for (const pattern of NON_NAME_PATTERNS) {
     if (pattern.test(lower)) {
-      return { isValid: false, message: `Digite apenas o ${fieldName.toLowerCase()} (não digite frases ou perguntas)`, formatted };
+      return fail(`Digite apenas o ${fieldName.toLowerCase()} (não digite frases ou perguntas)`);
     }
   }
 
   if (!/[aeiouáéíóúâêîôûãõàèìòùäëïöü]/i.test(cleanLetters)) {
-    return { isValid: false, message: `Insira um ${fieldName.toLowerCase()} válido`, formatted };
+    return fail(`Insira um ${fieldName.toLowerCase()} válido`);
   }
 
-  return { isValid: true, message: '', formatted };
+  return { isValid: true, message: '', error: undefined, formatted };
 }
 
-export function validateSobrenome(sobrenome: string): { isValid: boolean; message: string; formatted: string } {
+export function validateSobrenome(sobrenome: string): { isValid: boolean; message: string; error?: string; formatted: string } {
   return validateName(sobrenome, 'Sobrenome');
 }
 

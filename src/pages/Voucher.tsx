@@ -95,6 +95,10 @@ export function Voucher() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    if (name === 'nome' || name === 'sobrenome') {
+      setFormData({ ...formData, [name]: formatName(value) });
+      return;
+    }
     if (name === 'document') {
       if (docType === 'CPF') {
         setFormData({ ...formData, [name]: formatCPF(value) });

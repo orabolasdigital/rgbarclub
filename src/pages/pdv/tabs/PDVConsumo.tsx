@@ -28,7 +28,7 @@ import { db } from "../../../lib/firebase";
 import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validatePhone, validateEmail, formatPhone } from '../../../lib/validations';
+import { validateName, validatePhone, validateEmail, formatPhone, formatName } from '../../../lib/validations';
 import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate } from '../../../utils/crm';
 
 export function PDVConsumo({
@@ -1251,7 +1251,7 @@ export function PDVConsumo({
                     <ValidatedInput
                        label="Nome *"
                        value={editClientNome}
-                       onChange={e=>setEditClientNome(e.target.value)}
+                       onChange={e=>setEditClientNome(formatName(e.target.value))}
                        required
                        error={editClientErrors.nome}
                        onClearError={() => setEditClientErrors({ ...editClientErrors, nome: '' })}
@@ -1259,7 +1259,7 @@ export function PDVConsumo({
                     <ValidatedInput
                        label="Sobrenome"
                        value={editClientSobrenome}
-                       onChange={e=>setEditClientSobrenome(e.target.value)}
+                       onChange={e=>setEditClientSobrenome(formatName(e.target.value))}
                        error={editClientErrors.sobrenome}
                        onClearError={() => setEditClientErrors({ ...editClientErrors, sobrenome: '' })}
                     />
