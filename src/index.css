@@ -421,12 +421,22 @@ input, textarea { -webkit-user-select: auto; user-select: auto; }
   --mouse-ty: 50%;
 }
 .image-reveal-container .flashlight-mask {
-  mask-image: radial-gradient(circle 220px at var(--mouse-tx) var(--mouse-ty), black 0%, rgba(0,0,0,0.5) 40%, transparent 80%);
-  -webkit-mask-image: radial-gradient(circle 220px at var(--mouse-tx) var(--mouse-ty), black 0%, rgba(0,0,0,0.5) 40%, transparent 80%);
+  mask-image: radial-gradient(circle 260px at var(--mouse-tx) var(--mouse-ty), black 20%, rgba(0,0,0,0.6) 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle 260px at var(--mouse-tx) var(--mouse-ty), black 20%, rgba(0,0,0,0.6) 55%, transparent 100%);
   opacity: 0;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.35s ease;
 }
 .image-reveal-container:hover .flashlight-mask {
+  opacity: 1;
+}
+
+.image-reveal-container .flashlight-glow {
+  background: radial-gradient(circle 280px at var(--mouse-tx) var(--mouse-ty), color-mix(in srgb, var(--evento-cor-atual, #ff4d00) 45%, transparent) 0%, color-mix(in srgb, var(--evento-cor-atual, #ff4d00) 18%, transparent) 45%, transparent 75%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  mix-blend-mode: screen;
+}
+.image-reveal-container:hover .flashlight-glow {
   opacity: 1;
 }
 

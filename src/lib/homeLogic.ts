@@ -683,7 +683,9 @@ export function initHomeLogic() {
               freqStr = freqStr.replace('Toda 4º Sábado Bimestral', 'Todo 4º Sábado Bimestral');
           }
 
-          const periodicidadeTag = event.isBimestral ? 'BIMESTRAL' : 'MENSAL';
+          const specialTagText = event.specialTag?.text ? String(event.specialTag.text).trim() : '';
+          const isPeriodic = specialTagText.toUpperCase() === 'MENSAL' || specialTagText.toUpperCase() === 'BIMESTRAL';
+          const validSpecialTag = specialTagText && !isPeriodic ? specialTagText : null;
           const cardImg = event.img || event.rawEvent?.imageUrl || event.rawEvent?.image || event.rawEvent?.img || event.rawEvent?.socialShareImage || '/images/@rgbarclub-geral-logo.webp';
 
           return `
@@ -708,10 +710,11 @@ export function initHomeLogic() {
                   
                   <div class="flex flex-col h-full relative z-20 justify-end pb-5 pt-[100px] md:pt-[140px]">
                       <div class="flex flex-col items-center w-full px-5 pb-0">
-                          <div class="flex items-center gap-1.5 mb-1.5 flex-wrap justify-center">
-                              <span class="px-2 py-0.5 bg-[#ff4d00]/20 border border-[#ff4d00]/50 font-oswald text-[9px] tracking-widest uppercase text-[#ff4d00] font-semibold">${periodicidadeTag}</span>
-                              ${event.specialTag ? `<span class="px-2 py-0.5 bg-black/60 font-oswald text-[9px] tracking-widest uppercase border inline-block whitespace-nowrap" style="border-color: ${event.color}; color: white; border-width: 0.5px;">${event.specialTag.text}</span>` : ''}
-                          </div>
+                          ${validSpecialTag ? `
+                              <div class="flex items-center gap-1.5 mb-1.5 flex-wrap justify-center">
+                                  <span class="px-2 py-0.5 bg-black/60 font-oswald text-[9px] tracking-widest uppercase border inline-block whitespace-nowrap" style="border-color: ${event.color}; color: white; border-width: 0.5px;">${validSpecialTag}</span>
+                              </div>
+                          ` : ''}
                           <span class="font-oswald text-gray-400 text-[10px] uppercase tracking-[0.15em] mb-1">${event.dateStr} • ${event.time}</span>
                           <h3 class="font-alfa text-[1.4rem] md:text-[1.6rem] tracking-tighter text-center leading-none uppercase mb-1 drop-shadow-md" style="color: ${event.color}">${event.title}</h3>
                           <span class="font-oswald text-[9px] md:text-[10px] uppercase tracking-wider text-[#ff4d00] text-center drop-shadow-sm mb-1">${freqStr}</span>

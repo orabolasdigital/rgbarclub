@@ -143,6 +143,9 @@ export function Home() {
                            if (tagLower.includes('leather')) {
                                return '/images/@rgbarclub-agenda-allleather.webp';
                            }
+                           if (tagLower.includes('urso') || tagLower.includes('bear') || tagLower.includes('truck')) {
+                               return '/images/@rgbarclub-agenda-truckbeer.webp';
+                           }
                        }
 
                        return '/images/@rgbarclub-geral-logo.webp';
@@ -523,11 +526,15 @@ export function Home() {
                         }
                       }} 
                       alt={bannerData?.title || "Evento Destaque Base"} 
-                      className="w-full h-full object-cover opacity-95 brightness-[0.90] transition-transform duration-[800ms] ease-out group-hover:scale-105" 
+                      className="w-full h-full object-cover brightness-[0.78] contrast-[1.12] saturate-[0.40] grayscale-[20%] transition-all duration-[700ms] ease-out group-hover:scale-105" 
                     />
                     
-                    <div className="absolute inset-0 bg-black/15 pointer-events-none"></div>
+                    {/* Filtros para colorir na cor do evento com brilho controlado (estilo cards de fetiche) */}
+                    <div className="absolute inset-0 pointer-events-none mix-blend-color opacity-75 transition-colors duration-500" style={{ backgroundColor: 'var(--evento-cor-atual, #ff4d00)' }}></div>
+                    <div className="absolute inset-0 pointer-events-none mix-blend-multiply opacity-40 transition-colors duration-500" style={{ backgroundColor: 'var(--evento-cor-atual, #ff4d00)' }}></div>
+                    <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#080808]/85 via-transparent to-[#080808]/30"></div>
 
+                    {/* Revelação ao passar o mouse com lanterna na cor do evento */}
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
                          <img 
                            id="imgEventoReveal" 
@@ -539,10 +546,13 @@ export function Home() {
                              }
                            }} 
                            alt={bannerData?.title || "Evento Destaque Reveal"} 
-                           className="w-full h-full object-cover saturate-[1.6] brightness-110" 
+                           className="w-full h-full object-cover saturate-[1.25] brightness-105 contrast-105" 
                          />
-                         <div className="absolute inset-0 opacity-45 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual)' }}></div>
+                         <div className="absolute inset-0 opacity-20 mix-blend-color pointer-events-none" style={{ backgroundColor: 'var(--evento-cor-atual, #ff4d00)' }}></div>
                     </div>
+
+                    {/* Feixe de luz luminoso na cor do evento */}
+                    <div className="absolute inset-0 pointer-events-none flashlight-glow hidden md:block z-10"></div>
 
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/20 via-[#080808]/75 to-[#080808] md:hidden pointer-events-none"></div>
                     <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent via-[#080808]/40 to-[#080808] pointer-events-none z-10"></div>

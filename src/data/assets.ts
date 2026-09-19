@@ -20,9 +20,9 @@ export const IMAGES = {
     favicon: '/images/@rgbarclub-geral-favicon.webp',
     banner: '/images/@rgbarclub-geral-banner.webp',
     team: {
-        anderson: '/images/@rgbarclub-sobre-anderson-avatar.webp',
-        marcelo: '/images/@rgbarclub-sobre-marcelo-avatar.webp',
-        rick: '/images/@rgbarclub-sobre-rick-avatar.webp'
+        anderson: '/images/@rgbarclub-sobre-anderson-avatar.webp?v=2',
+        marcelo: '/images/@rgbarclub-sobre-marcelo-avatar.webp?v=2',
+        rick: '/images/@rgbarclub-sobre-rick-avatar.webp?v=2'
     },
     spaces: {
         fachada: '/images/@rgbarclub-sobre-fachada.webp',

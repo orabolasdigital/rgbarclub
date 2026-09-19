@@ -5,6 +5,25 @@ import { IMAGES } from '../data/assets';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby3c2-S6G68Mv7kO07MIf4yA_eEItGz33V2cEOfn3F33tBv3wT1L-Y51gC5aTjQ22F6qA/exec";
+const RICK_FALLBACK = "https://static.wixstatic.com/media/02c8e0_00bf771362cf4af1a8dfe92399626435~mv2.png";
+
+function RickAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
+  const dim = size === "md" ? "w-10 h-10 border-2 border-[#25D366]" : "w-8 h-8 border border-white/10";
+  return (
+    <div className={`${dim} rounded-full overflow-hidden bg-black shrink-0 relative`}>
+      <img
+        src={IMAGES.team.rick}
+        onError={(e) => {
+          if (e.currentTarget.src !== RICK_FALLBACK) {
+            e.currentTarget.src = RICK_FALLBACK;
+          }
+        }}
+        alt="Rick Guerra"
+        className="w-full h-full object-cover object-top"
+      />
+    </div>
+  );
+}
 
 function isValidName(name: string) {
   const trimmed = name.trim();
@@ -278,14 +297,12 @@ export function WhatsAppWidget() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 50, scale: 0.95 }}
               transition={{ type: "spring", bounce: 0.2 }}
-              className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden top-[95px] left-4 right-4 bottom-[20px] rounded-xl"
+              className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden top-[70px] left-0 right-0 sm:left-4 sm:right-4 bottom-0 rounded-t-2xl rounded-b-none border-b-0"
             >
               {/* Cabeçalho */}
               <div className="bg-[#141414] border-b border-white/10 py-4 px-5 flex items-center justify-between shrink-0">
                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full border-2 border-[#25D366] overflow-hidden bg-black shrink-0 relative">
-                       <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                    </div>
+                    <RickAvatar size="md" />
                     <div>
                       <h3 className="font-oswald text-sm text-[#25D366] uppercase tracking-wider font-bold">Rick Guerra</h3>
                       <p className="text-[10px] flex items-center text-gray-400 font-barlow tracking-wide">
@@ -303,9 +320,7 @@ export function WhatsAppWidget() {
               <form onSubmit={handleSubmit} className="flex-1 p-4 overflow-y-auto flex flex-col gap-4 font-barlow bg-[#080d11] custom-scrollbar pb-10">
                 {/* Mensagem 1: Rick - Boas Vindas */}
                 <div className="flex gap-2 items-end max-w-[85%] self-start">
-                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                  </div>
+                  <RickAvatar size="sm" />
                   <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                     <p>Oi, me informe seus dados para a gente iniciar a conversa.</p>
                   </div>
@@ -362,9 +377,7 @@ export function WhatsAppWidget() {
                 {/* Mensagem 2: Rick - WhatsApp */}
                 {step >= 2 && (
                   <div className="flex gap-2 items-end max-w-[85%] self-start">
-                    <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                    </div>
+                    <RickAvatar size="sm" />
                     <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                       <p>Me informe seu WhatsApp.</p>
                     </div>
@@ -419,9 +432,7 @@ export function WhatsAppWidget() {
                 {/* Mensagem 3: Rick - Assunto */}
                 {step >= 3 && (
                   <div className="flex gap-2 items-end max-w-[85%] self-start">
-                    <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                    </div>
+                    <RickAvatar size="sm" />
                     <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                       <p>Selecione o assunto.</p>
                     </div>
@@ -473,9 +484,7 @@ export function WhatsAppWidget() {
                 {/* Mensagem 4: Rick - Conhece o RG */}
                 {step >= 4 && (
                   <div className="flex gap-2 items-end max-w-[85%] self-start">
-                    <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                      <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                    </div>
+                    <RickAvatar size="sm" />
                     <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                       <p>Você já conhece o RG?</p>
                     </div>
@@ -589,14 +598,12 @@ export function WhatsAppWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
             transition={{ type: "spring", bounce: 0.3 }}
-            className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-24 right-6 w-[380px] h-[550px] rounded-xl"
+            className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-0 right-4 md:right-8 w-[380px] h-[560px] max-h-[90vh] rounded-t-2xl rounded-b-none border-b-0"
           >
             {/* Cabeçalho */}
             <div className="bg-[#141414] border-b border-white/10 py-4 px-5 flex items-center justify-between shrink-0">
                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full border-2 border-[#25D366] overflow-hidden bg-black shrink-0 relative">
-                     <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                  </div>
+                  <RickAvatar size="md" />
                   <div>
                     <h3 className="font-oswald text-sm text-[#25D366] uppercase tracking-wider font-bold">Rick Guerra</h3>
                     <p className="text-[10px] flex items-center text-gray-400 font-barlow tracking-wide">
@@ -614,9 +621,7 @@ export function WhatsAppWidget() {
             <form onSubmit={handleSubmit} className="flex-1 p-4 overflow-y-auto flex flex-col gap-4 font-barlow bg-[#080d11] custom-scrollbar">
               {/* Mensagem 1: Rick - Boas Vindas */}
               <div className="flex gap-2 items-end max-w-[85%] self-start">
-                <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                  <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                </div>
+                <RickAvatar size="sm" />
                 <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                   <p>Oi, me informe seus dados para a gente iniciar a conversa.</p>
                 </div>
@@ -673,9 +678,7 @@ export function WhatsAppWidget() {
               {/* Mensagem 2: Rick - WhatsApp */}
               {step >= 2 && (
                 <div className="flex gap-2 items-end max-w-[85%] self-start">
-                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                  </div>
+                  <RickAvatar size="sm" />
                   <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                     <p>Me informe seu WhatsApp.</p>
                   </div>
@@ -730,9 +733,7 @@ export function WhatsAppWidget() {
               {/* Mensagem 3: Rick - Assunto */}
               {step >= 3 && (
                 <div className="flex gap-2 items-end max-w-[85%] self-start">
-                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                  </div>
+                  <RickAvatar size="sm" />
                   <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                     <p>Selecione o assunto.</p>
                   </div>
@@ -784,9 +785,7 @@ export function WhatsAppWidget() {
               {/* Mensagem 4: Rick - Conhece o RG */}
               {step >= 4 && (
                 <div className="flex gap-2 items-end max-w-[85%] self-start">
-                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-black border border-white/10">
-                    <img src={IMAGES.team.rick} alt="Rick Guerra" className="w-full h-full object-cover object-top" />
-                  </div>
+                  <RickAvatar size="sm" />
                   <div className="bg-[#1f2c34] text-[#e9edef] px-4 py-2.5 rounded-2xl rounded-bl-none text-sm relative shadow-md">
                     <p>Você já conhece o RG?</p>
                   </div>
