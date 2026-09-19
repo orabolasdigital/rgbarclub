@@ -22,7 +22,7 @@ export const IMAGES = {
     team: {
         anderson: '/images/@rgbarclub-sobre-anderson-avatar.webp?v=2',
         marcelo: '/images/@rgbarclub-sobre-marcelo-avatar.webp?v=2',
-        rick: '/images/@rgbarclub-sobre-rick-avatar.webp?v=2'
+        rick: '/images/rick-avatar.png'
     },
     spaces: {
         fachada: '/images/@rgbarclub-sobre-fachada.webp',

@@ -9,13 +9,17 @@ const RICK_FALLBACK = "https://static.wixstatic.com/media/02c8e0_00bf771362cf4af
 
 function RickAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
   const dim = size === "md" ? "w-10 h-10 border-2 border-[#25D366]" : "w-8 h-8 border border-white/10";
+  const [imgSrc, setImgSrc] = useState<string>('/images/rick-avatar.png');
+
   return (
-    <div className={`${dim} rounded-full overflow-hidden bg-black shrink-0 relative`}>
+    <div className={`${dim} rounded-full overflow-hidden bg-black shrink-0 relative flex items-center justify-center`}>
       <img
-        src={IMAGES.team.rick}
-        onError={(e) => {
-          if (e.currentTarget.src !== RICK_FALLBACK) {
-            e.currentTarget.src = RICK_FALLBACK;
+        src={imgSrc}
+        onError={() => {
+          if (imgSrc.includes('rick-avatar.png')) {
+            setImgSrc(RICK_FALLBACK);
+          } else if (imgSrc.includes('wixstatic')) {
+            setImgSrc('/images/@rgbarclub-sobre-rick-avatar.webp');
           }
         }}
         alt="Rick Guerra"
@@ -291,14 +295,23 @@ export function WhatsAppWidget() {
 
         <AnimatePresence>
           {isOpen && (
-            <motion.div
-              id="wpp-modal-form"
-              initial={{ opacity: 0, y: 50, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 50, scale: 0.95 }}
-              transition={{ type: "spring", bounce: 0.2 }}
-              className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden top-[70px] left-0 right-0 sm:left-4 sm:right-4 bottom-0 rounded-t-2xl rounded-b-none border-b-0"
-            >
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsOpen(false)}
+                className="fixed inset-0 bg-black/60 z-[105] backdrop-blur-[2px]"
+              />
+              <motion.div
+                id="wpp-modal-form"
+                initial={{ opacity: 0, y: "100%" }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: "100%" }}
+                transition={{ type: "spring", damping: 28, stiffness: 300 }}
+                className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-0 left-0 right-0 h-[85vh] max-h-[620px] rounded-t-2xl rounded-b-none border-b-0"
+                style={{ bottom: 0 }}
+              >
               {/* Cabeçalho */}
               <div className="bg-[#141414] border-b border-white/10 py-4 px-5 flex items-center justify-between shrink-0">
                  <div className="flex items-center gap-3">
@@ -566,6 +579,7 @@ export function WhatsAppWidget() {
                 <div ref={messagesEndRef} />
               </form>
             </motion.div>
+            </>
           )}
         </AnimatePresence>
       </>
@@ -594,11 +608,12 @@ export function WhatsAppWidget() {
         {isOpen && (
           <motion.div
             id="wpp-modal-form"
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            transition={{ type: "spring", bounce: 0.3 }}
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 40 }}
+            transition={{ type: "spring", damping: 28, stiffness: 300 }}
             className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-0 right-4 md:right-8 w-[380px] h-[560px] max-h-[90vh] rounded-t-2xl rounded-b-none border-b-0"
+            style={{ bottom: 0 }}
           >
             {/* Cabeçalho */}
             <div className="bg-[#141414] border-b border-white/10 py-4 px-5 flex items-center justify-between shrink-0">

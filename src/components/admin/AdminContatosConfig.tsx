@@ -6,8 +6,9 @@ import { Input } from '../ui/Input';
 import { Tabs } from '../ui/Tabs';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
 import { Badge } from '../ui/Badge';
-import { CRMContact, addOrUpdateCRMContact, findContactDuplicate } from '../../utils/crm';
+import { CRMContact, addOrUpdateCRMContact, findContactDuplicate, checkStrictContactDuplicate } from '../../utils/crm';
 import { validateName, validateSobrenome } from '../../utils/formValidation';
+import { validatePhone, validateEmail, validateCPF } from '../../lib/validations';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { AdminHeader } from './ui/AdminHeader';
@@ -788,6 +789,51 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
           return;
         }
         valToSave = v.formatted;
+      }
+    } else if (field === 'email') {
+      if (editValue.trim()) {
+        const v = validateEmail(editValue);
+        if (!v.isValid) {
+          alert(`⚠️ ${v.message}`);
+          return;
+        }
+        valToSave = v.formatted;
+        const dup = await checkStrictContactDuplicate({ email: v.formatted }, c.id);
+        if (dup.hasDuplicate) {
+          alert(`⚠️ Não é possível salvar: ${dup.reason}`);
+          return;
+        }
+      }
+    } else if (field === 'whatsapp') {
+      if (editValue.trim()) {
+        const v = validatePhone(editValue);
+        if (!v.isValid) {
+          alert(`⚠️ ${v.message}`);
+          return;
+        }
+        valToSave = v.formatted;
+        const dup = await checkStrictContactDuplicate({ whatsapp: v.formatted }, c.id);
+        if (dup.hasDuplicate) {
+          alert(`⚠️ Não é possível salvar: ${dup.reason}`);
+          return;
+        }
+      }
+    } else if (field === 'documento') {
+      if (editValue.trim()) {
+        const cleanDigits = editValue.replace(/\D/g, '');
+        if (cleanDigits.length === 11) {
+          const v = validateCPF(editValue);
+          if (!v.isValid) {
+            alert(`⚠️ ${v.message}`);
+            return;
+          }
+          valToSave = v.formatted;
+        }
+        const dup = await checkStrictContactDuplicate({ documento: editValue }, c.id);
+        if (dup.hasDuplicate) {
+          alert(`⚠️ Não é possível salvar: ${dup.reason}`);
+          return;
+        }
       }
     }
 

@@ -18,6 +18,7 @@ import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { validateEmail } from '../utils/formValidation';
 
 const TOYS_CATALOG = [
   { 
@@ -100,6 +101,7 @@ export function Toys() {
   const [userName, setUserName] = useState('');
   const [userWhatsapp, setUserWhatsapp] = useState('');
   const [userEmail, setUserEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [userCpf, setUserCpf] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
@@ -278,6 +280,12 @@ export function Toys() {
     e.preventDefault();
     if (!userName.trim()) {
       alert("Por favor, informe seu nome completo.");
+      return;
+    }
+    const vEmail = validateEmail(userEmail);
+    if (!vEmail.isValid) {
+      setEmailError(vEmail.message);
+      alert(`⚠️ ${vEmail.message}`);
       return;
     }
     if (cart.length === 0) {
@@ -509,8 +517,18 @@ export function Toys() {
                       type="email"
                       required
                       value={userEmail}
-                      onChange={(e: any) => setUserEmail(e.target.value)}
-                      placeholder="Seu E-mail"
+                      onChange={(e: any) => {
+                        setUserEmail(e.target.value);
+                        if (emailError) setEmailError('');
+                      }}
+                      onBlur={() => {
+                        if (userEmail.trim()) {
+                          const v = validateEmail(userEmail);
+                          if (!v.isValid) setEmailError(v.message);
+                        }
+                      }}
+                      error={emailError}
+                      placeholder="Seu E-mail (ex: seu@gmail.com)"
                     />
                     <Input
                       type="text"

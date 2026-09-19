@@ -10,7 +10,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome, validateEmail } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Sparkles: Sparkle, Drop, Star, Info, CheckCircle, Clock
@@ -80,6 +80,8 @@ export default function MassagePage() {
     whatsapp: '',
     categories: []
   });
+
+  const [emailError, setEmailError] = useState('');
 
   const [formData, setFormData] = useState({
     nome: '',
@@ -154,6 +156,7 @@ export default function MassagePage() {
 
     if (name === 'email') {
         setFormData({ ...formData, [name]: value.toLowerCase() });
+        if (emailError) setEmailError('');
         return;
     }
 
@@ -203,8 +206,10 @@ export default function MassagePage() {
         return;
     }
 
-    if (!isValidEmail(formData.email)) {
-        alert("O CÓDIGO 08 APARECEU NO SISTEMA: Por favor, informe um endereço de e-mail válido.");
+    const vEmail = validateEmail(formData.email);
+    if (!vEmail.isValid) {
+        setEmailError(vEmail.message);
+        alert(`⚠️ ${vEmail.message}`);
         return;
     }
 
@@ -473,7 +478,26 @@ export default function MassagePage() {
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
-                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="seu@email.com" />
+                             <input 
+                               type="email" 
+                               name="email" 
+                               value={formData.email} 
+                               onChange={handleInputChange} 
+                               onBlur={() => {
+                                 if (formData.email.trim()) {
+                                   const v = validateEmail(formData.email);
+                                   if (!v.isValid) setEmailError(v.message);
+                                 }
+                               }}
+                               required 
+                               className={`bg-rg-card border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors`} 
+                               placeholder="seu@gmail.com" 
+                             />
+                             {emailError && (
+                               <span className="font-barlow text-xs text-red-500 font-medium">
+                                 {emailError}
+                               </span>
+                             )}
                           </div>
                        </div>
 

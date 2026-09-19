@@ -5155,6 +5155,194 @@ app.get("/api/admin/automations/blocked-emails", async (req, res) => {
   }
 });
 
+// Endpoint administrativo para expurgar e-mails bloqueados do banco de dados e registrar na blacklist
+app.all("/api/admin/purge-blocked-emails", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    const defaultTargetEmails = [
+      "levi.tavares.jr@gmail.com",
+      "fabioisrael@hotamail.com",
+      "jleme888@gmail.com",
+      "ssabatine@hotmai.com",
+      "martinswalisson39@gmail.com",
+      "comissariomarcosherwig@gmail.com",
+      "praianosol2012@outlook.com",
+      "mhgobbi@hot.com",
+      "summerdado10@hotmail.com",
+      "kleberparta@hotmail.com",
+      "lucasbrazz000@outlook.com",
+      "paulo.everton@live.com",
+      "tgoncalves2__@gmail.com",
+      "thiago.tavares.silva98@gmail.com",
+      "snsj@gmail.com",
+      "loastoloasto&@gmail.com",
+      "alexandrepusch14@gmail.com",
+      "pauloramos1996@hotmai.com",
+      "loirodotadosubisso@gmail.com",
+      "mr.gratida@gmail.com",
+      "leandromuradj.free@gmail.com",
+      "rogger.fernandes10@gmail.co",
+      "lucca_guy@gmail.com",
+      "cadusp@usp.br",
+      "causa@usp.br",
+      "josenirsous@uol.com.br",
+      "englishmaster@ig.com.br",
+      "heeygus@icloud.com",
+      "glsbus@yahoo.com",
+      "incognito.discr@outlook.com",
+      "guestevam@seventhinkers.com",
+      "jon.holguon17@gmail.com",
+      "aaa@yahoo.com",
+      "aisian_brito@hotmail.com",
+      "infinitykitchenmex@gmail.com",
+      "fishgiro@hotmail.co",
+      "joaogaspa.brr@gmail.com",
+      "arthurgsanches98@gmail.con",
+      "errantedirtyroulette@gmail.com",
+      "nyllsouza@gmail.com",
+      "jonesmiguelsouza@gmail.com",
+      "litosp2020@otmail.com",
+      "juliomassoterapeutacesar@gmail.com",
+      "leonardoleo6641@gmail.com",
+      "levitavares@globo.com",
+      "rodrigovedeschi@gmail.com",
+      "vitor.neri93@icloud.com.br",
+      "pablohenrickleite@gmail.com",
+      "teusil2013@gmail.com",
+      "reinaldoarteixeira@gmail.co",
+      "yousaf@gamil.com",
+      "paulinhacd@proton.me",
+      "joaogaspar.br@gmail.co",
+      "marciopereiraoliveira93@gmail.com",
+      "isaqueoliver10@hmail.com",
+      "lucasfrwncisco80@hotmail.com",
+      "junior@gmail.com",
+      "adrianinhogurulhos@gmail.com",
+      "fernandofdimiao@gmail.com",
+      "carvalho1.tiago@gmail.com"
+    ];
+
+    const bodyEmails = Array.isArray(req.body?.emails) ? req.body.emails : [];
+    const combinedTargets = Array.from(new Set([...defaultTargetEmails, ...bodyEmails].map(s => String(s || "").trim().toLowerCase()))).filter(Boolean);
+    const targetSet = new Set(combinedTargets);
+
+    const results: any = {
+      totalTargetEmails: combinedTargets.length,
+      crmContatosDeleted: 0,
+      clientesDeleted: 0,
+      leadsDeleted: 0,
+      newsletterDeleted: 0,
+      blockedSaved: 0,
+      deletedDetails: [] as any[]
+    };
+
+    // 1. Salvar na coleção blocked_invalid_emails e no Set em memória
+    for (const email of combinedTargets) {
+      BLOCKED_INVALID_EMAILS.add(email);
+      const docKey = email.replace(/[/.]/g, "_");
+      await db.collection("blocked_invalid_emails").doc(docKey).set({
+        email,
+        reason: "Bloqueado a pedido do administrador / E-mail proibido definitivamente",
+        blockedAt: new Date().toISOString()
+      }, { merge: true });
+      results.blockedSaved++;
+    }
+
+    // 2. Varrer crm_contatos e remover documentos correspondentes
+    try {
+      const crmSnap = await db.collection("crm_contatos").get();
+      for (const d of crmSnap.docs) {
+        const data = d.data() || {};
+        const emailClean = String(data.email || "").trim().toLowerCase();
+        if (emailClean && targetSet.has(emailClean)) {
+          results.deletedDetails.push({
+            collection: "crm_contatos",
+            id: d.id,
+            nome: data.nome || "",
+            email: emailClean
+          });
+          await d.ref.delete();
+          results.crmContatosDeleted++;
+        }
+      }
+    } catch (err: any) {
+      console.error("[PURGE] Erro ao varrer crm_contatos:", err.message);
+    }
+
+    // 3. Varrer clientes e remover documentos correspondentes
+    try {
+      const clientesSnap = await db.collection("clientes").get();
+      for (const d of clientesSnap.docs) {
+        const data = d.data() || {};
+        const emailClean = String(data.email || "").trim().toLowerCase();
+        if (emailClean && targetSet.has(emailClean)) {
+          results.deletedDetails.push({
+            collection: "clientes",
+            id: d.id,
+            email: emailClean
+          });
+          await d.ref.delete();
+          results.clientesDeleted++;
+        }
+      }
+    } catch (err: any) {
+      console.warn("[PURGE] Coleção clientes não encontrada ou erro:", err.message);
+    }
+
+    // 4. Varrer leads e remover documentos correspondentes
+    try {
+      const leadsSnap = await db.collection("leads").get();
+      for (const d of leadsSnap.docs) {
+        const data = d.data() || {};
+        const emailClean = String(data.email || "").trim().toLowerCase();
+        if (emailClean && targetSet.has(emailClean)) {
+          results.deletedDetails.push({
+            collection: "leads",
+            id: d.id,
+            email: emailClean
+          });
+          await d.ref.delete();
+          results.leadsDeleted++;
+        }
+      }
+    } catch (err: any) {
+      console.warn("[PURGE] Coleção leads erro:", err.message);
+    }
+
+    // 5. Varrer newsletter_subscribers e remover documentos correspondentes
+    try {
+      const newsSnap = await db.collection("newsletter_subscribers").get();
+      for (const d of newsSnap.docs) {
+        const data = d.data() || {};
+        const emailClean = String(data.email || "").trim().toLowerCase();
+        if (emailClean && targetSet.has(emailClean)) {
+          results.deletedDetails.push({
+            collection: "newsletter_subscribers",
+            id: d.id,
+            email: emailClean
+          });
+          await d.ref.delete();
+          results.newsletterDeleted++;
+        }
+      }
+    } catch (err: any) {
+      console.warn("[PURGE] Coleção newsletter_subscribers erro:", err.message);
+    }
+
+    console.log(`[PURGE BLOCKED EMAILS] Concluído com sucesso: ${results.crmContatosDeleted} contatos removidos de crm_contatos, ${results.blockedSaved} adicionados a blocked_invalid_emails.`);
+    return res.json({
+      success: true,
+      message: "Expurgo de e-mails bloqueados concluído com sucesso!",
+      results
+    });
+  } catch (err: any) {
+    console.error("[PURGE BLOCKED EMAILS ERROR]", err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Endpoint de auditoria e recálculo dos caixas fechados zerados
 app.get("/api/admin/pdv/audit-caixas-zerados", async (req, res) => {
   try {
@@ -7418,6 +7606,11 @@ async function syncPurchaseToCRM(
     if (emailLower === 'andergomes.sp@gmail.com') emailLower = '';
     if (phoneClean.includes('11983353793') || phoneClean.includes('983353793')) phoneClean = '';
     
+    if (emailLower && BLOCKED_INVALID_EMAILS.has(emailLower)) {
+      console.log(`[CRM SERVER SYNC] E-mail ${emailLower} está na lista negra de bloqueios. Registro no CRM ignorado.`);
+      return;
+    }
+
     console.log(`[CRM SERVER SYNC] Sincronizando compra para: ${emailLower || 'sem-email'}, tipo: ${type}, status: ${status}`);
 
     // Fire Email Automations right away
@@ -7762,58 +7955,140 @@ const COMMON_DOMAIN_TYPOS: Record<string, string> = {
 };
 
 const BLOCKED_INVALID_EMAILS = new Set([
-  'juliomassoterapeutacesar@gmail.com',
-  'marciopereiraoliveira93@gmail.com',
-  'limaferreirajoelson@gmail.com',
-  'gabrielcabralpt@gmail.com',
-  'delcigomes88@gmail.com',
-  'osmarferreiraosmar82@gmail.com',
-  'renata.2013.freitas@gmail.com',
-  'andersonfranceschini64@gmail.com',
-  'oswaldo2020h@gmail.com',
-  'silvaarcanjo_6@hotmai.com',
-  'fatoctbap@gotmail.com',
-  'danibotelho101223@gmail.com',
-  'coelhogustav@gmail.com',
-  'naotem@gmail.com',
-  'juliomaia8@proton.com',
-  'eduardo@usp.br',
-  'orabolds@gmail.com',
-  'pablohenrickleite@gmail.com',
-  'levitavares@globo.com',
-  'rodrigovedeschi@gmail.com',
-  'levi.tavares.jr@gmail.com',
-  'ssabatine@hotmai.com',
-  'leonardoleo6641@gmail.com',
-  'vitor.neri93@icloud.com.br',
-  'jonesmiguelsouza@gmail.com',
-  'jleme888@gmail.com',
-  'litosp2020@otmail.com',
-  'teusil2013@gmail.com',
-  'pauloramos1996@hotmai.com',
-  'pedroasi7@gmail.com',
-  'silverthechoixe@gmail.com',
-  'penetra@gmail.com',
-  'matheustoledodecampos@gmail.com',
-  'fe-henmrique@hotmail.com',
-  'leomrlima@gmail.com',
-  'danielapolloh869@icloud.com',
-  'o_quim99@yahoo.com',
-  'andreo@gmail.com',
-  'spicom83@gmail.com.br',
-  'nd@gmail.com',
-  'guiilhermeyago@yahoo.com',
-  'pedro_tancini@gmail.com',
-  'markuslevu@gmail.com',
-  'gigho@glail.com',
-  'diasevangivaldo373@gmail.com',
-  'jon.holguon17@gmail.com',
-  'samuel.pereir.2012@gmail.com',
-  'jun.ju@hotmail.com',
-  'andergomes.sp@gmail.com',
+  'aaa@yahoo.com',
+  'adrianinhogurulhos@gmail.com',
+  'aisian_brito@hotmail.com',
+  'alexandrepusch14@gmail.com',
   'andergomes.sp@gmail',
+  'andergomes.sp@gmail.com',
   'andergomesx@gmail.com',
-  'rgbarclubleather@gmail.com'
+  'andersonfranceschini64@gmail.com',
+  'andreo@gmail.com',
+  'arthurgsanches98@gmail.con',
+  'cadusp@usp.br',
+  'carvalho1.tiago@gmail.com',
+  'causa@usp.br',
+  'coelhogustav@gmail.com',
+  'comissariomarcosherwig@gmail.com',
+  'danibotelho101223@gmail.com',
+  'danielapolloh869@icloud.com',
+  'delcigomes88@gmail.com',
+  'diasevangivaldo373@gmail.com',
+  'eduardo@usp.br',
+  'englishmaster@ig.com.br',
+  'errantedirtyroulette@gmail.com',
+  'fabioisrael@hotamail.com',
+  'fatoctbap@gotmail.com',
+  'fe-henmrique@hotmail.com',
+  'fernandofdimiao@gmail.com',
+  'fishgiro@hotmail.co',
+  'gabrielcabralpt@gmail.com',
+  'gigho@glail.com',
+  'glsbus@yahoo.com',
+  'guestevam@seventhinkers.com',
+  'guiilhermeyago@yahoo.com',
+  'heeygus@icloud.com',
+  'incognito.discr@outlook.com',
+  'infinitykitchenmex@gmail.com',
+  'isaqueoliver10@hmail.com',
+  'jleme888@gmail.com',
+  'joaogaspa.brr@gmail.com',
+  'joaogaspar.br@gmail.co',
+  'jon.holguon17@gmail.com',
+  'jonesmiguelsouza@gmail.com',
+  'josenirsous@uol.com.br',
+  'juliomaia8@proton.com',
+  'juliomassoterapeutacesar@gmail.com',
+  'jun.ju@hotmail.com',
+  'junior@gmail.com',
+  'kleberparta@hotmail.com',
+  'leandromuradj.free@gmail.com',
+  'leomrlima@gmail.com',
+  'leonardoleo6641@gmail.com',
+  'levi.tavares.jr@gmail.com',
+  'levitavares@globo.com',
+  'limaferreirajoelson@gmail.com',
+  'litosp2020@otmail.com',
+  'loastoloasto&@gmail.com',
+  'loirodotadosubisso@gmail.com',
+  'lucasbrazz000@outlook.com',
+  'lucasfrwncisco80@hotmail.com',
+  'lucca_guy@gmail.com',
+  'marciopereiraoliveira93@gmail.com',
+  'markuslevu@gmail.com',
+  'martinswalisson39@gmail.com',
+  'matheustoledodecampos@gmail.com',
+  'mhgobbi@hot.com',
+  'mr.gratida@gmail.com',
+  'naotem@gmail.com',
+  'nd@gmail.com',
+  'nyllsouza@gmail.com',
+  'o_quim99@yahoo.com',
+  'orabolds@gmail.com',
+  'osmarferreiraosmar82@gmail.com',
+  'oswaldo2020h@gmail.com',
+  'pablohenrickleite@gmail.com',
+  'paulinhacd@proton.me',
+  'paulo.everton@live.com',
+  'pauloramos1996@hotmai.com',
+  'pedro_tancini@gmail.com',
+  'pedroasi7@gmail.com',
+  'penetra@gmail.com',
+  'praianosol2012@outlook.com',
+  'reinaldoarteixeira@gmail.co',
+  'renata.2013.freitas@gmail.com',
+  'rgbarclubleather@gmail.com',
+  'rodrigovedeschi@gmail.com',
+  'rogger.fernandes10@gmail.co',
+  'samuel.pereir.2012@gmail.com',
+  'silvaarcanjo_6@hotmai.com',
+  'silverthechoixe@gmail.com',
+  'snsj@gmail.com',
+  'spicom83@gmail.com.br',
+  'ssabatine@hotmai.com',
+  'summerdado10@hotmail.com',
+  'teusil2013@gmail.com',
+  'tgoncalves2__@gmail.com',
+  'thiago.tavares.silva98@gmail.com',
+  'vitor.neri93@icloud.com.br',
+  'yousaf@gamil.com'
+]);
+
+// Provedores e domínios permitidos em todos os cadastros e formulários do sistema:
+// 1. Gmail / Google: @gmail.com
+// 2. Microsoft Outlook: @outlook.com, @outlook.com.br
+// 3. Hotmail / Microsoft: @hotmail.com, @hotmail.com.br
+// 4. Yahoo Mail: @yahoo.com.br, @yahoo.com
+// 5. iCloud Mail / Apple: @icloud.com, @me.com, @mac.com
+// 6. UOL Mail: @uol.com.br
+// 7. BOL Mail: @bol.com.br
+// 8. Terra Mail: @terra.com.br
+// 9. Globo / antigos e-mails Globo: @globo.com, @globomail.com
+// 10. iG Mail: @ig.com.br
+// 11. Live / Microsoft: @live.com, @live.com.br
+// 12. MSN / Microsoft: @msn.com
+// 13. AOL Mail: @aol.com
+const ALLOWED_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'outlook.com',
+  'outlook.com.br',
+  'hotmail.com',
+  'hotmail.com.br',
+  'yahoo.com.br',
+  'yahoo.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'uol.com.br',
+  'bol.com.br',
+  'terra.com.br',
+  'globo.com',
+  'globomail.com',
+  'ig.com.br',
+  'live.com',
+  'live.com.br',
+  'msn.com',
+  'aol.com'
 ]);
 
 // Verificação profunda e silenciosa da autenticidade e entregabilidade do e-mail
@@ -7857,6 +8132,14 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
         valid: false,
         reason: `Domínio de e-mail parece incorreto (@${domain}). Você quis dizer: ${suggested}?`,
         suggestion: suggested
+      };
+    }
+
+    // Validação de provedores/servidores de e-mail permitidos
+    if (!ALLOWED_EMAIL_DOMAINS.has(domain)) {
+      return {
+        valid: false,
+        reason: "O servidor de e-mail não é válido. Provedores aceitos: Gmail, Outlook, Hotmail, Yahoo, iCloud, UOL, BOL, Terra, Globo, iG, Live, MSN ou AOL."
       };
     }
 

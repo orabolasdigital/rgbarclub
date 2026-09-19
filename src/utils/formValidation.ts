@@ -143,54 +143,99 @@ export const BLOCKED_EMAILS = [
   'andergomesx@gmail.com',
   'rgbarclubleather@gmail.com',
   // Contatos e e-mails bloqueados para cadastro e acesso:
-  'juliomassoterapeutacesar@gmail.com',
-  'marciopereiraoliveira93@gmail.com',
-  'limaferreirajoelson@gmail.com',
-  'gabrielcabralpt@gmail.com',
-  'delcigomes88@gmail.com',
-  'osmarferreiraosmar82@gmail.com',
-  'renata.2013.freitas@gmail.com',
+  'aaa@yahoo.com',
+  'adrianinhogurulhos@gmail.com',
+  'aisian_brito@hotmail.com',
+  'alexandrepusch14@gmail.com',
   'andersonfranceschini64@gmail.com',
-  'oswaldo2020h@gmail.com',
-  'silvaarcanjo_6@hotmai.com',
-  'fatoctbap@gotmail.com',
-  'danibotelho101223@gmail.com',
-  'coelhogustav@gmail.com',
-  'naotem@gmail.com',
-  'juliomaia8@proton.com',
-  'eduardo@usp.br',
-  'orabolds@gmail.com',
-  'pablohenrickleite@gmail.com',
-  'levitavares@globo.com',
-  'rodrigovedeschi@gmail.com',
-  'levi.tavares.jr@gmail.com',
-  'ssabatine@hotmai.com',
-  'leonardoleo6641@gmail.com',
-  'vitor.neri93@icloud.com.br',
-  'jonesmiguelsouza@gmail.com',
-  'jleme888@gmail.com',
-  'litosp2020@otmail.com',
-  'teusil2013@gmail.com',
-  'pauloramos1996@hotmai.com',
-  'pedroasi7@gmail.com',
-  'silverthechoixe@gmail.com',
-  'penetra@gmail.com',
-  'matheustoledodecampos@gmail.com',
-  'fe-henmrique@hotmail.com',
-  'leomrlima@gmail.com',
-  'danielapolloh869@icloud.com',
-  'o_quim99@yahoo.com',
   'andreo@gmail.com',
-  'spicom83@gmail.com.br',
-  'nd@gmail.com',
-  'guiilhermeyago@yahoo.com',
-  'pedro_tancini@gmail.com',
-  'markuslevu@gmail.com',
-  'gigho@glail.com',
+  'arthurgsanches98@gmail.con',
+  'cadusp@usp.br',
+  'carvalho1.tiago@gmail.com',
+  'causa@usp.br',
+  'coelhogustav@gmail.com',
+  'comissariomarcosherwig@gmail.com',
+  'danibotelho101223@gmail.com',
+  'danielapolloh869@icloud.com',
+  'delcigomes88@gmail.com',
   'diasevangivaldo373@gmail.com',
+  'eduardo@usp.br',
+  'englishmaster@ig.com.br',
+  'errantedirtyroulette@gmail.com',
+  'fabioisrael@hotamail.com',
+  'fatoctbap@gotmail.com',
+  'fe-henmrique@hotmail.com',
+  'fernandofdimiao@gmail.com',
+  'fishgiro@hotmail.co',
+  'gabrielcabralpt@gmail.com',
+  'gigho@glail.com',
+  'glsbus@yahoo.com',
+  'guestevam@seventhinkers.com',
+  'guiilhermeyago@yahoo.com',
+  'heeygus@icloud.com',
+  'incognito.discr@outlook.com',
+  'infinitykitchenmex@gmail.com',
+  'isaqueoliver10@hmail.com',
+  'jleme888@gmail.com',
+  'joaogaspa.brr@gmail.com',
+  'joaogaspar.br@gmail.co',
   'jon.holguon17@gmail.com',
+  'jonesmiguelsouza@gmail.com',
+  'josenirsous@uol.com.br',
+  'juliomaia8@proton.com',
+  'juliomassoterapeutacesar@gmail.com',
+  'jun.ju@hotmail.com',
+  'junior@gmail.com',
+  'kleberparta@hotmail.com',
+  'leandromuradj.free@gmail.com',
+  'leomrlima@gmail.com',
+  'leonardoleo6641@gmail.com',
+  'levi.tavares.jr@gmail.com',
+  'levitavares@globo.com',
+  'limaferreirajoelson@gmail.com',
+  'litosp2020@otmail.com',
+  'loastoloasto&@gmail.com',
+  'loirodotadosubisso@gmail.com',
+  'lucasbrazz000@outlook.com',
+  'lucasfrwncisco80@hotmail.com',
+  'lucca_guy@gmail.com',
+  'marciopereiraoliveira93@gmail.com',
+  'markuslevu@gmail.com',
+  'martinswalisson39@gmail.com',
+  'matheustoledodecampos@gmail.com',
+  'mhgobbi@hot.com',
+  'mr.gratida@gmail.com',
+  'naotem@gmail.com',
+  'nd@gmail.com',
+  'nyllsouza@gmail.com',
+  'o_quim99@yahoo.com',
+  'orabolds@gmail.com',
+  'osmarferreiraosmar82@gmail.com',
+  'oswaldo2020h@gmail.com',
+  'pablohenrickleite@gmail.com',
+  'paulinhacd@proton.me',
+  'paulo.everton@live.com',
+  'pauloramos1996@hotmai.com',
+  'pedro_tancini@gmail.com',
+  'pedroasi7@gmail.com',
+  'penetra@gmail.com',
+  'praianosol2012@outlook.com',
+  'reinaldoarteixeira@gmail.co',
+  'renata.2013.freitas@gmail.com',
+  'rodrigovedeschi@gmail.com',
+  'rogger.fernandes10@gmail.co',
   'samuel.pereir.2012@gmail.com',
-  'jun.ju@hotmail.com'
+  'silvaarcanjo_6@hotmai.com',
+  'silverthechoixe@gmail.com',
+  'snsj@gmail.com',
+  'spicom83@gmail.com.br',
+  'ssabatine@hotmai.com',
+  'summerdado10@hotmail.com',
+  'teusil2013@gmail.com',
+  'tgoncalves2__@gmail.com',
+  'thiago.tavares.silva98@gmail.com',
+  'vitor.neri93@icloud.com.br',
+  'yousaf@gamil.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -222,6 +267,55 @@ export function isBlockedCPF(cpf: string): boolean {
   if (!cpf) return false;
   const digits = cpf.replace(/\D/g, '');
   return BLOCKED_CPFS.includes(digits);
+}
+
+// Provedores e domínios permitidos em todos os cadastros e formulários do sistema:
+// 1. Gmail / Google: @gmail.com
+// 2. Microsoft Outlook: @outlook.com, @outlook.com.br
+// 3. Hotmail / Microsoft: @hotmail.com, @hotmail.com.br
+// 4. Yahoo Mail: @yahoo.com.br, @yahoo.com
+// 5. iCloud Mail / Apple: @icloud.com, @me.com, @mac.com
+// 6. UOL Mail: @uol.com.br
+// 7. BOL Mail: @bol.com.br
+// 8. Terra Mail: @terra.com.br
+// 9. Globo / antigos e-mails Globo: @globo.com, @globomail.com
+// 10. iG Mail: @ig.com.br
+// 11. Live / Microsoft: @live.com, @live.com.br
+// 12. MSN / Microsoft: @msn.com
+// 13. AOL Mail: @aol.com
+export const ALLOWED_EMAIL_DOMAINS = [
+  'gmail.com',
+  'outlook.com',
+  'outlook.com.br',
+  'hotmail.com',
+  'hotmail.com.br',
+  'yahoo.com.br',
+  'yahoo.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'uol.com.br',
+  'bol.com.br',
+  'terra.com.br',
+  'globo.com',
+  'globomail.com',
+  'ig.com.br',
+  'live.com',
+  'live.com.br',
+  'msn.com',
+  'aol.com'
+] as const;
+
+export const ALLOWED_EMAIL_DOMAINS_SET = new Set<string>(ALLOWED_EMAIL_DOMAINS);
+
+export function isAllowedEmailDomain(emailOrDomain: string): boolean {
+  if (!emailOrDomain) return false;
+  let domain = emailOrDomain.trim().toLowerCase();
+  if (domain.includes('@')) {
+    const parts = domain.split('@');
+    domain = parts[parts.length - 1];
+  }
+  return ALLOWED_EMAIL_DOMAINS_SET.has(domain);
 }
 
 export function isValidEmail(email: string): boolean {
@@ -267,6 +361,11 @@ export function isValidEmail(email: string): boolean {
 
   // Detect repeating dummy sequences
   if (/^([a-z0-9])\1{4,}@/.test(clean)) return false;
+
+  // Verificar se o provedor do e-mail pertence aos servidores autorizados
+  if (!ALLOWED_EMAIL_DOMAINS_SET.has(domain)) {
+    return false;
+  }
 
   return true;
 }
@@ -390,6 +489,15 @@ export function validateEmail(email: string): { isValid: boolean; message: strin
   const tld = domainParts[domainParts.length - 1];
   if (['con', 'cm', 'cpm', 'comm', 'coom'].includes(tld)) {
     return { isValid: false, message: `Final de e-mail inválido ".${tld}". Você quis dizer ".com"?`, formatted };
+  }
+
+  // Verificação de provedor/servidor de e-mail autorizado
+  if (!isAllowedEmailDomain(domain)) {
+    return { 
+      isValid: false, 
+      message: 'O servidor de e-mail não é válido. Provedores aceitos: Gmail, Outlook, Hotmail, Yahoo, iCloud, UOL, BOL, Terra, Globo, iG, Live, MSN ou AOL.', 
+      formatted 
+    };
   }
 
   if (isBlockedEmail(formatted)) {

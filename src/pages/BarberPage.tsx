@@ -10,7 +10,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome, validateEmail } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
   Scissors, Star, CheckCircle, Clock
@@ -80,6 +80,8 @@ export default function BarberPage() {
     categories: []
   });
 
+  const [emailError, setEmailError] = useState('');
+
   const [formData, setFormData] = useState({
     nome: '',
     sobrenome: '',
@@ -148,6 +150,11 @@ export default function BarberPage() {
       setFormData({ ...formData, [name]: formatWhatsApp(value) });
       return;
     }
+    if (name === 'email') {
+      setFormData({ ...formData, [name]: value });
+      if (emailError) setEmailError('');
+      return;
+    }
     setFormData({ ...formData, [name]: value });
   };
 
@@ -183,8 +190,10 @@ export default function BarberPage() {
       return;
     }
 
-    if (!isValidEmail(formData.email)) {
-      alert('E-mail inválido ou incompleto.');
+    const vEmail = validateEmail(formData.email);
+    if (!vEmail.isValid) {
+      setEmailError(vEmail.message);
+      alert(`⚠️ ${vEmail.message}`);
       return;
     }
 
@@ -464,7 +473,27 @@ export default function BarberPage() {
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>
-                             <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="seu@email.com" />
+                             <input 
+                               type="email" 
+                               name="email" 
+                               value={formData.email} 
+                               onChange={handleInputChange} 
+                               onBlur={() => {
+                                 if (formData.email.trim()) {
+                                   const v = validateEmail(formData.email);
+                                   if (!v.isValid) setEmailError(v.message);
+                                 }
+                               }}
+                               required 
+                               autoComplete="email" 
+                               className={`bg-[#0a0a0a] border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors`} 
+                               placeholder="seu@gmail.com" 
+                             />
+                             {emailError && (
+                               <span className="font-barlow text-xs text-red-500 font-medium">
+                                 {emailError}
+                               </span>
+                             )}
                           </div>
                        </div>
 

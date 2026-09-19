@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
-import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail } from '../utils/formValidation';
+import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -33,6 +33,7 @@ export function Checkout() {
   const [docType, setDocType] = useState('CPF');
   const [document, setDocument] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [termsAccepted, setTermsAccepted] = useState({
     age: false,
     personal: false,
@@ -91,8 +92,10 @@ export function Checkout() {
     }
 
     // Validação de E-mail
-    if (isBlockedEmail(email) || !isValidEmail(email)) {
-      setErrorMsg('Este e-mail é inválido. Por favor, forneça um e-mail válido.');
+    const vEmail = validateEmail(email);
+    if (!vEmail.isValid) {
+      setEmailError(vEmail.message);
+      setErrorMsg(vEmail.message);
       return;
     }
 
@@ -395,8 +398,18 @@ export function Checkout() {
                     label="E-mail de Contato *"
                     type="email"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="Ex: cristiano@exemplo.com"
+                    onChange={e => {
+                      setEmail(e.target.value);
+                      if (emailError) setEmailError('');
+                    }}
+                    onBlur={() => {
+                      if (email.trim()) {
+                        const vEmail = validateEmail(email);
+                        if (!vEmail.isValid) setEmailError(vEmail.message);
+                      }
+                    }}
+                    error={emailError}
+                    placeholder="Ex: cristiano@gmail.com"
                     required
                   />
                 </div>

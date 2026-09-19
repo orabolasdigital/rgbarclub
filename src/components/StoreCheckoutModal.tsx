@@ -6,7 +6,7 @@ import { X, MapPinLine, House, IdentificationCard, Truck, ShoppingCart, ArrowRig
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome, isBlockedEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome, isBlockedEmail, validateEmail } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { useNavigate } from 'react-router-dom';
@@ -34,6 +34,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [phone, setPhone] = useState('');
   const [docType, setDocType] = useState('CPF');
   const [userDocument, setUserDocument] = useState('');
@@ -280,8 +281,10 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
       return false;
     }
 
-    if (isBlockedEmail(email) || !isValidEmail(email)) {
-      setErrorMsg('Este e-mail é inválido. Por favor, utilize um e-mail válido.');
+    const vEmail = validateEmail(email);
+    if (!vEmail.isValid) {
+      setEmailError(vEmail.message);
+      setErrorMsg(vEmail.message);
       return false;
     }
     
@@ -546,7 +549,23 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
               </div>
               <div>
                 <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">E-mail *</label>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs" placeholder="seu@email.com" />
+                <input 
+                  type="email" 
+                  value={email} 
+                  onChange={e => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError('');
+                  }} 
+                  onBlur={() => {
+                    if (email.trim()) {
+                      const vEmail = validateEmail(email);
+                      if (!vEmail.isValid) setEmailError(vEmail.message);
+                    }
+                  }}
+                  className={`w-full bg-white/5 border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/10'} p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs transition-colors`} 
+                  placeholder="seu@gmail.com" 
+                />
+                {emailError && <span className="font-barlow text-xs text-red-400 mt-1 block">{emailError}</span>}
               </div>
               <div>
                 <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">WhatsApp *</label>

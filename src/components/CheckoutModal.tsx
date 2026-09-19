@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome, isBlockedEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { Button } from './ui/Button';
@@ -38,6 +38,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [phone, setPhone] = useState('');
   const [docType, setDocType] = useState('CPF'); // CPF or Passaporte
   const [document, setDocument] = useState('');
@@ -88,8 +89,10 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       return false;
     }
 
-    if (isBlockedEmail(email) || !isValidEmail(email)) {
-      setErrorMsg('Este e-mail é inválido. Por favor, utilize um e-mail válido.');
+    const vEmail = validateEmail(email);
+    if (!vEmail.isValid) {
+      setEmailError(vEmail.message);
+      setErrorMsg(vEmail.message);
       return false;
     }
     
@@ -399,8 +402,18 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     label="E-mail *"
                     type="email"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="seu@email.com"
+                    onChange={e => {
+                      setEmail(e.target.value);
+                      if (emailError) setEmailError('');
+                    }}
+                    onBlur={() => {
+                      if (email.trim()) {
+                        const vEmail = validateEmail(email);
+                        if (!vEmail.isValid) setEmailError(vEmail.message);
+                      }
+                    }}
+                    error={emailError}
+                    placeholder="seu@gmail.com"
                   />
                 </div>
 

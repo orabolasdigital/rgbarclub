@@ -28,6 +28,7 @@ import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail } from '../../../lib/validations';
+import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate } from '../../../utils/crm';
 
 export function PDVConsumo({
   activeComandaId,
@@ -115,11 +116,25 @@ export function PDVConsumo({
        if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
      }
 
-     const phoneValidation = validatePhone(editClientWhatsapp);
-     if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+     const hasPhone = !!editClientWhatsapp.trim();
+     const hasEmail = !!editClientEmail.trim();
 
-     let emailValidation = { isValid: true, message: '', formatted: editClientEmail };
-     if (editClientEmail.trim()) {
+     if (!hasPhone && !hasEmail && !comanda?.clienteCpf) {
+       errors.whatsapp = "Preencha WhatsApp ou E-mail";
+       errors.email = "Preencha WhatsApp ou E-mail";
+       alert("⚠️ É expressamente necessário cadastrar o cliente com um WhatsApp válido, E-mail válido ou CPF válido. Não é permitido salvar apenas o nome!");
+       setEditClientErrors(errors);
+       return;
+     }
+
+     let phoneValidation = { isValid: true, message: '', formatted: '' };
+     if (hasPhone) {
+       phoneValidation = validatePhone(editClientWhatsapp);
+       if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+     }
+
+     let emailValidation = { isValid: true, message: '', formatted: '' };
+     if (hasEmail) {
        emailValidation = validateEmail(editClientEmail);
        if (!emailValidation.isValid) errors.email = emailValidation.message;
      }
@@ -131,6 +146,41 @@ export function PDVConsumo({
 
      try {
         setLoading(true);
+        const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
+        const cleanPhone = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+
+        // 1. Verificar duplicidade em outras comandas abertas
+        const openSnap = await getDocs(query(collection(db, 'comandas'), where('status', '==', 'aberta')));
+        for (const docSnap of openSnap.docs) {
+          if (docSnap.id === comanda.id) continue;
+          const other = docSnap.data();
+          const otherPhone = (other.clienteWhatsapp || '').replace(/\D/g, '');
+          const otherEmail = (other.clienteEmail || '').toLowerCase().trim();
+
+          if (cleanPhone && otherPhone && arePhonesEquivalent(cleanPhone, otherPhone)) {
+            alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo WhatsApp (${editClientWhatsapp}).`);
+            setLoading(false);
+            return;
+          }
+
+          if (cleanEmail && otherEmail && areEmailsEquivalent(cleanEmail, otherEmail)) {
+            alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo E-mail (${editClientEmail}).`);
+            setLoading(false);
+            return;
+          }
+        }
+
+        // 2. Verificar duplicidade no CRM/Leads
+        const dupResult = await checkStrictContactDuplicate(
+          { email: cleanEmail, whatsapp: cleanPhone, documento: comanda.clienteCpf },
+          comanda.clienteId
+        );
+        if (dupResult.hasDuplicate) {
+          alert(`⚠️ Não é possível alterar: ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}`);
+          setLoading(false);
+          return;
+        }
+
         const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
         
         const batch = writeBatch(db);
@@ -138,8 +188,8 @@ export function PDVConsumo({
         
         batch.update(comandaRef, {
            clienteNome: fullName,
-           clienteWhatsapp: phoneValidation.formatted,
-           clienteEmail: emailValidation.formatted
+           clienteWhatsapp: phoneValidation.formatted || '',
+           clienteEmail: emailValidation.formatted || ''
         });
         
         // Update armário se existir
@@ -148,8 +198,38 @@ export function PDVConsumo({
            if (!qs.empty) {
               batch.update(doc(db, 'pdv_armarios', qs.docs[0].id), {
                  clienteNome: fullName,
-                 clienteWhatsapp: editClientWhatsapp.trim()
+                 clienteWhatsapp: phoneValidation.formatted || editClientWhatsapp.trim()
               });
+           }
+        }
+
+        // Update no CRM / Leads se tiver clienteId
+        if (comanda.clienteId) {
+           try {
+             const crmRef = doc(db, 'crm_contatos', comanda.clienteId);
+             const crmSnap = await getDoc(crmRef);
+             if (crmSnap.exists()) {
+               batch.update(crmRef, {
+                 nome: nameValidation.formatted,
+                 sobrenome: surnameValidation.formatted,
+                 whatsapp: phoneValidation.formatted || '',
+                 email: emailValidation.formatted || '',
+                 updatedAt: new Date().toISOString()
+               });
+             } else {
+               const leadRef = doc(db, 'leads', comanda.clienteId);
+               const leadSnap = await getDoc(leadRef);
+               if (leadSnap.exists()) {
+                 batch.update(leadRef, {
+                   name: fullName,
+                   whatsapp: phoneValidation.formatted || '',
+                   email: emailValidation.formatted || '',
+                   updatedAt: new Date().toISOString()
+                 });
+               }
+             }
+           } catch (eSync) {
+             console.error("Erro ao sincronizar CRM no update:", eSync);
            }
         }
         
@@ -158,8 +238,8 @@ export function PDVConsumo({
         setComanda({
            ...comanda,
            clienteNome: fullName,
-           clienteWhatsapp: editClientWhatsapp.trim(),
-           clienteEmail: editClientEmail.trim()
+           clienteWhatsapp: phoneValidation.formatted || editClientWhatsapp.trim(),
+           clienteEmail: emailValidation.formatted || editClientEmail.trim()
         });
         setShowEditClientModal(false);
      } catch (err) {

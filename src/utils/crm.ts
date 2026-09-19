@@ -117,8 +117,166 @@ export function standardizeContactData(contact: Partial<CRMContact>): Partial<CR
   };
 }
 
+// Phone equivalence comparison (handles with/without 55, DDD matching, last 8/9 digits)
+export function arePhonesEquivalent(p1?: string, p2?: string): boolean {
+  if (!p1 || !p2) return false;
+  const d1 = p1.replace(/\D/g, '');
+  const d2 = p2.replace(/\D/g, '');
+  if (!d1 || !d2) return false;
+  if (d1 === d2) return true;
+  
+  const l1 = d1.startsWith('55') && (d1.length === 12 || d1.length === 13) ? d1.substring(2) : d1;
+  const l2 = d2.startsWith('55') && (d2.length === 12 || d2.length === 13) ? d2.substring(2) : d2;
+  if (l1 === l2) return true;
+
+  // Comparison for Brazilian phone numbers with same DDD
+  if (l1.length >= 10 && l2.length >= 10) {
+    const ddd1 = l1.substring(0, 2);
+    const ddd2 = l2.substring(0, 2);
+    if (ddd1 === ddd2) {
+      const n1 = l1.substring(2);
+      const n2 = l2.substring(2);
+      if (n1 === n2) return true;
+      if (n1.slice(-8) === n2.slice(-8)) return true;
+    }
+  }
+  return false;
+}
+
+// CPF / Document equivalence comparison
+export function areCpfsEquivalent(c1?: string, c2?: string): boolean {
+  if (!c1 || !c2) return false;
+  const d1 = c1.replace(/\D/g, '');
+  const d2 = c2.replace(/\D/g, '');
+  if (!d1 || !d2) return false;
+  return d1 === d2;
+}
+
+// Email equivalence comparison (case-insensitive trim)
+export function areEmailsEquivalent(e1?: string, e2?: string): boolean {
+  if (!e1 || !e2) return false;
+  return e1.trim().toLowerCase() === e2.trim().toLowerCase();
+}
+
+export interface DuplicateCheckResult {
+  hasDuplicate: boolean;
+  field?: 'whatsapp' | 'email' | 'documento';
+  fieldLabel?: string;
+  matchedValue?: string;
+  existingContact?: CRMContact;
+  reason?: string;
+}
+
+export const checkStrictContactDuplicate = async (
+  contact: { email?: string; whatsapp?: string; documento?: string; cpf?: string; id?: string },
+  excludeId?: string
+): Promise<DuplicateCheckResult> => {
+  const cleanEmail = contact.email ? contact.email.trim().toLowerCase() : '';
+  const cleanPhone = contact.whatsapp ? contact.whatsapp.replace(/\D/g, '') : '';
+  const cleanDoc = (contact.documento || contact.cpf || '').replace(/\D/g, '');
+  const targetExcludeId = excludeId || contact.id;
+
+  if (!cleanEmail && !cleanPhone && !cleanDoc) {
+    return { hasDuplicate: false };
+  }
+
+  try {
+    // 1. Check in crm_contatos
+    const snapCrm = await getDocs(collection(db, 'crm_contatos'));
+    for (const d of snapCrm.docs) {
+      if (targetExcludeId && d.id === targetExcludeId) continue;
+      const c = { id: d.id, ...d.data() } as CRMContact;
+      const cEmail = (c.email || '').trim().toLowerCase();
+      const cPhone = (c.whatsapp || c.telefone || '').replace(/\D/g, '');
+      const cDoc = (c.documento || c.cpf || '').replace(/\D/g, '');
+
+      if (cleanEmail && cEmail && areEmailsEquivalent(cleanEmail, cEmail)) {
+        return {
+          hasDuplicate: true,
+          field: 'email',
+          fieldLabel: 'E-mail',
+          matchedValue: cleanEmail,
+          existingContact: c,
+          reason: `Já existe um cadastro no sistema com o E-mail informado (${cleanEmail}) em nome de ${c.nome} ${c.sobrenome || ''}.`
+        };
+      }
+      if (cleanPhone && cPhone && arePhonesEquivalent(cleanPhone, cPhone)) {
+        return {
+          hasDuplicate: true,
+          field: 'whatsapp',
+          fieldLabel: 'WhatsApp',
+          matchedValue: cleanPhone,
+          existingContact: c,
+          reason: `Já existe um cadastro no sistema com o WhatsApp informado (${contact.whatsapp}) em nome de ${c.nome} ${c.sobrenome || ''}.`
+        };
+      }
+      if (cleanDoc && cDoc && areCpfsEquivalent(cleanDoc, cDoc)) {
+        return {
+          hasDuplicate: true,
+          field: 'documento',
+          fieldLabel: 'CPF / Documento',
+          matchedValue: cleanDoc,
+          existingContact: c,
+          reason: `Já existe um cadastro no sistema com o CPF/Documento informado em nome de ${c.nome} ${c.sobrenome || ''}.`
+        };
+      }
+    }
+
+    // 2. Check in leads
+    const snapLeads = await getDocs(collection(db, 'leads'));
+    for (const d of snapLeads.docs) {
+      if (targetExcludeId && d.id === targetExcludeId) continue;
+      const l = { id: d.id, ...d.data() } as any;
+      const lEmail = (l.email || '').trim().toLowerCase();
+      const lPhone = (l.whatsapp || l.phone || '').replace(/\D/g, '');
+      const lDoc = (l.cpf || l.documento || '').replace(/\D/g, '');
+      const leadName = l.name || l.nome || 'Lead';
+
+      if (cleanEmail && lEmail && areEmailsEquivalent(cleanEmail, lEmail)) {
+        return {
+          hasDuplicate: true,
+          field: 'email',
+          fieldLabel: 'E-mail',
+          matchedValue: cleanEmail,
+          existingContact: { id: d.id, nome: leadName, ...l, tags: l.tags || [], canais: ['Leads'], valorTotalGasto: 0, historico: [], status: 'Ativo' },
+          reason: `Já existe um cadastro com o E-mail informado (${cleanEmail}) em nome de ${leadName}.`
+        };
+      }
+      if (cleanPhone && lPhone && arePhonesEquivalent(cleanPhone, lPhone)) {
+        return {
+          hasDuplicate: true,
+          field: 'whatsapp',
+          fieldLabel: 'WhatsApp',
+          matchedValue: cleanPhone,
+          existingContact: { id: d.id, nome: leadName, ...l, tags: l.tags || [], canais: ['Leads'], valorTotalGasto: 0, historico: [], status: 'Ativo' },
+          reason: `Já existe um cadastro com o WhatsApp informado (${contact.whatsapp}) em nome de ${leadName}.`
+        };
+      }
+      if (cleanDoc && lDoc && areCpfsEquivalent(cleanDoc, lDoc)) {
+        return {
+          hasDuplicate: true,
+          field: 'documento',
+          fieldLabel: 'CPF / Documento',
+          matchedValue: cleanDoc,
+          existingContact: { id: d.id, nome: leadName, ...l, tags: l.tags || [], canais: ['Leads'], valorTotalGasto: 0, historico: [], status: 'Ativo' },
+          reason: `Já existe um cadastro com o CPF/Documento informado em nome de ${leadName}.`
+        };
+      }
+    }
+  } catch (err) {
+    console.error("Erro ao verificar duplicidade estrita de contato:", err);
+  }
+
+  return { hasDuplicate: false };
+};
+
 export const findContactDuplicate = async (contact: Partial<CRMContact>): Promise<CRMContact | null> => {
   try {
+    const strictResult = await checkStrictContactDuplicate(contact);
+    if (strictResult.hasDuplicate && strictResult.existingContact) {
+      return strictResult.existingContact;
+    }
+
     const q = query(collection(db, 'crm_contatos'));
     const snapshot = await getDocs(q);
     const allContacts = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as CRMContact));
@@ -136,16 +294,16 @@ export const findContactDuplicate = async (contact: Partial<CRMContact>): Promis
       const n2 = normalize(c.nome);
       const s2 = normalize(c.sobrenome);
 
-      // Check WhatsApp
-      if (w1 && w2 && w1 === w2) return c;
+      // Check WhatsApp with equivalence
+      if (arePhonesEquivalent(contact.whatsapp, c.whatsapp)) return c;
       // Check E-mail
-      if (e1 && e2 && e1 === e2) return c;
+      if (areEmailsEquivalent(contact.email, c.email)) return c;
       // Check CPF/Passaporte
-      if (d1 && d2 && d1 === d2) return c;
+      if (areCpfsEquivalent(contact.documento, c.documento)) return c;
       // Check Name + WhatsApp
-      if (n1 && w1 && n1 === n2 && w1 === w2) return c;
+      if (n1 && w1 && n1 === n2 && (w1 === w2 || arePhonesEquivalent(contact.whatsapp, c.whatsapp))) return c;
       // Check E-mail + Documento
-      if (e1 && d1 && e1 === e2 && d1 === d2) return c;
+      if (e1 && d1 && (e1 === e2 || areEmailsEquivalent(contact.email, c.email)) && (d1 === d2 || areCpfsEquivalent(contact.documento, c.documento))) return c;
       // Check Name + Surname (when no doc)
       if (n1 && s1 && n2 && s2 && n1 === n2 && s1 === s2 && !d1 && !d2) return c;
     }

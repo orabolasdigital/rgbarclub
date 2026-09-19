@@ -18,7 +18,7 @@ import {
 } from "firebase/firestore";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useWhatsApp } from "../hooks/useWhatsApp";
-import { addOrUpdateCRMContact, calculateAndSyncPoints } from "../utils/crm";
+import { addOrUpdateCRMContact, calculateAndSyncPoints, checkStrictContactDuplicate } from "../utils/crm";
 import { Button } from "../components/ui/Button";
 import { Input, Select } from "../components/ui/Input";
 import { Tabs } from "../components/ui/Tabs";
@@ -917,22 +917,15 @@ export function ClientDashboard() {
     const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
 
     try {
-      // 1. Verificar se e-mail já existe
-      const snapCrm = await getDocs(query(collection(db, "crm_contatos"), where("email", "==", cleanEmail), limit(1))).catch(() => ({ empty: true, docs: [] }));
-      if (!snapCrm.empty) {
-        setLoginError("Já existe uma conta com este e-mail. Por favor, acesse na aba 'ENTRAR' informando seu e-mail e CPF como senha.");
-        setAuthMode("login");
-        setLoginEmail(cleanEmail);
-        setLoginLoading(false);
-        return;
-      }
+      // 1. Validação estrita de não duplicidade (Email, WhatsApp e CPF) no CRM e Leads
+      const dupResult = await checkStrictContactDuplicate({
+        email: cleanEmail,
+        whatsapp: cleanPhone,
+        documento: cleanCpf
+      });
 
-      // 2. Verificar se CPF já existe
-      const snapCrmCpf = await getDocs(query(collection(db, "crm_contatos"), where("documento", "==", cleanCpf), limit(1))).catch(() => ({ empty: true, docs: [] }));
-      if (!snapCrmCpf.empty) {
-        setLoginError("Já existe uma conta com este CPF. Por favor, acesse na aba 'ENTRAR' informando seu e-mail e CPF como senha.");
-        setAuthMode("login");
-        setLoginCpf(cleanCpf);
+      if (dupResult.hasDuplicate) {
+        setLoginError(`Não é possível cadastrar: ${dupResult.reason} Se você já possui cadastro, acesse na aba 'ENTRAR' utilizando seu e-mail e CPF.`);
         setLoginLoading(false);
         return;
       }
@@ -1217,8 +1210,22 @@ export function ClientDashboard() {
     if (!user) return;
     setSaving(true);
     try {
-      const userRef = doc(db, "users", user.uid);
       const emailToSave = user.email || profileData.email;
+      
+      // Validar duplicidade com outros contatos
+      const dupCheck = await checkStrictContactDuplicate({
+        email: emailToSave,
+        whatsapp: profileData.whatsapp,
+        documento: profileData.cpf
+      }, crmContact?.id);
+
+      if (dupCheck.hasDuplicate) {
+        alert(`⚠️ Não é possível salvar: ${dupCheck.reason}`);
+        setSaving(false);
+        return;
+      }
+
+      const userRef = doc(db, "users", user.uid);
       await updateDoc(userRef, { ...profileData, email: emailToSave });
 
       // Update the central CRM Contacts database
@@ -1416,11 +1423,28 @@ export function ClientDashboard() {
                      type="email"
                      required
                      value={regEmail}
-                     onChange={(e) => setRegEmail(e.target.value)}
-                     placeholder="seu@email.com"
-                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded-lg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+                     onChange={(e) => {
+                       setRegEmail(e.target.value);
+                       if (regErrors.email) {
+                         setRegErrors((prev: any) => {
+                           const n = { ...prev };
+                           delete n.email;
+                           return n;
+                         });
+                       }
+                     }}
+                     onBlur={() => {
+                       if (regEmail.trim()) {
+                         const v = validateEmail(regEmail);
+                         if (!v.isValid) {
+                           setRegErrors((prev: any) => ({ ...prev, email: v.message }));
+                         }
+                       }
+                     }}
+                     placeholder="seu@gmail.com"
+                     className={`w-full bg-black/80 border ${regErrors.email ? 'border-red-500 bg-red-500/5' : 'border-white/15'} focus:border-[#ff4d00] rounded-lg px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors`}
                   />
-                  {regErrors.email && <span className="text-[11px] text-red-400 mt-0.5 block">{regErrors.email}</span>}
+                  {regErrors.email && <span className="text-[11px] text-red-400 mt-0.5 block font-medium">{regErrors.email}</span>}
                </div>
 
                <div>

@@ -7,7 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF, isBlockedEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatCPF, formatName, validateName, validateSobrenome, validateCPF, isBlockedEmail, validateEmail } from '../utils/formValidation';
 import { SEO } from '../components/seo/SEO';
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbziRcEDD6_eQUasaT4Aaq7KKz8d9XVsNRisGB3HXLlyz3TYNeQe53WB21b7jMFkageg/exec';
@@ -23,6 +23,7 @@ export function Voucher() {
   const [docType, setDocType] = useState('CPF');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [emailError, setEmailError] = useState('');
   const { config: wppConfig } = useWhatsApp();
 
   // Success Dialog States
@@ -106,7 +107,23 @@ export function Voucher() {
       setFormData({ ...formData, [name]: formatWhatsApp(value) });
       return;
     }
+    if (name === 'email') {
+      setFormData({ ...formData, [name]: value });
+      if (emailError) setEmailError('');
+      return;
+    }
     setFormData({ ...formData, [name]: value });
+  };
+
+  const handleEmailBlur = () => {
+    if (formData.email.trim()) {
+      const vEmail = validateEmail(formData.email);
+      if (!vEmail.isValid) {
+        setEmailError(vEmail.message);
+      } else {
+        setEmailError('');
+      }
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -130,8 +147,10 @@ export function Voucher() {
       return;
     }
 
-    if (isBlockedEmail(formData.email) || !isValidEmail(formData.email)) {
-      setErrorMsg('Este e-mail é inválido. Por favor, utilize um e-mail válido.');
+    const vEmail = validateEmail(formData.email);
+    if (!vEmail.isValid) {
+      setEmailError(vEmail.message);
+      setErrorMsg(vEmail.message);
       return;
     }
 
@@ -459,7 +478,22 @@ export function Voucher() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">E-mail *</label>
-                   <input type="email" name="email" value={formData.email} onChange={handleInputChange} required autoComplete="email" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="seu@email.com" />
+                   <input 
+                     type="email" 
+                     name="email" 
+                     value={formData.email} 
+                     onChange={handleInputChange} 
+                     onBlur={handleEmailBlur} 
+                     required 
+                     autoComplete="email" 
+                     className={`w-full bg-[#0a0a0a] border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base`} 
+                     placeholder="seu@gmail.com" 
+                   />
+                   {emailError && (
+                     <span className="font-barlow text-xs text-red-500 text-left font-medium">
+                       {emailError}
+                     </span>
+                   )}
                  </div>
                  <div className="w-full flex flex-col gap-2">
                    <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">WhatsApp (com DDD) *</label>

@@ -4,6 +4,7 @@ import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addD
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validateSobrenome, validatePhone, validateEmail, validateCPF } from '../../../lib/validations';
+import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -90,10 +91,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     fieldLabel: string;
   } | null>(null);
 
-  const findExistingClient = async (emailVal: string, phoneVal: string, cpfVal: string) => {
+  const findExistingClient = async (emailVal: string, phoneVal: string, cpfVal: string, excludeId?: string) => {
     const cleanE = emailVal ? emailVal.toLowerCase().trim() : '';
     const cleanP = phoneVal ? phoneVal.replace(/\D/g, '') : '';
-    const cleanPLocal = cleanP.startsWith('55') && cleanP.length > 11 ? cleanP.substring(2) : cleanP;
     const cleanC = cpfVal ? cpfVal.replace(/\D/g, '') : '';
 
     if (!cleanE && !cleanP && !cleanC) return null;
@@ -102,27 +102,27 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       // 1. Check in crm_contatos
       const snapCrm = await getDocs(collection(db, 'crm_contatos'));
       for (const d of snapCrm.docs) {
+        if (excludeId && d.id === excludeId) continue;
         const data = d.data();
         const cEmail = (data.email || '').toLowerCase().trim();
         const cPhone = (data.whatsapp || data.telefone || '').replace(/\D/g, '');
-        const cPhoneLocal = cPhone.startsWith('55') && cPhone.length > 11 ? cPhone.substring(2) : cPhone;
         const cCpf = (data.documento || data.cpf || '').replace(/\D/g, '');
 
-        if (cleanE && cEmail && cEmail === cleanE) {
+        if (cleanE && cEmail && areEmailsEquivalent(cleanE, cEmail)) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanE, ...data, source: 'crm_contatos' },
             field: 'email' as const,
             fieldLabel: 'E-mail'
           };
         }
-        if (cleanP && cPhone && (cPhone === cleanP || cPhoneLocal === cleanPLocal || cPhone.includes(cleanPLocal) || cleanP.includes(cPhoneLocal))) {
+        if (cleanP && cPhone && arePhonesEquivalent(cleanP, cPhone)) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanP, ...data, source: 'crm_contatos' },
             field: 'whatsapp' as const,
             fieldLabel: 'WhatsApp'
           };
         }
-        if (cleanC && cCpf && cCpf === cleanC) {
+        if (cleanC && cCpf && areCpfsEquivalent(cleanC, cCpf)) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanC, ...data, source: 'crm_contatos' },
             field: 'cpf' as const,
@@ -134,27 +134,27 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       // 2. Check in leads
       const snapLeads = await getDocs(collection(db, 'leads'));
       for (const d of snapLeads.docs) {
+        if (excludeId && d.id === excludeId) continue;
         const data = d.data();
         const lEmail = (data.email || '').toLowerCase().trim();
         const lPhone = (data.whatsapp || data.phone || '').replace(/\D/g, '');
-        const lPhoneLocal = lPhone.startsWith('55') && lPhone.length > 11 ? lPhone.substring(2) : lPhone;
         const lCpf = (data.cpf || data.documento || '').replace(/\D/g, '');
 
-        if (cleanE && lEmail && lEmail === cleanE) {
+        if (cleanE && lEmail && areEmailsEquivalent(cleanE, lEmail)) {
           return {
             client: { id: d.id, name: data.name || cleanE, ...data, source: 'leads' },
             field: 'email' as const,
             fieldLabel: 'E-mail'
           };
         }
-        if (cleanP && lPhone && (lPhone === cleanP || lPhoneLocal === cleanPLocal || lPhone.includes(cleanPLocal) || cleanP.includes(lPhoneLocal))) {
+        if (cleanP && lPhone && arePhonesEquivalent(cleanP, lPhone)) {
           return {
             client: { id: d.id, name: data.name || cleanP, ...data, source: 'leads' },
             field: 'whatsapp' as const,
             fieldLabel: 'WhatsApp'
           };
         }
-        if (cleanC && lCpf && lCpf === cleanC) {
+        if (cleanC && lCpf && areCpfsEquivalent(cleanC, lCpf)) {
           return {
             client: { id: d.id, name: data.name || cleanC, ...data, source: 'leads' },
             field: 'cpf' as const,
@@ -641,7 +641,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
       errors.email = "Preencha WhatsApp, E-mail ou CPF";
       errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
-      errors.general = "É obrigatório preencher pelo menos um dos seguintes dados: WhatsApp, E-mail ou CPF.";
+      errors.general = "É expressamente obrigatório cadastrar o cliente com um WhatsApp válido, E-mail válido ou Documento/CPF válido. Não é permitido adicionar apenas o nome!";
     }
 
     let phoneValidation = { isValid: true, message: '', formatted: '' };
@@ -657,9 +657,24 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     let cpfValidation = { isValid: true, message: '', formatted: '' };
-    if (hasCpf && docType === 'cpf') {
-      cpfValidation = validateCPF(cpf);
-      if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+    if (hasCpf) {
+      if (docType === 'cpf') {
+        cpfValidation = validateCPF(cpf);
+        if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+      } else {
+        if (cpf.trim().length < 5) {
+          errors.cpf = "Documento/Passaporte inválido (mínimo 5 caracteres).";
+        }
+      }
+    }
+
+    // At least ONE must be valid
+    const hasAtLeastOneValid = (hasPhone && phoneValidation.isValid) ||
+                               (hasEmail && emailValidation.isValid) ||
+                               (hasCpf && (docType === 'cpf' ? cpfValidation.isValid : cpf.trim().length >= 5));
+
+    if (!hasAtLeastOneValid && !errors.general) {
+      errors.general = "É obrigatório fornecer pelo menos um dado válido: WhatsApp válido, E-mail válido ou Documento/CPF válido. Não é permitido cadastrar apenas o nome!";
     }
 
     if (Object.keys(errors).length > 0) {
@@ -671,12 +686,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : whatsapp.replace(/\D/g, '');
     const cleanCpfDigits = cpf.replace(/\D/g, '');
 
-    // Check duplicate in database
+    // Check strict duplicate in database
     const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits);
     if (existingMatch) {
       setDuplicateClientMatch(existingMatch);
       setFormErrors({
-        general: `⚠️ Já existe um cadastro com este ${existingMatch.fieldLabel} em nome de "${cleanClientName(existingMatch.client.name)}". Clique no botão acima para usar o cadastro existente.`
+        general: `⚠️ Não é possível cadastrar: Já existe um cliente com este ${existingMatch.fieldLabel} (${existingMatch.field === 'email' ? cleanEmail : existingMatch.field === 'whatsapp' ? (phoneValidation.formatted || whatsapp) : (cpfValidation.formatted || cpf)}) cadastrado em nome de "${cleanClientName(existingMatch.client.name)}". Não são permitidos cadastros duplicados. Clique no botão acima para usar o cadastro existente.`
       });
       return;
     }
@@ -742,7 +757,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
       errors.email = "Preencha WhatsApp, E-mail ou CPF";
       errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
-      errors.general = "É obrigatório confirmar pelo menos um dado de contato ou documento (WhatsApp, E-mail ou CPF) para abrir a comanda e o armário.";
+      errors.general = "É expressamente obrigatório confirmar pelo menos um dado de contato ou documento (WhatsApp, E-mail ou CPF) para prosseguir.";
     }
 
     let phoneValidation = { isValid: true, message: '', formatted: '' };
@@ -758,13 +773,41 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     let cpfValidation = { isValid: true, message: '', formatted: '' };
-    if (hasCpf && docType === 'cpf') {
-      cpfValidation = validateCPF(cpf);
-      if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+    if (hasCpf) {
+      if (docType === 'cpf') {
+        cpfValidation = validateCPF(cpf);
+        if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+      } else {
+        if (cpf.trim().length < 5) {
+          errors.cpf = "Documento/Passaporte inválido (mínimo 5 caracteres).";
+        }
+      }
+    }
+
+    // At least ONE must be valid
+    const hasAtLeastOneValid = (hasPhone && phoneValidation.isValid) ||
+                               (hasEmail && emailValidation.isValid) ||
+                               (hasCpf && (docType === 'cpf' ? cpfValidation.isValid : cpf.trim().length >= 5));
+
+    if (!hasAtLeastOneValid && !errors.general) {
+      errors.general = "É obrigatório fornecer pelo menos um dado válido: WhatsApp válido, E-mail válido ou Documento/CPF válido. Não é permitido cadastrar apenas o nome!";
     }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
+      return;
+    }
+
+    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : email.toLowerCase().trim();
+    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : whatsapp.replace(/\D/g, '');
+    const cleanCpfDigits = cpf.replace(/\D/g, '');
+
+    // Check duplicate in database against other clients
+    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, selectedClient?.id);
+    if (existingMatch) {
+      setFormErrors({
+        general: `⚠️ Não é possível alterar: Este ${existingMatch.fieldLabel} (${existingMatch.field === 'email' ? cleanEmail : existingMatch.field === 'whatsapp' ? (phoneValidation.formatted || whatsapp) : (cpfValidation.formatted || cpf)}) já pertence a outro cliente cadastrado ("${cleanClientName(existingMatch.client.name)}"). Não é permitida duplicidade de dados!`
+      });
       return;
     }
 
@@ -1082,45 +1125,65 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        return;
     }
 
-    // Verificar se já existe uma comanda aberta para este ingresso do site (evitar duplicatas)
-    if (tipoIngresso === 'site' && codigoSite) {
-       try {
-          const existingTicketQuery = query(
-             collection(db, 'comandas'),
-             where('status', '==', 'aberta'),
-             where('ingresso.codigoSite', '==', codigoSite.trim())
-          );
-          const snapTicket = await getDocs(existingTicketQuery);
-          if (!snapTicket.empty) {
-             const existing = snapTicket.docs[0].data();
-             alert(`ERRO CRÍTICO: Este ingresso (${codigoSite}) já possui uma comanda aberta (Ativa) no armário ${existing.armarioNumero} para o cliente ${existing.clienteNome}. Não é permitido abrir comanda duplicada!`);
+    // 3. VALIDAÇÃO ABSOLUTA DE NÃO DUPLICIDADE DE FICHAS/COMANDAS ABERTAS NO CLUBE
+    // "a partir do momento que faz a abertura de uma ficha com o nome, o número de WhatsApp ou e-mail ou CPF, não é possível abrir outro com esses mesmos dados repetidos"
+    try {
+       const openComandasQuery = query(
+          collection(db, 'comandas'),
+          where('status', '==', 'aberta')
+       );
+       const openComandasSnap = await getDocs(openComandasQuery);
+
+       const cleanTargetCpf = clienteCpf ? clienteCpf.replace(/\D/g, '') : '';
+       const cleanTargetPhone = clienteWhatsapp ? clienteWhatsapp.replace(/\D/g, '') : '';
+       const cleanTargetEmail = clienteEmail ? clienteEmail.trim().toLowerCase() : '';
+
+       for (const docSnap of openComandasSnap.docs) {
+          const c = docSnap.data();
+          const armNum = c.armarioNumero;
+          const cNome = c.clienteNome || 'Cliente';
+
+          // Mesma comanda no mesmo armário
+          if (c.armarioNumero === targetArmarioNumero) {
+             alert(`ERRO CRÍTICO: Já existe uma comanda aberta (Ativa) para o armário ${targetArmarioNumero}. Encerre a comanda atual antes de abrir uma nova.`);
              return;
           }
-       } catch (errTicket) {
-          console.error("Erro ao validar comanda por ingresso:", errTicket);
-       }
-    }
 
-    // Verificar se já existe uma comanda aberta para este CPF de cliente
-    if (clienteCpf) {
-       const cleanCpf = clienteCpf.replace(/\D/g, '');
-       if (cleanCpf && cleanCpf.length === 11) {
-          try {
-             const existingCpfQuery = query(
-                collection(db, 'comandas'),
-                where('status', '==', 'aberta'),
-                where('clienteCpf', '==', cleanCpf)
-             );
-             const existingCpfSnap = await getDocs(existingCpfQuery);
-             if (!existingCpfSnap.empty) {
-                const existing = existingCpfSnap.docs[0].data();
-                alert(`ERRO CRÍTICO: O cliente ${existing.clienteNome} (CPF: ${clienteCpf}) já possui uma comanda aberta (Ativa) no armário ${existing.armarioNumero}. Não é permitido abrir comanda duplicada!`);
-                return;
-             }
-          } catch (errCpf) {
-             console.error("Erro ao validar comanda por CPF:", errCpf);
+          // Mesmo ingresso do site
+          if (tipoIngresso === 'site' && codigoSite && c.ingresso?.codigoSite && c.ingresso.codigoSite.trim() === codigoSite.trim()) {
+             alert(`ERRO CRÍTICO: Este ingresso (${codigoSite}) já possui uma comanda aberta (Ativa) no armário ${armNum} para o cliente "${cNome}". Não é permitido abrir comanda duplicada!`);
+             return;
+          }
+
+          // Mesmo clienteId (se não for genérico/temporário)
+          if (clienteId && clienteId !== 'reservado_temp' && c.clienteId && c.clienteId === clienteId) {
+             alert(`ERRO CRÍTICO: O cliente "${cNome}" já possui a comanda aberta nº ${c.numeroComanda || docSnap.id} no armário ${armNum}. Não é permitido abrir uma segunda comanda para o mesmo cliente enquanto a ficha anterior estiver em aberto!`);
+             return;
+          }
+
+          // Mesmo CPF / Documento
+          const cCpf = (c.clienteCpf || c.clienteDocumento || '').replace(/\D/g, '');
+          if (cleanTargetCpf && cCpf && areCpfsEquivalent(cleanTargetCpf, cCpf)) {
+             alert(`ERRO CRÍTICO: Já existe uma ficha/comanda aberta (Ativa) no armário ${armNum} para "${cNome}" com este mesmo CPF (${clienteCpf}). Não é permitido abrir ficha duplicada enquanto a anterior estiver aberta!`);
+             return;
+          }
+
+          // Mesmo WhatsApp
+          const cPhone = (c.clienteWhatsapp || '').replace(/\D/g, '');
+          if (cleanTargetPhone && cPhone && arePhonesEquivalent(cleanTargetPhone, cPhone)) {
+             alert(`ERRO CRÍTICO: Já existe uma ficha/comanda aberta (Ativa) no armário ${armNum} para "${cNome}" com este mesmo WhatsApp (${clienteWhatsapp}). Não é permitido abrir ficha duplicada enquanto a anterior estiver aberta!`);
+             return;
+          }
+
+          // Mesmo E-mail
+          const cEmail = (c.clienteEmail || '').trim().toLowerCase();
+          if (cleanTargetEmail && cEmail && areEmailsEquivalent(cleanTargetEmail, cEmail)) {
+             alert(`ERRO CRÍTICO: Já existe uma ficha/comanda aberta (Ativa) no armário ${armNum} para "${cNome}" com este mesmo E-mail (${clienteEmail}). Não é permitido abrir ficha duplicada enquanto a anterior estiver aberta!`);
+             return;
           }
        }
+    } catch (errOpen) {
+       console.error("Erro ao validar duplicidade em comandas abertas:", errOpen);
     }
 
     // 4. VALIDAÇÃO DAS COMANDAS: Verificar se cliente e armário existem
@@ -1130,6 +1193,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     if (!targetArmarioId) {
        alert("ERRO CRÍTICO: Armário inexistente ou inválido!");
+       return;
+    }
+
+    // Exigência estrita: O cliente deve possuir Nome e pelo menos WhatsApp, E-mail ou CPF válido!
+    const hasPhoneVal = !!(clienteWhatsapp && clienteWhatsapp.trim());
+    const hasEmailVal = !!(clienteEmail && clienteEmail.trim());
+    const hasCpfVal = !!(clienteCpf && clienteCpf.trim());
+    if (!hasPhoneVal && !hasEmailVal && !hasCpfVal) {
+       alert("ERRO CRÍTICO: É expressamente obrigatório que o cliente possua pelo menos um dado de contato válido (WhatsApp, E-mail ou Documento/CPF). Não é permitido abrir comanda apenas com o nome!");
        return;
     }
 
@@ -1503,6 +1575,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     Avançar
                   </button>
                </div>
+               <p className="text-[11px] text-gray-400 font-barlow italic text-center mt-2">
+                  * É obrigatório informar o Nome e pelo menos 1 contato válido (WhatsApp, E-mail ou CPF/Passaporte). Cadastros com dados repetidos de outros clientes não são permitidos.
+               </p>
             </form>
           )}
 
@@ -1580,6 +1655,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     Confirmar & Avançar
                   </button>
                </div>
+               <p className="text-[11px] text-gray-400 font-barlow italic text-center mt-2">
+                  * É obrigatório confirmar o Nome e pelo menos 1 contato válido (WhatsApp, E-mail ou CPF/Passaporte). Cadastros com dados repetidos de outros clientes não são permitidos.
+               </p>
             </form>
           )}
 

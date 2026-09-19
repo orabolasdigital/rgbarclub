@@ -526,13 +526,12 @@ export function Home() {
                         }
                       }} 
                       alt={bannerData?.title || "Evento Destaque Base"} 
-                      className="w-full h-full object-cover brightness-[0.78] contrast-[1.12] saturate-[0.40] grayscale-[20%] transition-all duration-[700ms] ease-out group-hover:scale-105" 
+                      className="w-full h-full object-cover brightness-[0.92] contrast-[1.05] saturate-[0.65] transition-all duration-[700ms] ease-out group-hover:scale-105" 
                     />
                     
-                    {/* Filtros para colorir na cor do evento com brilho controlado (estilo cards de fetiche) */}
-                    <div className="absolute inset-0 pointer-events-none mix-blend-color opacity-75 transition-colors duration-500" style={{ backgroundColor: 'var(--evento-cor-atual, #ff4d00)' }}></div>
-                    <div className="absolute inset-0 pointer-events-none mix-blend-multiply opacity-40 transition-colors duration-500" style={{ backgroundColor: 'var(--evento-cor-atual, #ff4d00)' }}></div>
-                    <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#080808]/85 via-transparent to-[#080808]/30"></div>
+                    {/* Efeito idêntico aos cards de eventos fetichistas: color overlay na cor do evento + gradiente suave na cor do evento para acentuar e disfarçar sem escurecer excessivamente */}
+                    <div className="absolute inset-0 pointer-events-none mix-blend-color opacity-55 transition-colors duration-500" style={{ backgroundColor: 'var(--evento-cor-atual, #ff4d00)' }}></div>
+                    <div className="absolute inset-0 pointer-events-none transition-colors duration-500" style={{ background: 'linear-gradient(to bottom, color-mix(in srgb, var(--evento-cor-atual, #ff4d00) 20%, transparent) 0%, rgba(8,8,8,0.65) 100%)' }}></div>
 
                     {/* Revelação ao passar o mouse com lanterna na cor do evento */}
                     <div className="absolute inset-0 pointer-events-none transition-transform duration-[800ms] ease-out group-hover:scale-105 flashlight-mask hidden md:block">
@@ -554,7 +553,7 @@ export function Home() {
                     {/* Feixe de luz luminoso na cor do evento */}
                     <div className="absolute inset-0 pointer-events-none flashlight-glow hidden md:block z-10"></div>
 
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/20 via-[#080808]/75 to-[#080808] md:hidden pointer-events-none"></div>
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/20 via-[#080808]/50 to-[#080808] md:hidden pointer-events-none"></div>
                     <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent via-[#080808]/40 to-[#080808] pointer-events-none z-10"></div>
                 </div>
                 
