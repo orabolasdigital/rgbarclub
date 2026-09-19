@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { motion } from 'motion/react';
-import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail } from '../utils/formValidation';
+import { isValidEmail, isValidWhatsApp, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail, validatePhone, formatPhone } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -63,8 +63,7 @@ export function Checkout() {
   }, []);
 
   const handlePhoneChange = (val: string) => {
-    const clean = val.replace(/\D/g, '');
-    setPhone(clean);
+    setPhone(formatPhone(val));
   };
 
   const handleDocChange = (val: string) => {
@@ -100,11 +99,12 @@ export function Checkout() {
     }
 
     // Validação de Celular
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (!isValidWhatsApp(cleanPhone)) {
-      setErrorMsg('Por favor, adicione um celular/WhatsApp válido.');
+    const vPhone = validatePhone(phone);
+    if (!vPhone.isValid) {
+      setErrorMsg(vPhone.message);
       return;
     }
+    const cleanPhone = phone.replace(/\D/g, '');
 
     // Bloqueio de e-mail e WhatsApp corporativos/pessoais da equipe
     const cleanEmail = email.trim().toLowerCase();
@@ -421,7 +421,7 @@ export function Checkout() {
                       type="tel"
                       value={phone}
                       onChange={e => handlePhoneChange(e.target.value)}
-                      placeholder="(11) 90000-0000"
+                      placeholder="(11) 98029-5452"
                       required
                     />
                   </div>

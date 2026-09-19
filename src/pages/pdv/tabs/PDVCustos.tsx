@@ -90,13 +90,13 @@ export function PDVCustos() {
     }
   };
 
-  if (loading)
+  if (loading && custos.length === 0)
     return (
       <div className="text-gray-400 p-4 font-barlow">Carregando custos...</div>
     );
 
   return (
-    <div className="flex flex-col gap-8 font-barlow animate-in fade-in pb-10">
+    <div className="flex flex-col gap-8 font-barlow pb-10">
       <div className="bg-black border border-white/10 p-6 rounded-lg shadow-lg">
         <h2 className="font-oswald text-2xl text-white uppercase tracking-widest mb-2">
           Gestão de Custos

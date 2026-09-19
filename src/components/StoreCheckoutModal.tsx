@@ -6,7 +6,7 @@ import { X, MapPinLine, House, IdentificationCard, Truck, ShoppingCart, ArrowRig
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome, isBlockedEmail, validateEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, validateCPF, formatName, validateName, validateSobrenome, isBlockedEmail, validateEmail, validatePhone, formatPhone } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { useNavigate } from 'react-router-dom';
@@ -88,8 +88,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
   }, [isOpen]);
 
   const handlePhoneChange = (val: string) => {
-    const clean = val.replace(/\D/g, '');
-    setPhone(clean);
+    setPhone(formatPhone(val));
   };
 
   const handleDocChange = (val: string) => {
@@ -288,11 +287,12 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
       return false;
     }
     
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (!isValidWhatsApp(cleanPhone)) {
-      setErrorMsg('Formato de WhatsApp inválido. Digite DDD + número.');
+    const vPhone = validatePhone(phone);
+    if (!vPhone.isValid) {
+      setErrorMsg(vPhone.message);
       return false;
     }
+    setPhone(vPhone.formatted);
 
     if (docType === 'CPF') {
       const cleanDoc = userDocument.replace(/\D/g, '');
@@ -569,7 +569,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
               </div>
               <div>
                 <label className="block text-gray-400 font-semibold text-[11px] uppercase tracking-wider mb-1.5 font-oswald">WhatsApp *</label>
-                <input type="tel" value={phone} onChange={e => handlePhoneChange(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs font-mono" placeholder="(11) 90000-0000" />
+                <input type="tel" value={phone} onChange={e => handlePhoneChange(e.target.value)} className="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-white focus:border-[#ff4d00] outline-none text-xs font-mono" placeholder="(11) 98029-5452" />
               </div>
               
               <div>

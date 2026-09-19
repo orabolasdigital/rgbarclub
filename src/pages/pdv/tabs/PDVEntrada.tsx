@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch, onSnapshot } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
 import { registrarAuditoria } from '../utils/auditoria';
@@ -24,8 +24,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
      return LockKey;
   };
 
-  const fetchArmarios = async () => {
-    setLoading(true);
+  const fetchArmarios = async (isBackground = false) => {
+    if (!isBackground && armarios.length === 0) {
+      setLoading(true);
+    }
     
     // fetch dynamic config
     const confRef = await getDoc(doc(db, 'system_settings', 'pdv'));
@@ -393,7 +395,20 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   };
 
   useEffect(() => {
-    fetchArmarios();
+    fetchArmarios(false);
+
+    // Listener em tempo real sem piscar a tela
+    const unsub = onSnapshot(collection(db, 'pdv_armarios'), (snap) => {
+      const liveData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      liveData.sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+      setArmarios(liveData);
+      setLoading(false);
+    }, (err) => {
+      console.error("Erro no listener de armários:", err);
+      setLoading(false);
+    });
+
+    return () => unsub();
   }, []);
 
   // Para gerenciar armários (adicionar/remover fast)
@@ -402,7 +417,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const novoNum = (numMax + 1).toString().padStart(3, '0');
     const novo = { numero: novoNum, categoria: cat, status: 'livre', clienteNome: '', comandaAtualId: '' };
     await setDoc(doc(db, 'pdv_armarios', novoNum), novo);
-    fetchArmarios();
+    fetchArmarios(true);
   };
 
   const removeArmario = async (id: string, status: string) => {
@@ -413,7 +428,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     if (window.confirm("Remover este armário?")) {
       const { deleteDoc, doc: d } = await import('firebase/firestore');
       await deleteDoc(d(db, 'pdv_armarios', id));
-      fetchArmarios();
+      fetchArmarios(true);
     }
   };
 
@@ -623,8 +638,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
          </div>
       )}
 
-      {loading ? (
-        <div className="flex-1 flex items-center justify-center text-[#ff4d00] font-oswald font-bold animate-pulse">Carregando Armários...</div>
+      {loading && armarios.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center text-[#ff4d00] font-oswald font-bold">Carregando Armários...</div>
       ) : (
         <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12 gap-3">
           {filteredArmarios.map(arm => {

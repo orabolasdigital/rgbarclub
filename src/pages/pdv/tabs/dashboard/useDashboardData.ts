@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getDocs, query, collection, doc, getDoc, updateDoc, where, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 
@@ -94,9 +94,12 @@ const parseAnyDate = (dateVal: any): number => {
 export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
+  const hasLoadedRef = useRef(false);
 
-  const refreshData = async () => {
-    setLoading(true);
+  const refreshData = async (isBackground = false) => {
+    if (!isBackground && !hasLoadedRef.current) {
+      setLoading(true);
+    }
     try {
       const now = new Date();
       const twelveMonthsAgo = new Date();
@@ -740,18 +743,22 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             chartHorarios
          }
       });
+      hasLoadedRef.current = true;
     } catch(e) {
-      console.error(e);
+      console.error("Erro ao atualizar dados do dashboard:", e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
-    refreshData();
-    // Refresh interval every 30 seconds
-    const t = setInterval(refreshData, 30 * 1000);
+    refreshData(false);
+    // Refresh interval every 30 seconds silently in background without flickering
+    const t = setInterval(() => {
+      refreshData(true);
+    }, 30 * 1000);
     return () => clearInterval(t);
-  }, [caixaAberto, horaAbertura]);
+  }, [caixaAberto, horaAbertura ? horaAbertura.getTime() : null]);
 
   return { loading, data, refreshData };
 }

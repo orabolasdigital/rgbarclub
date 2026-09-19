@@ -103,30 +103,39 @@ export function PDV() {
           if (snap.exists()) {
             const data = snap.data();
             if (data?.aberto) {
-              setCaixaAberto(true);
+              setCaixaAberto((prev: boolean) => prev === true ? prev : true);
               const dt = data.horaAbertura?.toDate
                 ? data.horaAbertura.toDate()
                 : (data.horaAbertura ? new Date(data.horaAbertura) : new Date());
-              setHoraAbertura(dt);
-              setFuncionarioCaixa(data.funcionario || "");
-              setEventoCaixa(data.evento || null);
-              setValorInicialCaixa(Number(data.valorInicial || 0));
+              setHoraAbertura((prev: Date | null) => {
+                if (prev && dt && prev.getTime() === dt.getTime()) return prev;
+                return dt;
+              });
+              const fName = data.funcionario || "";
+              setFuncionarioCaixa((prev: string) => prev === fName ? prev : fName);
+              const ev = data.evento || null;
+              setEventoCaixa((prev: any) => {
+                if (JSON.stringify(prev) === JSON.stringify(ev)) return prev;
+                return ev;
+              });
+              const vInit = Number(data.valorInicial || 0);
+              setValorInicialCaixa((prev: number) => prev === vInit ? prev : vInit);
               if (data.funcionario) {
                 localStorage.setItem("pdv_funcionarioCaixa", data.funcionario);
               }
             } else {
-              setCaixaAberto(false);
-              setHoraAbertura(null);
-              setFuncionarioCaixa("");
-              setEventoCaixa(null);
-              setValorInicialCaixa(0);
+              setCaixaAberto((prev: boolean) => prev === false ? prev : false);
+              setHoraAbertura((prev: Date | null) => prev === null ? prev : null);
+              setFuncionarioCaixa((prev: string) => prev === "" ? prev : "");
+              setEventoCaixa((prev: any) => prev === null ? prev : null);
+              setValorInicialCaixa((prev: number) => prev === 0 ? prev : 0);
             }
           } else {
-            setCaixaAberto(false);
-            setHoraAbertura(null);
-            setFuncionarioCaixa("");
-            setEventoCaixa(null);
-            setValorInicialCaixa(0);
+            setCaixaAberto((prev: boolean) => prev === false ? prev : false);
+            setHoraAbertura((prev: Date | null) => prev === null ? prev : null);
+            setFuncionarioCaixa((prev: string) => prev === "" ? prev : "");
+            setEventoCaixa((prev: any) => prev === null ? prev : null);
+            setValorInicialCaixa((prev: number) => prev === 0 ? prev : 0);
           }
         });
       } catch (e) {

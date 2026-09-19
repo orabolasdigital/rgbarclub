@@ -223,7 +223,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     return list;
   }, [movimento?.entradasSite, entradasSearch, entradasSortField, entradasSortDirection]);
 
-  if (loading || !data) {
+  if (!data) {
      return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
   }
 

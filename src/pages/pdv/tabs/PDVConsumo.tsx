@@ -22,6 +22,7 @@ import {
   getDocs,
   updateDoc,
   writeBatch,
+  onSnapshot,
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 import { registrarAuditoria } from '../utils/auditoria';
@@ -329,20 +330,47 @@ export function PDVConsumo({
   const [productSearch, setProductSearch] = useState("");
   const [categoryColorsMap, setCategoryColorsMap] = useState<Record<string, string>>({});
 
+  // Sincronização em tempo real das comandas abertas
   useEffect(() => {
-    if (activeComandaId) {
-      loadComanda(activeComandaId);
-      setShowComandasList(false);
-    } else {
-      setShowComandasList(true);
-    }
-  }, [activeComandaId]);
+    const q1 = query(
+      collection(db, "comandas"),
+      where("status", "in", ["aberta", "reservado"]),
+    );
+    const unsub = onSnapshot(q1, (snap) => {
+      const res = snap.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+      setComandasAbertas(res);
+      setLoading(false);
+    }, (err) => {
+      console.error("Erro no listener de comandas abertas:", err);
+      setLoading(false);
+    });
 
+    return () => unsub();
+  }, []);
+
+  // Sincronização em tempo real da comanda ativa
   useEffect(() => {
-    if (showComandasList) {
-      loadComandasAbertas();
+    if (!activeComandaId) {
+      setComanda(null);
+      setShowComandasList(true);
+      return;
     }
-  }, [showComandasList]);
+    setShowComandasList(false);
+    const unsub = onSnapshot(doc(db, "comandas", activeComandaId), (docSnap) => {
+      if (docSnap.exists()) {
+        setComanda({ id: docSnap.id, ...docSnap.data() });
+      }
+      setLoading(false);
+    }, (err) => {
+      console.error("Erro no listener da comanda ativa:", err);
+      setLoading(false);
+    });
+
+    return () => unsub();
+  }, [activeComandaId]);
 
   useEffect(() => {
     const fetchAllProducts = async () => {
@@ -462,7 +490,7 @@ export function PDVConsumo({
   }, []);
 
   const loadComanda = async (id: string) => {
-    setLoading(true);
+    if (!comanda) setLoading(true);
     const docRef = await getDoc(doc(db, "comandas", id));
     if (docRef.exists()) {
       setComanda({ id: docRef.id, ...docRef.data() });
@@ -471,7 +499,7 @@ export function PDVConsumo({
   };
 
   const loadComandasAbertas = async () => {
-    setLoading(true);
+    if (comandasAbertas.length === 0) setLoading(true);
     const q1 = query(
       collection(db, "comandas"),
       where("status", "==", "aberta"),
@@ -595,26 +623,19 @@ export function PDVConsumo({
 
   useEffect(() => {
     if (!comanda?.horaEntrada) return;
-    const interval = setInterval(() => {
+    
+    const updateElapsed = () => {
       const ms = new Date().getTime() - new Date(comanda.horaEntrada).getTime();
       const hrs = Math.floor(ms / 3600000);
       const mins = Math.floor((ms % 3600000) / 60000);
-      const secs = Math.floor((ms % 60000) / 1000);
-      setElapsed(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+      setElapsed(`${hrs.toString().padStart(2, '0')}h ${mins.toString().padStart(2, '0')}m`);
 
       if (eventoCaixa?.date) {
-         // Assuming event typically ends around 6 AM next day or has a specific duration. 
-         // If we don't have exactly the time it ends, we could just say "closing at 6 AM". 
-         // Let's assume standard party close is next day at 6 AM.
-         const evDate = new Date(eventoCaixa.date + 'T12:00:00'); // 12pm of event day
-         
-         // Assuming it ends at 06:00 on the following day
+         const evDate = new Date(eventoCaixa.date + 'T12:00:00');
          const endDateTime = new Date(evDate);
          endDateTime.setDate(endDateTime.getDate() + 1);
          endDateTime.setHours(6, 0, 0, 0);
 
-         // Alternatively, if eventoCaixa has 'endTime' we can use it. But let's check for standard 6am.
-         // If time left is less than 60 mins (3600000 ms) and > 0
          const timeLeftMs = endDateTime.getTime() - new Date().getTime();
          if (timeLeftMs > 0 && timeLeftMs <= 3600000) {
             setTimeLeftWarning(true);
@@ -622,16 +643,12 @@ export function PDVConsumo({
             setTimeLeftWarning(false);
          }
       }
-    }, 1000);
-    // run once immediately
-    const ms = new Date().getTime() - new Date(comanda.horaEntrada).getTime();
-    const hrs = Math.floor(ms / 3600000);
-    const mins = Math.floor((ms % 3600000) / 60000);
-    const secs = Math.floor((ms % 60000) / 1000);
-    setElapsed(`${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+    };
 
+    updateElapsed();
+    const interval = setInterval(updateElapsed, 15000);
     return () => clearInterval(interval);
-  }, [comanda?.horaEntrada, eventoCaixa]);
+  }, [comanda?.horaEntrada, eventoCaixa?.date]);
 
   const valorEntrada =
     comanda?.ingresso?.tipo === "site" ? 0 : Number(comanda?.ingresso?.valor || 0);

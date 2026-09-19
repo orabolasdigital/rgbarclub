@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useWhatsApp } from '../hooks/useWhatsApp';
-import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatName, validateCPF, validateName, validateSobrenome, isBlockedEmail, validateEmail, validatePhone, formatPhone } from '../utils/formValidation';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { SuccessDialog } from './SuccessDialog';
 import { Button } from './ui/Button';
@@ -96,12 +96,12 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       return false;
     }
     
-    const cleanPhone = phone.replace(/\D/g, '');
-    if (!isValidWhatsApp(cleanPhone)) {
-      setErrorMsg('Adicione um WhatsApp válido.');
+    const vPhone = validatePhone(phone);
+    if (!vPhone.isValid) {
+      setErrorMsg(vPhone.message);
       return false;
     }
-    setPhone(cleanPhone);
+    setPhone(vPhone.formatted);
 
     if (docType === 'CPF') {
       const cleanDoc = document.replace(/\D/g, '');
@@ -175,8 +175,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   };
 
   const handlePhoneChange = (val: string) => {
-    const clean = val.replace(/\D/g, '');
-    setPhone(clean);
+    setPhone(formatPhone(val));
   };
 
   const handleDocChange = (val: string) => {
@@ -423,7 +422,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                      type="tel"
                      value={phone}
                      onChange={e => handlePhoneChange(e.target.value)}
-                     placeholder="(11) 90000-0000"
+                     placeholder="(11) 98029-5452"
                      inputClassName="font-mono"
                    />
                 </div>

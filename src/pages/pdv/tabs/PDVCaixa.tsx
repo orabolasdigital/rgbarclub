@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, ArrowLeft, ArrowRight, CheckCircle, FloppyDisk, DownloadSimple, Article, Phone } from '@phosphor-icons/react';
-import { collection, query, getDocs, doc, setDoc, addDoc, where, limit } from 'firebase/firestore';
+import { collection, query, getDocs, doc, setDoc, addDoc, where, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
 import { registrarAuditoria } from '../utils/auditoria';
@@ -84,19 +84,26 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       const qOpen = query(collection(db, 'comandas'), where('status', 'in', ['aberta', 'reservado']));
       const qRecentPaid = query(collection(db, 'comandas'), where('createdAt', '>=', horaAbertura.toISOString()), limit(500));
       
-      Promise.all([getDocs(qOpen), getDocs(qRecentPaid)]).then(([sOpen, sPaid]) => {
-         const abertas = sOpen.docs.map(d => ({id:d.id, ...d.data()}));
-         setComandasAbertas(abertas);
-         
-         const pagas = sPaid.docs.map(d => ({id: d.id, ...d.data()})).filter((c: any) => {
-            if (c.status !== 'paga') return false;
-            const hSaida = c.horaSaida ? new Date(c.horaSaida) : null;
-            return hSaida && hSaida > horaAbertura;
-         });
-         setComandasPagas(pagas);
-      });
+      const unsubOpen = onSnapshot(qOpen, (sOpen) => {
+        const abertas = sOpen.docs.map(d => ({ id: d.id, ...d.data() }));
+        setComandasAbertas(abertas);
+      }, (err) => console.error("Erro listener comandas abertas no caixa:", err));
+
+      const unsubPaid = onSnapshot(qRecentPaid, (sPaid) => {
+        const pagas = sPaid.docs.map(d => ({ id: d.id, ...d.data() })).filter((c: any) => {
+          if (c.status !== 'paga') return false;
+          const hSaida = c.horaSaida ? new Date(c.horaSaida) : null;
+          return hSaida && hSaida > horaAbertura;
+        });
+        setComandasPagas(pagas);
+      }, (err) => console.error("Erro listener comandas pagas no caixa:", err));
+
+      return () => {
+        unsubOpen();
+        unsubPaid();
+      };
     }
-  }, [caixaAberto, horaAbertura]);
+  }, [caixaAberto, horaAbertura ? horaAbertura.getTime() : null]);
 
   useEffect(() => {
      if (!caixaAberto || !horaAbertura) return;

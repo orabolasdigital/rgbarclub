@@ -11,7 +11,7 @@ import { doc, getDoc, collection, addDoc } from 'firebase/firestore';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { SuccessDialog } from '../components/SuccessDialog';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
-import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateEmail } from '../utils/formValidation';
+import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatPhone, validatePhone, formatName, validateEmail } from '../utils/formValidation';
 import { SEO } from '../components/seo/SEO';
 
 const ICON_MAP: Record<string, any> = {
@@ -212,7 +212,7 @@ export function LocationPage() {
     }
 
     if (name === 'whatsapp') {
-       let formatted = formatWhatsApp(value);
+       let formatted = formatPhone(value);
        setFormData({ ...formData, [name]: formatted });
        return;
     }
@@ -250,8 +250,9 @@ export function LocationPage() {
         return;
     }
 
-    if (!isValidWhatsApp(formData.whatsapp)) {
-        alert("O CÓDIGO 08 APARECEU NO SISTEMA: O número de WhatsApp é inválido. Por favor, digite o ddd e seu numero ex: (11) 90000-0000");
+    const vPhone = validatePhone(formData.whatsapp);
+    if (!vPhone.isValid) {
+        alert(`O CÓDIGO 08 APARECEU NO SISTEMA: ${vPhone.message}`);
         return;
     }
 
@@ -499,7 +500,7 @@ export function LocationPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                            <div className="flex flex-col gap-2">
                               <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp (com DDD) *</label>
-                              <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="(11) 90000-0000" autoComplete="tel" />
+                              <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="(11) 98029-5452" autoComplete="tel" />
                            </div>
                            <div className="flex flex-col gap-2">
                               <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>

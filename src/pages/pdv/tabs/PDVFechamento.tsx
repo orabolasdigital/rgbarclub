@@ -22,6 +22,7 @@ import {
   updateDoc,
   setDoc,
   writeBatch,
+  onSnapshot,
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 
@@ -470,8 +471,10 @@ export function PDVFechamento({
   }, [caixaAberto, horaAbertura, eventoCaixa]);
 
 
-  const loadComandasShift = async () => {
-    setLoading(true);
+  const loadComandasShift = async (isBackground = false) => {
+    if (!isBackground && comandasAbertas.length === 0 && comandasPagas.length === 0) {
+      setLoading(true);
+    }
     try {
       const q1 = query(
         collection(db, "comandas"),
@@ -519,6 +522,28 @@ export function PDVFechamento({
       setLoading(false);
     }
   };
+
+  // Real-time listener para comandas e armários do turno sem piscar a tela
+  useEffect(() => {
+    if (!caixaAberto) return;
+    
+    const qOpen = query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado"]));
+    const unsubOpen = onSnapshot(qOpen, (snap) => {
+      const abertas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setComandasAbertas(abertas);
+    }, (err) => console.error("Erro listener comandas abertas fechamento:", err));
+
+    const qArm = query(collection(db, "pdv_armarios"), where("status", "in", ["ocupado", "reservado"]));
+    const unsubArm = onSnapshot(qArm, (snap) => {
+      const occupied = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setArmariosOcupados(occupied);
+    }, (err) => console.error("Erro listener armarios fechamento:", err));
+
+    return () => {
+      unsubOpen();
+      unsubArm();
+    };
+  }, [caixaAberto]);
 
   const [desconto, setDesconto] = useState<number>(0);
   const [formaPgto, setFormaPgto] = useState<string>("");
@@ -643,12 +668,12 @@ export function PDVFechamento({
       setDesconto(0);
       setCheckedItems({});
     } else {
-      loadComandasShift();
+      loadComandasShift(true);
     }
-  }, [activeComandaId, caixaAberto, horaAbertura]);
+  }, [activeComandaId, caixaAberto, horaAbertura ? horaAbertura.getTime() : null]);
 
   const loadComanda = async (id: string) => {
-    setLoading(true);
+    if (!comanda) setLoading(true);
     const docRef = await getDoc(doc(db, "comandas", id));
     if (docRef.exists()) {
       const data: any = { id: docRef.id, ...docRef.data() };
@@ -921,7 +946,7 @@ export function PDVFechamento({
                   />
                 </div>
 
-                {caixaAberto && !loading && (
+                {caixaAberto && (
                   <div>
                     {isPrazoExpirado ? (
                       <button
