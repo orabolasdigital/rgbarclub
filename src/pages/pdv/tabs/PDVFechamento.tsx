@@ -680,7 +680,7 @@ export function PDVFechamento({
       const data: any = { id: docRef.id, ...docRef.data() };
       setComanda(data);
       if (data.clienteWhatsapp) {
-        setWhatsappMsg(data.clienteWhatsapp);
+        setWhatsappMsg(formatPhone(data.clienteWhatsapp));
       }
 
       const initialChecks: Record<number, boolean> = {};

@@ -3,7 +3,7 @@ import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationC
 import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName } from '../../../lib/validations';
+import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName, formatCPF } from '../../../lib/validations';
 import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
@@ -610,11 +610,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   const handleSelectClient = async (cli: any) => {
     const parts = (cli.name || '').split(' ');
-    setNome(parts[0] || '');
-    setSobrenome(parts.slice(1).join(' ') || '');
-    setWhatsapp(cli.whatsapp || '');
+    setNome(formatName(parts[0] || ''));
+    setSobrenome(formatName(parts.slice(1).join(' ') || ''));
+    setWhatsapp(formatPhone(cli.whatsapp || cli.telefone || cli.phone || ''));
     setEmail(cli.email || '');
-    setCpf(cli.cpf || cli.documento || '');
+    const docNum = (cli.cpf || cli.documento || '').trim();
+    const isDocCpf = docType === 'cpf' || docNum.replace(/\D/g, '').length === 11;
+    if (isDocCpf && docType !== 'cpf') setDocType('cpf');
+    setCpf(isDocCpf ? formatCPF(docNum) : docNum);
     setSelectedClient(cli);
     setFormErrors({});
     setView('confirm_client');
@@ -1014,10 +1017,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
          }
      }
 
-     const clientName = (nome.trim() || selectedClient?.name || armario?.clienteNome || '').trim();
-     const clientPhone = (whatsapp.trim() || selectedClient?.whatsapp || armario?.clienteWhatsapp || '').trim();
+     const clientName = formatName(cleanClientName(nome.trim() || selectedClient?.name || armario?.clienteNome || ''));
+     const clientPhone = formatPhone(whatsapp.trim() || selectedClient?.whatsapp || armario?.clienteWhatsapp || '');
      const clientEmail = (email.trim() || selectedClient?.email || armario?.clienteEmail || '').trim();
-     const clientCpf = (cpf.trim() || selectedClient?.cpf || selectedClient?.documento || armario?.clienteCpf || '').trim();
+     const rawDoc = (cpf.trim() || selectedClient?.cpf || selectedClient?.documento || armario?.clienteCpf || '').trim();
+     const clientCpf = (docType === 'cpf' || rawDoc.replace(/\D/g, '').length === 11) ? formatCPF(rawDoc) : rawDoc;
      const targetClienteId = selectedClient?.id || armario?.clienteId || 'reservado_temp';
 
      if (!clientName) {
@@ -1460,9 +1464,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                         {searchResults.map(res => (
                            <button onClick={() => handleSelectClient(res)} key={res.id} className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white/5 p-4 rounded hover:bg-white/10 hover:border-[#ff4d00] border border-transparent transition-all text-left gap-2">
                               <div>
-                                <h4 className="font-oswald md:font-alfa font-bold text-lg text-white">{cleanClientName(res.name)}</h4>
+                                <h4 className="font-oswald md:font-alfa font-bold text-lg text-white">{formatName(cleanClientName(res.name))}</h4>
                                 <div className="flex gap-4 font-barlow text-sm text-gray-400 mt-1">
-                                   {res.whatsapp && <span className="flex items-center gap-1"><WhatsappLogo /> {res.whatsapp}</span>}
+                                   {res.whatsapp && <span className="flex items-center gap-1"><WhatsappLogo /> {formatPhone(res.whatsapp)}</span>}
                                    {res.email && <span className="flex items-center gap-1"><EnvelopeSimple /> {res.email}</span>}
                                 </div>
                               </div>
@@ -1554,7 +1558,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   </div>
                   <ValidatedInput
                      value={cpf}
-                     onChange={e=>setCpf(e.target.value)}
+                     onChange={e=>setCpf(docType === 'cpf' ? formatCPF(e.target.value) : e.target.value)}
                      placeholder={docType === 'cpf' ? '000.000.000-00' : 'Número do passaporte'}
                      error={formErrors.cpf}
                      onClearError={() => setFormErrors({ ...formErrors, cpf: '', general: '' })}
@@ -1634,7 +1638,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   </div>
                   <ValidatedInput
                      value={cpf}
-                     onChange={e=>setCpf(e.target.value)}
+                     onChange={e=>setCpf(docType === 'cpf' ? formatCPF(e.target.value) : e.target.value)}
                      placeholder={docType === 'cpf' ? '000.000.000-00' : 'Número do passaporte'}
                      error={formErrors.cpf}
                      onClearError={() => setFormErrors({ ...formErrors, cpf: '', general: '' })}

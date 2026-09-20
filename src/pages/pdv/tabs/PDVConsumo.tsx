@@ -253,9 +253,9 @@ export function PDVConsumo({
 
   const openEditClientModal = () => {
      const parts = (comanda?.clienteNome || '').split(' ');
-     setEditClientNome(parts[0] || '');
-     setEditClientSobrenome(parts.slice(1).join(' ') || '');
-     setEditClientWhatsapp(comanda?.clienteWhatsapp || '');
+     setEditClientNome(formatName(parts[0] || ''));
+     setEditClientSobrenome(formatName(parts.slice(1).join(' ') || ''));
+     setEditClientWhatsapp(formatPhone(comanda?.clienteWhatsapp || ''));
      setEditClientEmail(comanda?.clienteEmail || '');
      setShowEditClientModal(true);
   };

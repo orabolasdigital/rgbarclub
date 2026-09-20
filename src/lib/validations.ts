@@ -17,7 +17,8 @@ import {
   validatePhone,
   isValidWhatsApp,
   isBlockedPhone,
-  formatCPFPlain as formatCPF,
+  formatCPF,
+  formatCPFPlain,
   validateCPFDetailed as validateCPF,
   isBlockedCPF,
   VALID_BRAZILIAN_DDDS
@@ -43,6 +44,7 @@ export {
   isValidWhatsApp,
   isBlockedPhone,
   formatCPF,
+  formatCPFPlain,
   validateCPF,
   isBlockedCPF,
   VALID_BRAZILIAN_DDDS
