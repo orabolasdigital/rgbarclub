@@ -518,41 +518,71 @@ export function Home() {
 
         {/* EVENTO DO DIA BANNER */}
         <div className="w-full flex justify-center py-10 px-4 md:px-8 relative z-20" style={{ background: 'transparent' }}>
-            <div className="w-full max-w-[1400px] flex flex-col">
-                {/* COMUNICADO DE MANUTENÇÃO - EXCLUSIVO 20/09 NA SEÇÃO DO EVENTO DO DIA */}
-                {isMaintenanceDay && (
-                    <div className="w-full mb-6 bg-gradient-to-r from-[#171107] via-[#241a08] to-[#171107] border-2 border-amber-500/90 p-4 md:p-6 shadow-[0_0_35px_rgba(245,158,11,0.25)] relative overflow-hidden">
-                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 animate-pulse"></div>
-                        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                            <div className="flex items-start sm:items-center gap-3.5 md:gap-4">
-                                <div className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-amber-500/20 border-2 border-amber-500/60 flex items-center justify-center shrink-0 text-amber-400 text-2xl md:text-3xl shadow-[0_0_15px_rgba(245,158,11,0.3)] animate-pulse">
-                                    <i className="ph ph-warning"></i>
-                                </div>
-                                <div>
-                                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                        <span className="bg-amber-500 text-black font-oswald text-xs md:text-sm uppercase font-bold px-2.5 py-0.5 tracking-wider">
-                                            COMUNICADO • 20/09
-                                        </span>
-                                        <span className="text-amber-400 font-oswald text-xs md:text-sm uppercase tracking-widest font-semibold">
-                                            CLUBE FECHADO HOJE PARA MANUTENÇÃO
-                                        </span>
-                                    </div>
-                                    <p className="font-barlow text-gray-200 text-sm md:text-base leading-relaxed">
-                                        Hoje o clube estará <strong className="text-white font-bold">fechado para manutenção</strong> e retornaremos a todo vapor a partir de <strong className="text-amber-400 font-bold">quarta-feira com os horários normais</strong>.
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="shrink-0 self-end md:self-center">
-                                <span className="font-oswald text-xs md:text-sm uppercase tracking-widest text-amber-400 border border-amber-500/50 px-3.5 py-2 bg-amber-500/10 whitespace-nowrap flex items-center gap-2 shadow-inner">
-                                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                                    RETORNO QUARTA-FEIRA
-                                </span>
-                            </div>
+            <div 
+                className={`w-full max-w-[1400px] rounded-none overflow-hidden relative ${
+                    isMaintenanceDay 
+                        ? 'bg-gradient-to-b from-[#140e06] via-[#0d0904] to-[#080808] border-2 border-amber-500/80 shadow-[0_0_50px_rgba(245,158,11,0.25)] flex flex-col items-center text-center p-8 sm:p-12 md:p-16 min-h-[420px] md:min-h-[460px] justify-center' 
+                        : 'flex flex-col md:flex-row bg-[#080808] border border-transparent group evento-pulse-anim'
+                }`} 
+                id="eventoPrincipal"
+            >
+                {isMaintenanceDay ? (
+                    <div className="w-full max-w-3xl flex flex-col items-center justify-center my-auto relative z-10">
+                        {/* Linha decorativa no topo */}
+                        <div className="absolute -top-8 sm:-top-12 md:-top-16 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 animate-pulse"></div>
+                        
+                        {/* Ícone de Alerta */}
+                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-amber-500/20 border-2 border-amber-500/70 flex items-center justify-center text-amber-400 text-3xl md:text-4xl shadow-[0_0_25px_rgba(245,158,11,0.35)] animate-pulse mb-6">
+                            <i className="ph ph-warning"></i>
+                        </div>
+
+                        {/* Badges */}
+                        <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+                            <span className="bg-amber-500 text-black font-oswald text-xs md:text-sm uppercase font-bold px-3.5 py-1 tracking-wider">
+                                COMUNICADO • 20/09
+                            </span>
+                            <span className="text-amber-400 font-oswald text-xs md:text-sm uppercase tracking-widest font-semibold border border-amber-500/40 px-3 py-1 bg-amber-500/10">
+                                CLUBE FECHADO HOJE
+                            </span>
+                        </div>
+
+                        {/* Título Principal */}
+                        <h2 className="font-alfa text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-white uppercase leading-[0.95] tracking-tight mb-6 drop-shadow-md">
+                            FECHADO PARA <span className="text-amber-400">MANUTENÇÃO</span>
+                        </h2>
+
+                        {/* Mensagem Principal Solicitada */}
+                        <p className="font-barlow text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed max-w-2xl mb-8">
+                            Hoje o clube estará <strong className="text-white font-bold underline decoration-amber-500 decoration-2 underline-offset-4">fechado para manutenção</strong> e retornaremos a todo vapor a partir de <strong className="text-amber-400 font-bold">quarta-feira com os horários normais</strong>.
+                        </p>
+
+                        {/* Botão para ver a agenda a partir de quarta */}
+                        <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+                            <Link 
+                                to="/agenda" 
+                                className="w-full sm:w-auto font-oswald font-bold text-base md:text-lg uppercase tracking-widest px-8 py-4 bg-amber-500 hover:bg-amber-400 text-black transition-all shadow-[0_0_25px_rgba(245,158,11,0.35)] flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                VER AGENDA DA SEMANA &rarr;
+                            </Link>
+                            <a 
+                                href="https://wa.me/5511926596659" 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="w-full sm:w-auto font-oswald text-sm md:text-base uppercase tracking-widest px-6 py-4 border border-white/20 hover:border-amber-400 text-gray-300 hover:text-white transition-all bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <i className="ph ph-whatsapp-logo text-lg text-green-400"></i> DÚVIDAS NO WHATSAPP
+                            </a>
+                        </div>
+
+                        {/* Rodapé institucional */}
+                        <div className="mt-8 pt-6 border-t border-white/10 w-full flex flex-col sm:flex-row items-center justify-center gap-3 font-oswald text-[10px] md:text-xs text-gray-400 uppercase tracking-widest">
+                            <span>PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA</span>
+                            <span className="hidden sm:inline">•</span>
+                            <span>AGUARDAMOS VOCÊ A TODO VAPOR!</span>
                         </div>
                     </div>
-                )}
-
-                <div className="w-full flex flex-col md:flex-row bg-[#080808] border border-transparent rounded-none overflow-hidden relative group evento-pulse-anim" id="eventoPrincipal">
+                ) : (
+                    <>
                       {/* Imagem */}
                 <div 
                    className="absolute inset-0 md:inset-y-0 md:left-0 md:w-[45%] overflow-hidden bg-black image-reveal-container cursor-crosshair z-0"
@@ -681,10 +711,11 @@ export function Home() {
                         <div className="flex items-center gap-1.5"><i className="ph ph-info text-[12px] md:text-[13px]" style={{ color: 'var(--evento-cor-atual)' }}></i> O CLUBE PODE ABRIR OU FECHAR MAIS CEDO CONFORME A MOVIMENTAÇÃO E FERIADOS.</div>
                         <div className="flex items-center gap-1.5"><i className="ph ph-lock-key text-[12px] md:text-[13px]" style={{ color: 'var(--evento-cor-atual)' }}></i> ENTRADA INTRANSFERÍVEL • SEM ESTORNO DE PROMOÇÕES • VÁLIDO POR 7 DIAS.</div>
                     </div>
-                </div>
+                    </div>
+                    </>
+                )}
             </div>
         </div>
-    </div>
 
         {/* PRÓXIMOS EVENTOS CAROUSEL FETCHED FROM JS */}
         <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative z-20" id="proximosEventos">
