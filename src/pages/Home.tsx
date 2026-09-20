@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -17,6 +17,20 @@ export function Home() {
   const [loading, setLoading] = useState(true);
   const [errorObj, setErrorObj] = useState<string | null>(null);
   const [bannerData, setBannerData] = useState<any>(null);
+
+  const isMaintenanceDay = useMemo(() => {
+    try {
+      const now = new Date();
+      const spDate = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit',
+        month: '2-digit'
+      }).format(now);
+      if (spDate === '20/09') return true;
+    } catch (_) {}
+    const localNow = new Date();
+    return localNow.getDate() === 20 && localNow.getMonth() === 8;
+  }, []);
 
   const { translateList, t } = useTranslation();
 
@@ -504,7 +518,41 @@ export function Home() {
 
         {/* EVENTO DO DIA BANNER */}
         <div className="w-full flex justify-center py-10 px-4 md:px-8 relative z-20" style={{ background: 'transparent' }}>
-            <div className="w-full max-w-[1400px] flex flex-col md:flex-row bg-[#080808] border border-transparent rounded-none overflow-hidden relative group evento-pulse-anim" id="eventoPrincipal">
+            <div className="w-full max-w-[1400px] flex flex-col">
+                {/* COMUNICADO DE MANUTENÇÃO - EXCLUSIVO 20/09 NA SEÇÃO DO EVENTO DO DIA */}
+                {isMaintenanceDay && (
+                    <div className="w-full mb-6 bg-gradient-to-r from-[#171107] via-[#241a08] to-[#171107] border-2 border-amber-500/90 p-4 md:p-6 shadow-[0_0_35px_rgba(245,158,11,0.25)] relative overflow-hidden">
+                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 animate-pulse"></div>
+                        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <div className="flex items-start sm:items-center gap-3.5 md:gap-4">
+                                <div className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-amber-500/20 border-2 border-amber-500/60 flex items-center justify-center shrink-0 text-amber-400 text-2xl md:text-3xl shadow-[0_0_15px_rgba(245,158,11,0.3)] animate-pulse">
+                                    <i className="ph ph-warning"></i>
+                                </div>
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                                        <span className="bg-amber-500 text-black font-oswald text-xs md:text-sm uppercase font-bold px-2.5 py-0.5 tracking-wider">
+                                            COMUNICADO • 20/09
+                                        </span>
+                                        <span className="text-amber-400 font-oswald text-xs md:text-sm uppercase tracking-widest font-semibold">
+                                            CLUBE FECHADO HOJE PARA MANUTENÇÃO
+                                        </span>
+                                    </div>
+                                    <p className="font-barlow text-gray-200 text-sm md:text-base leading-relaxed">
+                                        Hoje o clube estará <strong className="text-white font-bold">fechado para manutenção</strong> e retornaremos a todo vapor a partir de <strong className="text-amber-400 font-bold">quarta-feira com os horários normais</strong>.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="shrink-0 self-end md:self-center">
+                                <span className="font-oswald text-xs md:text-sm uppercase tracking-widest text-amber-400 border border-amber-500/50 px-3.5 py-2 bg-amber-500/10 whitespace-nowrap flex items-center gap-2 shadow-inner">
+                                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                                    RETORNO QUARTA-FEIRA
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                <div className="w-full flex flex-col md:flex-row bg-[#080808] border border-transparent rounded-none overflow-hidden relative group evento-pulse-anim" id="eventoPrincipal">
                       {/* Imagem */}
                 <div 
                    className="absolute inset-0 md:inset-y-0 md:left-0 md:w-[45%] overflow-hidden bg-black image-reveal-container cursor-crosshair z-0"
@@ -636,6 +684,7 @@ export function Home() {
                 </div>
             </div>
         </div>
+    </div>
 
         {/* PRÓXIMOS EVENTOS CAROUSEL FETCHED FROM JS */}
         <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative z-20" id="proximosEventos">
