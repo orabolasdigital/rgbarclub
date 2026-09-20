@@ -1251,7 +1251,15 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
     const snap = await caixaRef.get();
     if (!snap.exists) return;
     const caixa = snap.data();
-    if (!caixa || !caixa.aberto || caixa.fechamentoEmAndamento) return;
+    if (!caixa || caixa.fechamentoEmAndamento) return;
+
+    const parseDateSafe = (val: any): Date => {
+      if (!val) return new Date();
+      if (typeof val.toDate === 'function') return val.toDate();
+      if (typeof val.seconds === 'number') return new Date(val.seconds * 1000);
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? new Date() : d;
+    };
 
     let limiteHoras = 6;
     let horariosSemana: Record<string, string> = {};
@@ -1263,7 +1271,9 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
         if (sys.tempoLimiteFechamentoHoras !== undefined && !isNaN(Number(sys.tempoLimiteFechamentoHoras))) {
           limiteHoras = Number(sys.tempoLimiteFechamentoHoras);
         }
-        if (sys.horariosFechamentoSemana) {
+        if (sys.horariosSemana) {
+          horariosSemana = sys.horariosSemana;
+        } else if (sys.horariosFechamentoSemana) {
           horariosSemana = sys.horariosFechamentoSemana;
         }
         if (sys.horarioFechamentoPadrao) {
@@ -1273,7 +1283,7 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
     } catch(e) {}
 
     const now = new Date();
-    const refDate = caixa.horaAbertura?.toDate ? caixa.horaAbertura.toDate() : (caixa.horaAbertura ? new Date(caixa.horaAbertura) : new Date());
+    const refDate = parseDateSafe(caixa.horaAbertura);
     const dayOfWeek = refDate.getDay().toString();
     const closingTimeStr = (horariosSemana && horariosSemana[dayOfWeek]) || horarioPadrao || caixa.evento?.closingTime || caixa.evento?.endTime || '00:00';
     const [clH, clM] = String(closingTimeStr).split(":").map(Number);
@@ -1289,15 +1299,43 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
 
     const limiteTimestamp = eventEndDate.getTime() + (limiteHoras * 60 * 60 * 1000);
 
+    // Regra ABSOLUTA: Se atingiu o limite de 6h após o término estipulado
     if (now.getTime() >= limiteTimestamp) {
       // 1. Trava atômica de concorrência para evitar qualquer duplicidade de execução
       await caixaRef.set({ fechamentoEmAndamento: true, dataInicioFechamento: now.toISOString() }, { merge: true });
 
       const relatorioId = "cx_" + refDate.toISOString().replace(/[^0-9]/g, "").slice(0, 14);
       const existingDoc = await db.collection("caixas_fechados").doc(relatorioId).get();
-      if (existingDoc.exists) {
-        console.log(`[AUTO-FECHAMENTO SERVER] Relatório ${relatorioId} já registrado. Cancelando auto-fechamento duplicado.`);
-        await caixaRef.set({ aberto: false, fechamentoEmAndamento: false }, { merge: true });
+      const docAlreadyExists = typeof existingDoc.exists === 'function' ? existingDoc.exists() : !!existingDoc.exists;
+      if (docAlreadyExists && !caixa.aberto) {
+        // Se o relatório já foi gravado e o caixa está marcado como fechado, apenas garantir que não haja armários ou comandas presas
+        const armSnap = await db.collection("pdv_armarios").get();
+        let lingeringArm = 0;
+        for (const d of armSnap.docs) {
+          const a = d.data();
+          if (a.status !== "livre") {
+            const hEntrada = parseDateSafe(a.horaEntrada || a.reservadoEm);
+            if (hEntrada.getTime() <= eventEndDate.getTime()) {
+              await d.ref.update({
+                status: "livre",
+                clienteNome: "",
+                clienteEmail: "",
+                clienteWhatsapp: "",
+                clienteCpf: "",
+                codigoSite: "",
+                comandaAtualId: "",
+                horaEntrada: null,
+                eventDate: null,
+                reservadoEm: null
+              });
+              lingeringArm++;
+            }
+          }
+        }
+        await caixaRef.set({ fechamentoEmAndamento: false }, { merge: true });
+        if (lingeringArm > 0) {
+          console.log(`[AUTO-FECHAMENTO SERVER] Relatório ${relatorioId} já existia. Liberados ${lingeringArm} armários residuais do evento encerrado.`);
+        }
         return;
       }
 
@@ -6370,7 +6408,7 @@ class ClientQueryDocumentSnapshotAsAdmin {
   get id() { return this.clientDocSnap.id; }
   get ref() { return new ClientDocRefAsAdmin(this.clientDocSnap.ref, this.firestoreModule); }
   data() { return this.clientDocSnap.data(); }
-  exists() {
+  get exists(): boolean {
     if (typeof this.clientDocSnap.exists === 'function') {
       return this.clientDocSnap.exists();
     }
