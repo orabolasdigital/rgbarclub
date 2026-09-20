@@ -25,6 +25,26 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     // BANNER PRINCIPAL
     bannerUrl: '',
     bannerVideo: false,
+
+    // MOCKUP DE MANUTENÇÃO (EVENTO DO DIA)
+    maintenanceNotice: {
+      enabled: true,
+      mode: 'specific_dates',
+      dates: '20/09',
+      daysOfWeek: [1, 2],
+      badgeDate: 'COMUNICADO • 20/09',
+      badgeStatus: 'CLUBE FECHADO HOJE',
+      title: 'FECHADO PARA',
+      highlightWord: 'MANUTENÇÃO',
+      message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+      returnBadge: 'RETORNO QUARTA-FEIRA',
+      agendaButtonText: 'VER AGENDA DA SEMANA →',
+      whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+      whatsappNumber: '+5511926596659',
+      agendaUrl: '/agenda',
+      footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+      footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+    },
     
     // GRAFICO INTERATIVO
     radarBeforeOpen: { startTime: '17:00', endTime: '18:00', text: 'ESTAMOS NOS PREPARANDO', icon: 'gear' },
@@ -252,6 +272,27 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
           }
           if (!data.operationDays) {
             data.operationDays = [];
+          }
+
+          if (!data.maintenanceNotice) {
+            data.maintenanceNotice = {
+              enabled: true,
+              mode: 'specific_dates',
+              dates: '20/09',
+              daysOfWeek: [1, 2],
+              badgeDate: 'COMUNICADO • 20/09',
+              badgeStatus: 'CLUBE FECHADO HOJE',
+              title: 'FECHADO PARA',
+              highlightWord: 'MANUTENÇÃO',
+              message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+              returnBadge: 'RETORNO QUARTA-FEIRA',
+              agendaButtonText: 'VER AGENDA DA SEMANA →',
+              whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+              whatsappNumber: '+5511926596659',
+              agendaUrl: '/agenda',
+              footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+              footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+            };
           }
 
           const fallbackCommunities = [
@@ -657,6 +698,215 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                </label>
             </div>
          </section>
+
+          {/* MOCKUP DO COMUNICADO DE MANUTENÇÃO (EVENTO DO DIA) */}
+          <section className="border-2 border-amber-500/60 p-6 bg-[#0c0a06] relative shadow-[0_0_30px_rgba(245,158,11,0.15)]">
+             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+                <div>
+                   <div className="flex items-center gap-2 mb-1">
+                      <span className="bg-amber-500 text-black font-oswald text-xs font-bold uppercase px-2 py-0.5 tracking-wider">MOCKUP PADRÃO</span>
+                      <h3 className="font-oswald text-xl uppercase tracking-widest text-amber-400 flex items-center gap-2">
+                         <i className="ph ph-warning text-xl"></i> Comunicado de Manutenção no Box do Evento
+                      </h3>
+                   </div>
+                   <p className="text-sm font-barlow text-gray-300">
+                      Quando ativado, este mockup substitui todo o box do Evento do Dia na Home, ocultando informações de ingressos/horários e exibindo o aviso oficial de manutenção.
+                   </p>
+                </div>
+                <label className="flex items-center gap-2.5 bg-amber-500/20 border border-amber-500/60 hover:bg-amber-500/30 px-4 py-2.5 cursor-pointer shrink-0 transition-all">
+                   <input 
+                      type="checkbox" 
+                      checked={!!formData.maintenanceNotice?.enabled} 
+                      onChange={e => setFormData({
+                         ...formData, 
+                         maintenanceNotice: { 
+                            ...formData.maintenanceNotice, 
+                            enabled: e.target.checked 
+                         }
+                      })} 
+                      className="accent-amber-500 w-5 h-5 cursor-pointer" 
+                   />
+                   <span className="font-oswald text-sm font-bold uppercase tracking-wider text-amber-300">
+                      {formData.maintenanceNotice?.enabled ? 'MOCKUP ATIVADO' : 'ATIVAR MOCKUP'}
+                   </span>
+                </label>
+             </div>
+
+             {formData.maintenanceNotice?.enabled && (
+                <div className="space-y-6 animate-fadeIn">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                         <label className="block font-oswald text-amber-400 uppercase text-xs mb-2">Modo de Exibição</label>
+                         <select 
+                            value={formData.maintenanceNotice?.mode || 'specific_dates'} 
+                            onChange={e => setFormData({
+                               ...formData,
+                               maintenanceNotice: { ...formData.maintenanceNotice, mode: e.target.value }
+                            })}
+                            className="w-full bg-black border border-white/20 p-2.5 text-white font-oswald text-sm outline-none focus:border-amber-500"
+                         >
+                            <option value="specific_dates">Datas Específicas (ex: 20/09)</option>
+                            <option value="always">Sempre Ativo (Forçar Exibição Agora)</option>
+                            <option value="days_of_week">Dias Fixos da Semana (Segunda, Terça, etc.)</option>
+                         </select>
+                      </div>
+
+                      {formData.maintenanceNotice?.mode === 'specific_dates' && (
+                         <div>
+                            <div className="flex items-center justify-between mb-2">
+                               <label className="font-oswald text-amber-400 uppercase text-xs">Datas Ativas (separadas por vírgula)</label>
+                               <button 
+                                  type="button"
+                                  onClick={() => {
+                                     const cur = formData.maintenanceNotice?.dates || '';
+                                     const todayStr = '20/09';
+                                     if (!cur.includes(todayStr)) {
+                                        setFormData({
+                                           ...formData,
+                                           maintenanceNotice: { ...formData.maintenanceNotice, dates: cur ? `${cur}, ${todayStr}` : todayStr }
+                                        });
+                                     }
+                                  }}
+                                  className="text-[11px] font-oswald text-amber-400 hover:text-white uppercase tracking-wider underline cursor-pointer"
+                               >
+                                  + Inserir Hoje (20/09)
+                               </button>
+                            </div>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.dates || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, dates: e.target.value }
+                               })}
+                               placeholder="Ex: 20/09, 21/09, 2026-09-20" 
+                               className="w-full bg-black border border-white/20 p-2.5 text-white text-sm outline-none focus:border-amber-500" 
+                            />
+                            <p className="text-[11px] font-barlow text-gray-400 mt-1">Formatos aceitos: DD/MM (ex: 20/09) ou AAAA-MM-DD (ex: 2026-09-20)</p>
+                         </div>
+                      )}
+                   </div>
+
+                   <div className="border-t border-white/10 pt-4">
+                      <h4 className="font-oswald text-gray-300 uppercase text-xs tracking-wider mb-3">Textos e Mensagens do Mockup</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Badge de Data</label>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.badgeDate || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, badgeDate: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
+                               placeholder="COMUNICADO • 20/09" 
+                            />
+                         </div>
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Badge de Status</label>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.badgeStatus || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, badgeStatus: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
+                               placeholder="CLUBE FECHADO HOJE" 
+                            />
+                         </div>
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Badge de Retorno</label>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.returnBadge || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, returnBadge: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
+                               placeholder="RETORNO QUARTA-FEIRA" 
+                            />
+                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Título (Antes do Destaque)</label>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.title || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, title: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
+                               placeholder="FECHADO PARA" 
+                            />
+                         </div>
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Palavra em Destaque (Dourado)</label>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.highlightWord || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, highlightWord: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
+                               placeholder="MANUTENÇÃO" 
+                            />
+                         </div>
+                      </div>
+
+                      <div className="mb-4">
+                         <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Mensagem Completa</label>
+                         <textarea 
+                            rows={3}
+                            value={formData.maintenanceNotice?.message || ''} 
+                            onChange={e => setFormData({
+                               ...formData,
+                               maintenanceNotice: { ...formData.maintenanceNotice, message: e.target.value }
+                            })}
+                            className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500 font-barlow" 
+                            placeholder="Hoje o clube estará fechado para manutenção..."
+                         />
+                      </div>
+
+                      <button 
+                         type="button"
+                         onClick={() => {
+                            setFormData({
+                               ...formData,
+                               maintenanceNotice: {
+                                  enabled: true,
+                                  mode: 'specific_dates',
+                                  dates: '20/09',
+                                  daysOfWeek: [1, 2],
+                                  badgeDate: 'COMUNICADO • 20/09',
+                                  badgeStatus: 'CLUBE FECHADO HOJE',
+                                  title: 'FECHADO PARA',
+                                  highlightWord: 'MANUTENÇÃO',
+                                  message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+                                  returnBadge: 'RETORNO QUARTA-FEIRA',
+                                  agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                  whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                  whatsappNumber: '+5511926596659',
+                                  agendaUrl: '/agenda',
+                                  footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                  footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                }
+                            });
+                         }}
+                         className="font-oswald text-xs uppercase tracking-wider text-amber-400 border border-amber-500/40 px-3 py-1.5 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                      >
+                         Restaurar Padrão do Mockup (20/09)
+                      </button>
+                   </div>
+                </div>
+             )}
+          </section>
 
          <section className="border border-white/10 p-6 bg-black">
             <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">Links em Destaque</h3>
