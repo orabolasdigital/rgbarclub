@@ -6785,6 +6785,14 @@ async function queueEmail(
         console.log(`[QUEUE EMAIL] Trava anti-duplicidade ativada para ${logId}. Envio ignorado com sucesso.`);
         return logSnap.data().queueId || "duplicate_skipped";
       }
+
+      // Reserva antecipada para barrar requisições assíncronas concorrentes
+      await logRef.set({
+        flowId,
+        idempotencyKey: options.idempotencyKey,
+        status: "reserving",
+        createdAt: new Date().toISOString()
+      }, { merge: true });
     }
 
     const settingsSnap = await db.collection("crm_config").doc("settings").get();
@@ -6848,6 +6856,26 @@ async function queueEmail(
       ccEmail = "";
     }
 
+    // Deduplicação em memória rápida (impede envios concorrentes disparados em milissegundos)
+    const nowMs = Date.now();
+    for (const [key, timestamp] of recentQueuedEmails.entries()) {
+      if (nowMs - timestamp > 5 * 60 * 1000) {
+        recentQueuedEmails.delete(key);
+      }
+    }
+    const memoryDedupeKey = options?.idempotencyKey 
+      ? options.idempotencyKey 
+      : `${finalToEmail}_${finalSubject}_${flowId}`;
+
+    if (recentQueuedEmails.has(memoryDedupeKey)) {
+      const lastEnqueued = recentQueuedEmails.get(memoryDedupeKey)!;
+      if (nowMs - lastEnqueued < 60 * 1000) {
+        console.log(`[QUEUE EMAIL] Bloqueio de duplicidade imediata em memória ativado para chave: ${memoryDedupeKey}. Envio ignorado.`);
+        return "duplicate_skipped_memory";
+      }
+    }
+    recentQueuedEmails.set(memoryDedupeKey, nowMs);
+
     const docRef = await db.collection("email_queue").add({
       to: finalToEmail,
       cc: ccEmail || null,
@@ -6868,6 +6896,7 @@ async function queueEmail(
         idempotencyKey: options.idempotencyKey,
         queueId: docRef.id,
         to: finalToEmail,
+        status: "queued",
         createdAt: new Date().toISOString()
       }, { merge: true });
     }
@@ -6883,6 +6912,7 @@ async function queueEmail(
 
 let emailWorkerInterval: NodeJS.Timeout | null = null;
 let isProcessingEmailQueue = false;
+const recentQueuedEmails = new Map<string, number>();
 
 function startEmailQueueWorker(db: any) {
   if (emailWorkerInterval) {
@@ -6897,16 +6927,10 @@ function startEmailQueueWorker(db: any) {
 
   console.log("[EMAIL WORKER] Iniciando processador de fila de e-mails (intervalo de 15s)...");
   emailWorkerInterval = setInterval(async () => {
-    if (isProcessingEmailQueue) {
-      return;
-    }
-    isProcessingEmailQueue = true;
     try {
       await processEmailQueue(db);
     } catch (err: any) {
       console.error("[EMAIL WORKER] Erro no processamento da fila:", err);
-    } finally {
-      isProcessingEmailQueue = false;
     }
   }, 15000);
 
@@ -6930,6 +6954,12 @@ function startEmailQueueWorker(db: any) {
 }
 
 async function processEmailQueue(db: any) {
+  // MUTEX: Evitar estritamente concorrência de instâncias paralelas
+  if (isProcessingEmailQueue) {
+    return;
+  }
+  isProcessingEmailQueue = true;
+
   try {
     const snapshot = await db.collection("email_queue")
       .where("status", "in", ["pending", "failed"])
@@ -6948,6 +6978,28 @@ async function processEmailQueue(db: any) {
       const retryCount = emailData.retryCount || 0;
       const createdAtMs = emailData.createdAt ? new Date(emailData.createdAt).getTime() : 0;
       const MAX_QUEUE_AGE_MS = 2 * 60 * 60 * 1000; // 2 horas de tolerância máxima para fila
+
+      // 1. Se já tem messageId ou status 'sent', NUNCA reenviar
+      if (emailData.status === "sent" || emailData.messageId) {
+        await docRef.update({ status: "sent" }).catch(() => {});
+        continue;
+      }
+
+      // 2. Se já está como 'processing', verificar se é recente (< 10 minutos)
+      if (emailData.status === "processing") {
+        const processingAtMs = emailData.processingAt ? new Date(emailData.processingAt).getTime() : 0;
+        if (Date.now() - processingAtMs < 10 * 60 * 1000) {
+          continue;
+        }
+      }
+
+      // 3. Se falhou anteriormente, aplicar backoff de no mínimo 5 minutos
+      if (emailData.status === "failed") {
+        const lastAttemptMs = emailData.lastAttemptAt ? new Date(emailData.lastAttemptAt).getTime() : 0;
+        if (Date.now() - lastAttemptMs < 5 * 60 * 1000) {
+          continue;
+        }
+      }
 
       // Regra de segurança: Se o e-mail na fila foi criado há mais de 2 horas ou de sessões antigas, descartar para não reenviar e-mails antigos/repetidos
       if (createdAtMs > 0 && (Date.now() - createdAtMs > MAX_QUEUE_AGE_MS)) {
@@ -6976,6 +7028,12 @@ async function processEmailQueue(db: any) {
         continue;
       }
 
+      // 4. TRAVA ATÔMICA IMEDIATA: Marcar como 'processing' ANTES de iniciar qualquer envio SMTP
+      await docRef.update({
+        status: "processing",
+        processingAt: new Date().toISOString()
+      });
+
       try {
         const todayStr = new Date().toISOString().split("T")[0];
         const statsDocRef = db.collection("crm_config").doc(`email_stats_${todayStr}`);
@@ -6991,6 +7049,8 @@ async function processEmailQueue(db: any) {
         const currentLimit = limitPause ? limitSafe : dailyLimit;
         if (sentToday >= currentLimit) {
           console.warn(`[EMAIL WORKER] Limite diário de disparos atingido (${sentToday}/${currentLimit}). Envio suspenso.`);
+          // Reverter status de volta para pending pois não foi tentado por causa do limite
+          await docRef.update({ status: "pending" });
           break;
         }
 
@@ -7123,6 +7183,8 @@ async function processEmailQueue(db: any) {
     }
   } catch (err: any) {
     console.error("[EMAIL WORKER] Erro no loop de processamento da fila:", err.message);
+  } finally {
+    isProcessingEmailQueue = false;
   }
 }
 

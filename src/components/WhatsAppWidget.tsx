@@ -124,6 +124,7 @@ export function WhatsAppWidget() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     
     const newErrors = {
       name: '',
@@ -217,6 +218,10 @@ export function WhatsAppWidget() {
       }).catch(err => console.error("Erro salvando lead no Google Sheets", err));
 
       // 4. Disparar automação de e-mail de notificação interna (n_whatsapp)
+      const cleanPhone = formData.phone.replace(/\D/g, '');
+      const timeBucket = Math.floor(Date.now() / (10 * 60 * 1000));
+      const idempotencyKey = `n_whatsapp_${cleanPhone}_${timeBucket}`;
+
       fetch('/api/admin/automations/trigger-flow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -228,7 +233,7 @@ export function WhatsAppWidget() {
             telefone: formData.phone,
             assunto: formData.subject
           },
-          idempotencyKey: `n_whatsapp_${formData.phone.replace(/\D/g, '')}_${Date.now()}`
+          idempotencyKey
         })
       }).catch(err => console.error("Erro ao disparar fluxo n_whatsapp:", err));
 
