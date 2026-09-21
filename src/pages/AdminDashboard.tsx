@@ -284,6 +284,7 @@ export function AdminDashboard() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [adminCategory, setAdminCategory] = useState<string>("todos");
   const [modules, setModules] = useState<any>({
     presenca: true,
     operacoes: true,
@@ -669,7 +670,34 @@ export function AdminDashboard() {
           />
         ) : (
           <div className="space-y-12">
+            {/* CHIPS DE NAVEGAÇÃO RÁPIDA (TOUCH FRIENDLY) */}
+            <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0">
+              <div className="flex gap-2 min-w-max">
+                {[
+                  { id: "todos", label: "TODOS OS MÓDULOS" },
+                  { id: "operacoes", label: "OPERAÇÕES & PDV" },
+                  { id: "servicos", label: "SERVIÇOS & FESTAS" },
+                  { id: "fluxos", label: "FLUXOS & INTEGRAÇÕES" },
+                  { id: "paginas", label: "PÁGINAS DO SITE" },
+                  ...(isSuporte ? [{ id: "personalizacao", label: "PERSONALIZAÇÃO" }] : [])
+                ].map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setAdminCategory(cat.id)}
+                    className={`min-h-[42px] px-4 py-2 rounded-xl font-oswald text-xs uppercase tracking-wider transition-all select-none active:scale-95 cursor-pointer border ${
+                      adminCategory === cat.id
+                        ? "bg-[#ff4d00] text-black border-[#ff4d00] font-bold shadow-[0_0_12px_rgba(255,77,0,0.4)]"
+                        : "bg-white/5 text-gray-400 hover:text-white border-white/10 hover:border-white/25"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* OPERAÇÕES */}
+            {(adminCategory === "todos" || adminCategory === "operacoes") && (
             <div>
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
                 Operações
@@ -704,8 +732,10 @@ export function AdminDashboard() {
                 />
               </div>
             </div>
+            )}
 
             {/* SERVIÇOS */}
+            {(adminCategory === "todos" || adminCategory === "servicos") && (
             <div className="mt-12">
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
                 Serviços
@@ -761,8 +791,10 @@ export function AdminDashboard() {
                 />
               </div>
             </div>
+            )}
 
             {/* FLUXOS */}
+            {(adminCategory === "todos" || adminCategory === "fluxos") && (
             <div className="mt-12">
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
                 Fluxos
@@ -842,8 +874,10 @@ export function AdminDashboard() {
                 />
               </div>
             </div>
+            )}
 
             {/* PÁGINAS */}
+            {(adminCategory === "todos" || adminCategory === "paginas") && (
             <div className="mt-12">
               <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase mb-6 border-b border-white/10 pb-2">
                 Páginas
@@ -923,9 +957,10 @@ export function AdminDashboard() {
                 />
               </div>
             </div>
+            )}
 
 
-            {isSuporte && (
+            {isSuporte && (adminCategory === "todos" || adminCategory === "personalizacao") && (
               <div className="mb-16">
                 <h2 className="font-oswald text-2xl text-white uppercase tracking-widest mb-6 flex items-center gap-3">
                   <i className="ph ph-paint-brush text-rg-orange"></i>
@@ -1045,7 +1080,7 @@ function AdminCard({
     </>
   );
 
-  const className = `rounded-lg border p-6 flex transition-all cursor-pointer group shadow-sm h-full ${
+  const className = `rounded-xl border p-4 md:p-6 flex transition-all cursor-pointer group shadow-sm h-full select-none touch-manipulation active:scale-[0.98] ${
     inactive
       ? "bg-gray-950/20 border-gray-900 opacity-40 grayscale pointer-events-auto"
       : `bg-[#0A0A0A] border-white/5 hover:border-rg-orange/50 hover:shadow-[0_0_15px_rgba(255,77,0,0.15)] hover:bg-rg-orange/5 hover:-translate-y-1`

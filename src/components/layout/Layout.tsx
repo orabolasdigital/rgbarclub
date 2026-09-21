@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { WhatsAppWidget } from '../WhatsAppWidget';
+import { MobileBottomNav } from './MobileBottomNav';
 import { Headset } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useThemeConfig } from '../../contexts/ThemeContext';
@@ -159,7 +160,7 @@ export function Layout({ children }: LayoutProps) {
 
       {!isPDV && !isPainelSubdomain && <Header />}
       
-      <main className="flex-grow flex flex-col relative z-20 overflow-x-hidden">
+      <main className="flex-grow flex flex-col relative z-20 overflow-x-hidden pb-20 md:pb-0">
         {transitionType === 'none' ? (
           children
         ) : (
@@ -206,6 +207,7 @@ export function Layout({ children }: LayoutProps) {
       
       {!isPDV && !isPainelSubdomain && <Footer />}
       {!isPDV && !isAdmin && <WhatsAppWidget />}
+      {!isPDV && !isPainelSubdomain && <MobileBottomNav />}
       {!isPDV && !isPainelSubdomain && <CookieConsent />}
     </div>
   );

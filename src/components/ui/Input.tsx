@@ -11,13 +11,13 @@ export function Input({ label, error, fullWidth = true, className = '', inputCla
   const containerClass = fullWidth ? 'w-full' : '';
   
   return (
-    <div className={`flex flex-col gap-2 ${containerClass} ${className}`}>
-      {label && <label className="font-oswald tracking-widest text-[#a0a0a0] text-sm uppercase">{label}</label>}
+    <div className={`flex flex-col gap-1.5 ${containerClass} ${className}`}>
+      {label && <label className="font-oswald tracking-wider text-gray-300 text-xs uppercase font-medium">{label}</label>}
       <input 
-        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/20'} p-3 text-white font-barlow focus:border-[#ff4d00] focus:shadow-[0_0_10px_rgba(255,77,0,0.15)] outline-none transition-all ${inputClassName}`}
+        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-[#ff4d00]'} px-3.5 py-3 min-h-[46px] rounded-lg text-white font-barlow text-base md:text-sm placeholder:text-gray-600 focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all ${inputClassName}`}
         {...props}
       />
-      {error && <span className="font-barlow text-xs text-red-500">{error}</span>}
+      {error && <span className="font-barlow text-xs text-red-400 mt-0.5">{error}</span>}
     </div>
   );
 }
@@ -33,13 +33,13 @@ export function Textarea({ label, error, fullWidth = true, className = '', input
   const containerClass = fullWidth ? 'w-full' : '';
   
   return (
-    <div className={`flex flex-col gap-2 ${containerClass} ${className}`}>
-      {label && <label className="font-oswald tracking-widest text-[#a0a0a0] text-sm uppercase">{label}</label>}
+    <div className={`flex flex-col gap-1.5 ${containerClass} ${className}`}>
+      {label && <label className="font-oswald tracking-wider text-gray-300 text-xs uppercase font-medium">{label}</label>}
       <textarea 
-        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/20'} p-3 text-white font-barlow focus:border-[#ff4d00] focus:shadow-[0_0_10px_rgba(255,77,0,0.15)] outline-none transition-all min-h-[120px] ${inputClassName}`}
+        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-[#ff4d00]'} px-3.5 py-3 rounded-lg text-white font-barlow text-base md:text-sm placeholder:text-gray-600 focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all min-h-[120px] ${inputClassName}`}
         {...props}
       />
-      {error && <span className="font-barlow text-xs text-red-500">{error}</span>}
+      {error && <span className="font-barlow text-xs text-red-400 mt-0.5">{error}</span>}
     </div>
   );
 }
@@ -56,10 +56,10 @@ export function Select({ label, error, fullWidth = true, options, className = ''
   const containerClass = fullWidth ? 'w-full' : '';
   
   return (
-    <div className={`flex flex-col gap-2 ${containerClass} ${className}`}>
-      {label && <label className="font-oswald tracking-widest text-[#a0a0a0] text-sm uppercase">{label}</label>}
+    <div className={`flex flex-col gap-1.5 ${containerClass} ${className}`}>
+      {label && <label className="font-oswald tracking-wider text-gray-300 text-xs uppercase font-medium">{label}</label>}
       <select 
-        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/20'} p-3 text-white font-barlow focus:border-[#ff4d00] focus:shadow-[0_0_10px_rgba(255,77,0,0.15)] outline-none transition-all appearance-none cursor-pointer ${inputClassName}`}
+        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-[#ff4d00]'} px-3.5 py-3 min-h-[46px] rounded-lg text-white font-barlow text-base md:text-sm focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all appearance-none cursor-pointer ${inputClassName}`}
         {...props}
       >
         <option key="default-empty" value="" disabled hidden>Selecione...</option>
@@ -67,7 +67,7 @@ export function Select({ label, error, fullWidth = true, options, className = ''
           <option key={`${opt.value}-${idx}`} value={opt.value}>{opt.label}</option>
         ))}
       </select>
-      {error && <span className="font-barlow text-xs text-red-500">{error}</span>}
+      {error && <span className="font-barlow text-xs text-red-400 mt-0.5">{error}</span>}
     </div>
   );
 }

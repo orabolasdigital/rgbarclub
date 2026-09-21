@@ -691,7 +691,7 @@ export function PDV() {
           </div>
         </div>
 
-        <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
+        <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0 snap-x snap-mandatory">
           <div className="flex gap-2 min-w-max">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -704,18 +704,18 @@ export function PDV() {
                   onClick={() => {
                      setActiveTab(tab.id);
                   }}
-                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors relative ${
+                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2.5 md:py-3 min-h-[46px] rounded-t-lg transition-all relative select-none touch-manipulation active:scale-[0.98] snap-start ${
                     isActive
-                      ? "border-b-2 border-rg-orange text-rg-orange bg-white/5"
+                      ? "border-b-2 border-rg-orange text-rg-orange bg-white/10 font-bold"
                       : "text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent"
                   } ${isLockedTab ? "opacity-80 text-gray-400" : ""}`}
                 >
                   <IconComponent
                     size={20}
-                    className="hidden md:block"
+                    className="shrink-0"
                     weight={isActive ? "fill" : "regular"}
                   />
-                  {tab.label}
+                  <span>{tab.label}</span>
                   {isLockedTab && (
                     <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/40 px-1.5 py-0.5 rounded font-oswald flex items-center gap-1 ml-1" title="Caixa Fechado">
                        🔒 Fechado

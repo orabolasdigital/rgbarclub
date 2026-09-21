@@ -23,7 +23,7 @@ export function Button({
   ...props 
 }: ButtonProps) {
   
-  const baseClasses = "inline-flex items-center justify-center tracking-widest uppercase transition-all duration-300 font-oswald cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center";
+  const baseClasses = "inline-flex items-center justify-center tracking-widest uppercase transition-all duration-200 font-oswald cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center select-none touch-manipulation active:scale-[0.98]";
   
   const variantClasses = {
     primary: "border border-rg-orange bg-rg-black text-rg-orange hover:bg-rg-orange hover:text-rg-black shadow-[0_0_10px_rgba(255,77,0,0.1)] hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]",
@@ -35,9 +35,9 @@ export function Button({
   };
 
   const sizeClasses = {
-    sm: "px-3 py-1.5 text-xs font-archivo",
-    md: "px-4 py-2 text-sm",
-    lg: "px-6 py-3 text-base font-bold",
+    sm: "min-h-[40px] px-3.5 py-2 text-xs font-archivo rounded-md",
+    md: "min-h-[46px] px-5 py-2.5 text-sm rounded-md",
+    lg: "min-h-[52px] px-6 py-3.5 text-base font-bold rounded-lg",
   };
 
   const widthClass = fullWidth ? "w-full" : "";
