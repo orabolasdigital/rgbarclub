@@ -21,20 +21,20 @@ import { Falhou } from './pages/Falhou';
 const Gallery = React.lazy(() => import('./pages/Gallery').then(m => ({ default: m.Gallery })));
 const Agenda = React.lazy(() => import('./pages/Agenda').then(m => ({ default: m.Agenda })));
 const Voucher = React.lazy(() => import('./pages/Voucher').then(m => ({ default: m.Voucher })));
-const Menu = React.lazy(() => import('./pages/Menu').then(m => ({ default: m.Menu })));
+const Cardapio = React.lazy(() => import('./pages/Cardapio').then(m => ({ default: m.Cardapio || m.Menu })));
 const Toys = React.lazy(() => import('./pages/Toys').then(m => ({ default: m.Toys })));
 const Members = React.lazy(() => import('./pages/Members').then(m => ({ default: m.Members })));
-const LocationPage = React.lazy(() => import('./pages/Location').then(m => ({ default: m.LocationPage })));
+const Locacao = React.lazy(() => import('./pages/Locacao').then(m => ({ default: m.Locacao || m.LocationPage })));
 const Rules = React.lazy(() => import('./pages/Rules').then(m => ({ default: m.Rules })));
 const Privacy = React.lazy(() => import('./pages/Privacy').then(m => ({ default: m.Privacy })));
-const Policies = React.lazy(() => import('./pages/Policies').then(m => ({ default: m.Policies })));
+const Politicas = React.lazy(() => import('./pages/Politicas').then(m => ({ default: m.Politicas || m.Policies })));
 const Sobre = React.lazy(() => import('./pages/Sobre').then(m => ({ default: m.Sobre })));
 const Guias = React.lazy(() => import('./pages/Guias').then(m => ({ default: m.Guias })));
 const GuideDetails = React.lazy(() => import('./pages/GuideDetails').then(m => ({ default: m.GuideDetails })));
 const Loja = React.lazy(() => import('./pages/Loja').then(m => ({ default: m.Loja })));
 const Combos = React.lazy(() => import('./pages/Combos').then(m => ({ default: m.Combos })));
-const MassagePage = React.lazy(() => import('./pages/MassagePage'));
-const BarberPage = React.lazy(() => import('./pages/BarberPage'));
+const Massagem = React.lazy(() => import('./pages/Massagem'));
+const Barbearia = React.lazy(() => import('./pages/Barbearia'));
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 const ClientDashboard = React.lazy(() => import('./pages/ClientDashboard').then(m => ({ default: m.ClientDashboard })));
 const EventDetails = React.lazy(() => import('./pages/EventDetails').then(m => ({ default: m.EventDetails })));
@@ -233,17 +233,17 @@ export default function App() {
                 
                 <Route path="/locacao" element={
                   <ProtectedRoute pageKey="Locacao">
-                    <LocationPage />
+                    <Locacao />
                   </ProtectedRoute>
                 } />
                 <Route path="/massagem" element={
                   <ProtectedRoute pageKey="Massagem">
-                    <MassagePage />
+                    <Massagem />
                   </ProtectedRoute>
                 } />
                 <Route path="/barbearia" element={
                   <ProtectedRoute pageKey="Barbearia">
-                    <BarberPage />
+                    <Barbearia />
                   </ProtectedRoute>
                 } />
                 <Route path="/reservas" element={<Navigate to="/locacao" replace />} />
@@ -267,7 +267,7 @@ export default function App() {
                 
                 <Route path="/cardapio" element={
                   <ProtectedRoute pageKey="Cardapio">
-                    <Menu />
+                    <Cardapio />
                   </ProtectedRoute>
                 } />
                 <Route path="/menu" element={<Navigate to="/cardapio" replace />} />
@@ -312,7 +312,7 @@ export default function App() {
                 
                 <Route path="/politicas" element={
                   <ProtectedRoute pageKey="Politicas">
-                    <Policies />
+                    <Politicas />
                   </ProtectedRoute>
                 } />
                 <Route path="/compras" element={<Navigate to="/politicas" replace />} />

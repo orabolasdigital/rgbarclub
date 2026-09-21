@@ -114,7 +114,7 @@ const DEFAULT_CATEGORIES = [
   }
 ];
 
-export function LocationPage() {
+export function Locacao() {
   const { config: wppConfig } = useWhatsApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('');
@@ -378,7 +378,7 @@ export function LocationPage() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-         title={config.seoTitle || "Locação"} 
+         title={config.seoTitle || "Locação & Eventos Privados"} 
          description={config.seoDescription || "Reserve o RG Bar Club para locações privadas, gravação de conteúdo e eventos fechados."} 
          keywords={config.seoKeywords}
          image={config.seoImage}
@@ -386,38 +386,47 @@ export function LocationPage() {
          noindex={config?.seoNoindex || false}
          ogDescription={config.ogDescription}
       />
-      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
+      <header className="mb-6 md:mb-10 mt-16 md:mt-20 flex flex-col items-center text-center px-4 w-full pt-6">
+        <h1 className="font-alfa text-[#ff4d00] uppercase text-3xl md:text-5xl lg:text-[56px] tracking-wide text-glow leading-tight mb-3">
+          Locação & Eventos Privados
+        </h1>
+        <p className="font-oswald text-gray-400 text-xs md:text-sm uppercase tracking-[0.2em]">
+          GRAVAÇÃO DE CONTEÚDO, FESTAS FECHADAS E PARCERIAS
+        </p>
+      </header>
+
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 pb-16 flex flex-col items-center gap-12 md:gap-16">
          <PromoBannerRenderer page="locacao" position="top" />
         {config.categories?.map((cat: any) => (
           <section key={cat.id || cat.name} className="w-full">
-            <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 border-b border-[#ff4d00]/20 pb-4 mb-8">
-              <div className="hidden md:block">
+            <div className="flex items-center justify-start gap-3 border-b border-white/10 pb-3 mb-6">
+              <div className="w-10 h-10 rounded-lg bg-[#ff4d00]/10 flex items-center justify-center shrink-0 text-[#ff4d00]">
                 {getIconForCategory(cat.name)}
               </div>
-              <h2 className="text-[#ff4d00] text-3xl font-oswald font-bold tracking-wide uppercase text-center md:text-left">{cat.name}</h2>
+              <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase tracking-wider">{cat.name}</h2>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
                 {cat.items?.map((item: any) => {
                   const hasEmoji = item.icon && /[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u.test(item.icon);
                   const ItemIcon = !hasEmoji ? (ICON_MAP[item.icon] || Star) : null;
                   return (
-                    <div key={item.id || item.name} className="bg-[#0a0a0a] border border-[#ff4d00]/20 p-6 md:p-8 flex flex-col hover:border-[#ff4d00] transition-colors group">
-                      <div className="flex flex-col items-center md:items-start gap-3 mb-4">
+                    <div key={item.id || item.name} className="bg-[#0a0a0a] border border-white/10 p-6 md:p-8 flex flex-col hover:border-[#ff4d00]/50 rounded-xl transition-all duration-300 group shadow-lg">
+                      <div className="flex flex-col items-start gap-3 mb-4">
                           <div className="flex items-center gap-3">
                             {hasEmoji ? (
                                <span className="text-3xl shrink-0">{item.icon}</span>
                             ) : (
-                               ItemIcon && <ItemIcon size={32} className="text-[#ff4d00] shrink-0" />
+                               ItemIcon && <ItemIcon size={28} className="text-[#ff4d00] shrink-0" />
                             )}
-                            <h3 className="font-oswald text-2xl md:text-3xl font-bold uppercase text-white">{item.name}</h3>
+                            <h3 className="font-oswald text-xl md:text-2xl font-bold uppercase text-white group-hover:text-[#ff4d00] transition-colors">{item.name}</h3>
                           </div>
                       </div>
                       
-                      <div className="bg-rg-black p-4 mb-6 border border-white/5 shadow-inner">
-                          <ul className="font-barlow space-y-2 text-sm md:text-base text-gray-300">
-                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.valor}</span></span></li>}
-                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.duracao}</span></span></li>}
-                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Capacidade:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.capacidade}</span></span></li>}
+                      <div className="bg-black/60 p-4 mb-6 border border-white/5 rounded-lg shadow-inner">
+                          <ul className="font-barlow space-y-2.5 text-sm md:text-base text-gray-300">
+                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-gray-300">{item.valor}</span></span></li>}
+                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-gray-300">{item.duracao}</span></span></li>}
+                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Capacidade:</strong> <span className="font-oswald uppercase tracking-wide text-gray-300">{item.capacidade}</span></span></li>}
                           </ul>
                       </div>
 
@@ -561,3 +570,5 @@ export function LocationPage() {
     </div>
   );
 }
+
+export const LocationPage = Locacao;

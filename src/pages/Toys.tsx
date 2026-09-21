@@ -365,21 +365,28 @@ export function Toys() {
          noindex={pageConfig?.seoNoindex || false}
          ogDescription={pageConfig?.ogDescription}
       />
-      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
+      <header className="mb-6 md:mb-10 mt-16 md:mt-20 flex flex-col items-center text-center px-4 w-full pt-6">
+        <h1 className="font-alfa text-[#ff4d00] uppercase text-3xl md:text-5xl lg:text-[56px] tracking-wide text-glow leading-tight mb-3">
+          Acessórios & Toys
+        </h1>
+        <p className="font-oswald text-gray-400 text-xs md:text-sm uppercase tracking-[0.2em]">
+          CATÁLOGO DE ACESSÓRIOS E EQUIPAMENTOS PARA LOCAÇÃO
+        </p>
+      </header>
+
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-2 relative flex flex-col">
         
-
-
-        {/* Minha Seleção (Top right but positioned below the title maybe? Or just keep it aligned right. Let's put a simple flex container to hold the button since the title is centered.) */}
-        <div className="flex justify-center md:justify-end w-full mb-8">
+        {/* Minha Seleção (Top right) */}
+        <div className="flex justify-center md:justify-end w-full mb-6">
           <Button 
             onClick={() => setIsSidebarOpen(true)}
             variant="outline"
-            className="relative border-[#ff4d00]/50 hover:bg-[#ff4d00]/10 text-[#ff4d00] hidden md:flex"
+            className="relative border-[#ff4d00]/50 hover:bg-[#ff4d00]/10 text-[#ff4d00] hidden md:flex font-oswald tracking-wider"
             icon={<ShoppingCart size={22} />}
           >
              Minha Seleção
              {cart.length > 0 && (
-               <span className="absolute -top-2 -right-2 bg-[#ff4d00] text-black text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold">
+               <span className="absolute -top-2 -right-2 bg-[#ff4d00] text-black text-xs w-5 h-5 flex items-center justify-center rounded-full font-bold">
                  {cart.reduce((a, c) => a + c.quantity, 0)}
                </span>
              )}
@@ -389,23 +396,23 @@ export function Toys() {
         {/* BANNER BAZAR LEATHER */}
         <PromoBannerRenderer page="toys" position="top" />
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 w-full mt-4">
           {filteredItems.map(item => (
             <div 
               key={item.id} 
               onClick={() => handleAddToCart(item)}
-              className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00] hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.15)] cursor-pointer select-none"
+              className="bg-[#0A0A0A] border border-white/10 rounded-xl group hover:border-[#ff4d00]/60 hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.15)] cursor-pointer select-none"
             >
-              {/* Product Info (No Image) */}
-              <div className="p-4 md:p-5 flex flex-col flex-grow text-left">
-                <h2 className="font-oswald text-lg md:text-xl uppercase mb-1 text-white group-hover:text-[#ff4d00] transition-colors truncate" title={item.name}>{item.name}</h2>
-                <p className="font-barlow text-gray-400 text-xs md:text-sm mb-3 line-clamp-2 h-10">{item.description}</p>
+              {/* Product Info */}
+              <div className="p-5 flex flex-col flex-grow text-left">
+                <h2 className="font-oswald font-bold text-base md:text-lg uppercase mb-1.5 text-white group-hover:text-[#ff4d00] transition-colors truncate" title={item.name}>{item.name}</h2>
+                <p className="font-barlow text-gray-300 text-sm leading-relaxed mb-4 line-clamp-2 h-10">{item.description}</p>
                 
-                <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
+                <div className="flex items-center justify-between mt-auto pt-3 border-t border-white/10">
                   <div className="font-oswald text-lg md:text-xl text-[#ff4d00] font-bold tracking-wider">
                     R$ {item.price.toFixed(2)}
                   </div>
-                  <span className="text-[10px] font-barlow text-gray-500 uppercase tracking-widest group-hover:text-white transition-colors">
+                  <span className="text-xs font-oswald uppercase tracking-wider text-[#ff4d00] bg-[#ff4d00]/10 px-2.5 py-1 rounded border border-[#ff4d00]/20 group-hover:bg-[#ff4d00] group-hover:text-black transition-all">
                     Adicionar +
                   </span>
                 </div>
@@ -415,31 +422,31 @@ export function Toys() {
         </div>
 
         {/* SEGURANÇA E HIGIENIZAÇÃO */}
-        <section className="py-16 mt-20 bg-black/40 border border-white/10 p-8 md:p-12 w-full text-center md:text-left">
+        <section className="py-12 mt-16 bg-black/40 border border-white/10 p-6 md:p-12 w-full text-center md:text-left rounded-xl">
             <div className="max-w-4xl mx-auto w-full">
-                <h2 className="font-alfa text-3xl md:text-4xl text-white uppercase mb-8 flex flex-col md:flex-row items-center gap-3 justify-center md:justify-start">
-                    <ShieldCheck className="text-[#ff4d00]" size={40} /> Segurança & Higiene
+                <h2 className="font-oswald md:font-alfa text-2xl md:text-3xl text-white uppercase mb-6 flex flex-col md:flex-row items-center gap-3 justify-center md:justify-start">
+                    <ShieldCheck className="text-[#ff4d00]" size={36} /> Segurança & Higiene
                 </h2>
-                <ul className="space-y-6 font-barlow text-base text-gray-300">
-                    <li className="flex gap-4">
-                        <Check className="text-[#ff4d00] shrink-0 mt-1" size={24} weight="bold" />
+                <ul className="space-y-4 font-barlow text-base text-gray-300">
+                    <li className="flex gap-3 text-left">
+                        <Check className="text-[#ff4d00] shrink-0 mt-1" size={20} weight="bold" />
                         <p>Após cada locação, todos os brinquedos são lavados, desinfetados e esterilizados pela nossa equipe, garantindo total segurança para o próximo uso.</p>
                     </li>
-                    <li className="flex gap-4">
-                        <Check className="text-[#ff4d00] shrink-0 mt-1" size={24} weight="bold" />
+                    <li className="flex gap-3 text-left">
+                        <Check className="text-[#ff4d00] shrink-0 mt-1" size={20} weight="bold" />
                         <p>As peças de couro são tratadas e hidratadas regularmente com produtos específicos para manter sua qualidade e cheiro característico.</p>
                     </li>
-                    <li className="flex gap-4">
-                        <Check className="text-[#ff4d00] shrink-0 mt-1" size={24} weight="bold" />
+                    <li className="flex gap-3 text-left">
+                        <Check className="text-[#ff4d00] shrink-0 mt-1" size={20} weight="bold" />
                         <p>Importante: O vestuário não possui todas as numerações. A disponibilidade é confirmada no dia no clube.</p>
                     </li>
                 </ul>
                 
-                <div className="mt-10 bg-[#0A0A0A] border border-[#ff4d00]/20 p-6 flex flex-col items-center text-center">
-                    <p className="font-oswald text-[#ff4d00] uppercase tracking-wide flex items-center justify-center mb-3">
-                        <span className="font-bold">Regra da Casa</span>
+                <div className="mt-8 bg-[#0A0A0A] border border-[#ff4d00]/20 p-5 rounded-lg flex flex-col items-center text-center">
+                    <p className="font-oswald text-[#ff4d00] uppercase tracking-wider flex items-center justify-center mb-2 font-bold text-sm">
+                        Regra da Casa
                     </p>
-                    <p className="font-barlow text-gray-400 text-sm md:text-base uppercase tracking-wider">
+                    <p className="font-barlow text-gray-300 text-sm md:text-base leading-relaxed">
                         Os acessórios e brinquedos locados devem ser usados <strong>APENAS</strong> dentro do clube. Não é permitido levá-los para fora.
                     </p>
                 </div>

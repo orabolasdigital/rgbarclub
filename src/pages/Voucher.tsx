@@ -437,19 +437,19 @@ export function Voucher() {
           
           {/* TITLE PADRÃO */}
           <div className="w-full flex justify-center mt-10 md:mt-16 mb-2">
-              <h1 className="font-alfa text-3xl md:text-4xl lg:text-5xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
+              <h1 className="font-alfa text-3xl md:text-4xl lg:text-5xl text-[#ff4d00] uppercase tracking-wide text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
                   {config.title}
-                  <span className="text-white mt-3 text-lg md:text-xl lg:text-2xl font-oswald tracking-widest text-center font-normal">
+                  <span className="text-white mt-3 text-lg md:text-xl lg:text-2xl font-oswald tracking-wider text-center font-normal">
                       {config.description}
                   </span>
               </h1>
           </div>
           
-          <div className="flex flex-col items-center gap-6 mb-4">
+          <div className="flex flex-col items-center gap-6 mb-2">
             <motion.div 
-               animate={{ y: [0, -5, 0] }}
+               animate={{ y: [0, -4, 0] }}
                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-               className="flex items-center gap-3 px-6 py-3 border border-[#ff4d00]/30 bg-[#ff4d00]/10 text-[#ff4d00] font-barlow text-sm md:text-base uppercase tracking-widest inline-flex text-center font-bold rounded-sm shadow-[0_0_15px_rgba(255,77,0,0.2)]"
+               className="flex items-center gap-3 px-6 py-3 border border-[#ff4d00]/30 bg-[#ff4d00]/10 text-[#ff4d00] font-oswald text-sm md:text-base uppercase tracking-wider inline-flex text-center font-bold rounded-xl shadow-[0_0_15px_rgba(255,77,0,0.2)]"
             >
               <Ticket size={24} className="text-[#ff4d00]" weight="duotone" />
               {config.valueText}
@@ -457,32 +457,32 @@ export function Voucher() {
           </div>
 
           {/* FORMULÁRIO */}
-          <div className="w-full max-w-2xl bg-[#0A0A0A]/85 backdrop-blur-xl border border-white/10 p-6 md:p-10 rounded-sm shadow-2xl mt-4">
-            <h2 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-6 border-b border-white/10 pb-4 text-center">
+          <div className="w-full max-w-2xl bg-[#0A0A0A]/90 backdrop-blur-xl border border-white/10 p-6 md:p-10 rounded-xl shadow-2xl mt-4">
+            <h2 className="font-oswald text-xl uppercase tracking-wider text-[#ff4d00] mb-6 border-b border-white/10 pb-4 text-center font-bold">
               Preencha para resgatar
             </h2>
             
             <form onSubmit={handleSubmit} className="w-full flex flex-col gap-6 text-left">
                {errorMsg && (
-                 <div className="bg-red-500/10 border border-red-500 text-red-500 p-4 font-oswald text-sm tracking-wide text-center uppercase">
+                 <div className="bg-red-500/10 border border-red-500 text-red-500 p-4 font-oswald text-sm tracking-wide text-center uppercase rounded-lg">
                    {errorMsg}
                  </div>
                )}
                
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Primeiro Nome *</label>
-                   <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="Seu nome" />
+                   <label className="font-oswald text-xs uppercase text-gray-300 tracking-wider text-left font-medium">Primeiro Nome *</label>
+                   <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-3.5 min-h-[46px] rounded-lg outline-none focus:border-[#ff4d00] transition-all font-barlow text-base md:text-sm" placeholder="Seu nome" />
                  </div>
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">Sobrenome *</label>
-                   <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="Seu sobrenome" />
+                   <label className="font-oswald text-xs uppercase text-gray-300 tracking-wider text-left font-medium">Sobrenome *</label>
+                   <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-3.5 min-h-[46px] rounded-lg outline-none focus:border-[#ff4d00] transition-all font-barlow text-base md:text-sm" placeholder="Seu sobrenome" />
                  </div>
                </div>
 
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">E-mail *</label>
+                   <label className="font-oswald text-xs uppercase text-gray-300 tracking-wider text-left font-medium">E-mail *</label>
                    <input 
                      type="email" 
                      name="email" 
@@ -491,7 +491,8 @@ export function Voucher() {
                      onBlur={handleEmailBlur} 
                      required 
                      autoComplete="email" 
-                     className={`w-full bg-[#0a0a0a] border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base`} 
+                     inputMode="email"
+                     className={`w-full bg-[#0a0a0a] border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} text-white p-3.5 min-h-[46px] rounded-lg outline-none focus:border-[#ff4d00] transition-all font-barlow text-base md:text-sm`} 
                      placeholder="seu@gmail.com" 
                    />
                    {emailError && (
@@ -501,20 +502,20 @@ export function Voucher() {
                    )}
                  </div>
                  <div className="w-full flex flex-col gap-2">
-                   <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px] text-left">WhatsApp (com DDD) *</label>
-                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-4 outline-none focus:border-[#ff4d00] transition-all font-barlow text-base" placeholder="(11) 98029-5452" />
+                   <label className="font-oswald text-xs uppercase text-gray-300 tracking-wider text-left font-medium">WhatsApp (com DDD) *</label>
+                   <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" inputMode="tel" className="w-full bg-[#0a0a0a] border border-white/20 text-white p-3.5 min-h-[46px] rounded-lg outline-none focus:border-[#ff4d00] transition-all font-barlow text-base md:text-sm" placeholder="(11) 98029-5452" />
                  </div>
                </div>
                
                <div className="w-full flex flex-col gap-2">
                    <div className="flex items-center justify-between">
-                     <label className="font-oswald text-[12px] uppercase text-gray-400 tracking-[2px]">Tipo de Documento *</label>
-                     <div className="flex items-center gap-3 text-sm text-[#aaa]">
-                       <label className="flex items-center gap-1 cursor-pointer">
+                     <label className="font-oswald text-xs uppercase text-gray-300 tracking-wider font-medium">Tipo de Documento *</label>
+                     <div className="flex items-center gap-4 text-sm text-gray-300 font-oswald tracking-wide">
+                       <label className="flex items-center gap-1.5 cursor-pointer">
                          <input type="radio" value="CPF" checked={docType === 'CPF'} onChange={() => {setDocType('CPF'); setFormData({...formData, document: ''});}} className="accent-[#ff4d00] w-4 h-4 cursor-pointer" />
                          CPF
                        </label>
-                       <label className="flex items-center gap-1 cursor-pointer">
+                       <label className="flex items-center gap-1.5 cursor-pointer">
                          <input type="radio" value="Passaporte" checked={docType === 'Passaporte'} onChange={() => {setDocType('Passaporte'); setFormData({...formData, document: ''});}} className="accent-[#ff4d00] w-4 h-4 cursor-pointer" />
                          Passaporte
                        </label>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '../components/ui/Button';
 import { 
-  Sparkle, Drop, Star, Info, CheckCircle, X, Clock, CalendarBlank, WarningCircle
+  Scissors, Star, CheckCircle, Info, X, Clock, CalendarBlank, WarningCircle
 } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { db } from '../lib/firebase';
@@ -13,53 +13,52 @@ import { SEO } from '../components/seo/SEO';
 import { isValidName, isValidEmail, isValidWhatsApp, formatWhatsApp, formatName, validateName, validateSobrenome, validateEmail, validatePhone } from '../utils/formValidation';
 
 const ICON_MAP: Record<string, any> = {
-  Sparkles: Sparkle, Drop, Star, Info, CheckCircle, Clock
+  Scissors, Star, CheckCircle, Clock
 };
 
 const DEFAULT_CATEGORIES = [
   {
-    id: 'massagens-clube',
-    name: 'Massagens do Clube',
+    id: 'barbearia-clube',
+    name: 'Barbearia do Clube',
     items: [
       {
-        id: 'massagem-tantrica',
-        name: 'Massagem Tântrica',
-        icon: 'Sparkles',
-        valor: 'R$ 150,00',
-        duracao: '1 hora',
-        capacidade: 'Atendente Individual',
+        id: 'corte-cabelo',
+        name: 'Corte de Cabelo',
+        icon: 'Scissors',
+        valor: 'R$ 60,00',
+        duracao: '40 minutos',
+        capacidade: 'Atendimento Individual',
         incluso: [
-          'Massoterapeuta especializado(a)',
-          'Sala temática climatizada e aquecida',
-          'Óleos essenciais, aromaterapia e trilha sonora'
+          'Lavagem completa com shampoo especial',
+          'Styling profissional no final',
+          'Uma cerveja ou drink especial cortesia durante o corte'
         ],
         regras: [
-          'Agendamento através do site com antecedência mínima de 2 horas.',
-          'Cancelamento ou reagendamento permitido em até 12 horas antes.',
-          'Opcional ducha morna antes do atendimento.'
+          'Agendamento através do site com antecedência mínima de 1 hora.',
+          'Sujeito a confirmação do profissional responsável.'
         ]
       },
       {
-        id: 'massagem-relaxante',
-        name: 'Massagem Relaxante',
-        icon: 'Drop',
-        valor: 'R$ 120,00',
-        duracao: '50 minutos',
-        capacidade: 'Individual',
+        id: 'barba-completa',
+        name: 'Barba Completa',
+        icon: 'Star',
+        valor: 'R$ 40,00',
+        duracao: '30 minutos',
+        capacidade: 'Atendimento Individual',
         incluso: [
-          'Massagem corporal com óleos essenciais relaxantes',
-          'Sala aquecida com isolamento acústico',
-          'Uso da ducha incluso pós atendimento'
+          'Procedimento clássico com toalha quente e espuma de barbear premium',
+          'Aplicação de óleo pós-barba hidratante',
+          'Uma cerveja ou drink especial cortesia em nosso bar'
         ],
         regras: [
-          'Sujeito a disponibilidade de horários dos profissionais do dia.'
+          'Sujeito a confirmação imediata ou disponibilidade do profissional.'
         ]
       }
     ]
   }
 ];
 
-export default function MassagePage() {
+export default function Barbearia() {
   const { config: wppConfig } = useWhatsApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('');
@@ -95,7 +94,7 @@ export default function MassagePage() {
   useEffect(() => {
     async function fetchConfig() {
       try {
-        const d = await getDoc(doc(db, 'site-content', 'massage'));
+        const d = await getDoc(doc(db, 'site-content', 'barber'));
         if (d.exists()) {
            const data = d.data();
            if (!data.categories || data.categories.length === 0) {
@@ -118,7 +117,7 @@ export default function MassagePage() {
   }, []);
 
   const openModal = (item: any) => {
-    const lastSubmission = localStorage.getItem('rg_massagem_lock');
+    const lastSubmission = localStorage.getItem('rg_barbearia_lock');
     const now = Date.now();
 
     if (lastSubmission && (now - parseInt(lastSubmission)) < 4 * 60 * 60 * 1000) {
@@ -147,25 +146,19 @@ export default function MassagePage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
     if (name === 'nome' || name === 'sobrenome') {
-        const formatted = formatName(value);
-        setFormData({ ...formData, [name]: formatted });
-        return;
+      setFormData({ ...formData, [name]: formatName(value) });
+      return;
     }
-
-    if (name === 'email') {
-        setFormData({ ...formData, [name]: value.toLowerCase() });
-        if (emailError) setEmailError('');
-        return;
-    }
-
     if (name === 'whatsapp') {
-       let formatted = formatWhatsApp(value);
-       setFormData({ ...formData, [name]: formatted });
-       return;
+      setFormData({ ...formData, [name]: formatWhatsApp(value) });
+      return;
     }
-
+    if (name === 'email') {
+      setFormData({ ...formData, [name]: value });
+      if (emailError) setEmailError('');
+      return;
+    }
     setFormData({ ...formData, [name]: value });
   };
 
@@ -188,30 +181,30 @@ export default function MassagePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const vNome = validateName(formData.nome, 'Nome');
     if (!vNome.isValid) {
-        alert(`⚠️ ${vNome.message}`);
-        return;
+      alert(`⚠️ ${vNome.message}`);
+      return;
     }
 
     const vSobrenome = validateSobrenome(formData.sobrenome);
     if (!vSobrenome.isValid) {
-        alert(`⚠️ ${vSobrenome.message}`);
-        return;
-    }
-
-    const vWhats = validatePhone(formData.whatsapp);
-    if (!vWhats.isValid) {
-        alert(`O CÓDIGO 08 APARECEU NO SISTEMA: ${vWhats.message}`);
-        return;
+      alert(`⚠️ ${vSobrenome.message}`);
+      return;
     }
 
     const vEmail = validateEmail(formData.email);
     if (!vEmail.isValid) {
-        setEmailError(vEmail.message);
-        alert(`⚠️ ${vEmail.message}`);
-        return;
+      setEmailError(vEmail.message);
+      alert(`⚠️ ${vEmail.message}`);
+      return;
+    }
+
+    const vWhats = validatePhone(formData.whatsapp);
+    if (!vWhats.isValid) {
+      alert(`⚠️ ${vWhats.message}`);
+      return;
     }
 
     // Enforce weekday restriction
@@ -223,7 +216,13 @@ export default function MassagePage() {
         return;
     }
 
-    localStorage.setItem('rg_massagem_lock', Date.now().toString());
+    const nomeF = formatName(formData.nome);
+    const sobrenomeF = formatName(formData.sobrenome);
+    const emailF = formData.email.toLowerCase();
+
+    setFormData(prev => ({...prev, nome: nomeF, sobrenome: sobrenomeF, email: emailF}));
+
+    localStorage.setItem('rg_barbearia_lock', Date.now().toString());
 
     const dtH = new Date();
     const yy = dtH.getFullYear().toString().substring(2);
@@ -231,15 +230,15 @@ export default function MassagePage() {
     const dd = String(dtH.getDate()).padStart(2, '0');
     const userCPF = String((formData as any)?.cpf || "").replace(/\D/g, "");
     const first3 = userCPF.length >= 3 ? userCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
-    const code = `RG${yy}${mm}${dd}-${first3}M`;
+    const code = `RG${yy}${mm}${dd}-${first3}B`;
 
      // Save lead to CRM
      try {
        await addDoc(collection(db, 'leads'), {
-         name: `${formData.nome} ${formData.sobrenome}`,
-         email: formData.email,
+         name: `${nomeF} ${sobrenomeF}`,
+         email: emailF,
          phone: formData.whatsapp,
-         origin: `Massagem Form: ${modalType} (Código: ${code})`,
+         origin: `Barbearia Form: ${modalType} (Código: ${code})`,
          reservationDate: formData.data,
          reservationTime: formData.hora,
          createdAt: new Date().toISOString()
@@ -249,35 +248,35 @@ export default function MassagePage() {
          const { addOrUpdateCRMContact } = await import('../utils/crm');
          await addOrUpdateCRMContact(
            {
-             nome: formData.nome,
-             sobrenome: formData.sobrenome,
+             nome: nomeF,
+             sobrenome: sobrenomeF,
              whatsapp: formData.whatsapp,
-             email: formData.email,
-             tags: ['RES_MASSAGEM'],
+             email: emailF,
+             tags: ['RES_BARBEARIA'],
              dataAgendamento: formData.data,
              horaAgendamento: formData.hora,
              profissional: selectedItem?.profissional || '',
              comissao: Number(selectedItem?.comissao) || 0,
              valorNumerico: Number(selectedItem?.valorNumerico) || 0
            },
-           'Massagem',
-           `Agendamento de massagem para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
+           'Barbearia',
+           `Agendamento de barbearia para ${modalType} (Código: ${code}) agendada para ${formData.data} às ${formData.hora}.`
          );
        } catch (err) {
          console.error("Erro ao salvar no CRM", err);
        }
 
        // Disparar automação de e-mail ao cliente (age_solicita) e equipe (n_agendamento)
-       if (formData.email) {
+       if (emailF) {
          fetch('/api/admin/automations/trigger-flow', {
            method: 'POST',
            headers: { 'Content-Type': 'application/json' },
            body: JSON.stringify({
              flowId: 'age_solicita',
-             recipient: formData.email.toLowerCase(),
+             recipient: emailF.toLowerCase(),
              data: {
-               nome: formData.nome,
-               tipo: `Massagem (${modalType})`,
+               nome: nomeF,
+               tipo: `Barbearia (${modalType})`,
                data: formData.data,
                horario: formData.hora
              },
@@ -293,9 +292,9 @@ export default function MassagePage() {
            flowId: 'n_agendamento',
            recipient: 'rgbarclubleather@gmail.com',
            data: {
-             nome: `${formData.nome} ${formData.sobrenome}`,
+             nome: `${nomeF} ${sobrenomeF}`,
              telefone: formData.whatsapp,
-             tipo: `Massagem (${modalType}) - ${formData.data} ${formData.hora}`
+             tipo: `Barbearia (${modalType}) - ${formData.data} ${formData.hora}`
            },
            idempotencyKey: `n_agendamento_${code}`
          })
@@ -306,10 +305,10 @@ export default function MassagePage() {
      }
 
     // WhatsApp Redirect text template
-    let text = wppConfig?.msgMassagem || "Oi Rick,\nFiz uma solicitação de agendamento de massagem pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}";
-    text = text.replace(/{nome}/gi, `${formData.nome} ${formData.sobrenome}`);
+    let text = wppConfig?.msgBarbearia || "Oi Rick,\nFiz uma solicitação de agendamento de barbearia pelo site, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Tipo: {tipo}\n- Valor: {valor}\n- Agendamento: {data}\n- Horário: {horario}\n- Voucher: *{codigo}*";
+    text = text.replace(/{nome}/gi, `${nomeF} ${sobrenomeF}`);
     text = text.replace(/{whatsapp}/gi, formData.whatsapp);
-    text = text.replace(/{email}/gi, formData.email);
+    text = text.replace(/{email}/gi, emailF);
     text = text.replace(/{tipo}/gi, modalType);
     text = text.replace(/{data}/gi, formData.data);
     text = text.replace(/{horario}/gi, formData.hora);
@@ -325,29 +324,29 @@ export default function MassagePage() {
   const getTodayStr = () => new Date().toISOString().split('T')[0];
 
   if (loadingConfig) {
-    return <div className="min-h-screen flex items-center justify-center text-rg-orange bg-rg-card"><Sparkle className="animate-spin text-4xl" /></div>;
+    return <div className="min-h-screen flex items-center justify-center text-[#ff4d00] bg-[#0a0a0a]"><Scissors className="animate-spin text-4xl" /></div>;
   }
 
   // Handle case where service page is disabled/inactive
   if (!config.active) {
     return (
-      <div className="w-full flex-grow flex flex-col items-center justify-center bg-rg-card min-h-[70vh] px-4 py-20">
+      <div className="w-full flex-grow flex flex-col items-center justify-center bg-[#0a0a0a] min-h-[70vh] px-4 py-20">
         <div className="max-w-md w-full text-center border border-white/10 bg-black/40 p-8 md:p-10 flex flex-col items-center gap-6">
-          <div className="w-16 h-16 rounded-full bg-rg-orange/10 flex items-center justify-center text-rg-orange">
-             <Sparkle size={36} />
+          <div className="w-16 h-16 rounded-full bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00]">
+             <Scissors size={36} />
           </div>
           <h2 className="font-oswald text-3xl md:text-4xl uppercase text-white tracking-widest leading-tight">Em Breve</h2>
           <p className="font-barlow text-gray-400 text-sm md:text-base leading-relaxed">
-            Estamos preparando a nossa sala de massagem temática e equipe para oferecer uma experiência verdadeiramente relaxante e inesquecível. Em breve as reservas estarão abertas!
+            Estamos estruturando o melhor espaço de corte clássico e barba com profissionais de primeira linha, garantindo estilo e resenha autênticos. Fique ligado, abertura em breve!
           </p>
           <div className="w-full h-px bg-white/10 my-1"></div>
            <a 
              href={`https://wa.me/${wppConfig?.centralNumber || '5511925256659'}?text=${encodeURIComponent(
-               'Olá! Gostaria de saber mais informações sobre o serviço de Massagem do clube.'
+               'Olá! Gostaria de saber mais informações sobre o serviço de Barbearia do clube.'
              )}`}
              target="_blank" 
              rel="noreferrer"
-             className="w-full py-3 bg-rg-orange hover:bg-white text-black font-oswald text-sm uppercase tracking-widest text-center transition-all inline-block font-semibold"
+             className="w-full py-3 bg-[#ff4d00] hover:bg-white text-black font-oswald text-sm uppercase tracking-widest text-center transition-all inline-block font-semibold"
            >
              Falar no WhatsApp
            </a>
@@ -357,51 +356,63 @@ export default function MassagePage() {
   }
 
   return (
-    <div className="w-full flex-grow flex flex-col items-center bg-rg-card">
+    <div className="w-full flex-grow flex flex-col items-center bg-[#0a0a0a]">
       <SEO 
-         title={config?.seoTitle || "Massagem"} 
-         description={config?.seoDescription || "Conheça nossas opções de massagem, reserve seu horário e aproveite um momento de relaxamento no RG Bar Club."} 
+         title={config?.seoTitle || "Barbearia & Estilo"} 
+         description={config?.seoDescription || "Conheça nossos serviços de barbearia, reserve seu horário e aproveite o estilo do RG Bar Club."} 
          keywords={config?.seoKeywords}
          image={config?.seoImage}
          ogTitle={config?.ogTitle}
          noindex={config?.seoNoindex || false}
          ogDescription={config?.ogDescription}
       />
-      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center gap-20">
-         <PromoBannerRenderer page="massagem" position="top" />
+      <header className="mb-6 md:mb-10 mt-16 md:mt-20 flex flex-col items-center text-center px-4 w-full pt-6">
+        <h1 className="font-alfa text-[#ff4d00] uppercase text-3xl md:text-5xl lg:text-[56px] tracking-wide text-glow leading-tight mb-3">
+          Barbearia & Estilo
+        </h1>
+        <p className="font-oswald text-gray-400 text-xs md:text-sm uppercase tracking-[0.2em]">
+          CORTE DE CABELO, BARBA E CUIDADOS PESSOAIS
+        </p>
+      </header>
+
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 pb-16 flex flex-col items-center gap-12 md:gap-16">
+         <PromoBannerRenderer page="barbearia" position="top" />
         
         {config.categories?.map((cat: any) => (
           <section key={cat.id || cat.name} className="w-full">
-            <h2 className="font-alfa text-rg-white text-2xl md:text-3xl uppercase font-bold border-b border-rg-gray/30 pb-2 mb-8 text-center md:text-left">
-                {cat.name}
-            </h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="flex items-center justify-start gap-3 border-b border-white/10 pb-3 mb-6">
+              <div className="w-10 h-10 rounded-lg bg-[#ff4d00]/10 flex items-center justify-center shrink-0 text-[#ff4d00]">
+                <Scissors size={24} weight="duotone" />
+              </div>
+              <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase tracking-wider">{cat.name}</h2>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
                 {cat.items?.map((item: any) => {
-                  const ItemIcon = ICON_MAP[item.icon] || Sparkle;
+                  const ItemIcon = ICON_MAP[item.icon] || Scissors;
                   return (
-                    <div key={item.id || item.name} className="bg-rg-card border border-rg-orange/20 p-6 md:p-8 flex flex-col hover:border-rg-orange transition-colors group">
-                      <div className="flex flex-col items-center md:items-start gap-3 mb-4">
+                    <div key={item.id || item.name} className="bg-[#0a0a0a] border border-white/10 p-6 md:p-8 flex flex-col hover:border-[#ff4d00]/50 rounded-xl transition-all duration-300 group shadow-lg">
+                      <div className="flex flex-col items-start gap-3 mb-4">
                           <div className="flex items-center gap-3">
-                            <ItemIcon size={32} className="text-rg-orange shrink-0" />
-                            <h3 className="font-oswald text-2xl md:text-3xl font-bold uppercase text-white">{item.name}</h3>
+                            <ItemIcon size={28} className="text-[#ff4d00] shrink-0" />
+                            <h3 className="font-oswald text-xl md:text-2xl font-bold uppercase text-white group-hover:text-[#ff4d00] transition-colors">{item.name}</h3>
                           </div>
                       </div>
                       
-                      <div className="bg-rg-black p-4 mb-6 border border-white/5 shadow-inner">
-                          <ul className="font-barlow space-y-2 text-sm md:text-base text-gray-300">
-                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.valor}</span></span></li>}
-                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.duracao}</span></span></li>}
-                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-rg-orange mt-2 shrink-0"></div><span><strong className="text-rg-orange font-oswald uppercase font-normal tracking-wide">Atendimento:</strong> <span className="font-oswald uppercase tracking-wide text-[#999]">{item.capacidade}</span></span></li>}
+                      <div className="bg-black/60 p-4 mb-6 border border-white/5 rounded-lg shadow-inner">
+                          <ul className="font-barlow space-y-2.5 text-sm md:text-base text-gray-300">
+                            {item.valor && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Valor:</strong> <span className="font-oswald uppercase tracking-wide text-gray-300">{item.valor}</span></span></li>}
+                            {item.duracao && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Duração:</strong> <span className="font-oswald uppercase tracking-wide text-gray-300">{item.duracao}</span></span></li>}
+                            {item.capacidade && <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 rounded-full bg-[#ff4d00] mt-2 shrink-0"></div><span><strong className="text-[#ff4d00] font-oswald uppercase font-normal tracking-wide">Atendimento:</strong> <span className="font-oswald uppercase tracking-wide text-gray-300">{item.capacidade}</span></span></li>}
                           </ul>
                       </div>
 
                       <div className="flex flex-col gap-6 mb-8 font-barlow text-sm md:text-base text-gray-300">
                           {item.incluso && item.incluso.length > 0 && (
                             <div>
-                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Incluso:</h4>
-                              <ul className="space-y-3">
+                              <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest mb-3 border-b border-white/10 pb-1 text-xs">Incluso:</h4>
+                              <ul className="space-y-2.5">
                                 {item.incluso.map((text: string, i: number) => (
-                                  <li key={i} className="flex items-start gap-3"><CheckCircle size={20} className="text-[#39b54a] shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
+                                  <li key={i} className="flex items-start gap-3"><CheckCircle size={18} className="text-[#39b54a] shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
                                 ))}
                               </ul>
                             </div>
@@ -409,10 +420,10 @@ export default function MassagePage() {
 
                           {item.regras && item.regras.length > 0 && (
                             <div>
-                              <h4 className="font-oswald text-rg-orange uppercase tracking-widest mb-3 border-b border-white/10 pb-1">Regras Gerais:</h4>
-                              <ul className="space-y-3">
+                              <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest mb-3 border-b border-white/10 pb-1 text-xs">Regras Gerais:</h4>
+                              <ul className="space-y-2.5">
                                 {item.regras.map((text: string, i: number) => (
-                                  <li key={i} className="flex items-start gap-3"><Info size={20} className="text-gray-400 shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
+                                  <li key={i} className="flex items-start gap-3"><Info size={18} className="text-gray-400 shrink-0 mt-0.5" /><span className="leading-snug">{text}</span></li>
                                 ))}
                               </ul>
                             </div>
@@ -420,7 +431,7 @@ export default function MassagePage() {
                       </div>
 
                       <div className="mt-auto">
-                          <Button onClick={() => openModal(item)} className="w-full !bg-rg-orange !text-black hover:!bg-black hover:!text-rg-orange border-rg-orange transition-colors">RESERVAR MASSAGEM</Button>
+                          <Button onClick={() => openModal(item)} className="w-full !bg-[#ff4d00] !text-black hover:!bg-white hover:!text-black transition-colors font-oswald tracking-widest font-bold min-h-[46px] rounded-lg">RESERVAR HORÁRIO</Button>
                       </div>
                     </div>
                   );
@@ -429,9 +440,9 @@ export default function MassagePage() {
           </section>
         ))}
         {(!config.categories || config.categories.length === 0) && (
-          <p className="text-gray-500 font-barlow py-20 text-center w-full">Nenhuma opção de massagem configurada no momento.</p>
+          <p className="text-gray-400 font-barlow py-20 text-center w-full">Nenhuma opção de barbearia configurada no momento.</p>
         )}
-        <PromoBannerRenderer page="massagem" position="bottom" />
+        <PromoBannerRenderer page="barbearia" position="bottom" />
       </div>
 
       {/* OVERLAY E MODAL FORMULARIO */}
@@ -443,17 +454,17 @@ export default function MassagePage() {
              onClick={closeModal}
            ></div>
            
-           <div className="relative w-full max-w-2xl bg-rg-card border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101] global-responsive-modal">
+           <div className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden z-[101] global-responsive-modal">
               <div className="flex items-center justify-between bg-[#111] p-4 border-b border-white/10">
-                 <h2 className="font-oswald text-white tracking-widest uppercase">Reserva / Agendamento de Massagem</h2>
-                 <button onClick={closeModal} className="text-white hover:text-rg-orange transition-colors"><X size={24} weight="bold" /></button>
+                 <h2 className="font-oswald text-white tracking-widest uppercase">Reserva / Agendamento de Barbearia</h2>
+                 <button onClick={closeModal} className="text-white hover:text-[#ff4d00] transition-colors"><X size={24} weight="bold" /></button>
               </div>
 
               <div className="p-6 md:p-8 max-h-[75vh] md:max-h-[85vh] overflow-y-auto custom-scrollbar">
                  {cooldown ? (
                     <div className="flex flex-col items-center text-center gap-6 py-8">
-                       <Clock size={64} className="text-rg-orange" weight="duotone" />
-                       <h3 className="font-oswald text-3xl uppercase tracking-widest text-rg-orange">Aguarde um momento</h3>
+                       <Clock size={64} className="text-[#ff4d00]" weight="duotone" />
+                       <h3 className="font-oswald text-3xl uppercase tracking-widest text-[#ff4d00]">Aguarde um momento</h3>
                        <p className="font-barlow text-gray-300 text-lg max-w-md">Para evitar spam e duplicidade, aguarde algumas horas para enviar uma nova solicitação de agendamento.</p>
                        <Button onClick={closeModal} className="mt-4">Entendi</Button>
                     </div>
@@ -463,22 +474,22 @@ export default function MassagePage() {
                        
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome</label>
-                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Nome" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Nome *</label>
+                             <input type="text" name="nome" value={formData.nome} onChange={handleInputChange} required autoComplete="given-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="Nome" />
                           </div>
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome</label>
-                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="Sobrenome" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Sobrenome *</label>
+                             <input type="text" name="sobrenome" value={formData.sobrenome} onChange={handleInputChange} required autoComplete="family-name" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="Sobrenome" />
                           </div>
                        </div>
 
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp</label>
-                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors" placeholder="(11) 98029-5452" />
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">WhatsApp (com DDD) *</label>
+                             <input type="tel" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} required autoComplete="tel" className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors" placeholder="(11) 98029-5452" />
                           </div>
                           <div className="flex flex-col gap-2">
-                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail</label>
+                             <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">E-mail *</label>
                              <input 
                                type="email" 
                                name="email" 
@@ -491,7 +502,8 @@ export default function MassagePage() {
                                  }
                                }}
                                required 
-                               className={`bg-rg-card border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors`} 
+                               autoComplete="email" 
+                               className={`bg-[#0a0a0a] border ${emailError ? 'border-red-500 bg-red-500/5' : 'border-white/20'} p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors`} 
                                placeholder="seu@gmail.com" 
                              />
                              {emailError && (
@@ -505,11 +517,11 @@ export default function MassagePage() {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Data Desejada</label>
-                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors [color-scheme:dark]" />
+                             <input type="date" name="data" value={formData.data} onChange={handleInputChange} required min={getTodayStr()} className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors [color-scheme:dark]" />
                           </div>
                           <div className="flex flex-col gap-2">
                              <label className="font-oswald uppercase text-xs tracking-wide text-gray-400">Horário Principal</label>
-                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-rg-card border border-white/20 p-3 w-full text-white font-barlow focus:border-rg-orange outline-none transition-colors">
+                             <select name="hora" value={formData.hora} onChange={handleInputChange} required className="bg-[#0a0a0a] border border-white/20 p-3 w-full text-white font-barlow focus:border-[#ff4d00] outline-none transition-colors">
                                   {getAvailableTimes().map((time) => (
                                      <option key={time} value={time}>{time}</option>
                                   ))}
@@ -529,10 +541,12 @@ export default function MassagePage() {
         isOpen={isSuccessOpen}
         onClose={() => setIsSuccessOpen(false)}
         title="Agendamento Solicitado com Sucesso!"
-        message="Sua proposta de agendamento de massagem foi registrada. Para confirmar seu horário, envie os detalhes e o código gerado para o nosso WhatsApp."
+        message="Sua proposta de agendamento na barbearia do clube foi registrada. Para confirmar seu horário, envie os detalhes e o código gerado para o nosso WhatsApp."
         code={generatedCode}
         whatsappMessage={whatsappText}
       />
     </div>
   );
 }
+
+export const BarberPage = Barbearia;

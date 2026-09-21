@@ -7,7 +7,7 @@ import { DEFAULT_MENU_DATA } from '../data/defaultMenu';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
 
-export function Menu() {
+export function Cardapio() {
   const [menuCategories, setMenuCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,7 +19,6 @@ export function Menu() {
         
         // Filter out those not meant to be in cardapio
         // Only keep items matching the allowed categories or having the group /cardápio
-        // The allowed categories for drinks/cardápio:
         const allowedCats = ["Cervejas", "Refrigerantes", "Coquetéis", "Drinks", "Doses", "Águas", "Energéticos", "Serviços"];
         
         let menuProds = allProds.filter(p => {
@@ -104,43 +103,62 @@ export function Menu() {
     ListDashes: ListDashes
   };
 
+  const renderPrice = (p: string | number) => {
+    if (!p) return "";
+    const str = String(p).trim();
+    return str.startsWith('R$') ? str : `R$ ${str}`;
+  };
+
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-         title="Cardápio" 
-         description="Conheça nosso cardápio completo de drinks, porções e bebidas." 
+         title="Cardápio Oficial" 
+         description="Conheça nosso cardápio completo de drinks, porções e bebidas do RG Bar Club." 
       />
-      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
+
+      <header className="mb-6 md:mb-10 mt-16 md:mt-20 flex flex-col items-center text-center px-4 w-full pt-6">
+        <h1 className="font-alfa text-[#ff4d00] uppercase text-3xl md:text-5xl lg:text-[56px] tracking-wide text-glow leading-tight mb-3">
+          Cardápio Oficial
+        </h1>
+        <p className="font-oswald text-gray-400 text-xs md:text-sm uppercase tracking-[0.2em]">
+          DRINKS AUTORAIS, CERVEJAS, DOSES E BEBIDAS
+        </p>
+      </header>
+
+      <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 pb-16 flex flex-col items-center">
          <PromoBannerRenderer page="cardapio" position="top" />
             
          {loading ? (
-          <div className="w-full text-center mt-24 text-[#ff4d00] font-barlow uppercase tracking-widest">
+          <div className="w-full text-center py-24 text-[#ff4d00] font-oswald uppercase tracking-widest text-lg animate-pulse flex items-center justify-center gap-3">
+             <div className="w-5 h-5 border-2 border-[#ff4d00] border-t-transparent rounded-full animate-spin"></div>
              Carregando cardápio...
           </div>
         ) : (
-          <div className="columns-1 md:columns-2 gap-12 w-full max-w-7xl mt-8 md:mt-12">
+          <div className="columns-1 md:columns-2 gap-8 md:gap-12 w-full max-w-7xl mt-4 md:mt-8">
             {menuCategories.map((cat, idx) => {
               const IconComponent = ICONS_MAP[cat.icon] || Martini;
               return (
-                <div key={idx} className="w-full break-inside-avoid mb-12">
-                  <div className="flex justify-center md:justify-start items-center gap-3 mb-6 border-b border-[#ff4d00]/20 pb-4">
-                     <IconComponent size={32} weight="duotone" className="text-[#ff4d00]" />
-                     <h2 className="font-barlow font-bold text-2xl md:text-3xl text-[#ff4d00] uppercase tracking-wide">{cat.title}</h2>
+                <div key={idx} className="w-full break-inside-avoid mb-8 md:mb-10">
+                  <div className="flex justify-start items-center gap-3 mb-4 border-b border-white/10 pb-3">
+                     <div className="w-10 h-10 rounded-lg bg-[#ff4d00]/10 flex items-center justify-center shrink-0">
+                       <IconComponent size={24} weight="duotone" className="text-[#ff4d00]" />
+                     </div>
+                     <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl text-white uppercase tracking-wider">{cat.title}</h2>
                   </div>
-                  <div className="flex flex-col gap-0 border border-white/5 bg-[#0a0a0a] rounded-sm overflow-hidden">
+                  <div className="flex flex-col gap-2 bg-[#0a0a0a] border border-white/10 rounded-xl overflow-hidden p-2">
                     {cat.items && cat.items.map((item: any, itemIdx: number) => (
-                      <div key={itemIdx} className="group flex flex-col p-4 border-b border-white/5 last:border-b-0 hover:bg-[#1a1a1a] transition-colors duration-300">
-                        <div className="w-full flex justify-between items-baseline gap-4">
-                          <h3 className="font-oswald text-base md:text-lg text-white uppercase tracking-wide group-hover:text-[#ff4d00] transition-colors">
+                      <div key={itemIdx} className="group flex flex-col p-3.5 md:p-4 rounded-lg hover:bg-white/5 transition-all duration-200">
+                        <div className="w-full flex justify-between items-baseline gap-3">
+                          <h3 className="font-oswald text-base md:text-lg text-white uppercase tracking-wide group-hover:text-[#ff4d00] transition-colors font-medium">
                             {item.name}
                           </h3>
-                          <div className="flex-grow border-b border-dashed border-white/20 relative -top-1 opacity-50"></div>
-                          <span className="font-oswald text-lg text-[#ff4d00] font-bold whitespace-nowrap">
-                            R$ {item.price}
+                          <div className="flex-grow border-b border-dashed border-white/15 relative -top-1 opacity-40"></div>
+                          <span className="font-oswald text-base md:text-lg text-[#ff4d00] font-bold whitespace-nowrap">
+                            {renderPrice(item.price)}
                           </span>
                         </div>
                         {item.desc && (
-                          <p className="font-barlow text-gray-500 text-sm mt-1 uppercase">
+                          <p className="font-barlow text-gray-300 text-sm md:text-base mt-1.5 leading-relaxed">
                             {item.desc}
                           </p>
                         )}
@@ -157,3 +175,5 @@ export function Menu() {
     </div>
   );
 }
+
+export const Menu = Cardapio;
