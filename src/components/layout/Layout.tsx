@@ -8,6 +8,7 @@ import { Headset } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useThemeConfig } from '../../contexts/ThemeContext';
 import { CookieConsent } from '../CookieConsent';
+import { ContentProtection } from '../ContentProtection';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -122,6 +123,7 @@ export function Layout({ children }: LayoutProps) {
       className={`flex flex-col min-h-screen relative ${(isPDV || isPainelSubdomain) ? 'bg-[#050505]' : 'pt-20'}`}
       style={(!isPDV && bgType === 'color' && bgValue) ? { backgroundColor: bgValue } : undefined}
     >
+      <ContentProtection />
 
       {/* Plano de Fundo Dinâmico */}
       {!isPDV && bgType === 'image' && bgValue && (

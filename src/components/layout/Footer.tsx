@@ -4,6 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useWhatsApp } from '../../hooks/useWhatsApp';
 import { QRCodeSVG } from 'qrcode.react';
+import { ShieldCheck, Spiral } from '@phosphor-icons/react';
 
 export function Footer() {
   const [config, setConfig] = useState<any>(null);
@@ -234,6 +235,30 @@ export function Footer() {
             <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex opacity-40 hover:opacity-100 transition-all duration-500 grayscale hover:grayscale-0">
                    <img src="/images/@rgbarclub-geral-c854629dfb254da99b483fbb44330349.webp" alt="Orabolas Digital" className="h-[20px] object-contain" />
             </a>
+        </div>
+
+        <div className="border-t border-white/5 py-3.5 px-4 bg-black/40">
+            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-gray-500 text-[11px] md:text-xs font-barlow tracking-wider">
+                <div className="flex items-center gap-2 text-center md:text-left">
+                    <ShieldCheck size={16} weight="bold" className="text-gray-400 shrink-0" />
+                    <span>Site protegido contra cópia e uso indevido de conteúdo. Reprodução proibida (Lei Federal nº 9.610/1998).</span>
+                </div>
+                <div className="flex items-center gap-2 text-center md:text-right">
+                    <Spiral size={16} weight="bold" className="text-gray-400 shrink-0" />
+                    <span>
+                        Desenvolvido por{' '}
+                        <a 
+                            href="https://www.orabolasdigital.com" 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="text-gray-400 hover:text-rg-orange underline underline-offset-2 transition-colors inline"
+                        >
+                            @orabolasdigital
+                        </a>{' '}
+                        com estratégia humana e IA. Propriedade intelectual protegida.
+                    </span>
+                </div>
+            </div>
         </div>
     </footer>
   );

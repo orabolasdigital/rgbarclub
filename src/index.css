@@ -110,6 +110,37 @@
   html::-webkit-scrollbar, body::-webkit-scrollbar {
       display: none; /* Chrome, Safari and Opera */
   }
+
+  /* SISTEMA ANTICÓPIA E PROTEÇÃO DE CONTEÚDO (PÁGINAS PÚBLICAS) */
+  body.protected-content {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+  }
+
+  body.protected-content input,
+  body.protected-content textarea,
+  body.protected-content select,
+  body.protected-content [contenteditable="true"] {
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+  }
+
+  body.protected-content img {
+    -webkit-user-drag: none !important;
+    user-drag: none !important;
+    -webkit-touch-callout: none !important;
+  }
+}
+
+@media print {
+  body.protected-content,
+  body.protected-content * {
+    display: none !important;
+  }
 }
 
 @layer utilities {
