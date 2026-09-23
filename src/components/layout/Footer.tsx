@@ -179,12 +179,6 @@ export function Footer() {
                 </h4>
                 <ul className="space-y-2 text-xs md:text-sm">
                   <li>
-                    <Link to="/" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                      <span>Início</span>
-                    </Link>
-                  </li>
-                  <li>
                     <Link to="/sobre" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
                       <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
                       <span>O Clube</span>
@@ -209,9 +203,9 @@ export function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/voucher" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                      <span>Comprar Voucher</span>
+                    <Link to="/voucher" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
+                      <span className="text-rg-orange mr-1.5 font-mono">&gt;</span>
+                      <span>Voucher Consuma</span>
                     </Link>
                   </li>
                 </ul>
@@ -245,6 +239,13 @@ export function Footer() {
                     <Link to="/locacao" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
                       <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
                       <span>Locação</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/membros" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <User size={14} weight="regular" className="mr-1.5 text-rg-orange shrink-0" />
+                      <span>Área de Membro</span>
                     </Link>
                   </li>
                 </ul>
@@ -323,25 +324,7 @@ export function Footer() {
               </div>
             </div>
 
-            {/* 4. Área de Membro */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <User size={18} weight="regular" className="text-rg-orange" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
-                  ÁREA DE MEMBRO
-                </span>
-                <Link 
-                  to="/membros" 
-                  className="text-white text-xs md:text-sm font-semibold hover:text-rg-orange transition-colors"
-                >
-                  Acessar Clube VIP
-                </Link>
-              </div>
-            </div>
-
-            {/* 5. Avaliação */}
+            {/* 4. Avaliação */}
             <div className="flex items-start gap-3 pt-0.5">
               <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
                 <Star size={18} weight="regular" className="text-rg-orange" />
