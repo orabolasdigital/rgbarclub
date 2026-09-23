@@ -39,6 +39,9 @@ export function Footer() {
 
   const descText = config?.footerText || "Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens. Ambiente seguro, climatizado e com discrição absoluta.";
 
+  const cnpj = config?.cnpj || "42.817.678/0001-01";
+  const razaoSocial = config?.razaoSocial || "RG Bar Club Entretenimento Ltda.";
+
   const address = "Rua Rio Grande, 33 - Vila Mariana | SP (Próximo Metrô Ana Rosa)";
   const email = config?.footerEmail || "rgbarclubleather@gmail.com";
   const phoneFormatted = "(11) 92659-6659";

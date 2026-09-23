@@ -150,8 +150,8 @@ export default function App() {
         <ScrollToTop />
         <SubdomainHandler />
         <AgeGate />
-        <Layout>
-          <ErrorBoundary>
+        <ErrorBoundary>
+          <Layout>
             <React.Suspense fallback={<PageLoadingFallback />}>
             {isPainelSubdomain ? (
               <Routes>
@@ -332,8 +332,8 @@ export default function App() {
               </Routes>
             )}
           </React.Suspense>
-        </ErrorBoundary>
-      </Layout>
+        </Layout>
+      </ErrorBoundary>
       </BrowserRouter>
     </HelmetProvider>
   );
