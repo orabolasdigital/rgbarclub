@@ -22,12 +22,21 @@ export function CookieConsent() {
   });
 
   useEffect(() => {
+    const handleOpen = () => {
+      setShowPreferences(true);
+      setIsOpen(true);
+    };
+    window.addEventListener('openCookiePreferences', handleOpen);
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (!saved) {
         // Exibir banner se ainda não consentiu
         const timer = setTimeout(() => setIsOpen(true), 1200);
-        return () => clearTimeout(timer);
+        return () => {
+          clearTimeout(timer);
+          window.removeEventListener('openCookiePreferences', handleOpen);
+        };
       } else {
         const parsed = JSON.parse(saved);
         setPreferences(parsed);
@@ -35,6 +44,10 @@ export function CookieConsent() {
     } catch {
       setIsOpen(true);
     }
+
+    return () => {
+      window.removeEventListener('openCookiePreferences', handleOpen);
+    };
   }, []);
 
   const saveAndClose = (prefs: CookiePreferences) => {
