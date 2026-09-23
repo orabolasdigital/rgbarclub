@@ -60,12 +60,15 @@ export function WhatsAppWidget() {
       setIsMobile(window.innerWidth < 768);
     };
     const handleCartToggle = (e: any) => setIsCartOpen(e.detail);
+    const handleOpenWidget = () => setIsOpen(true);
     handleResize();
     window.addEventListener('resize', handleResize);
     window.addEventListener('cartToggled', handleCartToggle);
+    window.addEventListener('openWhatsAppWidget', handleOpenWidget);
     return () => {
        window.removeEventListener('resize', handleResize);
        window.removeEventListener('cartToggled', handleCartToggle);
+       window.removeEventListener('openWhatsAppWidget', handleOpenWidget);
     };
   }, []);
 
@@ -274,7 +277,7 @@ export function WhatsAppWidget() {
     return (
       <>
         {!isOpen && (
-          <div id="wpp-mobile-bar" className={`fixed bottom-0 left-0 right-0 z-[100] bg-[#0a0a0a] pb-4 pt-1 flex justify-center transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
+          <div id="wpp-mobile-bar" className={`fixed bottom-0 left-0 right-0 z-[999] bg-[#0a0a0a] pb-4 pt-1 flex justify-center transition-transform duration-300 ${isCartOpen ? 'translate-y-full' : 'translate-y-0'}`}>
              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#25D366] to-transparent"></div>
              <div className="w-full px-4 mt-2">
                <button 
@@ -593,7 +596,9 @@ export function WhatsAppWidget() {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-30 w-16 h-16 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-[0_4px_15px_rgba(37,211,102,0.4)] hover:scale-110 transition-transform cursor-pointer"
+            className="fixed bottom-6 right-6 z-[999] w-16 h-16 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-[0_4px_20px_rgba(37,211,102,0.4)] hover:scale-110 transition-transform cursor-pointer"
+            title="Falar no WhatsApp"
+            aria-label="Abrir atendimento no WhatsApp"
           >
             <WhatsappLogo size={32} weight="fill" />
           </motion.button>
@@ -608,7 +613,7 @@ export function WhatsAppWidget() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 40 }}
             transition={{ type: "spring", damping: 28, stiffness: 300 }}
-            className="fixed z-[110] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-0 right-4 md:right-8 w-[380px] h-[560px] max-h-[90vh] rounded-t-2xl rounded-b-none border-b-0"
+            className="fixed z-[1000] bg-[#0b141a] border border-white/10 flex flex-col shadow-2xl overflow-hidden bottom-0 right-4 md:right-8 w-[380px] h-[560px] max-h-[90vh] rounded-t-2xl rounded-b-none border-b-0"
             style={{ bottom: 0 }}
           >
             {/* Cabeçalho */}

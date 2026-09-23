@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { WhatsAppWidget } from '../WhatsAppWidget';
-import { MobileBottomNav } from './MobileBottomNav';
 import { Headset } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useThemeConfig } from '../../contexts/ThemeContext';
@@ -209,7 +208,6 @@ export function Layout({ children }: LayoutProps) {
       
       {!isPDV && !isPainelSubdomain && <Footer />}
       {!isPDV && !isAdmin && <WhatsAppWidget />}
-      {!isPDV && !isPainelSubdomain && <MobileBottomNav />}
       {!isPDV && !isPainelSubdomain && <CookieConsent />}
     </div>
   );

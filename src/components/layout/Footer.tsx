@@ -53,6 +53,11 @@ export function Footer() {
     window.dispatchEvent(new CustomEvent('openCookiePreferences'));
   };
 
+  const handleOpenWhatsAppWidget = (e: React.MouseEvent) => {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('openWhatsAppWidget'));
+  };
+
   const schemaOrg = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -272,24 +277,25 @@ export function Footer() {
             </h4>
 
             {/* 1. Número de WhatsApp */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <WhatsappLogo size={18} weight="regular" className="text-rg-orange" />
+            <button
+              type="button"
+              onClick={handleOpenWhatsAppWidget}
+              className="flex items-start gap-3 text-left group cursor-pointer focus:outline-none"
+              title="Abrir atendimento no WhatsApp"
+              aria-label="Abrir formulário de atendimento no WhatsApp"
+            >
+              <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5 group-hover:border-rg-orange/50 transition-colors">
+                <WhatsappLogo size={18} weight="regular" className="text-rg-orange group-hover:scale-110 transition-transform" />
               </div>
               <div className="flex flex-col">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
+                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight group-hover:text-gray-400 transition-colors">
                   NÚMERO DE WHATSAPP
                 </span>
-                <a 
-                  href={`https://wa.me/${centralNumber.replace(/\D/g, '')}`} 
-                  target="_blank" 
-                  rel="noreferrer" 
-                  className="text-white text-xs md:text-sm font-semibold hover:text-rg-orange transition-colors"
-                >
+                <span className="text-white text-xs md:text-sm font-semibold group-hover:text-rg-orange transition-colors">
                   {phoneFormatted}
-                </a>
+                </span>
               </div>
-            </div>
+            </button>
 
             {/* 2. E-mail */}
             <div className="flex items-start gap-3">
