@@ -8,9 +8,9 @@ import {
   Spiral, 
   Shield, 
   WhatsappLogo, 
-  Phone, 
   EnvelopeSimple, 
   MapPin, 
+  User, 
   Star, 
   InstagramLogo, 
   FacebookLogo, 
@@ -43,7 +43,7 @@ export function Footer() {
   const cnpj = config?.cnpj || "42.817.678/0001-01";
   const razaoSocial = config?.razaoSocial || "RG Bar Club Entretenimento Ltda.";
 
-  const address = config?.footerAddress || "R. Rio Grande, 33 - Vila Mariana, São Paulo/SP";
+  const address = "Rua Rio Grande, 33 - Vila Mariana | SP (Próximo Metrô Ana Rosa)";
   const email = config?.footerEmail || "rgbarclubleather@gmail.com";
   const phoneFormatted = "(11) 92659-6659";
   const googleReviewUrl = "https://g.page/r/Cb9UOnX4uUusEAE/review";
@@ -108,7 +108,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8">
           
-          {/* ================= MÓDULO 1: MARCA, DESCRIÇÃO, CNPJ E REDES (COL 1-4) ================= */}
+          {/* ================= MÓDULO 1: MARCA, DESCRIÇÃO, CNPJ E REDES SOCIAIS (COL 1-4) ================= */}
           <div className="lg:col-span-4 flex flex-col space-y-4">
             <Link to="/" aria-label="Página Inicial RG Bar Club" className="inline-block">
               <img 
@@ -131,16 +131,16 @@ export function Footer() {
               <span className="text-[11px] text-gray-400 block mt-0.5">{razaoSocial}</span>
             </div>
 
-            {/* Badges de Redes Sociais em Pills */}
+            {/* Badges de Redes Sociais em Pills com Ícones e Textos Laranjas */}
             <div className="flex flex-wrap gap-2 pt-1">
               <a 
                 href="https://www.facebook.com/rgbarclubleatherss" 
                 target="_blank" 
                 rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.04] border border-white/10 text-xs text-gray-300 hover:text-white hover:border-rg-orange hover:bg-white/[0.08] transition-all duration-300"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-rg-orange hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
                 aria-label="Facebook do RG Bar Club"
               >
-                <FacebookLogo size={15} weight="bold" className="text-[#1877F2]" />
+                <FacebookLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
                 <span>/rgbarclubleatherss</span>
               </a>
 
@@ -148,10 +148,10 @@ export function Footer() {
                 href="https://www.instagram.com/rgbarclubleathers" 
                 target="_blank" 
                 rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.04] border border-white/10 text-xs text-gray-300 hover:text-white hover:border-rg-orange hover:bg-white/[0.08] transition-all duration-300"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-rg-orange hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
                 aria-label="Instagram do RG Bar Club"
               >
-                <InstagramLogo size={15} weight="bold" className="text-[#E4405F]" />
+                <InstagramLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
                 <span>@rgbarclubleathers</span>
               </a>
 
@@ -159,63 +159,103 @@ export function Footer() {
                 href="https://x.com/rgbarclub" 
                 target="_blank" 
                 rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.04] border border-white/10 text-xs text-gray-300 hover:text-white hover:border-rg-orange hover:bg-white/[0.08] transition-all duration-300"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-rg-orange hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
                 aria-label="Twitter / X do RG Bar Club"
               >
-                <TwitterLogo size={15} weight="bold" className="text-[#1DA1F2]" />
+                <TwitterLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
                 <span>@rgbarclub</span>
               </a>
             </div>
           </div>
 
-          {/* ================= MÓDULO 2: NAVEGAÇÃO & BOX LGPD (COL 5-6) ================= */}
-          <div className="lg:col-span-2 flex flex-col">
-            <h4 className="font-oswald text-xs md:text-sm uppercase font-bold text-white tracking-widest mb-4">
-              NAVEGAÇÃO
-            </h4>
-            <ul className="space-y-2 text-xs md:text-sm">
-              <li>
-                <Link to="/" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Início</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/sobre" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>O Clube</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/agenda" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Agenda</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/galeria" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Galeria</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/regras" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Regras &amp; Conduta</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/voucher" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Comprar Voucher</span>
-                </Link>
-              </li>
-            </ul>
+          {/* ================= MÓDULO CENTRAL: NAVEGAÇÃO + SERVIÇOS + BOX LGPD LARGURA TOTAL (COL 5-9) ================= */}
+          <div className="lg:col-span-5 flex flex-col justify-between">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              
+              {/* Sub-coluna NAVEGAÇÃO */}
+              <div className="flex flex-col">
+                <h4 className="font-oswald text-xs md:text-sm uppercase font-bold text-white tracking-widest mb-4">
+                  NAVEGAÇÃO
+                </h4>
+                <ul className="space-y-2 text-xs md:text-sm">
+                  <li>
+                    <Link to="/" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Início</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/sobre" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>O Clube</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/agenda" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Agenda</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/galeria" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Galeria</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/regras" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Regras &amp; Conduta</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/voucher" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Comprar Voucher</span>
+                    </Link>
+                  </li>
+                </ul>
+              </div>
 
-            {/* Box Privacidade & LGPD */}
-            <div className="mt-5 p-3 rounded-lg bg-white/[0.02] border border-white/10">
-              <div className="flex items-center gap-1.5 text-rg-orange text-xs font-semibold mb-1">
-                <Shield size={14} weight="bold" className="shrink-0 text-rg-orange" />
+              {/* Sub-coluna SERVIÇOS */}
+              <div className="flex flex-col">
+                <h4 className="font-oswald text-xs md:text-sm uppercase font-bold text-white tracking-widest mb-4">
+                  SERVIÇOS
+                </h4>
+                <ul className="space-y-2 text-xs md:text-sm">
+                  <li>
+                    <Link to="/cardapio" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Cardápio</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/toys" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Toys</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/combos" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Combos</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/locacao" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Locação</span>
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+            </div>
+
+            {/* Box Privacidade & LGPD ocupando a largura total das duas colunas */}
+            <div className="mt-6 p-3.5 rounded-lg bg-white/[0.02] border border-white/10 w-full">
+              <div className="flex items-center gap-2 text-rg-orange text-xs font-semibold mb-1">
+                <Shield size={16} weight="regular" className="shrink-0 text-rg-orange" />
                 <span>Privacidade &amp; LGPD</span>
               </div>
               <p className="text-[11px] text-gray-400 leading-relaxed">
@@ -224,71 +264,20 @@ export function Footer() {
             </div>
           </div>
 
-          {/* ================= MÓDULO 3: CATEGORIAS E SERVIÇOS (COL 7-9) ================= */}
-          <div className="lg:col-span-3 flex flex-col">
-            <h4 className="font-oswald text-xs md:text-sm uppercase font-bold text-white tracking-widest mb-4">
-              SERVIÇOS &amp; ATRAÇÕES
-            </h4>
-            <ul className="space-y-2 text-xs md:text-sm">
-              <li>
-                <Link to="/cardapio" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Cardápio &amp; Bar</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/toys" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Toys &amp; Sex Shop</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/barbearia" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Barbearia Leather</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/massagem" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Massagem Terapêutica</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/combos" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Combos Promocionais</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/locacao" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Locação de Espaços</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/membros" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                  <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                  <span>Área de Membros</span>
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* ================= MÓDULO 4: CANAIS DE ATENDIMENTO (COL 10-12) ================= */}
-          <div className="lg:col-span-3 flex flex-col space-y-3">
+          {/* ================= MÓDULO 3: CANAIS DE ATENDIMENTO (COL 10-12) ================= */}
+          <div className="lg:col-span-3 flex flex-col space-y-3.5">
             <h4 className="font-oswald text-xs md:text-sm uppercase font-bold text-white tracking-widest mb-1">
               CANAIS DE ATENDIMENTO
             </h4>
 
-            {/* WhatsApp */}
+            {/* 1. Número de WhatsApp */}
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <WhatsappLogo size={18} weight="bold" className="text-[#25D366]" />
+                <WhatsappLogo size={18} weight="regular" className="text-rg-orange" />
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
-                  WHATSAPP CENTRAL
+                  NÚMERO DE WHATSAPP
                 </span>
                 <a 
                   href={`https://wa.me/${centralNumber.replace(/\D/g, '')}`} 
@@ -301,29 +290,14 @@ export function Footer() {
               </div>
             </div>
 
-            {/* Central Telefônica */}
+            {/* 2. E-mail */}
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <Phone size={17} weight="bold" className="text-sky-400" />
+                <EnvelopeSimple size={18} weight="regular" className="text-rg-orange" />
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
-                  CENTRAL TELEFÔNICA (ATENDIMENTO WHATSAPP)
-                </span>
-                <span className="text-white text-xs md:text-sm font-semibold">
-                  {phoneFormatted}
-                </span>
-              </div>
-            </div>
-
-            {/* E-mail */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <EnvelopeSimple size={17} weight="bold" className="text-amber-400" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
-                  E-MAIL OFICIAL
+                  E-MAIL
                 </span>
                 <a 
                   href={`mailto:${email}`} 
@@ -334,14 +308,14 @@ export function Footer() {
               </div>
             </div>
 
-            {/* Localização */}
+            {/* 3. Endereço */}
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <MapPin size={17} weight="bold" className="text-rose-400" />
+                <MapPin size={18} weight="regular" className="text-rg-orange" />
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
-                  SEDE / LOCALIZAÇÃO
+                  ENDEREÇO
                 </span>
                 <span className="text-gray-300 text-xs leading-relaxed">
                   {address}
@@ -349,20 +323,38 @@ export function Footer() {
               </div>
             </div>
 
-            {/* Avaliação Google */}
-            <div className="flex items-start gap-3 pt-1">
+            {/* 4. Área de Membro */}
+            <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                <Star size={17} weight="fill" className="text-amber-400" />
+                <User size={18} weight="regular" className="text-rg-orange" />
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
-                  AVALIE O RG BAR CLUB NO GOOGLE
+                  ÁREA DE MEMBRO
+                </span>
+                <Link 
+                  to="/membros" 
+                  className="text-white text-xs md:text-sm font-semibold hover:text-rg-orange transition-colors"
+                >
+                  Acessar Clube VIP
+                </Link>
+              </div>
+            </div>
+
+            {/* 5. Avaliação */}
+            <div className="flex items-start gap-3 pt-0.5">
+              <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
+                <Star size={18} weight="regular" className="text-rg-orange" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider leading-tight">
+                  AVALIAÇÃO
                 </span>
                 <a 
                   href={googleReviewUrl} 
                   target="_blank" 
                   rel="noreferrer" 
-                  className="text-white text-xs md:text-sm font-semibold hover:text-amber-400 transition-colors"
+                  className="text-white text-xs md:text-sm font-semibold hover:text-rg-orange transition-colors"
                 >
                   Deixe sua avaliação
                 </a>
@@ -400,7 +392,7 @@ export function Footer() {
         </div>
       </div>
 
-      {/* ================= BARRA FINAL: PROTEÇÃO ANTICÓPIA E DESENVOLVEDOR ================= */}
+      {/* ================= BARRA FINAL: PROTEÇÃO ANTICÓPIA E DESENVOLVEDOR (ÍCONES COLORIDOS) ================= */}
       <div className="border-t border-white/5 py-3 px-4 bg-black/60">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-gray-400 text-[11px] md:text-xs font-barlow tracking-wider">
           <div className="flex items-center gap-2 text-center md:text-left">
