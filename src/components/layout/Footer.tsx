@@ -10,7 +10,6 @@ import {
   WhatsappLogo, 
   EnvelopeSimple, 
   MapPin, 
-  User, 
   Star, 
   InstagramLogo, 
   FacebookLogo, 
@@ -39,9 +38,6 @@ export function Footer() {
   const logoUrl = config?.footerLogo || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png";
 
   const descText = config?.footerText || "Referência internacional em São Paulo como bar naturista e clube fetichista masculino para homens maiores de 18 anos que se relacionam com homens. Ambiente seguro, climatizado e com discrição absoluta.";
-
-  const cnpj = config?.cnpj || "42.817.678/0001-01";
-  const razaoSocial = config?.razaoSocial || "RG Bar Club Entretenimento Ltda.";
 
   const address = "Rua Rio Grande, 33 - Vila Mariana | SP (Próximo Metrô Ana Rosa)";
   const email = config?.footerEmail || "rgbarclubleather@gmail.com";
@@ -129,20 +125,13 @@ export function Footer() {
               {descText}
             </p>
 
-            {/* Card CNPJ */}
-            <div className="bg-white/[0.03] border border-white/10 rounded-lg p-3.5 max-w-sm">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">CNPJ</span>
-              <span className="font-mono text-sm text-white font-bold tracking-tight block mt-0.5">{cnpj}</span>
-              <span className="text-[11px] text-gray-400 block mt-0.5">{razaoSocial}</span>
-            </div>
-
-            {/* Badges de Redes Sociais em Pills com Ícones e Textos Laranjas */}
+            {/* Badges de Redes Sociais em Pills com Ícones Laranjas e Textos em Branco */}
             <div className="flex flex-wrap gap-2 pt-1">
               <a 
                 href="https://www.facebook.com/rgbarclubleatherss" 
                 target="_blank" 
                 rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-rg-orange hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
                 aria-label="Facebook do RG Bar Club"
               >
                 <FacebookLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
@@ -153,7 +142,7 @@ export function Footer() {
                 href="https://www.instagram.com/rgbarclubleathers" 
                 target="_blank" 
                 rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-rg-orange hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
                 aria-label="Instagram do RG Bar Club"
               >
                 <InstagramLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
@@ -164,7 +153,7 @@ export function Footer() {
                 href="https://x.com/rgbarclub" 
                 target="_blank" 
                 rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-rg-orange hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
                 aria-label="Twitter / X do RG Bar Club"
               >
                 <TwitterLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
@@ -204,7 +193,7 @@ export function Footer() {
                   <li>
                     <Link to="/regras" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
                       <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                      <span>Regras &amp; Conduta</span>
+                      <span>Regras</span>
                     </Link>
                   </li>
                   <li>
@@ -247,10 +236,9 @@ export function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/membros" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
-                      <User size={14} weight="regular" className="mr-1.5 text-rg-orange shrink-0" />
-                      <span>Área de Membro</span>
+                    <Link to="/clientes" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
+                      <span className="text-rg-orange mr-1.5 font-mono">&gt;</span>
+                      <span>Área de Membros</span>
                     </Link>
                   </li>
                 </ul>
