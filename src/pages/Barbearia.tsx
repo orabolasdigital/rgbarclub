@@ -341,7 +341,7 @@ export default function Barbearia() {
           </p>
           <div className="w-full h-px bg-white/10 my-1"></div>
            <a 
-             href={`https://wa.me/${wppConfig?.centralNumber || '5511925256659'}?text=${encodeURIComponent(
+             href={`https://wa.me/${wppConfig?.centralNumber || '5511926596659'}?text=${encodeURIComponent(
                'Olá! Gostaria de saber mais informações sobre o serviço de Barbearia do clube.'
              )}`}
              target="_blank" 

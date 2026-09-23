@@ -3551,7 +3551,7 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
           <div style="background-color: #050505; border-top: 1px solid #1a1a1a; padding: 15px 20px; text-align: center; font-size: 11px; color: #666666;">
             <p style="margin: 0 0 4px 0; color: #888888; font-weight: bold;">RG BAR CLUB</p>
             <p style="margin: 0 0 4px 0;">Rua Rio Grande, 33 - Vila Mariana | São Paulo - SP</p>
-            <p style="margin: 0;">WhatsApp: (11) 92525-6659 | rgbarclubleather@gmail.com</p>
+            <p style="margin: 0;">WhatsApp: (11) 92659-6659 | rgbarclubleather@gmail.com</p>
           </div>
         </div>
       </body>

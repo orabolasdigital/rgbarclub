@@ -56,7 +56,7 @@ export function AdminVoucherConfig({ onBack }: { onBack: () => void }) {
 
   // Tab 2: WhatsApp Messages
   const [whatsappConfig, setWhatsappConfig] = useState<any>({
-    centralNumber: '5511925256659',
+    centralNumber: '5511926596659',
     subjects: ['Locação do clube', 'Gravação de conteúdo', 'Sobre os eventos', 'Fazer parceria', 'Dúvidas gerais'],
     msgVoucher: 'Oi Rick,\nSou *cliente novo* e vou conhecer o clube essa semana\nEmiti meu *voucher de {valor} de consuma*, podem confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Emissão: {geracao}\n- Validade: {validade}\n- CPF: {cpf}\n- Voucher: {codigo}',
     msgIngresso: 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.',

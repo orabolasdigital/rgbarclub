@@ -50,7 +50,7 @@ const renderIcon = (c: any, className: string) => {
 
 export function Members() {
   const { config: wppConfig } = useWhatsApp();
-  const wppNum = (wppConfig?.centralNumber || '5511925256659').replace(/\D/g, '');
+  const wppNum = (wppConfig?.centralNumber || '5511926596659').replace(/\D/g, '');
 
   const fadeUpVariant = {
     hidden: { opacity: 0, y: 30 },

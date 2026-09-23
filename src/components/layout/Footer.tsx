@@ -20,7 +20,7 @@ import {
 export function Footer() {
   const [config, setConfig] = useState<any>(null);
   const { config: wppConfig } = useWhatsApp();
-  const centralNumber = wppConfig?.centralNumber || '5511925256659';
+  const centralNumber = wppConfig?.centralNumber || '5511926596659';
 
   useEffect(() => {
     async function loadConfig() {
@@ -45,7 +45,7 @@ export function Footer() {
 
   const address = config?.footerAddress || "R. Rio Grande, 33 - Vila Mariana, São Paulo/SP";
   const email = config?.footerEmail || "rgbarclubleather@gmail.com";
-  const phoneFormatted = "(11) 92525-6659";
+  const phoneFormatted = "(11) 92659-6659";
   const googleReviewUrl = "https://g.page/r/Cb9UOnX4uUusEAE/review";
 
   const handleOpenCookiePreferences = (e: React.MouseEvent) => {
@@ -60,7 +60,7 @@ export function Footer() {
     "image": "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png",
     "@id": "https://rgbarclub.com.br",
     "url": "https://rgbarclub.com.br",
-    "telephone": "+5511925256659",
+    "telephone": "+5511926596659",
     "address": {
       "@type": "PostalAddress",
       "streetAddress": "R. Rio Grande, 33",

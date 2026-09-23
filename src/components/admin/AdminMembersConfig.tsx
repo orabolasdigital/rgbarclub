@@ -67,7 +67,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        icon: 'cake',
        color: '#ffffff',
        buttonText: 'Consultar Whatsapp',
-       buttonLink: 'https://wa.me/5511925256659?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o'
+       buttonLink: 'https://wa.me/5511926596659?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o'
     },
     {
        id: '4',
@@ -97,7 +97,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        icon: 'crown',
        color: '#eab308',
        buttonText: 'Consultar Whatsapp',
-       buttonLink: 'https://wa.me/5511925256659?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP'
+       buttonLink: 'https://wa.me/5511926596659?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP'
     },
     {
        id: '7',

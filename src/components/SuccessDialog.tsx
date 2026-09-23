@@ -51,7 +51,7 @@ export function SuccessDialog({
   const [emailNotice, setEmailNotice] = React.useState('');
 
   const handleWhatsAppRedirect = () => {
-    const phone = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, '');
+    const phone = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, '');
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappMessage)}`;
     window.open(url, '_blank');
     onClose();

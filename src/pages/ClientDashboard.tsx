@@ -1160,7 +1160,7 @@ export function ClientDashboard() {
         `✅ Voucher VIP (${voucherCode}) resgatado com sucesso!\nOs 100 pontos foram debitados do seu saldo. Você será redirecionado para o WhatsApp do clube para confirmar o resgate.`
       );
       
-      const wppNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
+      const wppNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
       window.open(`https://wa.me/${wppNum}?text=${msg}`, "_blank");
       
     } catch (err: any) {
@@ -2096,7 +2096,7 @@ export function ClientDashboard() {
                   }
 
                   const voucherCode = t.codigoIngresso;
-                  const whatsappNum = (wppConfig?.centralNumber || "5511925256659").replace(/\D/g, "");
+                  const whatsappNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
                   
                   // Nome do cliente para a mensagem
                   const customerName = t.clienteNome || 

@@ -246,7 +246,7 @@ export function WhatsAppWidget() {
       // 3. Formatar a mensagem de WhatsApp perfeitamente
       const textMessage = `*Novo Contato via Site*\n\n*Nome:* ${formData.name.trim()}\n*WhatsApp:* ${formData.phone}\n*Assunto:* ${formData.subject}\n*Tipo:* ${formData.visitorType}`;
       
-      const cleanCentralNum = ((wppConfig as any)?.centralNumber || '5511925256659').replace(/\D/g, '');
+      const cleanCentralNum = ((wppConfig as any)?.centralNumber || '5511926596659').replace(/\D/g, '');
       window.open(`https://wa.me/${cleanCentralNum}?text=${encodeURIComponent(textMessage)}`, '_blank');
       
       // Limpar formulário

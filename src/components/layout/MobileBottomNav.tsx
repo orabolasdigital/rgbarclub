@@ -64,7 +64,7 @@ export function MobileBottomNav() {
 
         {/* Botão de Ação Rápida WhatsApp */}
         <a
-          href="https://wa.me/5511925256659?text=Ol%C3%A1%2C%20gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20o%20RG%20Bar%20Club"
+          href="https://wa.me/5511926596659?text=Ol%C3%A1%2C%20gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20o%20RG%20Bar%20Club"
           target="_blank"
           rel="noopener noreferrer"
           className="flex flex-col items-center justify-center py-1 px-3 min-w-[56px] min-h-[48px] rounded-xl text-gray-400 hover:text-[#25D366] active:scale-[0.92] transition-all duration-200"
