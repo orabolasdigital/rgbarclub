@@ -227,23 +227,17 @@ export function Footer() {
             </div>
         </div>
 
-        <div className="copyright text-center py-4 md:py-6 flex flex-col items-center border-t border-white/5">
+        <div className="copyright text-center py-4 md:py-5 flex flex-col items-center border-t border-white/5">
             <p className="font-barlow text-gray-400 text-xs md:text-sm px-2 font-medium">TODOS OS DIREITOS RESERVADOS PARA RG BAR CLUB © {new Date().getFullYear()}</p>
-            <p className="font-barlow text-gray-500 text-[10px] md:text-xs max-w-2xl px-4 mt-1">
-               Este site e seu conteúdo são protegidos por direitos autorais e mecanismos de segurança. Reprodução não autorizada sujeita-se às medidas legais aplicáveis.
-            </p>
-            <a href="https://www.orabolasdigital.com" target="_blank" rel="noreferrer" className="mt-4 flex opacity-40 hover:opacity-100 transition-all duration-500 grayscale hover:grayscale-0">
-                   <img src="/images/@rgbarclub-geral-c854629dfb254da99b483fbb44330349.webp" alt="Orabolas Digital" className="h-[20px] object-contain" />
-            </a>
         </div>
 
         <div className="border-t border-white/5 py-3.5 px-4 bg-black/40">
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-gray-500 text-[11px] md:text-xs font-barlow tracking-wider">
-                <div className="flex items-center gap-2 text-center md:text-left">
+            <div className="max-w-7xl mx-auto flex flex-col items-center justify-center gap-1.5 md:gap-2 text-gray-500 text-[11px] md:text-xs font-barlow tracking-wider text-center">
+                <div className="flex items-center justify-center gap-2 flex-wrap">
                     <ShieldCheck size={16} weight="bold" className="text-gray-400 shrink-0" />
                     <span>Site protegido contra cópia e uso indevido de conteúdo. Reprodução proibida (Lei Federal nº 9.610/1998).</span>
                 </div>
-                <div className="flex items-center gap-2 text-center md:text-right">
+                <div className="flex items-center justify-center gap-2 flex-wrap">
                     <Spiral size={16} weight="bold" className="text-gray-400 shrink-0" />
                     <span>
                         Desenvolvido por{' '}
