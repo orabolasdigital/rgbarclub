@@ -114,9 +114,11 @@ export const SEO: React.FC<SEOProps> = ({
           }
         ],
         "sameAs": [
-          "https://instagram.com/rgbarclub",
-          "https://www.facebook.com/rgbarclub",
-          "https://maps.google.com/?q=Rua+Rio+Grande+33+Vila+Mariana+Sao+Paulo"
+          "https://www.instagram.com/rgbarclubleathers",
+          "https://www.facebook.com/rgbarclubleatherss",
+          "https://x.com/rgbarclub",
+          "https://maps.google.com/?q=Rua+Rio+Grande+33+Vila+Mariana+Sao+Paulo",
+          "https://g.page/r/Cb9UOnX4uUusEAE/review"
         ],
         "areaServed": [
           { "@type": "AdministrativeArea", "name": "Vila Mariana, São Paulo" },
@@ -177,6 +179,60 @@ export const SEO: React.FC<SEOProps> = ({
           "@id": "https://rgbarclub.com.br/#organization"
         },
         "inLanguage": ["pt-BR", "en"]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://rgbarclub.com.br/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "O que é e como funciona o RG Bar Club em São Paulo?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RG Bar Club é um bar naturista e clube fetichista masculino exclusivo para homens maiores de 18 anos que se relacionam com homens (HSH). O espaço une coquetelaria, música, liberdade corporal (ficando à vontade de cueca, fetiche ou nu), darkroom e infraestrutura completa para fetiches (slings de fisting, watersports, leather, BDSM e sport gear) em ambiente seguro, higienizado e discreto na Vila Mariana, São Paulo."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Como funciona a entrada e o Voucher de Consumação no RG Bar Club?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A entrada no clube pode ser adquirida presencialmente ou antecipadamente através do site com o Voucher de Consumação. O valor pago é revertido em créditos para consumir no bar (bebidas, cervejas, drinks), barbearia, massagem ou loja fetichista. Na primeira visita, o cliente pode garantir o Voucher Primeira Vez por R$ 30,00."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Qual é o dress code do RG Bar Club? Precisa ficar nu ou de cueca?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RG Bar Club é naturista: você tem total liberdade para ficar vestido normalmente, de cueca, sunga, jockstrap, fetiche (couro, látex, harness) ou completamente nu. O clube conta com armários privativos com chave física individual para que você guarde suas roupas e pertences com total segurança logo na entrada."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Onde fica localizado o RG Bar Club e como chegar de metrô?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RG Bar Club fica localizado na Rua Rio Grande, 33 - Vila Mariana, São Paulo - SP, CEP 04018-000. O local fica a cerca de 500 metros das estações de metrô Ana Rosa (Linha 1-Azul e Linha 2-Verde) e Paraíso, com fácil acesso a táxis, aplicativos de transporte e próximo à Avenida Paulista."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Quais são os dias e horários de funcionamento do RG Bar Club?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RG Bar Club funciona de quarta-feira a domingo. O atendimento e eventos temáticos especiais têm início a partir das 18h às 20h, funcionando até o amanhecer às 06h. Consulte a página de Agenda para conferir a festa temática de cada dia."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O RG Bar Club é seguro para guardar celular, dinheiro e documentos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim, segurança e discrição são prioridades absolutas. Cada cliente recebe uma chave física numerada para uso exclusivo do seu armário individual. Celulares, documentos, passaportes de turistas e carteiras permanecem trancados durante toda a estada. O uso de câmeras e fotografias no interior do clube é estritamente proibido."
+            }
+          }
+        ]
       }
     ]
   };

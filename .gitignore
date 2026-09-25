@@ -31,9 +31,11 @@ temp*
 *.tmp
 tmp_*
 *.txt
+!public/robots.txt
+!public/llms.txt
+!public/llms-full.txt
 *.cjs
 *.js
-*.txt
 collections.txt
 parsed.json
 email_test_report.json
