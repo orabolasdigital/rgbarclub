@@ -5673,6 +5673,476 @@ app.post("/api/vouchers/send-email", async (req, res) => {
   }
 });
 
+// =========================================================================
+// ENDPOINT ROBUSTO E SEGURO DE VERIFICAÇÃO E EMISSÃO DE VOUCHER (REGRA DOS 90 DIAS)
+// =========================================================================
+app.post("/api/vouchers/verify-and-issue", async (req, res) => {
+  try {
+    const { nome, sobrenome, whatsapp, email, document, docType } = req.body;
+
+    if (!nome || !sobrenome || !whatsapp || !email || !document) {
+      return res.status(400).json({ error: "Todos os campos são obrigatórios." });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanPhone = String(whatsapp).replace(/\D/g, "");
+    const cleanDoc = String(document).replace(/\D/g, "");
+    const typeDoc = docType || "CPF";
+
+    // 1. Validação de formato do documento (CPF)
+    if (typeDoc === "CPF") {
+      if (cleanDoc.length !== 11) {
+        return res.status(400).json({ error: "CPF deve ter 11 dígitos." });
+      }
+      if (/^(\d)\1{10}$/.test(cleanDoc)) {
+        return res.status(400).json({ error: "CPF inválido." });
+      }
+      let sum = 0;
+      let rest = 0;
+      for (let i = 1; i <= 9; i++) sum += parseInt(cleanDoc.substring(i - 1, i), 10) * (11 - i);
+      rest = (sum * 10) % 11;
+      if (rest === 10 || rest === 11) rest = 0;
+      if (rest !== parseInt(cleanDoc.substring(9, 10), 10)) {
+        return res.status(400).json({ error: "CPF inválido." });
+      }
+      sum = 0;
+      for (let i = 1; i <= 10; i++) sum += parseInt(cleanDoc.substring(i - 1, i), 10) * (12 - i);
+      rest = (sum * 10) % 11;
+      if (rest === 10 || rest === 11) rest = 0;
+      if (rest !== parseInt(cleanDoc.substring(10, 11), 10)) {
+        return res.status(400).json({ error: "CPF inválido." });
+      }
+    } else if (cleanDoc.length < 5) {
+      return res.status(400).json({ error: "Documento/Passaporte inválido." });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: "E-mail inválido." });
+    }
+
+    if (cleanPhone.length < 10) {
+      return res.status(400).json({ error: "Número de WhatsApp inválido." });
+    }
+
+    const adminInstance = await getFirebaseAdmin();
+    const db = await getFirestoreDB(adminInstance);
+
+    const now = new Date();
+    const COOLDOWN_DAYS = 90;
+    const COOLDOWN_MS = COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+
+    // Helper para extrair data do voucher a partir do código RG{yy}{mm}{dd}-...
+    const extractDateFromCode = (code: any): Date | null => {
+      if (!code) return null;
+      const match = String(code).match(/^RG(\d{2})(\d{2})(\d{2})-/i);
+      if (match) {
+        const y = 2000 + parseInt(match[1], 10);
+        const m = parseInt(match[2], 10) - 1;
+        const d = parseInt(match[3], 10);
+        const dt = new Date(Date.UTC(y, m, d, 12, 0, 0));
+        if (!isNaN(dt.getTime())) return dt;
+      }
+      return null;
+    };
+
+    // Helper para converter qualquer data do Firestore/string para Date
+    const parseDate = (val: any): Date | null => {
+      if (!val) return null;
+      if (typeof val.toDate === "function") return val.toDate();
+      if (val && typeof val === "object" && typeof val.seconds === "number") {
+        return new Date(val.seconds * 1000);
+      }
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    // Variações de telefone para consulta
+    const phoneWith55 = cleanPhone.startsWith("55") ? cleanPhone : "55" + cleanPhone;
+    const phoneWithout55 = cleanPhone.startsWith("55") ? cleanPhone.substring(2) : cleanPhone;
+
+    // Lista de potenciais incidentes de voucher encontrados
+    const voucherIncidents: { date: Date; source: string; matchedField: string; code?: string; docData?: any }[] = [];
+
+    // --- A. Consultar Coleção 'vouchers' ---
+    try {
+      const vCpfSnap = await db.collection("vouchers").where("cpf", "==", cleanDoc).get();
+      vCpfSnap.forEach((doc: any) => {
+        const d = doc.data();
+        const dt = parseDate(d.issuedAt) || extractDateFromCode(d.codigo || doc.id) || parseDate(d.createdAt);
+        if (dt) voucherIncidents.push({ date: dt, source: "vouchers:cpf", matchedField: "documento", code: d.codigo || doc.id, docData: d });
+      });
+
+      const vEmailSnap = await db.collection("vouchers").where("email", "==", cleanEmail).get();
+      vEmailSnap.forEach((doc: any) => {
+        const d = doc.data();
+        const dt = parseDate(d.issuedAt) || extractDateFromCode(d.codigo || doc.id) || parseDate(d.createdAt);
+        if (dt) voucherIncidents.push({ date: dt, source: "vouchers:email", matchedField: "email", code: d.codigo || doc.id, docData: d });
+      });
+
+      const vPhoneSnap = await db.collection("vouchers").where("whatsapp", "==", phoneWith55).get();
+      vPhoneSnap.forEach((doc: any) => {
+        const d = doc.data();
+        const dt = parseDate(d.issuedAt) || extractDateFromCode(d.codigo || doc.id) || parseDate(d.createdAt);
+        if (dt) voucherIncidents.push({ date: dt, source: "vouchers:whatsapp", matchedField: "whatsapp", code: d.codigo || doc.id, docData: d });
+      });
+    } catch (errV) {
+      console.warn("[VOUCHER ISSUE] Consulta em vouchers collection:", errV);
+    }
+
+    // --- B. Consultar Coleção 'crm_contatos' ---
+    const checkedContactDocs = new Map<string, any>();
+    const registerContactDoc = (docSnap: any, matchedField: string) => {
+      if (!docSnap) return;
+      const data = typeof docSnap.data === "function" ? docSnap.data() : docSnap;
+      const docId = docSnap.id || (data && data.id);
+      if (!docId) return;
+      checkedContactDocs.set(docId, { id: docId, ...data });
+
+      // Verificar se este contato possui voucher emitido
+      const hasVoucher = !!(
+        data.codigoVoucher ||
+        data.codigoVoucherLegitimo ||
+        data.dataUltimoVoucher ||
+        data.voucherStatus === "Ativo" ||
+        data.voucherStatus === "Utilizado" ||
+        data.voucherStatus === "Expirado" ||
+        data.voucherStatus === "Cancelado por Duplicidade (90 dias)" ||
+        (Array.isArray(data.tags) && data.tags.some((t: string) => String(t).toUpperCase().includes("VOUCHER"))) ||
+        (Array.isArray(data.historico) && data.historico.some((h: any) => String(h.description || "").toLowerCase().includes("voucher")))
+      );
+
+      if (hasVoucher) {
+        const dateFromCode = extractDateFromCode(data.codigoVoucher || data.codigoVoucherLegitimo);
+        const dateFromField = parseDate(data.dataUltimoVoucher);
+        const dateFromCreated = parseDate(data.createdAt || data.dataCadastro);
+
+        let dateFromHistory: Date | null = null;
+        if (Array.isArray(data.historico)) {
+          for (const h of data.historico) {
+            const desc = String(h.description || "").toLowerCase();
+            if (desc.includes("voucher") && (desc.includes("gerado") || desc.includes("emitido"))) {
+              const hDate = parseDate(h.date);
+              if (hDate && (!dateFromHistory || hDate.getTime() > dateFromHistory.getTime())) {
+                dateFromHistory = hDate;
+              }
+            }
+          }
+        }
+
+        const validDate = dateFromCode || dateFromField || dateFromHistory || dateFromCreated;
+        if (validDate) {
+          voucherIncidents.push({
+            date: validDate,
+            source: `crm_contatos:${matchedField}`,
+            matchedField,
+            code: data.codigoVoucher,
+            docData: { id: docId, ...data }
+          });
+        }
+      }
+    };
+
+    try {
+      const cDocSnap = await db.collection("crm_contatos").where("documento", "==", cleanDoc).get();
+      cDocSnap.forEach((d: any) => registerContactDoc(d, "documento"));
+
+      const cCpfSnap = await db.collection("crm_contatos").where("cpf", "==", cleanDoc).get();
+      cCpfSnap.forEach((d: any) => registerContactDoc(d, "documento"));
+
+      const cEmailSnap = await db.collection("crm_contatos").where("email", "==", cleanEmail).get();
+      cEmailSnap.forEach((d: any) => registerContactDoc(d, "email"));
+
+      const cPhoneSnap1 = await db.collection("crm_contatos").where("whatsapp", "==", phoneWith55).get();
+      cPhoneSnap1.forEach((d: any) => registerContactDoc(d, "whatsapp"));
+
+      const cPhoneSnap2 = await db.collection("crm_contatos").where("whatsapp", "==", phoneWithout55).get();
+      cPhoneSnap2.forEach((d: any) => registerContactDoc(d, "whatsapp"));
+    } catch (errCrm) {
+      console.warn("[VOUCHER ISSUE] Erro ao buscar em crm_contatos:", errCrm);
+    }
+
+    // --- C. Consultar 'email_logs' ---
+    try {
+      const emailLogsSnap = await db.collection("email_logs")
+        .where("to", "==", cleanEmail)
+        .where("flowId", "==", "vou_cadastro")
+        .get();
+
+      emailLogsSnap.forEach((d: any) => {
+        const data = d.data();
+        const dt = parseDate(data.timestamp);
+        if (dt) {
+          voucherIncidents.push({
+            date: dt,
+            source: "email_logs:vou_cadastro",
+            matchedField: "email",
+            code: data.subject,
+            docData: data
+          });
+        }
+      });
+    } catch (errLogs) {
+      console.warn("[VOUCHER ISSUE] Consulta em email_logs:", errLogs);
+    }
+
+    // --- D. Avaliar carência de 90 dias ---
+    voucherIncidents.sort((a, b) => b.date.getTime() - a.date.getTime());
+    const mostRecentIncident = voucherIncidents[0];
+
+    if (mostRecentIncident) {
+      const diffTime = now.getTime() - mostRecentIncident.date.getTime();
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays < COOLDOWN_DAYS) {
+        const daysRemaining = Math.max(1, COOLDOWN_DAYS - diffDays);
+        console.warn(`[VOUCHER BLOCKED - 90 DIAS] Emissão bloqueada! Cliente: ${nome} ${sobrenome}, CPF: ${cleanDoc}, E-mail: ${cleanEmail}. Último voucher há ${diffDays} dias (${mostRecentIncident.source}). Restam: ${daysRemaining} dias.`);
+
+        let existingContactId: string | null = null;
+        let existingContactData: any = null;
+        for (const [id, cData] of checkedContactDocs.entries()) {
+          existingContactId = id;
+          existingContactData = cData;
+          break;
+        }
+
+        const prevSafadinho = Number(existingContactData?.tentativasSafadinho || 0) + 1;
+        const auditLog = {
+          date: now.toISOString(),
+          canal: "Voucher",
+          description: `Tentativa ignorada de emitir novo voucher. Popup Safadinho acionado. Motivo: carência de 90 dias ativa (${daysRemaining} dias restantes, anterior emitido em ${mostRecentIncident.date.toLocaleDateString("pt-BR")}). Total de tentativas: ${prevSafadinho}`
+        };
+
+        if (existingContactId) {
+          try {
+            await db.collection("crm_contatos").doc(existingContactId).set({
+              tentativasSafadinho: prevSafadinho,
+              updatedAt: now.toISOString(),
+              historico: [auditLog, ...(existingContactData?.historico || [])]
+            }, { merge: true });
+          } catch (eUp) {
+            console.error("[VOUCHER ISSUE] Erro ao atualizar tentativas no contato:", eUp);
+          }
+        }
+
+        // Disparar e-mail Safadinho
+        try {
+          const subject = "[RG] Voucher - Safadinho!";
+          const htmlContent = `
+            <div style="font-family: Arial, sans-serif; background-color: #0d0d0d; color: #ffffff; padding: 40px; text-align: center; border-radius: 8px; max-width: 600px; margin: 0 auto; border: 1px solid #1a1a1a;">
+              <h1 style="color: #ff4d00; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG Bar Club</h1>
+              <p style="font-size: 16px; color: #cccccc; margin-top: 20px;">Olá <strong>${nome || "Cliente"}</strong>,</p>
+              <p style="font-size: 16px; color: #cccccc; line-height: 1.6;">Identificamos que você já possui um cadastro recente com voucher emitido em nosso banco de dados. Para garantir o uso justo do nosso benefício de boas-vindas, limitamos a emissão de novos vouchers a um período de carência de <strong>90 dias</strong>.</p>
+              <div style="background-color: #1a1a1a; border: 1px solid #333333; border-radius: 6px; padding: 20px; margin: 30px 0; display: inline-block;">
+                <p style="font-size: 14px; text-transform: uppercase; margin: 0 0 10px 0; color: #888888; letter-spacing: 1px;">Carência Restante</p>
+                <p style="font-size: 28px; font-weight: bold; color: #ff4d00; margin: 0;">${daysRemaining} dias</p>
+              </div>
+              <p style="font-size: 14px; color: #888888; margin-bottom: 30px;">Após este período, você poderá solicitar um novo voucher promocional.</p>
+              <hr style="border: 0; border-top: 1px solid #222222; margin: 30px 0;" />
+              <p style="font-size: 12px; color: #666666; line-height: 1.5;">Se você acredita que isso foi um erro ou deseja consultar seus dados de cadastro, entre em contato com nosso atendimento via WhatsApp.</p>
+            </div>
+          `;
+          await queueEmail(db, cleanEmail, subject, htmlContent, {
+            flowId: "vou_existente",
+            idempotencyKey: `voucher_${cleanEmail}_safadinho_${now.toISOString().slice(0, 10)}`
+          });
+        } catch (eMail) {
+          console.error("[VOUCHER ISSUE] Erro ao enviar email safadinho:", eMail);
+        }
+
+        // Sincronizar tentativa recusada no Google Sheets
+        try {
+          await syncToGoogleSheets(db, "Voucher", {
+            nome: existingContactData?.nome || nome,
+            sobrenome: existingContactData?.sobrenome || sobrenome,
+            whatsapp: existingContactData?.whatsapp || whatsapp,
+            email: existingContactData?.email || cleanEmail,
+            cpf: existingContactData?.documento || existingContactData?.cpf || cleanDoc,
+            codigoVoucher: "N/A",
+            validade: "N/A",
+            statusVoucher: "Tentativa Recusada",
+            origem: "Voucher"
+          });
+        } catch (eSheet) {
+          console.error("[VOUCHER ISSUE] Erro ao sincronizar sheets recusado:", eSheet);
+        }
+
+        return res.status(200).json({
+          success: false,
+          duplicate: true,
+          daysRemaining,
+          matchedField: mostRecentIncident.matchedField,
+          duplicateUser: {
+            nome: existingContactData?.nome || nome,
+            sobrenome: existingContactData?.sobrenome || sobrenome,
+            whatsapp: existingContactData?.whatsapp || whatsapp,
+            email: existingContactData?.email || cleanEmail,
+            documento: existingContactData?.documento || cleanDoc,
+            voucherStatus: existingContactData?.voucherStatus || "Ativo",
+            createdAt: mostRecentIncident.date.toISOString(),
+            dataCadastro: mostRecentIncident.date.toISOString(),
+            dataUltimoVoucher: mostRecentIncident.date.toISOString()
+          }
+        });
+      }
+    }
+
+    // --- E. LIBERADO! Emitir novo voucher ---
+    const yy = now.getFullYear().toString().substring(2);
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const first3Cpf = cleanDoc.substring(0, 3) || "999";
+    const codigoVoucher = `RG${yy}${mm}${dd}-${first3Cpf}V`;
+
+    const validadeDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const validadeStr = `${String(validadeDate.getDate()).padStart(2, "0")}/${String(validadeDate.getMonth() + 1).padStart(2, "0")}/${validadeDate.getFullYear()}`;
+    const emissaoStr = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+    const cooldownDate = new Date(now.getTime() + COOLDOWN_MS);
+
+    const nomeF = String(nome).trim().charAt(0).toUpperCase() + String(nome).trim().slice(1);
+    const sobrenomeF = String(sobrenome).trim();
+    const nomeCompleto = `${nomeF} ${sobrenomeF}`.trim();
+
+    // 1. Gravar registro permanente na coleção 'vouchers'
+    await db.collection("vouchers").doc(codigoVoucher).set({
+      codigo: codigoVoucher,
+      cpf: cleanDoc,
+      email: cleanEmail,
+      whatsapp: phoneWith55,
+      whatsappRaw: whatsapp,
+      nome: nomeF,
+      sobrenome: sobrenomeF,
+      nomeCompleto,
+      issuedAt: now.toISOString(),
+      validade: validadeStr,
+      validUntil: validadeDate.toISOString(),
+      cooldownUntil: cooldownDate.toISOString(),
+      status: "Ativo",
+      valor: 30,
+      tipo: "primeira_vez_30",
+      createdAt: now.toISOString()
+    });
+
+    // 2. Atualizar ou Criar em crm_contatos
+    let targetContactId: string | null = null;
+    let targetContactData: any = null;
+
+    for (const [id, cData] of checkedContactDocs.entries()) {
+      targetContactId = id;
+      targetContactData = cData;
+      break;
+    }
+
+    const historyEntry = {
+      date: now.toISOString(),
+      canal: "Voucher",
+      description: `Voucher ${codigoVoucher} gerado com validade até ${validadeStr}.`
+    };
+
+    if (targetContactId) {
+      const existingTags = targetContactData.tags || [];
+      const updatedTags = Array.from(new Set([...existingTags, "VOUCHER CLIENTE NOVO", "NEW", "SITE"]));
+      const existingCanais = targetContactData.canais || [];
+      const updatedCanais = Array.from(new Set([...existingCanais, "Voucher"]));
+
+      await db.collection("crm_contatos").doc(targetContactId).set({
+        nome: nomeF,
+        sobrenome: sobrenomeF,
+        whatsapp: phoneWith55,
+        email: cleanEmail,
+        documento: cleanDoc,
+        codigoVoucher: codigoVoucher,
+        validadeVoucher: validadeStr,
+        dataUltimoVoucher: now.toISOString(),
+        voucherStatus: "Ativo",
+        tags: updatedTags,
+        canais: updatedCanais,
+        updatedAt: now.toISOString(),
+        historico: [historyEntry, ...(targetContactData.historico || [])]
+      }, { merge: true });
+    } else {
+      const newDocRef = await db.collection("crm_contatos").add({
+        nome: nomeF,
+        sobrenome: sobrenomeF,
+        whatsapp: phoneWith55,
+        email: cleanEmail,
+        documento: cleanDoc,
+        codigoVoucher: codigoVoucher,
+        validadeVoucher: validadeStr,
+        dataUltimoVoucher: now.toISOString(),
+        voucherStatus: "Ativo",
+        status: "ATIVO",
+        canais: ["Voucher"],
+        tags: ["VOUCHER CLIENTE NOVO", "NEW", "SITE"],
+        valorTotalGasto: 0,
+        createdAt: now.toISOString(),
+        dataCadastro: now.toISOString(),
+        updatedAt: now.toISOString(),
+        historico: [historyEntry]
+      });
+      targetContactId = newDocRef.id;
+    }
+
+    // 3. Enviar e-mail de voucher de boas-vindas
+    try {
+      const subject = "[RG] Voucher - Primeira Vez";
+      const htmlContent = `
+        <div style="font-family: Arial, sans-serif; background-color: #0d0d0d; color: #ffffff; padding: 40px; text-align: center; border-radius: 8px; max-width: 600px; margin: 0 auto; border: 1px solid #1a1a1a;">
+          <h1 style="color: #ff4d00; font-size: 24px; text-transform: uppercase; letter-spacing: 2px;">RG Bar Club</h1>
+          <p style="font-size: 16px; color: #cccccc; margin-top: 20px;">Olá <strong>${nomeCompleto}</strong>,</p>
+          <p style="font-size: 16px; color: #cccccc;">Seja muito bem-vindo ao RG Bar Club!</p>
+          <div style="background-color: #1a1a1a; border: 1px solid #ff4d00; border-radius: 6px; padding: 20px; margin: 30px 0; display: inline-block;">
+            <p style="font-size: 14px; text-transform: uppercase; margin: 0 0 10px 0; color: #888888; letter-spacing: 1px;">Voucher de Consumação</p>
+            <p style="font-size: 32px; font-weight: bold; color: #ff4d00; margin: 0 0 10px 0;">R$ 30,00</p>
+            <p style="font-size: 18px; font-family: monospace; font-weight: bold; color: #ffffff; background-color: #000000; padding: 8px 15px; border-radius: 4px; display: inline-block; margin: 0;">${codigoVoucher}</p>
+          </div>
+          <p style="font-size: 14px; color: #888888; margin-bottom: 30px;">Validade de utilização: <strong>${validadeStr}</strong></p>
+          <hr style="border: 0; border-top: 1px solid #222222; margin: 30px 0;" />
+          <p style="font-size: 12px; color: #666666; line-height: 1.5;">Este é um voucher de boas-vindas de uso individual e exclusivo para clientes em sua primeira visita. Apresente o código impresso ou no celular ao operador do balcão PDV para validação.</p>
+        </div>
+      `;
+      await queueEmail(db, cleanEmail, subject, htmlContent, {
+        flowId: "vou_cadastro",
+        idempotencyKey: `voucher_${cleanEmail}_${codigoVoucher}`
+      });
+    } catch (eMail) {
+      console.error("[VOUCHER ISSUE] Erro ao enviar email de voucher:", eMail);
+    }
+
+    // 4. Sincronizar com Google Sheets
+    try {
+      await syncToGoogleSheets(db, "Voucher", {
+        nome: nomeF,
+        sobrenome: sobrenomeF,
+        whatsapp: whatsapp,
+        email: cleanEmail,
+        cpf: cleanDoc,
+        codigoVoucher: codigoVoucher,
+        validade: validadeStr,
+        statusVoucher: "Pendente",
+        origem: "Voucher"
+      });
+    } catch (eSheet) {
+      console.error("[VOUCHER ISSUE] Erro ao sincronizar com Google Sheets:", eSheet);
+    }
+
+    console.log(`[VOUCHER ISSUE] Voucher emitido com sucesso! Código: ${codigoVoucher} para ${nomeCompleto} (${cleanEmail}, ${cleanDoc}).`);
+
+    return res.status(200).json({
+      success: true,
+      codigo: codigoVoucher,
+      validade: validadeStr,
+      emissao: emissaoStr,
+      diasValidade: 7
+    });
+
+  } catch (err: any) {
+    console.error("[VOUCHER ISSUE CRITICAL ERROR]", err);
+    return res.status(500).json({ error: "Erro interno ao processar voucher. Tente novamente mais tarde." });
+  }
+});
+
+
+
 // Webhook do Mercado Pago (Notificações)
 app.post("/api/mercadopago/webhook", async (req, res) => {
   try {

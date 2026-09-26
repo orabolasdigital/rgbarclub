@@ -54,7 +54,7 @@ export function Voucher() {
   useEffect(() => {
     let interval: any;
     if (isSafadinhoOpen && duplicateUser && duplicateUser.voucherStatus !== 'Utilizado') {
-       const regDate = getJsDate(duplicateUser.createdAt || duplicateUser.dataCadastro);
+       const regDate = getJsDate(duplicateUser.dataUltimoVoucher || duplicateUser.createdAt || duplicateUser.dataCadastro);
        const emitDate = new Date(regDate.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 days (3 months)
 
        interval = setInterval(() => {
@@ -205,209 +205,83 @@ export function Voucher() {
     }
 
     try {
-      const { findContactDuplicate } = await import('../utils/crm');
-      const dup = await findContactDuplicate({
-        whatsapp: formData.whatsapp,
-        email: emailF,
-        documento: docStr,
-        nome: nomeF,
-        sobrenome: sobrenomeF
+      const issueRes = await fetch('/api/vouchers/verify-and-issue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nome: nomeF,
+          sobrenome: sobrenomeF,
+          whatsapp: formData.whatsapp,
+          email: emailF,
+          document: docStr,
+          docType
+        })
       });
 
-      if (dup) {
-        const getJsDate = (val: any): Date => {
-          if (!val) return new Date();
-          if (typeof val.toDate === 'function') return val.toDate();
-          if (val && typeof val === 'object' && typeof val.seconds === 'number') {
-            return new Date(val.seconds * 1000);
-          }
-          const d = new Date(val);
-          if (isNaN(d.getTime())) {
-            return new Date();
-          }
-          return d;
-        };
+      const resData = await issueRes.json().catch(() => ({}));
 
-        const regDate = getJsDate(dup.createdAt || dup.dataCadastro);
-        const emitDate = new Date(regDate.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 days
-        const now = new Date();
-
-        if (now.getTime() < emitDate.getTime()) {
-           setDuplicateUser(dup);
-           setIsSafadinhoOpen(true);
-           setLoading(false);
-           
-           const diffTime = Math.abs(emitDate.getTime() - now.getTime());
-           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-           fetch('/api/vouchers/send-email', {
-             method: 'POST',
-             headers: { 'Content-Type': 'application/json' },
-             body: JSON.stringify({
-               email: emailF,
-               nome: nomeF,
-               type: 'safadinho',
-               diasRestantes: diffDays
-             })
-           }).catch(err => console.error("Erro ao enviar email safadinho:", err));
-
-           // Track the attempt
-           try {
-              const { addOrUpdateCRMContact } = await import('../utils/crm');
-              const prevSafadinhho = ((dup as any).tentativasSafadinho || 0) + 1;
-              await addOrUpdateCRMContact(
-                {
-                  ...dup,
-                  tentativasSafadinho: prevSafadinhho
-                },
-                'Voucher',
-                `Tentativa ignorada de emitir novo voucher. Popup Safadinho acionado. Total de tentativas de fraude: ${prevSafadinhho}`
-              );
-
-              // Sincronizar com Google Planilhas via backend (status: Tentativa Recusada)
-              await fetch('/api/sheets/sync', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  type: 'Voucher',
-                  data: {
-                    nome: (dup as any).nome || formData.nome,
-                    sobrenome: (dup as any).sobrenome || formData.sobrenome,
-                    whatsapp: (dup as any).whatsapp || formData.whatsapp,
-                    email: (dup as any).email || formData.email,
-                    cpf: (dup as any).documento || (dup as any).cpf || docStr,
-                    codigoVoucher: 'N/A',
-                    validade: 'N/A',
-                    statusVoucher: 'Tentativa Recusada',
-                    origem: 'Voucher'
-                  }
-                })
-              }).catch(err => console.error("Erro ao sincronizar tentativa de voucher com Google Sheets", err));
-           } catch (e) {}
-           return;
-        }
-      }
-    } catch (err) {
-      console.error("Erro ao verificar contatos existentes no CRM:", err);
-    }
-    
-    const dtH = new Date();
-    const dtV = new Date(); dtV.setDate(dtH.getDate() + 7);
-    const fD = (d: Date) => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
-    
-    const yy = dtH.getFullYear().toString().substring(2);
-    const mm = String(dtH.getMonth() + 1).padStart(2, '0');
-    const dd = String(dtH.getDate()).padStart(2, '0');
-    const first3Cpf = docStr.replace(/\D/g, '').substring(0, 3) || '999';
-    const codigo = `RG${yy}${mm}${dd}-${first3Cpf}V`;
-
-    const nomeCompleto = `${nomeF} ${sobrenomeF}`;
-    let txt = wppConfig?.msgVoucher || config.whatsappMsg;
-    txt = txt.replace(/{nome}/gi, nomeCompleto);
-    txt = txt.replace(/{whatsapp}/gi, formData.whatsapp);
-    txt = txt.replace(/{email}/gi, emailF);
-    txt = txt.replace(/{cpf}/gi, docStr);
-    txt = txt.replace(/{codigo}/gi, codigo);
-    txt = txt.replace(/{geracao}/gi, fD(dtH));
-    txt = txt.replace(/{validade}/gi, fD(dtV));
-    txt = txt.replace(/{valor}/gi, config.valueText || 'R$ 30');
-
-    try {
-      const params = new URLSearchParams();
-      params.append("Data de Cadastro", fD(dtH));
-      params.append("Nome", nomeF);
-      params.append("Sobrenome", sobrenomeF);
-      params.append("Whatsapp", formData.whatsapp);
-      params.append("Email", emailF);
-      params.append("CPF", docStr);
-      params.append("Voucher", codigo);
-      params.append("Validade", fD(dtV));
-
-      fetch(GOOGLE_SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: params
-      }).catch(err => console.error("Erro secundário:", err));
-
-      try {
-        const { addOrUpdateCRMContact } = await import('../utils/crm');
-        const updatedContact = await addOrUpdateCRMContact(
-          {
-            nome: formData.nome,
-            sobrenome: formData.sobrenome,
-            whatsapp: formData.whatsapp,
-            email: formData.email,
-            documento: docStr,
-            codigoVoucher: codigo,
-            validadeVoucher: fD(dtV),
-            tags: ['Voucher Cliente Novo']
-          },
-          'Voucher',
-          `Voucher ${codigo} gerado com validade até ${fD(dtV)}.`
-        );
-
-        // Sincronizar com Google Planilhas via backend
-        await fetch('/api/sheets/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'Voucher',
-            data: {
-              nome: formData.nome,
-              sobrenome: formData.sobrenome,
-              whatsapp: formData.whatsapp,
-              email: formData.email,
-              cpf: docStr,
-              codigoVoucher: codigo,
-              validade: fD(dtV),
-              statusVoucher: 'Pendente',
-              origem: 'Voucher'
-            }
-          })
-        }).catch(err => console.error("Erro ao sincronizar voucher com Google Sheets", err));
-
-        if (updatedContact?.id) {
-          const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
-          await updateDoc(doc(db, 'crm_contatos', updatedContact.id), {
-            createdAt: serverTimestamp(),
-            dataCadastro: new Date().toISOString(),
-            codigoVoucher: codigo,
-            validadeVoucher: fD(dtV),
-            voucherStatus: 'Ativo'
-          });
-        }
-
-        // Enviar e-mail de confirmação de voucher emitido
-        fetch('/api/vouchers/send-email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: emailF,
-            nome: nomeF,
-            type: 'success',
-            codigo: codigo,
-            validade: fD(dtV)
-          })
-        }).catch(err => console.error("Erro ao enviar email de voucher:", err));
-      } catch (err) {
-        console.error("Erro ao salvar no banco local", err);
+      if (!issueRes.ok) {
+        setErrorMsg(resData.error || 'Erro ao processar validação do voucher. Tente novamente.');
+        setLoading(false);
+        return;
       }
 
-      setGeneratedCode(codigo);
-      setWhatsappText(txt);
-      setSuccessCreationDate(fD(dtH));
-      setSuccessValidityDate(fD(dtV));
-      setIsSuccessOpen(true);
-      setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
+      if (resData.duplicate) {
+        setDuplicateUser(resData.duplicateUser);
+        setCountdownDays(resData.daysRemaining || 90);
+        setIsSafadinhoOpen(true);
+        setLoading(false);
+        return;
+      }
 
-    } catch(err) {
-      console.error(err);
-      setGeneratedCode(codigo);
-      setWhatsappText(txt);
-      setSuccessCreationDate(fD(dtH));
-      setSuccessValidityDate(fD(dtV));
-      setIsSuccessOpen(true);
-      setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
+      if (resData.success && resData.codigo) {
+        const codigo = resData.codigo;
+        const validade = resData.validade;
+        const emissao = resData.emissao;
+
+        const nomeCompleto = `${nomeF} ${sobrenomeF}`;
+        let txt = wppConfig?.msgVoucher || config.whatsappMsg;
+        txt = txt.replace(/{nome}/gi, nomeCompleto);
+        txt = txt.replace(/{whatsapp}/gi, formData.whatsapp);
+        txt = txt.replace(/{email}/gi, emailF);
+        txt = txt.replace(/{cpf}/gi, docStr);
+        txt = txt.replace(/{codigo}/gi, codigo);
+        txt = txt.replace(/{geracao}/gi, emissao);
+        txt = txt.replace(/{validade}/gi, validade);
+        txt = txt.replace(/{valor}/gi, config.valueText || 'R$ 30');
+
+        // Disparo para planilha secundária do Google Apps Script
+        try {
+          const params = new URLSearchParams();
+          params.append("Data de Cadastro", emissao);
+          params.append("Nome", nomeF);
+          params.append("Sobrenome", sobrenomeF);
+          params.append("Whatsapp", formData.whatsapp);
+          params.append("Email", emailF);
+          params.append("CPF", docStr);
+          params.append("Voucher", codigo);
+          params.append("Validade", validade);
+
+          fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: params
+          }).catch(err => console.error("Erro secundário Google Script:", err));
+        } catch (e) {}
+
+        setGeneratedCode(codigo);
+        setWhatsappText(txt);
+        setSuccessCreationDate(emissao);
+        setSuccessValidityDate(validade);
+        setIsSuccessOpen(true);
+        setFormData({ nome: '', sobrenome: '', whatsapp: '', email: '', document: '' });
+      } else {
+        setErrorMsg('Não foi possível gerar seu voucher no momento. Verifique suas informações.');
+      }
+    } catch (err: any) {
+      console.error("[VOUCHER SUBMIT ERROR]", err);
+      setErrorMsg('Falha na conexão ao emitir voucher. Verifique sua internet e tente novamente.');
     } finally {
       setLoading(false);
     }

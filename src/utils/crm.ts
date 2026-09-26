@@ -181,11 +181,40 @@ export const checkStrictContactDuplicate = async (
   }
 
   try {
-    // 1. Check in crm_contatos
-    const snapCrm = await getDocs(collection(db, 'crm_contatos'));
-    for (const d of snapCrm.docs) {
-      if (targetExcludeId && d.id === targetExcludeId) continue;
-      const c = { id: d.id, ...d.data() } as CRMContact;
+    // 1. Check in crm_contatos using targeted queries
+    const candidateDocs = new Map<string, CRMContact>();
+    if (cleanDoc) {
+      try {
+        const q1 = query(collection(db, 'crm_contatos'), where('documento', '==', cleanDoc));
+        const s1 = await getDocs(q1);
+        s1.forEach(d => candidateDocs.set(d.id, { id: d.id, ...d.data() } as CRMContact));
+        const q2 = query(collection(db, 'crm_contatos'), where('cpf', '==', cleanDoc));
+        const s2 = await getDocs(q2);
+        s2.forEach(d => candidateDocs.set(d.id, { id: d.id, ...d.data() } as CRMContact));
+      } catch (eDoc) {}
+    }
+    if (cleanEmail) {
+      try {
+        const q3 = query(collection(db, 'crm_contatos'), where('email', '==', cleanEmail));
+        const s3 = await getDocs(q3);
+        s3.forEach(d => candidateDocs.set(d.id, { id: d.id, ...d.data() } as CRMContact));
+      } catch (eEm) {}
+    }
+    if (cleanPhone) {
+      try {
+        const p55 = cleanPhone.startsWith('55') ? cleanPhone : '55' + cleanPhone;
+        const pNo55 = cleanPhone.startsWith('55') ? cleanPhone.substring(2) : cleanPhone;
+        const q4 = query(collection(db, 'crm_contatos'), where('whatsapp', '==', p55));
+        const s4 = await getDocs(q4);
+        s4.forEach(d => candidateDocs.set(d.id, { id: d.id, ...d.data() } as CRMContact));
+        const q5 = query(collection(db, 'crm_contatos'), where('whatsapp', '==', pNo55));
+        const s5 = await getDocs(q5);
+        s5.forEach(d => candidateDocs.set(d.id, { id: d.id, ...d.data() } as CRMContact));
+      } catch (ePh) {}
+    }
+
+    for (const [id, c] of candidateDocs.entries()) {
+      if (targetExcludeId && id === targetExcludeId) continue;
       const cEmail = (c.email || '').trim().toLowerCase();
       const cPhone = (c.whatsapp || c.telefone || '').replace(/\D/g, '');
       const cDoc = (c.documento || c.cpf || '').replace(/\D/g, '');
@@ -277,35 +306,31 @@ export const findContactDuplicate = async (contact: Partial<CRMContact>): Promis
       return strictResult.existingContact;
     }
 
-    const q = query(collection(db, 'crm_contatos'));
-    const snapshot = await getDocs(q);
-    const allContacts = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as CRMContact));
+    if (contact.nome) {
+      const qName = query(collection(db, 'crm_contatos'), where('nome', '==', contact.nome), limit(50));
+      const snapshot = await getDocs(qName);
+      const allContacts = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as CRMContact));
 
-    const w1 = normalize(contact.whatsapp);
-    const e1 = normalize(contact.email);
-    const d1 = normalize(contact.documento);
-    const n1 = normalize(contact.nome);
-    const s1 = normalize(contact.sobrenome);
-    
-    for (const c of allContacts) {
-      const w2 = normalize(c.whatsapp);
-      const e2 = normalize(c.email);
-      const d2 = normalize(c.documento);
-      const n2 = normalize(c.nome);
-      const s2 = normalize(c.sobrenome);
+      const w1 = normalize(contact.whatsapp);
+      const e1 = normalize(contact.email);
+      const d1 = normalize(contact.documento);
+      const n1 = normalize(contact.nome);
+      const s1 = normalize(contact.sobrenome);
+      
+      for (const c of allContacts) {
+        const w2 = normalize(c.whatsapp);
+        const e2 = normalize(c.email);
+        const d2 = normalize(c.documento);
+        const n2 = normalize(c.nome);
+        const s2 = normalize(c.sobrenome);
 
-      // Check WhatsApp with equivalence
-      if (arePhonesEquivalent(contact.whatsapp, c.whatsapp)) return c;
-      // Check E-mail
-      if (areEmailsEquivalent(contact.email, c.email)) return c;
-      // Check CPF/Passaporte
-      if (areCpfsEquivalent(contact.documento, c.documento)) return c;
-      // Check Name + WhatsApp
-      if (n1 && w1 && n1 === n2 && (w1 === w2 || arePhonesEquivalent(contact.whatsapp, c.whatsapp))) return c;
-      // Check E-mail + Documento
-      if (e1 && d1 && (e1 === e2 || areEmailsEquivalent(contact.email, c.email)) && (d1 === d2 || areCpfsEquivalent(contact.documento, c.documento))) return c;
-      // Check Name + Surname (when no doc)
-      if (n1 && s1 && n2 && s2 && n1 === n2 && s1 === s2 && !d1 && !d2) return c;
+        if (arePhonesEquivalent(contact.whatsapp, c.whatsapp)) return c;
+        if (areEmailsEquivalent(contact.email, c.email)) return c;
+        if (areCpfsEquivalent(contact.documento, c.documento)) return c;
+        if (n1 && w1 && n1 === n2 && (w1 === w2 || arePhonesEquivalent(contact.whatsapp, c.whatsapp))) return c;
+        if (e1 && d1 && (e1 === e2 || areEmailsEquivalent(contact.email, c.email)) && (d1 === d2 || areCpfsEquivalent(contact.documento, c.documento))) return c;
+        if (n1 && s1 && n2 && s2 && n1 === n2 && s1 === s2 && !d1 && !d2) return c;
+      }
     }
   } catch(e) {
     console.error("Error finding duplicate", e);
