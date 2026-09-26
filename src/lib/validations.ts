@@ -21,6 +21,7 @@ import {
   formatCPFPlain,
   validateCPFDetailed as validateCPF,
   isBlockedCPF,
+  isBlockedName,
   VALID_BRAZILIAN_DDDS
 } from '../utils/formValidation';
 
@@ -29,6 +30,7 @@ export {
   validateName,
   validateSobrenome,
   isValidName,
+  isBlockedName,
   formatEmail,
   validateEmail,
   isValidEmail,

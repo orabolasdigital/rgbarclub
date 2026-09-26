@@ -274,7 +274,7 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
       return false;
     }
 
-    const vSobrenome = validateSobrenome(lastName);
+    const vSobrenome = validateSobrenome(lastName, firstName);
     if (!vSobrenome.isValid) {
       setErrorMsg(vSobrenome.message);
       return false;

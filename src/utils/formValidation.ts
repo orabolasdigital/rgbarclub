@@ -42,6 +42,9 @@ export function isValidName(name: string): boolean {
      if (pattern.test(lower)) return false;
    }
 
+   // Rejeitar nomes bloqueados
+   if (isBlockedName(trimmed)) return false;
+
    // Pelo menos uma vogal
    if (!/[aeiouáéíóúâêîôûãõàèìòùäëïöü]/i.test(cleanLetters)) return false;
 
@@ -101,6 +104,10 @@ export function validateName(name: string, fieldName: string = 'Nome'): { isVali
     }
   }
 
+  if (isBlockedName(trimmed)) {
+    return fail('Cadastro não permitido no sistema.');
+  }
+
   if (!/[aeiouáéíóúâêîôûãõàèìòùäëïöü]/i.test(cleanLetters)) {
     return fail(`Insira um ${fieldName.toLowerCase()} válido`);
   }
@@ -108,7 +115,11 @@ export function validateName(name: string, fieldName: string = 'Nome'): { isVali
   return { isValid: true, message: '', error: undefined, formatted };
 }
 
-export function validateSobrenome(sobrenome: string): { isValid: boolean; message: string; error?: string; formatted: string } {
+export function validateSobrenome(sobrenome: string, firstName?: string): { isValid: boolean; message: string; error?: string; formatted: string } {
+  const full = `${firstName || ''} ${sobrenome}`.trim();
+  if (isBlockedName(full) || isBlockedName(sobrenome)) {
+    return { isValid: false, message: 'Cadastro não permitido no sistema.', error: 'Cadastro não permitido no sistema.', formatted: formatName(sobrenome) };
+  }
   return validateName(sobrenome, 'Sobrenome');
 }
 
@@ -240,7 +251,9 @@ export const BLOCKED_EMAILS = [
   'tgoncalves2__@gmail.com',
   'thiago.tavares.silva98@gmail.com',
   'vitor.neri93@icloud.com.br',
-  'yousaf@gamil.com'
+  'yousaf@gamil.com',
+  'jornalistarogeraugusto@hotmail.com',
+  'jornalisstarogeraugusto@hotmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -248,30 +261,44 @@ export function isBlockedEmail(email: string): boolean {
   const clean = email.toLowerCase().trim();
   if (BLOCKED_EMAILS.includes(clean)) return true;
   if (clean.startsWith('andergomes.sp@') || clean.startsWith('andergomesx@')) return true;
+  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto')) return true;
   return false;
 }
 
 export const BLOCKED_PHONES = [
   '11983353793',
   '5511983353793',
-  '983353793'
+  '983353793',
+  '19996806912',
+  '5519996806912',
+  '996806912'
 ];
 
 export function isBlockedPhone(phone: string): boolean {
   if (!phone) return false;
   const digits = phone.replace(/\D/g, '');
   if (BLOCKED_PHONES.some(p => digits.includes(p) || digits === p)) return true;
+  if (digits.includes('19996806912') || digits.includes('996806912')) return true;
   return false;
 }
 
 export const BLOCKED_CPFS = [
-  '10213960877'
+  '10213960877',
+  '29597096838'
 ];
 
 export function isBlockedCPF(cpf: string): boolean {
   if (!cpf) return false;
   const digits = cpf.replace(/\D/g, '');
-  return BLOCKED_CPFS.includes(digits);
+  if (BLOCKED_CPFS.includes(digits) || digits.includes('29597096838')) return true;
+  return false;
+}
+
+export function isBlockedName(name: string): boolean {
+  if (!name) return false;
+  const clean = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (clean.includes('rogerio') && clean.includes('filgueiras')) return true;
+  return false;
 }
 
 // Provedores e domínios permitidos em todos os cadastros e formulários do sistema:

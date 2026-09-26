@@ -83,7 +83,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       return false;
     }
 
-    const vSobrenome = validateSobrenome(lastName);
+    const vSobrenome = validateSobrenome(lastName, firstName);
     if (!vSobrenome.isValid) {
       setErrorMsg(vSobrenome.message);
       return false;
@@ -133,7 +133,9 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
               phone: phone.replace(/\D/g, ''),
               document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
               eventDate: itemData.eventDate || null,
-              eventTitle: itemData.title || null
+              eventTitle: itemData.title || null,
+              firstName: firstName.trim(),
+              lastName: lastName.trim()
             })
           });
 

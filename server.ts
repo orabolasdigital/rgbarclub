@@ -5674,6 +5674,66 @@ app.post("/api/vouchers/send-email", async (req, res) => {
 });
 
 // =========================================================================
+// LISTA NEGRA CENTRAL E BLOQUEIO DE COMPRAS / FORMULÁRIOS NO SERVIDOR
+// =========================================================================
+const SERVER_BLOCKED_EMAILS = [
+  'andergomes.sp@gmail.com',
+  'andergomesx@gmail.com',
+  'jornalistarogeraugusto@hotmail.com',
+  'jornalisstarogeraugusto@hotmail.com'
+];
+
+const SERVER_BLOCKED_PHONES = [
+  '11983353793',
+  '5511983353793',
+  '19996806912',
+  '5519996806912',
+  '996806912'
+];
+
+const SERVER_BLOCKED_CPFS = [
+  '10213960877',
+  '29597096838'
+];
+
+function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: string; document?: string; cpf?: string; name?: string; firstName?: string; lastName?: string }): { blocked: boolean; reason?: string } {
+  const email = String(data.email || '').trim().toLowerCase();
+  const phone = String(data.phone || data.whatsapp || '').replace(/\D/g, '');
+  const cpf = String(data.document || data.cpf || '').replace(/\D/g, '');
+  const fullName = `${data.name || ''} ${data.firstName || ''} ${data.lastName || ''}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+  if (email) {
+    if (SERVER_BLOCKED_EMAILS.some(e => email === e || email.includes(e))) {
+      return { blocked: true, reason: "E-mail bloqueado para operações no sistema." };
+    }
+    if (email.includes('jornalistarogeraugusto') || email.includes('jornalisstarogeraugusto')) {
+      return { blocked: true, reason: "E-mail bloqueado para operações no sistema." };
+    }
+  }
+
+  if (phone) {
+    if (SERVER_BLOCKED_PHONES.some(p => phone.includes(p) || phone === p || p.includes(phone))) {
+      return { blocked: true, reason: "Telefone/WhatsApp bloqueado para operações no sistema." };
+    }
+    if (phone.includes('19996806912') || phone.endsWith('996806912')) {
+      return { blocked: true, reason: "Telefone/WhatsApp bloqueado para operações no sistema." };
+    }
+  }
+
+  if (cpf) {
+    if (SERVER_BLOCKED_CPFS.includes(cpf) || cpf.includes('29597096838')) {
+      return { blocked: true, reason: "CPF/Documento bloqueado para operações no sistema." };
+    }
+  }
+
+  if (fullName.includes('rogerio') && fullName.includes('filgueiras')) {
+    return { blocked: true, reason: "Cadastro não autorizado para operações no sistema." };
+  }
+
+  return { blocked: false };
+}
+
+// =========================================================================
 // ENDPOINT ROBUSTO E SEGURO DE VERIFICAÇÃO E EMISSÃO DE VOUCHER (REGRA DOS 90 DIAS)
 // =========================================================================
 app.post("/api/vouchers/verify-and-issue", async (req, res) => {
@@ -5688,6 +5748,13 @@ app.post("/api/vouchers/verify-and-issue", async (req, res) => {
     const cleanPhone = String(whatsapp).replace(/\D/g, "");
     const cleanDoc = String(document).replace(/\D/g, "");
     const typeDoc = docType || "CPF";
+
+    // 0. Verificação de Lista Negra / Bloqueio Administrativo
+    const blockCheck = isBlockedCustomer({ email: cleanEmail, phone: cleanPhone, document: cleanDoc, name: `${nome} ${sobrenome}` });
+    if (blockCheck.blocked) {
+      console.warn(`[VOUCHER BLOCKED - BLACKLIST] Tentativa de emissão por usuário bloqueado: ${nome} ${sobrenome} (${cleanEmail}, ${cleanDoc}, ${cleanPhone})`);
+      return res.status(403).json({ error: "Cadastro/Emissão não autorizada para estes dados." });
+    }
 
     // 1. Validação de formato do documento (CPF)
     if (typeDoc === "CPF") {
@@ -6505,6 +6572,13 @@ app.post("/api/mercadopago/create-preference", async (req, res) => {
     }
 
     const { firstName, lastName, email, phone, document } = payer;
+
+    // 0. Verificação de Lista Negra / Bloqueio Administrativo
+    const blockCheck = isBlockedCustomer({ firstName, lastName, email, phone, document });
+    if (blockCheck.blocked) {
+      console.warn(`[CREATE PREFERENCE BLOCKED] Bloqueio para: ${firstName} ${lastName} (${email}, ${document}, ${phone})`);
+      return res.status(403).json({ error: "Cadastro/Compra não autorizada no sistema." });
+    }
 
     // 1. Validação de Dados de Payer de forma robusta e rigorosa
     if (!firstName || !lastName) {
@@ -8765,6 +8839,13 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
 app.post("/api/validate-email", async (req, res) => {
   try {
     const { email } = req.body;
+    if (email && isBlockedCustomer({ email }).blocked) {
+      return res.status(400).json({
+        valid: false,
+        error: "Este e-mail não é permitido no sistema.",
+        message: "Este e-mail não é permitido no sistema."
+      });
+    }
     const result = await verifyEmailDeliverability(email);
     if (!result.valid) {
       return res.status(400).json({
@@ -8798,6 +8879,15 @@ async function checkDuplicateTicketBuyer(db: any, params: {
 
     if (!cleanEmail && !cleanPhone && !cleanCpf) {
       return { hasDuplicate: false };
+    }
+
+    // 0. Bloqueio por Lista Negra Central
+    const blockCheck = isBlockedCustomer({ email: cleanEmail, phone: cleanPhone, document: cleanCpf });
+    if (blockCheck.blocked) {
+      return {
+        hasDuplicate: true,
+        reason: "Cadastro não autorizado para compras no site."
+      };
     }
 
     // Buscar compras existentes
@@ -8862,7 +8952,17 @@ async function checkDuplicateTicketBuyer(db: any, params: {
 // Endpoint para validação prévia em tempo real no frontend
 app.post("/api/tickets/validate-buyer", async (req, res) => {
   try {
-    const { email, phone, document, eventDate, eventTitle } = req.body;
+    const { email, phone, document, eventDate, eventTitle, firstName, lastName } = req.body;
+
+    // 0. Bloqueio de Lista Negra
+    const blockCheck = isBlockedCustomer({ email, phone, document, firstName, lastName });
+    if (blockCheck.blocked) {
+      return res.status(400).json({
+        valid: false,
+        error: "Cadastro não autorizado para compras no site.",
+        message: "Cadastro não autorizado para compras no site."
+      });
+    }
 
     // 1. Verificação de autenticidade e entregabilidade do e-mail
     if (email) {
@@ -8922,6 +9022,13 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     }
 
     const { firstName, lastName, email, phone, document } = customerDetails;
+
+    // 0. Bloqueio de Lista Negra
+    const blockCheck = isBlockedCustomer({ firstName, lastName, email, phone, document });
+    if (blockCheck.blocked) {
+      console.warn(`[CREATE PAYMENT BLOCKED] Bloqueio para: ${firstName} ${lastName} (${email}, ${document}, ${phone})`);
+      return res.status(403).json({ error: "Cadastro/Compra não autorizada no sistema." });
+    }
 
     // Verificação de autenticidade e entregabilidade do e-mail do comprador
     const emailDeliverability = await verifyEmailDeliverability(email);

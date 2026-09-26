@@ -1,6 +1,6 @@
 import { db } from '../lib/firebase';
 import { collection, query, getDocs, doc, setDoc, updateDoc, addDoc, serverTimestamp, where, limit } from 'firebase/firestore';
-import { isBlockedEmail } from './formValidation';
+import { isBlockedEmail, isBlockedPhone, isBlockedCPF, isBlockedName } from './formValidation';
 
 export interface CRMContact {
   id?: string;
@@ -361,8 +361,14 @@ export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCan
           data.whatsapp = '';
         }
 
-        if (data.email && isBlockedEmail(data.email)) {
-          console.warn('[CRM BLOCKED] Tentativa de cadastro com e-mail bloqueado/inválido ignorada:', data.email);
+        if (
+          (data.email && isBlockedEmail(data.email)) ||
+          (data.whatsapp && isBlockedPhone(data.whatsapp)) ||
+          (data.documento && isBlockedCPF(data.documento)) ||
+          (data.cpf && isBlockedCPF(data.cpf)) ||
+          isBlockedName(`${data.nome || ''} ${data.sobrenome || ''}`)
+        ) {
+          console.warn('[CRM BLOCKED] Tentativa de cadastro/contato com dados bloqueados ignorada:', data.email || data.whatsapp || data.documento || data.nome);
           return null;
         }
 

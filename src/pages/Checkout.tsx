@@ -84,7 +84,7 @@ export function Checkout() {
       setErrorMsg(nameVal.message);
       return;
     }
-    const surnameVal = validateSobrenome(lastName);
+    const surnameVal = validateSobrenome(lastName, firstName);
     if (!surnameVal.isValid) {
       setErrorMsg(surnameVal.message);
       return;
@@ -116,7 +116,7 @@ export function Checkout() {
     if (docType === 'CPF') {
        const cleanCpf = document.replace(/\D/g, '');
        if (!validateCPF(cleanCpf)) {
-         setErrorMsg('CPF inválido. Verifique os dígitos informados para conseguir prosseguir de forma segura.');
+         setErrorMsg('CPF inválido ou não autorizado. Verifique os dígitos informados para conseguir prosseguir de forma segura.');
          return;
        }
     } else {
@@ -132,6 +132,8 @@ export function Checkout() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          firstName,
+          lastName,
           email: cleanEmail,
           phone: cleanPhone,
           document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
