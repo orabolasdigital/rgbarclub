@@ -270,31 +270,48 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
           const isEligibleStatus = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
 
-          if (matchDate && matchEvent && isEligibleStatus && !c.usado && !c.armarioAlocado) {
-            const isAlreadyAllocated = data.some((a: any) => a.codigoSite === (c.codigoIngresso || compDoc.id));
-            if (isAlreadyAllocated) continue;
+          if (matchDate && matchEvent && isEligibleStatus && !c.usado) {
+            const voucherCode = c.codigoIngresso || compDoc.id;
+            const cpfClean = (c.clienteCpf || c.customerDetails?.document || '').replace(/\D/g, '');
+            const emailClean = (c.email || c.customerEmail || c.clienteEmail || '').toLowerCase().trim();
 
-            const armAlocado = armariosDisponiveis.pop();
-            if (armAlocado) {
-              console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
-              const updateObj = {
-                status: 'reservado',
-                clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
-                clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
-                clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
-                codigoSite: c.codigoIngresso || compDoc.id,
-                eventDate: activeDate,
-                reservadoEm: new Date().toISOString()
-              };
-              const batch = writeBatch(db);
-              batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
-              batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
-              await batch.commit();
+            const existingLocker = data.find((a: any) => 
+              (voucherCode && a.codigoSite === voucherCode) ||
+              (cpfClean && a.clienteCpf && a.clienteCpf.replace(/\D/g, '') === cpfClean) ||
+              (emailClean && a.clienteEmail && a.clienteEmail.toLowerCase().trim() === emailClean)
+            );
 
-              const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
-              if (localIdx !== -1) {
-                data[localIdx] = { ...data[localIdx], ...updateObj };
+            if (existingLocker) {
+              if (!c.armarioAlocado || c.armarioAlocado !== existingLocker.numero) {
+                await updateDoc(compDoc.ref, { armarioAlocado: existingLocker.numero });
+              }
+              continue;
+            }
+
+            if (!c.armarioAlocado) {
+              if (armariosDisponiveis.length === 0) break;
+              const armAlocado = armariosDisponiveis.pop();
+              if (armAlocado) {
+                console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
+                const updateObj = {
+                  status: 'reservado',
+                  clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
+                  clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                  clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                  clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                  codigoSite: voucherCode,
+                  eventDate: activeDate,
+                  reservadoEm: new Date().toISOString()
+                };
+                const batch = writeBatch(db);
+                batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
+                batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
+                await batch.commit();
+
+                const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
+                if (localIdx !== -1) {
+                  data[localIdx] = { ...data[localIdx], ...updateObj };
+                }
               }
             }
           }

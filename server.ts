@@ -1005,6 +1005,7 @@ const runAutoReservationsForToday = async (db: any) => {
 
     const comprasSnap = await db.collection("compras").where("statusPagamento", "==", "approved").get();
     let count = 0;
+    const processedVouchers = new Set<string>();
 
     for (const docObj of comprasSnap.docs) {
       const data = docObj.data();
@@ -1014,7 +1015,8 @@ const runAutoReservationsForToday = async (db: any) => {
       const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
       if (isToday) {
         const voucherCode = data.codigoIngresso;
-        if (!voucherCode) continue;
+        if (!voucherCode || processedVouchers.has(voucherCode)) continue;
+        processedVouchers.add(voucherCode);
 
         const names = (data.clienteNome || "").split(" ");
         const firstName = names[0] || "Cliente";
@@ -1044,7 +1046,8 @@ const runAutoReservationsForToday = async (db: any) => {
       const isToday = eventDate === todayISO || eventDate === todayBR || eventDate.split('-').reverse().join('/') === todayBR;
       if (isToday) {
         const voucherCode = data.voucherCode;
-        if (!voucherCode) continue;
+        if (!voucherCode || processedVouchers.has(voucherCode)) continue;
+        processedVouchers.add(voucherCode);
 
         const names = (data.customerName || "").split(" ");
         const firstName = names[0] || "Cliente";
@@ -8424,6 +8427,21 @@ async function syncPurchaseToCRM(
   }
 }
 
+async function syncLockerToOrderAndCompra(db: any, voucherCode: string, lockerNumber: string) {
+  try {
+    const compSnap = await db.collection("compras").where("codigoIngresso", "==", voucherCode).limit(1).get();
+    if (!compSnap.empty) {
+      await compSnap.docs[0].ref.update({ armarioAlocado: lockerNumber });
+    }
+    const orderSnap = await db.collection("orders").where("voucherCode", "==", voucherCode).limit(1).get();
+    if (!orderSnap.empty) {
+      await orderSnap.docs[0].ref.update({ armarioAlocado: lockerNumber });
+    }
+  } catch (errSyncLocker) {
+    console.error("[LOCKER SYNC] Erro ao sincronizar armarioAlocado em compras/orders:", errSyncLocker);
+  }
+}
+
 async function reserveLockerForApprovedTicket(
   db: any,
   customerDetails: { firstName: string; lastName: string; email: string; phone: string; document: string },
@@ -8461,10 +8479,41 @@ async function reserveLockerForApprovedTicket(
       }
     }
 
+    const cleanCpf = (customerDetails.document || '').replace(/\D/g, '');
+    const cleanEmail = (customerDetails.email || '').toLowerCase().trim();
+
+    // 1. Verificar se já existe armário para este voucher
     const existingRes = await db.collection("pdv_armarios").where("codigoSite", "==", voucherCode).limit(1).get();
     if (!existingRes.empty) {
-      console.log(`[LOCKER RESERVATION] Armário já reservado anteriormente para este voucher: ${voucherCode}`);
+      const lockerDoc = existingRes.docs[0];
+      const lockerNum = lockerDoc.data().numero || lockerDoc.id;
+      console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este voucher: ${voucherCode}`);
+      await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
       return;
+    }
+
+    // 2. Verificar se já existe armário para este CPF (se informado)
+    if (cleanCpf) {
+      const existingCpf = await db.collection("pdv_armarios").where("clienteCpf", "==", customerDetails.document).limit(1).get();
+      if (!existingCpf.empty) {
+        const lockerDoc = existingCpf.docs[0];
+        const lockerNum = lockerDoc.data().numero || lockerDoc.id;
+        console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este CPF: ${customerDetails.document}`);
+        await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+        return;
+      }
+    }
+
+    // 3. Verificar se já existe armário para este email
+    if (cleanEmail) {
+      const existingEmail = await db.collection("pdv_armarios").where("clienteEmail", "==", customerDetails.email).limit(1).get();
+      if (!existingEmail.empty) {
+        const lockerDoc = existingEmail.docs[0];
+        const lockerNum = lockerDoc.data().numero || lockerDoc.id;
+        console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este e-mail: ${customerDetails.email}`);
+        await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+        return;
+      }
     }
 
     let lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").get();
@@ -8476,6 +8525,7 @@ async function reserveLockerForApprovedTicket(
 
     if (candidates.length > 0) {
       const lockerDoc = candidates[0];
+      const lockerNum = lockerDoc.data().numero || lockerDoc.id;
       await lockerDoc.ref.update({
         status: "reservado",
         clienteNome: fullName,
@@ -8486,7 +8536,8 @@ async function reserveLockerForApprovedTicket(
         eventDate: finalEventDate || null,
         reservadoEm: new Date().toISOString()
       });
-      console.log(`[LOCKER RESERVATION] Armário #${lockerDoc.id} (30-70) reservado com sucesso para ${fullName}`);
+      await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+      console.log(`[LOCKER RESERVATION] Armário #${lockerNum} (30-70) reservado com sucesso para ${fullName}`);
     } else {
       console.log("[LOCKER RESERVATION] Nenhum armário livre na faixa 30-70 foi localizado para reservar.");
     }

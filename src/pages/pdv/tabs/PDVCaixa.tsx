@@ -237,7 +237,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         const evt = eventos.find((e: any) => e.id === eventoSelecionado);
         if (evt) {
             const qsArm = await getDocs(collection(db, 'pdv_armarios'));
-            const armariosDisponiveis = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}))
+            const todosArmarios = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}));
+            const armariosDisponiveis = todosArmarios
               .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 30 && parseInt(a.numero) <= 70);
             
             // Randomizar armariosDisponiveis
@@ -276,7 +277,6 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
             const targetId = String(eventoSelecionado || "");
 
             for (const compDoc of snapCompras.docs) {
-               if (armariosDisponiveis.length === 0) break;
                const c = compDoc.data();
                const docTitle = (c.nomeEvento || c.eventoId || c.ingresso?.eventoNome || c.items?.title || "").toUpperCase().trim();
                const matchEvent = 
@@ -291,21 +291,44 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
                const isApproved = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
                
-               if (matchEvent && matchDate && isApproved && !c.usado && !c.armarioAlocado) {
-                  const armAlocado = armariosDisponiveis.pop();
-                  if (armAlocado) {
-                      await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), {
-                         status: 'reservado',
-                         clienteNome: c.nome || c.customerName || c.clienteNome || 'Comprador Online',
-                         clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
-                         clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                         clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
-                         codigoSite: c.codigoIngresso || compDoc.id,
-                         eventDate: dataEdicaoEvento,
-                         reservadoEm: new Date().toISOString()
-                      });
-                      await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
-                      alocadosCount++;
+               if (matchEvent && matchDate && isApproved && !c.usado) {
+                  const voucherCode = c.codigoIngresso || compDoc.id;
+                  const cpfClean = (c.clienteCpf || c.customerDetails?.document || '').replace(/\D/g, '');
+                  const emailClean = (c.email || c.customerEmail || c.clienteEmail || '').toLowerCase().trim();
+
+                  // Checar se já existe armário alocado/reservado para este voucher, CPF ou e-mail
+                  const existingLocker = todosArmarios.find(a => 
+                    (voucherCode && a.codigoSite === voucherCode) ||
+                    (cpfClean && a.clienteCpf && a.clienteCpf.replace(/\D/g, '') === cpfClean) ||
+                    (emailClean && a.clienteEmail && a.clienteEmail.toLowerCase().trim() === emailClean)
+                  );
+
+                  if (existingLocker) {
+                    if (!c.armarioAlocado || c.armarioAlocado !== existingLocker.numero) {
+                      await updateDoc(compDoc.ref, { armarioAlocado: existingLocker.numero });
+                    }
+                    continue;
+                  }
+
+                  if (!c.armarioAlocado) {
+                    if (armariosDisponiveis.length === 0) break;
+                    const armAlocado = armariosDisponiveis.pop();
+                    if (armAlocado) {
+                        const newArmData = {
+                           status: 'reservado',
+                           clienteNome: c.nome || c.customerName || c.clienteNome || 'Comprador Online',
+                           clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                           clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                           clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                           codigoSite: voucherCode,
+                           eventDate: dataEdicaoEvento,
+                           reservadoEm: new Date().toISOString()
+                        };
+                        await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), newArmData);
+                        await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
+                        todosArmarios.push({ id: armAlocado.id, ...newArmData, numero: armAlocado.numero });
+                        alocadosCount++;
+                    }
                   }
                }
             }
