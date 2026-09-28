@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, ArrowLeft, ArrowRight, CheckCircle, FloppyDisk, DownloadSimple, Article, Phone } from '@phosphor-icons/react';
-import { collection, query, getDocs, doc, setDoc, addDoc, where, limit, onSnapshot } from 'firebase/firestore';
+import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, ArrowLeft, ArrowRight, CheckCircle, FloppyDisk, DownloadSimple, Article, Phone, House, UsersThree, Clock, Plus, Trash, CreditCard, CurrencyDollar, UserPlus } from '@phosphor-icons/react';
+import { collection, query, getDocs, doc, setDoc, addDoc, where, limit, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
 import { registrarAuditoria } from '../utils/auditoria';
+import { formatName, formatPhone } from '../../../utils/formValidation';
 
 const cleanNameText = (val: string) => {
   if (!val) return '';
@@ -41,6 +42,44 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   const [filterLowStockOnly, setFilterLowStockOnly] = useState(true);
   const [searchStockTerm, setSearchStockTerm] = useState('');
   const [globalCaixa, setGlobalCaixa] = useState<any>(null);
+
+  // STATES EXCLUSIVOS DO MODO LOCAÇÃO DO ESPAÇO
+  const [tipoTurno, setTipoTurno] = useState<'evento' | 'locacao'>('evento');
+  const [leadsLocacao, setLeadsLocacao] = useState<any[]>([]);
+  const [loadingLeadsLocacao, setLoadingLeadsLocacao] = useState(false);
+  const [selectedLeadId, setSelectedLeadId] = useState<string>('');
+
+  const [locacaoNome, setLocacaoNome] = useState('');
+  const [locacaoContratanteNome, setLocacaoContratanteNome] = useState('');
+  const [locacaoContratanteSobrenome, setLocacaoContratanteSobrenome] = useState('');
+  const [locacaoContratanteWhatsapp, setLocacaoContratanteWhatsapp] = useState('');
+  const [locacaoContratanteEmail, setLocacaoContratanteEmail] = useState('');
+  const [locacaoContratanteCpf, setLocacaoContratanteCpf] = useState('');
+  const [locacaoData, setLocacaoData] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  });
+  const [locacaoHorarioInicio, setLocacaoHorarioInicio] = useState('15:00');
+  const [locacaoDuracaoHoras, setLocacaoDuracaoHoras] = useState(2);
+
+  const [locacaoValorTotal, setLocacaoValorTotal] = useState('600.00');
+  const [locacaoSinalPago, setLocacaoSinalPago] = useState('300.00');
+  const [locacaoMetodoSinal, setLocacaoMetodoSinal] = useState('Pix');
+  const [locacaoTaxaHoraExtra, setLocacaoTaxaHoraExtra] = useState(50);
+
+  const [locacaoParticipantes, setLocacaoParticipantes] = useState<Array<{
+    id: string;
+    nome: string;
+    sobrenome: string;
+    whatsapp: string;
+    email: string;
+    cpf: string;
+  }>>([]);
+  const [novoPartNome, setNovoPartNome] = useState('');
+  const [novoPartSobrenome, setNovoPartSobrenome] = useState('');
+  const [novoPartWhatsapp, setNovoPartWhatsapp] = useState('');
+  const [novoPartEmail, setNovoPartEmail] = useState('');
+  const [novoPartCpf, setNovoPartCpf] = useState('');
 
   useEffect(() => {
      import('firebase/firestore').then(({ doc, onSnapshot }) => {
@@ -164,7 +203,303 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     fetchDados();
   }, []);
 
+  // Carregar solicitações do formulário da página /locacao
+  useEffect(() => {
+    if (!caixaAberto && tipoTurno === 'locacao') {
+      setLoadingLeadsLocacao(true);
+      getDocs(collection(db, 'leads')).then(snap => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() as any }))
+          .filter(lead => {
+            const orig = (lead.origin || '').toLowerCase();
+            return orig.includes('locação') || orig.includes('locacao') || (Array.isArray(lead.tags) && lead.tags.includes('RES_LOCACAO'));
+          });
+        list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+        setLeadsLocacao(list);
+      }).catch(err => {
+        console.error("Erro ao buscar leads de locação:", err);
+      }).finally(() => {
+        setLoadingLeadsLocacao(false);
+      });
+    }
+  }, [caixaAberto, tipoTurno]);
+
+  const calculateHorarioFim = (horaInicio: string, duracaoHoras: number) => {
+    if (!horaInicio) return '17:00';
+    const [h, m] = horaInicio.split(':').map(Number);
+    const endH = (h + Number(duracaoHoras || 2)) % 24;
+    return `${String(endH).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}`;
+  };
+
+  const handleSelectLeadLocacao = (lead: any) => {
+    setSelectedLeadId(lead.id);
+    const fullName = lead.name || '';
+    const parts = fullName.trim().split(' ');
+    const fName = parts[0] || '';
+    const lName = parts.slice(1).join(' ') || '';
+
+    const orig = (lead.origin || '').trim();
+    setLocacaoNome(orig ? `Locação: ${orig.replace('Reserva Form:', '').trim()}` : `Locação: ${fullName}`);
+    setLocacaoContratanteNome(fName);
+    setLocacaoContratanteSobrenome(lName);
+    setLocacaoContratanteWhatsapp(lead.phone || '');
+    setLocacaoContratanteEmail(lead.email || '');
+    setLocacaoContratanteCpf(lead.cpf || '');
+
+    if (lead.reservationDate) {
+      setLocacaoData(lead.reservationDate);
+    }
+    if (lead.reservationTime) {
+      setLocacaoHorarioInicio(lead.reservationTime);
+    }
+
+    const origLower = orig.toLowerCase();
+    if (origLower.includes('gravacao') || origLower.includes('gravação')) {
+      setLocacaoDuracaoHoras(2);
+      setLocacaoValorTotal('600.00'); // 6 pessoas x 100
+      setLocacaoSinalPago('300.00');
+    } else if (origLower.includes('prive') || origLower.includes('privê')) {
+      setLocacaoDuracaoHoras(4);
+      setLocacaoValorTotal('900.00');
+      setLocacaoSinalPago('450.00');
+    }
+
+    if (fullName) {
+      setLocacaoParticipantes([
+        {
+          id: 'lead-master-1',
+          nome: fName,
+          sobrenome: lName,
+          whatsapp: lead.phone || '',
+          email: lead.email || '',
+          cpf: lead.cpf || ''
+        }
+      ]);
+    }
+  };
+
+  const handleAddParticipant = () => {
+    if (!novoPartNome.trim()) {
+      alert("Por favor, informe ao menos o primeiro nome do participante.");
+      return;
+    }
+    const novo = {
+      id: `part-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      nome: formatName(novoPartNome),
+      sobrenome: formatName(novoPartSobrenome),
+      whatsapp: formatPhone(novoPartWhatsapp),
+      email: novoPartEmail.toLowerCase().trim(),
+      cpf: novoPartCpf.replace(/\D/g, '')
+    };
+    setLocacaoParticipantes(prev => [...prev, novo]);
+    setNovoPartNome('');
+    setNovoPartSobrenome('');
+    setNovoPartWhatsapp('');
+    setNovoPartEmail('');
+    setNovoPartCpf('');
+  };
+
+  const handleRemoveParticipant = (id: string) => {
+    setLocacaoParticipantes(prev => prev.filter(p => p.id !== id));
+  };
+
+  const handleAbrirCaixaLocacao = async () => {
+    if (!funcionario || funcionario === 'novo') {
+      alert("Selecione o funcionário responsável pela abertura.");
+      return;
+    }
+    if (!locacaoNome.trim()) {
+      alert("Por favor, informe o nome ou descrição da locação.");
+      return;
+    }
+    if (!locacaoContratanteNome.trim()) {
+      alert("Por favor, informe o nome do contratante responsável pela locação.");
+      return;
+    }
+    if (locacaoParticipantes.length === 0) {
+      alert("Por favor, cadastre ao menos 1 participante na locação.");
+      return;
+    }
+
+    // Verificar se há comandas abertas de turnos anteriores
+    try {
+      const { collection, getDocs, query, where } = await import('firebase/firestore');
+      const qComandas = query(collection(db, 'comandas'), where('status', '==', 'aberta'));
+      const snapComandas = await getDocs(qComandas);
+      if (!snapComandas.empty) {
+        const detalhesAbertas = snapComandas.docs.map(d => {
+          const cd = d.data();
+          return `• ${cd.clienteNome || 'Cliente'} (Armário ${cd.armarioNumero || cd.armarioId || 'S/N'})`;
+        }).join('\n');
+
+        const msg = `Não é possível abrir um novo caixa enquanto houver comanda(s) em aberto:\n\n${detalhesAbertas}\n\nÉ obrigatório dar baixa ou fechar as comandas pendentes antes de iniciar um novo turno.`;
+        if (setActiveTab) {
+          const querIrFechamento = window.confirm(`${msg}\n\nDeseja ir para a tela de Fechamento/Comandas para verificar estas comandas?`);
+          if (querIrFechamento) {
+            setActiveTab('fechamento');
+          }
+        } else {
+          alert(msg);
+        }
+        return;
+      }
+    } catch(errComandas) {
+      console.error("Erro ao verificar comandas abertas:", errComandas);
+    }
+
+    const valTroco = parseFloat(valorInicial || '0');
+    const valorTotalNum = parseFloat(locacaoValorTotal || '0');
+    const sinalPagoNum = parseFloat(locacaoSinalPago || '0');
+    const saldoRestanteNum = Math.max(0, valorTotalNum - sinalPagoNum);
+    const horaFimPrevisto = calculateHorarioFim(locacaoHorarioInicio, locacaoDuracaoHoras);
+
+    try {
+      // 1. Alocar armários livres para cada participante
+      const snapArm = await getDocs(collection(db, 'pdv_armarios'));
+      const armariosLivres = snapArm.docs
+        .map(d => ({ id: d.id, ...d.data() as any }))
+        .filter(a => a.categoria === 'Armário' && a.status === 'livre');
+
+      const { doc, setDoc, updateDoc, writeBatch } = await import('firebase/firestore');
+      const batch = writeBatch(db);
+
+      const participantesAlocados: any[] = [];
+      let armIdx = 0;
+
+      for (const p of locacaoParticipantes) {
+        const arm = armariosLivres[armIdx];
+        armIdx++;
+        const armNumero = arm ? (arm.numero || arm.id) : null;
+        const comandaId = `LOC_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`;
+        const comandaNumero = armNumero ? parseInt(armNumero, 10) : (100 + armIdx);
+
+        const nomeCompleto = `${p.nome} ${p.sobrenome}`.trim();
+        const comandaData = {
+          id: comandaId,
+          numeroComanda: comandaNumero,
+          clienteNome: nomeCompleto,
+          clienteWhatsapp: p.whatsapp,
+          clienteEmail: p.email,
+          clienteCpf: p.cpf,
+          armarioNumero: armNumero,
+          armarioId: armNumero,
+          status: 'aberta',
+          tipoEntrada: 'Locação',
+          valorEntrada: 0, // Regra solicitada: entrada zerada, só cobra produtos consumidos!
+          itens: [],
+          totalConsumo: 0,
+          totalPago: 0,
+          horaEntrada: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+          isLocacao: true,
+          locacaoNome: locacaoNome,
+          contratantePrincipal: `${locacaoContratanteNome} ${locacaoContratanteSobrenome}`.trim()
+        };
+
+        batch.set(doc(db, 'comandas', comandaId), comandaData);
+
+        if (arm) {
+          batch.update(doc(db, 'pdv_armarios', arm.id), {
+            status: 'ocupado',
+            clienteNome: nomeCompleto,
+            clienteWhatsapp: p.whatsapp,
+            clienteEmail: p.email,
+            clienteCpf: p.cpf,
+            comandaAtualId: comandaId,
+            horaEntrada: new Date().toISOString(),
+            reservadoEm: null,
+            eventDate: locacaoData
+          });
+        }
+
+        participantesAlocados.push({
+          ...p,
+          comandaId,
+          armarioNumero
+        });
+      }
+
+      await batch.commit();
+
+      // 2. Montar objeto com metadados completos da locação
+      const locacaoObj = {
+        isLocacao: true,
+        nome: locacaoNome,
+        contratanteNome: locacaoContratanteNome,
+        contratanteSobrenome: locacaoContratanteSobrenome,
+        contratanteWhatsapp: locacaoContratanteWhatsapp,
+        contratanteEmail: locacaoContratanteEmail,
+        contratanteCpf: locacaoContratanteCpf,
+        dataLocacao: locacaoData,
+        horarioInicio: locacaoHorarioInicio,
+        duracaoHoras: Number(locacaoDuracaoHoras),
+        horarioFimPrevisto: horaFimPrevisto,
+        valorTotal: valorTotalNum,
+        sinalPago: sinalPagoNum,
+        metodoPagamentoSinal: locacaoMetodoSinal,
+        saldoRestante: saldoRestanteNum,
+        taxaHoraExtraPessoa: Number(locacaoTaxaHoraExtra || 50),
+        participantes: participantesAlocados,
+        quantidadeParticipantes: participantesAlocados.length
+      };
+
+      const eventoObj = {
+        id: 'locacao-privada',
+        title: locacaoNome,
+        date: locacaoData,
+        isLocacao: true,
+        startTime: locacaoHorarioInicio,
+        closingTime: horaFimPrevisto,
+        duracaoHoras: Number(locacaoDuracaoHoras),
+        locacaoData: locacaoObj
+      };
+
+      // 3. Salvar no admin_config/pdv_caixa_atual
+      await setDoc(doc(db, 'admin_config', 'pdv_caixa_atual'), {
+        aberto: true,
+        isLocacao: true,
+        horaAbertura: new Date(),
+        funcionario: funcionario,
+        valorInicial: valTroco,
+        evento: eventoObj
+      });
+
+      // 4. Se veio de um lead de locação, atualizar status
+      if (selectedLeadId) {
+        try {
+          await updateDoc(doc(db, 'leads', selectedLeadId), {
+            status: 'atendido_pdv',
+            dataAtendimento: new Date().toISOString(),
+            caixaAbertoPor: funcionario
+          });
+        } catch(eLeadUp) {
+          console.error("Erro ao atualizar lead de locação:", eLeadUp);
+        }
+      }
+
+      // 5. Auditoria
+      await registrarAuditoria('abertura_caixa_locacao', {
+        funcionario,
+        locacao: locacaoNome,
+        valorTotal: valorTotalNum,
+        sinalPago: sinalPagoNum,
+        metodoPagamentoSinal: locacaoMetodoSinal,
+        saldoRestante: saldoRestanteNum,
+        duracaoHoras: locacaoDuracaoHoras,
+        participantes: participantesAlocados.length
+      }, funcionario);
+
+      onAbrirCaixa(valTroco, funcionario, eventoObj);
+
+    } catch (err) {
+      console.error("Erro ao abrir caixa de locação:", err);
+      alert("Erro ao abrir caixa de locação. Verifique o console.");
+    }
+  };
+
   const handleConfirmaAbertura = async () => {
+    if (tipoTurno === 'locacao') {
+      return handleAbrirCaixaLocacao();
+    }
     if (!funcionario || funcionario === 'novo') {
       alert("Selecione o funcionário responsável pela abertura.");
       return;
@@ -501,395 +836,897 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full mt-4">
            {/* Assistente de Passos de Abertura */}
            <div className="bg-black/50 border border-white/10 p-6 rounded shadow-lg">
-              <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
-                 {[
-                    { key: 'responsavel', label: '1. Responsável', emoji: '👤' },
-                    { key: 'evento', label: '2. Evento', emoji: '📅' },
-                    { key: 'valor_inicial', label: '3. Valor Inicial', emoji: '💵' },
-                    { key: 'estoque', label: '4. Estoque', emoji: '📦' }
-                 ].map((stepItem, idx) => {
-                    const isPassed = ['responsavel', 'evento', 'valor_inicial', 'estoque'].indexOf(stepAbertura) >= idx;
-                    const isCurrent = stepAbertura === stepItem.key;
-                    return (
-                       <div key={stepItem.key} className="flex flex-col items-center gap-1 shrink-0">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-oswald text-xs font-bold transition-all ${isCurrent ? 'bg-[#ff4d00] text-black font-extrabold ring-4 ring-[#ff4d00]/20 scale-110' : isPassed ? 'bg-green-500 text-black' : 'bg-[#0f0f0f] border border-white/20 text-gray-400'}`}>
-                             {isPassed && !isCurrent ? '✓' : idx + 1}
-                          </div>
-                          <span className={`text-[10px] md:text-xs font-oswald uppercase tracking-wider ${isCurrent ? 'text-[#ff4d00] font-bold' : isPassed ? 'text-green-500' : 'text-gray-500'}`}>
-                             {stepItem.label.split('. ')[1]}
-                          </span>
-                       </div>
-                    );
-                 })}
-              </div>
+               <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
+                  {[
+                     { key: 'responsavel', label: '1. Responsável', emoji: '👤' },
+                     { key: 'evento', label: tipoTurno === 'locacao' ? '2. Locação' : '2. Evento', emoji: tipoTurno === 'locacao' ? '🏠' : '📅' },
+                     { key: 'valor_inicial', label: tipoTurno === 'locacao' ? '3. Valores Locação' : '3. Valor Inicial', emoji: '💵' },
+                     { key: 'estoque', label: tipoTurno === 'locacao' ? '4. Participantes' : '4. Estoque', emoji: tipoTurno === 'locacao' ? '👥' : '📦' }
+                  ].map((stepItem, idx) => {
+                     const isPassed = ['responsavel', 'evento', 'valor_inicial', 'estoque'].indexOf(stepAbertura) >= idx;
+                     const isCurrent = stepAbertura === stepItem.key;
+                     return (
+                        <div key={stepItem.key} className="flex flex-col items-center gap-1 shrink-0">
+                           <div className={`w-8 h-8 rounded-full flex items-center justify-center font-oswald text-xs font-bold transition-all ${isCurrent ? 'bg-[#ff4d00] text-black font-extrabold ring-4 ring-[#ff4d00]/20 scale-110' : isPassed ? 'bg-green-500 text-black' : 'bg-[#0f0f0f] border border-white/20 text-gray-400'}`}>
+                              {isPassed && !isCurrent ? '✓' : idx + 1}
+                           </div>
+                           <span className={`text-[10px] md:text-xs font-oswald uppercase tracking-wider ${isCurrent ? 'text-[#ff4d00] font-bold' : isPassed ? 'text-green-500' : 'text-gray-500'}`}>
+                              {stepItem.label.split('. ')[1]}
+                           </span>
+                        </div>
+                     );
+                  })}
+               </div>
 
-              {/* PASSO 1 - RESPONSÁVEL */}
-              {stepAbertura === 'responsavel' && (
-                 <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
-                       <span>👤</span> Escolha o Responsável pelo Caixa
-                    </h3>
-                    <p className="font-barlow text-gray-400 text-sm mb-6">Selecione o operador responsável pelo turno atual.</p>
+               {/* PASSO 1 - RESPONSÁVEL */}
+               {stepAbertura === 'responsavel' && (
+                  <div className="animate-fadeIn">
+                     <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
+                        <span>👤</span> Escolha o Responsável pelo Caixa
+                     </h3>
+                     <p className="font-barlow text-gray-400 text-sm mb-6">Selecione o operador responsável pelo turno atual.</p>
 
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                       {funcionarios.map(f => {
-                         const mNome = cleanNameText(f.name || f.nome || 'Desconhecido');
-                         return (
-                           <button 
-                              key={f.id}
-                              onClick={() => setFuncionario(mNome)}
-                              className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500'}`}
-                           >
-                              
-                              <span>{mNome}</span>
-                           </button>
-                         );
-                       })}
-                    </div>
-
-                    <div className="flex justify-end gap-3 mt-8 border-t border-white/10 pt-4">
-                       <button
-                          onClick={() => {
-                             if (!funcionario) {
-                                alert("Por favor, selecione o responsável!");
-                                return;
-                             }
-                             setStepAbertura('evento');
-                          }}
-                          className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
-                       >
-                          Continuar <ArrowRight size={16} />
-                       </button>
-                    </div>
-                 </div>
-              )}
-
-              {/* PASSO 2 - EVENTO */}
-              {stepAbertura === 'evento' && (
-                 <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
-                       <span>📅</span> Selecione o Evento do Turno
-                    </h3>
-                    <p className="font-barlow text-gray-400 text-sm mb-6">Defina o evento e a edição/data correspondente para realizar as vendas.</p>
-
-                    <div className="mb-6">
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Filtrar por dia da semana</label>
-                       <div className="grid grid-cols-5 gap-2 mb-6">
-                          {[
-                            { id: 3, label: 'Qua' },
-                            { id: 4, label: 'Qui' },
-                            { id: 5, label: 'Sex' },
-                            { id: 6, label: 'Sáb' },
-                            { id: 0, label: 'Dom' }
-                          ].map(d => (
-                             <button
-                                key={d.id}
-                                onClick={() => { setDiaSemanaSelecionado(d.id); setEventoSelecionado(''); }}
-                                className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
-                             >
-                                {d.label}
-                             </button>
-                          ))}
-                       </div>
-
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
-                       {!eventoSelecionado ? (
-                          <div className="space-y-4">
-                             <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                               {eventosDoDia.map(evt => {
-                                  let datesStr = evtDayStr;
-                                  if (evt.selectedDates && Array.isArray(evt.selectedDates) && evt.selectedDates.length > 0) {
-                                      const matchingDates = evt.selectedDates.filter((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado).sort();
-                                      if (matchingDates.length > 0) {
-                                          datesStr = matchingDates.map(d => d.split('-').reverse().join('/')).join(', ');
-                                      }
-                                  }
-                                  return (
-                                  <button 
-                                    key={evt.id} 
-                                    onClick={() => { setEventoSelecionado(evt.id); setDataEdicaoEvento(''); }}
-                                    className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-[#ff4d00]' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
-                                  >
-                                     <span className="font-oswald uppercase tracking-widest text-lg">{evt.emoji || '📅'} {evt.title}</span>
-                                     <span className="font-barlow text-sm text-gray-400">{datesStr} ( {evtDayStr} )</span>
-                                  </button>
-                                  );
-                               })}
-                               {eventosDoDia.length === 0 && (
-                                  <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento semanal cadastrado para {evtDayStr}.</p>
-                               )}
-                             </div>
-                          </div>
-                       ) : (
-                          <div className="flex flex-col gap-4">
-                             <div className="bg-[#0a0a0a] p-4 border border-[#ff4d00] rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
-                                <div className="flex gap-3 text-[#ff4d00] items-start">
-                                  <CalendarBlank size={24} className="mt-1 shrink-0" />
-                                  <div className="flex flex-col items-start text-left">
-                                     <p className="font-oswald uppercase tracking-widest leading-none mb-1 text-base">{eventos.find(e => e.id === eventoSelecionado)?.title}</p>
-                                     <p className="font-barlow text-sm opacity-80 mb-1">({evtDayStr})</p>
-                                  </div>
-                                </div>
-                                <button onClick={(e) => { e.stopPropagation(); setEventoSelecionado(''); }} className="bg-white/5 px-3 py-2 rounded text-xs font-oswald uppercase text-gray-400 hover:text-white transition-colors border border-white/10 shrink-0">Trocar</button>
-                             </div>
-
-                             <div className="mt-2">
-                                <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-3">Qual a edição / data do evento? *</label>
-                                <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
-                                   {upcomingDatesForSelectedEvent.map((d: string) => {
-                                     const [y, m, day] = d.split('-');
-                                     const isSel = dataEdicaoEvento === d;
-                                     const isPast = d < dataAberturaBase;
-                                     return (
-                                        <button 
-                                           key={d}
-                                           onClick={() => { if (!isPast) setDataEdicaoEvento(d) }}
-                                           className={`p-3 rounded border font-oswald font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-extrabold shadow-sm' : 'bg-black text-white border-white/10 hover:border-[#ff4d00]'}`}
-                                           disabled={isPast}
-                                        >
-                                           {day}/{m}
-                                        </button>
-                                     );
-                                  })}
-                                </div>
-                             </div>
-                          </div>
-                       )}
-                    </div>
-
-                    <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
-                       <button
-                          onClick={() => setStepAbertura('responsavel')}
-                          className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
-                       >
-                          <ArrowLeft size={16} /> Voltar
-                       </button>
-                       <button
-                          onClick={() => {
-                             if (!eventoSelecionado) {
-                                alert("Selecione o evento!");
-                                return;
-                             }
-                             if (!dataEdicaoEvento) {
-                                alert("Selecione a data do evento!");
-                                return;
-                             }
-                             setStepAbertura('valor_inicial');
-                          }}
-                          className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
-                       >
-                          Continuar <ArrowRight size={16} />
-                       </button>
-                    </div>
-                 </div>
-              )}
-
-              {/* PASSO 3 - VALOR INICIAL */}
-              {stepAbertura === 'valor_inicial' && (
-                 <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
-                       <span>💵</span> Defina o Saldo Inicial em Caixa
-                    </h3>
-                    <p className="font-barlow text-gray-400 text-sm mb-6">Com quanto em dinheiro (troco inicial) o caixa está iniciando as operações de hoje?</p>
-
-                    <div className="mb-6 bg-black/35 p-6 rounded border border-white/5">
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Dinheiro de Abertura *</label>
-                       <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-barlow text-lg">R$</span>
-                          <input 
-                            type="number" 
-                            value={valorInicial}
-                            onChange={e => setValorInicial(e.target.value)}
-                            placeholder="0,00"
-                            className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-2xl focus:border-[#ff4d00] outline-none transition-colors"
-                          />
-                       </div>
-                    </div>
-
-                    <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
-                       <button
-                          onClick={() => setStepAbertura('evento')}
-                          className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
-                       >
-                          <ArrowLeft size={16} /> Voltar
-                       </button>
-                       <button
-                          onClick={() => {
-                             const parsed = parseFloat(valorInicial || '0');
-                             if (isNaN(parsed) || parsed < 0) {
-                                alert("Por favor, digite um valor monetário válido para o troco inicial.");
-                                return;
-                             }
-                             setStepAbertura('estoque');
-                          }}
-                          className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
-                       >
-                          Continuar <ArrowRight size={16} />
-                       </button>
-                    </div>
-                 </div>
-              )}
-
-              {/* PASSO 4 - ESTOQUE & CONFIRMAR */}
-              {stepAbertura === 'estoque' && (
-                 <div className="animate-fadeIn">
-                    <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
-                       <span>📦</span> Verificação de Estoque Mínimo
-                    </h3>
-                    <p className="font-barlow text-gray-400 text-sm mb-4">
-                       Antes de abrir o caixa, verifique os produtos críticos ou abaixo do estoque mínimo e atualize seu estoque rapidamente se necessário!
-                    </p>
-
-                    {/* Alerta de Produtos Críticos */}
-                    {(() => {
-                       const criticos = produtosDB.filter(p => (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0));
-                       if (criticos.length > 0) {
+                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        {funcionarios.map(f => {
+                          const mNome = cleanNameText(f.name || f.nome || 'Desconhecido');
                           return (
-                             <div className="bg-red-500/10 border border-red-500/30 p-4 rounded text-red-500 text-sm font-oswald flex items-start gap-3 mb-6 animate-pulse">
-                                <Warning size={20} className="shrink-0 mt-0.5" />
-                                <div>
-                                   <p className="font-bold uppercase tracking-wide">ATENÇÃO: {criticos.length} PRODUTOS ABAIXO DO ESTOQUE MÍNIMO!</p>
-                                   <p className="font-barlow text-gray-300 text-xs mt-1">Sugerimos reabastecer as geladeiras ou atualizar as quantidades abaixo para evitar furos de consumo durante o evento.</p>
-                                </div>
-                             </div>
+                            <button 
+                               key={f.id}
+                               onClick={() => setFuncionario(mNome)}
+                               className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500'}`}
+                            >
+                               <span>{mNome}</span>
+                            </button>
                           );
-                       }
-                       return (
-                          <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-green-500 text-sm font-oswald flex items-start gap-3 mb-6">
-                             <CheckCircle size={20} className="shrink-0 mt-0.5" />
-                             <div>
-                                <p className="font-bold uppercase tracking-wide">ESTOQUE PARCIALMENTE SEGURO!</p>
-                                <p className="font-barlow text-gray-300 text-xs mt-1">Nenhum produto está abaixo do limite mínimo recomendado no momento.</p>
-                             </div>
-                          </div>
-                       );
-                    })()}
+                        })}
+                     </div>
 
-                    {/* Barra de Busca e Filtro de Estoque */}
-                    <div className="flex gap-3 mb-4">
-                       <div className="relative flex-1">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                             <MagnifyingGlass size={16} />
-                          </span>
-                          <input 
-                             type="text"
-                             value={searchStockTerm}
-                             onChange={e => setSearchStockTerm(e.target.value)}
-                             placeholder="Pesquisar produto no estoque..."
-                             className="w-full bg-black/40 border border-white/10 pl-9 pr-3 py-2 rounded text-xs text-white outline-none focus:border-[#ff4d00]"
-                          />
-                       </div>
-                       <button
-                          type="button"
-                          onClick={() => setFilterLowStockOnly(!filterLowStockOnly)}
-                          className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border ${filterLowStockOnly ? 'bg-[#ff4d00]/20 border-[#ff4d00] text-[#ff4d00]' : 'bg-black/20 border-white/10 text-gray-400 hover:border-white/30'}`}
-                       >
-                          {filterLowStockOnly ? '⚠️ Abaixo do Mínimo' : '📦 Todos os Produtos'}
-                       </button>
-                    </div>
+                     <div className="flex justify-end gap-3 mt-8 border-t border-white/10 pt-4">
+                        <button
+                           onClick={() => {
+                              if (!funcionario) {
+                                 alert("Por favor, selecione o responsável!");
+                                 return;
+                              }
+                              setStepAbertura('evento');
+                           }}
+                           className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                        >
+                           Continuar <ArrowRight size={16} />
+                        </button>
+                     </div>
+                  </div>
+               )}
 
-                    <div className="max-h-[250px] overflow-y-auto pr-2 custom-scrollbar border border-white/5 rounded bg-black/30">
-                       <table className="w-full text-left border-collapse">
-                          <thead>
-                             <tr className="border-b border-white/10 bg-black/50 text-[10px] uppercase font-oswald text-gray-400 tracking-wider">
-                                <th className="p-3">Nome</th>
-                                <th className="p-3 text-center">Mín</th>
-                                <th className="p-3 text-center">Atual</th>
-                                <th className="p-3 text-right">Ação Rápida</th>
-                             </tr>
-                          </thead>
-                          <tbody>
-                             {(() => {
-                                const listFiltered = produtosDB.filter(p => {
-                                   const matchesSearch = p.nome?.toLowerCase().includes(searchStockTerm.toLowerCase());
-                                   const isLow = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
-                                   if (filterLowStockOnly) {
-                                      return matchesSearch && (isLow || (p.estoqueAtual || 0) === 0);
-                                   }
-                                   return matchesSearch;
-                                });
-                                
-                                if (listFiltered.length === 0) {
-                                   return (
-                                      <tr>
-                                         <td colSpan={4} className="p-6 text-center text-xs font-barlow text-gray-500">Nenhum produto para gerenciar nesta visualização.</td>
-                                      </tr>
-                                   );
-                                }
+               {/* PASSO 2 - EVENTO OU LOCAÇÃO */}
+               {stepAbertura === 'evento' && (
+                  <div className="animate-fadeIn">
+                     {/* SELETOR DE MODALIDADE DE TURNO */}
+                     <div className="flex bg-[#0a0a0a] p-1.5 rounded-lg border border-white/10 mb-6 gap-2">
+                        <button
+                           type="button"
+                           onClick={() => setTipoTurno('evento')}
+                           className={`flex-1 py-3 px-4 rounded font-oswald uppercase tracking-wider text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${tipoTurno === 'evento' ? 'bg-[#ff4d00] text-black shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                        >
+                           <CalendarBlank size={18} />
+                           <span>Evento do Clube (Qua - Dom)</span>
+                        </button>
+                        <button
+                           type="button"
+                           onClick={() => {
+                              setTipoTurno('locacao');
+                              if (!locacaoNome) setLocacaoNome('Locação Privada do Espaço');
+                           }}
+                           className={`flex-1 py-3 px-4 rounded font-oswald uppercase tracking-wider text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${tipoTurno === 'locacao' ? 'bg-[#ff4d00] text-black shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                        >
+                           <House size={18} />
+                           <span>Locação do Espaço (Privado)</span>
+                        </button>
+                     </div>
 
-                                return listFiltered.map(p => {
-                                   const isCrit = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
-                                   return (
-                                      <tr key={p.id} className="border-b border-white/5 hover:bg-white/[0.02] text-xs transition-colors">
-                                         <td className="p-3">
-                                            <p className="font-oswald text-white font-medium">{p.nome}</p>
-                                            <p className="text-[10px] text-gray-500 font-barlow capitalize">{p.categoria || 'Geral'}</p>
-                                         </td>
-                                         <td className="p-3 text-center font-mono text-gray-400">
-                                            {p.estoqueMinimo || 0}
-                                         </td>
-                                         <td className="p-3 text-center font-mono font-bold">
-                                            <span className={`${isCrit ? 'text-red-500 bg-red-500/5 px-2 py-0.5 rounded border border-red-500/20' : 'text-green-500'}`}>
-                                               {p.estoqueAtual || 0}
-                                            </span>
-                                         </td>
-                                         <td className="p-3 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                               <input 
-                                                  type="number" 
-                                                  disabled={savingEstoqueId === p.id}
-                                                  defaultValue={p.estoqueAtual || 0}
-                                                  id={`est-${p.id}`}
-                                                  className="w-20 bg-black border border-white/10 rounded px-3 py-1.5 text-center font-mono text-white text-sm focus:border-[#ff4d00]"
-                                               />
-                                               <button
-                                                  type="button"
-                                                  title="Salvar quantidade estoque"
-                                                  disabled={savingEstoqueId === p.id}
-                                                  onClick={() => {
-                                                     const inp = document.getElementById(`est-${p.id}`) as HTMLInputElement;
-                                                     if (inp) {
-                                                        const valNum = parseInt(inp.value || '0');
-                                                        handleUpdateEstoque(p.id, valNum);
-                                                     }
-                                                  }}
-                                                  className="hidden p-1 px-2 border border-white/10 rounded hover:border-[#ff4d00] bg-[#0a0a0a] text-gray-400 hover:text-[#ff4d00] transition-colors items-center justify-center gap-1 shrink-0"
+                     {tipoTurno === 'evento' ? (
+                        <>
+                           <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
+                              <span>📅</span> Selecione o Evento do Turno
+                           </h3>
+                           <p className="font-barlow text-gray-400 text-sm mb-6">Defina o evento e a edição/data correspondente para realizar as vendas.</p>
+
+                           <div className="mb-6">
+                              <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Filtrar por dia da semana</label>
+                              <div className="grid grid-cols-5 gap-2 mb-6">
+                                 {[
+                                   { id: 3, label: 'Qua' },
+                                   { id: 4, label: 'Qui' },
+                                   { id: 5, label: 'Sex' },
+                                   { id: 6, label: 'Sáb' },
+                                   { id: 0, label: 'Dom' }
+                                 ].map(d => (
+                                    <button
+                                       key={d.id}
+                                       onClick={() => { setDiaSemanaSelecionado(d.id); setEventoSelecionado(''); }}
+                                       className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
+                                    >
+                                       {d.label}
+                                    </button>
+                                 ))}
+                              </div>
+
+                              <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
+                              {!eventoSelecionado ? (
+                                 <div className="space-y-4">
+                                    <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                                      {eventosDoDia.map(evt => {
+                                         let datesStr = evtDayStr;
+                                         if (evt.selectedDates && Array.isArray(evt.selectedDates) && evt.selectedDates.length > 0) {
+                                             const matchingDates = evt.selectedDates.filter((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado).sort();
+                                             if (matchingDates.length > 0) {
+                                                 datesStr = matchingDates.map(d => d.split('-').reverse().join('/')).join(', ');
+                                             }
+                                         }
+                                         return (
+                                         <button 
+                                           key={evt.id} 
+                                           onClick={() => { setEventoSelecionado(evt.id); setDataEdicaoEvento(''); }}
+                                           className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-[#ff4d00]' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
+                                         >
+                                            <span className="font-oswald uppercase tracking-widest text-lg">{evt.emoji || '📅'} {evt.title}</span>
+                                            <span className="font-barlow text-sm text-gray-400">{datesStr} ( {evtDayStr} )</span>
+                                         </button>
+                                         );
+                                      })}
+                                      {eventosDoDia.length === 0 && (
+                                         <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento semanal cadastrado para {evtDayStr}.</p>
+                                      )}
+                                    </div>
+                                 </div>
+                              ) : (
+                                 <div className="flex flex-col gap-4">
+                                    <div className="bg-[#0a0a0a] p-4 border border-[#ff4d00] rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
+                                       <div className="flex gap-3 text-[#ff4d00] items-start">
+                                         <CalendarBlank size={24} className="mt-1 shrink-0" />
+                                         <div className="flex flex-col items-start text-left">
+                                            <p className="font-oswald uppercase tracking-widest leading-none mb-1 text-base">{eventos.find(e => e.id === eventoSelecionado)?.title}</p>
+                                            <p className="font-barlow text-sm opacity-80 mb-1">({evtDayStr})</p>
+                                         </div>
+                                       </div>
+                                       <button onClick={(e) => { e.stopPropagation(); setEventoSelecionado(''); }} className="bg-white/5 px-3 py-2 rounded text-xs font-oswald uppercase text-gray-400 hover:text-white transition-colors border border-white/10 shrink-0">Trocar</button>
+                                    </div>
+
+                                    <div className="mt-2">
+                                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-3">Qual a edição / data do evento? *</label>
+                                       <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
+                                          {upcomingDatesForSelectedEvent.map((d: string) => {
+                                            const [y, m, day] = d.split('-');
+                                            const isSel = dataEdicaoEvento === d;
+                                            const isPast = d < dataAberturaBase;
+                                            return (
+                                               <button 
+                                                  key={d}
+                                                  onClick={() => { if (!isPast) setDataEdicaoEvento(d) }}
+                                                  className={`p-3 rounded border font-oswald font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-extrabold shadow-sm' : 'bg-black text-white border-white/10 hover:border-[#ff4d00]'}`}
+                                                  disabled={isPast}
                                                >
-                                                  {savingEstoqueId === p.id ? (
-                                                     <span className="text-[9px] font-barlow">...</span>
-                                                  ) : (
-                                                     <>
-                                                        <FloppyDisk size={12} />
-                                                        <span className="text-[10px] font-oswald uppercase tracking-wider">Salvar</span>
-                                                     </>
-                                                  )}
+                                                  {day}/{m}
                                                </button>
-                                            </div>
-                                         </td>
-                                      </tr>
-                                   );
-                                });
-                             })()}
-                          </tbody>
-                       </table>
-                    </div>
+                                            );
+                                         })}
+                                       </div>
+                                    </div>
+                                 </div>
+                              )}
+                           </div>
+                        </>
+                     ) : (
+                        /* MODO LOCAÇÃO DO ESPAÇO */
+                        <div className="space-y-6">
+                           <div>
+                              <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-1 flex items-center gap-2">
+                                 <House size={22} /> Dados da Locação do Espaço
+                              </h3>
+                              <p className="font-barlow text-gray-400 text-sm">
+                                 Configure os dados do evento privado e importe solicitações feitas previamente pelo site (/locacao).
+                              </p>
+                           </div>
 
-                    <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
-                       <button
-                          onClick={() => setStepAbertura('valor_inicial')}
-                          className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
-                       >
-                          <ArrowLeft size={16} /> Voltar
-                       </button>
-                       <button 
-                         onClick={handleConfirmaAbertura}
-                         className="bg-[#ff4d00] text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
-                       >
-                         <Wallet size={18} /> Abrir Caixa com Sucesso
-                       </button>
-                    </div>
-                 </div>
-              )}
+                           {/* Importar Solicitações do Site */}
+                           <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-lg">
+                              <div className="flex items-center justify-between mb-3">
+                                 <label className="font-oswald text-xs uppercase tracking-wider text-rg-orange flex items-center gap-2">
+                                    <Clock size={16} /> Solicitações Recebidas pelo Site (/locacao)
+                                 </label>
+                                 <span className="text-[11px] text-gray-400 font-barlow">
+                                    {loadingLeadsLocacao ? 'Carregando...' : `${leadsLocacao.length} solicitação(ões) disponível(is)`}
+                                 </span>
+                              </div>
+
+                              {leadsLocacao.length > 0 ? (
+                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
+                                    {leadsLocacao.map(lead => {
+                                       const isSelected = selectedLeadId === lead.id;
+                                       const dtFmt = lead.reservationDate ? lead.reservationDate.split('-').reverse().join('/') : (lead.eventDate || 'Data a confirmar');
+                                       return (
+                                          <button
+                                             key={lead.id}
+                                             type="button"
+                                             onClick={() => handleSelectLeadLocacao(isSelected ? '' : lead.id)}
+                                             className={`text-left p-3 rounded border transition-all flex flex-col justify-between gap-1 ${isSelected ? 'border-[#ff4d00] bg-[#ff4d00]/15 ring-2 ring-[#ff4d00]/30' : 'border-white/10 bg-black/40 hover:border-gray-500'}`}
+                                          >
+                                             <div className="flex items-center justify-between">
+                                                <span className="font-oswald text-sm text-white font-bold uppercase">{lead.name || 'Sem Nome'}</span>
+                                                <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${isSelected ? 'bg-[#ff4d00] text-black font-bold' : 'bg-white/10 text-gray-400'}`}>
+                                                   {isSelected ? 'Selecionado' : 'Importar'}
+                                                </span>
+                                             </div>
+                                             <div className="text-xs font-barlow text-gray-400 flex items-center gap-3">
+                                                <span>📅 {dtFmt}</span>
+                                                {lead.reservationTime && <span>⏰ {lead.reservationTime}</span>}
+                                             </div>
+                                             {lead.phone && <div className="text-[11px] font-mono text-gray-500">📱 {lead.phone}</div>}
+                                          </button>
+                                       );
+                                    })}
+                                 </div>
+                              ) : (
+                                 <p className="text-xs font-barlow text-gray-500 py-2">
+                                    Nenhuma solicitação pendente do site no momento. Você pode preencher os dados abaixo manualmente.
+                                 </p>
+                              )}
+                           </div>
+
+                           {/* Formulário de Identificação da Locação */}
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/40 p-4 rounded-lg border border-white/10">
+                              <div className="md:col-span-2">
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Nome / Identificador do Evento *
+                                 </label>
+                                 <input
+                                    type="text"
+                                    value={locacaoNome}
+                                    onChange={e => setLocacaoNome(e.target.value)}
+                                    placeholder="Ex: Locação Privada Aniversário (6 pessoas)"
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Nome do Contratante *
+                                 </label>
+                                 <input
+                                    type="text"
+                                    value={locacaoContratanteNome}
+                                    onChange={e => setLocacaoContratanteNome(e.target.value)}
+                                    placeholder="Primeiro Nome"
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Sobrenome do Contratante
+                                 </label>
+                                 <input
+                                    type="text"
+                                    value={locacaoContratanteSobrenome}
+                                    onChange={e => setLocacaoContratanteSobrenome(e.target.value)}
+                                    placeholder="Sobrenome"
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    WhatsApp do Contratante *
+                                 </label>
+                                 <input
+                                    type="text"
+                                    value={locacaoContratanteWhatsapp}
+                                    onChange={e => setLocacaoContratanteWhatsapp(e.target.value)}
+                                    placeholder="(11) 99999-9999"
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    CPF do Contratante (Opcional)
+                                 </label>
+                                 <input
+                                    type="text"
+                                    value={locacaoContratanteCpf}
+                                    onChange={e => setLocacaoContratanteCpf(e.target.value)}
+                                    placeholder="000.000.000-00"
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Data da Locação *
+                                 </label>
+                                 <input
+                                    type="date"
+                                    value={locacaoData}
+                                    onChange={e => setLocacaoData(e.target.value)}
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Horário de Início *
+                                 </label>
+                                 <input
+                                    type="time"
+                                    value={locacaoHorarioInicio}
+                                    onChange={e => setLocacaoHorarioInicio(e.target.value)}
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 />
+                              </div>
+
+                              <div className="md:col-span-2">
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">
+                                    Duração do Evento: <span className="text-[#ff4d00] font-bold">{locacaoDuracaoHoras} Horas</span>
+                                 </label>
+                                 <div className="grid grid-cols-6 gap-2">
+                                    {[1, 2, 3, 4, 5, 6].map(h => (
+                                       <button
+                                          key={h}
+                                          type="button"
+                                          onClick={() => setLocacaoDuracaoHoras(h)}
+                                          className={`py-2 rounded font-oswald text-xs uppercase font-bold border transition-colors ${locacaoDuracaoHoras === h ? 'bg-[#ff4d00] text-black border-[#ff4d00]' : 'bg-black text-white border-white/10 hover:border-gray-500'}`}
+                                       >
+                                          {h}h
+                                       </button>
+                                    ))}
+                                 </div>
+                              </div>
+                           </div>
+
+                           {/* Previsão de Encerramento */}
+                           <div className="bg-gradient-to-r from-[#ff4d00]/10 to-transparent border border-[#ff4d00]/30 p-4 rounded-lg flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                 <Clock size={24} className="text-[#ff4d00]" />
+                                 <div>
+                                    <p className="font-oswald text-sm text-white uppercase tracking-wider font-bold">
+                                       Início: {locacaoHorarioInicio} → Término Previsto: {calculateHorarioFim()}
+                                    </p>
+                                    <p className="text-xs text-gray-400 font-barlow">
+                                       Duração contratada: {locacaoDuracaoHoras} hora(s). Tolerância de até 30 minutos após o término.
+                                    </p>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                     )}
+
+                     <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                        <button
+                           onClick={() => setStepAbertura('responsavel')}
+                           className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                        >
+                           <ArrowLeft size={16} /> Voltar
+                        </button>
+                        <button
+                           onClick={() => {
+                              if (tipoTurno === 'evento') {
+                                 if (!eventoSelecionado) {
+                                    alert("Selecione o evento!");
+                                    return;
+                                 }
+                                 if (!dataEdicaoEvento) {
+                                    alert("Selecione a data do evento!");
+                                    return;
+                                 }
+                              } else {
+                                 if (!locacaoContratanteNome.trim()) {
+                                    alert("Por favor, informe o nome do contratante da locação.");
+                                    return;
+                                 }
+                                 if (!locacaoHorarioInicio) {
+                                    alert("Por favor, informe o horário de início da locação.");
+                                    return;
+                                 }
+                                 // Auto-adicionar contratante aos participantes se a lista estiver vazia
+                                 if (locacaoParticipantes.length === 0) {
+                                    setLocacaoParticipantes([{
+                                       id: '1',
+                                       nome: `${locacaoContratanteNome} ${locacaoContratanteSobrenome}`.trim(),
+                                       whatsapp: locacaoContratanteWhatsapp,
+                                       cpf: locacaoContratanteCpf,
+                                       isContratante: true
+                                    }]);
+                                 }
+                              }
+                              setStepAbertura('valor_inicial');
+                           }}
+                           className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                        >
+                           Continuar <ArrowRight size={16} />
+                        </button>
+                     </div>
+                  </div>
+               )}
+
+               {/* PASSO 3 - VALOR INICIAL OU VALORES DA LOCAÇÃO */}
+               {stepAbertura === 'valor_inicial' && (
+                  <div className="animate-fadeIn">
+                     {tipoTurno === 'evento' ? (
+                        <>
+                           <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
+                              <span>💵</span> Defina o Saldo Inicial em Caixa
+                           </h3>
+                           <p className="font-barlow text-gray-400 text-sm mb-6">Com quanto em dinheiro (troco inicial) o caixa está iniciando as operações de hoje?</p>
+
+                           <div className="mb-6 bg-black/35 p-6 rounded border border-white/5">
+                              <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Dinheiro de Abertura *</label>
+                              <div className="relative">
+                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-barlow text-lg">R$</span>
+                                 <input 
+                                   type="number" 
+                                   value={valorInicial}
+                                   onChange={e => setValorInicial(e.target.value)}
+                                   placeholder="0,00"
+                                   className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-2xl focus:border-[#ff4d00] outline-none transition-colors"
+                                 />
+                              </div>
+                           </div>
+                        </>
+                     ) : (
+                        /* VALORES DA LOCAÇÃO */
+                        <div className="space-y-6">
+                           <div>
+                              <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-1 flex items-center gap-2">
+                                 <CurrencyDollar size={22} /> Valores e Pagamento da Locação
+                              </h3>
+                              <p className="font-barlow text-gray-400 text-sm">
+                                 Informe o valor total fechado, o sinal recebido na reserva e o método de pagamento utilizado.
+                              </p>
+                           </div>
+
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/40 p-5 rounded-lg border border-white/10">
+                              {/* Valor Total Fechado */}
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Valor Total da Locação *
+                                 </label>
+                                 <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-barlow font-bold text-sm">R$</span>
+                                    <input
+                                       type="number"
+                                       value={locacaoValorTotal}
+                                       onChange={e => setLocacaoValorTotal(e.target.value)}
+                                       placeholder="600,00"
+                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none"
+                                    />
+                                 </div>
+                                 <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Ex: R$ 600,00 (6 pessoas x R$ 100)</span>
+                              </div>
+
+                              {/* Sinal Já Pago */}
+                              <div>
+                                 <div className="flex justify-between items-center mb-1">
+                                    <label className="font-oswald uppercase tracking-widest text-xs text-gray-400">
+                                       Sinal Já Pago (Entrada) *
+                                    </label>
+                                    <button
+                                       type="button"
+                                       onClick={() => {
+                                          const tot = parseFloat(locacaoValorTotal || '0');
+                                          if (tot > 0) setLocacaoSinalPago((tot * 0.5).toFixed(2));
+                                       }}
+                                       className="text-[10px] text-rg-orange hover:underline font-oswald uppercase"
+                                    >
+                                       Preencher 50%
+                                    </button>
+                                 </div>
+                                 <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-barlow font-bold text-sm">R$</span>
+                                    <input
+                                       type="number"
+                                       value={locacaoSinalPago}
+                                       onChange={e => setLocacaoSinalPago(e.target.value)}
+                                       placeholder="300,00"
+                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none"
+                                    />
+                                 </div>
+                                 <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Geralmente 50% pago antecipadamente</span>
+                              </div>
+
+                              {/* Método de Pagamento do Sinal */}
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Forma de Pagamento do Sinal *
+                                 </label>
+                                 <select
+                                    value={locacaoMetodoSinal}
+                                    onChange={e => setLocacaoMetodoSinal(e.target.value)}
+                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 >
+                                    <option value="Pix">Pix (Recomendado)</option>
+                                    <option value="Cartão de Crédito">Cartão de Crédito</option>
+                                    <option value="Cartão de Débito">Cartão de Débito</option>
+                                    <option value="Dinheiro">Dinheiro</option>
+                                    <option value="Transferência Bancária">Transferência Bancária</option>
+                                 </select>
+                                 <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Será discriminado no relatório oficial de fechamento</span>
+                              </div>
+
+                              {/* Saldo Restante a Cobrar */}
+                              <div className="bg-[#0f0f0f] border border-white/10 p-3 rounded flex flex-col justify-center">
+                                 <span className="text-xs font-oswald uppercase tracking-wider text-gray-400">Saldo Restante da Locação:</span>
+                                 <span className="text-xl font-bold font-barlow text-green-400 mt-1">
+                                    R$ {Math.max(0, (parseFloat(locacaoValorTotal || '0') - parseFloat(locacaoSinalPago || '0'))).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                 </span>
+                                 <span className="text-[11px] text-gray-500 font-barlow">A ser cobrado no fechamento do caixa</span>
+                              </div>
+
+                              {/* Taxa de Hora Extra */}
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Taxa de Hora Extra (por Pessoa)
+                                 </label>
+                                 <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-barlow font-bold text-sm">R$</span>
+                                    <input
+                                       type="number"
+                                       value={locacaoTaxaHoraExtra}
+                                       onChange={e => setLocacaoTaxaHoraExtra(e.target.value)}
+                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                    />
+                                 </div>
+                                 <span className="text-[10px] text-gray-500 font-barlow mt-1 block">Regra: 30 min de tolerância; após 30 min, 1h cheia</span>
+                              </div>
+
+                              {/* Troco em Dinheiro no Caixa */}
+                              <div>
+                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                    Troco em Gaveta (Opcional)
+                                 </label>
+                                 <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-barlow font-bold text-sm">R$</span>
+                                    <input
+                                       type="number"
+                                       value={valorInicial}
+                                       onChange={e => setValorInicial(e.target.value)}
+                                       placeholder="0,00"
+                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                    />
+                                 </div>
+                                 <span className="text-[10px] text-gray-500 font-barlow mt-1 block">Dinheiro inicial para troco no bar durante a locação</span>
+                              </div>
+                           </div>
+                        </div>
+                     )}
+
+                     <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                        <button
+                           onClick={() => setStepAbertura('evento')}
+                           className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                        >
+                           <ArrowLeft size={16} /> Voltar
+                        </button>
+                        <button
+                           onClick={() => {
+                              if (tipoTurno === 'evento') {
+                                 const parsed = parseFloat(valorInicial || '0');
+                                 if (isNaN(parsed) || parsed < 0) {
+                                    alert("Por favor, digite um valor monetário válido para o troco inicial.");
+                                    return;
+                                 }
+                              } else {
+                                 const tot = parseFloat(locacaoValorTotal || '0');
+                                 if (isNaN(tot) || tot <= 0) {
+                                    alert("Por favor, informe o valor total acordado para a locação.");
+                                    return;
+                                 }
+                              }
+                              setStepAbertura('estoque');
+                           }}
+                           className="bg-[#ff4d00] text-black font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white transition-all flex items-center gap-2"
+                        >
+                           Continuar <ArrowRight size={16} />
+                        </button>
+                     </div>
+                  </div>
+               )}
+
+               {/* PASSO 4 - ESTOQUE (EVENTO NORMAL) OU PARTICIPANTES (LOCAÇÃO) */}
+               {stepAbertura === 'estoque' && (
+                  <div className="animate-fadeIn">
+                     {tipoTurno === 'evento' ? (
+                        <>
+                           <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
+                              <span>📦</span> Verificação de Estoque Mínimo
+                           </h3>
+                           <p className="font-barlow text-gray-400 text-sm mb-4">
+                              Antes de abrir o caixa, verifique os produtos críticos ou abaixo do estoque mínimo e atualize seu estoque rapidamente se necessário!
+                           </p>
+
+                           {/* Alerta de Produtos Críticos */}
+                           {(() => {
+                              const criticos = produtosDB.filter(p => (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0));
+                              if (criticos.length > 0) {
+                                 return (
+                                    <div className="bg-red-500/10 border border-red-500/30 p-4 rounded text-red-500 text-sm font-oswald flex items-start gap-3 mb-6 animate-pulse">
+                                       <Warning size={20} className="shrink-0 mt-0.5" />
+                                       <div>
+                                          <p className="font-bold uppercase tracking-wide">ATENÇÃO: {criticos.length} PRODUTOS ABAIXO DO ESTOQUE MÍNIMO!</p>
+                                          <p className="font-barlow text-gray-300 text-xs mt-1">Sugerimos reabastecer as geladeiras ou atualizar as quantidades abaixo para evitar furos de consumo durante o evento.</p>
+                                       </div>
+                                    </div>
+                                 );
+                              }
+                              return (
+                                 <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-green-500 text-sm font-oswald flex items-start gap-3 mb-6">
+                                    <CheckCircle size={20} className="shrink-0 mt-0.5" />
+                                    <div>
+                                       <p className="font-bold uppercase tracking-wide">ESTOQUE PARCIALMENTE SEGURO!</p>
+                                       <p className="font-barlow text-gray-300 text-xs mt-1">Nenhum produto está abaixo do limite mínimo recomendado no momento.</p>
+                                    </div>
+                                 </div>
+                              );
+                           })()}
+
+                           {/* Barra de Busca e Filtro de Estoque */}
+                           <div className="flex gap-3 mb-4">
+                              <div className="relative flex-1">
+                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                                    <MagnifyingGlass size={16} />
+                                 </span>
+                                 <input 
+                                    type="text"
+                                    value={searchStockTerm}
+                                    onChange={e => setSearchStockTerm(e.target.value)}
+                                    placeholder="Pesquisar produto no estoque..."
+                                    className="w-full bg-black/40 border border-white/10 pl-9 pr-3 py-2 rounded text-xs text-white outline-none focus:border-[#ff4d00]"
+                                 />
+                              </div>
+                              <button
+                                 type="button"
+                                 onClick={() => setFilterLowStockOnly(!filterLowStockOnly)}
+                                 className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border ${filterLowStockOnly ? 'bg-[#ff4d00]/20 border-[#ff4d00] text-[#ff4d00]' : 'bg-black/20 border-white/10 text-gray-400 hover:border-white/30'}`}
+                              >
+                                 {filterLowStockOnly ? '⚠️ Abaixo do Mínimo' : '📦 Todos os Produtos'}
+                              </button>
+                           </div>
+
+                           <div className="max-h-[250px] overflow-y-auto pr-2 custom-scrollbar border border-white/5 rounded bg-black/30">
+                              <table className="w-full text-left border-collapse">
+                                 <thead>
+                                    <tr className="border-b border-white/10 bg-black/50 text-[10px] uppercase font-oswald text-gray-400 tracking-wider">
+                                       <th className="p-3">Nome</th>
+                                       <th className="p-3 text-center">Mín</th>
+                                       <th className="p-3 text-center">Atual</th>
+                                       <th className="p-3 text-right">Ação Rápida</th>
+                                    </tr>
+                                 </thead>
+                                 <tbody>
+                                    {(() => {
+                                       const listFiltered = produtosDB.filter(p => {
+                                          const matchesSearch = p.nome?.toLowerCase().includes(searchStockTerm.toLowerCase());
+                                          const isLow = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
+                                          if (filterLowStockOnly) {
+                                             return matchesSearch && (isLow || (p.estoqueAtual || 0) === 0);
+                                          }
+                                          return matchesSearch;
+                                       });
+                                       
+                                       if (listFiltered.length === 0) {
+                                          return (
+                                             <tr>
+                                                <td colSpan={4} className="p-6 text-center text-xs font-barlow text-gray-500">Nenhum produto para gerenciar nesta visualização.</td>
+                                             </tr>
+                                          );
+                                       }
+
+                                       return listFiltered.map(p => {
+                                          const isCrit = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
+                                          return (
+                                             <tr key={p.id} className="border-b border-white/5 hover:bg-white/[0.02] text-xs transition-colors">
+                                                <td className="p-3">
+                                                   <p className="font-oswald text-white font-medium">{p.nome}</p>
+                                                   <p className="text-[10px] text-gray-500 font-barlow capitalize">{p.categoria || 'Geral'}</p>
+                                                </td>
+                                                <td className="p-3 text-center font-mono text-gray-400">
+                                                   {p.estoqueMinimo || 0}
+                                                </td>
+                                                <td className="p-3 text-center font-mono font-bold">
+                                                   <span className={`${isCrit ? 'text-red-500 bg-red-500/5 px-2 py-0.5 rounded border border-red-500/20' : 'text-green-500'}`}>
+                                                      {p.estoqueAtual || 0}
+                                                   </span>
+                                                </td>
+                                                <td className="p-3 text-right">
+                                                   <div className="flex items-center justify-end gap-2">
+                                                      <input 
+                                                         type="number" 
+                                                         disabled={savingEstoqueId === p.id}
+                                                         defaultValue={p.estoqueAtual || 0}
+                                                         id={`est-${p.id}`}
+                                                         className="w-20 bg-black border border-white/10 rounded px-3 py-1.5 text-center font-mono text-white text-sm focus:border-[#ff4d00]"
+                                                      />
+                                                      <button
+                                                         type="button"
+                                                         title="Salvar quantidade estoque"
+                                                         disabled={savingEstoqueId === p.id}
+                                                         onClick={() => {
+                                                            const inp = document.getElementById(`est-${p.id}`) as HTMLInputElement;
+                                                            if (inp) {
+                                                               const valNum = parseInt(inp.value || '0');
+                                                               handleUpdateEstoque(p.id, valNum);
+                                                            }
+                                                         }}
+                                                         className="hidden p-1 px-2 border border-white/10 rounded hover:border-[#ff4d00] bg-[#0a0a0a] text-gray-400 hover:text-[#ff4d00] transition-colors items-center justify-center gap-1 shrink-0"
+                                                      >
+                                                         {savingEstoqueId === p.id ? (
+                                                            <span className="text-[9px] font-barlow">...</span>
+                                                         ) : (
+                                                            <>
+                                                               <FloppyDisk size={12} />
+                                                               <span className="text-[10px] font-oswald uppercase tracking-wider">Salvar</span>
+                                                            </>
+                                                         )}
+                                                      </button>
+                                                   </div>
+                                                </td>
+                                             </tr>
+                                          );
+                                       });
+                                    })()}
+                                 </tbody>
+                              </table>
+                           </div>
+
+                           <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                              <button
+                                 onClick={() => setStepAbertura('valor_inicial')}
+                                 className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                              >
+                                 <ArrowLeft size={16} /> Voltar
+                              </button>
+                              <button 
+                                onClick={handleConfirmaAbertura}
+                                className="bg-[#ff4d00] text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
+                              >
+                                <Wallet size={18} /> Abrir Caixa com Sucesso
+                              </button>
+                           </div>
+                        </>
+                     ) : (
+                        /* MODO PARTICIPANTES DA LOCAÇÃO */
+                        <div className="space-y-6">
+                           <div>
+                              <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-1 flex items-center gap-2">
+                                 <UsersThree size={22} /> Participantes da Locação
+                              </h3>
+                              <p className="font-barlow text-gray-400 text-sm">
+                                 Cadastre as pessoas que participarão do evento. Cada um receberá uma comanda aberta com <strong className="text-green-400">Entrada R$ 0,00</strong> e um armário físico alocado para consumo durante o período.
+                              </p>
+                           </div>
+
+                           {/* Card informativo de Entrada R$ 0,00 */}
+                           <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg flex items-start gap-3">
+                              <CheckCircle size={22} className="text-green-400 shrink-0 mt-0.5" />
+                              <div className="text-xs font-barlow text-gray-300">
+                                 <p className="font-bold text-green-400 uppercase font-oswald tracking-wide">
+                                    Regra de Entrada Zerada (Inclusa na Locação)
+                                 </p>
+                                 <p className="mt-1">
+                                    Os participantes não pagam entrada individual na portaria. As comandas abertas servirão exclusivamente para registrar o consumo de produtos no bar durante a permanência no clube.
+                                 </p>
+                              </div>
+                           </div>
+
+                           {/* Formulário Rápido para Adicionar Participante */}
+                           <div className="bg-black/40 p-4 rounded-lg border border-white/10">
+                              <label className="block font-oswald text-xs uppercase tracking-wider text-gray-300 mb-2">
+                                 Adicionar Convidado / Participante
+                              </label>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                 <input
+                                    type="text"
+                                    value={novoParticipanteNome}
+                                    onChange={e => setNovoParticipanteNome(e.target.value)}
+                                    placeholder="Nome do participante *"
+                                    className="bg-[#0a0a0a] border border-white/20 p-2.5 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                    onKeyDown={e => { if (e.key === 'Enter') handleAddParticipant(); }}
+                                 />
+                                 <input
+                                    type="text"
+                                    value={novoParticipanteWhatsapp}
+                                    onChange={e => setNovoParticipanteWhatsapp(e.target.value)}
+                                    placeholder="WhatsApp (opcional)"
+                                    className="bg-[#0a0a0a] border border-white/20 p-2.5 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                    onKeyDown={e => { if (e.key === 'Enter') handleAddParticipant(); }}
+                                 />
+                                 <button
+                                    type="button"
+                                    onClick={handleAddParticipant}
+                                    className="bg-[#ff4d00] text-black font-oswald font-bold text-xs uppercase tracking-wider py-2.5 px-4 rounded hover:bg-white transition-colors flex items-center justify-center gap-2"
+                                 >
+                                    <Plus size={16} /> Adicionar
+                                 </button>
+                              </div>
+                           </div>
+
+                           {/* Lista de Participantes Cadastrados */}
+                           <div className="border border-white/10 rounded-lg overflow-hidden bg-black/30">
+                              <div className="bg-black/60 p-3 border-b border-white/10 flex justify-between items-center">
+                                 <span className="font-oswald text-xs uppercase tracking-wider text-gray-300">
+                                    Participantes Cadastrados ({locacaoParticipantes.length})
+                                 </span>
+                                 <span className="text-[11px] text-gray-500 font-barlow">
+                                    Armários serão alocados sequencialmente
+                                 </span>
+                              </div>
+
+                              <div className="max-h-56 overflow-y-auto divide-y divide-white/5 custom-scrollbar">
+                                 {locacaoParticipantes.map((part, index) => (
+                                    <div key={part.id || index} className="p-3 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
+                                       <div className="flex items-center gap-3">
+                                          <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center font-oswald text-xs font-bold text-white">
+                                             {index + 1}
+                                          </div>
+                                          <div>
+                                             <div className="flex items-center gap-2">
+                                                <span className="font-oswald text-sm text-white font-bold">{part.nome}</span>
+                                                {part.isContratante && (
+                                                   <span className="bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30 text-[10px] font-oswald uppercase px-2 py-0.5 rounded font-bold">
+                                                      Contratante
+                                                   </span>
+                                                )}
+                                             </div>
+                                             {part.whatsapp && (
+                                                <span className="text-xs text-gray-500 font-barlow">📱 {part.whatsapp}</span>
+                                             )}
+                                          </div>
+                                       </div>
+
+                                       <div className="flex items-center gap-3">
+                                          <span className="text-[11px] font-oswald uppercase text-green-400 bg-green-500/10 px-2 py-1 rounded">
+                                             Entrada R$ 0,00
+                                          </span>
+                                          {!part.isContratante && (
+                                             <button
+                                                type="button"
+                                                onClick={() => handleRemoveParticipant(part.id)}
+                                                className="text-gray-500 hover:text-red-400 p-1 transition-colors"
+                                                title="Remover participante"
+                                             >
+                                                <Trash size={16} />
+                                             </button>
+                                          )}
+                                       </div>
+                                    </div>
+                                 ))}
+
+                                 {locacaoParticipantes.length === 0 && (
+                                    <p className="p-6 text-center text-xs font-barlow text-gray-500">
+                                       Nenhum participante adicionado ainda.
+                                    </p>
+                                 )}
+                              </div>
+                           </div>
+
+                           <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                              <button
+                                 onClick={() => setStepAbertura('valor_inicial')}
+                                 className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                              >
+                                 <ArrowLeft size={16} /> Voltar
+                              </button>
+                              <button 
+                                onClick={handleConfirmaAbertura}
+                                className="bg-[#ff4d00] text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
+                              >
+                                <Wallet size={18} /> Abrir Caixa de Locação e Gerar Comandas ({locacaoParticipantes.length})
+                              </button>
+                           </div>
+                        </div>
+                     )}
+                  </div>
+               )}
+
            </div>
 
            {/* Painel Histórico de Fechamentos */}

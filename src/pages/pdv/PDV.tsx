@@ -88,6 +88,117 @@ export function PDV() {
   const [horarioEncerramentoEvento, setHorarioEncerramentoEvento] = useState("23:00");
   const [tempoLimiteHoras, setTempoLimiteHoras] = useState(6);
 
+  // Timer e Overtime da Locação de Espaço
+  const [locacaoTimerInfo, setLocacaoTimerInfo] = useState<{
+    ativo: boolean;
+    isOvertime: boolean;
+    isUltimos15Min: boolean;
+    isTolerancia: boolean;
+    tempoTexto: string;
+    subTexto: string;
+    horasExtras: number;
+    valorHorasExtras: number;
+    horarioTerminoStr: string;
+  }>({
+    ativo: false,
+    isOvertime: false,
+    isUltimos15Min: false,
+    isTolerancia: false,
+    tempoTexto: "",
+    subTexto: "",
+    horasExtras: 0,
+    valorHorasExtras: 0,
+    horarioTerminoStr: ""
+  });
+
+  useEffect(() => {
+    const isLoc = caixaAberto && (eventoCaixa?.isLocacao || eventoCaixa?.locacaoData);
+    if (!isLoc || !horaAbertura) {
+      setLocacaoTimerInfo(prev => prev.ativo ? { ...prev, ativo: false } : prev);
+      return;
+    }
+
+    const duracaoHoras = Number(eventoCaixa?.duracaoHoras || eventoCaixa?.locacaoData?.duracaoHoras || 2);
+    const taxaHoraExtra = Number(eventoCaixa?.locacaoData?.taxaHoraExtra || 50);
+    const qtdParticipantes = Number(eventoCaixa?.locacaoData?.participantes?.length || 1);
+
+    const updateTimer = () => {
+      const now = new Date();
+      const dtInicio = new Date(horaAbertura);
+      const dtTermino = new Date(dtInicio.getTime() + duracaoHoras * 3600 * 1000);
+      const horarioTerminoStr = dtTermino.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const diffMs = dtTermino.getTime() - now.getTime();
+
+      if (diffMs > 0) {
+        // Dentro do horário contratado
+        const h = Math.floor(diffMs / 3600000);
+        const m = Math.floor((diffMs % 3600000) / 60000);
+        const s = Math.floor((diffMs % 60000) / 1000);
+        const isUltimos15Min = diffMs <= 15 * 60 * 1000;
+        const pad = (n: number) => String(n).padStart(2, '0');
+
+        setLocacaoTimerInfo({
+          ativo: true,
+          isOvertime: false,
+          isUltimos15Min,
+          isTolerancia: false,
+          tempoTexto: h > 0 ? `${h}h ${pad(m)}m ${pad(s)}s` : `${pad(m)}m ${pad(s)}s`,
+          subTexto: isUltimos15Min 
+            ? "⚠️ ÚLTIMOS 15 MINUTOS: Avisar contratante do término!" 
+            : `Término previsto às ${horarioTerminoStr} (${duracaoHoras}h contratadas)`,
+          horasExtras: 0,
+          valorHorasExtras: 0,
+          horarioTerminoStr
+        });
+      } else {
+        // Passou do horário contratado
+        const atrasoMs = Math.abs(diffMs);
+        const atrasoTotalMinutos = Math.floor(atrasoMs / 60000);
+        const atrasoSegundos = Math.floor((atrasoMs % 60000) / 1000);
+        const pad = (n: number) => String(n).padStart(2, '0');
+
+        if (atrasoTotalMinutos <= 30) {
+          // Dentro do período de tolerância de 30 min
+          const tolRestante = 30 - atrasoTotalMinutos;
+          setLocacaoTimerInfo({
+            ativo: true,
+            isOvertime: false,
+            isUltimos15Min: false,
+            isTolerancia: true,
+            tempoTexto: `+${pad(atrasoTotalMinutos)}m ${pad(atrasoSegundos)}s`,
+            subTexto: `Período de tolerância (${tolRestante} min restantes para cobrança de hora extra)`,
+            horasExtras: 0,
+            valorHorasExtras: 0,
+            horarioTerminoStr
+          });
+        } else {
+          // Ultrapassou a tolerância -> cobra 1h cheia a cada fração de 60 min
+          const horasExtrasCalculadas = Math.ceil(atrasoTotalMinutos / 60);
+          const valorExtra = horasExtrasCalculadas * taxaHoraExtra * qtdParticipantes;
+          const hAtraso = Math.floor(atrasoTotalMinutos / 60);
+          const mAtraso = atrasoTotalMinutos % 60;
+
+          setLocacaoTimerInfo({
+            ativo: true,
+            isOvertime: true,
+            isUltimos15Min: false,
+            isTolerancia: false,
+            tempoTexto: `+${hAtraso}h ${pad(mAtraso)}m ${pad(atrasoSegundos)}s`,
+            subTexto: `OVERTIME: ${horasExtrasCalculadas}h extra(s) = R$ ${valorExtra.toFixed(2)} (${qtdParticipantes} pessoas x R$ ${taxaHoraExtra}/h)`,
+            horasExtras: horasExtrasCalculadas,
+            valorHorasExtras: valorExtra,
+            horarioTerminoStr
+          });
+        }
+      }
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [caixaAberto, horaAbertura, eventoCaixa]);
+
   useEffect(() => {
     document.title = "PDV | Frente de Caixa | RG Bar Club";
   }, []);
@@ -659,6 +770,49 @@ export function PDV() {
               </p>
             </div>
           </div>
+
+          {/* TIMER DE LOCAÇÃO DO ESPAÇO */}
+          {locacaoTimerInfo.ativo && (
+            <div className={`flex items-center gap-3 px-4 py-2 rounded-lg border transition-all ${
+              locacaoTimerInfo.isOvertime 
+                ? 'bg-red-500/20 border-red-500 text-red-400 ring-2 ring-red-500/40 animate-pulse'
+                : locacaoTimerInfo.isUltimos15Min
+                ? 'bg-amber-500/20 border-amber-500 text-amber-300 ring-2 ring-amber-500/40 animate-pulse'
+                : locacaoTimerInfo.isTolerancia
+                ? 'bg-yellow-500/15 border-yellow-500/40 text-yellow-300'
+                : 'bg-[#ff4d00]/15 border-[#ff4d00]/40 text-[#ff4d00]'
+            }`}>
+              <div className="flex items-center gap-2">
+                {locacaoTimerInfo.isOvertime ? (
+                  <Warning size={22} className="text-red-400 animate-bounce" />
+                ) : locacaoTimerInfo.isUltimos15Min ? (
+                  <Clock size={22} className="text-amber-400 animate-spin" />
+                ) : (
+                  <House size={22} className="text-[#ff4d00]" />
+                )}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-oswald text-xs uppercase tracking-widest font-bold">
+                      {locacaoTimerInfo.isOvertime 
+                        ? 'Hora Extra (Overtime)'
+                        : locacaoTimerInfo.isUltimos15Min
+                        ? 'Atenção: Término Próximo'
+                        : locacaoTimerInfo.isTolerancia
+                        ? 'Tolerância Término'
+                        : 'Locação em Andamento'}
+                    </span>
+                    <span className="font-mono text-base font-bold">
+                      {locacaoTimerInfo.tempoTexto}
+                    </span>
+                  </div>
+                  <p className="font-barlow text-[11px] opacity-90 leading-tight">
+                    {locacaoTimerInfo.subTexto}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="flex gap-2">
             <button
               onClick={(e) => {

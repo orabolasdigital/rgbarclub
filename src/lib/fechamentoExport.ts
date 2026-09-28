@@ -1002,6 +1002,33 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
         </div>
 
         <div style="padding: 20px;">
+          ${(relatorio.isLocacao || relatorio.locacaoDetalhes) ? `
+          <!-- DETALHAMENTO DA LOCAÇÃO DO ESPAÇO -->
+          <div class="summary-card" style="border: 2px solid #ff4d00; background: rgba(255, 77, 0, 0.05); margin-bottom: 24px; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 77, 0, 0.3); padding-bottom: 12px; margin-bottom: 16px;">
+              <div>
+                <span class="status-badge" style="background: #ff4d00; color: #000; font-weight: bold; margin-bottom: 4px;">MODO LOCAÇÃO DO ESPAÇO</span>
+                <h3 style="color: #ffffff; margin: 4px 0 0 0; font-size: 16px; text-transform: uppercase;">
+                  ${relatorio.locacaoDetalhes?.contratante?.nome ? 'Locação: ' + relatorio.locacaoDetalhes.contratante.nome : 'Locação do Espaço'}
+                </h3>
+              </div>
+              <div style="text-align: right;">
+                <span style="font-size: 10px; color: #888; text-transform: uppercase;">Saldo Restante da Locação</span>
+                <div style="font-size: 18px; font-weight: bold; color: #22c55e;">${formatMoney(relatorio.locacaoDetalhes?.saldoRestante || 0)}</div>
+              </div>
+            </div>
+
+            <div class="summary-grid">
+              <div class="summary-row"><span>Contratante:</span><span class="meta-val">${relatorio.locacaoDetalhes?.contratante?.nome || 'Não informado'}</span></div>
+              <div class="summary-row"><span>WhatsApp Contratante:</span><span class="meta-val">${relatorio.locacaoDetalhes?.contratante?.whatsapp || 'Não informado'}</span></div>
+              <div class="summary-row"><span>Valor Total Contratado:</span><span class="meta-val" style="color: #22c55e;">${formatMoney(relatorio.locacaoDetalhes?.valorTotal || 0)}</span></div>
+              <div class="summary-row"><span>Sinal Já Pago:</span><span class="meta-val" style="color: #38bdf8; font-weight: bold;">${formatMoney(relatorio.locacaoDetalhes?.sinalPago || 0)} (Método: ${relatorio.locacaoDetalhes?.metodoSinal || 'Pix'})</span></div>
+              <div class="summary-row"><span>Participantes (Entrada R$ 0,00):</span><span class="meta-val">${relatorio.locacaoDetalhes?.participantesCount || 0} pessoas</span></div>
+              <div class="summary-row"><span>Horas Extras (Overtime):</span><span class="meta-val" style="color: ${Number(relatorio.locacaoDetalhes?.valorHorasExtras || 0) > 0 ? '#ef4444' : '#888'};">${Number(relatorio.locacaoDetalhes?.horasExtrasCalculadas || 0)}h (${formatMoney(relatorio.locacaoDetalhes?.valorHorasExtras || 0)})</span></div>
+              <div class="summary-row"><span>Consumo de Bar no Turno:</span><span class="meta-val">${formatMoney(relatorio.locacaoDetalhes?.consumoBarTotal || 0)}</span></div>
+            </div>
+          </div>
+          ` : ''}
           <!-- BLOCO 1 - VENDAS -->
           <div class="section-title">BLOCO 1 — VENDAS POR FORMA DE PAGAMENTO</div>
           `;

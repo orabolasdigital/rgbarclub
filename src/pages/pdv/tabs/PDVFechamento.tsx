@@ -249,7 +249,53 @@ export function PDVFechamento({
       const totMaquininhaFinal = totaisCaixa.totMaquininha + debitoAutoManual;
       const totalFatFinal = totDinheiroFinal + totMaquininhaFinal;
 
+      // Verificação e cálculo de Locação do Espaço
+      const isLoc = !!(eventoCaixa?.isLocacao || eventoCaixa?.locacaoData);
+      let locacaoDetalhes = null;
+      if (isLoc && eventoCaixa?.locacaoData) {
+        const lData = eventoCaixa.locacaoData;
+        const duracaoHoras = Number(lData.duracaoHoras || 2);
+        const taxaHoraExtra = Number(lData.taxaHoraExtra || 50);
+        const qtdPart = Number(lData.participantes?.length || 1);
+        
+        let horasExtrasCalculadas = 0;
+        let valorHorasExtras = 0;
+
+        if (horaAbertura) {
+          const dtInicio = new Date(horaAbertura);
+          const dtTermino = new Date(dtInicio.getTime() + duracaoHoras * 3600 * 1000);
+          const dtFechamento = new Date(dataFechamentoIso);
+          const diffMs = dtFechamento.getTime() - dtTermino.getTime();
+          if (diffMs > 30 * 60 * 1000) {
+            const minutosExcedentes = Math.floor(diffMs / 60000);
+            horasExtrasCalculadas = Math.ceil(minutosExcedentes / 60);
+            valorHorasExtras = horasExtrasCalculadas * taxaHoraExtra * qtdPart;
+          }
+        }
+
+        const consumoBarTotal = comandasPagas.reduce((acc, c) => {
+          const cSubtotal = Number(c.itens?.reduce((sAcc, it) => sAcc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+          return acc + cSubtotal;
+        }, 0);
+
+        locacaoDetalhes = {
+          contratante: lData.contratante || { nome: lData.locacaoNome },
+          valorTotal: Number(lData.valorTotal || 0),
+          sinalPago: Number(lData.sinalPago || 0),
+          metodoSinal: lData.metodoSinal || 'Pix',
+          saldoRestante: Number(lData.saldoRestante || 0),
+          taxaHoraExtra,
+          horasExtrasCalculadas,
+          valorHorasExtras,
+          participantesCount: qtdPart,
+          consumoBarTotal
+        };
+      }
+
       const relatorioObj = {
+        isLocacao: isLoc,
+        locacaoDetalhes,
+
         dataAbertura: horaAbertura?.toISOString(),
         dataFechamento: dataFechamentoIso,
         funcionarioAbertura: funcionarioCaixa,
@@ -931,6 +977,78 @@ export function PDVFechamento({
                     <div className="mt-3 bg-black/60 border border-red-500/30 rounded p-3 text-xs font-barlow text-gray-300">
                       O encerramento é processado automaticamente pelo <strong>SISTEMA</strong> e registrado com observação regulamentar no histórico oficial.
                     </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CARD DE DETALHAMENTO DA LOCAÇÃO DO ESPAÇO */}
+            {(eventoCaixa?.isLocacao || eventoCaixa?.locacaoData) && (
+              <div className="bg-gradient-to-r from-neutral-900 via-neutral-900/90 to-black border-2 border-[#ff4d00]/40 rounded-xl p-6 mb-6 shadow-xl relative overflow-hidden">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/10 pb-4 mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-lg bg-[#ff4d00]/20 border border-[#ff4d00]/40 flex items-center justify-center text-[#ff4d00]">
+                      <Receipt size={28} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-oswald text-xs uppercase px-2 py-0.5 rounded bg-[#ff4d00] text-black font-bold">
+                          MODO LOCAÇÃO DO ESPAÇO
+                        </span>
+                        <span className="text-gray-400 text-xs font-barlow">
+                          {eventoCaixa?.locacaoData?.duracaoHoras || 2}h contratadas
+                        </span>
+                      </div>
+                      <h4 className="font-oswald text-xl uppercase font-bold text-white tracking-wider mt-1">
+                        {eventoCaixa?.locacaoData?.locacaoNome || eventoCaixa?.title || "Locação Privada"}
+                      </h4>
+                      <p className="text-xs text-gray-400 font-barlow">
+                        Contratante: <strong className="text-white">{eventoCaixa?.locacaoData?.contratante?.nome || 'N/I'}</strong>
+                        {eventoCaixa?.locacaoData?.contratante?.whatsapp && <span> • Tel: {eventoCaixa?.locacaoData?.contratante?.whatsapp}</span>}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-[10px] font-oswald uppercase text-gray-500 tracking-wider block">Acerto Restante Estimado</span>
+                    <span className="font-oswald text-2xl font-bold text-green-400">
+                      R$ {Number(eventoCaixa?.locacaoData?.saldoRestante || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-barlow">
+                  <div className="bg-black/50 p-3 rounded border border-white/5">
+                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Valor Total Fechado</span>
+                    <span className="text-base font-bold text-white font-mono">
+                      R$ {Number(eventoCaixa?.locacaoData?.valorTotal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="bg-black/50 p-3 rounded border border-white/5">
+                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Sinal Já Pago</span>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-base font-bold text-sky-400 font-mono">
+                        R$ {Number(eventoCaixa?.locacaoData?.sinalPago || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <span className="text-[9px] font-oswald uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">
+                        {eventoCaixa?.locacaoData?.metodoSinal || 'Pix'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-black/50 p-3 rounded border border-white/5">
+                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Saldo Restante</span>
+                    <span className="text-base font-bold text-green-400 font-mono">
+                      R$ {Number(eventoCaixa?.locacaoData?.saldoRestante || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  <div className="bg-black/50 p-3 rounded border border-white/5">
+                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Participantes</span>
+                    <span className="text-base font-bold text-white font-mono">
+                      {eventoCaixa?.locacaoData?.participantes?.length || 1} pessoas <span className="text-[10px] text-green-500 font-sans">(Entrada R$ 0,00)</span>
+                    </span>
                   </div>
                 </div>
               </div>
