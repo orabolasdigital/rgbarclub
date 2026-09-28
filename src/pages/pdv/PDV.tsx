@@ -21,6 +21,9 @@ import {
   CornersOut,
   ChartBar,
   Money,
+  House,
+  Clock,
+  Warning,
 } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
@@ -124,7 +127,8 @@ export function PDV() {
 
     const updateTimer = () => {
       const now = new Date();
-      const dtInicio = new Date(horaAbertura);
+      const dtInicio = horaAbertura instanceof Date ? horaAbertura : (horaAbertura && (horaAbertura.toDate ? horaAbertura.toDate() : new Date(horaAbertura)));
+      if (!dtInicio || isNaN(dtInicio.getTime())) return;
       const dtTermino = new Date(dtInicio.getTime() + duracaoHoras * 3600 * 1000);
       const horarioTerminoStr = dtTermino.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
