@@ -64,6 +64,22 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   // Ingresso Form
   const [tipoIngresso, setTipoIngresso] = useState('balcao'); // balcao, site, vip, promo
+  const [openLocacaoCount, setOpenLocacaoCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (eventoCaixa?.isLocacao) {
+      setTipoIngresso('locacao');
+      const fetchLocacaoComandas = async () => {
+        try {
+          const snap = await getDocs(query(collection(db, 'comandas'), where('status', '==', 'aberta')));
+          setOpenLocacaoCount(snap.size);
+        } catch (e) {
+          console.error("Erro ao contar comandas abertas para locação:", e);
+        }
+      };
+      fetchLocacaoComandas();
+    }
+  }, [eventoCaixa]);
   const [subTipoVip, setSubTipoVip] = useState('convidado');
   const [subTipoPromo, setSubTipoPromo] = useState('INTERATIVO');
   const [codigoSite, setCodigoSite] = useState('');
@@ -444,6 +460,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, [selectedClient?.id]);
 
   const getValorIngresso = () => {
+    if (eventoCaixa?.isLocacao || tipoIngresso === 'locacao') {
+       const capBase = Number(eventoCaixa?.capacidadeBase || eventoCaixa?.locacaoData?.capacidadeBase || 6);
+       const valExtra = Number(eventoCaixa?.valorPessoaExtra || eventoCaixa?.locacaoData?.valorPessoaExtra || 150);
+       if (openLocacaoCount < capBase) {
+          return 0;
+       }
+       return valExtra;
+    }
     let dateStr = new Date().toISOString().split('T')[0];
     if (eventoCaixa && eventoCaixa.date) {
        dateStr = eventoCaixa.date;
@@ -1236,6 +1260,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       }
     }
 
+    const isLocacao = !!(eventoCaixa?.isLocacao || tipoIngresso === 'locacao');
+    const capBase = Number(eventoCaixa?.capacidadeBase || eventoCaixa?.locacaoData?.capacidadeBase || 6);
+    const isParticipanteExtra = isLocacao && (openLocacaoCount >= capBase);
+
     const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
     batch.set(comandaRef, {
@@ -1247,8 +1275,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        armarioId: targetArmarioId,
        armarioNumero: targetArmarioNumero,
        ingresso: {
-          tipo: tipoIngresso,
-          subTipo: tipoIngresso === 'vip' ? subTipoVip : tipoIngresso === 'promo' ? subTipoPromo : null,
+          tipo: isLocacao ? 'Locação' : tipoIngresso,
+          subTipo: isLocacao ? (isParticipanteExtra ? 'Participante Extra (+ R$ 150)' : `Cota Inclusa (${openLocacaoCount + 1}/${capBase})`) : (tipoIngresso === 'vip' ? subTipoVip : tipoIngresso === 'promo' ? subTipoPromo : null),
           valor: valorEntrada,
           codigoSite: tipoIngresso === 'site' ? codigoSite : null
        },
@@ -1258,6 +1286,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        creditoPromocional,
        creditoVoucher: voucherValidado ? 30 : 0,
        codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
+       isLocacao: isLocacao,
+       isParticipanteExtra: isParticipanteExtra,
+       locacaoNome: isLocacao ? (eventoCaixa?.title || 'Locação') : '',
+       contratantePrincipal: isLocacao ? `${eventoCaixa?.locacaoData?.contratanteNome || ''} ${eventoCaixa?.locacaoData?.contratanteSobrenome || ''}`.trim() : ''
     });
 
     batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
@@ -1950,7 +1982,50 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     </div>
                  )}
 
-                 <div>
+                 {eventoCaixa?.isLocacao ? (
+                     <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/40 p-5 rounded-lg space-y-3">
+                       <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2.5">
+                           <span className="p-2 bg-[#ff4d00] text-black rounded text-base">🏠</span>
+                           <div>
+                             <span className="font-oswald uppercase tracking-wider text-sm text-white font-bold block">
+                               {eventoCaixa.title || 'Locação de Espaço'}
+                             </span>
+                             <span className="font-barlow text-xs text-gray-300">
+                               Contratante: <strong className="text-white">{eventoCaixa.locacaoData?.contratanteNome} {eventoCaixa.locacaoData?.contratanteSobrenome || ''}</strong>
+                             </span>
+                           </div>
+                         </div>
+                         <span className={`text-xs font-oswald uppercase px-3 py-1 rounded font-bold ${
+                           openLocacaoCount < Number(eventoCaixa.capacidadeBase || eventoCaixa.locacaoData?.capacidadeBase || 6)
+                             ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                             : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                         }`}>
+                           {openLocacaoCount < Number(eventoCaixa.capacidadeBase || eventoCaixa.locacaoData?.capacidadeBase || 6)
+                             ? `Cota Inclusa (${openLocacaoCount + 1}/${Number(eventoCaixa.capacidadeBase || eventoCaixa.locacaoData?.capacidadeBase || 6)})`
+                             : 'Participante Extra (+1)'}
+                         </span>
+                       </div>
+
+                       <div className="bg-black/60 p-3 rounded border border-white/10 flex items-center justify-between">
+                         <div>
+                           <span className="text-[11px] font-barlow text-gray-300 block">
+                             {openLocacaoCount < Number(eventoCaixa.capacidadeBase || eventoCaixa.locacaoData?.capacidadeBase || 6)
+                               ? `Participante dentro da cota de até ${Number(eventoCaixa.capacidadeBase || eventoCaixa.locacaoData?.capacidadeBase || 6)} pessoas. Entrada inclusa no pacote (R$ 0,00)!`
+                               : `Cota base atingida. Convidado extra será cobrado com valor de entrada adicional.`}
+                           </span>
+                         </div>
+                         <div className="text-right shrink-0">
+                           <span className="text-[10px] uppercase font-oswald text-gray-400 block">Valor Entrada</span>
+                           <span className={`font-oswald text-xl font-bold ${getValorIngresso() === 0 ? 'text-green-400' : 'text-amber-400'}`}>
+                             R$ {getValorIngresso().toFixed(2).replace('.', ',')}
+                           </span>
+                         </div>
+                       </div>
+                     </div>
+                  ) : (
+                     <>
+                        <div>
                     <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Tipo de Entrada</label>
                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                      <button
@@ -2138,8 +2213,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     />
                   </div>
                 )}
-
-                <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded text-center">
+                     </>
+                  )}
+                 
+                 <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded text-center">
                    <p className="font-oswald uppercase tracking-widest text-sm text-[#ff4d00] mb-1">Valor da Entrada a ser Adicionado:</p>
                    <p className="font-oswald md:font-alfa font-bold text-4xl text-[#ff4d00]">R$ {getValorIngresso().toFixed(2).replace('.', ',')}</p>
                 </div>

@@ -617,6 +617,38 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         </div>
       </div>
 
+      {eventoCaixa?.isLocacao && (
+        <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/40 p-4 rounded-lg flex items-center justify-between flex-wrap gap-4 shadow-md">
+          <div className="flex items-center gap-3">
+             <div className="p-2.5 bg-[#ff4d00] text-black rounded font-bold font-oswald text-lg">
+                🏠
+             </div>
+             <div>
+                <span className="font-oswald text-base text-white uppercase font-bold block">
+                   Locação: {eventoCaixa.title || 'Evento Privado'}
+                </span>
+                <span className="text-xs text-gray-300 font-barlow">
+                   Contratante: <strong className="text-white">{eventoCaixa.locacaoData?.contratanteNome} {eventoCaixa.locacaoData?.contratanteSobrenome || ''}</strong> ({eventoCaixa.locacaoData?.contratanteWhatsapp || 'Sem tel'})
+                </span>
+             </div>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-oswald uppercase tracking-wider">
+             <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
+                <span className="text-gray-400 block text-[10px]">Cota Inclusa</span>
+                <span className="text-green-400 font-bold text-sm">Até {eventoCaixa.capacidadeBase || 6} pess. (R$ 0,00)</span>
+             </div>
+             <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
+                <span className="text-gray-400 block text-[10px]">Pessoa Adicional</span>
+                <span className="text-amber-400 font-bold text-sm">+ R$ {eventoCaixa.valorPessoaExtra || 150},00</span>
+             </div>
+             <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
+                <span className="text-gray-400 block text-[10px]">Previsão Fim</span>
+                <span className="text-white font-bold text-sm">{eventoCaixa.closingTime || '--:--'}</span>
+             </div>
+          </div>
+        </div>
+      )}
+
       <div className="border-b border-white/10 mb-6 shrink-0 overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
         <div className="flex gap-2 min-w-max">
           {[
