@@ -29,6 +29,21 @@ import { db } from "../../../lib/firebase";
 import { generateFechamentoPDF, generateFechamentoHTML } from "../../../lib/fechamentoExport";
 import { formatPhone, validatePhone } from "../../../utils/formValidation";
 
+function sanitizeForFirestore(obj: any): any {
+  if (obj === undefined) return null;
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (obj instanceof Date) return obj.toISOString();
+  if (Array.isArray(obj)) return obj.map(sanitizeForFirestore);
+  const clean: Record<string, any> = {};
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    if (val !== undefined) {
+      clean[key] = sanitizeForFirestore(val);
+    }
+  }
+  return clean;
+}
+
 export function PDVFechamento({
   activeComandaId,
   setActiveComandaId,
@@ -198,6 +213,10 @@ export function PDVFechamento({
       return;
     }
 
+    if (!window.confirm("⚠️ CONFIRMAÇÃO DE ENCERRAMENTO:\n\nDeseja realmente ENCERRAR O CAIXA GLOBALMENTE no sistema?\n\nIsso fechará o caixa para todos os computadores e operadores em tempo real.")) {
+      return;
+    }
+
     try {
       const dataFechamentoIso = new Date().toISOString();
 
@@ -278,11 +297,30 @@ export function PDVFechamento({
           return acc + cSubtotal;
         }, 0);
 
+        const contratanteNomeCompleto = (
+          `${lData.contratanteNome || ''} ${lData.contratanteSobrenome || ''}`.trim() ||
+          lData.contratante?.nome ||
+          lData.contratantePrincipal ||
+          lData.nome ||
+          eventoCaixa?.contratanteNome ||
+          'Contratante'
+        );
+        const contratanteWhats = lData.contratanteWhatsapp || lData.contratante?.whatsapp || '';
+        const contratanteEmail = lData.contratanteEmail || lData.contratante?.email || '';
+        const contratanteCpf = lData.contratanteCpf || lData.contratante?.cpf || '';
+        const metodoSinalStr = lData.metodoPagamentoSinal || lData.metodoSinal || 'Pix';
+
         locacaoDetalhes = {
-          contratante: lData.contratante || { nome: lData.locacaoNome },
+          contratante: {
+            nome: contratanteNomeCompleto,
+            whatsapp: contratanteWhats,
+            email: contratanteEmail,
+            cpf: contratanteCpf
+          },
+          tipoNome: lData.nome || lData.tipoNome || eventoCaixa?.title || eventoCaixa?.titulo || 'Locação',
           valorTotal: Number(lData.valorTotal || 0),
           sinalPago: Number(lData.sinalPago || 0),
-          metodoSinal: lData.metodoSinal || 'Pix',
+          metodoSinal: metodoSinalStr,
           saldoRestante: Number(lData.saldoRestante || 0),
           taxaHoraExtra,
           horasExtrasCalculadas,
@@ -292,16 +330,22 @@ export function PDVFechamento({
         };
       }
 
+      const dataAberturaIso = horaAbertura
+        ? (horaAbertura instanceof Date
+            ? horaAbertura.toISOString()
+            : (horaAbertura.toDate ? horaAbertura.toDate().toISOString() : new Date(horaAbertura).toISOString()))
+        : new Date().toISOString();
+
       const relatorioObj = {
         isLocacao: isLoc,
         locacaoDetalhes,
 
-        dataAbertura: horaAbertura?.toISOString(),
+        dataAbertura: dataAberturaIso,
         dataFechamento: dataFechamentoIso,
-        funcionarioAbertura: funcionarioCaixa,
-        funcionarioFechamento: funcionarioCaixa,
+        funcionarioAbertura: funcionarioCaixa || "Operador",
+        funcionarioFechamento: funcionarioCaixa || "Operador",
         evento: eventoCaixa?.title || eventoCaixa?.titulo || "Sem Evento",
-        valorInicialCaixa: editableValorInicialCaixa, // updated
+        valorInicialCaixa: editableValorInicialCaixa,
         faturamentoTotal: totalFatFinal,
         faturamentoLiquido: totalFatFinal,
         totalDinheiroSistema: totDinheiroFinal,
@@ -310,15 +354,17 @@ export function PDVFechamento({
         valorInformadoMaquininha: Number(valorMaquininhaModal),
         diffDinheiro,
         diffMaquininha: diffMaq,
+        justificativaDivergencia: finalJustificativa || "",
         createdAt: dataFechamentoIso,
       };
 
-      const horaAberturaIso = horaAbertura?.toISOString() || dataFechamentoIso;
+      const horaAberturaIso = dataAberturaIso || dataFechamentoIso;
       const deterministicCaixaId = `cx_${horaAberturaIso.replace(/[^0-9]/g, '').slice(0, 14)}`;
-      await setDoc(doc(db, "caixas_fechados", deterministicCaixaId), {
+      const cleanRelatorio = sanitizeForFirestore({
         ...relatorioObj,
         id: deterministicCaixaId
       });
+      await setDoc(doc(db, "caixas_fechados", deterministicCaixaId), cleanRelatorio);
 
       // Reagendar reservas não utilizadas (no-show)
       const reservados = armariosOcupados.filter((a: any) => a.status === "reservado");
@@ -406,16 +452,13 @@ export function PDVFechamento({
           usuario: funcionarioCaixa || sessionStorage.getItem("adminUsername") || "Operador PDV",
           status: "concluido",
           timestamp: dataFechamentoIso,
-          detalhes: relatorioObj
+          detalhes: cleanRelatorio
         });
       } catch (errLog) {
         console.error("Erro ao registrar log de fechamento de caixa:", errLog);
       }
 
-      // CONFIRMAÇÃO EXPLICITA DE FECHAMENTO GLOBAL DE CAIXA
-      if (!window.confirm("⚠️ CONFIRMAÇÃO DE ENCERRAMENTO:\n\nDeseja realmente ENCERRAR O CAIXA GLOBALMENTE no sistema?\n\nIsso fechará o caixa para todos os computadores e operadores em tempo real.")) {
-        return;
-      }
+
 
       // REGISTER IN DB THAT CAIXA IS CLOSED GLOBALLY
       await setDoc(
@@ -1003,8 +1046,14 @@ export function PDVFechamento({
                         {eventoCaixa?.locacaoData?.locacaoNome || eventoCaixa?.title || "Locação Privada"}
                       </h4>
                       <p className="text-xs text-gray-400 font-barlow">
-                        Contratante: <strong className="text-white">{eventoCaixa?.locacaoData?.contratante?.nome || 'N/I'}</strong>
-                        {eventoCaixa?.locacaoData?.contratante?.whatsapp && <span> • Tel: {eventoCaixa?.locacaoData?.contratante?.whatsapp}</span>}
+                        Contratante: <strong className="text-white">
+                          {eventoCaixa?.locacaoData?.contratanteNome
+                            ? `${eventoCaixa.locacaoData.contratanteNome} ${eventoCaixa.locacaoData.contratanteSobrenome || ''}`.trim()
+                            : (eventoCaixa?.locacaoData?.contratante?.nome || eventoCaixa?.locacaoData?.contratantePrincipal || 'N/I')}
+                        </strong>
+                        {(eventoCaixa?.locacaoData?.contratanteWhatsapp || eventoCaixa?.locacaoData?.contratante?.whatsapp) && (
+                          <span> • Tel: {eventoCaixa?.locacaoData?.contratanteWhatsapp || eventoCaixa?.locacaoData?.contratante?.whatsapp}</span>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -1032,7 +1081,7 @@ export function PDVFechamento({
                         R$ {Number(eventoCaixa?.locacaoData?.sinalPago || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                       <span className="text-[9px] font-oswald uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">
-                        {eventoCaixa?.locacaoData?.metodoSinal || 'Pix'}
+                        {eventoCaixa?.locacaoData?.metodoPagamentoSinal || eventoCaixa?.locacaoData?.metodoSinal || 'Pix'}
                       </span>
                     </div>
                   </div>
