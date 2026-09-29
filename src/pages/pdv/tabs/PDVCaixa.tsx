@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Wallet, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, ArrowLeft, ArrowRight, CheckCircle, FloppyDisk, DownloadSimple, Article, Phone, House, UsersThree, Clock, Plus, Trash, CreditCard, CurrencyDollar, UserPlus } from '@phosphor-icons/react';
+import { Wallet, VideoCamera, Handshake, Star, Warning, LockKeyOpen, LockKey, CalendarBlank, MagnifyingGlass, ArrowLeft, ArrowRight, CheckCircle, FloppyDisk, DownloadSimple, Article, Phone, House, UsersThree, Clock, Plus, Trash, CreditCard, CurrencyDollar, UserPlus } from '@phosphor-icons/react';
 import { collection, query, getDocs, doc, setDoc, addDoc, where, limit, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
@@ -10,6 +10,61 @@ const cleanNameText = (val: string) => {
   if (!val) return '';
   return val.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF])/g, '').trim();
 };
+
+const TIPOS_LOCACAO_PADRAO = [
+  {
+    id: 'gravacao-conteudo',
+    nome: 'Gravação de Conteúdo',
+    categoria: 'Locações Privadas',
+    valorDesc: 'R$ 100,00 / Pessoa',
+    valorBase: 600,
+    valorPorPessoa: 100,
+    duracaoHoras: 2,
+    capacidadeBase: 6,
+    valorPessoaExtra: 150,
+    taxaHoraExtra: 50,
+    descricao: 'Acesso completo a todas as dependências do clube e limpeza. Base de até 6 pessoas (adicionais R$ 150/pessoa).'
+  },
+  {
+    id: 'locacao-prive',
+    nome: 'Locação Privê',
+    categoria: 'Locações Privadas',
+    valorDesc: 'R$ 900,00',
+    valorBase: 900,
+    valorPorPessoa: 0,
+    duracaoHoras: 4,
+    capacidadeBase: 10,
+    valorPessoaExtra: 80,
+    taxaHoraExtra: 80,
+    descricao: 'Acesso completo, barman exclusivo e limpeza. Base de até 10 pessoas (adicionais R$ 80/pessoa).'
+  },
+  {
+    id: 'festa-grupal',
+    nome: 'Festa Grupal',
+    categoria: 'Festas e Collabs',
+    valorDesc: 'R$ 10 OFF no ingresso',
+    valorBase: 0,
+    valorPorPessoa: 0,
+    duracaoHoras: 6,
+    capacidadeBase: 15,
+    valorPessoaExtra: 0,
+    taxaHoraExtra: 50,
+    descricao: 'Mínimo de 15 participantes pagantes. Acesso completo e barman exclusivo.'
+  },
+  {
+    id: 'eventos-parceria',
+    nome: 'Eventos Parceria',
+    categoria: 'Festas e Collabs',
+    valorDesc: 'R$ 20 OFF no ingresso',
+    valorBase: 0,
+    valorPorPessoa: 0,
+    duracaoHoras: 6,
+    capacidadeBase: 20,
+    valorPessoaExtra: 0,
+    taxaHoraExtra: 50,
+    descricao: 'Mínimo de 20 participantes na lista. Divulgação em mailing e participação na bilheteria.'
+  }
+];
 
 export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa, setActiveTab }: any) {
   const [valorInicial, setValorInicial] = useState('');
@@ -49,7 +104,12 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   const [loadingLeadsLocacao, setLoadingLeadsLocacao] = useState(false);
   const [selectedLeadId, setSelectedLeadId] = useState<string>('');
 
-  const [locacaoNome, setLocacaoNome] = useState('');
+  const [locacaoNome, setLocacaoNome] = useState('Gravação de Conteúdo');
+  const [tipoLocacaoSelecionadoId, setTipoLocacaoSelecionadoId] = useState<string>('gravacao-conteudo');
+  const [tiposLocacaoDisponiveis, setTiposLocacaoDisponiveis] = useState<any[]>(TIPOS_LOCACAO_PADRAO);
+  const [capacidadeBase, setCapacidadeBase] = useState<number>(6);
+  const [valorPorPessoa, setValorPorPessoa] = useState<number>(100);
+  const [valorPessoaExtra, setValorPessoaExtra] = useState<number>(150);
   const [locacaoContratanteNome, setLocacaoContratanteNome] = useState('');
   const [locacaoContratanteSobrenome, setLocacaoContratanteSobrenome] = useState('');
   const [locacaoContratanteWhatsapp, setLocacaoContratanteWhatsapp] = useState('');
@@ -328,6 +388,91 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     fetchDados();
   }, []);
 
+  // Carregar categorias e itens cadastrados no site (/locacao)
+  useEffect(() => {
+    (async () => {
+      try {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const snap = await getDoc(doc(db, 'site-content', 'location'));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (Array.isArray(data.categories) && data.categories.length > 0) {
+            const list: any[] = [];
+            data.categories.forEach((cat: any) => {
+              (cat.items || []).forEach((it: any) => {
+                const isGravacao = it.id?.includes('gravacao') || it.name?.toLowerCase().includes('gravação');
+                const isPrive = it.id?.includes('prive') || it.name?.toLowerCase().includes('privê');
+                const isFesta = it.id?.includes('festa') || it.name?.toLowerCase().includes('festa');
+                const dur = parseInt(it.duracao) || (isGravacao ? 2 : isPrive ? 4 : 6);
+                const cap = parseInt(it.capacidade?.replace(/\D/g, '')) || (isGravacao ? 6 : isPrive ? 10 : isFesta ? 15 : 20);
+                list.push({
+                  id: it.id || it.name,
+                  nome: it.name,
+                  categoria: cat.name,
+                  valorDesc: it.valor,
+                  valorBase: isGravacao ? 600 : isPrive ? 900 : 0,
+                  valorPorPessoa: isGravacao ? 100 : 0,
+                  duracaoHoras: dur,
+                  capacidadeBase: cap,
+                  valorPessoaExtra: isGravacao ? 150 : isPrive ? 80 : 0,
+                  taxaHoraExtra: 50,
+                  descricao: (it.incluso || []).join(' ') || it.capacidade
+                });
+              });
+            });
+            if (list.length > 0) {
+              setTiposLocacaoDisponiveis(list);
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Erro ao carregar tipos de locação do site:", e);
+      }
+    })();
+  }, []);
+
+  const recalcularValoresComParticipantes = (participantesCount: number, tipoId = tipoLocacaoSelecionadoId) => {
+    const isGravacao = tipoId.includes('gravacao') || locacaoNome.toLowerCase().includes('gravação');
+    const isPrive = tipoId.includes('prive') || locacaoNome.toLowerCase().includes('privê');
+
+    if (isGravacao) {
+      const extras = Math.max(0, participantesCount - 6);
+      const total = 600 + (extras * 150);
+      setLocacaoValorTotal(total.toFixed(2));
+    } else if (isPrive) {
+      const extras = Math.max(0, participantesCount - 10);
+      const total = 900 + (extras * 80);
+      setLocacaoValorTotal(total.toFixed(2));
+    }
+  };
+
+  const handleSelecionarTipoLocacao = (tipo: any) => {
+    setTipoLocacaoSelecionadoId(tipo.id);
+    setLocacaoNome(tipo.nome);
+    setLocacaoDuracaoHoras(tipo.duracaoHoras);
+    setCapacidadeBase(tipo.capacidadeBase);
+    setValorPorPessoa(tipo.valorPorPessoa || 0);
+    setValorPessoaExtra(tipo.valorPessoaExtra || 0);
+    setLocacaoTaxaHoraExtra(tipo.taxaHoraExtra || 50);
+
+    const qtdTotal = Math.max(1, locacaoParticipantes.length);
+    if (tipo.id.includes('gravacao') || tipo.nome.toLowerCase().includes('gravação')) {
+      const extras = Math.max(0, qtdTotal - 6);
+      const total = 600 + (extras * 150);
+      setLocacaoValorTotal(total.toFixed(2));
+      setLocacaoSinalPago((total * 0.5).toFixed(2));
+    } else if (tipo.id.includes('prive') || tipo.nome.toLowerCase().includes('privê')) {
+      const extras = Math.max(0, qtdTotal - 10);
+      const total = 900 + (extras * 80);
+      setLocacaoValorTotal(total.toFixed(2));
+      setLocacaoSinalPago((total * 0.5).toFixed(2));
+    } else {
+      const baseVal = tipo.valorBase || 0;
+      setLocacaoValorTotal(baseVal > 0 ? baseVal.toFixed(2) : '0.00');
+      setLocacaoSinalPago((baseVal * 0.5).toFixed(2));
+    }
+  };
+
   // Carregar solicitações do formulário da página /locacao
   useEffect(() => {
     if (!caixaAberto && tipoTurno === 'locacao') {
@@ -415,7 +560,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       email: novoPartEmail.toLowerCase().trim(),
       cpf: novoPartCpf.replace(/\D/g, '')
     };
-    setLocacaoParticipantes(prev => [...prev, novo]);
+    setLocacaoParticipantes(prev => { const updated = [...prev, novo]; recalcularValoresComParticipantes(updated.length); return updated; });
     setNovoPartNome('');
     setNovoPartSobrenome('');
     setNovoPartWhatsapp('');
@@ -424,7 +569,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   };
 
   const handleRemoveParticipant = (id: string) => {
-    setLocacaoParticipantes(prev => prev.filter(p => p.id !== id));
+    setLocacaoParticipantes(prev => { const updated = prev.filter(p => p.id !== id); recalcularValoresComParticipantes(updated.length); return updated; });
   };
 
   const handleAbrirCaixaLocacao = async () => {
@@ -1149,98 +1294,165 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            </div>
                         </>
                      ) : (
-                        /* MODO LOCAÇÃO DO ESPAÇO */
-                        <div className="space-y-6">
-                           <div>
-                              <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-1 flex items-center gap-2">
-                                 <House size={22} /> Dados da Locação do Espaço
-                              </h3>
-                              <p className="font-barlow text-gray-400 text-sm">
-                                 Configure os dados do evento privado e importe solicitações feitas previamente pelo site (/locacao).
-                              </p>
-                           </div>
+                                                 /* MODO LOCAÇÃO DO ESPAÇO - SELEÇÃO DO TIPO E HORÁRIOS */
+                         <div className="space-y-6">
+                            <div>
+                               <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-1 flex items-center gap-2">
+                                  <House size={22} /> Selecione o Tipo de Locação
+                               </h3>
+                               <p className="font-barlow text-gray-400 text-sm">
+                                  Escolha uma das modalidades cadastradas na página de locação. Os valores, duração e capacidade serão preenchidos automaticamente.
+                               </p>
+                            </div>
 
-                           {/* Importar Solicitações do Site */}
-                           <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-lg">
-                              <div className="flex items-center justify-between mb-3">
-                                 <label className="font-oswald text-xs uppercase tracking-wider text-rg-orange flex items-center gap-2">
-                                    <Clock size={16} /> Solicitações Recebidas pelo Site (/locacao)
-                                 </label>
-                                 <span className="text-[11px] text-gray-400 font-barlow">
-                                    {loadingLeadsLocacao ? 'Carregando...' : `${leadsLocacao.length} solicitação(ões) disponível(is)`}
-                                 </span>
-                              </div>
+                            {/* 1. SELETOR DOS TIPOS DE LOCAÇÃO CADASTRADOS */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                               {tiposLocacaoDisponiveis.map((tipo: any) => {
+                                  const isSel = tipoLocacaoSelecionadoId === tipo.id;
+                                  return (
+                                     <button
+                                        key={tipo.id}
+                                        type="button"
+                                        onClick={() => handleSelecionarTipoLocacao(tipo)}
+                                        className={`p-4 rounded-lg border text-left transition-all flex flex-col justify-between gap-3 ${
+                                           isSel 
+                                              ? 'border-[#ff4d00] bg-[#ff4d00]/15 ring-2 ring-[#ff4d00]/40 shadow-lg' 
+                                              : 'border-white/10 bg-black/40 hover:border-gray-500 hover:bg-white/5'
+                                        }`}
+                                     >
+                                        <div className="flex items-start justify-between w-full">
+                                           <div className="flex items-center gap-3">
+                                              <div className={`p-2.5 rounded ${isSel ? 'bg-[#ff4d00] text-black' : 'bg-white/10 text-white'}`}>
+                                                 {tipo.id.includes('gravacao') ? <VideoCamera size={22} /> :
+                                                  tipo.id.includes('prive') ? <LockKey size={22} /> :
+                                                  tipo.id.includes('festa') ? <UsersThree size={22} /> :
+                                                  <Handshake size={22} />}
+                                              </div>
+                                              <div>
+                                                 <span className="font-oswald text-base font-bold uppercase text-white block">
+                                                    {tipo.nome}
+                                                 </span>
+                                                 <span className="text-[11px] text-gray-400 font-barlow">
+                                                    {tipo.categoria}
+                                                 </span>
+                                              </div>
+                                           </div>
+                                           <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded font-bold ${
+                                              isSel ? 'bg-[#ff4d00] text-black' : 'bg-white/10 text-gray-400'
+                                           }`}>
+                                              {isSel ? '✓ Selecionado' : 'Selecionar'}
+                                           </span>
+                                        </div>
 
-                              {leadsLocacao.length > 0 ? (
-                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
-                                    {leadsLocacao.map(lead => {
-                                       const isSelected = selectedLeadId === lead.id;
-                                       const dtFmt = lead.reservationDate ? lead.reservationDate.split('-').reverse().join('/') : (lead.eventDate || 'Data a confirmar');
-                                       return (
-                                          <button
-                                             key={lead.id}
-                                             type="button"
-                                             onClick={() => handleSelectLeadLocacao(isSelected ? '' : lead.id)}
-                                             className={`text-left p-3 rounded border transition-all flex flex-col justify-between gap-1 ${isSelected ? 'border-[#ff4d00] bg-[#ff4d00]/15 ring-2 ring-[#ff4d00]/30' : 'border-white/10 bg-black/40 hover:border-gray-500'}`}
-                                          >
-                                             <div className="flex items-center justify-between">
-                                                <span className="font-oswald text-sm text-white font-bold uppercase">{lead.name || 'Sem Nome'}</span>
-                                                <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${isSelected ? 'bg-[#ff4d00] text-black font-bold' : 'bg-white/10 text-gray-400'}`}>
-                                                   {isSelected ? 'Selecionado' : 'Importar'}
-                                                </span>
-                                             </div>
-                                             <div className="text-xs font-barlow text-gray-400 flex items-center gap-3">
-                                                <span>📅 {dtFmt}</span>
-                                                {lead.reservationTime && <span>⏰ {lead.reservationTime}</span>}
-                                             </div>
-                                             {lead.phone && <div className="text-[11px] font-mono text-gray-500">📱 {lead.phone}</div>}
-                                          </button>
-                                       );
-                                    })}
-                                 </div>
-                              ) : (
-                                 <p className="text-xs font-barlow text-gray-500 py-2">
-                                    Nenhuma solicitação pendente do site no momento. Você pode preencher os dados abaixo manualmente.
-                                 </p>
-                              )}
-                           </div>
+                                        <div className="grid grid-cols-3 gap-2 bg-black/50 p-2.5 rounded border border-white/5 text-center w-full">
+                                           <div>
+                                              <span className="text-[10px] font-barlow text-gray-500 block uppercase">Valor Base</span>
+                                              <span className="font-oswald text-xs font-bold text-[#ff4d00]">{tipo.valorDesc}</span>
+                                           </div>
+                                           <div>
+                                              <span className="text-[10px] font-barlow text-gray-500 block uppercase">Duração</span>
+                                              <span className="font-oswald text-xs font-bold text-white">{tipo.duracaoHoras} Horas</span>
+                                           </div>
+                                           <div>
+                                              <span className="text-[10px] font-barlow text-gray-500 block uppercase">Capacidade</span>
+                                              <span className="font-oswald text-xs font-bold text-green-400">Até {tipo.capacidadeBase} pess.</span>
+                                           </div>
+                                        </div>
 
-                           {/* Formulário de Identificação da Locação */}
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/40 p-4 rounded-lg border border-white/10">
-                              <div className="md:col-span-2">
-                                 <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
-                                    Nome / Identificador do Evento *
-                                 </label>
-                                 <input
-                                    type="text"
-                                    value={locacaoNome}
-                                    onChange={e => setLocacaoNome(e.target.value)}
-                                    placeholder="Ex: Locação Privada Aniversário (6 pessoas)"
-                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
-                                 />
-                              </div>
+                                        {tipo.valorPessoaExtra > 0 && (
+                                           <p className="text-[11px] font-barlow text-amber-300/90 leading-tight">
+                                              ⚡ Participante adicional: + R$ {tipo.valorPessoaExtra},00 por pessoa além de {tipo.capacidadeBase} integrantes
+                                           </p>
+                                        )}
+                                     </button>
+                                  );
+                               })}
+                            </div>
 
-                              
-                           </div>
+                            {/* 2. DATA E HORÁRIO DE INÍCIO */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/40 p-4 rounded-lg border border-white/10">
+                               <div>
+                                  <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                     Data da Locação *
+                                  </label>
+                                  <input
+                                     type="date"
+                                     value={locacaoData}
+                                     onChange={e => setLocacaoData(e.target.value)}
+                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                  />
+                               </div>
 
-                           {/* Previsão de Encerramento */}
-                           <div className="bg-gradient-to-r from-[#ff4d00]/10 to-transparent border border-[#ff4d00]/30 p-4 rounded-lg flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                 <Clock size={24} className="text-[#ff4d00]" />
-                                 <div>
-                                    <p className="font-oswald text-sm text-white uppercase tracking-wider font-bold">
-                                       Início: {locacaoHorarioInicio} → Término Previsto: {calculateHorarioFim(locacaoHorarioInicio, locacaoDuracaoHoras)}
-                                    </p>
-                                    <p className="text-xs text-gray-400 font-barlow">
-                                       Duração contratada: {locacaoDuracaoHoras} hora(s). Tolerância de até 30 minutos após o término.
-                                    </p>
-                                 </div>
-                              </div>
-                           </div>
-                        </div>
-                     )}
+                               <div>
+                                  <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
+                                     Horário de Início *
+                                  </label>
+                                  <input
+                                     type="time"
+                                     value={locacaoHorarioInicio}
+                                     onChange={e => setLocacaoHorarioInicio(e.target.value)}
+                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                  />
+                               </div>
+                            </div>
 
-                     <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
+                            {/* 3. Previsão de Encerramento */}
+                            <div className="bg-gradient-to-r from-[#ff4d00]/10 to-transparent border border-[#ff4d00]/30 p-4 rounded-lg flex items-center justify-between">
+                               <div className="flex items-center gap-3">
+                                  <Clock size={24} className="text-[#ff4d00]" />
+                                  <div>
+                                     <p className="font-oswald text-sm text-white uppercase tracking-wider font-bold">
+                                        Modalidade: {locacaoNome} ({locacaoDuracaoHoras}h) → Início: {locacaoHorarioInicio} → Término Previsto: {calculateHorarioFim(locacaoHorarioInicio, locacaoDuracaoHoras)}
+                                     </p>
+                                     <p className="text-xs text-gray-400 font-barlow">
+                                        Tolerância de 30 minutos após o término antes da contagem de horas extras.
+                                     </p>
+                                  </div>
+                               </div>
+                            </div>
+
+                            {/* 4. Importar Solicitações do Site (Opcional) */}
+                            {leadsLocacao.length > 0 && (
+                               <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-lg">
+                                  <div className="flex items-center justify-between mb-3">
+                                     <label className="font-oswald text-xs uppercase tracking-wider text-rg-orange flex items-center gap-2">
+                                        <Clock size={16} /> Vincular Solicitação Recebida pelo Site (/locacao)
+                                     </label>
+                                     <span className="text-[11px] text-gray-400 font-barlow">
+                                        {leadsLocacao.length} solicitação(ões) disponível(is)
+                                     </span>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
+                                     {leadsLocacao.map(lead => {
+                                        const isSelected = selectedLeadId === lead.id;
+                                        const dtFmt = lead.reservationDate ? lead.reservationDate.split('-').reverse().join('/') : (lead.eventDate || 'Data a confirmar');
+                                        return (
+                                           <button
+                                              key={lead.id}
+                                              type="button"
+                                              onClick={() => handleSelectLeadLocacao(isSelected ? '' : lead.id)}
+                                              className={`text-left p-3 rounded border transition-all flex flex-col justify-between gap-1 ${isSelected ? 'border-[#ff4d00] bg-[#ff4d00]/15 ring-2 ring-[#ff4d00]/30' : 'border-white/10 bg-black/40 hover:border-gray-500'}`}
+                                           >
+                                              <div className="flex items-center justify-between">
+                                                 <span className="font-oswald text-sm text-white font-bold uppercase">{lead.name || 'Sem Nome'}</span>
+                                                 <span className={`text-[10px] font-oswald uppercase px-2 py-0.5 rounded ${isSelected ? 'bg-[#ff4d00] text-black font-bold' : 'bg-white/10 text-gray-400'}`}>
+                                                    {isSelected ? '✓ Vinculado' : 'Vincular'}
+                                                 </span>
+                                              </div>
+                                              <div className="text-xs font-barlow text-gray-400 flex items-center gap-3">
+                                                 <span>📅 {dtFmt}</span>
+                                                 {lead.reservationTime && <span>⏰ {lead.reservationTime}</span>}
+                                              </div>
+                                           </button>
+                                        );
+                                     })}
+                                  </div>
+                               </div>
+                            )}
+                         </div>
+                      )}
+                      <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
                         <button
                            onClick={() => setStepAbertura('responsavel')}
                            className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
@@ -1357,7 +1569,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               Dados do Contratante (Complete ou altere se necessário)
                            </span>
                            <span className="text-[11px] text-gray-500 font-barlow">
-                              Campos com * são obrigatórios
+                              Nome e Sobrenome são obrigatórios (*). Preencha ao menos WhatsApp, E-mail ou CPF.
                            </span>
                         </div>
 
@@ -1377,7 +1589,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
                            <div>
                               <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
-                                 Sobrenome
+                                 Sobrenome *
                               </label>
                               <input
                                  type="text"
@@ -1441,11 +1653,16 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            type="button"
                            onClick={() => {
                               if (!locacaoContratanteNome.trim()) {
-                                 alert("Por favor, informe ao menos o primeiro nome do contratante.");
+                                 alert("Por favor, informe o primeiro nome do contratante.");
                                  return;
                               }
-                              if (!locacaoContratanteWhatsapp.trim()) {
-                                 alert("Por favor, informe o WhatsApp do contratante.");
+                              if (!locacaoContratanteSobrenome.trim()) {
+                                 alert("Por favor, informe o sobrenome do contratante.");
+                                 return;
+                              }
+                              const temContato = locacaoContratanteWhatsapp.trim() !== '' || locacaoContratanteEmail.trim() !== '' || locacaoContratanteCpf.trim() !== '';
+                              if (!temContato) {
+                                 alert("É obrigatório informar ao menos uma forma de identificação/contato do contratante: WhatsApp, E-mail ou CPF.");
                                  return;
                               }
                               // Sincronizar contratante na lista de participantes como o participante nº 1
@@ -1637,17 +1854,46 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                         </p>
                      </div>
 
-                     {/* Aviso de Regra de Entrada Zerada */}
-                     <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg flex items-start gap-3">
-                        <CheckCircle size={22} className="text-green-400 shrink-0 mt-0.5" />
-                        <div className="text-xs font-barlow text-gray-300">
-                           <p className="font-bold text-green-400 uppercase font-oswald tracking-wide">
-                              Regra de Entrada Zerada (Inclusa na Locação)
-                           </p>
-                           <p className="mt-1">
-                              Os participantes não pagam entrada individual na portaria. As comandas abertas servirão exclusivamente para registrar o consumo de produtos no bar durante a permanência no clube.
-                           </p>
+                     {/* Aviso de Regra de Entrada Zerada e Regra de Participantes Extras */}
+                     <div className="space-y-3">
+                        <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg flex items-start gap-3">
+                           <CheckCircle size={22} className="text-green-400 shrink-0 mt-0.5" />
+                           <div className="text-xs font-barlow text-gray-300">
+                              <p className="font-bold text-green-400 uppercase font-oswald tracking-wide">
+                                 Regra de Entrada Zerada (Inclusa na Locação)
+                              </p>
+                              <p className="mt-1">
+                                 Os participantes não pagam entrada individual na portaria. As comandas abertas servirão exclusivamente para registrar o consumo de produtos no bar durante o evento.
+                              </p>
+                           </div>
                         </div>
+
+                        {/* Banner específico da regra de Gravação de Conteúdo ou Privê */}
+                        {(tipoLocacaoSelecionadoId.includes('gravacao') || locacaoNome.toLowerCase().includes('gravação')) && (
+                           <div className={`p-4 rounded-lg border flex items-center justify-between gap-4 ${
+                              locacaoParticipantes.length > 6 
+                                 ? 'bg-amber-500/15 border-amber-500/50 text-amber-200' 
+                                 : 'bg-black/40 border-white/10 text-gray-300'
+                           }`}>
+                              <div>
+                                 <p className="font-oswald text-xs uppercase tracking-wider font-bold">
+                                    Cota Base: Até 6 pessoas inclusas no pacote (R$ 600,00)
+                                 </p>
+                                 <p className="text-xs font-barlow opacity-90 mt-0.5">
+                                    {locacaoParticipantes.length > 6 ? (
+                                       <span className="font-bold text-amber-300">
+                                          ⚡ {locacaoParticipantes.length - 6} pessoa(s) adicional(is) detectada(s): + R$ {((locacaoParticipantes.length - 6) * 150).toFixed(2)} (R$ 150/pessoa) a ser cobrado ao final do evento.
+                                       </span>
+                                    ) : (
+                                       <span>Cadastrados {locacaoParticipantes.length} de 6 integrantes da cota base. Se adicionar mais de 6, será cobrado R$ 150 por pessoa adicional no encerramento.</span>
+                                    )}
+                                 </p>
+                              </div>
+                              <span className="font-oswald text-sm font-bold bg-black/60 px-3 py-1 rounded border border-white/10 shrink-0">
+                                 Total: R$ {locacaoValorTotal}
+                              </span>
+                           </div>
+                        )}
                      </div>
 
                      {/* 1. Pesquisar Convidados no Banco de Dados (CRM & Leads) */}
@@ -1768,6 +2014,11 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  </div>
 
                                  <div className="flex items-center gap-3">
+                                       {index >= 6 && (tipoLocacaoSelecionadoId.includes('gravacao') || locacaoNome.toLowerCase().includes('gravação')) && (
+                                          <span className="text-[11px] font-oswald uppercase text-amber-300 bg-amber-500/20 border border-amber-500/40 px-2 py-1 rounded font-bold animate-pulse">
+                                             + R$ 150 Extra
+                                          </span>
+                                       )}
                                     <span className="text-[11px] font-oswald uppercase text-green-400 bg-green-500/10 px-2 py-1 rounded">
                                        Entrada R$ 0,00
                                     </span>
@@ -1998,8 +2249,6 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                {/* PASSO 4 - ESTOQUE (EVENTO NORMAL) OU PARTICIPANTES (LOCAÇÃO) */}
                {stepAbertura === 'estoque' && (
                   <div className="animate-fadeIn">
-                     {tipoTurno === 'evento' ? (
-                        <>
                            <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-4 flex items-center gap-2">
                               <span>📦</span> Verificação de Estoque Mínimo
                            </h3>
@@ -2155,139 +2404,6 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                 <Wallet size={18} /> Abrir Caixa com Sucesso
                               </button>
                            </div>
-                        </>
-                     ) : (
-                        /* MODO PARTICIPANTES DA LOCAÇÃO */
-                        <div className="space-y-6">
-                           <div>
-                              <h3 className="font-oswald md:font-alfa font-bold text-xl text-[#ff4d00] uppercase mb-1 flex items-center gap-2">
-                                 <UsersThree size={22} /> Participantes da Locação
-                              </h3>
-                              <p className="font-barlow text-gray-400 text-sm">
-                                 Cadastre as pessoas que participarão do evento. Cada um receberá uma comanda aberta com <strong className="text-green-400">Entrada R$ 0,00</strong> e um armário físico alocado para consumo durante o período.
-                              </p>
-                           </div>
-
-                           {/* Card informativo de Entrada R$ 0,00 */}
-                           <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-lg flex items-start gap-3">
-                              <CheckCircle size={22} className="text-green-400 shrink-0 mt-0.5" />
-                              <div className="text-xs font-barlow text-gray-300">
-                                 <p className="font-bold text-green-400 uppercase font-oswald tracking-wide">
-                                    Regra de Entrada Zerada (Inclusa na Locação)
-                                 </p>
-                                 <p className="mt-1">
-                                    Os participantes não pagam entrada individual na portaria. As comandas abertas servirão exclusivamente para registrar o consumo de produtos no bar durante a permanência no clube.
-                                 </p>
-                              </div>
-                           </div>
-
-                           {/* Formulário Rápido para Adicionar Participante */}
-                           <div className="bg-black/40 p-4 rounded-lg border border-white/10">
-                              <label className="block font-oswald text-xs uppercase tracking-wider text-gray-300 mb-2">
-                                 Adicionar Convidado / Participante
-                              </label>
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                 <input
-                                    type="text"
-                                    value={novoPartNome}
-                                    onChange={e => setNovoPartNome(e.target.value)}
-                                    placeholder="Nome do participante *"
-                                    className="bg-[#0a0a0a] border border-white/20 p-2.5 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
-                                    onKeyDown={e => { if (e.key === 'Enter') handleAddParticipant(); }}
-                                 />
-                                 <input
-                                    type="text"
-                                    value={novoPartWhatsapp}
-                                    onChange={e => setNovoPartWhatsapp(e.target.value)}
-                                    placeholder="WhatsApp (opcional)"
-                                    className="bg-[#0a0a0a] border border-white/20 p-2.5 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
-                                    onKeyDown={e => { if (e.key === 'Enter') handleAddParticipant(); }}
-                                 />
-                                 <button
-                                    type="button"
-                                    onClick={handleAddParticipant}
-                                    className="bg-[#ff4d00] text-black font-oswald font-bold text-xs uppercase tracking-wider py-2.5 px-4 rounded hover:bg-white transition-colors flex items-center justify-center gap-2"
-                                 >
-                                    <Plus size={16} /> Adicionar
-                                 </button>
-                              </div>
-                           </div>
-
-                           {/* Lista de Participantes Cadastrados */}
-                           <div className="border border-white/10 rounded-lg overflow-hidden bg-black/30">
-                              <div className="bg-black/60 p-3 border-b border-white/10 flex justify-between items-center">
-                                 <span className="font-oswald text-xs uppercase tracking-wider text-gray-300">
-                                    Participantes Cadastrados ({locacaoParticipantes.length})
-                                 </span>
-                                 <span className="text-[11px] text-gray-500 font-barlow">
-                                    Armários serão alocados sequencialmente
-                                 </span>
-                              </div>
-
-                              <div className="max-h-56 overflow-y-auto divide-y divide-white/5 custom-scrollbar">
-                                 {locacaoParticipantes.map((part, index) => (
-                                    <div key={part.id || index} className="p-3 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
-                                       <div className="flex items-center gap-3">
-                                          <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center font-oswald text-xs font-bold text-white">
-                                             {index + 1}
-                                          </div>
-                                          <div>
-                                             <div className="flex items-center gap-2">
-                                                <span className="font-oswald text-sm text-white font-bold">{part.nome}</span>
-                                                {part.isContratante && (
-                                                   <span className="bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30 text-[10px] font-oswald uppercase px-2 py-0.5 rounded font-bold">
-                                                      Contratante
-                                                   </span>
-                                                )}
-                                             </div>
-                                             {part.whatsapp && (
-                                                <span className="text-xs text-gray-500 font-barlow">📱 {part.whatsapp}</span>
-                                             )}
-                                          </div>
-                                       </div>
-
-                                       <div className="flex items-center gap-3">
-                                          <span className="text-[11px] font-oswald uppercase text-green-400 bg-green-500/10 px-2 py-1 rounded">
-                                             Entrada R$ 0,00
-                                          </span>
-                                          {!part.isContratante && (
-                                             <button
-                                                type="button"
-                                                onClick={() => handleRemoveParticipant(part.id)}
-                                                className="text-gray-500 hover:text-red-400 p-1 transition-colors"
-                                                title="Remover participante"
-                                             >
-                                                <Trash size={16} />
-                                             </button>
-                                          )}
-                                       </div>
-                                    </div>
-                                 ))}
-
-                                 {locacaoParticipantes.length === 0 && (
-                                    <p className="p-6 text-center text-xs font-barlow text-gray-500">
-                                       Nenhum participante adicionado ainda.
-                                    </p>
-                                 )}
-                              </div>
-                           </div>
-
-                           <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
-                              <button
-                                 onClick={() => setStepAbertura('valor_inicial')}
-                                 className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
-                              >
-                                 <ArrowLeft size={16} /> Voltar
-                              </button>
-                              <button 
-                                onClick={handleConfirmaAbertura}
-                                className="bg-[#ff4d00] text-black font-oswald font-bold text-base uppercase px-8 py-3 rounded hover:bg-white transition-all flex items-center gap-3 shadow-md"
-                              >
-                                <Wallet size={18} /> Abrir Caixa de Locação e Gerar Comandas ({locacaoParticipantes.length})
-                              </button>
-                           </div>
-                        </div>
-                     )}
                   </div>
                )}
 
