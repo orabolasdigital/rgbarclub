@@ -1625,16 +1625,16 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                                  <input
                                     type="text"
-                                    value={novoParticipanteNome}
-                                    onChange={e => setNovoParticipanteNome(e.target.value)}
+                                    value={novoPartNome}
+                                    onChange={e => setNovoPartNome(e.target.value)}
                                     placeholder="Nome do participante *"
                                     className="bg-[#0a0a0a] border border-white/20 p-2.5 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
                                     onKeyDown={e => { if (e.key === 'Enter') handleAddParticipant(); }}
                                  />
                                  <input
                                     type="text"
-                                    value={novoParticipanteWhatsapp}
-                                    onChange={e => setNovoParticipanteWhatsapp(e.target.value)}
+                                    value={novoPartWhatsapp}
+                                    onChange={e => setNovoPartWhatsapp(e.target.value)}
                                     placeholder="WhatsApp (opcional)"
                                     className="bg-[#0a0a0a] border border-white/20 p-2.5 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
                                     onKeyDown={e => { if (e.key === 'Enter') handleAddParticipant(); }}
