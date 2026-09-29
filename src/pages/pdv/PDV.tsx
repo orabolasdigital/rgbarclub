@@ -506,6 +506,12 @@ export function PDV() {
         setTempoRestanteFechamento("");
         return;
       }
+      if (eventoCaixa?.isLocacao || eventoCaixa?.locacaoData) {
+        setAvisoFechamento(false);
+        setPassouDaHora(false);
+        setTempoRestanteFechamento("");
+        return;
+      }
 
       try {
         const { doc, getDoc } = await import('firebase/firestore');
@@ -774,48 +780,6 @@ export function PDV() {
               </p>
             </div>
           </div>
-
-          {/* TIMER DE LOCAÇÃO DO ESPAÇO */}
-          {locacaoTimerInfo.ativo && (
-            <div className={`flex items-center gap-3 px-4 py-2 rounded-lg border transition-all ${
-              locacaoTimerInfo.isOvertime 
-                ? 'bg-red-500/20 border-red-500 text-red-400 ring-2 ring-red-500/40 animate-pulse'
-                : locacaoTimerInfo.isUltimos15Min
-                ? 'bg-amber-500/20 border-amber-500 text-amber-300 ring-2 ring-amber-500/40 animate-pulse'
-                : locacaoTimerInfo.isTolerancia
-                ? 'bg-yellow-500/15 border-yellow-500/40 text-yellow-300'
-                : 'bg-[#ff4d00]/15 border-[#ff4d00]/40 text-[#ff4d00]'
-            }`}>
-              <div className="flex items-center gap-2">
-                {locacaoTimerInfo.isOvertime ? (
-                  <Warning size={22} className="text-red-400 animate-bounce" />
-                ) : locacaoTimerInfo.isUltimos15Min ? (
-                  <Clock size={22} className="text-amber-400 animate-spin" />
-                ) : (
-                  <House size={22} className="text-[#ff4d00]" />
-                )}
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-oswald text-xs uppercase tracking-widest font-bold">
-                      {locacaoTimerInfo.isOvertime 
-                        ? 'Hora Extra (Overtime)'
-                        : locacaoTimerInfo.isUltimos15Min
-                        ? 'Atenção: Término Próximo'
-                        : locacaoTimerInfo.isTolerancia
-                        ? 'Tolerância Término'
-                        : 'Locação em Andamento'}
-                    </span>
-                    <span className="font-mono text-base font-bold">
-                      {locacaoTimerInfo.tempoTexto}
-                    </span>
-                  </div>
-                  <p className="font-barlow text-[11px] opacity-90 leading-tight">
-                    {locacaoTimerInfo.subTexto}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
 
           <div className="flex gap-2">
             <button

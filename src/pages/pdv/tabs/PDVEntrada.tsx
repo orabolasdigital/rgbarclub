@@ -7,6 +7,113 @@ import { registrarAuditoria } from '../utils/auditoria';
 
 export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto }: any) {
   const [armarios, setArmarios] = useState<any[]>([]);
+  const [locTimer, setLocTimer] = useState<{
+    status: 'aguardando' | 'em_andamento' | 'tolerancia' | 'overtime';
+    tempoTexto: string;
+    subTexto: string;
+    inicioStr: string;
+    fimStr: string;
+  }>({
+    status: 'em_andamento',
+    tempoTexto: '--:--',
+    subTexto: '',
+    inicioStr: '20:00',
+    fimStr: '22:00'
+  });
+
+  useEffect(() => {
+    if (!eventoCaixa?.isLocacao) return;
+
+    const calc = () => {
+      const now = new Date();
+      const dateStr = eventoCaixa?.date || eventoCaixa?.locacaoData?.dataLocacao || now.toISOString().split('T')[0];
+      const startStr = eventoCaixa?.startTime || eventoCaixa?.locacaoData?.horarioInicio || '20:00';
+      const endStr = eventoCaixa?.closingTime || eventoCaixa?.locacaoData?.horarioFimPrevisto || '22:00';
+      const duracaoHoras = Number(eventoCaixa?.duracaoHoras || eventoCaixa?.locacaoData?.duracaoHoras || 2);
+
+      const [y, m, d] = dateStr.includes('-') ? dateStr.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+      const [startH, startM] = startStr.includes(':') ? startStr.split(':').map(Number) : [20, 0];
+      const dtInicio = new Date(y, m - 1, d, startH, startM, 0, 0);
+
+      let dtTermino: Date;
+      if (endStr && endStr.includes(':')) {
+        const [endH, endM] = endStr.split(':').map(Number);
+        dtTermino = new Date(y, m - 1, d, endH, endM, 0, 0);
+        if (dtTermino <= dtInicio) {
+          dtTermino.setDate(dtTermino.getDate() + 1);
+        }
+      } else {
+        dtTermino = new Date(dtInicio.getTime() + duracaoHoras * 3600 * 1000);
+      }
+
+      const diffMs = dtTermino.getTime() - now.getTime();
+      const diffStartMs = now.getTime() - dtInicio.getTime();
+      const pad = (n: number) => String(n).padStart(2, '0');
+
+      if (diffStartMs < 0) {
+        // Antes do início contratado
+        const faltaMs = Math.abs(diffStartMs);
+        const h = Math.floor(faltaMs / 3600000);
+        const min = Math.floor((faltaMs % 3600000) / 60000);
+        const sec = Math.floor((faltaMs % 60000) / 1000);
+        setLocTimer({
+          status: 'aguardando',
+          tempoTexto: h > 0 ? `Inicia em ${h}h ${pad(min)}m` : `Inicia em ${pad(min)}m ${pad(sec)}s`,
+          subTexto: 'Aguardando início',
+          inicioStr: startStr,
+          fimStr: endStr
+        });
+        return;
+      }
+
+      if (diffMs > 0) {
+        // Em andamento dentro do horário contratado
+        const h = Math.floor(diffMs / 3600000);
+        const min = Math.floor((diffMs % 3600000) / 60000);
+        const sec = Math.floor((diffMs % 60000) / 1000);
+        const isUltimos15 = diffMs <= 15 * 60 * 1000;
+        setLocTimer({
+          status: 'em_andamento',
+          tempoTexto: h > 0 ? `${h}h ${pad(min)}m ${pad(sec)}s` : `${pad(min)}m ${pad(sec)}s`,
+          subTexto: isUltimos15 ? '⚠️ Últimos 15 min' : 'Tempo restante',
+          inicioStr: startStr,
+          fimStr: endStr
+        });
+      } else {
+        // Passou do horário previsto
+        const atrasoMs = Math.abs(diffMs);
+        const atrasoMin = Math.floor(atrasoMs / 60000);
+        const atrasoSec = Math.floor((atrasoMs % 60000) / 1000);
+
+        if (atrasoMin <= 30) {
+          const tolRestante = 30 - atrasoMin;
+          setLocTimer({
+            status: 'tolerancia',
+            tempoTexto: `+${pad(atrasoMin)}m ${pad(atrasoSec)}s`,
+            subTexto: `Tolerância (${tolRestante}m rest.)`,
+            inicioStr: startStr,
+            fimStr: endStr
+          });
+        } else {
+          const hExtra = Math.ceil(atrasoMin / 60);
+          const hCount = Math.floor(atrasoMs / 3600000);
+          const mCount = Math.floor((atrasoMs % 3600000) / 60000);
+          const sCount = Math.floor((atrasoMs % 60000) / 1000);
+          setLocTimer({
+            status: 'overtime',
+            tempoTexto: `+${hCount}h ${pad(mCount)}m ${pad(sCount)}s`,
+            subTexto: `Hora Extra (+${hExtra}h)`,
+            inicioStr: startStr,
+            fimStr: endStr
+          });
+        }
+      }
+    };
+
+    calc();
+    const interval = setInterval(calc, 1000);
+    return () => clearInterval(interval);
+  }, [eventoCaixa]);
   const [loading, setLoading] = useState(true);
   const [filtroCat, setFiltroCat] = useState('Todos');
   const [showConfig, setShowConfig] = useState(false);
@@ -619,6 +726,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
       {eventoCaixa?.isLocacao && (
         <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/40 p-4 rounded-lg flex items-center justify-between flex-wrap gap-4 shadow-md">
+          {/* Identificação da Locação e Contratante */}
           <div className="flex items-center gap-3">
              <div className="p-2.5 bg-[#ff4d00] text-black rounded font-bold font-oswald text-lg">
                 🏠
@@ -632,18 +740,62 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 </span>
              </div>
           </div>
-          <div className="flex items-center gap-3 text-xs font-oswald uppercase tracking-wider">
+
+          {/* Boxes: Cota, Pessoa Adicional, Início, Fim e Cronograma */}
+          <div className="flex items-center gap-2.5 text-xs font-oswald uppercase tracking-wider flex-wrap">
+             {/* 1. Cota Inclusa */}
              <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
                 <span className="text-gray-400 block text-[10px]">Cota Inclusa</span>
                 <span className="text-green-400 font-bold text-sm">Até {eventoCaixa.capacidadeBase || 6} pess. (R$ 0,00)</span>
              </div>
+
+             {/* 2. Pessoa Adicional */}
              <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
                 <span className="text-gray-400 block text-[10px]">Pessoa Adicional</span>
                 <span className="text-amber-400 font-bold text-sm">+ R$ {eventoCaixa.valorPessoaExtra || 150},00</span>
              </div>
+
+             {/* 3. Horário de Início */}
              <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
-                <span className="text-gray-400 block text-[10px]">Previsão Fim</span>
-                <span className="text-white font-bold text-sm">{eventoCaixa.closingTime || '--:--'}</span>
+                <span className="text-gray-400 block text-[10px]">Início Contratado</span>
+                <span className="text-white font-bold text-sm font-mono">{locTimer.inicioStr}</span>
+             </div>
+
+             {/* 4. Previsão do Fim */}
+             <div className="bg-black/60 px-3 py-1.5 rounded border border-white/10 text-center">
+                <span className="text-gray-400 block text-[10px]">Previsão do Fim</span>
+                <span className="text-white font-bold text-sm font-mono">{locTimer.fimStr}</span>
+             </div>
+
+             {/* 5. Cronograma em Tempo Real */}
+             <div className={`px-3 py-1.5 rounded border text-center transition-all ${
+               locTimer.status === 'overtime'
+                 ? 'bg-red-500/20 border-red-500 text-red-400 ring-2 ring-red-500/40 animate-pulse'
+                 : locTimer.status === 'tolerancia'
+                 ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-300'
+                 : locTimer.status === 'aguardando'
+                 ? 'bg-blue-500/20 border-blue-500/40 text-blue-300'
+                 : 'bg-[#ff4d00]/20 border-[#ff4d00]/50 text-[#ff4d00]'
+             }`}>
+                <span className="text-[10px] block opacity-90">
+                   {locTimer.status === 'overtime'
+                     ? '⚡ Hora Extra'
+                     : locTimer.status === 'tolerancia'
+                     ? '⏳ Tolerância'
+                     : locTimer.status === 'aguardando'
+                     ? '📅 Aguardando'
+                     : '⏱️ Cronograma'}
+                </span>
+                <div className="flex items-center gap-1.5 justify-center">
+                   <span className="font-mono text-sm font-extrabold tracking-normal">
+                      {locTimer.tempoTexto}
+                   </span>
+                   {locTimer.subTexto && (
+                      <span className="text-[10px] opacity-80 font-barlow lowercase">
+                         ({locTimer.subTexto})
+                      </span>
+                   )}
+                </div>
              </div>
           </div>
         </div>
