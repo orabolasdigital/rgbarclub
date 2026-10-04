@@ -40,7 +40,7 @@ export function Home() {
           ? mCfg.dates.split(',').map((s: string) => s.trim()) 
           : [];
 
-      if (datesList.some((d: string) => d === spDay || d === spFull || d === localYMD || d === '20/09')) {
+      if (datesList.some((d: string) => d === spDay || d === spFull || d === localYMD || d === '04/10' || d === '20/09')) {
         return true;
       }
 
@@ -49,7 +49,7 @@ export function Home() {
       }
     }
 
-    // 2. Fallback padrão seguro para a data de hoje (20/09)
+    // 2. Fallback padrão seguro para a data de hoje: Eleições (04/10) e Manutenção (20/09)
     try {
       const now = new Date();
       const spDate = new Intl.DateTimeFormat('pt-BR', {
@@ -57,20 +57,38 @@ export function Home() {
         day: '2-digit',
         month: '2-digit'
       }).format(now);
-      if (spDate === '20/09') return true;
+      if (spDate === '04/10' || spDate === '20/09') return true;
     } catch (_) {}
     const localNow = new Date();
-    return localNow.getDate() === 20 && localNow.getMonth() === 8;
+    if (localNow.getDate() === 4 && localNow.getMonth() === 9) return true;
+    if (localNow.getDate() === 20 && localNow.getMonth() === 8) return true;
+    return false;
   }, [config]);
 
   const maintenanceProps = useMemo(() => {
     const mCfg = config?.maintenanceNotice || {};
+    const now = new Date();
+    let isTodayElections = false;
+    try {
+      const spDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(now);
+      if (spDate === '04/10') isTodayElections = true;
+    } catch (_) {
+      isTodayElections = now.getDate() === 4 && now.getMonth() === 9;
+    }
+
+    const defaultBadgeDate = isTodayElections ? 'COMUNICADO • 04/10' : 'COMUNICADO • HOJE';
+    const defaultTitle = isTodayElections ? 'FECHADO POR CONTA DAS' : 'FECHADO PARA';
+    const defaultHighlight = isTodayElections ? 'ELEIÇÕES' : 'MANUTENÇÃO';
+    const defaultMsg = isTodayElections
+      ? 'Hoje o clube estará fechado por conta das eleições. Retornaremos com nossa programação e horários normais a partir de quarta-feira.'
+      : 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.';
+
     return {
-      badgeDate: mCfg.badgeDate || 'COMUNICADO • 20/09',
+      badgeDate: mCfg.badgeDate || defaultBadgeDate,
       badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'CLUBE FECHADO HOJE',
-      title: mCfg.title || 'FECHADO PARA',
-      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : 'MANUTENÇÃO',
-      message: mCfg.message || 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+      title: mCfg.title || defaultTitle,
+      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : defaultHighlight,
+      message: mCfg.message || defaultMsg,
       returnBadge: mCfg.returnBadge || 'RETORNO QUARTA-FEIRA',
       agendaButtonText: mCfg.agendaButtonText || 'VER AGENDA DA SEMANA →',
       whatsappButtonText: mCfg.whatsappButtonText || 'DÚVIDAS NO WHATSAPP',

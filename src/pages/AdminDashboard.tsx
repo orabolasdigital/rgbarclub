@@ -888,7 +888,7 @@ export function AdminDashboard() {
                   title="INÍCIO"
                   icon="house"
                   color="#ff4d00"
-                  description="Textos, botões e grade da tela inicial."
+                  description="Textos, avisos (eleições/manutenção/fechado) e tela inicial."
                   inactive={!modules?.presenca}
                 />
                 <AdminCard

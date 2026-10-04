@@ -706,7 +706,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                    <div className="flex items-center gap-2 mb-1">
                       <span className="bg-amber-500 text-black font-oswald text-xs font-bold uppercase px-2 py-0.5 tracking-wider">MOCKUP PADRÃO</span>
                       <h3 className="font-oswald text-xl uppercase tracking-widest text-amber-400 flex items-center gap-2">
-                         <i className="ph ph-warning text-xl"></i> Comunicado de Manutenção no Box do Evento
+                         <i className="ph ph-warning text-xl"></i> Comunicado no Box do Evento (Fechado / Eleições / Manutenção)
                       </h3>
                    </div>
                    <p className="text-sm font-barlow text-gray-300">
@@ -769,7 +769,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   }}
                                   className="text-[11px] font-oswald text-amber-400 hover:text-white uppercase tracking-wider underline cursor-pointer"
                                >
-                                  + Inserir Hoje (20/09)
+                                  + Inserir Data de Hoje
                                </button>
                             </div>
                             <input 
@@ -874,35 +874,69 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                          />
                       </div>
 
-                      <button 
-                         type="button"
-                         onClick={() => {
-                            setFormData({
-                               ...formData,
-                               maintenanceNotice: {
-                                  enabled: true,
-                                  mode: 'specific_dates',
-                                  dates: '20/09',
-                                  daysOfWeek: [1, 2],
-                                  badgeDate: 'COMUNICADO • 20/09',
-                                  badgeStatus: 'CLUBE FECHADO HOJE',
-                                  title: 'FECHADO PARA',
-                                  highlightWord: 'MANUTENÇÃO',
-                                  message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
-                                  returnBadge: 'RETORNO QUARTA-FEIRA',
-                                  agendaButtonText: 'VER AGENDA DA SEMANA →',
-                                  whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
-                                  whatsappNumber: '+5511926596659',
-                                  agendaUrl: '/agenda',
-                                  footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
-                                  footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
-                                }
-                            });
-                         }}
-                         className="font-oswald text-xs uppercase tracking-wider text-amber-400 border border-amber-500/40 px-3 py-1.5 hover:bg-amber-500/10 transition-colors cursor-pointer"
-                      >
-                         Restaurar Padrão do Mockup (20/09)
-                      </button>
+                      <div className="flex flex-wrap items-center gap-3">
+                         <button 
+                            type="button"
+                            onClick={() => {
+                               setFormData({
+                                  ...formData,
+                                  maintenanceNotice: {
+                                     enabled: true,
+                                     mode: 'specific_dates',
+                                     dates: '04/10, 2026-10-04',
+                                     daysOfWeek: [1, 2],
+                                     badgeDate: 'COMUNICADO • 04/10',
+                                     badgeStatus: 'CLUBE FECHADO HOJE',
+                                     title: 'FECHADO POR CONTA DAS',
+                                     highlightWord: 'ELEIÇÕES',
+                                     message: 'Hoje o clube estará fechado por conta das eleições. Retornaremos com nossa programação e horários normais a partir de quarta-feira.',
+                                     returnBadge: 'RETORNO QUARTA-FEIRA',
+                                     agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                     whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                     whatsappNumber: '+5511926596659',
+                                     agendaUrl: '/agenda',
+                                     footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                     footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                   }
+                               });
+                            }}
+                            className="font-oswald text-xs uppercase tracking-wider text-black bg-amber-400 hover:bg-amber-300 px-4 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
+                         >
+                            <i className="ph ph-check-circle font-bold"></i> Preencher com Aviso de Eleições (04/10)
+                         </button>
+
+                         <button 
+                            type="button"
+                            onClick={() => {
+                               const nowD = new Date();
+                               const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                               setFormData({
+                                  ...formData,
+                                  maintenanceNotice: {
+                                     enabled: true,
+                                     mode: 'specific_dates',
+                                     dates: tStr,
+                                     daysOfWeek: [1, 2],
+                                     badgeDate: `COMUNICADO • ${tStr}`,
+                                     badgeStatus: 'CLUBE FECHADO HOJE',
+                                     title: 'FECHADO PARA',
+                                     highlightWord: 'MANUTENÇÃO',
+                                     message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+                                     returnBadge: 'RETORNO QUARTA-FEIRA',
+                                     agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                     whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                     whatsappNumber: '+5511926596659',
+                                     agendaUrl: '/agenda',
+                                     footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                     footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                   }
+                               });
+                            }}
+                            className="font-oswald text-xs uppercase tracking-wider text-amber-400 border border-amber-500/40 px-3 py-1.5 hover:bg-amber-500/10 transition-colors cursor-pointer flex items-center gap-1.5"
+                         >
+                            <i className="ph ph-wrench"></i> Preencher com Aviso de Manutenção Geral
+                         </button>
+                      </div>
                    </div>
                 </div>
              )}
