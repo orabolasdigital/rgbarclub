@@ -20,75 +20,118 @@ export function Home() {
   const [bannerData, setBannerData] = useState<any>(null);
 
   const isMaintenanceDay = useMemo(() => {
-    // 1. Verificação via configuração do Painel de Controle (settings/home_config)
+    const now = new Date();
+    let spDay = '';
+    let spFull = '';
+    let dayOfWeek = now.getDay();
+    try {
+      const spDateParts = new Intl.DateTimeFormat('pt-BR', { 
+        timeZone: 'America/Sao_Paulo', 
+        day: '2-digit', 
+        month: '2-digit'
+      }).formatToParts(now);
+      const dayPart = spDateParts.find(p => p.type === 'day')?.value;
+      const monthPart = spDateParts.find(p => p.type === 'month')?.value;
+      if (dayPart && monthPart) spDay = `${dayPart}/${monthPart}`;
+      spFull = now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+      const spDowStr = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(now);
+      const dowMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      if (dowMap[spDowStr] !== undefined) dayOfWeek = dowMap[spDowStr];
+    } catch (_) {
+      spDay = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+      dayOfWeek = now.getDay();
+    }
+
+    const localYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    // Regra 1: Segunda (1) e Terça (2) são DIAS OFICIAIS DE DESCANSO do clube
+    if (dayOfWeek === 1 || dayOfWeek === 2) {
+      return true;
+    }
+
+    // Regra 2: Verificação de aviso específico ou extraordinário no Painel Admin
     const mCfg = config?.maintenanceNotice;
     if (mCfg?.enabled) {
       if (mCfg.mode === 'always') return true;
 
-      const now = new Date();
-      let spDay = '';
-      let spFull = '';
-      try {
-        spDay = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(now);
-        spFull = now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-      } catch (_) {}
-
-      const localYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const datesList = Array.isArray(mCfg.dates) 
+      const datesList: string[] = Array.isArray(mCfg.dates) 
         ? mCfg.dates 
         : typeof mCfg.dates === 'string' 
           ? mCfg.dates.split(',').map((s: string) => s.trim()) 
           : [];
 
-      if (datesList.some((d: string) => d === spDay || d === spFull || d === localYMD || d === '04/10' || d === '20/09')) {
+      // Só ativa se a data de hoje coincidir com alguma das datas configuradas
+      if (datesList.some((d: string) => d && (d === spDay || d === spFull || d === localYMD))) {
         return true;
       }
 
-      if (Array.isArray(mCfg.daysOfWeek) && mCfg.daysOfWeek.includes(now.getDay())) {
+      if (mCfg.mode === 'days_of_week' && Array.isArray(mCfg.daysOfWeek) && mCfg.daysOfWeek.includes(dayOfWeek)) {
         return true;
       }
     }
 
-    // 2. Fallback padrão seguro para a data de hoje: Eleições (04/10) e Manutenção (20/09)
-    try {
-      const now = new Date();
-      const spDate = new Intl.DateTimeFormat('pt-BR', {
-        timeZone: 'America/Sao_Paulo',
-        day: '2-digit',
-        month: '2-digit'
-      }).format(now);
-      if (spDate === '04/10' || spDate === '20/09') return true;
-    } catch (_) {}
-    const localNow = new Date();
-    if (localNow.getDate() === 4 && localNow.getMonth() === 9) return true;
-    if (localNow.getDate() === 20 && localNow.getMonth() === 8) return true;
+    // Quarta a Domingo: Clube aberto normalmente com o banner do Evento do Dia
     return false;
   }, [config]);
 
   const maintenanceProps = useMemo(() => {
     const mCfg = config?.maintenanceNotice || {};
     const now = new Date();
-    let isTodayElections = false;
+    let spDay = '';
+    let dayOfWeek = now.getDay();
     try {
-      const spDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(now);
-      if (spDate === '04/10') isTodayElections = true;
+      const spDateParts = new Intl.DateTimeFormat('pt-BR', { 
+        timeZone: 'America/Sao_Paulo', 
+        day: '2-digit', 
+        month: '2-digit'
+      }).formatToParts(now);
+      const dayPart = spDateParts.find(p => p.type === 'day')?.value;
+      const monthPart = spDateParts.find(p => p.type === 'month')?.value;
+      if (dayPart && monthPart) spDay = `${dayPart}/${monthPart}`;
+
+      const spDowStr = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(now);
+      const dowMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      if (dowMap[spDowStr] !== undefined) dayOfWeek = dowMap[spDowStr];
     } catch (_) {
-      isTodayElections = now.getDate() === 4 && now.getMonth() === 9;
+      spDay = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+      dayOfWeek = now.getDay();
     }
 
-    const defaultBadgeDate = isTodayElections ? 'COMUNICADO • 04/10' : 'COMUNICADO • HOJE';
-    const defaultTitle = isTodayElections ? 'FECHADO POR CONTA DAS' : 'FECHADO PARA';
-    const defaultHighlight = isTodayElections ? 'ELEIÇÕES' : 'MANUTENÇÃO';
-    const defaultMsg = isTodayElections
-      ? 'Hoje o clube estará fechado por conta das eleições. Retornaremos com nossa programação e horários normais a partir de quarta-feira.'
-      : 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.';
+    const localYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const datesList: string[] = Array.isArray(mCfg.dates) 
+      ? mCfg.dates 
+      : typeof mCfg.dates === 'string' 
+        ? mCfg.dates.split(',').map((s: string) => s.trim()) 
+        : [];
+
+    const isCustomDateActive = mCfg.enabled && datesList.some((d: string) => d && (d === spDay || d === localYMD));
+    const isDescansoWeekly = (dayOfWeek === 1 || dayOfWeek === 2);
+
+    // Se for segunda ou terça E não houver uma data customizada extraordinária ativa para hoje:
+    if (isDescansoWeekly && !isCustomDateActive) {
+      return {
+        badgeDate: `COMUNICADO • ${spDay}`,
+        badgeStatus: 'CLUBE FECHADO HOJE',
+        title: 'FECHADO PARA',
+        highlightWord: 'DESCANSO',
+        message: 'Fechado para descanso, abrimos a partir de quarta-feira.',
+        returnBadge: 'RETORNO QUARTA-FEIRA',
+        agendaButtonText: 'VER AGENDA DA SEMANA →',
+        whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+        whatsappNumber: mCfg.whatsappNumber || '+5511926596659',
+        agendaUrl: '/agenda',
+        footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+        footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+      };
+    }
 
     return {
-      badgeDate: mCfg.badgeDate || defaultBadgeDate,
+      badgeDate: mCfg.badgeDate || `COMUNICADO • ${spDay}`,
       badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'CLUBE FECHADO HOJE',
-      title: mCfg.title || defaultTitle,
-      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : defaultHighlight,
-      message: mCfg.message || defaultMsg,
+      title: mCfg.title || 'FECHADO PARA',
+      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : 'DESCANSO',
+      message: mCfg.message || 'Fechado para descanso, abrimos a partir de quarta-feira.',
       returnBadge: mCfg.returnBadge || 'RETORNO QUARTA-FEIRA',
       agendaButtonText: mCfg.agendaButtonText || 'VER AGENDA DA SEMANA →',
       whatsappButtonText: mCfg.whatsappButtonText || 'DÚVIDAS NO WHATSAPP',

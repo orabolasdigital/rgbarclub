@@ -29,14 +29,14 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     // MOCKUP DE MANUTENÇÃO (EVENTO DO DIA)
     maintenanceNotice: {
       enabled: true,
-      mode: 'specific_dates',
-      dates: '20/09',
+      mode: 'days_of_week',
+      dates: '',
       daysOfWeek: [1, 2],
-      badgeDate: 'COMUNICADO • 20/09',
+      badgeDate: 'COMUNICADO • SEGUNDA E TERÇA',
       badgeStatus: 'CLUBE FECHADO HOJE',
       title: 'FECHADO PARA',
-      highlightWord: 'MANUTENÇÃO',
-      message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+      highlightWord: 'DESCANSO',
+      message: 'Fechado para descanso, abrimos a partir de quarta-feira.',
       returnBadge: 'RETORNO QUARTA-FEIRA',
       agendaButtonText: 'VER AGENDA DA SEMANA →',
       whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
@@ -50,7 +50,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     radarBeforeOpen: { startTime: '17:00', endTime: '18:00', text: 'ESTAMOS NOS PREPARANDO', icon: 'gear' },
     radarAfterClose: { startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' },
     radarResting: { text: 'ESTAMOS DESCANSANDO', icon: 'battery' },
-    maintenanceText: 'SEGUNDA E TERÇA FECHADOS PARA MANUTENÇÃO',
+    maintenanceText: 'SEGUNDA E TERÇA FECHADOS PARA DESCANSO',
     radarWeeklySchedule: {
       0: [
         { start_time: '18:00', end_time: '19:00', pct: 15, vibe: '🔥 Começou a animação' },
@@ -875,6 +875,36 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
+                         <button 
+                            type="button"
+                            onClick={() => {
+                               setFormData({
+                                  ...formData,
+                                  maintenanceNotice: {
+                                     enabled: true,
+                                     mode: 'days_of_week',
+                                     dates: '',
+                                     daysOfWeek: [1, 2],
+                                     badgeDate: 'COMUNICADO • SEGUNDA E TERÇA',
+                                     badgeStatus: 'CLUBE FECHADO HOJE',
+                                     title: 'FECHADO PARA',
+                                     highlightWord: 'DESCANSO',
+                                     message: 'Fechado para descanso, abrimos a partir de quarta-feira.',
+                                     returnBadge: 'RETORNO QUARTA-FEIRA',
+                                     agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                     whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                     whatsappNumber: '+5511926596659',
+                                     agendaUrl: '/agenda',
+                                     footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                     footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                   }
+                               });
+                            }}
+                            className="font-oswald text-xs uppercase tracking-wider text-black bg-amber-400 hover:bg-amber-300 px-4 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
+                         >
+                            <i className="ph ph-moon-stars font-bold"></i> Preencher com Fechado para Descanso (Seg e Ter)
+                         </button>
+
                          <button 
                             type="button"
                             onClick={() => {
