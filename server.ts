@@ -5262,7 +5262,8 @@ app.all("/api/admin/purge-blocked-emails", async (req, res) => {
       "junior@gmail.com",
       "adrianinhogurulhos@gmail.com",
       "fernandofdimiao@gmail.com",
-      "carvalho1.tiago@gmail.com"
+      "carvalho1.tiago@gmail.com",
+      "naouestrada@gmail.com"
     ];
 
     const bodyEmails = Array.isArray(req.body?.emails) ? req.body.emails : [];
@@ -5683,7 +5684,8 @@ const SERVER_BLOCKED_EMAILS = [
   'andergomes.sp@gmail.com',
   'andergomesx@gmail.com',
   'jornalistarogeraugusto@hotmail.com',
-  'jornalisstarogeraugusto@hotmail.com'
+  'jornalisstarogeraugusto@hotmail.com',
+  'naouestrada@gmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [

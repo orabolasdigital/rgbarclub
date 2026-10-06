@@ -222,6 +222,7 @@ export const BLOCKED_EMAILS = [
   'mhgobbi@hot.com',
   'mr.gratida@gmail.com',
   'naotem@gmail.com',
+  'naouestrada@gmail.com',
   'nd@gmail.com',
   'nyllsouza@gmail.com',
   'o_quim99@yahoo.com',
