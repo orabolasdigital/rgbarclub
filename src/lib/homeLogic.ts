@@ -475,7 +475,8 @@ export function initHomeLogic() {
           w.setHomeBannerData(ev);
       }
       const tagHtml = special ? `<span class="px-2 py-0.5 border bg-black/60 font-oswald text-[10px] tracking-widest uppercase" style="border-color: ${ev.color}; color: white; border-width: 0.5px;">${special.text}</span>` : '';
-      const txtDia = document.getElementById('txtDia'); if(txtDia) txtDia.innerHTML = `<div class="flex items-center flex-wrap gap-x-3 gap-y-1 w-full"><span class="bg-transparent text-[#ff4d00] text-[15px] md:text-[16px] font-bold tracking-wider shrink-0">${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}</span><span class="text-white tracking-widest text-[15px] md:text-[16px] shrink-0 uppercase">${textoDia}</span>${tagHtml}</div>`;
+      const proximoBadge = diasAvanco > 0 ? `<span class="px-2 py-0.5 border border-[#ff4d00]/60 bg-[#ff4d00]/15 text-[#ff4d00] font-oswald text-[11px] font-bold tracking-wider uppercase shadow-[0_0_10px_rgba(255,77,0,0.25)]">PRÓXIMO EVENTO</span>` : '';
+      const txtDia = document.getElementById('txtDia'); if(txtDia) txtDia.innerHTML = `<div class="flex items-center flex-wrap gap-x-3 gap-y-1 w-full"><span class="bg-transparent text-[#ff4d00] text-[15px] md:text-[16px] font-bold tracking-wider shrink-0">${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}</span><span class="text-white tracking-widest text-[15px] md:text-[16px] shrink-0 uppercase">${textoDia}</span>${proximoBadge}${tagHtml}</div>`;
       const txtTit = document.getElementById('txtTitulo'); if(txtTit) txtTit.innerText = ev.title;
       const txtDesc = document.getElementById('txtDescricao'); if(txtDesc) txtDesc.innerText = ev.desc;
       

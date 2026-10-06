@@ -20,6 +20,15 @@ export function Home() {
   const [bannerData, setBannerData] = useState<any>(null);
 
   const isMaintenanceDay = useMemo(() => {
+    // REGRA: O banner especial só é exibido quando ATIVADO EXPLICITAMENTE no Painel Admin para ocasiões especiais.
+    // Em dias normais (inclusive segunda e terça-feira), o box do Evento do Dia exibe a programação normal da agenda (evento de quarta-feira).
+    const mCfg = config?.maintenanceNotice;
+    if (!mCfg?.enabled) {
+      return false;
+    }
+
+    if (mCfg.mode === 'always') return true;
+
     const now = new Date();
     let spDay = '';
     let spFull = '';
@@ -45,33 +54,20 @@ export function Home() {
 
     const localYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-    // Regra 1: Segunda (1) e Terça (2) são DIAS OFICIAIS DE DESCANSO do clube
-    if (dayOfWeek === 1 || dayOfWeek === 2) {
+    const datesList: string[] = Array.isArray(mCfg.dates) 
+      ? mCfg.dates 
+      : typeof mCfg.dates === 'string' 
+        ? mCfg.dates.split(',').map((s: string) => s.trim()).filter(Boolean) 
+        : [];
+
+    if (datesList.some((d: string) => d && (d === spDay || d === spFull || d === localYMD))) {
       return true;
     }
 
-    // Regra 2: Verificação de aviso específico ou extraordinário no Painel Admin
-    const mCfg = config?.maintenanceNotice;
-    if (mCfg?.enabled) {
-      if (mCfg.mode === 'always') return true;
-
-      const datesList: string[] = Array.isArray(mCfg.dates) 
-        ? mCfg.dates 
-        : typeof mCfg.dates === 'string' 
-          ? mCfg.dates.split(',').map((s: string) => s.trim()) 
-          : [];
-
-      // Só ativa se a data de hoje coincidir com alguma das datas configuradas
-      if (datesList.some((d: string) => d && (d === spDay || d === spFull || d === localYMD))) {
-        return true;
-      }
-
-      if (mCfg.mode === 'days_of_week' && Array.isArray(mCfg.daysOfWeek) && mCfg.daysOfWeek.includes(dayOfWeek)) {
-        return true;
-      }
+    if (mCfg.mode === 'days_of_week' && Array.isArray(mCfg.daysOfWeek) && mCfg.daysOfWeek.includes(dayOfWeek)) {
+      return true;
     }
 
-    // Quarta a Domingo: Clube aberto normalmente com o banner do Evento do Dia
     return false;
   }, [config]);
 
@@ -79,7 +75,6 @@ export function Home() {
     const mCfg = config?.maintenanceNotice || {};
     const now = new Date();
     let spDay = '';
-    let dayOfWeek = now.getDay();
     try {
       const spDateParts = new Intl.DateTimeFormat('pt-BR', { 
         timeZone: 'America/Sao_Paulo', 
@@ -89,54 +84,21 @@ export function Home() {
       const dayPart = spDateParts.find(p => p.type === 'day')?.value;
       const monthPart = spDateParts.find(p => p.type === 'month')?.value;
       if (dayPart && monthPart) spDay = `${dayPart}/${monthPart}`;
-
-      const spDowStr = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(now);
-      const dowMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-      if (dowMap[spDowStr] !== undefined) dayOfWeek = dowMap[spDowStr];
     } catch (_) {
       spDay = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
-      dayOfWeek = now.getDay();
-    }
-
-    const localYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const datesList: string[] = Array.isArray(mCfg.dates) 
-      ? mCfg.dates 
-      : typeof mCfg.dates === 'string' 
-        ? mCfg.dates.split(',').map((s: string) => s.trim()) 
-        : [];
-
-    const isCustomDateActive = mCfg.enabled && datesList.some((d: string) => d && (d === spDay || d === localYMD));
-    const isDescansoWeekly = (dayOfWeek === 1 || dayOfWeek === 2);
-
-    // Se for segunda ou terça E não houver uma data customizada extraordinária ativa para hoje:
-    if (isDescansoWeekly && !isCustomDateActive) {
-      return {
-        badgeDate: `COMUNICADO • ${spDay}`,
-        badgeStatus: 'CLUBE FECHADO HOJE',
-        title: 'FECHADO PARA',
-        highlightWord: 'DESCANSO',
-        message: 'Fechado para descanso, abrimos a partir de quarta-feira.',
-        returnBadge: 'RETORNO QUARTA-FEIRA',
-        agendaButtonText: 'VER AGENDA DA SEMANA →',
-        whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
-        whatsappNumber: mCfg.whatsappNumber || '+5511926596659',
-        agendaUrl: '/agenda',
-        footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
-        footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
-      };
     }
 
     return {
       badgeDate: mCfg.badgeDate || `COMUNICADO • ${spDay}`,
-      badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'CLUBE FECHADO HOJE',
-      title: mCfg.title || 'FECHADO PARA',
-      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : 'DESCANSO',
-      message: mCfg.message || 'Fechado para descanso, abrimos a partir de quarta-feira.',
-      returnBadge: mCfg.returnBadge || 'RETORNO QUARTA-FEIRA',
+      badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'AVISO ESPECIAL',
+      title: mCfg.title || 'COMUNICADO',
+      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : 'ESPECIAL',
+      message: mCfg.message || 'Informamos que o evento programado para hoje foi adiado ou suspenso. Acompanhe a agenda oficial para as próximas datas.',
+      returnBadge: mCfg.returnBadge || 'RETORNO EM BREVE',
       agendaButtonText: mCfg.agendaButtonText || 'VER AGENDA DA SEMANA →',
       whatsappButtonText: mCfg.whatsappButtonText || 'DÚVIDAS NO WHATSAPP',
       whatsappNumber: mCfg.whatsappNumber || '+5511926596659',
-      agendaUrl: mCfg.agendaUrl || '/agenda',
+      agendaUrl: '/agenda',
       footerLine1: mCfg.footerLine1 || 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
       footerLine2: mCfg.footerLine2 || 'AGUARDAMOS VOCÊ A TODO VAPOR!'
     };

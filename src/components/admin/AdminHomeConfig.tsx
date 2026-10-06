@@ -704,13 +704,13 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
                 <div>
                    <div className="flex items-center gap-2 mb-1">
-                      <span className="bg-amber-500 text-black font-oswald text-xs font-bold uppercase px-2 py-0.5 tracking-wider">MOCKUP PADRÃO</span>
+                      <span className="bg-amber-500 text-black font-oswald text-xs font-bold uppercase px-2 py-0.5 tracking-wider">COMUNICADO ESPECIAL</span>
                       <h3 className="font-oswald text-xl uppercase tracking-widest text-amber-400 flex items-center gap-2">
-                         <i className="ph ph-warning text-xl"></i> Comunicado no Box do Evento (Fechado / Eleições / Manutenção)
+                         <i className="ph ph-warning-octagon text-xl"></i> Banner Especial no Box do Evento (Substituição / Cancelamento / Fechado)
                       </h3>
                    </div>
                    <p className="text-sm font-barlow text-gray-300">
-                      Quando ativado, este mockup substitui todo o box do Evento do Dia na Home, ocultando informações de ingressos/horários e exibindo o aviso oficial de manutenção.
+                      Por padrão, o site exibe os eventos normais da agenda (inclusive na segunda e terça é exibido o evento de quarta-feira). Use esta opção para ativar um banner especial (ex: evento cancelado, manutenção imprevista, eleições ou recesso) sem precisar excluir o evento da agenda.
                    </p>
                 </div>
                 <label className="flex items-center gap-2.5 bg-amber-500/20 border border-amber-500/60 hover:bg-amber-500/30 px-4 py-2.5 cursor-pointer shrink-0 transition-all">
@@ -727,16 +727,32 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                       className="accent-amber-500 w-5 h-5 cursor-pointer" 
                    />
                    <span className="font-oswald text-sm font-bold uppercase tracking-wider text-amber-300">
-                      {formData.maintenanceNotice?.enabled ? 'MOCKUP ATIVADO' : 'ATIVAR MOCKUP'}
+                      {formData.maintenanceNotice?.enabled ? 'BANNER ESPECIAL ATIVADO' : 'ATIVAR BANNER ESPECIAL'}
                    </span>
                 </label>
              </div>
 
-             {formData.maintenanceNotice?.enabled && (
+             {!formData.maintenanceNotice?.enabled ? (
+                <div className="bg-emerald-950/40 border border-emerald-500/40 p-4 rounded text-xs font-barlow text-emerald-200 flex items-center gap-3">
+                   <i className="ph ph-check-circle text-2xl text-emerald-400 shrink-0"></i>
+                   <div>
+                      <strong className="font-oswald uppercase tracking-wider text-white text-sm block">Modo Normal Ativo (Exibição da Agenda)</strong>
+                      O banner especial está desativado. O site exibe os eventos programados da agenda. Nas segundas e terças-feiras, é exibido automaticamente o evento de quarta-feira como próximo evento.
+                   </div>
+                </div>
+             ) : (
                 <div className="space-y-6 animate-fadeIn">
+                   <div className="bg-amber-950/40 border border-amber-500/50 p-4 rounded text-xs font-barlow text-amber-200 flex items-center gap-3">
+                      <i className="ph ph-warning text-2xl text-amber-400 shrink-0"></i>
+                      <div>
+                         <strong className="font-oswald uppercase tracking-wider text-white text-sm block">Banner Especial em Funcionamento</strong>
+                         Este comunicado substitui o banner do Evento do Dia na Home de acordo com a regra de exibição selecionada abaixo (mesmo que haja evento na agenda).
+                      </div>
+                   </div>
+
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                         <label className="block font-oswald text-amber-400 uppercase text-xs mb-2">Modo de Exibição</label>
+                         <label className="block font-oswald text-amber-400 uppercase text-xs mb-2">Quando Exibir este Banner?</label>
                          <select 
                             value={formData.maintenanceNotice?.mode || 'specific_dates'} 
                             onChange={e => setFormData({
@@ -745,9 +761,8 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                             })}
                             className="w-full bg-black border border-white/20 p-2.5 text-white font-oswald text-sm outline-none focus:border-amber-500"
                          >
-                            <option value="specific_dates">Datas Específicas (ex: 20/09)</option>
-                            <option value="always">Sempre Ativo (Forçar Exibição Agora)</option>
-                            <option value="days_of_week">Dias Fixos da Semana (Segunda, Terça, etc.)</option>
+                            <option value="always">Exibir Imediatamente (Ativo Hoje / Sempre)</option>
+                            <option value="specific_dates">Apenas em Datas Específicas (ex: 12/10)</option>
                          </select>
                       </div>
 
@@ -759,7 +774,8 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   type="button"
                                   onClick={() => {
                                      const cur = formData.maintenanceNotice?.dates || '';
-                                     const todayStr = '20/09';
+                                     const nowD = new Date();
+                                     const todayStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
                                      if (!cur.includes(todayStr)) {
                                         setFormData({
                                            ...formData,
@@ -778,17 +794,17 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                onChange={e => setFormData({
                                   ...formData,
                                   maintenanceNotice: { ...formData.maintenanceNotice, dates: e.target.value }
-                               })}
-                               placeholder="Ex: 20/09, 21/09, 2026-09-20" 
+                                })}
+                               placeholder="Ex: 05/10, 06/10, 2026-10-05" 
                                className="w-full bg-black border border-white/20 p-2.5 text-white text-sm outline-none focus:border-amber-500" 
                             />
-                            <p className="text-[11px] font-barlow text-gray-400 mt-1">Formatos aceitos: DD/MM (ex: 20/09) ou AAAA-MM-DD (ex: 2026-09-20)</p>
+                            <p className="text-[11px] font-barlow text-gray-400 mt-1">Formato DD/MM (ex: 12/10) ou AAAA-MM-DD. O banner só aparecerá nesses dias.</p>
                          </div>
                       )}
                    </div>
 
                    <div className="border-t border-white/10 pt-4">
-                      <h4 className="font-oswald text-gray-300 uppercase text-xs tracking-wider mb-3">Textos e Mensagens do Mockup</h4>
+                      <h4 className="font-oswald text-gray-300 uppercase text-xs tracking-wider mb-3">Textos e Mensagens do Banner Especial</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
                          <div>
                             <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Badge de Data</label>
@@ -800,7 +816,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   maintenanceNotice: { ...formData.maintenanceNotice, badgeDate: e.target.value }
                                })}
                                className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
-                               placeholder="COMUNICADO • 20/09" 
+                               placeholder="COMUNICADO • HOJE" 
                             />
                          </div>
                          <div>
@@ -813,7 +829,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   maintenanceNotice: { ...formData.maintenanceNotice, badgeStatus: e.target.value }
                                })}
                                className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
-                               placeholder="CLUBE FECHADO HOJE" 
+                               placeholder="AVISO ESPECIAL" 
                             />
                          </div>
                          <div>
@@ -842,7 +858,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   maintenanceNotice: { ...formData.maintenanceNotice, title: e.target.value }
                                })}
                                className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
-                               placeholder="FECHADO PARA" 
+                               placeholder="COMUNICADO:" 
                             />
                          </div>
                          <div>
@@ -855,13 +871,13 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   maintenanceNotice: { ...formData.maintenanceNotice, highlightWord: e.target.value }
                                })}
                                className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
-                               placeholder="MANUTENÇÃO" 
+                               placeholder="EVENTO CANCELADO" 
                             />
                          </div>
                       </div>
 
                       <div className="mb-4">
-                         <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Mensagem Completa</label>
+                         <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Mensagem Completa Exibida no Banner</label>
                          <textarea 
                             rows={3}
                             value={formData.maintenanceNotice?.message || ''} 
@@ -870,102 +886,106 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                maintenanceNotice: { ...formData.maintenanceNotice, message: e.target.value }
                             })}
                             className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500 font-barlow" 
-                            placeholder="Hoje o clube estará fechado para manutenção..."
+                            placeholder="Informamos que excepcionalmente hoje não teremos evento..."
                          />
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3">
-                         <button 
-                            type="button"
-                            onClick={() => {
-                               setFormData({
-                                  ...formData,
-                                  maintenanceNotice: {
-                                     enabled: true,
-                                     mode: 'days_of_week',
-                                     dates: '',
-                                     daysOfWeek: [1, 2],
-                                     badgeDate: 'COMUNICADO • SEGUNDA E TERÇA',
-                                     badgeStatus: 'CLUBE FECHADO HOJE',
-                                     title: 'FECHADO PARA',
-                                     highlightWord: 'DESCANSO',
-                                     message: 'Fechado para descanso, abrimos a partir de quarta-feira.',
-                                     returnBadge: 'RETORNO QUARTA-FEIRA',
-                                     agendaButtonText: 'VER AGENDA DA SEMANA →',
-                                     whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
-                                     whatsappNumber: '+5511926596659',
-                                     agendaUrl: '/agenda',
-                                     footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
-                                     footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
-                                   }
-                               });
-                            }}
-                            className="font-oswald text-xs uppercase tracking-wider text-black bg-amber-400 hover:bg-amber-300 px-4 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
-                         >
-                            <i className="ph ph-moon-stars font-bold"></i> Preencher com Fechado para Descanso (Seg e Ter)
-                         </button>
+                      <div className="border-t border-white/10 pt-3">
+                         <span className="block font-oswald uppercase text-xs text-gray-400 mb-2">Modelos Prontos (Clique para Carregar):</span>
+                         <div className="flex flex-wrap items-center gap-3">
+                            <button 
+                               type="button"
+                               onClick={() => {
+                                  const nowD = new Date();
+                                  const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                                  setFormData({
+                                     ...formData,
+                                     maintenanceNotice: {
+                                        enabled: true,
+                                        mode: 'always',
+                                        dates: tStr,
+                                        badgeDate: `COMUNICADO • ${tStr}`,
+                                        badgeStatus: 'AVISO IMPORTANTE',
+                                        title: 'COMUNICADO:',
+                                        highlightWord: 'EVENTO CANCELADO',
+                                        message: 'Informamos que excepcionalmente hoje o evento programado não será realizado. Retornaremos com nossa programação normal no próximo dia de abertura.',
+                                        returnBadge: 'RETORNO EM BREVE',
+                                        agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                        whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                        whatsappNumber: '+5511926596659',
+                                        agendaUrl: '/agenda',
+                                        footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA EM BREVE',
+                                        footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                      }
+                                  });
+                               }}
+                               className="font-oswald text-xs uppercase tracking-wider text-black bg-amber-400 hover:bg-amber-300 px-3.5 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
+                            >
+                               <i className="ph ph-prohibit font-bold text-sm"></i> 🚫 Evento Cancelado / Imprevisto
+                            </button>
 
-                         <button 
-                            type="button"
-                            onClick={() => {
-                               setFormData({
-                                  ...formData,
-                                  maintenanceNotice: {
-                                     enabled: true,
-                                     mode: 'specific_dates',
-                                     dates: '04/10, 2026-10-04',
-                                     daysOfWeek: [1, 2],
-                                     badgeDate: 'COMUNICADO • 04/10',
-                                     badgeStatus: 'CLUBE FECHADO HOJE',
-                                     title: 'FECHADO POR CONTA DAS',
-                                     highlightWord: 'ELEIÇÕES',
-                                     message: 'Hoje o clube estará fechado por conta das eleições. Retornaremos com nossa programação e horários normais a partir de quarta-feira.',
-                                     returnBadge: 'RETORNO QUARTA-FEIRA',
-                                     agendaButtonText: 'VER AGENDA DA SEMANA →',
-                                     whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
-                                     whatsappNumber: '+5511926596659',
-                                     agendaUrl: '/agenda',
-                                     footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
-                                     footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
-                                   }
-                               });
-                            }}
-                            className="font-oswald text-xs uppercase tracking-wider text-black bg-amber-400 hover:bg-amber-300 px-4 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
-                         >
-                            <i className="ph ph-check-circle font-bold"></i> Preencher com Aviso de Eleições (04/10)
-                         </button>
+                            <button 
+                               type="button"
+                               onClick={() => {
+                                  const nowD = new Date();
+                                  const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                                  setFormData({
+                                     ...formData,
+                                     maintenanceNotice: {
+                                        enabled: true,
+                                        mode: 'always',
+                                        dates: tStr,
+                                        badgeDate: `COMUNICADO • ${tStr}`,
+                                        badgeStatus: 'CLUBE FECHADO HOJE',
+                                        title: 'FECHADO PARA',
+                                        highlightWord: 'MANUTENÇÃO',
+                                        message: 'Hoje o clube estará fechado para manutenção e melhorias em nossas instalações. Retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+                                        returnBadge: 'RETORNO QUARTA-FEIRA',
+                                        agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                        whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                        whatsappNumber: '+5511926596659',
+                                        agendaUrl: '/agenda',
+                                        footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                        footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                      }
+                                  });
+                               }}
+                               className="font-oswald text-xs uppercase tracking-wider text-amber-400 border border-amber-500/40 px-3 py-2 hover:bg-amber-500/10 transition-colors cursor-pointer flex items-center gap-1.5"
+                            >
+                               <i className="ph ph-wrench text-sm"></i> 🛠️ Manutenção / Obras
+                            </button>
 
-                         <button 
-                            type="button"
-                            onClick={() => {
-                               const nowD = new Date();
-                               const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
-                               setFormData({
-                                  ...formData,
-                                  maintenanceNotice: {
-                                     enabled: true,
-                                     mode: 'specific_dates',
-                                     dates: tStr,
-                                     daysOfWeek: [1, 2],
-                                     badgeDate: `COMUNICADO • ${tStr}`,
-                                     badgeStatus: 'CLUBE FECHADO HOJE',
-                                     title: 'FECHADO PARA',
-                                     highlightWord: 'MANUTENÇÃO',
-                                     message: 'Hoje o clube estará fechado para manutenção e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
-                                     returnBadge: 'RETORNO QUARTA-FEIRA',
-                                     agendaButtonText: 'VER AGENDA DA SEMANA →',
-                                     whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
-                                     whatsappNumber: '+5511926596659',
-                                     agendaUrl: '/agenda',
-                                     footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
-                                     footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
-                                   }
-                               });
-                            }}
-                            className="font-oswald text-xs uppercase tracking-wider text-amber-400 border border-amber-500/40 px-3 py-1.5 hover:bg-amber-500/10 transition-colors cursor-pointer flex items-center gap-1.5"
-                         >
-                            <i className="ph ph-wrench"></i> Preencher com Aviso de Manutenção Geral
-                         </button>
+                            <button 
+                               type="button"
+                               onClick={() => {
+                                  const nowD = new Date();
+                                  const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                                  setFormData({
+                                     ...formData,
+                                     maintenanceNotice: {
+                                        enabled: true,
+                                        mode: 'always',
+                                        dates: tStr,
+                                        badgeDate: `COMUNICADO • ${tStr}`,
+                                        badgeStatus: 'CLUBE FECHADO HOJE',
+                                        title: 'FECHADO POR CONTA DO',
+                                        highlightWord: 'FERIADO',
+                                        message: 'Hoje o clube estará fechado por conta da data comemorativa. Retornaremos com nossa programação e horários normais no próximo dia de abertura.',
+                                        returnBadge: 'RETORNO EM BREVE',
+                                        agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                        whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                        whatsappNumber: '+5511926596659',
+                                        agendaUrl: '/agenda',
+                                        footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA EM BREVE',
+                                        footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                      }
+                                  });
+                               }}
+                               className="font-oswald text-xs uppercase tracking-wider text-amber-400 border border-amber-500/40 px-3 py-2 hover:bg-amber-500/10 transition-colors cursor-pointer flex items-center gap-1.5"
+                            >
+                               <i className="ph ph-calendar text-sm"></i> 📅 Feriado / Data Especial
+                            </button>
+                         </div>
                       </div>
                    </div>
                 </div>
