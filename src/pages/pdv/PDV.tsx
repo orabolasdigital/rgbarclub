@@ -773,7 +773,7 @@ export function PDV() {
                     ● CAIXA ABERTO
                   </span>
                 ) : (
-                  <span className="text-red-500 font-bold">
+                  <span className="bg-red-600 text-white text-xs px-2.5 py-0.5 rounded font-bold uppercase inline-flex items-center gap-1 shadow-sm">
                     ● CAIXA FECHADO
                   </span>
                 )}
@@ -839,7 +839,7 @@ export function PDV() {
                   />
                   <span>{tab.label}</span>
                   {isLockedTab && (
-                    <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/40 px-1.5 py-0.5 rounded font-oswald flex items-center gap-1 ml-1" title="Caixa Fechado">
+                    <span className="text-[10px] bg-red-600 text-white font-bold px-1.5 py-0.5 rounded font-oswald flex items-center gap-1 ml-1 shadow-sm" title="Caixa Fechado">
                        🔒 Fechado
                     </span>
                   )}
@@ -850,16 +850,16 @@ export function PDV() {
         </div>
 
         {!caixaAberto && (activeTab === 'entrada' || activeTab === 'consumo') && (
-          <div className="bg-red-950/80 border border-red-500/50 text-white font-oswald tracking-widest text-xs md:text-sm text-center py-2.5 px-4 shadow-md uppercase mt-3 rounded flex items-center justify-between flex-wrap gap-2 animate-pulse">
+          <div className="bg-red-700 border border-red-600 text-white font-oswald tracking-widest text-xs md:text-sm text-center py-2.5 px-4 shadow-lg uppercase mt-3 rounded flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-red-400 font-bold text-base">⚠️ CAIXA FECHADO</span>
-              <span className="font-barlow text-gray-300 normal-case text-xs md:text-sm">
+              <span className="text-white font-black text-base">⚠️ CAIXA FECHADO</span>
+              <span className="font-barlow text-white/90 normal-case text-xs md:text-sm">
                 As movimentações em armários e comandas estão bloqueadas até que o caixa seja aberto.
               </span>
             </div>
             <button
               onClick={() => setActiveTab('caixa')}
-              className="bg-red-600 hover:bg-red-500 text-white px-4 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors font-bold shrink-0"
+              className="bg-black hover:bg-white hover:text-black text-white px-4 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors font-bold shrink-0 shadow"
             >
               Abrir Caixa Agora →
             </button>

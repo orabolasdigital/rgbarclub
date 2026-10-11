@@ -1292,6 +1292,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        contratantePrincipal: isLocacao ? `${eventoCaixa?.locacaoData?.contratanteNome || ''} ${eventoCaixa?.locacaoData?.contratanteSobrenome || ''}`.trim() : ''
     });
 
+    const isAniversarianteVal = tipoIngresso === 'promo' && (subTipoPromo?.toLowerCase().includes('aniversar') || !!isAniversariante);
+    const isVipVal = tipoIngresso === 'vip' || tipoIngresso.includes('cortesia') || subTipoVip?.toLowerCase().includes('cortesia');
+    const isAntecipadoVal = tipoIngresso === 'site' || !!codigoSite;
+    const isPromoVal = tipoIngresso === 'promo';
+
     batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
        status: 'ocupado',
        clienteNome,
@@ -1299,7 +1304,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        clienteEmail,
        clienteCpf: clienteCpf || '',
        comandaAtualId: comandaRef.id,
-       horaEntrada: new Date().toISOString()
+       horaEntrada: new Date().toISOString(),
+       tipoIngresso: isLocacao ? 'Locação' : tipoIngresso,
+       subTipoIngresso: tipoIngresso === 'vip' ? subTipoVip : (tipoIngresso === 'promo' ? subTipoPromo : null),
+       codigoSite: tipoIngresso === 'site' ? codigoSite : null,
+       isNovoCliente: !!(isNovoCliente || voucherValidado),
+       isAniversariante: isAniversarianteVal,
+       isVipCortesia: isVipVal,
+       isAntecipado: isAntecipadoVal,
+       isPromo: isPromoVal
     });
 
     // Se o armario selecionado automaticamente for diferente do armario clicado originally,
@@ -1309,7 +1322,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           status: 'livre',
           clienteNome: null,
           comandaAtualId: null,
-          horaEntrada: null
+          horaEntrada: null,
+          tipoIngresso: null,
+          subTipoIngresso: null,
+          codigoSite: null,
+          isNovoCliente: false,
+          isAniversariante: false,
+          isVipCortesia: false,
+          isAntecipado: false,
+          isPromo: false
        });
     }
 

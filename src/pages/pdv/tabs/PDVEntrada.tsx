@@ -121,6 +121,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   const [showCaixaClosedModal, setShowCaixaClosedModal] = useState(false);
   const [categorias, setCategorias] = useState<string[]>([]);
   const [catConfig, setCatConfig] = useState<any[]>([]);
+  const [comandasAbertasMap, setComandasAbertasMap] = useState<Record<string, any>>({});
 
   const getIconForCategory = (cat: string) => {
      const cfg = catConfig.find(c => c.nome === cat);
@@ -532,7 +533,22 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       setLoading(false);
     });
 
-    return () => unsub();
+    // Listener em tempo real das comandas abertas para sincronizar tags dos armários
+    const qComandas = query(collection(db, 'comandas'), where('status', 'in', ['aberta', 'reservado']));
+    const unsubComandas = onSnapshot(qComandas, (snap) => {
+      const map: Record<string, any> = {};
+      snap.docs.forEach((d) => {
+        map[d.id] = { id: d.id, ...d.data() };
+      });
+      setComandasAbertasMap(map);
+    }, (err) => {
+      console.error("Erro no listener de comandas no PDVEntrada:", err);
+    });
+
+    return () => {
+      unsub();
+      unsubComandas();
+    };
   }, []);
 
   // Para gerenciar armários (adicionar/remover fast)
@@ -708,6 +724,90 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
      return 'text-white';
   };
 
+  const getLockerTag = (arm: any, comanda?: any): { label: string; bgClass: string } | null => {
+    // 1. Overdue (+24h)
+    if (arm.status === 'ocupado' && isOver24h(arm.horaEntrada)) {
+      return { label: '+24H', bgClass: 'bg-red-600 text-white font-black' };
+    }
+
+    // 2. Aniversariante
+    const isAniv = !!(
+      arm.isAniversariante ||
+      comanda?.isAniversariante ||
+      arm.subTipoIngresso?.toLowerCase()?.includes('aniver') ||
+      comanda?.subTipoIngresso?.toLowerCase()?.includes('aniver') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('aniver')
+    );
+    if (isAniv) {
+      return { label: 'ANIVERSÁRIO', bgClass: 'bg-pink-600 text-white font-black' };
+    }
+
+    // 3. VIP / Cortesia
+    const isVip = !!(
+      arm.isVipCortesia ||
+      comanda?.isVipCortesia ||
+      arm.subTipoIngresso?.toLowerCase()?.includes('vip') ||
+      arm.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
+      comanda?.subTipoIngresso?.toLowerCase()?.includes('vip') ||
+      comanda?.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('vip') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('cortesia')
+    );
+    if (isVip) {
+      const isCortesia = !!(
+        arm.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
+        comanda?.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
+        comanda?.tipoIngresso?.toLowerCase()?.includes('cortesia')
+      );
+      return { 
+        label: isCortesia ? 'CORTESIA' : 'VIP', 
+        bgClass: 'bg-amber-500 text-black font-black' 
+      };
+    }
+
+    // 4. Promoção
+    const isPromo = !!(
+      arm.isPromo ||
+      comanda?.isPromo ||
+      arm.subTipoIngresso?.toLowerCase()?.includes('promo') ||
+      comanda?.subTipoIngresso?.toLowerCase()?.includes('promo') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('promo')
+    );
+    if (isPromo) {
+      return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
+    }
+
+    // 5. Antecipado / Reserva do Site
+    const isAntecipado = !!(
+      arm.status === 'reservado' ||
+      arm.isAntecipado ||
+      comanda?.isAntecipado ||
+      arm.codigoSite ||
+      comanda?.codigoSite ||
+      comanda?.voucher ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('site') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('antecip')
+    );
+    if (isAntecipado) {
+      return { label: 'ANTECIPADO', bgClass: 'bg-sky-600 text-white font-black' };
+    }
+
+    // 6. Cliente Novo (1ª vez / voucher de boas-vindas)
+    const isNovo = !!(
+      arm.isNovoCliente ||
+      comanda?.isNovoCliente ||
+      arm.subTipoIngresso?.toLowerCase()?.includes('novo') ||
+      comanda?.subTipoIngresso?.toLowerCase()?.includes('novo') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('novo') ||
+      comanda?.tipoIngresso?.toLowerCase()?.includes('primeira')
+    );
+    if (isNovo) {
+      return { label: 'NOVO', bgClass: 'bg-purple-600 text-white font-black' };
+    }
+
+    return null;
+  };
+
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 relative">
       <div className="flex justify-between items-center bg-black p-6 rounded border border-white/5 shadow-md flex-wrap gap-4">
@@ -842,50 +942,89 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {loading && armarios.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-[#ff4d00] font-oswald font-bold">Carregando Armários...</div>
       ) : (
-        <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-10 2xl:grid-cols-10 gap-3">
           {filteredArmarios.map(arm => {
-            let colorClass = 'border-[#ff4d00] hover:bg-blue-500/10 text-blue-500';
-            let extraTag = null;
+            const comandaVinculada = arm.comandaAtualId ? comandasAbertasMap[arm.comandaAtualId] : null;
+            const tag = getLockerTag(arm, comandaVinculada);
+
+            let colorClass = 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
             
             if (arm.status === 'ocupado') {
-               colorClass = 'border-[#ff4d00] bg-green-500/10 text-green-400 shadow-[0_0_10px_rgba(34,197,94,0.2)]';
+               colorClass = 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
                if (isOver24h(arm.horaEntrada)) {
-                  colorClass = 'border-[#ff4d00] shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100 animate-pulse';
-                  extraTag = <div className="absolute top-0 right-0 bg-red-600 text-white text-[8px] px-1 font-bold">Em aberto</div>;
+                  colorClass = 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
                }
+            } else if (arm.status === 'reservado') {
+               colorClass = 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
             }
-            if (arm.status === 'reservado') colorClass = 'border-[#ff4d00] bg-purple-500/10 shadow-[0_0_10px_rgba(168,85,247,0.2)]';
+
+            const primeiroNome = arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : '';
 
             return (
-              <button onClick={() => handleOpenLocker(arm)} key={arm.id} className={`aspect-square rounded border-2 flex flex-col items-center justify-center transition-all bg-black ${colorClass} relative overflow-hidden group`}>
-                {extraTag}
-                <div className={getIconColorForCat(arm.categoria)}>
+              <button 
+                onClick={() => handleOpenLocker(arm)} 
+                key={arm.id} 
+                className={`h-28 sm:h-32 w-full rounded-lg border-2 flex flex-col items-center justify-between py-2 px-1.5 transition-all bg-[#0a0a0a] ${colorClass} relative overflow-hidden group select-none`}
+              >
+                {/* Tag no canto superior direito */}
+                {tag && (
+                  <div className={`absolute top-1 right-1 text-[8.5px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm z-10 max-w-[85%] truncate tracking-wider ${tag.bgClass}`}>
+                    {tag.label}
+                  </div>
+                )}
+
+                {/* Top: Ícone da categoria */}
+                <div className={`pt-0.5 ${getIconColorForCat(arm.categoria)}`}>
                   {React.createElement(getIconForCategory(arm.categoria), { 
-                     size: 24, 
+                     size: 22, 
                      weight: arm.status === 'ocupado' ? 'fill' : 'duotone', 
-                     className: "mb-1 opacity-90" 
+                     className: "opacity-90" 
                   })}
                 </div>
-                <span className={`font-oswald tracking-widest flex flex-col items-center leading-none ${arm.status === 'livre' ? 'text-white' : arm.status === 'ocupado' ? 'text-green-400' : arm.status === 'reservado' ? 'text-purple-400' : 'text-red-400'}`}>
-                   <span className="text-2xl">{arm.numero}</span>
-                   {arm.clienteNome && (
-                     <span className="text-sm md:text-base mt-1 truncate max-w-full px-1 font-barlow uppercase tracking-normal text-white">
-                       {arm.clienteNome.split(' ')[0]}
+
+                {/* Centro: Número do armário (bem bold) */}
+                <div className="flex flex-col items-center justify-center my-auto">
+                   <span className={`font-oswald font-black text-2xl sm:text-3xl tracking-wider leading-none ${
+                     arm.status === 'livre' 
+                       ? 'text-white' 
+                       : arm.status === 'ocupado' 
+                         ? 'text-green-400' 
+                         : arm.status === 'reservado' 
+                           ? 'text-purple-300' 
+                           : 'text-red-400'
+                   }`}>
+                      {arm.numero}
+                   </span>
+                </div>
+
+                {/* Rodapé: Primeiro nome do ocupante visível se ocupado/reservado */}
+                <div className="w-full flex items-center justify-center min-h-[18px]">
+                   {primeiroNome ? (
+                     <span className="text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full px-1 text-center leading-tight">
+                       {primeiroNome}
+                     </span>
+                   ) : arm.status === 'reservado' ? (
+                     <span className="text-[10px] font-barlow font-bold uppercase tracking-wider text-purple-300 truncate max-w-full px-1 text-center leading-tight">
+                       RESERVADO
+                     </span>
+                   ) : (
+                     <span className="text-[10px] font-barlow text-gray-500 uppercase tracking-wider truncate max-w-full px-1 text-center opacity-70">
+                       {arm.categoria}
                      </span>
                    )}
-                </span>
+                </div>
               </button>
-            )
+            );
           })}
 
           {(filtroCat === 'Extra' || filtroCat === 'Todos') && (
              <button 
                 onClick={addArmarioExtra}
-                className="aspect-square rounded border-2 border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-black relative"
+                className="h-28 sm:h-32 w-full rounded-lg border-2 border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-[#0a0a0a] relative"
                 title="Adicionar Armário Extra"
              >
-                <Plus size={32} weight="bold" className="mb-2" />
-                <span className="font-oswald tracking-widest text-xs uppercase">Novo Extra</span>
+                <Plus size={28} weight="bold" className="mb-1 text-[#ff4d00]" />
+                <span className="font-oswald tracking-widest text-xs uppercase font-bold text-gray-300">Novo Extra</span>
              </button>
           )}
         </div>
