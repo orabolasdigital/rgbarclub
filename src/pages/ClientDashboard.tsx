@@ -107,7 +107,7 @@ export function ClientDashboard() {
       const cleanFirstName = (profileData.firstName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
       const cleanLastName = (profileData.lastName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
       const friendlyName = `${cleanFirstName}${cleanLastName}` || "cliente";
-      const targetPath = `/cliente/${friendlyName}`;
+      const targetPath = `/membros/${friendlyName}`;
       if (location.pathname !== targetPath) {
         navigate(targetPath, { replace: true });
       }
@@ -115,7 +115,7 @@ export function ClientDashboard() {
   }, [user, profileData.firstName, profileData.lastName, location.pathname, navigate]);
 
   useEffect(() => {
-    document.title = "Área do Cliente | RG Bar Club";
+    document.title = "Painel de Membros | RG Bar Club";
   }, []);
 
   const fetchUserHistory = async (emailStr: string, userCpf?: string, userPhone?: string) => {
@@ -947,7 +947,7 @@ export function ClientDashboard() {
       await addOrUpdateCRMContact(
         newContactObj,
         'Site',
-        'Novo cadastro de membro realizado pelo site na Área de Membros.'
+        'Novo cadastro de membro realizado pelo site no Painel de Membros.'
       );
 
       // 4. Salvar também em leads
@@ -1304,11 +1304,11 @@ export function ClientDashboard() {
           </div>
           
           <h1 className="font-oswald font-bold text-2xl md:text-3xl text-white uppercase tracking-widest relative z-10 mb-1">
-            Área de Membros
+            Membros
           </h1>
 
           <p className="font-barlow text-gray-400 text-xs md:text-sm mb-6 relative z-10 text-center">
-            Acesse seu histórico, ingressos, vouchers e benefícios exclusivos.
+            Acesse seu painel com ingressos, compras, vouchers e benefícios exclusivos.
           </p>
 
           {/* Abas de Alternância: ENTRAR / NOVO CADASTRO */}
@@ -1635,7 +1635,7 @@ export function ClientDashboard() {
 
   return (
     <>
-      <SEO title="Minha Conta | RG Bar Club" description="Área do cliente RG Bar Club." noindex />
+      <SEO title="Painel de Membros | RG Bar Club" description="Painel de membros exclusivo do RG Bar Club com ingressos, vouchers, compras e benefícios." noindex />
     <div className="min-h-screen bg-black text-white pt-24 pb-20 font-barlow">
       <div className="max-w-6xl mx-auto px-4 md:px-8">
         

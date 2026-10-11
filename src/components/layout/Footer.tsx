@@ -200,8 +200,14 @@ export function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/voucher" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
+                    <Link to="/promocoes" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
                       <span className="text-rg-orange mr-1.5 font-mono">&gt;</span>
+                      <span>Promoções Vigentes</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/voucher" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
                       <span>Voucher Consuma</span>
                     </Link>
                   </li>
@@ -239,9 +245,9 @@ export function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/clientes" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
+                    <Link to="/membros" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
                       <span className="text-rg-orange mr-1.5 font-mono">&gt;</span>
-                      <span>Área de Membros</span>
+                      <span>Membros (Painel)</span>
                     </Link>
                   </li>
                 </ul>

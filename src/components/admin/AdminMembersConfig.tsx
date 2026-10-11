@@ -106,8 +106,8 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        description: 'Comprando ingresso antecipado pelo site ou no balcão você acumula pontos para trocar por entradas VIPs no sábado. Juntando <strong className="text-[#38bdf8]">100 pontos</strong> ganha <strong className="text-white">1 entrada VIP</strong> para o sábado válida para o mês.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Para ver sua pontuação, acesse a área de clientes.</span>',
        icon: 'coins',
        color: '#38bdf8',
-       buttonText: 'Área do Cliente',
-       buttonLink: '/clientes'
+       buttonText: 'Membros',
+       buttonLink: '/membros'
     },
     {
        id: '8',
@@ -193,7 +193,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
   return (
     <div className="bg-[#050505] min-h-screen">
       <AdminHeader 
-        title="Membros" 
+        title="Promoções & Vouchers" 
         onBack={onBack} 
         onSave={activeTab === 'membros' ? () => handleSave() : undefined}
         saving={saving}
@@ -203,11 +203,11 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
 
       {activeTab === 'membros' && (
       <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6 mb-6">
-         <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social (Membros)</h3>
+         <h3 className="font-oswald text-xl uppercase tracking-widest text-[#ff4d00] mb-4">SEO e Compartilhamento Social (Promoções)</h3>
          <div className="space-y-4">
             <div>
                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Título da Página (SEO)</label>
-               <input type="text" value={config.seoTitle || ''} onChange={e => setConfig({...config, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Membros | RG Bar Club" />
+               <input type="text" value={config.seoTitle || ''} onChange={e => setConfig({...config, seoTitle: e.target.value})} className="w-full bg-black border border-white/20 p-4 text-white focus:border-[#ff4d00] outline-none" placeholder="Promoções | RG Bar Club" />
             </div>
             <div>
                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-sm mb-2">Descrição da Página (SEO)</label>
@@ -248,7 +248,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
           activeTab={activeTab}
           onChange={(tab) => setActiveTab(tab as any)}
           tabs={[
-            { id: 'membros', label: 'MEMBROS' },
+            { id: 'membros', label: 'PROMOÇÕES VIGENTES' },
             { id: 'voucher', label: 'VOUCHER' },
             { id: 'tags', label: 'TAGS' }
           ]}

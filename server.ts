@@ -7801,12 +7801,20 @@ async function processEmailAutomations(
 
     if (!flowId) return;
 
-    // Check if there is a custom subject template saved in email_flows collection
+    // Check if there is a custom subject and HTML template saved in email_flows collection
+    let customHtmlTemplate = "";
     const flowSnap = await db.collection("email_flows").doc(flowId).get();
     if (flowSnap.exists) {
        const flowData = flowSnap.data();
+       if (flowData.active === false) {
+          console.log(`[AUTOMATIONS] Fluxo ${flowId} está inativo (active === false). Não disparando.`);
+          return;
+       }
        if (flowData.emailSubject) {
           subjectTemplate = flowData.emailSubject;
+       }
+       if (flowData.customHtml && typeof flowData.customHtml === 'string' && flowData.customHtml.trim()) {
+          customHtmlTemplate = flowData.customHtml;
        }
     }
 
@@ -7842,7 +7850,7 @@ async function processEmailAutomations(
 
     const finalSubject = replaceTemplateVariables(subjectTemplate, emailDataPayload);
 
-    const emailBody = `
+    const defaultEmailBody = `
       <div style="font-family: sans-serif; color: #fff; background-color: #000; padding: 20px;">
         <h2 style="color: #ff4d00;">${finalSubject}</h2>
         <p>Olá ${payer.firstName},</p>
@@ -7859,6 +7867,10 @@ async function processEmailAutomations(
         <p>Obrigado,<br/>RG Bar Club</p>
       </div>
     `;
+
+    const emailBody = customHtmlTemplate
+      ? replaceTemplateVariables(customHtmlTemplate, emailDataPayload)
+      : defaultEmailBody;
 
     // Send customer email via queue with idempotency and variable replacement
     const queueId = await queueEmail(db, payer.email.toLowerCase(), finalSubject, emailBody, {

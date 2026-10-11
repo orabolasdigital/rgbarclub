@@ -12,12 +12,12 @@ interface PageBannerConfig {
   borderColor: string;
   buttonText: string;
   buttonLink: string;
-  position: 'top' | 'bottom';
+  position?: 'top' | 'bottom' | 'middle';
 }
 
 interface PromoBannerRendererProps {
   page: string;
-  position: 'top' | 'bottom';
+  position: 'top' | 'bottom' | 'middle';
 }
 
 export function PromoBannerRenderer({ page, position }: PromoBannerRendererProps) {
@@ -59,8 +59,11 @@ export function PromoBannerRenderer({ page, position }: PromoBannerRendererProps
 
   if (loading || !banner || !banner.enabled) return null;
   
-  // Se a posição não bater, não exibe nesta chamada
-  if (banner.position !== position) return null;
+  // Se a posição configurada for 'middle', exibe preferencialmente no slot bottom se middle não existir
+  const isMatch = banner.position === position || 
+    (banner.position === 'middle' && position === 'bottom') ||
+    (!banner.position && position === 'top');
+  if (!isMatch) return null;
 
   const bImg = banner.bgImage || "";
 

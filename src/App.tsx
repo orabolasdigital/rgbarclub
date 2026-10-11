@@ -23,7 +23,7 @@ const Agenda = React.lazy(() => import('./pages/Agenda').then(m => ({ default: m
 const Voucher = React.lazy(() => import('./pages/Voucher').then(m => ({ default: m.Voucher })));
 const Cardapio = React.lazy(() => import('./pages/Cardapio').then(m => ({ default: m.Cardapio || m.Menu })));
 const Toys = React.lazy(() => import('./pages/Toys').then(m => ({ default: m.Toys })));
-const Members = React.lazy(() => import('./pages/Members').then(m => ({ default: m.Members })));
+const Promocoes = React.lazy(() => import('./pages/Promocoes').then(m => ({ default: m.Promocoes })));
 const Locacao = React.lazy(() => import('./pages/Locacao').then(m => ({ default: m.Locacao || m.LocationPage })));
 const Rules = React.lazy(() => import('./pages/Rules').then(m => ({ default: m.Rules })));
 const Privacy = React.lazy(() => import('./pages/Privacy').then(m => ({ default: m.Privacy })));
@@ -178,27 +178,30 @@ export default function App() {
                   </ProtectedRoute>
                 } />
                 
-                <Route path="/clientes" element={
+                {/* Portal de Membros Oficial */}
+                <Route path="/membros" element={
                   <ProtectedRoute pageKey="Membro">
                     <ClientDashboard />
                   </ProtectedRoute>
                 } />
+                <Route path="/membros/:clientName" element={
+                  <ProtectedRoute pageKey="Membro">
+                    <ClientDashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/clientes" element={<Navigate to="/membros" replace />} />
                 <Route path="/clientes/:clientName" element={
                   <ProtectedRoute pageKey="Membro">
                     <ClientDashboard />
                   </ProtectedRoute>
                 } />
-                <Route path="/painel-cliente" element={
-                  <ProtectedRoute pageKey="Membro">
-                    <ClientDashboard />
-                  </ProtectedRoute>
-                } />
+                <Route path="/painel-cliente" element={<Navigate to="/membros" replace />} />
                 <Route path="/painel-cliente/:clientName" element={
                   <ProtectedRoute pageKey="Membro">
                     <ClientDashboard />
                   </ProtectedRoute>
                 } />
-                <Route path="/cliente" element={<Navigate to="/clientes" replace />} />
+                <Route path="/cliente" element={<Navigate to="/membros" replace />} />
                 <Route path="/cliente/:clientName" element={
                   <ProtectedRoute pageKey="Membro">
                     <ClientDashboard />
@@ -298,11 +301,12 @@ export default function App() {
                 } />
                 <Route path="/acessorios" element={<Navigate to="/toys" replace />} />
                 
-                <Route path="/membros" element={
-                  <ProtectedRoute pageKey="Membro">
-                    <Members />
+                <Route path="/promocoes" element={
+                  <ProtectedRoute pageKey="Promocoes">
+                    <Promocoes />
                   </ProtectedRoute>
                 } />
+                <Route path="/promocao" element={<Navigate to="/promocoes" replace />} />
                 
                 <Route path="/privacidade" element={
                   <ProtectedRoute pageKey="Privacidade">

@@ -925,10 +925,10 @@ export function AdminDashboard() {
                 />
                 <AdminCard
                   onClick={handleCardClick("membersConfig")}
-                  title="MEMBROS"
-                  icon="users-three"
+                  title="PROMOÇÕES"
+                  icon="tag"
                   color="#ff4d00"
-                  description="Configurar área de benefícios e acessos."
+                  description="Configurar promoções vigentes, benefícios, vouchers e tags."
                   inactive={!modules?.presenca}
                 />
                 <AdminCard

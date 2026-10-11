@@ -90,7 +90,7 @@ export function Header() {
         return (
           <div className="flex flex-col gap-1 w-full items-start">
             <Link 
-              to="/clientes" 
+              to="/membros" 
               className="nav-item text-left justify-start w-full flex items-center gap-3 py-2.5 px-3 rounded-lg bg-white/5 hover:bg-white/10" 
               onClick={toggleMenu}
             >
@@ -124,7 +124,7 @@ export function Header() {
       return (
         <div className="flex items-center gap-2 font-oswald text-sm">
           <Link 
-            to="/clientes" 
+            to="/membros" 
             className="nav-item flex items-center gap-2" 
           >
             {photo ? (
@@ -157,7 +157,7 @@ export function Header() {
 
     return (
       <Link 
-        to="/clientes" 
+        to="/membros" 
         className={
           isMobile 
             ? "nav-item text-right justify-end w-full flex items-center gap-2 border border-[#ff4d00]/40 bg-[#ff4d00]/10 px-3 py-1.5 rounded shadow-[0_0_10px_rgba(255,77,0,0.25)] animate-pulse transition-all hover:border-[#ff4d00] hover:bg-[#ff4d00]/20" 
@@ -166,7 +166,7 @@ export function Header() {
         onClick={isMobile ? toggleMenu : undefined}
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#ff4d00]" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span className="font-oswald tracking-widest uppercase text-xs text-white">Área de Membros</span>
+        <span className="font-oswald tracking-widest uppercase text-xs text-white">Membros</span>
         <span className="bg-[#ff4d00] text-black font-oswald font-black text-[9px] uppercase px-1.5 py-0.5 rounded tracking-wider leading-none shadow-sm ml-1">NEW</span>
       </Link>
     );
@@ -242,6 +242,12 @@ export function Header() {
                 <Link to="/loja" className="nav-item">
                     <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
                     <span>Loja</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Promocoes !== false) && (
+                <Link to="/promocoes" className="nav-item">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 text-[#ff4d00]" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                    <span className="text-[#ff4d00] font-bold">Promoções</span>
                 </Link>
               )}
           </nav>
@@ -340,6 +346,12 @@ export function Header() {
                 <Link to="/loja" className="nav-item text-left justify-start w-full flex items-center gap-3.5" onClick={toggleMenu}>
                     <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
                     <span>Loja Oficial</span>
+                </Link>
+              )}
+              {(!visibility || visibility.Promocoes !== false) && (
+                <Link to="/promocoes" className="nav-item text-left justify-start w-full flex items-center gap-3.5" onClick={toggleMenu}>
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 text-[#ff4d00]" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                    <span className="text-[#ff4d00] font-bold">Promoções Vigentes</span>
                 </Link>
               )}
               
