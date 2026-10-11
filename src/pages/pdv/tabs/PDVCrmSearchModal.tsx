@@ -48,6 +48,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [view, setView] = useState<'search' | 'new' | 'ingresso' | 'confirm_client'>('search');
   const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [clientVisitsCount, setClientVisitsCount] = useState<number | null>(null);
 
   // New Client Form
   const [nome, setNome] = useState('');
@@ -453,6 +454,35 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
       if (hasUpdates) {
         setSelectedClient(currentClientData);
+      }
+
+      // Contagem de visitas anteriores do cliente
+      try {
+        const pastIds = new Set<string>();
+        const queriesList: any[] = [];
+        if (currentClientData.id && currentClientData.id !== 'reservado_temp') {
+          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteId', '==', currentClientData.id))).then(s => s.forEach(d => pastIds.add(d.id))).catch(() => {}));
+        }
+        const cleanE = (currentClientData.email || '').toLowerCase().trim();
+        if (cleanE) {
+          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteEmail', '==', cleanE))).then(s => s.forEach(d => pastIds.add(d.id))).catch(() => {}));
+        }
+        const cleanC = (currentClientData.cpf || currentClientData.documento || '').replace(/\D/g, '');
+        if (cleanC && cleanC.length >= 11) {
+          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteCpf', '==', cleanC))).then(s => s.forEach(d => pastIds.add(d.id))).catch(() => {}));
+        }
+        await Promise.all(queriesList);
+
+        let histVisits = 0;
+        (currentClientData.historico || []).forEach((h: any) => {
+          const desc = (h.description || '').toLowerCase();
+          if (desc.includes('importado via planilha pdv')) histVisits++;
+        });
+
+        const totalVisits = pastIds.size + histVisits;
+        setClientVisitsCount(totalVisits);
+      } catch (errVisits) {
+        console.warn("[PDV] Erro ao calcular visitas do cliente:", errVisits);
       }
     };
 
@@ -1720,9 +1750,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'ingresso' && (
              <div className="space-y-6">
-                <div className="bg-white/5 p-4 rounded border border-white/10">
-                   <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
-                   <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
+                <div className="bg-white/5 p-4 rounded border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                   <div>
+                      <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
+                      <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
+                   </div>
+                   {clientVisitsCount !== null && clientVisitsCount > 0 && (
+                      <span className="self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-barlow text-gray-300 bg-white/5 border border-white/10 tracking-wide inline-flex items-center gap-1.5 shadow-sm">
+                         <span className="w-1.5 h-1.5 rounded-full bg-gray-400/60 inline-block"></span>
+                         {clientVisitsCount + 1}ª vez que este cliente está aqui
+                      </span>
+                   )}
                 </div>
 
                  {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E BOTÕES (+7 DIAS E DAR BAIXA) */}
@@ -1762,190 +1800,70 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     </div>
                  )}
 
-                {/* Alerta de Voucher de Consumação */}
-                {selectedClient?.codigoVoucher && (
-                    <div className={(() => {
-                        const expired = checkIsVoucherExpired(selectedClient.validadeVoucher);
-                        const isInactiveOrUtilized = selectedClient.voucherStatus === 'Utilizado' || selectedClient.voucherStatus === 'Inativo' || expired;
-                        if (isInactiveOrUtilized) {
-                           return "bg-red-500/5 border border-red-500/20 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
-                        }
-                        return "bg-[#ff4d00]/10 border border-[#ff4d00]/50 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all";
-                     })()}>
-                       <div className="flex justify-between items-center">
-                          <span className="font-oswald uppercase tracking-widest text-[#ff4d00] font-bold text-xs">
-                              {(() => {
-                                 const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
-                                 let expired = false;
-                                 if (parts.length === 3) {
-                                    const d = parseInt(parts[0], 10);
-                                    const m = parseInt(parts[1], 10) - 1;
-                                    const y = parseInt(parts[2], 10);
-                                    const validDate = new Date(y, m, d, 23, 59, 59);
-                                    if (validDate.getTime() < Date.now()) {
-                                       expired = true;
-                                    }
-                                 }
-                                 if (selectedClient.voucherStatus === 'Utilizado') return '❌ VOUCHER JÁ UTILIZADO';
-                                 if (selectedClient.voucherStatus === 'Inativo' || expired) return '⚠️ VOUCHER INATIVO / EXPIRADO';
-                                 return '🎁 VOUCHER DE R$ 30,00 DE CONSUMAÇÃO DISPONÍVEL!';
-                              })()}
-                           </span>
-                          <span className={(() => {
-                                 const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
-                                 let expired = false;
-                                 if (parts.length === 3) {
-                                    const d = parseInt(parts[0], 10);
-                                    const m = parseInt(parts[1], 10) - 1;
-                                    const y = parseInt(parts[2], 10);
-                                    const validDate = new Date(y, m, d, 23, 59, 59);
-                                    if (validDate.getTime() < Date.now()) {
-                                       expired = true;
-                                    }
-                                 }
-                                 const isUtilized = selectedClient.voucherStatus === 'Utilizado';
-                                 const isInactive = selectedClient.voucherStatus === 'Inativo' || expired;
-                                 if (isUtilized) return "px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-red-950/50 text-red-500 border border-red-500/30";
-                                 if (isInactive) return "px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-red-950/45 text-red-400 border border-red-500/20";
-                                 return "px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-green-950/50 text-green-400 border border-green-500/30";
-                              })()}>
-                             {(() => {
-                                 const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
-                                 let expired = false;
-                                 if (parts.length === 3) {
-                                    const d = parseInt(parts[0], 10);
-                                    const m = parseInt(parts[1], 10) - 1;
-                                    const y = parseInt(parts[2], 10);
-                                    const validDate = new Date(y, m, d, 23, 59, 59);
-                                    if (validDate.getTime() < Date.now()) {
-                                       expired = true;
-                                    }
-                                 }
-                                 if (selectedClient.voucherStatus === 'Utilizado') return 'Utilizado';
-                                 if (selectedClient.voucherStatus === 'Inativo' || expired) return 'Inativo';
-                                 return 'Ativo';
-                              })()}
-                          </span>
-                       </div>
-                       <p className="font-barlow text-white text-xs sm:text-sm">
-                          Código do Voucher: <strong className="font-mono text-[#ff4d00]">{selectedClient.codigoVoucher}</strong><br />
-                          Validade de Utilização: <strong className="text-gray-300">{selectedClient.validadeVoucher}</strong>
-                       </p>
+                {/* Alerta de Voucher de Consumação - Apenas se ativo e válido */}
+                 {(() => {
+                    if (!selectedClient?.codigoVoucher) return null;
+                    const isExpired = checkIsVoucherExpired(selectedClient.validadeVoucher);
+                    const isInactiveOrUtilized = selectedClient.voucherStatus === 'Utilizado' || selectedClient.voucherStatus === 'Inativo' || isExpired;
+                    if (isInactiveOrUtilized) return null;
 
-                       {(() => {
-                           const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
-                           let expired = false;
-                           if (parts.length === 3) {
-                              const d = parseInt(parts[0], 10);
-                              const m = parseInt(parts[1], 10) - 1;
-                              const y = parseInt(parts[2], 10);
-                              const validDate = new Date(y, m, d, 23, 59, 59);
-                              if (validDate.getTime() < Date.now()) {
-                                 expired = true;
-                              }
-                           }
-                           const isInactiveOrExpired = selectedClient.voucherStatus === 'Inativo' || expired;
-                           const isUtilized = selectedClient.voucherStatus === 'Utilizado';
-                           return !isUtilized && !isInactiveOrExpired && !voucherValidado;
-                        })() && (
-                          <div className="mt-2 flex flex-col gap-2 border-t border-dashed border-white/10 pt-2">
-                             <label className="font-oswald text-[10px] uppercase text-gray-400 tracking-wider">Digite o código do cliente para validar:</label>
-                             <div className="flex gap-2">
-                                <input
-                                   type="text"
-                                   placeholder="Digite o código"
-                                   value={inputCodigoVoucher}
-                                   onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
-                                   className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-[#ff4d00] outline-none"
-                                />
-                                <button
-                                   type="button"
-                                   onClick={() => {
-                                      const cleanInput = inputCodigoVoucher.toUpperCase().trim();
-                                      const cleanVoucher = selectedClient.codigoVoucher.toUpperCase().trim();
-                                      const parts = selectedClient.validadeVoucher.split('/');
-                                      let hasExpired = false;
-                                      if (parts.length === 3) {
-                                         const d = parseInt(parts[0], 10);
-                                         const m = parseInt(parts[1], 10) - 1;
-                                         const y = parseInt(parts[2], 10);
-                                         const validDate = new Date(y, m, d, 23, 59, 59);
-                                         if (validDate.getTime() < Date.now()) {
-                                            hasExpired = true;
+                    return (
+                       <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/50 p-4 rounded-lg flex flex-col gap-2 my-4 transition-all">
+                          <div className="flex justify-between items-center">
+                             <span className="font-oswald uppercase tracking-widest text-[#ff4d00] font-bold text-xs">
+                                🎁 VOUCHER DE R$ 30,00 DE CONSUMAÇÃO DISPONÍVEL!
+                             </span>
+                             <span className="px-2 py-0.5 rounded text-[10px] font-oswald uppercase bg-green-950/50 text-green-400 border border-green-500/30 font-bold">
+                                Ativo
+                             </span>
+                          </div>
+                          <p className="font-barlow text-white text-xs sm:text-sm">
+                             Código do Voucher: <strong className="font-mono text-[#ff4d00]">{selectedClient.codigoVoucher}</strong><br />
+                             Validade de Utilização: <strong className="text-gray-300">{selectedClient.validadeVoucher}</strong>
+                          </p>
+
+                          {!voucherValidado && (
+                             <div className="mt-2 flex flex-col gap-2 border-t border-dashed border-white/10 pt-2">
+                                <label className="font-oswald text-[10px] uppercase text-gray-400 tracking-wider">Digite o código do cliente para validar:</label>
+                                <div className="flex gap-2">
+                                   <input
+                                      type="text"
+                                      placeholder="Digite o código"
+                                      value={inputCodigoVoucher}
+                                      onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
+                                      className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-[#ff4d00] outline-none"
+                                   />
+                                   <button
+                                      type="button"
+                                      onClick={() => {
+                                         const cleanInput = inputCodigoVoucher.toUpperCase().trim();
+                                         const cleanVoucher = selectedClient.codigoVoucher.toUpperCase().trim();
+                                         if (checkIsVoucherExpired(selectedClient.validadeVoucher)) {
+                                            setVoucherError('Este voucher já expirou na data de validade!');
+                                         } else if (cleanInput === cleanVoucher) {
+                                            setVoucherValidado(true);
+                                            setVoucherError('');
+                                         } else {
+                                            setVoucherError('Código incorreto!');
                                          }
-                                      }
-                                      if (hasExpired) {
-                                         setVoucherError('Este voucher já expirou na data de validade!');
-                                      } else if (cleanInput === cleanVoucher) {
-                                         setVoucherValidado(true);
-                                         setVoucherError('');
-                                      } else {
-                                         setVoucherError('Código incorreto!');
-                                      }
-                                   }}
-                                   className="bg-[#ff4d00] hover:bg-white text-black px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transitions-all font-bold"
-                                >
-                                   Validar
-                                </button>
+                                      }}
+                                      className="bg-[#ff4d00] hover:bg-white text-black px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transitions-all font-bold"
+                                   >
+                                      Validar
+                                   </button>
+                                </div>
+                                {voucherError && <p className="text-xs text-red-500 font-barlow">{voucherError}</p>}
                              </div>
-                             {voucherError && <p className="text-xs text-red-500 font-barlow">{voucherError}</p>}
-                          </div>
-                       )}
+                          )}
 
-                       {(() => {
-                           const parts = selectedClient.validadeVoucher ? selectedClient.validadeVoucher.split('/') : [];
-                           let expired = false;
-                           if (parts.length === 3) {
-                              const d = parseInt(parts[0], 10);
-                              const m = parseInt(parts[1], 10) - 1;
-                              const y = parseInt(parts[2], 10);
-                              const validDate = new Date(y, m, d, 23, 59, 59);
-                              if (validDate.getTime() < Date.now()) {
-                                 expired = true;
-                              }
-                           }
-                           const isUtilized = selectedClient.voucherStatus === 'Utilizado';
-                           const isInactive = selectedClient.voucherStatus === 'Inativo' || expired;
-
-                           if (isUtilized) {
-                              return (
-                                 <div className="mt-2 bg-red-500/10 border border-red-500/30 p-3 text-red-500 rounded text-xs font-oswald uppercase font-bold text-center">
-                                    ❌ ESTE VOUCHER DE R$ 30 JÁ FOI UTILIZADO EM OUTRO CADASTRO.
-                                 </div>
-                              );
-                           }
-
-                           if (isInactive) {
-                              return (
-                                 <div className="mt-2 bg-red-500/10 border border-red-500/20 p-3 text-red-400 rounded text-xs font-oswald uppercase font-bold text-center">
-                                    ⚠️ ESTE VOUCHER DE R$ 30 ESTÁ EXPIRADO OU INATIVO E NÃO PODE SER UTILIZADO.
-                                 </div>
-                              );
-                           }
-
-                           return null;
-                        })()}
-
-                        {voucherValidado && (
-                          <div className="mt-2 bg-green-500/10 border border-green-500 p-2 text-green-500 rounded text-xs font-oswald uppercase font-bold text-center">
-                             ✅ CÓDIGO VALIDADO! CRÉDITO DE R$ 30 ADICIONADO.
-                          </div>
-                       )}
-                    </div>
-                 )}
-
-                 {selectedClient && !selectedClient.codigoVoucher && (
-                    <div className="bg-white/5 border border-white/10 p-4 rounded-lg flex flex-col gap-2 my-4">
-                       <div className="flex justify-between items-center">
-                          <span className="font-oswald uppercase tracking-widest text-[#ff4d00] font-bold text-xs">
-                             ℹ️ VOUCHER DE CONSUMAÇÃO
-                          </span>
+                          {voucherValidado && (
+                             <div className="mt-2 bg-green-500/10 border border-green-500 p-2 text-green-500 rounded text-xs font-oswald uppercase font-bold text-center">
+                                ✅ CÓDIGO VALIDADO! CRÉDITO DE R$ 30 ADICIONADO.
+                             </div>
+                          )}
                        </div>
-                       <p className="font-barlow text-gray-400 text-xs sm:text-sm">
-                          Este cliente não possui ou não resgatou um voucher de boas-vindas de R$ 30,00.
-                       </p>
-                    </div>
-                 )}
+                    );
+                 })()}
 
                  {/* Vouchers VIP (Promoções) */}
                  {selectedClient?.vouchers && selectedClient.vouchers.filter((v:any) => v.status === 'ativo' || v.status === 'Ativo').length > 0 && (
