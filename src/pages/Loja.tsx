@@ -1,404 +1,652 @@
 import React, { useEffect, useState } from 'react';
-import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { StoreCheckoutModal } from '../components/StoreCheckoutModal';
-import { ShoppingCart, ShoppingBagOpen, Funnel, X } from '@phosphor-icons/react';
-import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
+import { LojaMockupViewer } from '../components/loja/LojaMockupViewer';
 import { SEO } from '../components/seo/SEO';
+import { Check, ShoppingBag, Truck, House, ShieldCheck, Sparkle, ArrowRight, CaretRight } from '@phosphor-icons/react';
 
 export function Loja() {
-  const [products, setProducts] = useState<any[]>([]);
-  const [shippingConfig, setShippingConfig] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  
-  const [cart, setCart] = useState<any[]>([]);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [storeConfig, setStoreConfig] = useState<any>(null);
+  const [shippingConfig, setShippingConfig] = useState<any>(null);
+
+  // Produtos Oficiais (com fallbacks dos valores definidos pelo usuário)
+  const [productsData, setProductsData] = useState<any[]>([
+    {
+      id: 'camiseta',
+      name: 'Camiseta Oficial RG',
+      price: 99.00,
+      sizes: ['P', 'M', 'G', 'GG'],
+      colors: ['Preto', 'Laranja'],
+      icon: '/images/mockups/icons/icon_tshirt.png',
+      description: 'Camiseta premium em algodão penteado com caimento impecável.'
+    },
+    {
+      id: 'bone',
+      name: 'Boné Oficial RG',
+      price: 68.00,
+      sizes: ['Único'],
+      colors: ['Preto', 'Laranja'],
+      icon: '/images/mockups/icons/icon_cap.png',
+      description: 'Boné strapback estruturado de alta durabilidade com personalização frontal.'
+    },
+    {
+      id: 'pochete',
+      name: 'Pochete Slim RG',
+      price: 73.00,
+      sizes: ['Único'],
+      colors: ['Preto'],
+      icon: '/images/mockups/icons/icon_bag.png',
+      description: 'Pochete slim compacta crossbody de alta resistência à água.'
+    }
+  ]);
+
+  // Lista de Estampas PNG Transparentes
+  const [estampasList, setEstampasList] = useState<any[]>([
+    { id: 'est_classic', name: 'RG Classic Box', imageUrl: '/images/mockups/estampas/estampa_rg_classic.png', ativo: true },
+    { id: 'est_leather', name: 'Stank Gear Club', imageUrl: '/images/mockups/estampas/estampa_rg_leather.png', ativo: true },
+    { id: 'est_flame', name: 'Hot Men Flame', imageUrl: '/images/mockups/estampas/estampa_rg_flame.png', ativo: true },
+    { id: 'est_bold', name: 'Hard Play Bold', imageUrl: '/images/mockups/estampas/estampa_rg_bold.png', ativo: true },
+    { id: 'est_minimalist', name: 'RG Emblem Minimal', imageUrl: '/images/mockups/estampas/estampa_rg_minimalist.png', ativo: true }
+  ]);
+
+  // Estado dos 3 itens selecionados no look (pode selecionar 1, 2 ou 3)
+  const [selectedItems, setSelectedItems] = useState({
+    camiseta: true, // Camiseta inicia pré-selecionada para engajamento imediato
+    bone: false,
+    pochete: false
+  });
+
+  // Aba ativa de configuração quando mais de um item está selecionado
+  const [activeConfigTab, setActiveConfigTab] = useState<'camiseta' | 'bone' | 'pochete'>('camiseta');
+
+  // Estado de personalização de cada item
+  const [customization, setCustomization] = useState<{
+    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; estampaId: string };
+    bone: { cor: 'Preto' | 'Laranja'; estampaId: string };
+    pochete: { cor: 'Preto'; estampaId: string };
+  }>({
+    camiseta: { cor: 'Preto', tamanho: 'M', estampaId: 'est_classic' },
+    bone: { cor: 'Preto', estampaId: 'est_classic' },
+    pochete: { cor: 'Preto', estampaId: 'est_classic' }
+  });
+
+  // Modal de Checkout / Entrega
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-  const [config, setConfig] = useState<any>({});
-
-  // Filters
-  const [priceFilter, setPriceFilter] = useState<string>('all');
-  const [sizeFilter, setSizeFilter] = useState<string>('all');
-  const [colorFilter, setColorFilter] = useState<string>('all');
-
-  // Variations Selection State (for adding to cart)
-  const [selectedVariations, setSelectedVariations] = useState<{ [key: string]: { size: string, color: string } }>({});
+  const [cartForCheckout, setCartForCheckout] = useState<any[]>([]);
 
   useEffect(() => {
-    fetchData();
+    fetchStoreData();
   }, []);
 
+  // Garante que a aba ativa aponte para um item selecionado
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('cartToggled', { detail: isSidebarOpen }));
-  }, [isSidebarOpen]);
+    if (!selectedItems[activeConfigTab]) {
+      if (selectedItems.camiseta) setActiveConfigTab('camiseta');
+      else if (selectedItems.bone) setActiveConfigTab('bone');
+      else if (selectedItems.pochete) setActiveConfigTab('pochete');
+    }
+  }, [selectedItems, activeConfigTab]);
 
-  const fetchData = async () => {
+  const fetchStoreData = async () => {
     try {
-      const [productsSnap, shippingSnap, storeConfigSnap] = await Promise.all([
-         getDocs(collection(db, 'pdv_produtos')),
-         getDoc(doc(db, 'system_settings', 'store_shipping')),
-         getDoc(doc(db, 'system_settings', 'store_products'))
+      const [storeSnap, shippingSnap] = await Promise.all([
+        getDoc(doc(db, 'system_settings', 'store_products')),
+        getDoc(doc(db, 'system_settings', 'store_shipping'))
       ]);
 
-      if (storeConfigSnap.exists()) {
-        setConfig(storeConfigSnap.data());
-      }
-
-      const DEFAULT_PRODUCTS = [
-        {
-          id: 'prod1',
-          name: 'Camiseta RG Essential',
-          price: 89.90,
-          sizes: ['P', 'M', 'G', 'GG'],
-          colors: ['Preto', 'Branco'],
-          images: ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60'],
-          description: 'Camiseta premium com conforto e estilo exclusivo para o club.'
-        },
-        {
-          id: 'prod2',
-          name: 'Camiseta Oversized Glow',
-          price: 119.90,
-          sizes: ['M', 'G', 'GG', 'XG'],
-          colors: ['Preto', 'Laranja'],
-          images: ['https://images.unsplash.com/photo-1576566588028-4147f3842f27?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60'],
-          description: 'Modelagem oversized com detalhes que brilham na luz negra.'
-        },
-        {
-          id: 'prod3',
-          name: 'Camiseta Classic Logo',
-          price: 79.90,
-          sizes: ['P', 'M', 'G'],
-          colors: ['Preto', 'Branco', 'Cinza'],
-          images: ['https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60'],
-          description: 'A clássica com a nossa estampa padrão, nunca sai de moda.'
+      if (storeSnap.exists()) {
+        const data = storeSnap.data();
+        setStoreConfig(data);
+        if (data.products && Array.isArray(data.products) && data.products.length > 0) {
+          setProductsData(data.products);
         }
-      ];
-
-      let prodData: any[] = [];
-      if (productsSnap && !productsSnap.empty) {
-         const docs = productsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-         prodData = docs.filter((p: any) => {
-            const assigned = (p.grupo || '').split(',').map((g: string) => g.trim());
-            return assigned.includes('/loja') && p.showOnSite !== false;
-         });
+        if (data.estampas && Array.isArray(data.estampas) && data.estampas.length > 0) {
+          const ativas = data.estampas.filter((e: any) => e.ativo !== false && e.imageUrl);
+          if (ativas.length > 0) setEstampasList(ativas);
+        }
       }
-
-      let finalProds = prodData.length > 0 ? prodData : DEFAULT_PRODUCTS;
-      
-      let mappedProds = finalProds.map((p: any) => {
-         const sizes = p.sizes || ['P', 'M', 'G', 'GG'];
-         const colors = p.colors || ['Preto', 'Branco'];
-         const images = p.images && p.images.length > 0 
-           ? p.images 
-           : (p.imagem ? [p.imagem] : (p.image ? [p.image] : ['https://images.unsplash.com/photo-1520639888713-7851133b1ed0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60']));
-         const price = typeof p.venda === 'number' ? p.venda : (p.price || 0);
-
-         return {
-            ...p,
-            id: p.id,
-            name: p.nome || p.name || '',
-            description: p.descricao || p.description || '',
-            price,
-            sizes,
-            colors,
-            images
-         };
-      });
-
-      setProducts(mappedProds);
-      
-      let initialVars: any = {};
-      mappedProds.forEach((p: any) => {
-         initialVars[p.id] = { 
-            size: p.sizes?.[0] || '', 
-            color: p.colors?.[0] || '' 
-         };
-      });
-      setSelectedVariations(initialVars);
 
       if (shippingSnap.exists() && shippingSnap.data().shipping) {
-         setShippingConfig(shippingSnap.data().shipping);
+        setShippingConfig(shippingSnap.data().shipping);
       }
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error('Erro ao buscar dados da loja:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddToCart = (product: any) => {
-     const variation = selectedVariations[product.id];
-     if (!variation.size || !variation.color) {
-        alert("Por favor, selecione Tamanho e Cor.");
-        return;
-     }
+  const toggleItem = (itemKey: 'camiseta' | 'bone' | 'pochete') => {
+    setSelectedItems(prev => {
+      const nextState = { ...prev, [itemKey]: !prev[itemKey] };
+      // Se acabou de ligar, foca na aba desse item
+      if (!prev[itemKey]) {
+        setActiveConfigTab(itemKey);
+      }
+      return nextState;
+    });
+  };
 
-     const newItem = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        size: variation.size,
-        color: variation.color,
+  // Cálculo de Preço Total dos itens selecionados
+  const priceCamiseta = productsData.find(p => p.id === 'camiseta')?.price ?? 99.00;
+  const priceBone = productsData.find(p => p.id === 'bone')?.price ?? 68.00;
+  const pricePochete = productsData.find(p => p.id === 'pochete')?.price ?? 73.00;
+
+  const totalCalculado = 
+    (selectedItems.camiseta ? priceCamiseta : 0) +
+    (selectedItems.bone ? priceBone : 0) +
+    (selectedItems.pochete ? pricePochete : 0);
+
+  const totalItensCount = 
+    (selectedItems.camiseta ? 1 : 0) +
+    (selectedItems.bone ? 1 : 0) +
+    (selectedItems.pochete ? 1 : 0);
+
+  const handleAvancarParaEntrega = () => {
+    if (totalItensCount === 0) {
+      alert('Por favor, selecione ao menos um produto (Camiseta, Boné ou Pochete) para continuar.');
+      return;
+    }
+
+    const itemsParaCheckout: any[] = [];
+
+    if (selectedItems.camiseta) {
+      const est = estampasList.find(e => e.id === customization.camiseta.estampaId);
+      itemsParaCheckout.push({
+        id: 'camiseta',
+        name: `Camiseta Oficial RG (${customization.camiseta.cor}) - ${est?.name || 'Personalizada'}`,
+        title: `Camiseta Oficial RG (${customization.camiseta.cor})`,
+        price: priceCamiseta,
         quantity: 1,
-        image: product.images?.[0] || ''
-     };
+        size: customization.camiseta.tamanho,
+        color: customization.camiseta.cor,
+        estampa: est?.name || 'Personalizada',
+        estampaUrl: est?.imageUrl || '',
+        image: customization.camiseta.cor === 'Laranja' ? '/images/mockups/model_tshirt_orange.jpg' : '/images/mockups/model_tshirt_black.jpg'
+      });
+    }
 
-     const existingIndex = cart.findIndex(c => c.id === newItem.id && c.size === newItem.size && c.color === newItem.color);
-     if (existingIndex >= 0) {
-        const newCart = [...cart];
-        newCart[existingIndex].quantity += 1;
-        setCart(newCart);
-     } else {
-        setCart([...cart, newItem]);
-     }
-     setIsSidebarOpen(true);
+    if (selectedItems.bone) {
+      const est = estampasList.find(e => e.id === customization.bone.estampaId);
+      itemsParaCheckout.push({
+        id: 'bone',
+        name: `Boné Oficial RG (${customization.bone.cor}) - ${est?.name || 'Personalizado'}`,
+        title: `Boné Oficial RG (${customization.bone.cor})`,
+        price: priceBone,
+        quantity: 1,
+        size: 'Único',
+        color: customization.bone.cor,
+        estampa: est?.name || 'Personalizada',
+        estampaUrl: est?.imageUrl || '',
+        image: customization.bone.cor === 'Laranja' ? '/images/mockups/model_hat_orange.jpg' : '/images/mockups/model_hat_black.jpg'
+      });
+    }
+
+    if (selectedItems.pochete) {
+      const est = estampasList.find(e => e.id === customization.pochete.estampaId);
+      itemsParaCheckout.push({
+        id: 'pochete',
+        name: `Pochete Slim RG (Preto) - ${est?.name || 'Personalizada'}`,
+        title: `Pochete Slim RG (Preto)`,
+        price: pricePochete,
+        quantity: 1,
+        size: 'Único',
+        color: 'Preto',
+        estampa: est?.name || 'Personalizada',
+        estampaUrl: est?.imageUrl || '',
+        image: '/images/mockups/model_bag_black.jpg'
+      });
+    }
+
+    setCartForCheckout(itemsParaCheckout);
+    setIsCheckoutOpen(true);
   };
-
-  const updateQuantity = (index: number, delta: number) => {
-     const newCart = [...cart];
-     newCart[index].quantity += delta;
-     if (newCart[index].quantity <= 0) {
-        newCart.splice(index, 1);
-     }
-     setCart(newCart);
-  };
-
-  // Filter Logic
-  const filteredProducts = products.filter(p => {
-     if (priceFilter !== 'all') {
-        if (priceFilter === 'under100' && p.price >= 100) return false;
-        if (priceFilter === 'over100' && p.price < 100) return false;
-     }
-     if (sizeFilter !== 'all') {
-        if (!p.sizes || !p.sizes.includes(sizeFilter)) return false;
-     }
-     if (colorFilter !== 'all') {
-         if (!p.colors || !p.colors.includes(colorFilter)) return false;
-     }
-     return true;
-  });
-
-  const allSizes = Array.from(new Set(products.flatMap(p => p.sizes || [])));
-  const allColors = Array.from(new Set(products.flatMap(p => p.colors || [])));
-  const cartTotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
 
   return (
-    <>
-      <SEO 
-         title={config.seoTitle || "Loja Oficial"} 
-         description={config.seoDescription || "Produtos exclusivos RG Bar Club. Camisetas, acessórios e mais."} 
-         keywords={config.seoKeywords}
-         image={config.seoImage}
-         ogTitle={config.ogTitle}
-         noindex={config?.seoNoindex || false}
-         ogDescription={config.ogDescription}
+    <div className="min-h-screen bg-[#050505] text-white pt-24 pb-20 selection:bg-[#ff4d00] selection:text-black">
+      <SEO
+        title={storeConfig?.seoTitle || "Loja Oficial & Customizador | RG Bar Club"}
+        description={storeConfig?.seoDescription || "Monte seu look exclusivo com Camiseta, Boné e Pochete Slim personalizados do RG Bar Club."}
+        keywords={storeConfig?.seoKeywords || "loja rg bar club, camiseta rg, boné rg, pochete slim"}
+        noindex={storeConfig?.seoNoindex}
+        ogTitle={storeConfig?.ogTitle}
+        ogDescription={storeConfig?.ogDescription}
+        ogImage={storeConfig?.seoImage}
       />
-      <div className="w-full flex-grow flex flex-col bg-[#020202] min-h-screen text-white pt-24 pb-12">
-        <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-4 relative flex flex-col pt-10">
-            <PromoBannerRenderer page="loja" position="top" />
-            <div className="flex justify-between items-center mb-8 border-b border-white/5 pb-4 w-full">
-              <button onClick={() => setIsFiltersOpen(!isFiltersOpen)} className="flex items-center gap-2 border border-white/20 hover:border-[#ff4d00] hover:text-[#ff4d00] px-4 py-2 text-white font-oswald transition-colors uppercase tracking-widest text-sm">
-                 <Funnel size={20} />
-                 <span>Filtros</span>
-              </button>
-              <button onClick={() => setIsSidebarOpen(true)} className="relative flex items-center gap-2 border border-[#ff4d00]/50 hover:bg-[#ff4d00]/10 px-4 py-2 text-[#ff4d00] font-oswald transition-colors uppercase tracking-widest text-sm">
-                 <ShoppingCart size={20} />
-                 <span>Carrinho</span>
-                 {cart.length > 0 && <span className="absolute -top-2 -right-2 bg-white text-black text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold">{cart.reduce((a,c) => a + c.quantity, 0)}</span>}
-              </button>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* CABEÇALHO DA PÁGINA */}
+        <div className="text-center mb-10 space-y-3">
+          <div className="inline-flex items-center gap-2 bg-[#ff4d00]/10 border border-[#ff4d00]/30 px-3.5 py-1 rounded-full text-xs font-oswald uppercase tracking-widest text-[#ff4d00]">
+            <Sparkle size={14} weight="fill" />
+            <span>Coleção Oficial 2026 • Customizador em Tempo Real</span>
+          </div>
+          <h1 className="font-oswald text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-wider text-white">
+            Monte Seu Look <span className="text-[#ff4d00]">Exclusivo</span>
+          </h1>
+          <p className="font-barlow text-gray-400 max-w-2xl mx-auto text-sm sm:text-base">
+            Selecione suas peças, personalize a cor, tamanho e a estampa oficial. Visualize cada detalhe no modelo ao vivo antes de finalizar.
+          </p>
+        </div>
+
+        {/* GRID PRINCIPAL: LADO ESQUERDO (MOCKUP) | LADO DIREITO (CUSTOMIZADOR) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          
+          {/* COLUNA ESQUERDA: MOCKUP AO VIVO */}
+          <div className="lg:col-span-5 flex flex-col items-center sticky top-28 space-y-4">
+            <LojaMockupViewer
+              selectedItems={selectedItems}
+              customization={customization}
+              estampas={estampasList}
+            />
+
+            {/* SELOS DE QUALIDADE & GARANTIA */}
+            <div className="w-full max-w-[480px] grid grid-cols-2 gap-3 text-xs font-barlow text-gray-400">
+              <div className="bg-white/5 border border-white/10 p-2.5 rounded-lg flex items-center gap-2.5">
+                <House size={20} className="text-[#ff4d00] shrink-0" />
+                <span>Retirada no RG Bar Club em <strong>3 dias úteis</strong></span>
+              </div>
+              <div className="bg-white/5 border border-white/10 p-2.5 rounded-lg flex items-center gap-2.5">
+                <ShieldCheck size={20} className="text-green-400 shrink-0" />
+                <span>Algodão penteado premium & estampa de alta fixação</span>
+              </div>
             </div>
+          </div>
 
-            {/* Collapsible Filters */}
-            {isFiltersOpen && (
-               <div className="w-full bg-[#0a0a0a] border border-white/10 p-6 md:p-8 mb-8 shadow-2xl origin-top animate-[smoothBorderPulse_4s_ease-in-out]">
-                   <h3 className="font-alfa text-xl uppercase text-[#ff4d00] mb-6">Configurações de Filtro</h3>
-                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                       {/* Preço */}
-                       <div>
-                          <h4 className="font-oswald uppercase tracking-widest text-sm text-gray-400 mb-3">Por Preço</h4>
-                          <div className="space-y-2 font-barlow text-xs md:text-sm">
-                            <label className="flex items-center gap-2 cursor-pointer hover:text-[#ff4d00] transition-colors">
-                              <input type="radio" checked={priceFilter === 'all'} onChange={() => setPriceFilter('all')} className="accent-[#ff4d00]"/> Todos
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer hover:text-[#ff4d00] transition-colors">
-                              <input type="radio" checked={priceFilter === 'under100'} onChange={() => setPriceFilter('under100')} className="accent-[#ff4d00]"/> Até R$ 100
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer hover:text-[#ff4d00] transition-colors">
-                              <input type="radio" checked={priceFilter === 'over100'} onChange={() => setPriceFilter('over100')} className="accent-[#ff4d00]"/> Acima de R$ 100
-                            </label>
-                          </div>
-                       </div>
-
-                       {/* Tamanho */}
-                       <div>
-                          <h4 className="font-oswald uppercase tracking-widest text-sm text-gray-400 mb-3">Tamanho</h4>
-                          <div className="flex flex-wrap gap-2">
-                            <button onClick={() => setSizeFilter('all')} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${sizeFilter === 'all' ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>Todos</button>
-                            {allSizes.map(size => (
-                              <button key={size} onClick={() => setSizeFilter(size as string)} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${sizeFilter === size ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>{size as string}</button>
-                            ))}
-                          </div>
-                       </div>
-
-                       {/* Cor */}
-                       <div>
-                          <h4 className="font-oswald uppercase tracking-widest text-sm text-gray-400 mb-3">Cor</h4>
-                          <div className="flex flex-wrap gap-2 font-barlow text-sm">
-                            <button onClick={() => setColorFilter('all')} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${colorFilter === 'all' ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>Todas</button>
-                            {allColors.map(color => (
-                              <button key={color} onClick={() => setColorFilter(color as string)} className={`px-3 py-1.5 text-[10px] md:text-xs font-oswald uppercase tracking-wider border transition-colors ${colorFilter === color ? 'border-[#ff4d00] bg-[#ff4d00] text-black' : 'border-white/20 text-gray-400 hover:border-white/50'}`}>{color as string}</button>
-                            ))}
-                          </div>
-                       </div>
-                   </div>
-                   <div className="w-full flex justify-end mt-6 pt-4 border-t border-white/5">
-                      <button onClick={() => setIsFiltersOpen(false)} className="text-gray-400 hover:text-white uppercase font-oswald text-xs tracking-widest">
-                        Fechar Filtros
-                      </button>
-                   </div>
-               </div>
-            )}
+          {/* COLUNA DIREITA: SELETOR DE PRODUTOS & PERSONALIZAÇÃO */}
+          <div className="lg:col-span-7 space-y-6">
             
-            {loading ? (
-              <div className="font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest text-center mt-20">Lendo catálogo...</div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="font-barlow text-gray-500 text-center mt-20">Nenhum produto atende aos filtros atuais.</div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 w-full">
-                {filteredProducts.map(product => (
-                  <div key={product.id} className="bg-[#0A0A0A] border border-white/10 group hover:border-[#ff4d00]/50 hover:-translate-y-1 transition-all duration-300 flex flex-col shadow-lg hover:shadow-[0_10px_30px_rgba(255,77,0,0.1)]">
-                    
-                    {/* Imagem */}
-                    <div className="w-full aspect-[4/5] bg-[#050505] overflow-hidden relative border-b border-white/5">
-                        {product.images && product.images.length > 0 ? (
-                          <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center"><ShoppingBagOpen size={64} className="text-white/10"/></div>
-                        )}
-                    </div>
-                    
-                    {/* Info */}
-                    <div className="p-4 md:p-5 flex flex-col flex-grow">
-                      <div className="mb-4">
-                         <h2 className="font-oswald text-lg md:text-xl uppercase mb-1 text-white truncate" title={product.name}>{product.name}</h2>
-                         <div className="font-oswald text-lg md:text-xl text-[#ff4d00] mb-1 font-bold tracking-wider">R$ {product.price.toFixed(2)}</div>
-                      </div>
-                      
-                       {/* Selection */}
-                      <div className="grid grid-cols-2 gap-2 md:gap-3 mb-4 md:mb-5 mt-auto">
-                         <div>
-                            <label className="block text-[10px] font-oswald uppercase text-gray-500 mb-1">Tamanho</label>
-                            <select 
-                               value={selectedVariations[product.id]?.size || ''} 
-                               onChange={e => setSelectedVariations({...selectedVariations, [product.id]: { ...selectedVariations[product.id], size: e.target.value }})}
-                               className="w-full bg-black border border-white/20 text-white text-[11px] md:text-xs p-1.5 md:p-2 uppercase font-oswald outline-none focus:border-[#ff4d00]"
-                               disabled={product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0}
-                            >
-                               {product.sizes?.map((sz: string) => <option key={sz} value={sz}>{sz}</option>)}
-                            </select>
-                         </div>
-                         <div>
-                            <label className="block text-[10px] font-oswald uppercase text-gray-500 mb-1">Cor</label>
-                            <select 
-                               value={selectedVariations[product.id]?.color || ''} 
-                               onChange={e => setSelectedVariations({...selectedVariations, [product.id]: { ...selectedVariations[product.id], color: e.target.value }})}
-                               className="w-full bg-black border border-white/20 text-white text-[11px] md:text-xs p-1.5 md:p-2 uppercase font-oswald outline-none focus:border-[#ff4d00]"
-                               disabled={product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0}
-                            >
-                               {product.colors?.map((col: string) => <option key={col} value={col}>{col}</option>)}
-                            </select>
-                         </div>
-                      </div>
+            {/* ETAPA 1: OS 3 BLOCOS DE PRODUTOS (MESMA LINHA) */}
+            <div className="bg-[#0C0C0C] border border-white/10 rounded-2xl p-5 space-y-4">
+              <div className="flex justify-between items-center border-b border-white/10 pb-3">
+                <span className="font-oswald text-xs uppercase tracking-widest text-gray-400">Passo 1 de 2</span>
+                <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold">
+                  {totalItensCount} {totalItensCount === 1 ? 'item selecionado' : 'itens selecionados'}
+                </span>
+              </div>
 
-                      <div className="mb-2 text-[10px] md:text-xs font-barlow text-center">
-                         {(product.stock === undefined || product.stock === null || Number(product.stock) > 0) ? (
-                            <span className="text-gray-400">Em Estoque: <strong className="text-white">{product.stock !== undefined && product.stock !== null ? product.stock : 'Disponível'}</strong></span>
-                         ) : (
-                            <span className="text-red-500 font-bold uppercase tracking-wider">Esgotado</span>
-                         )}
-                      </div>
+              <h2 className="font-oswald text-xl uppercase tracking-wider text-white">
+                Escolha Suas Peças
+              </h2>
 
-                      <button 
-                         onClick={() => handleAddToCart(product)}
-                         disabled={product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0}
-                         className={`w-full py-2.5 md:py-3 font-oswald uppercase tracking-widest text-[11px] md:text-sm transition-all flex items-center justify-center gap-1.5 md:gap-2 border-2 ${(product.stock === undefined || product.stock === null || Number(product.stock) > 0) ? 'bg-transparent border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black' : 'border-gray-600 text-gray-600 cursor-not-allowed bg-black/20'}`}>
-                        <ShoppingCart size={16} className="shrink-0" /> <span className="truncate">{(product.stock === undefined || product.stock === null || Number(product.stock) > 0) ? 'Add Carrinho' : 'Esgotado'}</span>
-                      </button>
+              {/* OS 3 CARDS LADO A LADO */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                
+                {/* CARD 1: CAMISETA (R$ 99,00) */}
+                <button
+                  type="button"
+                  onClick={() => toggleItem('camiseta')}
+                  className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative cursor-pointer ${
+                    selectedItems.camiseta
+                      ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
+                      : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex justify-between items-start">
+                    <img src="/images/mockups/icons/icon_tshirt.png" alt="Camiseta" className="w-12 h-12 object-contain" />
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                      selectedItems.camiseta ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
+                    }`}>
+                      {selectedItems.camiseta && <Check size={12} weight="bold" />}
                     </div>
                   </div>
-                ))}
+                  <div>
+                    <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Vestuário</span>
+                    <h3 className="font-oswald text-base font-bold uppercase text-white leading-tight">Camiseta Oficial</h3>
+                    <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
+                      R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}
+                    </div>
+                  </div>
+                </button>
+
+                {/* CARD 2: BONÉ (R$ 68,00) */}
+                <button
+                  type="button"
+                  onClick={() => toggleItem('bone')}
+                  className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative cursor-pointer ${
+                    selectedItems.bone
+                      ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
+                      : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex justify-between items-start">
+                    <img src="/images/mockups/icons/icon_cap.png" alt="Boné" className="w-12 h-12 object-contain" />
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                      selectedItems.bone ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
+                    }`}>
+                      {selectedItems.bone && <Check size={12} weight="bold" />}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Acessório</span>
+                    <h3 className="font-oswald text-base font-bold uppercase text-white leading-tight">Boné Strapback</h3>
+                    <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
+                      R$ {Number(priceBone).toFixed(2).replace('.', ',')}
+                    </div>
+                  </div>
+                </button>
+
+                {/* CARD 3: POCHETE SLIM (R$ 73,00) */}
+                <button
+                  type="button"
+                  onClick={() => toggleItem('pochete')}
+                  className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative cursor-pointer ${
+                    selectedItems.pochete
+                      ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
+                      : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex justify-between items-start">
+                    <img src="/images/mockups/icons/icon_bag.png" alt="Pochete Slim" className="w-12 h-12 object-contain" />
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                      selectedItems.pochete ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
+                    }`}>
+                      {selectedItems.pochete && <Check size={12} weight="bold" />}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Acessório</span>
+                    <h3 className="font-oswald text-base font-bold uppercase text-white leading-tight">Pochete Slim</h3>
+                    <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
+                      R$ {Number(pricePochete).toFixed(2).replace('.', ',')}
+                    </div>
+                  </div>
+                </button>
+
+              </div>
+            </div>
+
+            {/* SE NENHUM ITEM SELECIONADO: AVISO AMIGÁVEL */}
+            {totalItensCount === 0 && (
+              <div className="bg-white/5 border border-dashed border-white/20 rounded-2xl p-8 text-center space-y-3">
+                <ShoppingBag size={40} className="mx-auto text-gray-500" />
+                <h3 className="font-oswald text-lg uppercase tracking-wider text-gray-300">
+                  Nenhum item selecionado
+                </h3>
+                <p className="text-xs text-gray-500 max-w-sm mx-auto font-barlow">
+                  Clique em um ou mais dos 3 cards acima para começar a personalizar a cor, o tamanho e a estampa no mockup ao vivo.
+                </p>
               </div>
             )}
+
+            {/* ETAPA 2: PERSONALIZAÇÃO DO(S) ITEM(NS) SELECIONADO(S) */}
+            {totalItensCount > 0 && (
+              <div className="bg-[#0C0C0C] border border-white/10 rounded-2xl p-6 space-y-6">
+                
+                {/* SELETOR DE ABA (SE MAIS DE UM ITEM ESTIVER ATIVO) */}
+                {totalItensCount > 1 && (
+                  <div className="flex border-b border-white/10 gap-2 pb-3">
+                    {selectedItems.camiseta && (
+                      <button
+                        onClick={() => setActiveConfigTab('camiseta')}
+                        className={`px-4 py-2 rounded-lg font-oswald text-xs uppercase tracking-wider transition-colors flex items-center gap-2 ${
+                          activeConfigTab === 'camiseta'
+                            ? 'bg-[#ff4d00] text-black font-bold'
+                            : 'bg-white/5 text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        Camiseta
+                      </button>
+                    )}
+                    {selectedItems.bone && (
+                      <button
+                        onClick={() => setActiveConfigTab('bone')}
+                        className={`px-4 py-2 rounded-lg font-oswald text-xs uppercase tracking-wider transition-colors flex items-center gap-2 ${
+                          activeConfigTab === 'bone'
+                            ? 'bg-[#ff4d00] text-black font-bold'
+                            : 'bg-white/5 text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        Boné
+                      </button>
+                    )}
+                    {selectedItems.pochete && (
+                      <button
+                        onClick={() => setActiveConfigTab('pochete')}
+                        className={`px-4 py-2 rounded-lg font-oswald text-xs uppercase tracking-wider transition-colors flex items-center gap-2 ${
+                          activeConfigTab === 'pochete'
+                            ? 'bg-[#ff4d00] text-black font-bold'
+                            : 'bg-white/5 text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        Pochete Slim
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* PAINEL DE CUSTOMIZAÇÃO DO ITEM ATIVO */}
+                <div className="space-y-6">
+                  
+                  {/* CABEÇALHO DO ITEM EM FOCO */}
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <span className="text-xs font-oswald text-[#ff4d00] uppercase tracking-widest block font-bold">Personalizando</span>
+                      <h3 className="font-oswald text-2xl uppercase tracking-wider font-bold text-white">
+                        {activeConfigTab === 'camiseta' && 'Camiseta Oficial RG'}
+                        {activeConfigTab === 'bone' && 'Boné Strapback RG'}
+                        {activeConfigTab === 'pochete' && 'Pochete Slim RG'}
+                      </h3>
+                    </div>
+                    <span className="font-oswald text-xl text-[#ff4d00] font-black">
+                      R$ {Number(activeConfigTab === 'camiseta' ? priceCamiseta : activeConfigTab === 'bone' ? priceBone : pricePochete).toFixed(2).replace('.', ',')}
+                    </span>
+                  </div>
+
+                  {/* 1. SELEÇÃO DE COR */}
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
+                        1. Escolha a Cor: <strong className="text-white ml-1">{activeConfigTab === 'pochete' ? 'Preto' : customization[activeConfigTab].cor}</strong>
+                      </label>
+                      {activeConfigTab === 'pochete' && (
+                        <span className="text-[10px] text-gray-500 font-oswald uppercase">Exclusivo na cor preta</span>
+                      )}
+                    </div>
+
+                    <div className="flex gap-3">
+                      {activeConfigTab === 'pochete' ? (
+                        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#ff4d00] bg-[#ff4d00]/10 text-white font-oswald text-xs uppercase font-bold">
+                          <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                          <span>Preto Oficial</span>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomization(prev => ({
+                                ...prev,
+                                [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
+                              }));
+                            }}
+                            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
+                              customization[activeConfigTab].cor === 'Preto'
+                                ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                                : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                            }`}
+                          >
+                            <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                            <span>Preto</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomization(prev => ({
+                                ...prev,
+                                [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
+                              }));
+                            }}
+                            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
+                              customization[activeConfigTab].cor === 'Laranja'
+                                ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                                : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                            }`}
+                          >
+                            <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
+                            <span>Laranja RG</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 2. SELEÇÃO DE TAMANHO (APENAS PARA CAMISETA) */}
+                  {activeConfigTab === 'camiseta' ? (
+                    <div className="space-y-3 pt-2 border-t border-white/10">
+                      <div className="flex justify-between items-center">
+                        <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
+                          2. Escolha o Tamanho: <strong className="text-white ml-1">{customization.camiseta.tamanho}</strong>
+                        </label>
+                        <span className="text-[10px] text-gray-500 font-oswald uppercase">Grade Regular</span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-2.5">
+                        {['P', 'M', 'G', 'GG'].map(tam => (
+                          <button
+                            key={tam}
+                            type="button"
+                            onClick={() => {
+                              setCustomization(prev => ({
+                                ...prev,
+                                camiseta: { ...prev.camiseta, tamanho: tam }
+                              }));
+                            }}
+                            className={`py-3 rounded-xl border font-oswald text-sm uppercase font-bold transition-all cursor-pointer ${
+                              customization.camiseta.tamanho === tam
+                                ? 'border-[#ff4d00] bg-[#ff4d00] text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]'
+                                : 'border-white/10 bg-black/60 text-gray-300 hover:border-white/30 hover:text-white'
+                            }`}
+                          >
+                            {tam}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5 pt-2 border-t border-white/10">
+                      <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
+                        2. Tamanho
+                      </label>
+                      <div className="inline-block bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider text-gray-300">
+                        Tamanho Único Ajustável
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3. SELEÇÃO DA ESTAMPA PERSONALIZADA (PNG TRANSPARENTE) */}
+                  <div className="space-y-3 pt-2 border-t border-white/10">
+                    <div className="flex justify-between items-center">
+                      <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
+                        3. Escolha a Estampa Oficial
+                      </label>
+                      <span className="text-[10px] text-gray-500 font-oswald uppercase">
+                        PNG Alta Resolução
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {estampasList.map(est => {
+                        const isSelected = customization[activeConfigTab].estampaId === est.id;
+                        return (
+                          <button
+                            key={est.id}
+                            type="button"
+                            onClick={() => {
+                              setCustomization(prev => ({
+                                ...prev,
+                                [activeConfigTab]: { ...prev[activeConfigTab], estampaId: est.id }
+                              }));
+                            }}
+                            className={`p-3 rounded-xl border transition-all text-center flex flex-col items-center justify-between gap-2.5 cursor-pointer relative group ${
+                              isSelected
+                                ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_15px_rgba(255,77,0,0.25)]'
+                                : 'border-white/10 bg-black/60 hover:border-white/30'
+                            }`}
+                          >
+                            {/* Preview da Estampa em Fundo Xadrez Transparente */}
+                            <div
+                              className="w-16 h-16 rounded-lg flex items-center justify-center p-2 relative overflow-hidden border border-white/10"
+                              style={{
+                                backgroundImage: `linear-gradient(45deg, #181818 25%, transparent 25%), linear-gradient(-45deg, #181818 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #181818 75%), linear-gradient(-45deg, transparent 75%, #181818 75%)`,
+                                backgroundSize: '12px 12px',
+                                backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0px',
+                                backgroundColor: '#0e0e0e'
+                              }}
+                            >
+                              <img
+                                src={est.imageUrl}
+                                alt={est.name}
+                                className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] group-hover:scale-105 transition-transform"
+                              />
+                            </div>
+                            <span className="font-oswald text-xs uppercase tracking-wider text-gray-200 block truncate w-full">
+                              {est.name}
+                            </span>
+                            {isSelected && (
+                              <span className="absolute top-2 right-2 w-4 h-4 rounded-full bg-[#ff4d00] text-black flex items-center justify-center">
+                                <Check size={10} weight="bold" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
+
+            {/* RESUMO DO PEDIDO & BOTÃO DE AVANÇO */}
+            {totalItensCount > 0 && (
+              <div className="bg-[#0C0C0C] border border-[#ff4d00]/30 rounded-2xl p-6 space-y-4 shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-white/10 pb-4">
+                  <div>
+                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Total do Look</span>
+                    <div className="font-oswald text-3xl font-black text-[#ff4d00]">
+                      R$ {Number(totalCalculado).toFixed(2).replace('.', ',')}
+                    </div>
+                  </div>
+
+                  <div className="text-right sm:text-right text-xs text-gray-400 font-barlow">
+                    <p>✓ Retirada disponível no RG Bar Club em <strong>3 dias úteis</strong></p>
+                    <p>✓ Ou envio para todo o Brasil via transportadora</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAvancarParaEntrega}
+                  className="w-full bg-[#ff4d00] hover:bg-[#ff6a2a] text-black font-oswald text-base sm:text-lg uppercase tracking-wider font-black py-4 px-6 rounded-xl transition-all shadow-[0_0_30px_rgba(255,77,0,0.4)] flex items-center justify-center gap-3 cursor-pointer group"
+                >
+                  <span>Avançar para Entrega & Pagamento</span>
+                  <ArrowRight size={22} weight="bold" className="group-hover:translate-x-1.5 transition-transform" />
+                </button>
+              </div>
+            )}
+
+          </div>
+
         </div>
       </div>
 
-      <PromoBannerRenderer page="loja" position="bottom" />
-
-      {/* FLYOUT CART MENU */}
-      <div className={`fixed inset-0 z-[1000] transition-all duration-300 ${isSidebarOpen ? 'visible' : 'invisible'}`}>
-         {/* Backdrop */}
-         <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setIsSidebarOpen(false)}/>
-         
-         {/* Sidebar */}
-         <div className={`absolute right-0 top-0 bottom-0 w-[85vw] max-w-sm bg-[#050505] border-l border-white/10 shadow-2xl flex flex-col transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-            <div className="p-4 md:p-5 border-b border-white/10 flex justify-between items-center bg-[#0a0a0a]">
-               <h2 className="font-alfa text-lg md:text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2"><ShoppingCart /> Meu Carrinho</h2>
-               <button onClick={() => setIsSidebarOpen(false)} className="text-gray-400 hover:text-white p-2"><X size={24}/></button>
-            </div>
-            
-            <div className="flex-1 overflow-y-auto p-4 md:p-5 space-y-4 font-barlow">
-               {cart.length === 0 ? (
-                  <div className="text-center text-gray-500 font-oswald uppercase tracking-widest mt-10">Seu carrinho está vazio.</div>
-               ) : (
-                  cart.map((item, idx) => (
-                    <div key={idx} className="flex gap-4 border border-white/10 bg-[#111] p-3 relative">
-                       {item.image ? (
-                         <img src={item.image} alt={item.name} className="w-16 h-20 object-cover bg-black" />
-                       ) : (
-                         <div className="w-16 h-20 bg-black flex items-center justify-center border border-white/5 text-gray-600"><ShoppingBagOpen size={24}/></div>
-                       )}
-                       <div className="flex-1 flex flex-col justify-center">
-                          <h4 className="font-oswald text-sm text-white uppercase tracking-wider">{item.name}</h4>
-                          <span className="text-xs text-gray-400 mb-2">Tamanho: {item.size} • Cor: {item.color}</span>
-                          <div className="font-barlow font-bold text-[#ff4d00] text-sm mb-2">R$ {item.price.toFixed(2)}</div>
-                          <div className="flex items-center gap-3">
-                             <button onClick={() => updateQuantity(idx, -1)} className="w-7 h-7 bg-white/5 hover:bg-white/10 flex items-center justify-center border border-white/10 text-white">-</button>
-                             <span className="text-xs font-bold text-white w-4 text-center">{item.quantity}</span>
-                             <button onClick={() => updateQuantity(idx, 1)} className="w-7 h-7 bg-white/5 hover:bg-white/10 flex items-center justify-center border border-white/10 text-white">+</button>
-                          </div>
-                       </div>
-                    </div>
-                  ))
-               )}
-            </div>
-
-            {cart.length > 0 && (
-               <div className="p-5 border-t border-white/10 bg-[#0a0a0a]">
-                 <div className="flex justify-between items-center mb-4">
-                    <span className="font-oswald uppercase tracking-widest text-gray-400">Subtotal:</span>
-                    <span className="font-alfa text-xl text-white">R$ {cartTotal.toFixed(2)}</span>
-                 </div>
-                 <button 
-                   onClick={() => { setIsSidebarOpen(false); setIsCheckoutOpen(true); }}
-                   className="w-full bg-[#ff4d00] text-black font-oswald font-bold py-4 hover:bg-white transition-colors uppercase tracking-widest"
-                 >
-                    Finalizar Compra
-                 </button>
-               </div>
-            )}
-         </div>
-      </div>
-      
-      {/* CHECKOUT MODAL */}
-      <StoreCheckoutModal 
-         isOpen={isCheckoutOpen} 
-         onClose={() => setIsCheckoutOpen(false)}
-         cartItems={cart}
-         shippingConfig={shippingConfig}
-         onClearCart={() => setCart([])}
-      />
-    </>
+      {/* MODAL DE CHECKOUT COM OPÇÃO DE RETIRADA (3 DIAS ÚTEIS) OU FRETE CALCULADO */}
+      {isCheckoutOpen && (
+        <StoreCheckoutModal
+          isOpen={isCheckoutOpen}
+          onClose={() => setIsCheckoutOpen(false)}
+          cartItems={cartForCheckout}
+          shippingConfig={shippingConfig}
+          onClearCart={() => {
+            setIsCheckoutOpen(false);
+            alert('🎉 Pedido realizado com sucesso! Você receberá os detalhes e o código do pedido por e-mail e WhatsApp.');
+          }}
+        />
+      )}
+    </div>
   );
 }
-

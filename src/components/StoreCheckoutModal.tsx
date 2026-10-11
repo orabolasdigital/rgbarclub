@@ -376,7 +376,9 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
             price: Number(item.price),
             quantity: Number(item.quantity),
             size: item.size || '',
-            color: item.color || ''
+            color: item.color || '',
+            estampa: item.estampa || item.estampaNome || '',
+            estampaUrl: item.estampaUrl || ''
           })),
           customerDetails: {
             firstName: firstName.trim(),
@@ -597,16 +599,27 @@ export function StoreCheckoutModal({ isOpen, onClose, cartItems, shippingConfig,
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <button onClick={() => { setDeliveryData({...deliveryData, type: 'pickup'}); setShippingOption(null); }} className={`p-4 border rounded-xl flex flex-col items-center justify-center gap-2 transition-all relative cursor-pointer ${deliveryData.type === 'pickup' ? 'border-[#ff4d00] bg-[#ff4d00]/5 text-[#ff4d00]' : 'border-white/5 hover:border-white/10'}`}>
-                  <span className="absolute top-2 right-2 bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] text-black font-oswald text-[9px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">5% OFF</span>
+                  <span className="absolute top-2 right-2 bg-gradient-to-r from-[#ff4d00] to-[#ff9b0d] text-black font-oswald text-[9px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">ISENTO</span>
                   <House size={28} />
-                  <span className="font-oswald font-bold text-xs text-center font-oswald">Retirar no Bar<br/><span className="text-[10px] text-gray-500 font-normal italic font-barlow">Isento de frete</span></span>
+                  <span className="font-oswald font-bold text-xs text-center font-oswald">Retirar no RG Bar Club<br/><span className="text-[10px] text-green-400 font-bold font-barlow">Prazo: 3 dias úteis</span></span>
                 </button>
                 
                 <button onClick={() => setDeliveryData({...deliveryData, type: 'delivery'})} className={`p-4 border rounded-xl flex flex-col items-center justify-center gap-2 transition-all cursor-pointer ${deliveryData.type === 'delivery' ? 'border-[#ff4d00] bg-[#ff4d00]/5 text-[#ff4d00]' : 'border-white/5 hover:border-white/10'}`}>
                   <MapPinLine size={28} />
-                  <span className="font-oswald font-bold text-xs text-center font-oswald">Receber em Casa<br/><span className="text-[10px] text-gray-500 font-normal font-barlow">Envio via transportadora</span></span>
+                  <span className="font-oswald font-bold text-xs text-center font-oswald">Receber em Casa<br/><span className="text-[10px] text-gray-400 font-normal font-barlow">Envio via transportadora</span></span>
                 </button>
               </div>
+
+              {deliveryData.type === 'pickup' && (
+                <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-3.5 rounded-xl text-xs text-gray-200 font-barlow flex items-start gap-3 animate-fadeIn">
+                  <span className="text-xl">📍</span>
+                  <div>
+                    <strong className="text-[#ff4d00] font-oswald uppercase block mb-1 text-xs">Ponto de Retirada no RG Bar Club:</strong>
+                    <p className="text-gray-300">Rua Vergueiro, 2676, Vila Mariana, São Paulo - SP</p>
+                    <p className="mt-1 text-green-400 font-semibold">✓ Prazo: Seu pedido estará disponível para retirada em até <strong>3 dias úteis</strong> após a aprovação.</p>
+                  </div>
+                </div>
+              )}
 
               {deliveryData.type === 'delivery' && (
                 <div className="space-y-4 pt-4 border-t border-white/5">
