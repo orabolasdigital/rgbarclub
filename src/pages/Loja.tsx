@@ -311,12 +311,12 @@ export function Loja() {
           {/* COLUNA DIREITA: SELETOR DE PRODUTOS & PERSONALIZAÇÃO */}
           <div className="lg:col-span-7 space-y-6">
             
-            {/* ETAPA 1: OS 3 BLOCOS DE PRODUTOS COM ÍCONES CONVENCIONAIS DA BIBLIOTECA */}
+            {/* PASSO 1: ESCOLHA O ITEM */}
             <div className="bg-[#0C0C0C] border border-white/10 rounded-2xl p-5 space-y-4">
               <div className="flex justify-between items-center border-b border-white/10 pb-3">
-                <span className="font-oswald text-xs uppercase tracking-widest text-gray-400">Passo 1 de 2 • Escolha as Peças</span>
-                <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold">
-                  {totalItensCount} {totalItensCount === 1 ? 'peça selecionada' : 'peças selecionadas'}
+                <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold">Passo 1 • Escolha o Item</span>
+                <span className="font-oswald text-xs uppercase tracking-widest text-gray-400">
+                  {totalItensCount} {totalItensCount === 1 ? 'item selecionado' : 'itens selecionados'}
                 </span>
               </div>
 
@@ -348,8 +348,7 @@ export function Loja() {
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Vestuário</span>
-                    <h3 className="font-oswald text-base font-bold uppercase text-white leading-tight">Camiseta Oficial</h3>
+                    <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">CAMISETA</h3>
                     <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
                       R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}
                     </div>
@@ -381,8 +380,7 @@ export function Loja() {
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Acessório</span>
-                    <h3 className="font-oswald text-base font-bold uppercase text-white leading-tight">Boné Strapback</h3>
+                    <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">BONÉ</h3>
                     <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
                       R$ {Number(priceBone).toFixed(2).replace('.', ',')}
                     </div>
@@ -414,8 +412,7 @@ export function Loja() {
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Acessório</span>
-                    <h3 className="font-oswald text-base font-bold uppercase text-white leading-tight">Pochete Slim</h3>
+                    <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">POCHETE SLIM</h3>
                     <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
                       R$ {Number(pricePochete).toFixed(2).replace('.', ',')}
                     </div>
@@ -505,219 +502,221 @@ export function Loja() {
                     </span>
                   </div>
 
-                  {/* 1. SELEÇÃO DE COR INDIVIDUAL */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
-                        1. Cor da Peça: <strong className="text-white ml-1">{activeConfigTab === 'pochete' ? 'Preto' : activeItemColor}</strong>
-                      </label>
-                      <span className="text-[10px] text-gray-500 font-oswald uppercase">
-                        {activeConfigTab === 'pochete' ? 'Cor única oficial' : 'Contraste automático da estampa'}
+                  {/* PASSO 2: ESCOLHA A COR / TAMANHO */}
+                  <div className="space-y-4">
+                    <div className="border-b border-white/10 pb-2">
+                      <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
+                        Passo 2 • Escolha a Cor / Tamanho
                       </span>
                     </div>
 
-                    {activeConfigTab === 'pochete' ? (
-                      <div className="flex gap-3">
-                        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#ff4d00] bg-[#ff4d00]/15 text-white font-oswald text-xs uppercase font-bold shadow-[0_0_15px_rgba(255,77,0,0.3)]">
-                          <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
-                          <span>Preto Exclusivo</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomization(prev => ({
-                              ...prev,
-                              [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
-                            }));
-                          }}
-                          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
-                            activeItemColor === 'Preto'
-                              ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
-                              : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
-                          }`}
-                        >
-                          <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
-                          <span>Preto Oficial</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomization(prev => ({
-                              ...prev,
-                              [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
-                            }));
-                          }}
-                          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
-                            activeItemColor === 'Laranja'
-                              ? 'border-[#ff4d00] bg-[#ff4d00]/20 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
-                              : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
-                          }`}
-                        >
-                          <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
-                          <span>Laranja RG</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 2. SELEÇÃO DE TAMANHO (APENAS PARA CAMISETA) */}
-                  {activeConfigTab === 'camiseta' ? (
-                    <div className="space-y-3 pt-2 border-t border-white/10">
+                    {/* SELEÇÃO DE COR */}
+                    <div className="space-y-3">
                       <div className="flex justify-between items-center">
                         <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
-                          2. Escolha o Tamanho: <strong className="text-white ml-1">{customization.camiseta.tamanho}</strong>
+                          Cor: <strong className="text-white ml-1">{activeConfigTab === 'pochete' ? 'Preto' : activeItemColor}</strong>
                         </label>
-                        <span className="text-[10px] text-gray-500 font-oswald uppercase">Grade Regular P ao GG</span>
+                        <span className="text-[10px] text-gray-500 font-oswald uppercase">
+                          {activeConfigTab === 'pochete' ? 'Apenas opção preta' : 'Opções: Preto e Laranja'}
+                        </span>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-2.5">
-                        {['P', 'M', 'G', 'GG'].map(tam => (
+                      {activeConfigTab === 'pochete' ? (
+                        <div className="flex gap-3">
+                          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#ff4d00] bg-[#ff4d00]/15 text-white font-oswald text-xs uppercase font-bold shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+                            <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                            <span>Preto</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex gap-3">
                           <button
-                            key={tam}
                             type="button"
                             onClick={() => {
                               setCustomization(prev => ({
                                 ...prev,
-                                camiseta: { ...prev.camiseta, tamanho: tam }
+                                [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
                               }));
                             }}
-                            className={`py-3 rounded-xl border font-oswald text-sm uppercase font-bold transition-all cursor-pointer ${
-                              customization.camiseta.tamanho === tam
-                                ? 'border-[#ff4d00] bg-[#ff4d00] text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]'
-                                : 'border-white/10 bg-black/60 text-gray-300 hover:border-white/30 hover:text-white'
+                            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
+                              activeItemColor === 'Preto'
+                                ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                                : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
                             }`}
                           >
-                            {tam}
+                            <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                            <span>Preto</span>
                           </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5 pt-2 border-t border-white/10">
-                      <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
-                        2. Tamanho
-                      </label>
-                      <div className="inline-block bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider text-gray-300">
-                        Tamanho Único Ajustável
-                      </div>
-                    </div>
-                  )}
 
-                  {/* 3. SELEÇÃO DA ESTAMPA OFICIAL (GRADE DAS 30 PALAVRAS COM PREVIEW REAL & ZOOM) */}
-                  <div className="space-y-3 pt-2 border-t border-white/10">
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                      <div>
-                        <label className="font-oswald text-xs uppercase tracking-wider text-gray-400 block">
-                          3. Escolha a Estampa Oficial ({estampasList.length} opções disponíveis)
-                        </label>
-                        <span className="text-[10px] text-gray-500 font-barlow">
-                          Padrão Silk: Palavra em destaque + RG CLUB | SP | BR
-                        </span>
-                      </div>
-
-                      {/* Campo de Busca de Estampas */}
-                      <div className="relative w-full sm:w-48">
-                        <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                        <input
-                          type="text"
-                          value={searchEstampa}
-                          onChange={(e) => setSearchEstampa(e.target.value)}
-                          placeholder="Buscar estampa..."
-                          className="w-full bg-black/70 border border-white/15 focus:border-[#ff4d00] text-xs text-white pl-8 pr-3 py-1.5 rounded-lg outline-none uppercase font-oswald placeholder:normal-case placeholder:font-barlow placeholder:text-gray-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Grade das Estampas */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1 custom-scrollbar">
-                      {estampasFiltradas.map(est => {
-                        const isSelected = customization[activeConfigTab].estampaId === est.id;
-                        const printWord = est.text || est.name;
-
-                        return (
-                          <div
-                            key={est.id}
-                            className={`p-3 rounded-xl border transition-all text-center flex flex-col items-center justify-between gap-2 relative group cursor-pointer ${
-                              isSelected
-                                ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_15px_rgba(255,77,0,0.25)]'
-                                : 'border-white/10 bg-black/60 hover:border-white/30'
-                            }`}
+                          <button
+                            type="button"
                             onClick={() => {
                               setCustomization(prev => ({
                                 ...prev,
-                                [activeConfigTab]: { ...prev[activeConfigTab], estampaId: est.id }
+                                [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
                               }));
                             }}
+                            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
+                              activeItemColor === 'Laranja'
+                                ? 'border-[#ff4d00] bg-[#ff4d00]/20 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                                : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                            }`}
                           >
-                            {/* Botão de Lupa/Zoom no Canto Superior Esquerdo */}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setZoomModal({ isOpen: true, estampa: est });
-                              }}
-                              className="absolute top-2 left-2 z-10 w-6 h-6 rounded-md bg-black/70 hover:bg-[#ff4d00] text-gray-400 hover:text-black flex items-center justify-center transition-colors border border-white/10 hover:border-[#ff4d00]"
-                              title={`Inspecionar estampa ${printWord} em alta resolução`}
-                            >
-                              <MagnifyingGlassPlus size={14} weight="bold" />
-                            </button>
-
-                            {/* Badge de Selecionado */}
-                            {isSelected && (
-                              <span className="absolute top-2 right-2 z-10 w-4 h-4 rounded-full bg-[#ff4d00] text-black flex items-center justify-center">
-                                <Check size={10} weight="bold" />
-                              </span>
-                            )}
-
-                            {/* Preview Gráfico Real com Contraste Dinâmico */}
-                            <div
-                              className={`w-full h-16 rounded-lg flex items-center justify-center px-2 py-1 relative overflow-hidden border border-white/10 transition-colors ${
-                                activeItemColor === 'Laranja'
-                                  ? 'bg-[#ea4600]'
-                                  : 'bg-[#121212]'
-                              }`}
-                              style={{
-                                backgroundImage: `radial-gradient(rgba(255,255,255,0.06) 1px, transparent 0)`,
-                                backgroundSize: '6px 6px'
-                              }}
-                            >
-                              {est.imageUrl ? (
-                                <img
-                                  src={est.imageUrl}
-                                  alt={printWord}
-                                  className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] group-hover:scale-105 transition-transform"
-                                />
-                              ) : (
-                                <RGPrintGraphic
-                                  text={printWord}
-                                  itemColor={activeItemColor}
-                                  className="w-full transform group-hover:scale-105 transition-transform"
-                                  showSecondary={true}
-                                />
-                              )}
-                            </div>
-
-                            {/* Nome da Estampa */}
-                            <div className="w-full flex items-center justify-between px-1">
-                              <span className="font-oswald text-xs uppercase tracking-wider text-gray-200 block truncate font-bold text-center w-full">
-                                {printWord}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
+                            <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
+                            <span>Laranja</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {estampasFiltradas.length === 0 && (
-                      <div className="p-6 text-center text-xs text-gray-400 font-barlow border border-white/10 rounded-xl bg-white/5">
-                        Nenhuma estampa encontrada para &quot;{searchEstampa}&quot;.
+                    {/* SELEÇÃO DE TAMANHO (APENAS PARA CAMISETA: P, M, G, GG) */}
+                    {activeConfigTab === 'camiseta' && (
+                      <div className="space-y-3 pt-2 border-t border-white/10">
+                        <div className="flex justify-between items-center">
+                          <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
+                            Tamanho: <strong className="text-white ml-1">{customization.camiseta.tamanho}</strong>
+                          </label>
+                          <span className="text-[10px] text-gray-500 font-oswald uppercase">Opções: P, M, G, GG</span>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2.5">
+                          {['P', 'M', 'G', 'GG'].map(tam => (
+                            <button
+                              key={tam}
+                              type="button"
+                              onClick={() => {
+                                setCustomization(prev => ({
+                                  ...prev,
+                                  camiseta: { ...prev.camiseta, tamanho: tam }
+                                }));
+                              }}
+                              className={`py-3 rounded-xl border font-oswald text-sm uppercase font-bold transition-all cursor-pointer ${
+                                customization.camiseta.tamanho === tam
+                                  ? 'border-[#ff4d00] bg-[#ff4d00] text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]'
+                                  : 'border-white/10 bg-black/60 text-gray-300 hover:border-white/30 hover:text-white'
+                              }`}
+                            >
+                              {tam}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
+
+                  {/* PASSO 3: ESCOLHA A ESTAMPA (CAMISETA E BONÉ) */}
+                  {activeConfigTab !== 'pochete' ? (
+                    <div className="space-y-3 pt-4 border-t border-white/10">
+                      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                        <div>
+                          <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
+                            Passo 3 • Escolha a Estampa
+                          </span>
+                          <span className="text-[10px] text-gray-500 font-barlow">
+                            Selecione a estampa para {activeConfigTab === 'camiseta' ? 'sua camiseta' : 'seu boné'} ({OFFICIAL_30_PRINT_WORDS.length} estampas exclusivas)
+                          </span>
+                        </div>
+
+                        {/* Campo de Busca de Estampas */}
+                        <div className="relative w-full sm:w-48">
+                          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <input
+                            type="text"
+                            value={searchEstampa}
+                            onChange={(e) => setSearchEstampa(e.target.value)}
+                            placeholder="Buscar estampa..."
+                            className="w-full bg-black/70 border border-white/15 focus:border-[#ff4d00] text-xs text-white pl-8 pr-3 py-1.5 rounded-lg outline-none uppercase font-oswald placeholder:normal-case placeholder:font-barlow placeholder:text-gray-500"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Grade das Estampas */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1 custom-scrollbar">
+                        {estampasFiltradas.map(est => {
+                          const isSelected = customization[activeConfigTab].estampaId === est.id;
+                          const printWord = est.text || est.name;
+
+                          return (
+                            <div
+                              key={est.id}
+                              className={`p-3 rounded-xl border transition-all text-center flex flex-col items-center justify-between gap-2 relative group cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_15px_rgba(255,77,0,0.25)]'
+                                  : 'border-white/10 bg-black/60 hover:border-white/30'
+                              }`}
+                              onClick={() => {
+                                setCustomization(prev => ({
+                                  ...prev,
+                                  [activeConfigTab]: { ...prev[activeConfigTab], estampaId: est.id }
+                                }));
+                              }}
+                            >
+                              {/* Botão de Lupa/Zoom no Canto Superior Esquerdo */}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setZoomModal({ isOpen: true, estampa: est });
+                                }}
+                                className="absolute top-2 left-2 z-10 w-6 h-6 rounded-md bg-black/70 hover:bg-[#ff4d00] text-gray-400 hover:text-black flex items-center justify-center transition-colors border border-white/10 hover:border-[#ff4d00]"
+                                title={`Inspecionar estampa ${printWord} em alta resolução`}
+                              >
+                                <MagnifyingGlassPlus size={14} weight="bold" />
+                              </button>
+
+                              {/* Badge de Selecionado */}
+                              {isSelected && (
+                                <span className="absolute top-2 right-2 z-10 w-4 h-4 rounded-full bg-[#ff4d00] text-black flex items-center justify-center">
+                                  <Check size={10} weight="bold" />
+                                </span>
+                              )}
+
+                              {/* Preview Gráfico Real com Contraste Dinâmico */}
+                              <div
+                                className={`w-full h-16 rounded-lg flex items-center justify-center px-2 py-1 relative overflow-hidden border border-white/10 transition-colors ${
+                                  activeItemColor === 'Laranja'
+                                    ? 'bg-[#ea4600]'
+                                    : 'bg-[#121212]'
+                                }`}
+                                style={{
+                                  backgroundImage: `radial-gradient(rgba(255,255,255,0.06) 1px, transparent 0)`,
+                                  backgroundSize: '6px 6px'
+                                }}
+                              >
+                                {est.imageUrl ? (
+                                  <img
+                                    src={est.imageUrl}
+                                    alt={printWord}
+                                    className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] group-hover:scale-105 transition-transform"
+                                  />
+                                ) : (
+                                  <RGPrintGraphic
+                                    text={printWord}
+                                    itemColor={activeItemColor}
+                                    className="w-full transform group-hover:scale-105 transition-transform"
+                                    showSecondary={true}
+                                  />
+                                )}
+                              </div>
+
+                              {/* Nome da Estampa */}
+                              <div className="w-full flex items-center justify-between px-1">
+                                <span className="font-oswald text-xs uppercase tracking-wider text-gray-200 block truncate font-bold text-center w-full">
+                                  {printWord}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {estampasFiltradas.length === 0 && (
+                        <div className="p-6 text-center text-xs text-gray-400 font-barlow border border-white/10 rounded-xl bg-white/5">
+                          Nenhuma estampa encontrada para &quot;{searchEstampa}&quot;.
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
 
                 </div>
               </div>
