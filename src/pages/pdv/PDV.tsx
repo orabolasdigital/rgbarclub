@@ -778,7 +778,7 @@ export function PDV() {
                     )}
                     {eventoCaixa?.edicaoTag && (
                       <span className="bg-purple-600 text-white font-oswald uppercase text-[10px] px-1.5 py-0.5 rounded font-black tracking-wider">
-                        ★ {eventoCaixa.edicaoTag}
+                        {eventoCaixa.edicaoTag}
                       </span>
                     )}
                   </span>

@@ -1452,7 +1452,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                                  </span>
                                                  {evt.tag && (
                                                     <span className="text-xs font-oswald uppercase tracking-wider text-gray-400 mt-0.5 truncate">
-                                                       ★ {evt.tag}
+                                                       {evt.tag}
                                                     </span>
                                                  )}
                                               </div>
@@ -2454,7 +2454,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                     <strong className="text-white text-xl uppercase font-oswald">{eventoCaixa?.title}</strong>
                     {eventoCaixa?.edicaoTag && (
                       <span className="bg-purple-600 text-white font-oswald uppercase text-xs px-2 py-0.5 rounded font-black tracking-wider shadow-sm">
-                        ★ {eventoCaixa.edicaoTag}
+                        {eventoCaixa.edicaoTag}
                       </span>
                     )}
                   </div>

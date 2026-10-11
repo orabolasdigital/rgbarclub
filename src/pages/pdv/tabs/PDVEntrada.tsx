@@ -834,7 +834,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       comanda?.tipoIngresso?.toLowerCase()?.includes('antecip')
     );
     if (isReservado) {
-      return { label: 'RESERVADO', bgClass: 'bg-purple-600 text-white font-black' };
+      const isComandaAberta = arm.status === 'ocupado' || !!arm.comandaAtualId || !!comanda;
+      const label = isComandaAberta ? 'ANTECIPADO' : 'RESERVADO';
+      return { label, bgClass: 'bg-purple-600 text-white font-black' };
     }
 
     // 6. Cliente Novo (1ª vez / voucher de boas-vindas)
