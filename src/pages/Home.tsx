@@ -364,16 +364,16 @@ export function Home() {
 
   // Se loading ainda for true, renderiza a casca
   const gridLinks = config?.linksGrid || [
-     {id: 'primeira', title: 'PRIMEIRA VEZ', link: '/voucher', icon: 'star'},
-     {id: 'guias', title: 'GUIAS', link: '/guias', icon: 'book'},
+     {id: 'voucher', title: 'VOUCHER CONSUMA', link: '/voucher', icon: 'ticket', badge: 'Cliente Novo'},
+     {id: 'promocoes', title: 'PROMOÇÕES', link: '/promocoes', icon: 'star', badge: 'Membros'},
      {id: 'agenda', title: 'AGENDA', link: '/agenda', icon: 'calendar'},
      {id: 'combos', title: 'COMBOS', link: '/combos', icon: 'beer-bottle'},
-     {id: 'acessorios', title: 'TOYS', link: '/toys', icon: 'fire'},
-     {id: 'membros', title: 'MEMBROS', link: '/membros', icon: 'users'},
+     {id: 'acessorios', title: 'ACESSÓRIOS', link: '/toys', icon: 'fire'},
+     {id: 'guias', title: 'GUIAS', link: '/guias', icon: 'book'},
      {id: 'regras', title: 'REGRAS', link: '/regras', icon: 'shield'},
      {id: 'locacao', title: 'LOCAÇÃO', link: '/locacao', icon: 'booking'},
-     {id: 'cardapio', title: 'CARDÁPIO', link: '/cardapio', icon: 'book-open'},
-     {id: 'loja', title: 'LOJA', link: '/loja', icon: 'shopping-cart'}
+     {id: 'loja', title: 'LOJA', link: '/loja', icon: 'shopping-cart', badge: 'New'},
+     {id: 'cardapio', title: 'CARDÁPIO', link: '/cardapio', icon: 'book-open'}
   ];
 
   function getAutoIcon(item: any) {
@@ -413,18 +413,19 @@ export function Home() {
       }
       
       const t = (item.title || '').toLowerCase();
-      if(t.includes('primeira')) return 'star';
+      if(t.includes('voucher') || t.includes('primeira')) return 'ticket';
+      if(t.includes('promo')) return 'star';
       if(t.includes('guias')) return 'compass';
       if(t.includes('agenda')) return 'calendar-blank';
       if(t.includes('card')) return 'martini';
-      if(t.includes('combo')) return 'brandy';
+      if(t.includes('combo')) return 'beer-bottle';
       if(t.includes('loja')) return 'bag';
       if(t.includes('galeria')) return 'image';
       if(t.includes('regras')) return 'shield-check';
       if(t.includes('membros')) return 'users';
       if(t.includes('loca')) return 'key';
       if(t.includes('sobre')) return 'info';
-      if(t.includes('acess')) return 'fire';
+      if(t.includes('acess') || t.includes('toy')) return 'fire';
       return 'arrow-right';
   }
 
@@ -776,20 +777,39 @@ export function Home() {
                config?.linksGridColsDesktop === '6' ? 'md:grid-cols-6' : 
                config?.linksGridColsDesktop === '8' ? 'md:grid-cols-8' : 'md:grid-cols-5')
             }`}>
-               {gridLinks.map((item: any, i: number) => (
-                   <a href={item.link} key={i} className="flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-rg-orange hover:bg-rg-orange hover:border-[#000] transition-colors duration-300 group p-4 w-full">
-                       {renderIcon(item, "text-[42px] md:text-[50px] text-rg-orange group-hover:text-[#000] group-hover:scale-110 transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:drop-shadow-none")}
-                       <span className="font-alfa text-[14px] md:text-[16px] text-rg-orange group-hover:text-[#000] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
-                   </a>
-               ))}
+               {gridLinks.map((item: any, i: number) => {
+                   // Tags solicitadas:
+                   // - Voucher Consuma: tag "Cliente Novo"
+                   // - Promoções: tag "Membros"
+                   // - Loja: tag "New"
+                   const titleLower = (item.title || '').toLowerCase();
+                   const badgeText = item.badge || (
+                     titleLower.includes('voucher') || titleLower.includes('primeira') ? 'Cliente Novo' :
+                     titleLower.includes('promo') ? 'Membros' :
+                     titleLower.includes('loja') ? 'New' : ''
+                   );
+
+                   return (
+                       <a href={item.link} key={i} className="relative flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-rg-orange hover:bg-rg-orange hover:border-[#000] transition-colors duration-300 group p-4 w-full">
+                           {badgeText && (
+                               <span className="absolute top-2.5 right-2.5 bg-[#ff4d00] text-black font-oswald font-black text-[9px] md:text-[10px] uppercase px-1.5 py-0.5 rounded tracking-wider shadow-sm group-hover:bg-black group-hover:text-white transition-colors">
+                                   {badgeText}
+                               </span>
+                           )}
+                           {renderIcon(item, "text-[42px] md:text-[50px] text-rg-orange group-hover:text-[#000] group-hover:scale-110 transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:drop-shadow-none")}
+                           <span className="font-alfa text-[14px] md:text-[16px] text-rg-orange group-hover:text-[#000] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
+                       </a>
+                   );
+               })}
             </div>
         </div>
 
         {/* FUNCIONAMENTO */}
         <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
             <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-6 text-center">{config?.operationTitle || 'FUNCIONAMENTO'}</h2>
-            <div className="font-oswald text-[11px] md:text-[13px] text-amber-500 tracking-widest uppercase flex items-center justify-center gap-2 mb-12 px-4 py-2 bg-amber-500/10 border border-amber-500/30">
-               <i className="ph ph-warning text-[20px] md:text-[24px]"></i> {config?.operationClosedDays || 'SEGUNDA E TERÇA FECHADOS PARA MANUTENÇÃO'}
+            <div className="font-oswald text-sm md:text-base lg:text-lg text-gray-200 tracking-wider uppercase flex items-center justify-center gap-2.5 mb-12 px-4 py-2">
+               <i className="ph ph-warning text-[#ff4d00] text-[24px] md:text-[28px] shrink-0"></i>
+               <span className="font-medium">Segundas e Terças Fechado para Manutenção</span>
             </div>
 
             <div className="relative group w-full max-w-[1400px] flex items-center justify-center">

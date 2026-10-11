@@ -160,14 +160,13 @@ export function Header() {
         to="/membros" 
         className={
           isMobile 
-            ? "nav-item text-right justify-end w-full flex items-center gap-2 border border-[#ff4d00]/40 bg-[#ff4d00]/10 px-3 py-1.5 rounded shadow-[0_0_10px_rgba(255,77,0,0.25)] animate-pulse transition-all hover:border-[#ff4d00] hover:bg-[#ff4d00]/20" 
-            : "nav-item flex items-center gap-2 border border-[#ff4d00]/40 bg-[#ff4d00]/10 px-3 py-1 rounded shadow-[0_0_10px_rgba(255,77,0,0.25)] animate-pulse transition-all hover:border-[#ff4d00] hover:bg-[#ff4d00]/20"
+            ? "nav-item text-right justify-end w-full flex items-center gap-2 border border-[#ff4d00] bg-transparent px-3.5 py-1.5 rounded-lg transition-all hover:bg-[#ff4d00]/20" 
+            : "nav-item flex items-center gap-2 border border-[#ff4d00] bg-transparent px-3.5 py-1.5 rounded-lg transition-all hover:bg-[#ff4d00]/20"
         } 
         onClick={isMobile ? toggleMenu : undefined}
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#ff4d00]" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span className="font-oswald tracking-widest uppercase text-xs text-white">Membros</span>
-        <span className="bg-[#ff4d00] text-black font-oswald font-black text-[9px] uppercase px-1.5 py-0.5 rounded tracking-wider leading-none shadow-sm ml-1">NEW</span>
       </Link>
     );
   };
@@ -178,6 +177,29 @@ export function Header() {
 
   return (
     <>
+      {/* Botão flutuante da engrenagem (Configurações / Painel) no canto superior direito - Apenas Desktop */}
+      <div className="fixed top-4 right-4 z-40 hidden md:flex items-center justify-center">
+        {isProductionMainDomain ? (
+          <a 
+            href="https://painel.rgbarclub.com/" 
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-black/80 hover:bg-[#ff4d00] text-gray-400 hover:text-black border border-white/10 hover:border-[#ff4d00] backdrop-blur-md shadow-lg transition-all" 
+            title="Painel de Controle" 
+            aria-label="Painel de Controle"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </a>
+        ) : (
+          <Link 
+            to="/painel" 
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-black/80 hover:bg-[#ff4d00] text-gray-400 hover:text-black border border-white/10 hover:border-[#ff4d00] backdrop-blur-md shadow-lg transition-all" 
+            title="Painel de Controle" 
+            aria-label="Painel de Controle"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </Link>
+        )}
+      </div>
+
       <header className={`rg-header ${isScrolled ? 'scrolled' : ''}`} id="main-header">
           <Link to="/" className="rg-logo flex items-center" aria-label="RG Bar Club Início">
               <img src={logoUrl || "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"} alt="RG Bar Club Logo" className="h-10 md:h-12 w-auto object-contain" decoding="async" fetchPriority="high" />
@@ -208,18 +230,6 @@ export function Header() {
                     <span>Locação</span>
                 </Link>
               )}
-              {(!visibility || visibility.Massagem) && (
-                <Link to="/massagem" className="nav-item">
-                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
-                    <span>Massagem</span>
-                </Link>
-              )}
-              {(!visibility || visibility.Barbearia) && (
-                <Link to="/barbearia" className="nav-item">
-                    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span>Barbearia</span>
-                </Link>
-              )}
               {(!visibility || visibility.Guias) && (
                 <Link to="/guias" className="nav-item">
                     <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
@@ -232,22 +242,24 @@ export function Header() {
                     <span>Regras</span>
                 </Link>
               )}
-              {(!visibility || visibility.Cardapio) && (
-                <Link to="/cardapio" className="nav-item">
+              {(!visibility || visibility.Combos !== false) && (
+                <Link to="/combos" className="nav-item">
                     <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8v12M15 20h6M5 4h5v12H5zm13 0h3"/></svg>
-                    <span>Cardápio</span>
+                    <span>Combos</span>
                 </Link>
               )}
               {(!visibility || visibility.Loja) && (
-                <Link to="/loja" className="nav-item">
+                <Link to="/loja" className="nav-item flex items-center gap-1.5">
                     <svg viewBox="0 0 24 24" className="w-5 h-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4H6zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
-                    <span>Loja</span>
+                    <span className="text-white">Loja</span>
+                    <span className="bg-[#ff4d00] text-black font-oswald font-black text-[9px] uppercase px-1.5 py-0.5 rounded tracking-wider leading-none shadow-sm ml-0.5">NEW</span>
                 </Link>
               )}
               {(!visibility || visibility.Promocoes !== false) && (
-                <Link to="/promocoes" className="nav-item">
+                <Link to="/promocoes" className="nav-item flex items-center gap-1.5">
                     <svg viewBox="0 0 24 24" className="w-5 h-5 text-[#ff4d00]" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                    <span className="text-[#ff4d00] font-bold">Promoções</span>
+                    <span className="text-white">Promoções</span>
+                    <span className="bg-[#ff4d00] text-black font-oswald font-black text-[9px] uppercase px-1.5 py-0.5 rounded tracking-wider leading-none shadow-sm ml-0.5">NEW</span>
                 </Link>
               )}
           </nav>
@@ -255,17 +267,6 @@ export function Header() {
           <div className="flex items-center gap-4">
               <div className="hidden lg:block">
                   {renderMembrosLink(false)}
-              </div>
-              <div className="hidden lg:block">
-                  {isProductionMainDomain ? (
-                    <a href="https://painel.rgbarclub.com/" className="nav-item flex items-center justify-center p-2 text-gray-300 hover:text-[#ff4d00] transition-colors" title="Painel de Controle" aria-label="Painel de Controle">
-                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    </a>
-                  ) : (
-                    <Link to="/painel" className="nav-item flex items-center justify-center p-2 text-gray-300 hover:text-[#ff4d00] transition-colors" title="Painel de Controle" aria-label="Painel de Controle">
-                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    </Link>
-                  )}
               </div>
 
               <div className={`menu-toggle ${mobileMenuOpen ? 'active' : ''}`} id="mobile-toggle" onClick={toggleMenu}>
@@ -352,20 +353,6 @@ export function Header() {
                 <Link to="/promocoes" className="nav-item text-left justify-start w-full flex items-center gap-3.5" onClick={toggleMenu}>
                     <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 text-[#ff4d00]" stroke="currentColor" strokeWidth="2" fill="none"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                     <span className="text-[#ff4d00] font-bold">Promoções Vigentes</span>
-                </Link>
-              )}
-              
-              <hr className="border-white/10 w-full my-2" />
-              
-              {isProductionMainDomain ? (
-                <a href="https://painel.rgbarclub.com/" className="nav-item text-left justify-start w-full flex items-center gap-3.5 text-gray-400 hover:text-[#ff4d00]" onClick={toggleMenu} title="Painel de Controle" aria-label="Painel de Controle">
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" className="shrink-0"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span>Acesso ao Painel</span>
-                </a>
-              ) : (
-                <Link to="/painel" className="nav-item text-left justify-start w-full flex items-center gap-3.5 text-gray-400 hover:text-[#ff4d00]" onClick={toggleMenu} title="Painel de Controle" aria-label="Painel de Controle">
-                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" className="shrink-0"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span>Acesso ao Painel</span>
                 </Link>
               )}
           </div>

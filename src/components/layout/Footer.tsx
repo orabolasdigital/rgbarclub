@@ -163,10 +163,21 @@ export function Footer() {
                 <span>@rgbarclub</span>
               </a>
             </div>
+
+            {/* Box Privacidade & LGPD no lado esquerdo, embaixo dos boxes com as redes sociais */}
+            <div className="mt-2 p-3.5 rounded-lg bg-white/[0.02] border border-white/10 w-full">
+              <div className="flex items-center gap-2 text-rg-orange text-xs font-semibold mb-1">
+                <Shield size={16} weight="regular" className="shrink-0 text-rg-orange" />
+                <span>Privacidade &amp; LGPD</span>
+              </div>
+              <p className="text-[11px] text-gray-400 leading-relaxed">
+                Seus dados cadastrais e de acesso são tratados exclusivamente sob sigilo comercial e discrição.
+              </p>
+            </div>
           </div>
 
-          {/* ================= MÓDULO CENTRAL: NAVEGAÇÃO + SERVIÇOS + BOX LGPD LARGURA TOTAL (COL 5-9) ================= */}
-          <div className="lg:col-span-5 flex flex-col justify-between">
+          {/* ================= MÓDULO CENTRAL: NAVEGAÇÃO + SERVIÇOS (COL 5-9) ================= */}
+          <div className="lg:col-span-5 flex flex-col justify-start">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               
               {/* Sub-coluna NAVEGAÇÃO */}
@@ -200,14 +211,14 @@ export function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/promocoes" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
-                      <span className="text-rg-orange mr-1.5 font-mono">&gt;</span>
-                      <span>Promoções Vigentes</span>
+                    <Link to="/promocoes" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
+                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                      <span>Promoções</span>
                     </Link>
                   </li>
                   <li>
-                    <Link to="/voucher" className="flex items-center text-gray-400 hover:text-rg-orange transition-colors group">
-                      <span className="text-gray-500 mr-1.5 group-hover:text-rg-orange transition-colors font-mono">&gt;</span>
+                    <Link to="/voucher" className="flex items-center text-[#ff4d00] font-bold hover:brightness-125 transition-colors group">
+                      <span className="text-[#ff4d00] mr-1.5 font-mono">&gt;</span>
                       <span>Voucher Consuma</span>
                     </Link>
                   </li>
@@ -245,25 +256,14 @@ export function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/membros" className="flex items-center text-rg-orange font-bold hover:brightness-125 transition-colors group">
-                      <span className="text-rg-orange mr-1.5 font-mono">&gt;</span>
-                      <span>Membros (Painel)</span>
+                    <Link to="/membros" className="flex items-center text-[#ff4d00] font-bold hover:brightness-125 transition-colors group">
+                      <span className="text-[#ff4d00] mr-1.5 font-mono">&gt;</span>
+                      <span>Área de Membros</span>
                     </Link>
                   </li>
                 </ul>
               </div>
 
-            </div>
-
-            {/* Box Privacidade & LGPD ocupando a largura total das duas colunas */}
-            <div className="mt-6 p-3.5 rounded-lg bg-white/[0.02] border border-white/10 w-full">
-              <div className="flex items-center gap-2 text-rg-orange text-xs font-semibold mb-1">
-                <Shield size={16} weight="regular" className="shrink-0 text-rg-orange" />
-                <span>Privacidade &amp; LGPD</span>
-              </div>
-              <p className="text-[11px] text-gray-400 leading-relaxed">
-                Seus dados cadastrais e de acesso são tratados exclusivamente sob sigilo comercial e discrição.
-              </p>
             </div>
           </div>
 
