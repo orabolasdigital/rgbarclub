@@ -79,7 +79,7 @@ export function RGPrintGraphic({
           {cleanWord}
         </text>
 
-        {/* Linha Secundária - RG CLUB / SP / BR na fonte padrão em peso regular sem bold */}
+        {/* Linha Secundária - RG CLUB | SP | BR na fonte padrão em peso regular sem bold */}
         {showSecondary && (
           <text
             x="300"
@@ -96,7 +96,7 @@ export function RGPrintGraphic({
               opacity: 0.95
             }}
           >
-            RG CLUB / SP / BR
+            RG CLUB | SP | BR
           </text>
         )}
       </svg>

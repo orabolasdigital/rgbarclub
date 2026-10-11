@@ -754,7 +754,7 @@ export function Loja() {
                     )}
                   </div>
                   <p className="text-[11px] text-gray-500 font-barlow italic pt-1">
-                    * O mockup visual ao lado apresenta a estampa demonstrativa RG BAR; seu produto final será produzido exatamente com a estampa personalizada escolhida acima.
+                    * O mockup visual ao lado apresenta a estampa padrão oficial LEATHER; seu produto final será produzido exatamente com a estampa personalizada escolhida acima.
                   </p>
                 </div>
 

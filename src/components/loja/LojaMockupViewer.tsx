@@ -49,22 +49,22 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
         />
       )}
 
-      {/* 3. ESTAMPA DEMONSTRATIVA FIXA DA CAMISETA: "RG BAR" + "RG CLUB / SP / BR" */}
+      {/* 3. ESTAMPA DEMONSTRATIVA OBRIGATÓRIA DA CAMISETA: "LEATHER" + "RG CLUB | SP | BR" */}
       {camiseta && (
         <div
           className="absolute pointer-events-none transition-all duration-300 flex items-center justify-center"
           style={{
             top: '58%',
             left: '50%',
-            width: '26%',
+            width: '27%',
             transform: 'translate(-50%, -50%)',
             zIndex: 15
           }}
         >
           <RGPrintGraphic
-            text="RG BAR"
+            text="LEATHER"
             itemColor={corCamiseta}
-            className="w-full filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
+            className="w-full filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
             showSecondary={true}
           />
         </div>
@@ -88,22 +88,22 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
             className="w-full h-full object-contain object-top drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
           />
 
-          {/* ESTAMPA DEMONSTRATIVA FIXA DO BONÉ: "RG BAR" */}
+          {/* ESTAMPA DEMONSTRATIVA OBRIGATÓRIA DO BONÉ: "LEATHER" + "RG CLUB | SP | BR" */}
           <div
             className="absolute pointer-events-none flex items-center justify-center"
             style={{
-              top: '46%',
+              top: '45%',
               left: '50%',
-              width: '45%',
+              width: '48%',
               transform: 'translate(-50%, -50%)',
               zIndex: 22
             }}
           >
             <RGPrintGraphic
-              text="RG BAR"
+              text="LEATHER"
               itemColor={corBone}
-              className="w-full filter drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] scale-90"
-              showSecondary={false}
+              className="w-full filter drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] scale-85"
+              showSecondary={true}
             />
           </div>
         </div>
@@ -127,7 +127,7 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
             className="w-full h-full object-contain filter drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)]"
           />
 
-          {/* ESTAMPA DEMONSTRATIVA FIXA DA POCHETE: "RG BAR" + "RG CLUB / SP / BR" */}
+          {/* ESTAMPA DEMONSTRATIVA OBRIGATÓRIA DA POCHETE: "LEATHER" + "RG CLUB | SP | BR" */}
           <div
             className="absolute pointer-events-none flex items-center justify-center"
             style={{
@@ -139,7 +139,7 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
             }}
           >
             <RGPrintGraphic
-              text="RG BAR"
+              text="LEATHER"
               itemColor="Preto"
               className="w-full filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] scale-90"
               showSecondary={true}
