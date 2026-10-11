@@ -64,7 +64,7 @@ export function Promocoes() {
 
       // Definição dos 9 cards padronizados em laranja oficial e ordenados:
       // Linha 1: 1. Primeira Vez | 2. Primeira Hora | 3. Aniversariante
-      // Linha 2: 4. Clube Fishing | 5. All Leather | 6. Bazar Leather
+      // Linha 2: 4. Clube Fisting | 5. All Leather | 6. Bazar Leather
       // Linha 3: 7. VIP Semanal | 8. Junte e Ganhe | 9. Desafio do Dia
       const orderedBeneficios: PromoItem[] = [
         // 1. PRIMEIRA VEZ
@@ -106,17 +106,17 @@ export function Promocoes() {
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, sou aniversariante, como faço para garantir meu benefício?')}`
         },
 
-        // 4. CLUBE FISHING
+        // 4. CLUBE FISTING
         {
-          id: 'promo_clube_fishing',
-          key: 'clube_fishing',
-          nome: 'Clube Fishing',
-          tag: '🎣 CLUBE FISHING',
-          descricao: 'Participa do grupo oficial Clube Fishing? Apresente sua participação na recepção e pague apenas R$ 50 nos eventos Fish Night e Fishers.',
+          id: 'promo_clube_fisting',
+          key: 'clube_fisting',
+          nome: 'Clube Fisting',
+          tag: '👊 CLUBE FISTING',
+          descricao: 'Participa do grupo oficial Clube Fisting? Apresente sua participação na recepção e pague apenas R$ 50 nos eventos Fisting Night e Fisters.',
           icon: 'fist',
           color: '#ff4d00',
           buttonText: 'Participar do grupo',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, eu gostaria de participar do Clube Fishing.')}`
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, eu gostaria de participar do Clube Fisting.')}`
         },
 
         // 5. ALL LEATHER
@@ -217,7 +217,7 @@ export function Promocoes() {
       <SEO 
         title={seoConfig?.seoTitle || "Vantagens para Membros | Promoções Vigentes 2026 | RG Bar Club"} 
         description={seoConfig?.seoDescription || "Quem frequenta o RG tem ainda mais vantagens! Conheça os benefícios exclusivos para membros e aproveite tudo o que o clube oferece."} 
-        keywords={seoConfig?.seoKeywords || "vantagens para membros, promoções rg bar club, voucher de consumo, primeira hora, aniversariante, clube fishing, all leather, bazar leather, vip semanal, junte e ganhe, desafio do dia"}
+        keywords={seoConfig?.seoKeywords || "vantagens para membros, promoções rg bar club, voucher de consumo, primeira hora, aniversariante, clube fisting, all leather, bazar leather, vip semanal, junte e ganhe, desafio do dia"}
         image={seoConfig?.seoImage}
         ogTitle={seoConfig?.ogTitle || "Vantagens para Membros | RG Bar Club"}
         ogDescription={seoConfig?.ogDescription}
