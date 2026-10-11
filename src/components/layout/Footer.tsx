@@ -110,38 +110,42 @@ export function Footer() {
 
       {/* Container Principal dos Módulos */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-stretch">
           
-          {/* ================= MÓDULO 1: MARCA, DESCRIÇÃO, CNPJ E REDES SOCIAIS (COL 1-4) ================= */}
-          <div className="lg:col-span-4 flex flex-col space-y-4">
-            <Link to="/" aria-label="Página Inicial RG Bar Club" className="inline-block">
-              <img 
-                src={logoUrl} 
-                alt="RG Bar Club Logo" 
-                className="h-12 md:h-14 object-contain" 
-                loading="lazy" 
-                decoding="async" 
-              />
-            </Link>
+          {/* ================= MÓDULO 1: MARCA, DESCRIÇÃO, CNPJ E PRIVACIDADE (COL 1-4) ================= */}
+          <div className="lg:col-span-4 flex flex-col justify-between h-full">
+            <div className="space-y-4">
+              <Link to="/" aria-label="Página Inicial RG Bar Club" className="inline-block">
+                <img 
+                  src={logoUrl} 
+                  alt="RG Bar Club Logo" 
+                  className="h-12 md:h-14 object-contain" 
+                  loading="lazy" 
+                  decoding="async" 
+                />
+              </Link>
 
-            <p className="text-gray-400 text-xs md:text-sm leading-relaxed pr-2">
-              {descText}
-            </p>
-
-            {/* Box Privacidade & LGPD no lado esquerdo */}
-            <div className="mt-2 p-3.5 rounded-lg bg-white/[0.02] border border-white/10 w-full">
-              <div className="flex items-center gap-2 text-rg-orange text-xs font-semibold mb-1">
-                <Shield size={16} weight="regular" className="shrink-0 text-rg-orange" />
-                <span>Privacidade &amp; LGPD</span>
-              </div>
-              <p className="text-[11px] text-gray-400 leading-relaxed">
-                Seus dados cadastrais e de acesso são tratados exclusivamente sob sigilo comercial e discrição.
+              <p className="text-gray-400 text-xs md:text-sm leading-relaxed pr-2">
+                {descText}
               </p>
+            </div>
+
+            {/* Box Privacidade & LGPD no lado esquerdo perfeitamente alinhado na base */}
+            <div className="mt-auto pt-4">
+              <div className="p-3.5 rounded-lg bg-white/[0.02] border border-white/10 w-full">
+                <div className="flex items-center gap-2 text-rg-orange text-xs font-semibold mb-1">
+                  <Shield size={16} weight="regular" className="shrink-0 text-rg-orange" />
+                  <span>Privacidade &amp; LGPD</span>
+                </div>
+                <p className="text-[11px] text-gray-400 leading-relaxed">
+                  Seus dados cadastrais e de acesso são tratados exclusivamente sob sigilo comercial e discrição.
+                </p>
+              </div>
             </div>
           </div>
 
           {/* ================= MÓDULO CENTRAL: NAVEGAÇÃO + SERVIÇOS + REDES SOCIAIS (COL 5-9) ================= */}
-          <div className="lg:col-span-5 flex flex-col justify-start">
+          <div className="lg:col-span-5 flex flex-col justify-between h-full">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               
               {/* Sub-coluna NAVEGAÇÃO */}
@@ -230,8 +234,8 @@ export function Footer() {
 
             </div>
 
-            {/* Badges de Redes Sociais na Coluna do Meio (Embaixo de Navegação e Serviços) */}
-            <div className="flex flex-wrap gap-2 pt-6 mt-4 border-t border-white/5">
+            {/* Badges de Redes Sociais na Coluna do Meio (Embaixo de Navegação e Serviços) alinhadas na base */}
+            <div className="flex flex-wrap gap-2 pt-4 mt-auto border-t border-white/5">
               <a 
                 href="https://www.facebook.com/rgbarclubleatherss" 
                 target="_blank" 
@@ -268,7 +272,7 @@ export function Footer() {
           </div>
 
           {/* ================= MÓDULO 3: CANAIS DE ATENDIMENTO (COL 10-12) ================= */}
-          <div className="lg:col-span-3 flex flex-col space-y-3.5">
+          <div className="lg:col-span-3 flex flex-col justify-between h-full space-y-3.5">
             <h4 className="font-oswald text-xs md:text-sm uppercase font-bold text-white tracking-widest mb-1">
               CANAIS DE ATENDIMENTO
             </h4>
