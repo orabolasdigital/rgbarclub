@@ -2160,18 +2160,15 @@ export function ClientDashboard() {
                 const CUTOFF_DATE = new Date(2026, 9, 11, 0, 0, 0); // 11/10/2026
                 const now = new Date();
 
+                const isUtilizado = isAlreadyUsed || (!evDate || evDate < CUTOFF_DATE);
+
                 let statusLabel = "Ativo";
                 let statusVariant: "success" | "warning" | "danger" | "secondary" = "success";
                 let canValidateWhatsapp = false;
 
-                if (isAlreadyUsed) {
+                if (isUtilizado) {
                   statusLabel = "Ingresso Utilizado";
-                  statusVariant = "secondary";
-                  canValidateWhatsapp = false;
-                } else if (!evDate || evDate < CUTOFF_DATE) {
-                  // Antes de 11/10/2026: todos já constam como "Ingresso Utilizado"
-                  statusLabel = "Ingresso Utilizado";
-                  statusVariant = "secondary";
+                  statusVariant = "danger";
                   canValidateWhatsapp = false;
                 } else {
                   // Data do evento posterior ou igual a 11/10/2026
@@ -2239,39 +2236,49 @@ export function ClientDashboard() {
                 return (
                   <div
                     key={t.id}
-                    className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 hover:bg-white/5 transition-colors rounded-r-lg"
+                    className={`border-y border-y-white/5 border-r border-r-white/5 p-6 transition-all rounded-r-lg ${
+                      isUtilizado
+                        ? 'bg-[#070707] border-l-4 border-l-gray-600 opacity-50 hover:opacity-75'
+                        : 'bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] hover:bg-white/5'
+                    }`}
                   >
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                       {/* Informações do ingresso */}
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
-                          <Badge variant={statusVariant}>
-                            {statusLabel}
-                          </Badge>
+                          {isUtilizado ? (
+                            <span className="bg-red-500/20 text-red-500 border border-red-500/40 text-xs px-2.5 py-1 rounded font-oswald uppercase tracking-wider font-bold">
+                              Ingresso Utilizado
+                            </span>
+                          ) : (
+                            <Badge variant={statusVariant}>
+                              {statusLabel}
+                            </Badge>
+                          )}
                           {purchaseDateDisplay && (
                             <span className="text-xs text-gray-500 font-mono">
                               Compra: {purchaseDateDisplay}
                             </span>
                           )}
                         </div>
-                        <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white mb-2">
+                        <h3 className={`font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase mb-2 ${isUtilizado ? 'text-gray-400' : 'text-white'}`}>
                           🎫 {t.titulo}
                         </h3>
                         <div className="space-y-1">
-                          <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
-                            <span className="text-[#ff4d00]">📅</span>
+                          <p className={`text-sm font-barlow flex items-center gap-2 ${isUtilizado ? 'text-gray-500' : 'text-gray-300'}`}>
+                            <span className={isUtilizado ? 'text-gray-500' : 'text-[#ff4d00]'}>📅</span>
                             <span className="font-semibold">Data do Evento:</span> {eventDateDisplay}
                           </p>
-                          <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
-                            <span className="text-[#ff4d00]">🎟️</span>
+                          <p className={`text-sm font-barlow flex items-center gap-2 ${isUtilizado ? 'text-gray-500' : 'text-gray-300'}`}>
+                            <span className={isUtilizado ? 'text-gray-500' : 'text-[#ff4d00]'}>🎟️</span>
                             <span className="font-semibold">Voucher:</span> 
-                            <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-white text-xs tracking-wider">{voucherCode}</span>
+                            <span className={`font-mono px-2 py-0.5 rounded text-xs tracking-wider ${isUtilizado ? 'bg-white/5 text-gray-400' : 'bg-white/10 text-white'}`}>{voucherCode}</span>
                           </p>
                         </div>
                       </div>
 
                       {/* QR Code */}
-                      <div className="flex flex-col items-center gap-2">
+                      <div className={`flex flex-col items-center gap-2 ${isUtilizado ? 'opacity-40 grayscale' : ''}`}>
                         <div className="bg-white p-2 rounded">
                           <img 
                             src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${voucherCode}`} 
@@ -2425,20 +2432,22 @@ export function ClientDashboard() {
                 </p>
               </div>
 
-              {/* Top Cards de Métricas */}
+              {/* Top Cards de Métricas - Ordem Solicitada: Eventos Frequentados, Média por Evento, Total Consumido */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* 1. EVENTOS FREQUENTADOS */}
                 <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 flex items-center gap-4 shadow-lg">
-                  <div className="w-12 h-12 rounded-xl bg-[#ff4d00]/15 border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-2xl shrink-0">
-                    <i className="ph-fill ph-wallet"></i>
+                  <div className="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 text-2xl shrink-0">
+                    <i className="ph-fill ph-calendar-check"></i>
                   </div>
                   <div>
-                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Total Consumido</span>
+                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Eventos Frequentados</span>
                     <span className="font-alfa text-2xl text-white">
-                      R$ {totalConsumidoGeral.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {totalVisitasConsumo} {totalVisitasConsumo === 1 ? 'visita' : 'visitas'}
                     </span>
                   </div>
                 </div>
 
+                {/* 2. MÉDIA POR EVENTO */}
                 <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 flex items-center gap-4 shadow-lg">
                   <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-2xl shrink-0">
                     <i className="ph-fill ph-chart-line-up"></i>
@@ -2451,14 +2460,15 @@ export function ClientDashboard() {
                   </div>
                 </div>
 
+                {/* 3. TOTAL CONSUMIDO */}
                 <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 flex items-center gap-4 shadow-lg">
-                  <div className="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 text-2xl shrink-0">
-                    <i className="ph-fill ph-calendar-check"></i>
+                  <div className="w-12 h-12 rounded-xl bg-[#ff4d00]/15 border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-2xl shrink-0">
+                    <i className="ph-fill ph-wallet"></i>
                   </div>
                   <div>
-                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Eventos Frequentados</span>
+                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Total Consumido</span>
                     <span className="font-alfa text-2xl text-white">
-                      {totalVisitasConsumo} {totalVisitasConsumo === 1 ? 'visita' : 'visitas'}
+                      R$ {totalConsumidoGeral.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
@@ -2490,13 +2500,78 @@ export function ClientDashboard() {
                     const itensList = c.itens || c.items || [];
                     const isPago = c.status === "paga" || c.status === "fechada";
                     const dataFormatada = c.data || c.dataFechamento || (c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-BR") : (c.horaEntrada ? new Date(c.horaEntrada).toLocaleDateString("pt-BR") : "Data não disponível"));
-                    const eventoNome = c.eventoNome || c.evento || c.festa || "Visita RG Bar Club";
+                    
+                    // Buscar o nome real do evento do dia correspondente à comanda
+                    const eventoNome = (() => {
+                      const direto = (c.eventoNome || c.evento || c.festa || c.nomeEvento || c.eventTitle || c.tituloEvento || c.event || c.turno || '').trim();
+                      if (direto && !direto.toLowerCase().includes('visita rg') && !direto.toLowerCase().includes('sem evento')) {
+                        return direto;
+                      }
+
+                      let dateStr = '';
+                      if (c.data && typeof c.data === 'string') {
+                        if (c.data.includes('/')) {
+                          const p = c.data.split('/');
+                          if (p.length === 3) dateStr = `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+                        } else if (c.data.includes('-')) {
+                          dateStr = c.data.split('T')[0];
+                        }
+                      }
+                      if (!dateStr) {
+                        const raw = c.horaEntrada || c.createdAt || c.dataFechamento || c.timestamp;
+                        if (raw) {
+                          try {
+                            const d = new Date(raw);
+                            if (!isNaN(d.getTime())) {
+                              dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                            }
+                          } catch {}
+                        }
+                      }
+
+                      if (dateStr && allEvents && allEvents.length > 0) {
+                        const esp = allEvents.find((e: any) => e.frequencyType === 'especial' && e.specificDate?.startsWith(dateStr));
+                        if (esp?.title) return esp.title;
+
+                        const sel = allEvents.find((e: any) => Array.isArray(e.selectedDates) && e.selectedDates.some((sd: string) => sd?.startsWith(dateStr)));
+                        if (sel?.title) return sel.title;
+
+                        const [y, m, d] = dateStr.split('-');
+                        const dt = new Date(Number(y), Number(m) - 1, Number(d));
+                        const dayOfWeek = String(dt.getDay());
+                        const weekOfMonth = Math.ceil(Number(d) / 7).toString();
+
+                        const sem = allEvents.find((e: any) => e.frequencyType === 'semanal' && String(e.dayOfWeek) === dayOfWeek);
+                        if (sem?.title) return sem.title;
+
+                        const men = allEvents.find((e: any) => {
+                          if (e.frequencyType !== 'mensal') return false;
+                          if (String(e.dayOfWeek) !== dayOfWeek) return false;
+                          return Array.isArray(e.weekOfMonth) ? e.weekOfMonth.includes(weekOfMonth) : e.weekOfMonth === weekOfMonth;
+                        });
+                        if (men?.title) return men.title;
+                      }
+
+                      if (dateStr) {
+                        const [y, m, d] = dateStr.split('-');
+                        const dt = new Date(Number(y), Number(m) - 1, Number(d));
+                        const dow = dt.getDay();
+                        if (dow === 0) return 'Hard Play';
+                        if (dow === 3) return 'Quarta Hot';
+                        if (dow === 4) return 'Quinta Kink';
+                        if (dow === 5) return 'Sexta Bear';
+                        if (dow === 6) return 'Festa de Sábado';
+                      }
+
+                      return 'Evento Oficial RG';
+                    })();
+
                     const metodoPagamento = c.formaPagamento || c.paymentMethod || "Não informado";
 
                     return (
                       <div key={c.id} className="bg-[#0A0A0A] border border-white/10 rounded-xl overflow-hidden shadow-lg">
                         {/* Header da comanda / evento */}
-                        <div className="bg-white/5 border-b border-white/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="bg-white/5 border-b border-white/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold">
@@ -2507,14 +2582,21 @@ export function ClientDashboard() {
                                 Comanda #{c.id.substring(0, 8)}
                               </span>
                             </div>
-                            <h3 className="font-oswald font-bold text-lg text-white uppercase mt-0.5">
+                            <h3 className="font-oswald font-bold text-lg md:text-xl text-white uppercase mt-0.5 tracking-wide">
                               {eventoNome}
                             </h3>
                           </div>
-                          <div className="flex items-center gap-3">
-                            <span className="font-barlow text-xs text-gray-300 bg-white/10 px-2.5 py-1 rounded">
-                              Armário: {c.armarioNumero || c.locker || "Balcão"}
-                            </span>
+                          <div className="flex items-center gap-3 flex-wrap">
+                            {/* Número do armário destacado */}
+                            <div className="flex items-center gap-1.5 bg-[#ff4d00]/15 border border-[#ff4d00]/40 px-3.5 py-1.5 rounded-lg text-white shadow-sm">
+                              <i className="ph-fill ph-lock-key text-[#ff4d00] text-sm"></i>
+                              <span className="font-oswald text-xs uppercase tracking-wider text-gray-400 font-bold">
+                                Armário:
+                              </span>
+                              <span className="font-oswald text-sm uppercase text-[#ff4d00] font-black tracking-wider">
+                                {c.armarioNumero || c.locker || "Balcão"}
+                              </span>
+                            </div>
                             <Badge variant={isPago ? "success" : "warning"}>
                               {isPago ? "Pago" : "Em Aberto"}
                             </Badge>
