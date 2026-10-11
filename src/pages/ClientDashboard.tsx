@@ -53,7 +53,7 @@ export function ClientDashboard() {
     | "purchases"
     | "reservations"
     | "consumption"
-  >("profile");
+  >("loyalty");
 
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -350,6 +350,59 @@ export function ClientDashboard() {
       }
 
       setCrmContact(crmData);
+
+      // Enriquecer profileData com dados completos encontrados em CRM e compras
+      let foundStreet = "";
+      let foundNumber = "";
+      let foundComplement = "";
+      let foundNeighborhood = "";
+      let foundCity = "";
+      let foundState = "";
+      let foundZipCode = "";
+      let foundCardNumber = "";
+      let foundCardExpiry = "";
+
+      Array.from(productMap.values()).forEach((order: any) => {
+        const del = order.delivery || order.shippingAddress || {};
+        if (del.street && !foundStreet) foundStreet = del.street;
+        if (del.number && !foundNumber) foundNumber = del.number;
+        if (del.complement && !foundComplement) foundComplement = del.complement;
+        if (del.neighborhood && !foundNeighborhood) foundNeighborhood = del.neighborhood;
+        if (del.city && !foundCity) foundCity = del.city;
+        if (del.state && !foundState) foundState = del.state;
+        if (del.zipCode && !foundZipCode) foundZipCode = del.zipCode;
+
+        if (order.cardNumber && !foundCardNumber) foundCardNumber = order.cardNumber;
+        if (order.cardExpiry && !foundCardExpiry) foundCardExpiry = order.cardExpiry;
+      });
+
+      if (crmData) {
+        if ((crmData.rua || crmData.street) && !foundStreet) foundStreet = crmData.rua || crmData.street;
+        if ((crmData.numero || crmData.number) && !foundNumber) foundNumber = crmData.numero || crmData.number;
+        if ((crmData.complemento || crmData.complement) && !foundComplement) foundComplement = crmData.complemento || crmData.complement;
+        if ((crmData.bairro || crmData.neighborhood) && !foundNeighborhood) foundNeighborhood = crmData.bairro || crmData.neighborhood;
+        if ((crmData.cidade || crmData.city) && !foundCity) foundCity = crmData.cidade || crmData.city;
+        if ((crmData.estado || crmData.state) && !foundState) foundState = crmData.estado || crmData.state;
+        if ((crmData.cep || crmData.zipCode) && !foundZipCode) foundZipCode = crmData.cep || crmData.zipCode;
+      }
+
+      setProfileData(prev => ({
+        ...prev,
+        firstName: prev.firstName || crmData?.nome || "",
+        lastName: prev.lastName || crmData?.sobrenome || "",
+        whatsapp: prev.whatsapp || crmData?.whatsapp || "",
+        cpf: prev.cpf || crmData?.documento || crmData?.cpf || "",
+        email: cleanEmail || prev.email || "",
+        street: prev.street || foundStreet || "",
+        number: prev.number || foundNumber || "",
+        complement: prev.complement || foundComplement || "",
+        neighborhood: prev.neighborhood || foundNeighborhood || "",
+        city: prev.city || foundCity || "",
+        state: prev.state || foundState || "",
+        zipCode: prev.zipCode || foundZipCode || "",
+        cardNumber: prev.cardNumber || foundCardNumber || "",
+        cardExpiry: prev.cardExpiry || foundCardExpiry || "",
+      }));
 
       // Fetch promocoes ativas
       const qPromos = query(collection(db, "promocoes"), where("status", "==", "Ativa"));
@@ -871,6 +924,7 @@ export function ClientDashboard() {
         whatsapp: matchedDoc.whatsapp || matchedDoc.customerDetails?.phone || prev.whatsapp || '',
         cpf: cleanCpf
       }));
+      setActiveTab("loyalty");
 
       fetchUserHistory(cleanEmail, cleanCpf, matchedDoc.whatsapp || matchedDoc.customerDetails?.phone || '');
     } catch (err: any) {
@@ -1000,6 +1054,7 @@ export function ClientDashboard() {
         ...prev,
         ...userProfile
       }));
+      setActiveTab("loyalty");
 
       fetchUserHistory(cleanEmail, cleanCpf, cleanPhone);
     } catch (err: any) {
@@ -1171,6 +1226,53 @@ export function ClientDashboard() {
     }
   };
 
+  const handleResgateVipSemanal = async () => {
+    try {
+      setSaving(true);
+      const userCPF = String(profileData?.cpf || crmContact?.documento || crmContact?.cpf || "").replace(/\D/g, "");
+      const first3 = userCPF.length >= 3 ? userCPF.substring(0, 3) : Math.floor(100 + Math.random() * 900).toString();
+      const dtH = new Date();
+      const voucherCode = `VIPSEM-${first3}-${dtH.getDate().toString().padStart(2, '0')}${(dtH.getMonth()+1).toString().padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const now = new Date();
+      const currentDay = now.getDay();
+      const diffToWed = currentDay < 3 ? currentDay + 4 : currentDay - 3;
+      const startWed = new Date(now);
+      startWed.setDate(now.getDate() - diffToWed);
+      const endSun = new Date(startWed);
+      endSun.setDate(startWed.getDate() + 4);
+
+      const voucherObj = {
+        code: voucherCode,
+        promoId: 'promo_vip_semanal',
+        title: 'VIP Semanal - 3ª Entrada VIP Liberada',
+        eventTitle: 'VIP Semanal - 3ª Entrada VIP Liberada',
+        validade: endSun.toLocaleDateString('pt-BR'),
+        status: 'Ativo',
+        createdAt: new Date().toISOString(),
+        diasValidos: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
+      };
+
+      if (crmContact?.id) {
+        const contactRef = doc(db, "crm_contatos", crmContact.id);
+        const currentVouchers = crmContact.vouchers || [];
+        await updateDoc(contactRef, {
+          vouchers: [voucherObj, ...currentVouchers]
+        });
+        setCrmContact((prev: any) => ({
+          ...prev,
+          vouchers: [voucherObj, ...(prev?.vouchers || [])]
+        }));
+      }
+
+      alert(`✅ Voucher VIP Semanal (${voucherCode}) emitido com sucesso! Você já pode validá-lo via WhatsApp.`);
+    } catch (err: any) {
+      console.error(err);
+      alert("Erro ao resgatar VIP Semanal: " + err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleLogout = async () => {
     window.localStorage.removeItem("rg_member_auth");
@@ -1697,41 +1799,45 @@ export function ClientDashboard() {
           </Button>
         </div>
 
-        {(!profileData.email || !profileData.whatsapp || profileData.email === 'andergomes.sp@gmail.com' || (profileData.whatsapp && profileData.whatsapp.includes('983353793'))) && (
-          <div className="w-full bg-amber-950/80 border border-amber-500/60 p-4 rounded-xl text-amber-200 text-xs font-barlow flex flex-col md:flex-row items-start md:items-center justify-between gap-3 mb-6 shadow-lg">
-            <div className="flex items-start gap-2.5">
-              <i className="ph ph-warning text-2xl text-amber-400 shrink-0 mt-0.5"></i>
-              <div>
-                <p className="font-bold text-amber-300 font-oswald text-sm uppercase tracking-wider">Atenção: E-mail e WhatsApp de Cadastro</p>
-                <p className="text-amber-200/90 text-xs mt-0.5">Para receber seus comprovantes de compra, ingressos e vouchers no seu WhatsApp e E-mail, por favor preencha ou atualize seu E-mail e WhatsApp na aba <strong>CADASTRO</strong>.</p>
-              </div>
-            </div>
-            <button onClick={() => setActiveTab("profile")} className="bg-amber-500 hover:bg-amber-400 text-black font-oswald font-bold text-xs uppercase px-4 py-2 rounded shrink-0 transition-colors">
-               Ir para Cadastro
-            </button>
+        {/* Navigation App Bar */}
+        <div className="w-full bg-[#121212] border border-white/10 rounded-2xl p-1.5 md:p-2 mb-8 shadow-xl">
+          <div className="grid grid-cols-6 gap-1 md:gap-2">
+            {[
+              { id: "loyalty", label: "RESGATES", icon: "ph-gift" },
+              { id: "tickets", label: "INGRESSOS", icon: "ph-ticket" },
+              { id: "purchases", label: "COMPRAS", icon: "ph-shopping-bag" },
+              { id: "reservations", label: "RESERVAS", icon: "ph-calendar-check" },
+              { id: "consumption", label: "CONSUMO", icon: "ph-beer-stein" },
+              { id: "profile", label: "CADASTRO", icon: "ph-user" },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    if (isEmailMissing && tab.id !== "profile") {
+                      alert("Para concluir seu cadastro e acessar todos os benefícios, informe um e-mail válido no Cadastro e salve!");
+                      setActiveTab("profile");
+                      return;
+                    }
+                    setActiveTab(tab.id as any);
+                  }}
+                  title={tab.label}
+                  className={`flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 py-2.5 md:py-3 px-1 md:px-3 rounded-xl transition-all duration-200 ${
+                    isActive
+                      ? "bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a] text-white shadow-[0_0_15px_rgba(255,77,0,0.35)] font-bold"
+                      : "text-gray-400 hover:text-white hover:bg-white/5 font-medium"
+                  }`}
+                >
+                  <i className={`ph-fill ${tab.icon} text-2xl md:text-lg shrink-0`}></i>
+                  <span className="hidden md:inline font-oswald text-xs uppercase tracking-wider">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
-
-        <div className="mb-8 border-b border-white/10 pb-4 overflow-x-auto scroller custom-scrollbar">
-          <Tabs
-            activeTab={activeTab}
-            onChange={(id) => {
-              if (isEmailMissing && id !== "profile") {
-                alert("Para concluir seu cadastro e acessar todos os benefícios, informe um e-mail válido no Cadastro e salve!");
-                setActiveTab("profile");
-                return;
-              }
-              setActiveTab(id as any);
-            }}
-            tabs={[
-              { id: "loyalty", label: "PREMIAÇÕES", icon: <i className="ph-fill ph-star"></i> },
-              { id: "tickets", label: "INGRESSOS", icon: <i className="ph ph-ticket"></i> },
-              { id: "purchases", label: "COMPRAS", icon: <i className="ph ph-shopping-bag"></i> },
-              { id: "reservations", label: "RESERVAS", icon: <i className="ph ph-calendar-check"></i> },
-              { id: "consumption", label: "CONSUMO", icon: <i className="ph ph-beer-stein"></i> },
-              { id: "profile", label: "CADASTRO", icon: <i className="ph ph-user"></i> }
-            ]}
-          />
         </div>
 
         {activeTab === "profile" && (
@@ -2018,159 +2124,168 @@ export function ClientDashboard() {
         )}
 
         {activeTab === "tickets" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 text-left">
-            <div className="lg:col-span-2 space-y-4">
-              <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
-                Ingressos Ativos
-              </h2>
-              {loadingHistory ? (
-                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
-                  Carregando Seus Ingressos...
-                </div>
-              ) : realTickets.length === 0 ? (
-                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center">
-                  <p className="text-gray-500 uppercase tracking-widest font-oswald">
-                    Você ainda não comprou ingressos.
-                  </p>
-                </div>
-              ) : (
-                realTickets.map((t) => {
-                  const isUsed = t.usado === true;
-                  const isApproved = t.statusPagamento === "approved" || t.statusPagamento === "confirmed";
-                  let statusLabel = "Aguardando";
-                  let statusVariant: "success" | "warning" | "danger" | "secondary" = "warning";
+          <div className="w-full max-w-4xl mx-auto space-y-4 text-left">
+            <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
+              Ingressos Ativos
+            </h2>
+            {loadingHistory ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
+                Carregando Seus Ingressos...
+              </div>
+            ) : realTickets.length === 0 ? (
+              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center">
+                <p className="text-gray-500 uppercase tracking-widest font-oswald">
+                  Você ainda não comprou ingressos.
+                </p>
+              </div>
+            ) : (
+              realTickets.map((t) => {
+                const isAlreadyUsed = t.usado === true || t.validadoNoPDV === true || t.status === "usado";
 
-                  if (isUsed) {
-                    statusLabel = "Utilizado";
-                    statusVariant = "secondary";
-                  } else if (isApproved) {
-                    let isExpired = false;
-                    const evDateStr = t.eventDate;
-                    if (evDateStr) {
-                      let evD: Date | null = null;
-                      if (typeof evDateStr === 'string' && evDateStr.includes('-')) {
-                        const [y, m, d] = evDateStr.split('T')[0].split('-');
-                        evD = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
-                      } else if (typeof evDateStr === 'string' && evDateStr.includes('/')) {
-                        const [d, m, y] = evDateStr.split('/');
-                        evD = new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59);
-                      }
-                      if (evD && !isNaN(evD.getTime())) {
-                        const cutoff = new Date(evD.getTime() + 7 * 24 * 60 * 60 * 1000);
-                        if (new Date() > cutoff) {
-                          isExpired = true;
-                        }
-                      }
-                    }
-                    if (isExpired) {
-                      statusLabel = "Encerrado";
-                      statusVariant = "danger";
-                    } else {
-                      statusLabel = "Ativo";
-                      statusVariant = "success";
-                    }
-                  } else if (t.statusPagamento === "rejected" || t.statusPagamento === "cancelled") {
-                    statusLabel = "Encerrado";
+                // Parse da data do evento
+                let evDate: Date | null = null;
+                if (t.eventDate) {
+                  if (typeof t.eventDate === 'string' && t.eventDate.includes('-')) {
+                    const parts = t.eventDate.split('T')[0].split('-');
+                    if (parts.length === 3) evDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 23, 59, 59);
+                  } else if (typeof t.eventDate === 'string' && t.eventDate.includes('/')) {
+                    const parts = t.eventDate.split('/');
+                    if (parts.length === 3) evDate = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]), 23, 59, 59);
+                  } else {
+                    const d = new Date(t.eventDate);
+                    if (!isNaN(d.getTime())) evDate = d;
+                  }
+                }
+
+                const CUTOFF_DATE = new Date(2026, 9, 11, 0, 0, 0); // 11/10/2026
+                const now = new Date();
+
+                let statusLabel = "Ativo";
+                let statusVariant: "success" | "warning" | "danger" | "secondary" = "success";
+                let canValidateWhatsapp = false;
+
+                if (isAlreadyUsed) {
+                  statusLabel = "Ingresso Utilizado";
+                  statusVariant = "secondary";
+                  canValidateWhatsapp = false;
+                } else if (!evDate || evDate < CUTOFF_DATE) {
+                  // Antes de 11/10/2026: todos já constam como "Ingresso Utilizado"
+                  statusLabel = "Ingresso Utilizado";
+                  statusVariant = "secondary";
+                  canValidateWhatsapp = false;
+                } else {
+                  // Data do evento posterior ou igual a 11/10/2026
+                  // Tolerância de 7 dias após a data do evento se não tiver baixa no PDV
+                  const toleranceEnd = new Date(evDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+                  if (now <= toleranceEnd) {
+                    statusLabel = now > evDate ? "Ativo (Tolerância 7 dias)" : "Ativo";
+                    statusVariant = "success";
+                    canValidateWhatsapp = true;
+                  } else {
+                    statusLabel = "Voucher Expirado";
                     statusVariant = "danger";
+                    canValidateWhatsapp = false;
                   }
+                }
 
-                  // Formatar data do evento para exibição
-                  let eventDateDisplay = "Data não informada";
-                  if (t.eventDate) {
-                    if (typeof t.eventDate === 'string' && t.eventDate.includes('-')) {
-                      const [y, m, d] = t.eventDate.split('T')[0].split('-');
-                      eventDateDisplay = `${d}/${m}/${y}`;
-                    } else if (typeof t.eventDate === 'string' && t.eventDate.includes('/')) {
-                      eventDateDisplay = t.eventDate;
-                    } else {
-                      eventDateDisplay = t.eventDate;
-                    }
+                // Formatar data do evento para exibição
+                let eventDateDisplay = "Data não informada";
+                if (t.eventDate) {
+                  if (typeof t.eventDate === 'string' && t.eventDate.includes('-')) {
+                    const [y, m, d] = t.eventDate.split('T')[0].split('-');
+                    eventDateDisplay = `${d}/${m}/${y}`;
+                  } else if (typeof t.eventDate === 'string' && t.eventDate.includes('/')) {
+                    eventDateDisplay = t.eventDate;
+                  } else {
+                    eventDateDisplay = t.eventDate;
                   }
+                }
 
-                  // Formatar data da compra
-                  let purchaseDateDisplay = "";
-                  if (t.dataCompra) {
-                    try {
-                      purchaseDateDisplay = new Date(t.dataCompra).toLocaleDateString("pt-BR");
-                    } catch { purchaseDateDisplay = ""; }
-                  }
+                // Formatar data da compra
+                let purchaseDateDisplay = "";
+                if (t.dataCompra) {
+                  try {
+                    purchaseDateDisplay = new Date(t.dataCompra).toLocaleDateString("pt-BR");
+                  } catch { purchaseDateDisplay = ""; }
+                }
 
-                  const voucherCode = t.codigoIngresso;
-                  const whatsappNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
-                  
-                  // Nome do cliente para a mensagem
-                  const customerName = t.clienteNome || 
-                    (t.customerDetails?.firstName ? `${t.customerDetails.firstName} ${t.customerDetails.lastName || ''}`.trim() : '') || 
-                    (profileData.firstName ? `${profileData.firstName} ${profileData.lastName || ''}`.trim() : 'Cliente');
-                  
-                  const customerPhone = t.whatsapp || t.clienteWhatsapp || t.customerDetails?.phone || profileData.whatsapp || '';
-                  const customerEmail = t.email || t.clienteEmail || t.customerDetails?.email || profileData.email || user?.email || '';
+                const voucherCode = t.codigoIngresso || t.id;
+                const whatsappNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
+                
+                // Nome do cliente para a mensagem
+                const customerName = t.clienteNome || 
+                  (t.customerDetails?.firstName ? `${t.customerDetails.firstName} ${t.customerDetails.lastName || ''}`.trim() : '') || 
+                  (profileData.firstName ? `${profileData.firstName} ${profileData.lastName || ''}`.trim() : 'Cliente');
+                
+                const customerPhone = t.whatsapp || t.clienteWhatsapp || t.customerDetails?.phone || profileData.whatsapp || '';
+                const customerEmail = t.email || t.clienteEmail || t.customerDetails?.email || profileData.email || user?.email || '';
 
-                  // Template oficial de mensagem de compra de ingresso
-                  let rawTemplate = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
-                  if (!rawTemplate.includes('Orientações') && !rawTemplate.includes('portaria')) {
-                    rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
-                  }
+                // Template oficial de mensagem de compra de ingresso
+                let rawTemplate = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
+                if (!rawTemplate.includes('Orientações') && !rawTemplate.includes('portaria')) {
+                  rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                }
 
-                  const formattedWhatsappMsg = rawTemplate
-                    .replace(/{nome}/gi, customerName)
-                    .replace(/{whatsapp}/gi, customerPhone)
-                    .replace(/{email}/gi, customerEmail)
-                    .replace(/{evento}/gi, t.titulo)
-                    .replace(/{data}/gi, eventDateDisplay)
-                    .replace(/{codigo}/gi, String(voucherCode));
+                const formattedWhatsappMsg = rawTemplate
+                  .replace(/{nome}/gi, customerName)
+                  .replace(/{whatsapp}/gi, customerPhone)
+                  .replace(/{email}/gi, customerEmail)
+                  .replace(/{evento}/gi, t.titulo)
+                  .replace(/{data}/gi, eventDateDisplay)
+                  .replace(/{codigo}/gi, String(voucherCode));
 
-                  const whatsappMsg = encodeURIComponent(formattedWhatsappMsg);
+                const whatsappMsg = encodeURIComponent(formattedWhatsappMsg);
 
-                  return (
-                    <div
-                      key={t.id}
-                      className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 hover:bg-white/5 transition-colors"
-                    >
-                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        {/* Informações do ingresso */}
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <Badge variant={statusVariant}>
-                              {statusLabel}
-                            </Badge>
-                            {purchaseDateDisplay && (
-                              <span className="text-xs text-gray-500 font-mono">
-                                Compra: {purchaseDateDisplay}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white mb-2">
-                            🎫 {t.titulo}
-                          </h3>
-                          <div className="space-y-1">
-                            <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
-                              <span className="text-[#ff4d00]">📅</span>
-                              <span className="font-semibold">Data do Evento:</span> {eventDateDisplay}
-                            </p>
-                            <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
-                              <span className="text-[#ff4d00]">🎟️</span>
-                              <span className="font-semibold">Voucher:</span> 
-                              <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-white text-xs tracking-wider">{voucherCode}</span>
-                            </p>
-                          </div>
+                return (
+                  <div
+                    key={t.id}
+                    className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 hover:bg-white/5 transition-colors rounded-r-lg"
+                  >
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      {/* Informações do ingresso */}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <Badge variant={statusVariant}>
+                            {statusLabel}
+                          </Badge>
+                          {purchaseDateDisplay && (
+                            <span className="text-xs text-gray-500 font-mono">
+                              Compra: {purchaseDateDisplay}
+                            </span>
+                          )}
                         </div>
-
-                        {/* QR Code */}
-                        <div className="flex flex-col items-center gap-2">
-                          <div className="bg-white p-2 rounded">
-                            <img 
-                              src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${voucherCode}`} 
-                              alt="QR Code do Ingresso"
-                              className="w-20 h-20"
-                              referrerPolicy="no-referrer"
-                            />
-                          </div>
-                          <span className="text-[10px] text-gray-500 font-mono">{voucherCode}</span>
+                        <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white mb-2">
+                          🎫 {t.titulo}
+                        </h3>
+                        <div className="space-y-1">
+                          <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
+                            <span className="text-[#ff4d00]">📅</span>
+                            <span className="font-semibold">Data do Evento:</span> {eventDateDisplay}
+                          </p>
+                          <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
+                            <span className="text-[#ff4d00]">🎟️</span>
+                            <span className="font-semibold">Voucher:</span> 
+                            <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-white text-xs tracking-wider">{voucherCode}</span>
+                          </p>
                         </div>
                       </div>
 
-                      {/* Botão WhatsApp para Validar Voucher */}
+                      {/* QR Code */}
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="bg-white p-2 rounded">
+                          <img 
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${voucherCode}`} 
+                            alt="QR Code do Ingresso"
+                            className="w-20 h-20"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                        <span className="text-[10px] text-gray-500 font-mono">{voucherCode}</span>
+                      </div>
+                    </div>
+
+                    {/* Botão WhatsApp para Validar Voucher somente se ativo */}
+                    {canValidateWhatsapp && (
                       <div className="mt-4 pt-4 border-t border-white/5">
                         <a
                           href={`https://wa.me/${whatsappNum}?text=${whatsappMsg}`}
@@ -2179,42 +2294,14 @@ export function ClientDashboard() {
                           className="inline-flex items-center gap-2 bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[#25D366] font-oswald text-xs uppercase tracking-widest font-bold px-5 py-3 rounded transition-all duration-300 shadow-[0_0_15px_rgba(37,211,102,0.15)]"
                         >
                           <i className="ph-fill ph-whatsapp-logo text-base"></i>
-                          Validar Voucher
+                          Validar Voucher por WhatsApp
                         </a>
                       </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-            <div className="bg-[#0A0A0A] border border-white/10 p-6 space-y-6">
-              <h2 className="font-oswald font-bold text-lg md:text-xl uppercase tracking-widest mb-2 border-b border-white/10 pb-4 text-[#ff4d00]">
-                Recomendações para você
-              </h2>
-              <p className="text-sm text-gray-400 italic mb-4">
-                Com base no seu histórico de compras
-              </p>
-
-              <div className="space-y-4">
-                {recommendedEvents.length === 0 ? (
-                  <p className="text-xs text-gray-500 uppercase tracking-wider">Nenhuma recomendação disponível no momento.</p>
-                ) : (
-                  recommendedEvents.map((rec, idx) => (
-                    <div
-                      key={rec.id || idx}
-                      className="border border-white/5 bg-black p-4 hover:border-white/20 transition-colors cursor-pointer group"
-                    >
-                      <h4 className="font-oswald font-bold uppercase text-gray-200 group-hover:text-white transition-colors">
-                        {rec.emoji || "🔥"} {rec.title}
-                      </h4>
-                      <p className="text-[#ff4d00] text-xs font-oswald uppercase tracking-widest mt-1">
-                        <i className="ph-fill ph-fire"></i> {rec.reason}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
 
@@ -2315,202 +2402,438 @@ export function ClientDashboard() {
           </div>
         )}
 
-        {activeTab === "consumption" && (
-          <div className="grid grid-cols-1 gap-6 text-left">
-            <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
-              Histórico de Consumo (Clube)
-            </h2>
-            {loadingHistory ? (
-              <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest">
-                Carregando Seu Consumo...
+        {activeTab === "consumption" && (() => {
+          const totalConsumidoGeral = realConsumption.reduce((acc: number, c: any) => {
+            const val = Number(c.totalPago || c.totalPaid || c.total || c.totalAmount || 0);
+            if (val > 0) return acc + val;
+            const items = c.itens || c.items || [];
+            const itemsSum = items.reduce((s: number, it: any) => s + (Number(it.preco || it.price || 0) * Number(it.qtd || it.quantidade || 1)), 0);
+            return acc + itemsSum;
+          }, 0);
+
+          const totalVisitasConsumo = realConsumption.length;
+          const mediaConsumoPorEvento = totalVisitasConsumo > 0 ? (totalConsumidoGeral / totalVisitasConsumo) : 0;
+
+          return (
+            <div className="w-full text-left space-y-6">
+              <div className="border-b border-white/10 pb-4">
+                <h2 className="font-oswald font-bold text-xl md:text-2xl uppercase tracking-widest text-white">
+                  Extrato de Consumo
+                </h2>
+                <p className="font-barlow text-sm text-gray-400 mt-1">
+                  Demonstrativo consolidado de consumos e fechamentos de comandas do clube.
+                </p>
               </div>
-            ) : realConsumption.length === 0 ? (
-              <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 text-center min-h-[300px] flex items-center justify-center w-full">
-                <div>
-                  <i className="ph ph-beer-stein text-4xl text-gray-600 mb-4 block text-center"></i>
-                  <p className="text-gray-500 uppercase tracking-widest font-oswald text-lg">
-                    Nenhum consumo registrado em comandas físicas de bar.
-                  </p>
+
+              {/* Top Cards de Métricas */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 flex items-center gap-4 shadow-lg">
+                  <div className="w-12 h-12 rounded-xl bg-[#ff4d00]/15 border border-[#ff4d00]/30 flex items-center justify-center text-[#ff4d00] text-2xl shrink-0">
+                    <i className="ph-fill ph-wallet"></i>
+                  </div>
+                  <div>
+                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Total Consumido</span>
+                    <span className="font-alfa text-2xl text-white">
+                      R$ {totalConsumidoGeral.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 flex items-center gap-4 shadow-lg">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-2xl shrink-0">
+                    <i className="ph-fill ph-chart-line-up"></i>
+                  </div>
+                  <div>
+                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Média por Evento</span>
+                    <span className="font-alfa text-2xl text-white">
+                      R$ {mediaConsumoPorEvento.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 flex items-center gap-4 shadow-lg">
+                  <div className="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 text-2xl shrink-0">
+                    <i className="ph-fill ph-calendar-check"></i>
+                  </div>
+                  <div>
+                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Eventos Frequentados</span>
+                    <span className="font-alfa text-2xl text-white">
+                      {totalVisitasConsumo} {totalVisitasConsumo === 1 ? 'visita' : 'visitas'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-4 w-full">
-                {realConsumption.map((c) => (
-                  <div
-                    key={c.id}
-                    className="bg-[#0A0A0A] border border-white/10 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:bg-white/5 transition-all"
-                  >
-                    <div>
-                      <span className="text-[#ff4d00] font-oswald tracking-widest uppercase text-xs block mb-1">
-                        Comanda #{c.id.substring(0, 8)}... (Armário {c.armarioNumero || c.locker || "Balcão"})
-                      </span>
-                      <h3 className="font-oswald font-bold text-lg text-white uppercase">
-                        {(c.itens || c.items || []).map((i: any) => `${i.nome || i.title || 'Item'} (x${i.quantidade || i.quantity || 1})`).join(", ") || "Consumo no Bar"}
-                      </h3>
-                      <p className="text-xs text-gray-400 mt-1 uppercase font-oswald tracking-wider">
-                        Fechada em: {c.dataFechamento || (c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-BR") : "Data indisponível")}
+
+              {loadingHistory ? (
+                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center font-oswald text-[#ff4d00] animate-pulse uppercase tracking-widest rounded-xl">
+                  Carregando Seu Consumo...
+                </div>
+              ) : realConsumption.length === 0 ? (
+                <div className="bg-[#0A0A0A] border border-white/10 p-8 text-center min-h-[250px] flex items-center justify-center rounded-xl">
+                  <div>
+                    <i className="ph ph-beer-stein text-4xl text-gray-600 mb-3 block text-center"></i>
+                    <p className="text-gray-500 uppercase tracking-widest font-oswald text-base">
+                      Nenhum consumo registrado em comandas físicas de bar.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {realConsumption.map((c: any) => {
+                    const comandaTotal = (() => {
+                      const val = Number(c.totalPago || c.totalPaid || c.total || c.totalAmount || 0);
+                      if (val > 0) return val;
+                      const items = c.itens || c.items || [];
+                      return items.reduce((s: number, it: any) => s + (Number(it.preco || it.price || 0) * Number(it.qtd || it.quantidade || 1)), 0);
+                    })();
+
+                    const itensList = c.itens || c.items || [];
+                    const isPago = c.status === "paga" || c.status === "fechada";
+                    const dataFormatada = c.data || c.dataFechamento || (c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-BR") : (c.horaEntrada ? new Date(c.horaEntrada).toLocaleDateString("pt-BR") : "Data não disponível"));
+                    const eventoNome = c.eventoNome || c.evento || c.festa || "Visita RG Bar Club";
+                    const metodoPagamento = c.formaPagamento || c.paymentMethod || "Não informado";
+
+                    return (
+                      <div key={c.id} className="bg-[#0A0A0A] border border-white/10 rounded-xl overflow-hidden shadow-lg">
+                        {/* Header da comanda / evento */}
+                        <div className="bg-white/5 border-b border-white/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold">
+                                📅 {dataFormatada}
+                              </span>
+                              <span className="text-gray-500 text-xs">•</span>
+                              <span className="text-gray-400 font-mono text-xs">
+                                Comanda #{c.id.substring(0, 8)}
+                              </span>
+                            </div>
+                            <h3 className="font-oswald font-bold text-lg text-white uppercase mt-0.5">
+                              {eventoNome}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="font-barlow text-xs text-gray-300 bg-white/10 px-2.5 py-1 rounded">
+                              Armário: {c.armarioNumero || c.locker || "Balcão"}
+                            </span>
+                            <Badge variant={isPago ? "success" : "warning"}>
+                              {isPago ? "Pago" : "Em Aberto"}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Tabela de itens estilo planilha */}
+                        <div className="overflow-x-auto scroller custom-scrollbar">
+                          <table className="w-full text-left text-sm font-barlow">
+                            <thead className="bg-black/60 text-gray-400 font-oswald uppercase text-xs tracking-wider border-b border-white/5">
+                              <tr>
+                                <th className="px-5 py-3">Item / Produto</th>
+                                <th className="px-5 py-3 text-center">Qtd</th>
+                                <th className="px-5 py-3 text-right">Valor Unit.</th>
+                                <th className="px-5 py-3 text-right">Subtotal</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                              {itensList.length > 0 ? (
+                                itensList.map((item: any, idx: number) => {
+                                  const qtd = Number(item.qtd || item.quantidade || 1);
+                                  const precoUnit = Number(item.preco || item.price || 0);
+                                  const subtotal = precoUnit * qtd;
+
+                                  return (
+                                    <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
+                                      <td className="px-5 py-3 text-gray-200 font-medium">
+                                        {item.nome || item.title || item.name || "Item de Consumo"}
+                                      </td>
+                                      <td className="px-5 py-3 text-center text-gray-400 font-mono">
+                                        {qtd}
+                                      </td>
+                                      <td className="px-5 py-3 text-right text-gray-400 font-mono">
+                                        R$ {precoUnit.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                      </td>
+                                      <td className="px-5 py-3 text-right text-white font-mono font-bold">
+                                        R$ {subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              ) : (
+                                <tr>
+                                  <td className="px-5 py-3 text-gray-400 italic">Entrada / Consumo Balcão</td>
+                                  <td className="px-5 py-3 text-center text-gray-400 font-mono">1</td>
+                                  <td className="px-5 py-3 text-right text-gray-400 font-mono">
+                                    R$ {comandaTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="px-5 py-3 text-right text-white font-mono font-bold">
+                                    R$ {comandaTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Rodapé da Comanda com Total e Forma de Pagamento */}
+                        <div className="bg-black/40 border-t border-white/10 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-barlow">
+                          <div className="flex items-center gap-2 text-gray-400">
+                            <i className="ph-fill ph-credit-card text-base text-[#ff4d00]"></i>
+                            <span>Método de Pagamento:</span>
+                            <span className="text-white font-semibold font-oswald uppercase">{metodoPagamento}</span>
+                          </div>
+                          <div className="flex items-center gap-2 sm:justify-end">
+                            <span className="text-gray-400 font-oswald uppercase tracking-wider text-xs">Total da Comanda:</span>
+                            <span className="font-mono text-[#ff4d00] font-bold text-lg">
+                              R$ {comandaTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {activeTab === "loyalty" && (() => {
+          // Cálculo das entradas na semana atual (Quarta a Domingo)
+          const now = new Date();
+          const currentDay = now.getDay();
+          const diffToWed = currentDay < 3 ? currentDay + 4 : currentDay - 3;
+          const startWed = new Date(now);
+          startWed.setDate(now.getDate() - diffToWed);
+          startWed.setHours(0, 0, 0, 0);
+          const endSun = new Date(startWed);
+          endSun.setDate(startWed.getDate() + 4);
+          endSun.setHours(23, 59, 59, 999);
+
+          const visitasSemanaAtual = realConsumption.filter((c: any) => {
+            const dStr = c.horaEntrada || c.dataFechamento || c.createdAt || c.data;
+            if (!dStr) return false;
+            const d = new Date(dStr);
+            return !isNaN(d.getTime()) && d >= startWed && d <= endSun;
+          }).length;
+
+          // Verificar se tem voucher de VIP semanal ativo da semana corrente
+          const activeVipSemanal = (crmContact?.vouchers || []).find((v: any) => 
+            (v.promoId === 'promo_vip_semanal' || (v.eventTitle && v.eventTitle.toLowerCase().includes('vip semanal')) || (v.title && v.title.toLowerCase().includes('vip semanal'))) &&
+            (v.status === 'Ativo' || v.status === 'ativo' || v.status === 'disponível')
+          );
+
+          const whatsappNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
+          const customerName = profileData.firstName ? `${profileData.firstName} ${profileData.lastName || ''}`.trim() : (user?.displayName || 'Membro');
+          const customerPhone = profileData.whatsapp || '';
+
+          return (
+            <div>
+              <div className="mb-10 text-left">
+                <h2 className="font-oswald font-bold text-2xl md:text-4xl uppercase tracking-widest text-[#ff4d00] mb-2">
+                  Resgates
+                </h2>
+                <p className="font-barlow text-gray-400 text-sm md:text-base">
+                  Acompanhe suas campanhas ativas e resgate seus benefícios exclusivos.
+                </p>
+              </div>
+
+              <div className="space-y-8 mb-12 text-left">
+                {/* CAMPANHA 1: JUNTE E GANHE */}
+                {(() => {
+                  const promoJG = promocoes.find((p: any) => p.tipo === 'Pontos') || {
+                    id: 'promo_junte_ganhe',
+                    nome: 'Junte e Ganhe',
+                    descricao: 'Acumule pontos em suas compras no RG Bar Club. Ao atingir 100 pontos você recebe automaticamente um voucher para utilizar em qualquer evento de sábado.',
+                    regras: { pontosResgate: 100 },
+                    beneficio: { tipo: 'Ingresso VIP', diasValidos: ['Sábados'] }
+                  };
+                  const metaPontos = promoJG.regras?.pontosResgate || 100;
+                  const faltam = Math.max(0, metaPontos - points);
+                  const progressPct = Math.min(100, (points / metaPontos) * 100);
+
+                  return (
+                    <div className="bg-gradient-to-br from-[#0A0A0A] to-black border border-[#ff4d00]/30 p-6 md:p-8 rounded-xl shadow-lg">
+                      <div className="flex flex-col lg:flex-row gap-8 items-center lg:items-start">
+                        <div className="relative w-32 h-32 flex-shrink-0">
+                          <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="font-alfa text-4xl text-white">
+                              {points.toLocaleString()}
+                            </span>
+                            <span className="font-oswald uppercase text-[#ff4d00] tracking-widest text-[10px] mt-1">
+                              Pontos
+                            </span>
+                          </div>
+                          <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+                            <defs>
+                              <linearGradient id="grad-jg" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stopColor="#ff4d00" />
+                                <stop offset="100%" stopColor="#cc3e00" />
+                              </linearGradient>
+                            </defs>
+                            <circle cx="50" cy="50" r="48" fill="transparent" stroke="#ffffff10" strokeWidth="4" />
+                            <circle cx="50" cy="50" r="48" fill="transparent" stroke="url(#grad-jg)" strokeWidth="5" strokeDasharray="301.59" strokeDashoffset={301.59 - (301.59 * progressPct) / 100} className="transition-all duration-1000" style={{ filter: "drop-shadow(0px 0px 4px rgba(255, 77, 0, 0.5))" }} />
+                          </svg>
+                        </div>
+                        <div className="flex-1 text-center lg:text-left">
+                          <h3 className="font-oswald font-bold text-2xl uppercase tracking-widest text-white mb-2">{promoJG.nome}</h3>
+                          <p className="font-barlow text-gray-400 mb-4">{promoJG.descricao}</p>
+                          <p className="font-oswald uppercase tracking-widest text-xs text-gray-300 mb-6">
+                            Faltam <strong className="text-[#ff4d00] text-lg">{faltam}</strong> pontos para seu próximo resgate.
+                          </p>
+                          
+                          {faltam === 0 ? (
+                            <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-5 rounded-lg text-left">
+                              <h4 className="font-oswald font-bold uppercase text-[#ff4d00] mb-2 flex items-center gap-2">
+                                <i className="ph-fill ph-ticket"></i> Benefício Liberado: {promoJG.beneficio?.tipo}
+                              </h4>
+                              <p className="text-sm font-barlow text-gray-300 mb-4">
+                                Parabéns! Você alcançou {metaPontos} pontos e pode gerar seu voucher agora. Válido para: Sábados.
+                              </p>
+                              
+                              <div className="space-y-4 mb-4">
+                                <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs">Selecione o Evento:</label>
+                                <Select id="reward-event" options={[{ value: "", label: "Selecione uma festa..." }, ...vipEvents.map((evt) => ({ value: evt.date, label: `${evt.emoji} ${evt.title} (${evt.formattedDate})` }))]} />
+                              </div>
+                              
+                              <Button onClick={() => handleResgateVip(promoJG)} variant="primary" fullWidth className="!bg-[#ff4d00] hover:!bg-[#cc3e00] !text-white" icon={<i className="ph-fill ph-whatsapp-logo"></i>}>
+                                Gerar e Resgatar Voucher
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="bg-white/5 border border-white/10 p-4 rounded-lg text-center flex flex-col items-center">
+                              <i className="ph-duotone ph-lock-key text-3xl text-gray-600 mb-2"></i>
+                              <span className="font-oswald uppercase text-gray-500 text-sm tracking-widest">Resgate Bloqueado (Necessário {metaPontos} Pontos)</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* CAMPANHA 2: VIP SEMANAL */}
+                <div className="bg-gradient-to-br from-[#111] to-black border border-white/10 p-6 md:p-8 rounded-xl shadow-lg">
+                  <div className="text-left mb-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <h3 className="font-oswald font-bold text-2xl uppercase tracking-widest text-white">VIP Semanal</h3>
+                      <div className="inline-block bg-white/5 rounded px-3 py-1 self-start sm:self-auto">
+                        <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold">2 ENTRADAS NA MESMA SEMANA</span>
+                      </div>
+                    </div>
+                    <p className="font-barlow text-gray-400 mt-2 text-sm">
+                      Venha 2 vezes na mesma semana (Quarta a Domingo) e ganhe a 3ª entrada VIP gratuita.
+                    </p>
+                  </div>
+
+                  {/* Se tiver voucher de VIP semanal ativo: Exibir IDÊNTICO A INGRESSO ATIVO */}
+                  {activeVipSemanal ? (() => {
+                    const vipVoucherCode = activeVipSemanal.code;
+                    const vipMsg = encodeURIComponent(
+                      `Oi Rick,\nResgatei meu Voucher VIP Semanal pelo site e gostaria de validar para entrada no clube:\n\n- Nome: ${customerName}\n- Telefone: ${customerPhone}\n- Voucher: ${vipVoucherCode}\n- Benefício: 3ª Entrada VIP Semanal Grátis\n- Validade: ${activeVipSemanal.validade || endSun.toLocaleDateString('pt-BR')}`
+                    );
+
+                    return (
+                      <div className="bg-[#0A0A0A] border-l-4 border-l-[#ff4d00] border-y border-y-white/5 border-r border-r-white/5 p-6 rounded-r-lg shadow-lg">
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <Badge variant="success">Ativo</Badge>
+                              <span className="text-xs text-gray-400 font-mono">
+                                Válido até {activeVipSemanal.validade || endSun.toLocaleDateString('pt-BR')}
+                              </span>
+                            </div>
+                            <h3 className="font-oswald md:font-alfa font-bold text-lg md:text-xl uppercase text-white mb-2">
+                              👑 Entrada VIP Semanal Liberada
+                            </h3>
+                            <div className="space-y-1">
+                              <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
+                                <span className="text-[#ff4d00]">📅</span>
+                                <span className="font-semibold">Período:</span> Quarta a Domingo da semana corrente
+                              </p>
+                              <p className="text-sm text-gray-300 font-barlow flex items-center gap-2">
+                                <span className="text-[#ff4d00]">🎟️</span>
+                                <span className="font-semibold">Voucher:</span> 
+                                <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-white text-xs tracking-wider">{vipVoucherCode}</span>
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* QR Code */}
+                          <div className="flex flex-col items-center gap-2">
+                            <div className="bg-white p-2 rounded">
+                              <img 
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${vipVoucherCode}`} 
+                                alt="QR Code do Voucher VIP Semanal"
+                                className="w-20 h-20"
+                                referrerPolicy="no-referrer"
+                              />
+                            </div>
+                            <span className="text-[10px] text-gray-500 font-mono">{vipVoucherCode}</span>
+                          </div>
+                        </div>
+
+                        {/* Botão Oficial WhatsApp Validar Voucher */}
+                        <div className="mt-4 pt-4 border-t border-white/5">
+                          <a
+                            href={`https://wa.me/${whatsappNum}?text=${vipMsg}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-[#25D366] font-oswald text-xs uppercase tracking-widest font-bold px-5 py-3 rounded transition-all duration-300 shadow-[0_0_15px_rgba(37,211,102,0.15)]"
+                          >
+                            <i className="ph-fill ph-whatsapp-logo text-base"></i>
+                            Validar Voucher por WhatsApp
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })() : visitasSemanaAtual >= 2 ? (
+                    <div className="bg-emerald-500/10 border border-emerald-500/30 p-6 rounded-lg text-left">
+                      <div className="flex items-center gap-2 text-emerald-400 font-oswald text-lg uppercase font-bold mb-2">
+                        <i className="ph-fill ph-check-circle text-2xl"></i> Meta Concluída: 2 Entradas Realizadas!
+                      </div>
+                      <p className="font-barlow text-sm text-gray-300 mb-4">
+                        Você frequentou o clube 2 vezes nesta semana. Clique no botão abaixo para gerar sua 3ª entrada VIP gratuita imediatamente!
+                      </p>
+                      <Button
+                        onClick={handleResgateVipSemanal}
+                        disabled={saving}
+                        variant="primary"
+                        className="!bg-emerald-500 hover:!bg-emerald-600 !text-black font-oswald font-bold uppercase tracking-wider px-6 py-3"
+                        icon={<i className="ph-fill ph-crown"></i>}
+                      >
+                        {saving ? "Gerando Voucher..." : "Resgatar Voucher VIP Semanal"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="bg-white/5 border border-white/10 p-6 rounded-lg text-center">
+                      <p className="font-barlow text-gray-400 text-sm mb-3">
+                        Entradas registradas nesta semana (Quarta a Domingo): <strong className="text-white text-base">{visitasSemanaAtual} de 2</strong>
+                      </p>
+                      <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden max-w-md mx-auto mb-3">
+                        <div
+                          className="bg-[#ff4d00] h-full transition-all duration-500"
+                          style={{ width: `${(visitasSemanaAtual / 2) * 100}%` }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-gray-500 font-barlow">
+                        {visitasSemanaAtual === 0 
+                          ? "Venha ao clube nesta semana para começar a acumular para seu VIP." 
+                          : "Falta apenas mais 1 entrada para liberar seu VIP Semanal!"}
                       </p>
                     </div>
-                    <div className="flex flex-col md:items-end gap-2 text-left md:text-right w-full md:w-auto">
-                      <span className="font-mono text-[#ff4d00] font-bold text-sm">
-                        R$ {Number(c.totalPaid || c.total || c.totalAmount || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                      </span>
-                      <Badge variant={c.status === "paga" || c.status === "fechada" ? "success" : "warning"}>
-                        {c.status === "paga" || c.status === "fechada" ? "Pago" : "Pendente"}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {activeTab === "loyalty" && (
-          <div>
-            <div className="mb-12">
-               <h2 className="font-oswald font-bold text-2xl md:text-4xl uppercase tracking-widest text-[#ff4d00] mb-4">
-                 Minhas Premiações
-               </h2>
-               <p className="font-barlow text-gray-400">
-                 Acompanhe seu progresso e resgate seus benefícios exclusivos.
-               </p>
-            </div>
-            
-            <div className="space-y-8 mb-12">
-               {promocoes.map((promo: any) => {
-                  if (promo.tipo === 'Pontos') {
-                     const faltam = Math.max(0, (promo.regras?.pontosResgate || 100) - points);
-                     const progressPct = Math.min(100, (points / (promo.regras?.pontosResgate || 100)) * 100);
-                     return (
-                        <div key={promo.id} className="bg-gradient-to-br from-[#0A0A0A] to-black border border-[#ff4d00]/30 p-8 rounded-sm">
-                           <div className="flex flex-col lg:flex-row gap-8 items-center lg:items-start">
-                              <div className="relative w-32 h-32 flex-shrink-0">
-                                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                  <span className="font-alfa text-4xl text-white">
-                                    {points.toLocaleString()}
-                                  </span>
-                                  <span className="font-oswald uppercase text-[#ff4d00] tracking-widest text-[10px] mt-1">
-                                    Pontos
-                                  </span>
-                                </div>
-                                <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 100 100">
-                                  <defs>
-                                    <linearGradient id={`grad-${promo.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                                      <stop offset="0%" stopColor="#ff4d00" />
-                                      <stop offset="100%" stopColor="#cc3e00" />
-                                    </linearGradient>
-                                  </defs>
-                                  <circle cx="50" cy="50" r="48" fill="transparent" stroke="#ffffff10" strokeWidth="4" />
-                                  <circle cx="50" cy="50" r="48" fill="transparent" stroke={`url(#grad-${promo.id})`} strokeWidth="5" strokeDasharray="301.59" strokeDashoffset={301.59 - (301.59 * progressPct) / 100} className="transition-all duration-1000" style={{ filter: "drop-shadow(0px 0px 4px rgba(255, 77, 0, 0.5))" }} />
-                                </svg>
-                              </div>
-                              <div className="flex-1 text-center lg:text-left">
-                                 <h3 className="font-oswald font-bold text-2xl uppercase tracking-widest mb-2">{promo.nome}</h3>
-                                 <p className="font-barlow text-gray-400 mb-4">{promo.descricao}</p>
-                                 <p className="font-oswald uppercase tracking-widest text-xs text-gray-300 mb-6">
-                                    Faltam <strong className="text-[#ff4d00] text-lg">{faltam}</strong> pontos para seu próximo resgate.
-                                 </p>
-                                 
-                                 {faltam === 0 ? (
-                                    <div className="bg-[#ff4d00]/10 border border-[#ff4d00]/30 p-4 rounded text-left">
-                                       <h4 className="font-oswald font-bold uppercase text-[#ff4d00] mb-2 flex items-center gap-2"><i className="ph-fill ph-ticket"></i> Benefício Liberado: {promo.beneficio?.tipo}</h4>
-                                       <p className="text-sm font-barlow text-gray-300 mb-4">Parabéns! Você alcançou {promo.regras?.pontosResgate} pontos e pode gerar seu voucher agora. Válido para: {promo.beneficio?.diasValidos?.join(', ')}.</p>
-                                       
-                                       <div className="space-y-4 mb-4">
-                                         <label className="block font-oswald text-gray-400 uppercase tracking-widest text-xs">Selecione o Evento:</label>
-                                         <Select id="reward-event" options={[{ value: "", label: "Selecione uma festa..." }, ...vipEvents.map((evt) => ({ value: evt.date, label: `${evt.emoji} ${evt.title} (${evt.formattedDate})` }))]} />
-                                       </div>
-                                       
-                                       <Button onClick={() => handleResgateVip(promo)} variant="primary" fullWidth className="!bg-[#ff4d00] hover:!bg-[#cc3e00] !text-white" icon={<i className="ph-fill ph-whatsapp logo"></i>}>Gerar e Resgatar Voucher</Button>
-                                    </div>
-                                 ) : (
-                                    <div className="bg-white/5 border border-white/10 p-4 rounded text-center flex flex-col items-center">
-                                       <i className="ph-duotone ph-lock-key text-3xl text-gray-600 mb-2"></i>
-                                       <span className="font-oswald uppercase text-gray-500 text-sm tracking-widest">Resgate Bloqueado</span>
-                                    </div>
-                                 )}
-                              </div>
-                           </div>
-                        </div>
-                     );
-                  } else if (promo.tipo === 'Recorrencia') {
-                     // Check if user has an active voucher for this promo
-                     const activeVoucher = crmVouchers.find((v: any) => v.promoId === promo.id && (v.status === 'ativo' || v.status === 'disponível' || v.status === 'Ativo'));
-                     
-                     return (
-                        <div key={promo.id} className="bg-gradient-to-br from-[#111] to-black border border-white/10 p-8 rounded-sm">
-                           <div className="flex flex-col lg:flex-row gap-8 items-center lg:items-start">
-                              <div className="flex-1 text-center lg:text-left">
-                                 <h3 className="font-oswald font-bold text-2xl uppercase tracking-widest mb-2">{promo.nome}</h3>
-                                 <p className="font-barlow text-gray-400 mb-4">{promo.descricao}</p>
-                                 <div className="inline-block bg-white/5 rounded px-3 py-1 mb-6">
-                                    <span className="font-oswald text-xs uppercase tracking-widest text-gray-300">Regra: </span>
-                                    <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">{promo.regras?.entradasNecessarias} ENTRADAS NA MESMA SEMANA</span>
-                                 </div>
-                                 
-                                 {activeVoucher ? (
-                                    <div className="bg-green-500/10 border border-green-500/30 p-4 rounded text-left relative overflow-hidden">
-                                       <div className="absolute -right-4 -top-4 opacity-10"><i className="ph-fill ph-check-circle text-8xl text-green-500"></i></div>
-                                       <h4 className="font-oswald font-bold uppercase text-green-500 mb-2 flex items-center gap-2"><i className="ph-fill ph-ticket"></i> Benefício Disponível: {promo.beneficio?.tipo}</h4>
-                                       <p className="text-sm font-barlow text-gray-300 mb-4">Você completou a meta desta promoção! Apresente o código abaixo na portaria.</p>
-                                       
-                                       <div className="bg-black/50 p-4 rounded border border-white/10 mb-2">
-                                          <div className="text-center">
-                                             <span className="block font-oswald text-gray-500 text-[10px] uppercase tracking-widest mb-1">CÓDIGO DO VOUCHER</span>
-                                             <span className="font-alfa text-2xl tracking-wider text-white">{activeVoucher.code}</span>
-                                          </div>
-                                       </div>
-                                       
-                                       <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
-                                          <span>Válido para: {activeVoucher.diasValidos?.join(', ') || promo.beneficio?.diasValidos?.join(', ')}</span>
-                                          <span>Expira em: {activeVoucher.validade ? new Date(activeVoucher.validade).toLocaleDateString('pt-BR') : activeVoucher.formattedDate || 'Consulte regras'}</span>
-                                       </div>
-                                    </div>
-                                 ) : (
-                                    <div className="bg-white/5 border border-white/10 p-6 rounded text-center">
-                                       <p className="font-barlow text-gray-400 text-sm">Continue frequentando o clube nesta semana para liberar o benefício.</p>
-                                    </div>
-                                 )}
-                              </div>
-                           </div>
-                        </div>
-                     );
-                  }
-                  return null;
-               })}
-               
-               {promocoes.length === 0 && (
-                  <div className="text-center p-12 border border-white/5 border-dashed rounded text-gray-500">
-                     Nenhuma promoção ativa no momento.
-                  </div>
-               )}
-            </div>
-
-            <div className="h-full bg-white/5 border border-white/10 p-6 md:p-8 text-left mt-8">
-              <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-6 flex items-center gap-3 text-[#ff4d00]">
-                <i className="ph-fill ph-ticket text-[#ff4d00]"></i>{" "}
-                Meus Vouchers
-              </h3>
+              {/* HISTÓRICO DE VOUCHERS: Todos os vouchers legados/emitidos constam como Expirado */}
+              <div className="h-full bg-white/5 border border-white/10 p-6 md:p-8 text-left mt-8 rounded-xl shadow-lg">
+                <h3 className="font-oswald font-bold text-lg md:text-xl uppercase mb-6 flex items-center gap-3 text-[#ff4d00]">
+                  <i className="ph-fill ph-ticket text-[#ff4d00]"></i> Histórico de Vouchers
+                </h3>
 
                 <div className="space-y-4">
                   {unifiedHistory && unifiedHistory.filter((i: any) => i.type === "Voucher").length > 0 ? (
                     unifiedHistory.filter((i: any) => i.type === "Voucher").map((item: any, index: number) => {
-                      let statusColor = "border-l-red-500";
-                      let statusText = item.status || "Ativo";
-                      
-                      // Handle expired vouchers logic simply based on status or date if needed, but here we just show all vouchers.
-                      if (item.status === "Ativo" || item.status === "disponível") {
-                          statusColor = "border-l-green-500";
-                          statusText = "Disponível";
-                      } else if (item.status === "Utilizado") {
-                          statusColor = "border-l-gray-500";
-                      } else if (item.status === "Expirado") {
-                          statusColor = "border-l-red-500";
-                      }
-                      
                       return (
-                        <div key={item.code || index} className={`border-l-4 ${statusColor} bg-black p-4 flex flex-col justify-between items-start gap-2 rounded-r`}>
+                        <div key={item.code || index} className="border-l-4 border-l-red-500 bg-black p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 rounded-r">
                           <div>
                             <span className="text-xs font-oswald text-gray-500 uppercase tracking-widest block mb-1">
                               VOUCHER • GERADO EM: {item.date}
@@ -2522,21 +2845,22 @@ export function ClientDashboard() {
                               {item.title}
                             </p>
                           </div>
-                          <Badge variant={statusText === "Disponível" ? "success" : statusText === "Utilizado" ? "secondary" : "danger"}>
-                            {statusText}
+                          <Badge variant="danger">
+                            Expirado
                           </Badge>
                         </div>
                       );
                     })
                   ) : (
                     <div className="text-center py-12 text-gray-500 font-oswald uppercase tracking-widest text-sm border border-white/5 bg-black/40 rounded border-dashed">
-                      Você ainda não possui nenhum voucher.
+                      Você ainda não possui nenhum voucher no histórico.
                     </div>
                   )}
                 </div>
               </div>
-          </div>
-        )}
+            </div>
+          );
+        })()}
       </div>
     </div>
     </>
