@@ -73,6 +73,43 @@ export const cleanEventTitle = (title: string) => {
     .trim();
 };
 
+export const formatDateBR = (dateStr: string) => {
+  if (!dateStr) return '';
+  const clean = dateStr.split('T')[0].trim();
+  const parts = clean.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return clean;
+};
+
+export const getEventTagForDate = (evt: any, dateStr: string): string => {
+  if (!evt || !dateStr) return '';
+  const clean = dateStr.split('T')[0].trim();
+  const [y, m, d] = clean.split('-');
+  if (!y || !m || !d) return '';
+  const dateStrPadded = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  const dateStrNoPad = `${Number(y)}-${Number(m)}-${Number(d)}`;
+  const mdPadded = `${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  const mdNoPad = `${Number(m)}-${Number(d)}`;
+
+  let tag = '';
+  if (evt.dateTags && typeof evt.dateTags === 'object') {
+    tag = evt.dateTags[dateStrPadded] ||
+          evt.dateTags[dateStrNoPad] ||
+          evt.dateTags[mdPadded] ||
+          evt.dateTags[mdNoPad] ||
+          evt.dateTags[clean] || '';
+  }
+  if (!tag && evt.editionTag) tag = String(evt.editionTag);
+  if (!tag && Array.isArray(evt.tags) && evt.tags.length > 0) tag = evt.tags.join(' ');
+  if (!tag && typeof evt.tags === 'string') tag = evt.tags;
+  if (!tag && (typeof window !== 'undefined' && (window as any)?.EDITION_TAGS)) {
+    tag = (window as any).EDITION_TAGS[mdNoPad] || (window as any).EDITION_TAGS[mdPadded] || '';
+  }
+  return (tag || '').trim();
+};
+
 export const SUGGESTED_EVENT_TAGS: Record<string, string[]> = {
   'hot men': ['Malhados', 'Executivos'],
   'stank gear': ['Fit', 'Troca de Cuecas'],
@@ -1070,7 +1107,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   
   const getDayOfWeekNum = (dateStr: string) => {
     if(!dateStr) return -1;
-    const [year, month, day] = dateStr.split('-');
+    const clean = dateStr.split('T')[0].trim();
+    const [year, month, day] = clean.split('-');
     return new Date(Number(year), Number(month) - 1, Number(day)).getDay();
   };
 
@@ -1080,16 +1118,47 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
   const evtDayStr = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][diaSemanaSelecionado];
 
+  // Determina a data exata no calendário deste evento para o dia da semana selecionado
+  const getEventTargetDate = (evt: any, diaSemana: number, baseDate: string): string => {
+    if (!evt) return baseDate;
+    if (evt.frequencyType === 'especial' && evt.specificDate) {
+      return evt.specificDate.split('T')[0].trim();
+    }
+    if (evt.selectedDates && Array.isArray(evt.selectedDates) && evt.selectedDates.length > 0) {
+      const matching = evt.selectedDates
+        .map((d: string) => d.split('T')[0].trim())
+        .filter((d: string) => getDayOfWeekNum(d) === diaSemana)
+        .sort();
+      if (matching.length > 0) {
+        if (matching.includes(baseDate)) return baseDate;
+        const future = matching.filter((d: string) => d >= baseDate);
+        if (future.length > 0) return future[0];
+        return matching[matching.length - 1];
+      }
+    }
+    // Para semanal ou sem selectedDates, projeta a data mais próxima
+    const [y, m, d] = baseDate.split('-');
+    const curr = new Date(Number(y), Number(m) - 1, Number(d));
+    const diff = diaSemana - curr.getDay();
+    const addDays = diff >= 0 ? diff : diff + 7;
+    curr.setDate(curr.getDate() + addDays);
+    const dy = curr.getFullYear();
+    const dm = String(curr.getMonth() + 1).padStart(2, '0');
+    const dd = String(curr.getDate()).padStart(2, '0');
+    return `${dy}-${dm}-${dd}`;
+  };
+
+  // Filtra os eventos que acontecem no dia da semana selecionado
   const eventosDoDia = eventos.filter(ev => {
     const freq = (ev.frequencyType || '').toLowerCase();
     
-    // Check if the exact fixed data matches specific date for especial
-    if (freq === 'especial' && ev.specificDate === dataAberturaBase && getDayOfWeekNum(dataAberturaBase) === diaSemanaSelecionado) return true;
+    // Check if specific date matches the weekday
+    if (freq === 'especial' && ev.specificDate && getDayOfWeekNum(ev.specificDate) === diaSemanaSelecionado) return true;
     
     // For weekly events, if dayOfWeek matches the selected day
     if (freq === 'semanal' && parseInt(ev.dayOfWeek) === diaSemanaSelecionado) return true;
     
-    // For arrays of selectedDates (can be in mensal or semanal)
+    // For arrays of selectedDates (can be in mensal ou semanal)
     if (ev.selectedDates && Array.isArray(ev.selectedDates)) {
        if (ev.selectedDates.some((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado)) return true;
     }
@@ -1097,61 +1166,111 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     return false;
   }).filter(e => e.title?.toLowerCase().includes(buscaEvento.toLowerCase()));
 
-  useEffect(() => {
-    if (eventoSelecionado && !eventosDoDia.find(e => e.id === eventoSelecionado)) {
-      setEventoSelecionado('');
-      setDataEdicaoEvento('');
-    }
-  }, [diaSemanaSelecionado, eventosDoDia.length]);
+  // Mapeia os eventos com suas respectivas datas de ocorrência e ordena em ordem cronológica de calendário
+  const eventosDoDiaOrdenados = eventosDoDia.map(evt => {
+    const targetDate = getEventTargetDate(evt, diaSemanaSelecionado, dataAberturaBase);
+    const tag = getEventTagForDate(evt, targetDate);
+    return {
+      ...evt,
+      targetDate,
+      tag
+    };
+  }).sort((a, b) => a.targetDate.localeCompare(b.targetDate));
 
-  const getUpcomingDates = () => {
-    if (!eventoSelecionado || !dataAberturaBase) return [];
-    const ev = eventos.find(e => e.id === eventoSelecionado);
+  // Retorna as 4 próximas datas/edições do evento selecionado
+  const getUpcomingDatesForEvent = (ev: any, diaSemana: number, baseDate: string): string[] => {
     if (!ev) return [];
-
     const dates: string[] = [];
-    if (ev.frequencyType === 'especial') {
-        dates.push(ev.specificDate);
-    } else if (ev.selectedDates && ev.selectedDates.length > 0) {
-        const filteredDays = ev.selectedDates.filter((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado).sort();
-        const future = filteredDays.filter((d: string) => d >= dataAberturaBase);
-        const past = filteredDays.filter((d: string) => d < dataAberturaBase).slice(-1); // last 1 past
-        dates.push(...past);
-        dates.push(...future.slice(0, 4));
-        if (dates.length === 0) {
-           dates.push(...filteredDays.slice(-4));
-        }
-    } else {
-        const [y, m, d] = dataAberturaBase.split('-');
-        let curr = new Date(Number(y), Number(m)-1, Number(d));
-        const diff = diaSemanaSelecionado - curr.getDay();
-        // Se a diferença for < 0, significa que o dia da semana já passou nesta semana.
-        // O próximo será diff + 7.  Se o dia for o mesmo, o diff=0 seria hoje.
-        // Queremos incluir o mais recente do passado, então vamos subtrair 7 dias do próximo se não for hoje.
-        const addDays = diff >= 0 ? diff : diff + 7;
-        curr.setDate(curr.getDate() + addDays); 
-        curr.setDate(curr.getDate() - 7); // start 1 week ago
 
-        for (let i = 0; i < 5; i++) {
-            const dy = curr.getFullYear();
-            const dm = String(curr.getMonth()+1).padStart(2, '0');
-            const dd = String(curr.getDate()).padStart(2, '0');
-            dates.push(`${dy}-${dm}-${dd}`);
-            curr.setDate(curr.getDate() + 7);
-        }
+    if (ev.frequencyType === 'especial' && ev.specificDate) {
+      return [ev.specificDate.split('T')[0].trim()];
     }
-    return Array.from(new Set(dates)).sort();
+
+    if (ev.selectedDates && Array.isArray(ev.selectedDates) && ev.selectedDates.length > 0) {
+      const filteredDays = ev.selectedDates
+        .map((d: string) => d.split('T')[0].trim())
+        .filter((d: string) => getDayOfWeekNum(d) === diaSemana)
+        .sort();
+      
+      const futureOrToday = filteredDays.filter((d: string) => d >= baseDate);
+      if (futureOrToday.length > 0) {
+        dates.push(...futureOrToday);
+      } else {
+        dates.push(...filteredDays.slice(-4));
+      }
+    }
+
+    // Se faltarem datas para completar 4, projeta ocorrências futuras do dia da semana
+    if (dates.length < 4) {
+      const [y, m, d] = baseDate.split('-');
+      let curr = new Date(Number(y), Number(m) - 1, Number(d));
+      const diff = diaSemana - curr.getDay();
+      const addDays = diff >= 0 ? diff : diff + 7;
+      curr.setDate(curr.getDate() + addDays);
+
+      while (dates.length < 4) {
+        const dy = curr.getFullYear();
+        const dm = String(curr.getMonth() + 1).padStart(2, '0');
+        const dd = String(curr.getDate()).padStart(2, '0');
+        const dStr = `${dy}-${dm}-${dd}`;
+        if (!dates.includes(dStr)) {
+          dates.push(dStr);
+        }
+        curr.setDate(curr.getDate() + 7);
+      }
+    }
+
+    return Array.from(new Set(dates)).sort().slice(0, 4);
   };
 
-  const upcomingDatesForSelectedEvent = getUpcomingDates();
-
+  // Efeito de auto-seleção inteligente:
+  // Se houver evento na data de abertura do caixa (hoje), seleciona ele obrigatoriamente
+  // e sincroniza a tag cadastrada automaticamente.
   useEffect(() => {
-      // Auto selected first valid date
-      if (eventoSelecionado && upcomingDatesForSelectedEvent.length > 0 && !dataEdicaoEvento) {
-          const firstValid = upcomingDatesForSelectedEvent.find(d => d >= dataAberturaBase) || upcomingDatesForSelectedEvent[upcomingDatesForSelectedEvent.length - 1];
-          setDataEdicaoEvento(firstValid);
+    if (eventosDoDiaOrdenados.length === 0) {
+      if (eventoSelecionado) {
+        setEventoSelecionado('');
+        setDataEdicaoEvento('');
+        setTagEdicaoSelecionada('');
       }
-  }, [eventoSelecionado, upcomingDatesForSelectedEvent, dataAberturaBase, dataEdicaoEvento]);
+      return;
+    }
+
+    const eventoDeHoje = eventosDoDiaOrdenados.find(e => e.targetDate === dataAberturaBase);
+
+    if (eventoDeHoje) {
+      if (eventoSelecionado !== eventoDeHoje.id || dataEdicaoEvento !== dataAberturaBase) {
+        setEventoSelecionado(eventoDeHoje.id);
+        setDataEdicaoEvento(dataAberturaBase);
+        const tag = getEventTagForDate(eventoDeHoje, dataAberturaBase);
+        setTagEdicaoSelecionada(tag);
+      }
+    } else {
+      const currentValid = eventosDoDiaOrdenados.find(e => e.id === eventoSelecionado);
+      if (!currentValid) {
+        const first = eventosDoDiaOrdenados[0];
+        setEventoSelecionado(first.id);
+        setDataEdicaoEvento(first.targetDate);
+        const tag = getEventTagForDate(first, first.targetDate);
+        setTagEdicaoSelecionada(tag);
+      }
+    }
+  }, [diaSemanaSelecionado, eventosDoDiaOrdenados.length, dataAberturaBase]);
+
+  const handleSelectEventoCard = (evt: any) => {
+    setEventoSelecionado(evt.id);
+    const targetDate = evt.targetDate || dataAberturaBase;
+    setDataEdicaoEvento(targetDate);
+    const tag = getEventTagForDate(evt, targetDate);
+    setTagEdicaoSelecionada(tag);
+  };
+
+  const handleSelectDataEdicao = (d: string) => {
+    setDataEdicaoEvento(d);
+    const selectedEvtObj = eventos.find(e => e.id === eventoSelecionado);
+    const tag = getEventTagForDate(selectedEvtObj, d);
+    setTagEdicaoSelecionada(tag);
+  };
 
 
   return (
@@ -1292,7 +1411,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  ].map(d => (
                                     <button
                                        key={d.id}
-                                       onClick={() => { setDiaSemanaSelecionado(d.id); setEventoSelecionado(''); }}
+                                       type="button"
+                                       onClick={() => { setDiaSemanaSelecionado(d.id); }}
                                        className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
                                     >
                                        {d.label}
@@ -1301,148 +1421,125 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               </div>
 
                               <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
-                              {!eventoSelecionado ? (
-                                  <div className="space-y-4">
-                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-2 custom-scrollbar">
-                                       {eventosDoDia.map(evt => {
-                                          const cleanTitle = cleanEventTitle(evt.title);
-                                          return (
-                                          <button 
-                                            key={evt.id} 
-                                            onClick={() => { 
-                                               setEventoSelecionado(evt.id); 
-                                               setDataEdicaoEvento(dataAberturaBase);
-                                               setTagEdicaoSelecionada('');
-                                            }}
-                                            className={`border p-4 rounded-lg flex items-center justify-between transition-all group ${eventoSelecionado === evt.id ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] ring-1 ring-[#ff4d00]' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
-                                          >
-                                             <div className="flex items-center gap-3">
-                                               <span className="text-2xl">{evt.emoji || '📅'}</span>
-                                               <span className="font-oswald uppercase tracking-widest text-lg font-bold group-hover:text-[#ff4d00] transition-colors">{cleanTitle}</span>
-                                             </div>
-                                             <span className="font-oswald text-xs uppercase tracking-wider text-gray-400 bg-white/5 px-2.5 py-1 rounded border border-white/5">
-                                               Selecionar →
+
+                              {/* Grid com dois boxes por linha mantido, ordenados por calendário com a data no lugar de selecionar */}
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-2 custom-scrollbar">
+                                {eventosDoDiaOrdenados.map(evt => {
+                                   const cleanTitle = cleanEventTitle(evt.title);
+                                   const isSelected = eventoSelecionado === evt.id;
+                                   const isToday = evt.targetDate === dataAberturaBase;
+                                   const dateFormatted = formatDateBR(evt.targetDate);
+
+                                   return (
+                                      <button 
+                                        key={evt.id} 
+                                        type="button"
+                                        onClick={() => handleSelectEventoCard(evt)}
+                                        className={`border p-4 rounded-lg flex items-center justify-between transition-all text-left relative overflow-hidden group ${
+                                           isSelected 
+                                              ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white ring-2 ring-[#ff4d00]/40 shadow-lg scale-[1.01]' 
+                                              : 'border-white/10 bg-black/40 text-gray-400 opacity-50 hover:opacity-90 hover:border-gray-500 hover:bg-white/5'
+                                        }`}
+                                      >
+                                         <div className="flex items-center gap-3 min-w-0 pr-2">
+                                            <span className="text-2xl shrink-0">{evt.emoji || '📅'}</span>
+                                            <div className="flex flex-col min-w-0">
+                                               <span className={`font-oswald uppercase tracking-wider text-base md:text-lg font-bold truncate transition-colors ${
+                                                  isSelected ? 'text-[#ff4d00]' : 'text-white group-hover:text-[#ff4d00]'
+                                               }`}>
+                                                  {cleanTitle}
+                                               </span>
+                                               <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                                  {isToday && (
+                                                     <span className="bg-[#ff4d00] text-black font-oswald text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider shadow-sm">
+                                                        Turno Atual (Hoje)
+                                                     </span>
+                                                  )}
+                                                  {evt.tag && (
+                                                     <span className="bg-purple-900/60 text-purple-300 border border-purple-700/50 font-oswald text-[10px] font-bold uppercase px-2 py-0.5 rounded tracking-wider">
+                                                        ★ {evt.tag}
+                                                     </span>
+                                                  )}
+                                               </div>
+                                            </div>
+                                         </div>
+
+                                         {/* Em vez do botão 'Selecionar ->', exibe a data correspondente do evento na ordem de calendário */}
+                                         <div className="shrink-0 flex flex-col items-end gap-1">
+                                            <span className={`font-oswald text-xs uppercase tracking-wider px-3 py-1.5 rounded border font-bold transition-all shadow-sm ${
+                                               isSelected 
+                                                  ? 'bg-[#ff4d00] text-black border-[#ff4d00]' 
+                                                  : 'bg-white/10 text-gray-300 border-white/10 group-hover:border-white/30 group-hover:text-white'
+                                            }`}>
+                                               📅 {dateFormatted}
+                                            </span>
+                                         </div>
+                                      </button>
+                                   );
+                                })}
+                                {eventosDoDiaOrdenados.length === 0 && (
+                                   <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-6 bg-white/5 border border-white/5 p-4 rounded">
+                                      Nenhum evento cadastrado para {evtDayStr}.
+                                   </p>
+                                )}
+                              </div>
+
+                              {/* SELETOR DAS 4 PRÓXIMAS DATAS DO EVENTO SELECIONADO */}
+                              {(() => {
+                                 const selectedEvtObj = eventos.find(e => e.id === eventoSelecionado);
+                                 if (!selectedEvtObj) return null;
+                                 const cleanTitle = cleanEventTitle(selectedEvtObj.title || '');
+                                 const upcomingDates = getUpcomingDatesForEvent(selectedEvtObj, diaSemanaSelecionado, dataAberturaBase);
+
+                                 return (
+                                    <div className="mt-5 p-4 rounded-lg bg-[#0d0d0d] border border-white/10 shadow-inner">
+                                       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+                                          <label className="font-oswald uppercase tracking-widest text-xs text-white font-bold flex items-center gap-2">
+                                             <span>🗓️</span> Próximas Datas / Edições de <span className="text-[#ff4d00]">{cleanTitle}</span>
+                                          </label>
+                                          {tagEdicaoSelecionada && (
+                                             <span className="text-purple-300 bg-purple-950/60 border border-purple-800/60 font-oswald text-xs uppercase tracking-wider font-bold px-2.5 py-0.5 rounded shadow-sm">
+                                                ★ Tag da Edição: {tagEdicaoSelecionada}
                                              </span>
-                                          </button>
-                                          );
-                                       })}
-                                       {eventosDoDia.length === 0 && (
-                                          <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento cadastrado para {evtDayStr}.</p>
-                                       )}
-                                     </div>
-                                  </div>
-                               ) : (
-                                  <div className="flex flex-col gap-4">
-                                     {(() => {
-                                        const selectedEvtObj = eventos.find(e => e.id === eventoSelecionado);
-                                        const cleanTitle = cleanEventTitle(selectedEvtObj?.title || '');
-                                        const suggestedTags = getSuggestedTags(cleanTitle);
+                                          )}
+                                       </div>
 
-                                        return (
-                                           <>
-                                              {/* Card do Evento Selecionado */}
-                                              <div className="bg-[#0a0a0a] p-4 border-2 border-[#ff4d00] rounded-lg flex justify-between items-center shadow-lg">
-                                                 <div className="flex gap-3 text-white items-center">
-                                                   <span className="text-3xl">{selectedEvtObj?.emoji || '📅'}</span>
-                                                   <div className="flex flex-col items-start text-left">
-                                                      <span className="text-[10px] font-oswald text-gray-400 uppercase tracking-widest">Evento Selecionado</span>
-                                                      <h4 className="font-oswald font-black uppercase tracking-wider text-xl md:text-2xl text-[#ff4d00] leading-tight">
-                                                        {cleanTitle}
-                                                      </h4>
-                                                      {tagEdicaoSelecionada && (
-                                                         <span className="inline-flex items-center gap-1 bg-purple-600 text-white font-oswald uppercase text-xs px-2.5 py-0.5 rounded font-black mt-1 shadow-sm">
-                                                            ★ {tagEdicaoSelecionada}
-                                                         </span>
-                                                      )}
-                                                   </div>
-                                                 </div>
-                                                 <button 
+                                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                                          {upcomingDates.map(d => {
+                                             const isSelected = dataEdicaoEvento === d;
+                                             const isToday = d === dataAberturaBase;
+                                             const dTag = getEventTagForDate(selectedEvtObj, d);
+                                             const dFmt = formatDateBR(d);
+
+                                             return (
+                                                <button
+                                                   key={d}
                                                    type="button"
-                                                   onClick={() => { setEventoSelecionado(''); setTagEdicaoSelecionada(''); }} 
-                                                   className="bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white px-3.5 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border border-white/10"
-                                                 >
-                                                   Trocar Evento
-                                                 </button>
-                                              </div>
-
-                                              {/* Bloco de Tag de Edição Especial (Opcional) */}
-                                              <div className="bg-[#0d0d0d] p-5 rounded-lg border border-white/10 shadow-inner">
-                                                 <div className="flex items-center justify-between mb-2">
-                                                    <label className="font-oswald uppercase tracking-widest text-xs text-white font-bold flex items-center gap-2">
-                                                       <span className="text-purple-400 text-base">🏷️</span> Tag de Edição Especial (Opcional)
-                                                    </label>
-                                                    {tagEdicaoSelecionada ? (
-                                                       <span className="text-purple-400 font-oswald text-xs uppercase tracking-wider font-bold">
-                                                          Tag ativa: {tagEdicaoSelecionada}
-                                                       </span>
-                                                    ) : (
-                                                       <span className="text-gray-500 font-oswald text-[11px] uppercase tracking-wider">
-                                                          Edição Padrão / Normal
-                                                       </span>
-                                                    )}
-                                                 </div>
-                                                 <p className="font-barlow text-gray-400 text-xs mb-4">
-                                                    Se este evento for uma edição especial temática (ex: Fit, Malhados, Executivos, Gang Bang), selecione a tag ou digite abaixo:
-                                                 </p>
-
-                                                 {/* Tags Rápidas Sugeridas */}
-                                                 <div className="flex flex-wrap gap-2 mb-3">
-                                                    <button
-                                                       type="button"
-                                                       onClick={() => setTagEdicaoSelecionada('')}
-                                                       className={`px-3 py-1.5 rounded text-xs font-oswald uppercase tracking-wider transition-all ${
-                                                          !tagEdicaoSelecionada 
-                                                            ? 'bg-white/20 text-white font-bold border border-white/40 shadow-sm' 
-                                                            : 'bg-black text-gray-400 border border-white/10 hover:text-white hover:bg-white/5'
-                                                       }`}
-                                                    >
-                                                       Padrão (Sem Tag)
-                                                    </button>
-                                                    {suggestedTags.map(tag => {
-                                                       const isSelected = tagEdicaoSelecionada.toLowerCase() === tag.toLowerCase();
-                                                       return (
-                                                          <button
-                                                             key={tag}
-                                                             type="button"
-                                                             onClick={() => setTagEdicaoSelecionada(tag)}
-                                                             className={`px-3.5 py-1.5 rounded text-xs font-oswald uppercase tracking-wider transition-all ${
-                                                                isSelected
-                                                                  ? 'bg-purple-600 text-white font-black shadow-md border border-purple-400 ring-2 ring-purple-400/30'
-                                                                  : 'bg-purple-950/40 text-purple-300 border border-purple-800/40 hover:bg-purple-900/60 hover:text-white'
-                                                             }`}
-                                                          >
-                                                             ★ {tag}
-                                                          </button>
-                                                       );
-                                                    })}
-                                                 </div>
-
-                                                 {/* Campo de Entrada para Tag Personalizada */}
-                                                 <div className="flex items-center gap-2">
-                                                    <input
-                                                       type="text"
-                                                       placeholder="Ou digite outra tag de edição especial..."
-                                                       value={tagEdicaoSelecionada}
-                                                       onChange={(e) => setTagEdicaoSelecionada(e.target.value)}
-                                                       className="flex-1 bg-black border border-white/15 px-3 py-2 rounded text-xs text-white font-barlow focus:border-purple-500 outline-none transition-colors"
-                                                    />
-                                                    {tagEdicaoSelecionada && (
-                                                       <button
-                                                          type="button"
-                                                          onClick={() => setTagEdicaoSelecionada('')}
-                                                          className="text-xs text-gray-400 hover:text-red-400 font-oswald uppercase tracking-wider px-2 py-1 transition-colors"
-                                                          title="Remover tag"
-                                                       >
-                                                          Limpar
-                                                       </button>
-                                                    )}
-                                                 </div>
-                                              </div>
-                                           </>
-                                        );
-                                     })()}
-                                  </div>
-                               )}
+                                                   onClick={() => handleSelectDataEdicao(d)}
+                                                   className={`p-3 rounded-lg border text-center transition-all flex flex-col items-center justify-center gap-1.5 ${
+                                                      isSelected
+                                                         ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-black ring-2 ring-[#ff4d00]/30 shadow-md scale-[1.02]'
+                                                         : 'bg-black/60 text-white border-white/10 hover:border-gray-400 hover:bg-white/5'
+                                                   }`}
+                                                >
+                                                   <span className="font-oswald text-sm uppercase tracking-wider flex items-center gap-1">
+                                                      {dFmt}
+                                                      {isToday && <span className={`text-[10px] px-1 py-0.2 rounded font-black ${isSelected ? 'bg-black text-[#ff4d00]' : 'bg-[#ff4d00] text-black'}`}>Hoje</span>}
+                                                   </span>
+                                                   {dTag && (
+                                                      <span className={`text-[10px] font-oswald uppercase px-1.5 py-0.5 rounded tracking-wider font-bold ${
+                                                         isSelected ? 'bg-black text-[#ff4d00]' : 'bg-purple-900/60 text-purple-200 border border-purple-700/50'
+                                                      }`}>
+                                                         ★ {dTag}
+                                                      </span>
+                                                   )}
+                                                </button>
+                                             );
+                                          })}
+                                       </div>
+                                    </div>
+                                 );
+                              })()}
                            </div>
                         </>
                      ) : (
