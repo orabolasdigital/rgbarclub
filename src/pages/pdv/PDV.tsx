@@ -867,21 +867,21 @@ export function PDV() {
         )}
 
         {avisoFechamento && (
-          <div className="bg-gradient-to-r from-red-950 via-red-900 to-orange-950 border border-red-500/60 text-white font-barlow py-3 px-4 shadow-2xl mt-3 rounded flex items-center justify-between flex-wrap gap-3 animate-pulse">
+          <div className="bg-red-700 border border-red-600 text-white font-barlow py-3 px-4 shadow-2xl mt-3 rounded flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0 text-xl font-bold">
+              <div className="w-9 h-9 rounded-full bg-black/30 border border-white/20 flex items-center justify-center text-white shrink-0 text-xl font-bold">
                 ⏰
               </div>
               <div>
                 <div className="font-oswald uppercase tracking-wider text-sm md:text-base font-bold flex items-center gap-2 flex-wrap">
                   <span className="text-white">ATENÇÃO: O EVENTO ENCERROU ÀS {horarioEncerramentoEvento}</span>
-                  <span className="bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+                  <span className="bg-black/40 text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border border-white/20">
                     FECHAMENTO PENDENTE
                   </span>
                 </div>
-                <div className="text-xs md:text-sm text-gray-300 mt-0.5">
+                <div className="text-xs md:text-sm text-gray-100 mt-0.5">
                   O caixa deve ser fechado. Tempo restante para auto-fechamento e liberação de armários:{" "}
-                  <strong className="text-yellow-400 font-mono text-sm md:text-base bg-black/40 px-2 py-0.5 rounded border border-yellow-400/30 inline-block mt-0.5">
+                  <strong className="text-yellow-300 font-mono text-sm md:text-base bg-black/40 px-2 py-0.5 rounded border border-yellow-300/30 inline-block mt-0.5">
                     {tempoRestanteFechamento || `até ${tempoLimiteHoras}h`}
                   </strong>
                 </div>
@@ -889,7 +889,7 @@ export function PDV() {
             </div>
             <button
               onClick={() => setActiveTab('fechamento')}
-              className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white px-5 py-2.5 rounded text-xs md:text-sm font-oswald uppercase tracking-widest font-bold transition-all shadow-lg shrink-0 flex items-center gap-2"
+              className="bg-black hover:bg-white hover:text-black text-white px-5 py-2.5 rounded text-xs md:text-sm font-oswald uppercase tracking-widest font-bold transition-all shadow-lg shrink-0 flex items-center gap-2"
             >
               Ir para Fechamento de Caixa →
             </button>
@@ -900,7 +900,7 @@ export function PDV() {
       {/* ÁREA PRINCIPAL */}
       <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0A0A]">
         {/* Dynamic content rendering based on active tab */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
+        <div className={`flex-1 custom-scrollbar ${activeTab === 'consumo' ? 'overflow-hidden p-2 md:p-4 flex flex-col min-h-0' : 'overflow-y-auto p-4 md:p-8'}`}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -908,7 +908,7 @@ export function PDV() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="h-full"
+              className="h-full flex flex-col min-h-0"
             >
               {renderTab()}
             </motion.div>

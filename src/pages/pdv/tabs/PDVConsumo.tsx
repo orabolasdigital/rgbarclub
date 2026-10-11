@@ -671,11 +671,11 @@ export function PDVConsumo({
     : Math.max(0, comandaAtualSubtotal + valorEntrada - creditoVoucher);
 
   return (
-    <div className="flex h-[calc(100vh-13.5rem)] w-full gap-6">
+    <div className="flex h-full w-full gap-4 md:gap-6 overflow-hidden">
       {/* Lado Esquerdo: Produtos */}
-      <div className="flex-1 flex flex-col gap-4 min-w-[500px] h-full">
+      <div className="flex-1 flex flex-col gap-3 min-w-0 h-full overflow-hidden">
         {/* Categorias como Botões */}
-        <div className="flex flex-wrap gap-2 pb-2">
+        <div className="flex flex-wrap gap-2 pb-1 shrink-0">
           {categories.map((c) => {
             const cleanCat = (c || '').trim().toUpperCase();
             const catColor = "#ff4d00";
@@ -684,7 +684,7 @@ export function PDVConsumo({
                 key={c}
                 onClick={() => setSelectedCategory(c)}
                 style={selectedCategory === c ? { backgroundColor: catColor || '#ff4d00', borderColor: catColor || '#ff4d00', color: '#fff' } : { borderColor: catColor || 'rgba(255,255,255,0.1)', color: catColor || '#9ca3af' }}
-                className={`px-4 py-2 whitespace-nowrap rounded border font-barlow font-bold uppercase tracking-wider text-sm ${selectedCategory === c ? "" : "bg-black hover:brightness-150"}`}
+                className={`px-3.5 py-1.5 whitespace-nowrap rounded border font-barlow font-bold uppercase tracking-wider text-xs md:text-sm ${selectedCategory === c ? "" : "bg-black hover:brightness-150"}`}
               >
                 {c}
               </button>
@@ -692,16 +692,16 @@ export function PDVConsumo({
           })}
         </div>
 
-        <div className="bg-black p-4 rounded border border-white/5 flex gap-4">
+        <div className="bg-black p-3 rounded border border-white/5 flex gap-4 shrink-0">
           <input
             type="text"
             placeholder="Buscar produto por nome..."
-            className="flex-1 bg-[#111] border border-white/10 p-3 text-white focus:border-[#ff4d00] outline-none font-barlow"
+            className="flex-1 bg-[#111] border border-white/10 p-2.5 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"
             value={productSearch}
             onChange={(e) => setProductSearch(e.target.value)}
           />
         </div>
-        <div className="overflow-y-auto pr-2 pb-10 w-full flex-1 flex flex-col gap-6">
+        <div className="overflow-y-auto pr-1 pb-6 w-full flex-1 min-h-0 flex flex-col gap-5 custom-scrollbar">
           {(() => {
             const filtered = products.filter((p) => {
               if (
@@ -738,11 +738,11 @@ export function PDVConsumo({
                 const cleanCatName = (catName || '').trim().toUpperCase();
                 const catNameColor = "#ff4d00";
                 return (
-                <div key={catName} className="flex flex-col gap-3">
-                  <h3 className="font-oswald text-lg uppercase tracking-widest border-b border-white/5 pb-2" style={{ color: catNameColor || '#ff4d00' }}>
+                <div key={catName} className="flex flex-col gap-2.5">
+                  <h3 className="font-oswald text-base md:text-lg uppercase tracking-widest border-b border-white/5 pb-1.5" style={{ color: catNameColor || '#ff4d00' }}>
                     {catName}
                   </h3>
-                  <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] xl:grid-cols-5 gap-2.5 content-start">
                     {catsProducts.map((p) => {
                       const cleanPCat = (p.category || '').trim().toUpperCase();
                       const pCatColor = "#ff4d00";
@@ -750,35 +750,37 @@ export function PDVConsumo({
                       <div
                         onClick={() => handleAddItem(p)}
                         key={p.id}
-                        className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer"
+                        className="bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer select-none"
                         style={{ borderColor: pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)' }}
                       >
                         <button
                             onClick={(e) => openEditProductModal(p, e)}
-                            className="absolute top-2 right-2 w-8 h-8 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
+                            className="absolute top-2 right-2 w-7 h-7 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
                             title="Editar Produto"
                         >
-                            <PencilSimple size={16} />
+                            <PencilSimple size={15} />
                         </button>
                         {p.imagemPDV && (
-                           <div className="absolute right-2 bottom-2 w-16 h-16 opacity-30 group-hover:opacity-60 transition-opacity pointer-events-none">
+                           <div className="absolute right-2 bottom-2 w-14 h-14 opacity-25 group-hover:opacity-50 transition-opacity pointer-events-none">
                                <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
                            </div>
                         )}
-                        <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10 w-full pr-8">
-                          {p.name}
-                        </h3>
-                        {p.description && (
-                          <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10 w-full pr-8">
-                            {p.description}
-                          </span>
-                        )}
-                        <div className="flex items-center gap-3 mt-2 relative z-10 w-full pr-8 justify-between">
-                            <div className="font-barlow font-bold text-lg" style={{ color: pCatColor || '#ff4d00' }}>
+                        <div>
+                          <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10 w-full pr-7">
+                            {p.name}
+                          </h3>
+                          {p.description && (
+                            <span className="font-barlow text-xs text-gray-400 leading-tight line-clamp-1 mt-0.5 relative z-10 w-full pr-7">
+                              {p.description}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 mt-2 relative z-10 w-full justify-between">
+                            <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: pCatColor || '#ff4d00' }}>
                               R$ {(p.price || 0).toFixed(2).replace(".", ",")}
                             </div>
                             {p.estoqueAtual <= p.estoqueMinimo && (
-                               <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-1 rounded">
+                               <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
                                   Estoque: {p.estoqueAtual || 0}
                                </div>
                             )}
@@ -791,7 +793,7 @@ export function PDVConsumo({
             }
 
             return (
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] xl:grid-cols-5 gap-2.5 content-start">
                 {filtered.map((p) => {
                   const cleanFilterCat = (p.category || '').trim().toUpperCase();
                   const filterCatColor = "#ff4d00";
@@ -799,35 +801,37 @@ export function PDVConsumo({
                   <div
                     onClick={() => handleAddItem(p)}
                     key={p.id}
-                    className="bg-[#050505] border p-4 rounded flex flex-col justify-center items-start text-left min-h-[120px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer"
+                    className="bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer select-none"
                     style={{ borderColor: filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)' }}
                   >
                     <button
                         onClick={(e) => openEditProductModal(p, e)}
-                        className="absolute top-2 right-2 w-8 h-8 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
+                        className="absolute top-2 right-2 w-7 h-7 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
                         title="Editar Produto"
                     >
-                        <PencilSimple size={16} />
+                        <PencilSimple size={15} />
                     </button>
                     {p.imagemPDV && (
-                       <div className="absolute right-2 bottom-2 w-16 h-16 opacity-30 group-hover:opacity-60 transition-opacity pointer-events-none">
+                       <div className="absolute right-2 bottom-2 w-14 h-14 opacity-25 group-hover:opacity-50 transition-opacity pointer-events-none">
                            <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
                        </div>
                     )}
-                    <h3 className="font-barlow font-bold text-white tracking-widest text-lg leading-tight line-clamp-2 uppercase relative z-10 w-full pr-8">
-                      {p.name}
-                    </h3>
-                    {p.description && (
-                      <span className="font-barlow text-sm text-gray-400 leading-tight line-clamp-2 mt-1 relative z-10 w-full pr-8">
-                        {p.description}
-                      </span>
-                    )}
-                    <div className="flex items-center gap-3 mt-2 relative z-10 w-full pr-8 justify-between">
-                        <div className="font-barlow font-bold text-lg" style={{ color: filterCatColor || '#ff4d00' }}>
+                    <div>
+                      <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10 w-full pr-7">
+                        {p.name}
+                      </h3>
+                      {p.description && (
+                        <span className="font-barlow text-xs text-gray-400 leading-tight line-clamp-1 mt-0.5 relative z-10 w-full pr-7">
+                          {p.description}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 mt-2 relative z-10 w-full justify-between">
+                        <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: filterCatColor || '#ff4d00' }}>
                           R$ {(p.price || 0).toFixed(2).replace(".", ",")}
                         </div>
                         {p.estoqueAtual <= p.estoqueMinimo && (
-                           <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-1 rounded">
+                           <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
                               Estoque: {p.estoqueAtual || 0}
                            </div>
                         )}
@@ -841,12 +845,12 @@ export function PDVConsumo({
       </div>
 
       {/* Lado Direito: Comanda Aberta e Lista de Comandas (Slider) */}
-      <div className="w-[400px] h-full bg-black border border-white/10 rounded flex-shrink-0 relative overflow-hidden">
+      <div className="w-[480px] lg:w-[500px] xl:w-[520px] 2xl:w-[540px] h-full bg-black border border-white/10 rounded flex-shrink-0 relative overflow-hidden flex flex-col shadow-2xl">
         {/* Painel da Comanda Ativa */}
         <div
           className={`absolute inset-0 flex flex-col bg-black transition-transform duration-300 ease-in-out ${showComandasList ? "-translate-x-full" : "translate-x-0"}`}
         >
-          <div className="p-6 border-b border-white/10 bg-white/5">
+          <div className="p-4 md:p-5 border-b border-white/10 bg-white/5 shrink-0">
             <div className="flex justify-between items-start mb-4 gap-2">
               <div className="flex-1 min-w-0">
                 <h3 className="font-barlow font-bold text-2xl md:text-3xl text-white leading-none mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
@@ -1013,7 +1017,7 @@ export function PDVConsumo({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-2.5 custom-scrollbar">
             {processedComandaData.items.length > 0 ? (
               processedComandaData.items.map((item: any, idx: number) => {
                 const itemId = `${comanda?.id}-${idx}`;
@@ -1143,17 +1147,17 @@ export function PDVConsumo({
             )}
           </div>
 
-          <div className="p-4 bg-[#111] border-t border-white/10 flex flex-col gap-4">
-            <div className="flex justify-between font-barlow text-gray-400">
+          <div className="p-4 bg-[#111] border-t border-white/10 flex flex-col gap-3 shrink-0 shadow-2xl">
+            <div className="flex justify-between font-barlow text-gray-400 text-sm">
               <span>Subtotal (Consumo):</span>
-              <span>
+              <span className="font-mono text-white font-semibold">
                 R$ {comandaAtualSubtotal.toFixed(2).replace(".", ",")}
               </span>
             </div>
             {creditoVoucher > 0 && (
-              <div className="flex justify-between font-barlow text-[#f22288]">
+              <div className="flex justify-between font-barlow text-[#f22288] text-sm">
                 <span>Desconto Voucher:</span>
-                <span>
+                <span className="font-mono font-semibold">
                   - R$ {creditoVoucher.toFixed(2).replace(".", ",")}
                 </span>
               </div>
@@ -1164,7 +1168,7 @@ export function PDVConsumo({
             </div>
             <button
               onClick={() => setActiveTab("fechamento")}
-              className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-4 rounded hover:bg-white transition-colors mt-2"
+              className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-base md:text-lg uppercase py-3.5 rounded hover:bg-white transition-colors tracking-wider shadow-lg shrink-0 cursor-pointer"
             >
               Fechar Comanda
             </button>
@@ -1175,21 +1179,21 @@ export function PDVConsumo({
         <div
           className={`absolute inset-0 bg-[#0a0a0a] flex flex-col transition-transform duration-300 ease-in-out ${showComandasList ? "translate-x-0" : "translate-x-full"}`}
         >
-          <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5 shrink-0">
-            <h2 className="font-oswald text-2xl text-white uppercase tracking-wider">
-              Comandas abertas
+          <div className="p-4 md:p-5 border-b border-white/10 flex justify-between items-center bg-white/5 shrink-0">
+            <h2 className="font-oswald text-xl md:text-2xl text-white uppercase tracking-wider">
+              Comandas abertas ({comandasAbertas.length})
             </h2>
             {activeComandaId && (
               <button
                 onClick={() => setShowComandasList(false)}
-                className="bg-[#ff4d00] text-black hover:bg-white px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded shadow-[0_0_15px_rgba(255,77,0,0.3)] transition-colors text-center inline-flex items-center"
+                className="bg-[#ff4d00] text-black hover:bg-white px-3.5 py-1.5 font-oswald uppercase text-xs tracking-widest rounded shadow-[0_0_15px_rgba(255,77,0,0.3)] transition-colors text-center inline-flex items-center font-bold"
               >
                 Voltar
               </button>
             )}
           </div>
 
-          <div className="p-4 border-b border-white/10 shrink-0">
+          <div className="p-3 border-b border-white/10 shrink-0">
             <div className="relative">
               <MagnifyingGlass
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -1200,12 +1204,12 @@ export function PDVConsumo({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar Cliente ou Armário..."
-                className="w-full bg-[#111] border border-white/10 p-3 pl-10 text-white outline-none rounded focus:border-[#ff4d00] text-sm font-barlow"
+                className="w-full bg-[#111] border border-white/10 p-2.5 pl-9 text-white outline-none rounded focus:border-[#ff4d00] text-sm font-barlow"
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-3 custom-scrollbar">
             <div className="grid grid-cols-3 gap-3 pb-8">
               {comandasAbertas
                 .filter(
