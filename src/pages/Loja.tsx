@@ -204,7 +204,9 @@ export function Loja() {
         color: customization.camiseta.cor,
         estampa: printName,
         estampaUrl: est?.imageUrl || '',
-        image: customization.camiseta.cor === 'Laranja' ? '/images/mockups/model_tshirt_orange.jpg' : '/images/mockups/model_tshirt_black.jpg'
+        image: customization.camiseta.cor === 'Laranja' 
+          ? 'https://static.wixstatic.com/media/02c8e0_7dadbbc3bed44ba1bfdaa352bc10918b~mv2.png' 
+          : 'https://static.wixstatic.com/media/02c8e0_6632e5952dbe433e87766e7b19d6937b~mv2.png'
       });
     }
 
@@ -221,7 +223,9 @@ export function Loja() {
         color: customization.bone.cor,
         estampa: printName,
         estampaUrl: est?.imageUrl || '',
-        image: customization.bone.cor === 'Laranja' ? '/images/mockups/model_hat_orange.jpg' : '/images/mockups/model_hat_black.jpg'
+        image: customization.bone.cor === 'Laranja' 
+          ? 'https://static.wixstatic.com/media/02c8e0_34f8be684f56453a8aafaad80183a294~mv2.png' 
+          : 'https://static.wixstatic.com/media/02c8e0_f5b6340412c149fe8b078ed957819022~mv2.png'
       });
     }
 
@@ -238,7 +242,7 @@ export function Loja() {
         color: customization.pochete.cor,
         estampa: printName,
         estampaUrl: est?.imageUrl || '',
-        image: '/images/mockups/model_bag_black.jpg'
+        image: 'https://static.wixstatic.com/media/02c8e0_07ca6d9368014e78b08a6dd5fc06001e~mv2.png'
       });
     }
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 interface MockupViewerProps {
   selectedItems: {
@@ -15,64 +15,90 @@ interface MockupViewerProps {
   onSizeChange?: (size: string) => void;
 }
 
+// URLs oficiais das camadas transparentes enviadas pelo usuário
+export const MOCKUP_IMAGES = {
+  // 1. Imagem de fundo fixa - mockup fixo de homem sem camiseta
+  homemBase: 'https://static.wixstatic.com/media/02c8e0_cdc06de06c5343a6a4a3ca021b571995~mv2.png',
+
+  // 2. Camada Camiseta
+  camisetaPreta: 'https://static.wixstatic.com/media/02c8e0_6632e5952dbe433e87766e7b19d6937b~mv2.png',
+  camisetaLaranja: 'https://static.wixstatic.com/media/02c8e0_7dadbbc3bed44ba1bfdaa352bc10918b~mv2.png',
+
+  // 3. Camada Boné
+  bonePreto: 'https://static.wixstatic.com/media/02c8e0_f5b6340412c149fe8b078ed957819022~mv2.png',
+  boneLaranja: 'https://static.wixstatic.com/media/02c8e0_34f8be684f56453a8aafaad80183a294~mv2.png',
+
+  // 4. Camada Pochete Slim
+  pocheteSlim: 'https://static.wixstatic.com/media/02c8e0_07ca6d9368014e78b08a6dd5fc06001e~mv2.png',
+};
+
 /**
- * Retorna o arquivo JPG final correspondente a uma das 18 combinações de peças.
- * Todas as imagens já contêm o modelo e as peças com estampa padrão LEATHER aplicada.
+ * LojaMockupViewer
+ * Sistema de sobreposição de camadas em proporção exata:
+ * 1ª camada (fundo, z-10): Homem sem camiseta
+ * 2ª camada (z-20): Camiseta (preta ou laranja)
+ * 3ª camada (z-30): Boné (preto ou laranja)
+ * 4ª camada (z-40, topo): Pochete Slim
  */
-function getMockupSrc(
-  selectedItems: { camiseta: boolean; bone: boolean; pochete: boolean },
-  customization: {
-    camiseta: { cor: 'Preto' | 'Laranja' };
-    bone: { cor: 'Preto' | 'Laranja' };
-    pochete: { cor: 'Preto' | 'Laranja' };
-  }
-): string {
-  const { camiseta, bone, pochete } = selectedItems;
-  const corCamiseta = customization.camiseta.cor === 'Laranja' ? 'laranja' : 'preta';
-  const corBone = customization.bone.cor === 'Laranja' ? 'laranja' : 'preto';
-
-  // 1. Todas as 3 peças
-  if (camiseta && bone && pochete) {
-    return `/images/mockups/mockup-camiseta-${corCamiseta}-bone-${corBone}-pochete-preta.jpg`;
-  }
-
-  // 2. Duplas de peças
-  if (camiseta && bone) {
-    return `/images/mockups/mockup-camiseta-${corCamiseta}-bone-${corBone}.jpg`;
-  }
-  if (camiseta && pochete) {
-    return `/images/mockups/mockup-camiseta-${corCamiseta}-pochete-preta.jpg`;
-  }
-  if (bone && pochete) {
-    return `/images/mockups/mockup-bone-${corBone}-pochete-preta.jpg`;
-  }
-
-  // 3. Peças individuais
-  if (camiseta) {
-    return `/images/mockups/mockup-camiseta-${corCamiseta}.jpg`;
-  }
-  if (bone) {
-    return `/images/mockups/mockup-bone-${corBone}.jpg`;
-  }
-  if (pochete) {
-    return `/images/mockups/mockup-pochete-preta.jpg`;
-  }
-
-  // 4. Nenhuma peça selecionada (modelo base frontal)
-  return `/images/mockups/mockup-base.jpg`;
-}
-
 export function LojaMockupViewer({ selectedItems, customization }: MockupViewerProps) {
-  const mockupSrc = getMockupSrc(selectedItems, customization);
+  const [baseLoaded, setBaseLoaded] = useState(false);
+
+  const showCamiseta = selectedItems.camiseta;
+  const camisetaSrc = customization.camiseta.cor === 'Laranja' 
+    ? MOCKUP_IMAGES.camisetaLaranja 
+    : MOCKUP_IMAGES.camisetaPreta;
+
+  const showBone = selectedItems.bone;
+  const boneSrc = customization.bone.cor === 'Laranja' 
+    ? MOCKUP_IMAGES.boneLaranja 
+    : MOCKUP_IMAGES.bonePreto;
+
+  const showPochete = selectedItems.pochete;
+  const pocheteSrc = MOCKUP_IMAGES.pocheteSlim;
 
   return (
-    <div className="relative w-full max-w-[480px] mx-auto rounded-2xl overflow-hidden bg-[#0A0A0A] border border-white/15 shadow-[0_15px_50px_rgba(0,0,0,0.85)] aspect-[3/4] flex items-center justify-center select-none">
+    <div className="relative w-full max-w-[480px] mx-auto rounded-2xl overflow-hidden bg-[#0A0A0A] border border-white/15 shadow-[0_15px_50px_rgba(0,0,0,0.85)] aspect-[4/5] sm:aspect-[1080/1350] flex items-center justify-center select-none">
+      
+      {/* 1ª CAMADA (BASE): Homem sem camiseta */}
       <img
-        src={mockupSrc}
-        alt="Mockup RG Dress Code"
-        className="w-full h-full object-cover object-top transition-opacity duration-300"
+        src={MOCKUP_IMAGES.homemBase}
+        alt="Modelo Homem RG Dress Code"
+        onLoad={() => setBaseLoaded(true)}
+        className="absolute inset-0 w-full h-full object-cover object-center z-10 pointer-events-none"
       />
+
+      {/* 2ª CAMADA: Camiseta (Preta ou Laranja) */}
+      {showCamiseta && (
+        <img
+          key={`camiseta-${customization.camiseta.cor}`}
+          src={camisetaSrc}
+          alt={`Camiseta RG ${customization.camiseta.cor}`}
+          className="absolute inset-0 w-full h-full object-cover object-center z-20 pointer-events-none transition-opacity duration-200"
+        />
+      )}
+
+      {/* 3ª CAMADA: Boné (Preto ou Laranja) */}
+      {showBone && (
+        <img
+          key={`bone-${customization.bone.cor}`}
+          src={boneSrc}
+          alt={`Boné RG ${customization.bone.cor}`}
+          className="absolute inset-0 w-full h-full object-cover object-center z-30 pointer-events-none transition-opacity duration-200"
+        />
+      )}
+
+      {/* 4ª CAMADA (SUPERIOR): Pochete Slim */}
+      {showPochete && (
+        <img
+          key="pochete-slim"
+          src={pocheteSrc}
+          alt="Pochete Slim RG"
+          className="absolute inset-0 w-full h-full object-cover object-center z-40 pointer-events-none transition-opacity duration-200"
+        />
+      )}
+
+      {/* Efeito sutil de vinheta nas bordas para integração premium */}
+      <div className="absolute inset-0 pointer-events-none z-50 rounded-2xl ring-1 ring-inset ring-white/10" />
     </div>
   );
 }
-
