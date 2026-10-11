@@ -363,18 +363,53 @@ export function Home() {
   };
 
   // Se loading ainda for true, renderiza a casca
-  const gridLinks = config?.linksGrid || [
-     {id: 'voucher', title: 'VOUCHER CONSUMA', link: '/voucher', icon: 'ticket', badge: 'Cliente Novo'},
-     {id: 'promocoes', title: 'PROMOÇÕES', link: '/promocoes', icon: 'star', badge: 'Membros'},
-     {id: 'agenda', title: 'AGENDA', link: '/agenda', icon: 'calendar'},
-     {id: 'combos', title: 'COMBOS', link: '/combos', icon: 'beer-bottle'},
-     {id: 'acessorios', title: 'ACESSÓRIOS', link: '/toys', icon: 'fire'},
-     {id: 'guias', title: 'GUIAS', link: '/guias', icon: 'book'},
-     {id: 'regras', title: 'REGRAS', link: '/regras', icon: 'shield'},
-     {id: 'locacao', title: 'LOCAÇÃO', link: '/locacao', icon: 'booking'},
-     {id: 'loja', title: 'LOJA', link: '/loja', icon: 'shopping-cart', badge: 'New'},
-     {id: 'cardapio', title: 'CARDÁPIO', link: '/cardapio', icon: 'book-open'}
+  const rawGridLinks = config?.linksGrid || [
+     {id: 'voucher', title: 'Voucher Consuma', link: '/voucher', icon: 'ticket', badge: 'Cliente Novo'},
+     {id: 'promocoes', title: 'Promoções', link: '/promocoes', icon: 'star'},
+     {id: 'agenda', title: 'Agenda', link: '/agenda', icon: 'calendar'},
+     {id: 'combos', title: 'Combos', link: '/combos', icon: 'beer-bottle'},
+     {id: 'acessorios', title: 'Acessórios', link: '/toys', icon: 'fire'},
+     {id: 'guias', title: 'Guias', link: '/guias', icon: 'book'},
+     {id: 'regras', title: 'Regras', link: '/regras', icon: 'shield'},
+     {id: 'locacao', title: 'Locação', link: '/locacao', icon: 'booking'},
+     {id: 'loja', title: 'Loja', link: '/loja', icon: 'shopping-cart', badge: 'Novidade'},
+     {id: 'cardapio', title: 'Cardápio', link: '/cardapio', icon: 'book-open'}
   ];
+
+  // Garante a substituição e normalização solicitada:
+  // 1. "Primeira Vez" -> "Voucher Consuma" (link: /voucher, badge: "Cliente Novo")
+  // 2. "Membros" no grid -> "Promoções" (link: /promocoes)
+  // 3. "Loja" -> badge "Novidade"
+  const gridLinks = rawGridLinks.map((item: any) => {
+     const t = (item.title || '').trim().toLowerCase();
+     if (t === 'primeira vez' || t.includes('primeira')) {
+       return {
+         ...item,
+         title: 'Voucher Consuma',
+         link: '/voucher',
+         icon: item.icon || 'ticket',
+         badge: 'Cliente Novo'
+       };
+     }
+     if (t === 'membros') {
+       return {
+         ...item,
+         title: 'Promoções',
+         link: '/promocoes',
+         icon: item.icon || 'star'
+       };
+     }
+     if (t === 'loja') {
+       return {
+         ...item,
+         title: 'Loja',
+         link: '/loja',
+         icon: item.icon || 'shopping-cart',
+         badge: 'Novidade'
+       };
+     }
+     return item;
+  });
 
   function getAutoIcon(item: any) {
       if (item.icon) {
@@ -778,21 +813,16 @@ export function Home() {
                config?.linksGridColsDesktop === '8' ? 'md:grid-cols-8' : 'md:grid-cols-5')
             }`}>
                {gridLinks.map((item: any, i: number) => {
-                   // Tags solicitadas:
-                   // - Voucher Consuma: tag "Cliente Novo"
-                   // - Promoções: tag "Membros"
-                   // - Loja: tag "New"
                    const titleLower = (item.title || '').toLowerCase();
                    const badgeText = item.badge || (
                      titleLower.includes('voucher') || titleLower.includes('primeira') ? 'Cliente Novo' :
-                     titleLower.includes('promo') ? 'Membros' :
-                     titleLower.includes('loja') ? 'New' : ''
+                     titleLower.includes('loja') ? 'Novidade' : ''
                    );
 
                    return (
                        <a href={item.link} key={i} className="relative flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-rg-orange hover:bg-rg-orange hover:border-[#000] transition-colors duration-300 group p-4 w-full">
                            {badgeText && (
-                               <span className="absolute top-2.5 right-2.5 bg-[#ff4d00] text-black font-oswald font-black text-[9px] md:text-[10px] uppercase px-1.5 py-0.5 rounded tracking-wider shadow-sm group-hover:bg-black group-hover:text-white transition-colors">
+                               <span className="absolute top-2.5 right-2.5 border border-[#ff4d00] bg-black/70 backdrop-blur-sm text-white font-oswald font-bold text-[9px] md:text-[10px] uppercase px-2 py-0.5 rounded tracking-wider shadow-[0_0_8px_rgba(255,77,0,0.3)] transition-colors group-hover:border-black group-hover:bg-[#ff4d00] group-hover:text-black">
                                    {badgeText}
                                </span>
                            )}
