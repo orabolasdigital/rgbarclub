@@ -380,17 +380,17 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2">
                <Ticket size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">T.M. Entrada (Fechamentos)</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">Ticket Médio Entrada</p>
                <h3 className="font-oswald text-2xl text-white">R$ {financeiro.ticketMedioEntrada.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2">
                <BeerBottle size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">T.M. Consumo (Fechamentos)</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">Ticket Médio Consumo</p>
                <h3 className="font-oswald text-2xl text-white">R$ {financeiro.ticketMedioConsumo.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className="bg-white/5 border border-[#ff4d00]/30 rounded p-4 flex flex-col items-center text-center gap-2">
                <Money size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">T.M. Geral (Fechamentos)</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">Ticket Médio Geral</p>
                <h3 className="font-oswald text-2xl text-[#ff4d00]">R$ {financeiro.ticketMedioGeral.toFixed(2).replace('.', ',')}</h3>
             </div>
          </div>
