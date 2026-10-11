@@ -769,8 +769,18 @@ export function PDV() {
               </h2>
               <p className="font-barlow text-gray-400 text-sm mt-1">
                 {caixaAberto ? (
-                  <span className="text-rg-orange font-bold">
-                    ● CAIXA ABERTO
+                  <span className="text-rg-orange font-bold flex items-center gap-1.5 flex-wrap">
+                    <span>● CAIXA ABERTO</span>
+                    {eventoCaixa?.title && (
+                      <span className="text-white font-oswald uppercase text-xs bg-white/10 px-2 py-0.5 rounded tracking-wider">
+                        {eventoCaixa.title}
+                      </span>
+                    )}
+                    {eventoCaixa?.edicaoTag && (
+                      <span className="bg-purple-600 text-white font-oswald uppercase text-[10px] px-1.5 py-0.5 rounded font-black tracking-wider">
+                        ★ {eventoCaixa.edicaoTag}
+                      </span>
+                    )}
                   </span>
                 ) : (
                   <span className="bg-red-600 text-white text-xs px-2.5 py-0.5 rounded font-bold uppercase inline-flex items-center gap-1 shadow-sm">

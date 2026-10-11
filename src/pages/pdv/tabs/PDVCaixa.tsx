@@ -66,6 +66,39 @@ const TIPOS_LOCACAO_PADRAO = [
   }
 ];
 
+export const cleanEventTitle = (title: string) => {
+  if (!title) return '';
+  return title
+    .replace(/^(domingo|segunda-feira|segunda|terça-feira|terça|quarta-feira|quarta|quinta-feira|quinta|sexta-feira|sexta|sábado|sabado|seg|ter|qua|qui|sex|sáb|sab|dom)\s*[-–:]?\s*/i, '')
+    .trim();
+};
+
+export const SUGGESTED_EVENT_TAGS: Record<string, string[]> = {
+  'hot men': ['Malhados', 'Executivos'],
+  'stank gear': ['Fit', 'Troca de Cuecas'],
+  'hard play': ['Gang Bang', 'Bondage'],
+  'hardplay': ['Gang Bang', 'Bondage'],
+  'full fisters': ['Spank', 'Fisting'],
+  'blind control': ['Dark Room', 'Sigilo'],
+  'all leather': ['Bazar Leather', 'Dress Code'],
+  'truck beer': ['Ursos & Chubs', 'Bears'],
+  'novatos': ['First Time', 'Iniciantes'],
+  'the hunters': ['Dominadores', 'BDSM'],
+  'piss party': ['Água Viva', 'Chuveirão'],
+  'fisting night': ['Full Fisting', 'Dark'],
+  'pig rush': ['Lama & Suor', 'Dirty'],
+  'red night': ['Sensorial', 'Luz Vermelha'],
+  'scat raw': ['Extremo', 'Restrito']
+};
+
+export const getSuggestedTags = (eventTitle: string): string[] => {
+  const clean = cleanEventTitle(eventTitle).toLowerCase();
+  for (const [key, tags] of Object.entries(SUGGESTED_EVENT_TAGS)) {
+    if (clean.includes(key)) return tags;
+  }
+  return [];
+};
+
 export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa, setActiveTab }: any) {
   const [valorInicial, setValorInicial] = useState('');
   const [funcionario, setFuncionario] = useState('');
@@ -76,6 +109,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   const [produtosDB, setProdutosDB] = useState<any[]>([]);
   const [eventoSelecionado, setEventoSelecionado] = useState('');
   const [buscaEvento, setBuscaEvento] = useState('');
+  const [tagEdicaoSelecionada, setTagEdicaoSelecionada] = useState('');
 
   const [dataAberturaBase, setDataAberturaBase] = useState(() => {
      const now = new Date();
@@ -813,8 +847,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
     if (globalCaixa?.aberto) {
       alert("O caixa deste evento já está aberto no sistema!");
-      const evt = eventos.find((e: any) => e.id === eventoSelecionado);
-      onAbrirCaixa(Number(globalCaixa.valorInicial || 0), globalCaixa.funcionario || funcionario, globalCaixa.evento || { ...evt, date: dataEdicaoEvento });
+      const cleanTitle = cleanEventTitle(evt?.title || '');
+      onAbrirCaixa(Number(globalCaixa.valorInicial || 0), globalCaixa.funcionario || funcionario, globalCaixa.evento || { ...evt, title: cleanTitle, edicaoTag: tagEdicaoSelecionada || '', date: dataEdicaoEvento || dataAberturaBase });
       return;
     }
 
@@ -867,10 +901,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
             const qsArm = await getDocs(collection(db, 'pdv_armarios'));
             const todosArmarios = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}));
             const armariosDisponiveis = todosArmarios
-              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 30 && parseInt(a.numero) <= 70);
-            
-            // Randomizar armariosDisponiveis
-            armariosDisponiveis.sort(() => Math.random() - 0.5);
+              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 30 && parseInt(a.numero) <= 70)
+              .sort((a, b) => parseInt(a.numero) - parseInt(b.numero));
 
             const qCompras = query(collection(db, 'compras'));
             const snapCompras = await getDocs(qCompras);
@@ -940,7 +972,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
                   if (!c.armarioAlocado) {
                     if (armariosDisponiveis.length === 0) break;
-                    const armAlocado = armariosDisponiveis.pop();
+                    const armAlocado = armariosDisponiveis.shift();
                     if (armAlocado) {
                         const newArmData = {
                            status: 'reservado',
@@ -967,6 +999,15 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     }
 
     const evt = eventos.find((e: any) => e.id === eventoSelecionado);
+    const cleanTitle = cleanEventTitle(evt?.title || '');
+    const eventoParaSalvar = {
+       ...evt,
+       title: cleanTitle,
+       originalTitle: evt?.title,
+       edicaoTag: tagEdicaoSelecionada || '',
+       subTitulo: tagEdicaoSelecionada ? `Edição ${tagEdicaoSelecionada}` : '',
+       date: dataEdicaoEvento || dataAberturaBase
+    };
     
     // REGISTRAR NO BANCO QUE O CAIXA ESTÁ ABERTO
     try {
@@ -975,7 +1016,14 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
            aberto: true,
            horaAbertura: new Date(),
            funcionario: funcionario,
-           evento: { ...evt, date: dataEdicaoEvento },
+           evento: eventoParaSalvar,
+           valorInicial: val
+        });
+        setGlobalCaixa({
+           aberto: true,
+           horaAbertura: new Date().toISOString(),
+           funcionario: funcionario,
+           evento: eventoParaSalvar,
            valorInicial: val
         });
     } catch(errCaixa) {
@@ -985,7 +1033,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     // LOG ABERTURA DE CAIXA NA AUDITORIA
     try {
         await registrarAuditoria('abertura_caixa', {
-            evento: evt?.title || 'N/A',
+            evento: cleanTitle || 'N/A',
+            edicaoTag: tagEdicaoSelecionada || '',
             funcionario: funcionario,
             valorInicial: val,
             dataAbertura: new Date().toISOString(),
@@ -994,7 +1043,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         console.error('[Auditoria] Erro ao registrar abertura de caixa:', errLog);
     }
 
-    onAbrirCaixa(val, funcionario, { ...evt, date: dataEdicaoEvento });
+    onAbrirCaixa(val, funcionario, eventoParaSalvar);
   };
 
   const handleUpdateEstoque = async (prodId: string, novoEstoqueVal: number) => {
@@ -1253,67 +1302,147 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
                               <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
                               {!eventoSelecionado ? (
-                                 <div className="space-y-4">
-                                    <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                                      {eventosDoDia.map(evt => {
-                                         let datesStr = evtDayStr;
-                                         if (evt.selectedDates && Array.isArray(evt.selectedDates) && evt.selectedDates.length > 0) {
-                                             const matchingDates = evt.selectedDates.filter((d: string) => getDayOfWeekNum(d) === diaSemanaSelecionado).sort();
-                                             if (matchingDates.length > 0) {
-                                                 datesStr = matchingDates.map(d => d.split('-').reverse().join('/')).join(', ');
-                                             }
-                                         }
-                                         return (
-                                         <button 
-                                           key={evt.id} 
-                                           onClick={() => { setEventoSelecionado(evt.id); setDataEdicaoEvento(''); }}
-                                           className={`border p-4 rounded flex flex-col justify-center items-center gap-1 transition-colors ${eventoSelecionado === evt.id ? 'border-[#ff4d00] bg-[#ff4d00]/10 text-[#ff4d00]' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
-                                         >
-                                            <span className="font-oswald uppercase tracking-widest text-lg">{evt.emoji || '📅'} {evt.title}</span>
-                                            <span className="font-barlow text-sm text-gray-400">{datesStr} ( {evtDayStr} )</span>
-                                         </button>
-                                         );
-                                      })}
-                                      {eventosDoDia.length === 0 && (
-                                         <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento semanal cadastrado para {evtDayStr}.</p>
-                                      )}
-                                    </div>
-                                 </div>
-                              ) : (
-                                 <div className="flex flex-col gap-4">
-                                    <div className="bg-[#0a0a0a] p-4 border border-[#ff4d00] rounded flex justify-between items-start cursor-pointer hover:bg-white/5 transition-colors" onClick={() => setEventoSelecionado('')} title="Clique para trocar o evento principal">
-                                       <div className="flex gap-3 text-[#ff4d00] items-start">
-                                         <CalendarBlank size={24} className="mt-1 shrink-0" />
-                                         <div className="flex flex-col items-start text-left">
-                                            <p className="font-oswald uppercase tracking-widest leading-none mb-1 text-base">{eventos.find(e => e.id === eventoSelecionado)?.title}</p>
-                                            <p className="font-barlow text-sm opacity-80 mb-1">({evtDayStr})</p>
-                                         </div>
-                                       </div>
-                                       <button onClick={(e) => { e.stopPropagation(); setEventoSelecionado(''); }} className="bg-white/5 px-3 py-2 rounded text-xs font-oswald uppercase text-gray-400 hover:text-white transition-colors border border-white/10 shrink-0">Trocar</button>
-                                    </div>
+                                  <div className="space-y-4">
+                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-2 custom-scrollbar">
+                                       {eventosDoDia.map(evt => {
+                                          const cleanTitle = cleanEventTitle(evt.title);
+                                          return (
+                                          <button 
+                                            key={evt.id} 
+                                            onClick={() => { 
+                                               setEventoSelecionado(evt.id); 
+                                               setDataEdicaoEvento(dataAberturaBase);
+                                               setTagEdicaoSelecionada('');
+                                            }}
+                                            className={`border p-4 rounded-lg flex items-center justify-between transition-all group ${eventoSelecionado === evt.id ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] ring-1 ring-[#ff4d00]' : 'border-white/10 bg-black/40 text-white hover:bg-white/5 hover:border-gray-300'}`}
+                                          >
+                                             <div className="flex items-center gap-3">
+                                               <span className="text-2xl">{evt.emoji || '📅'}</span>
+                                               <span className="font-oswald uppercase tracking-widest text-lg font-bold group-hover:text-[#ff4d00] transition-colors">{cleanTitle}</span>
+                                             </div>
+                                             <span className="font-oswald text-xs uppercase tracking-wider text-gray-400 bg-white/5 px-2.5 py-1 rounded border border-white/5">
+                                               Selecionar →
+                                             </span>
+                                          </button>
+                                          );
+                                       })}
+                                       {eventosDoDia.length === 0 && (
+                                          <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-4 bg-white/5 border border-white/5 p-4 rounded">Nenhum evento cadastrado para {evtDayStr}.</p>
+                                       )}
+                                     </div>
+                                  </div>
+                               ) : (
+                                  <div className="flex flex-col gap-4">
+                                     {(() => {
+                                        const selectedEvtObj = eventos.find(e => e.id === eventoSelecionado);
+                                        const cleanTitle = cleanEventTitle(selectedEvtObj?.title || '');
+                                        const suggestedTags = getSuggestedTags(cleanTitle);
 
-                                    <div className="mt-2">
-                                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-3">Qual a edição / data do evento? *</label>
-                                       <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
-                                          {upcomingDatesForSelectedEvent.map((d: string) => {
-                                            const [y, m, day] = d.split('-');
-                                            const isSel = dataEdicaoEvento === d;
-                                            const isPast = d < dataAberturaBase;
-                                            return (
-                                               <button 
-                                                  key={d}
-                                                  onClick={() => { if (!isPast) setDataEdicaoEvento(d) }}
-                                                  className={`p-3 rounded border font-oswald font-bold tracking-widest text-sm transition-colors text-center ${isPast ? 'opacity-30 cursor-not-allowed bg-black text-gray-500 border-white/5' : isSel ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-extrabold shadow-sm' : 'bg-black text-white border-white/10 hover:border-[#ff4d00]'}`}
-                                                  disabled={isPast}
-                                               >
-                                                  {day}/{m}
-                                               </button>
-                                            );
-                                         })}
-                                       </div>
-                                    </div>
-                                 </div>
-                              )}
+                                        return (
+                                           <>
+                                              {/* Card do Evento Selecionado */}
+                                              <div className="bg-[#0a0a0a] p-4 border-2 border-[#ff4d00] rounded-lg flex justify-between items-center shadow-lg">
+                                                 <div className="flex gap-3 text-white items-center">
+                                                   <span className="text-3xl">{selectedEvtObj?.emoji || '📅'}</span>
+                                                   <div className="flex flex-col items-start text-left">
+                                                      <span className="text-[10px] font-oswald text-gray-400 uppercase tracking-widest">Evento Selecionado</span>
+                                                      <h4 className="font-oswald font-black uppercase tracking-wider text-xl md:text-2xl text-[#ff4d00] leading-tight">
+                                                        {cleanTitle}
+                                                      </h4>
+                                                      {tagEdicaoSelecionada && (
+                                                         <span className="inline-flex items-center gap-1 bg-purple-600 text-white font-oswald uppercase text-xs px-2.5 py-0.5 rounded font-black mt-1 shadow-sm">
+                                                            ★ {tagEdicaoSelecionada}
+                                                         </span>
+                                                      )}
+                                                   </div>
+                                                 </div>
+                                                 <button 
+                                                   type="button"
+                                                   onClick={() => { setEventoSelecionado(''); setTagEdicaoSelecionada(''); }} 
+                                                   className="bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white px-3.5 py-2 rounded text-xs font-oswald uppercase tracking-wider transition-colors border border-white/10"
+                                                 >
+                                                   Trocar Evento
+                                                 </button>
+                                              </div>
+
+                                              {/* Bloco de Tag de Edição Especial (Opcional) */}
+                                              <div className="bg-[#0d0d0d] p-5 rounded-lg border border-white/10 shadow-inner">
+                                                 <div className="flex items-center justify-between mb-2">
+                                                    <label className="font-oswald uppercase tracking-widest text-xs text-white font-bold flex items-center gap-2">
+                                                       <span className="text-purple-400 text-base">🏷️</span> Tag de Edição Especial (Opcional)
+                                                    </label>
+                                                    {tagEdicaoSelecionada ? (
+                                                       <span className="text-purple-400 font-oswald text-xs uppercase tracking-wider font-bold">
+                                                          Tag ativa: {tagEdicaoSelecionada}
+                                                       </span>
+                                                    ) : (
+                                                       <span className="text-gray-500 font-oswald text-[11px] uppercase tracking-wider">
+                                                          Edição Padrão / Normal
+                                                       </span>
+                                                    )}
+                                                 </div>
+                                                 <p className="font-barlow text-gray-400 text-xs mb-4">
+                                                    Se este evento for uma edição especial temática (ex: Fit, Malhados, Executivos, Gang Bang), selecione a tag ou digite abaixo:
+                                                 </p>
+
+                                                 {/* Tags Rápidas Sugeridas */}
+                                                 <div className="flex flex-wrap gap-2 mb-3">
+                                                    <button
+                                                       type="button"
+                                                       onClick={() => setTagEdicaoSelecionada('')}
+                                                       className={`px-3 py-1.5 rounded text-xs font-oswald uppercase tracking-wider transition-all ${
+                                                          !tagEdicaoSelecionada 
+                                                            ? 'bg-white/20 text-white font-bold border border-white/40 shadow-sm' 
+                                                            : 'bg-black text-gray-400 border border-white/10 hover:text-white hover:bg-white/5'
+                                                       }`}
+                                                    >
+                                                       Padrão (Sem Tag)
+                                                    </button>
+                                                    {suggestedTags.map(tag => {
+                                                       const isSelected = tagEdicaoSelecionada.toLowerCase() === tag.toLowerCase();
+                                                       return (
+                                                          <button
+                                                             key={tag}
+                                                             type="button"
+                                                             onClick={() => setTagEdicaoSelecionada(tag)}
+                                                             className={`px-3.5 py-1.5 rounded text-xs font-oswald uppercase tracking-wider transition-all ${
+                                                                isSelected
+                                                                  ? 'bg-purple-600 text-white font-black shadow-md border border-purple-400 ring-2 ring-purple-400/30'
+                                                                  : 'bg-purple-950/40 text-purple-300 border border-purple-800/40 hover:bg-purple-900/60 hover:text-white'
+                                                             }`}
+                                                          >
+                                                             ★ {tag}
+                                                          </button>
+                                                       );
+                                                    })}
+                                                 </div>
+
+                                                 {/* Campo de Entrada para Tag Personalizada */}
+                                                 <div className="flex items-center gap-2">
+                                                    <input
+                                                       type="text"
+                                                       placeholder="Ou digite outra tag de edição especial..."
+                                                       value={tagEdicaoSelecionada}
+                                                       onChange={(e) => setTagEdicaoSelecionada(e.target.value)}
+                                                       className="flex-1 bg-black border border-white/15 px-3 py-2 rounded text-xs text-white font-barlow focus:border-purple-500 outline-none transition-colors"
+                                                    />
+                                                    {tagEdicaoSelecionada && (
+                                                       <button
+                                                          type="button"
+                                                          onClick={() => setTagEdicaoSelecionada('')}
+                                                          className="text-xs text-gray-400 hover:text-red-400 font-oswald uppercase tracking-wider px-2 py-1 transition-colors"
+                                                          title="Remover tag"
+                                                       >
+                                                          Limpar
+                                                       </button>
+                                                    )}
+                                                 </div>
+                                              </div>
+                                           </>
+                                        );
+                                     })()}
+                                  </div>
+                               )}
                            </div>
                         </>
                      ) : (
@@ -1490,8 +1619,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                      return;
                                   }
                                   if (!dataEdicaoEvento) {
-                                     alert("Selecione a data do evento!");
-                                     return;
+                                     setDataEdicaoEvento(dataAberturaBase);
                                   }
                                   setStepAbertura('valor_inicial');
                                } else {
@@ -2247,7 +2375,14 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                 </div>
                 <div className="flex flex-col border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Evento Vinculado</span>
-                  <strong className="text-white text-xl uppercase font-oswald">{eventoCaixa?.title}</strong>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <strong className="text-white text-xl uppercase font-oswald">{eventoCaixa?.title}</strong>
+                    {eventoCaixa?.edicaoTag && (
+                      <span className="bg-purple-600 text-white font-oswald uppercase text-xs px-2 py-0.5 rounded font-black tracking-wider shadow-sm">
+                        ★ {eventoCaixa.edicaoTag}
+                      </span>
+                    )}
+                  </div>
                   {eventoCaixa && (
                      <div className="flex flex-col gap-1 mt-2">
                         {eventoCaixa.priceAdvance && <span className="text-sm font-barlow text-gray-400">Antecipado: <strong className="text-white">R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
