@@ -6,77 +6,11 @@ import { Plus, Trash, FloppyDisk, Image, TShirt, Tag, Clock, Globe, ArrowSquareO
 import { ImageInput } from './ImageInput';
 import { AdminHeader } from './ui/AdminHeader';
 
-export const INITIAL_STORE_PRODUCTS = [
-  {
-    id: 'camiseta',
-    name: 'Camiseta Oficial RG',
-    category: 'Vestuário',
-    price: 99.00,
-    sizes: ['P', 'M', 'G', 'GG'],
-    colors: ['Preto', 'Laranja'],
-    icon: '/images/mockups/icons/icon_tshirt.png',
-    description: 'Camiseta premium em algodão penteado de toque macio com corte moderno e estampa personalizada exclusiva.',
-    stock: 100,
-    active: true
-  },
-  {
-    id: 'bone',
-    name: 'Boné Oficial RG',
-    category: 'Acessórios',
-    price: 68.00,
-    sizes: ['Único'],
-    colors: ['Preto', 'Laranja'],
-    icon: '/images/mockups/icons/icon_cap.png',
-    description: 'Boné strapback estruturado de alta durabilidade com personalização frontal exclusiva.',
-    stock: 100,
-    active: true
-  },
-  {
-    id: 'pochete',
-    name: 'Pochete Slim RG',
-    category: 'Acessórios',
-    price: 73.00,
-    sizes: ['Único'],
-    colors: ['Preto'],
-    icon: '/images/mockups/icons/icon_bag.png',
-    description: 'Pochete slim compacta antifurto estilo crossbody em tecido resistente à água e zíper reforçado.',
-    stock: 100,
-    active: true
-  }
-];
+import { INITIAL_OFFICIAL_PRODUCTS, INITIAL_OFFICIAL_ESTAMPAS } from '../loja/storeConstants';
+import { RGPrintGraphic } from '../loja/RGPrintGraphic';
 
-export const INITIAL_ESTAMPAS = [
-  {
-    id: 'est_classic',
-    name: 'RG Classic Box',
-    imageUrl: '/images/mockups/estampas/estampa_rg_classic.png',
-    ativo: true
-  },
-  {
-    id: 'est_leather',
-    name: 'Stank Gear Club',
-    imageUrl: '/images/mockups/estampas/estampa_rg_leather.png',
-    ativo: true
-  },
-  {
-    id: 'est_flame',
-    name: 'Hot Men Flame',
-    imageUrl: '/images/mockups/estampas/estampa_rg_flame.png',
-    ativo: true
-  },
-  {
-    id: 'est_bold',
-    name: 'Hard Play Bold',
-    imageUrl: '/images/mockups/estampas/estampa_rg_bold.png',
-    ativo: true
-  },
-  {
-    id: 'est_minimalist',
-    name: 'RG Emblem Minimal',
-    imageUrl: '/images/mockups/estampas/estampa_rg_minimalist.png',
-    ativo: true
-  }
-];
+export const INITIAL_STORE_PRODUCTS = INITIAL_OFFICIAL_PRODUCTS;
+export const INITIAL_ESTAMPAS = INITIAL_OFFICIAL_ESTAMPAS;
 
 export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<'produtos' | 'estampas' | 'prazos' | 'seo'>('produtos');
@@ -406,43 +340,47 @@ export function AdminStoreConfig({ onBack }: { onBack: () => void }) {
             {estampas.map((est, idx) => (
               <div key={est.id || idx} className="bg-[#0c0c0c] border border-white/10 rounded-lg p-4 space-y-4 relative group">
                 <div className="flex gap-4 items-start">
-                  {/* PREVIEW EM FUNDO TRANSPARENTE XADREZ */}
+                  {/* PREVIEW EM FUNDO TRANSPARENTE / CONTRASTE */}
                   <div
-                    className="w-24 h-24 rounded border border-white/20 shrink-0 flex items-center justify-center p-2 relative overflow-hidden"
+                    className="w-28 h-24 rounded border border-white/20 shrink-0 flex items-center justify-center p-2 relative overflow-hidden bg-black/70"
                     style={{
-                      backgroundImage: `linear-gradient(45deg, #1a1a1a 25%, transparent 25%), linear-gradient(-45deg, #1a1a1a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1a1a1a 75%), linear-gradient(-45deg, transparent 75%, #1a1a1a 75%)`,
-                      backgroundSize: '16px 16px',
-                      backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
-                      backgroundColor: '#0a0a0a'
+                      backgroundImage: `radial-gradient(rgba(255,255,255,0.08) 1px, transparent 0)`,
+                      backgroundSize: '8px 8px'
                     }}
                   >
                     {est.imageUrl ? (
                       <img src={est.imageUrl} alt={est.name} className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
                     ) : (
-                      <span className="text-[10px] text-gray-500 font-oswald uppercase text-center">Sem Imagem</span>
+                      <div className="w-full">
+                        <RGPrintGraphic text={est.text || est.name} itemColor="Preto" className="w-full" showSecondary={true} />
+                      </div>
                     )}
                   </div>
 
                   <div className="flex-1 space-y-2">
                     <div>
-                      <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-0.5">Nome da Estampa</label>
+                      <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-0.5">Palavra / Nome da Estampa</label>
                       <input
                         type="text"
                         value={est.name}
-                        onChange={(e) => updateEstampa(idx, 'name', e.target.value)}
-                        className="w-full bg-black border border-white/15 focus:border-[#ff4d00] text-white px-2.5 py-1.5 text-xs rounded outline-none"
-                        placeholder="Ex: RG Classic Logo"
+                        onChange={(e) => {
+                          const val = e.target.value.toUpperCase();
+                          updateEstampa(idx, 'name', val);
+                          updateEstampa(idx, 'text', val);
+                        }}
+                        className="w-full bg-black border border-white/15 focus:border-[#ff4d00] text-white px-2.5 py-1.5 text-xs rounded outline-none font-bold uppercase"
+                        placeholder="Ex: LEATHER"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-0.5">Link da Imagem PNG (URL)</label>
+                      <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-0.5">Link PNG Opcional (URL)</label>
                       <input
                         type="text"
-                        value={est.imageUrl}
+                        value={est.imageUrl || ''}
                         onChange={(e) => updateEstampa(idx, 'imageUrl', e.target.value)}
                         className="w-full bg-black border border-white/15 focus:border-[#ff4d00] text-white px-2.5 py-1.5 text-xs rounded outline-none font-mono"
-                        placeholder="https://... ou /images/..."
+                        placeholder="Deixe em branco para usar o padrão oficial"
                       />
                     </div>
                   </div>
