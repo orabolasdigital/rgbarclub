@@ -251,7 +251,18 @@ export function Home() {
       try {
           // fetch config
           const cSnap = await getDoc(doc(db, 'settings', 'home_config'));
-          const cfg = cSnap.exists() ? cSnap.data() : null;
+          let cfg = cSnap.exists() ? (cSnap.data() as any) : null;
+
+          // Sincronizar radar do mês corrente baseado nos fechamentos de caixa
+          const now = new Date();
+          const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+          if (cfg?.radarMonthlySchedule && cfg.radarMonthlySchedule[currentMonthKey]) {
+              cfg.radarWeeklySchedule = cfg.radarMonthlySchedule[currentMonthKey];
+          } else {
+              // Recálculo automático em background caso seja a virada do mês ou inicialização
+              import('../lib/radarMovementService').then(m => m.recalcularRadarMovimento()).catch(() => {});
+          }
+
           setConfig(cfg);
 
           // fetch events

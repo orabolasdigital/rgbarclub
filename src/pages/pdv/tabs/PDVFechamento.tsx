@@ -366,6 +366,14 @@ export function PDVFechamento({
       });
       await setDoc(doc(db, "caixas_fechados", deterministicCaixaId), cleanRelatorio);
 
+      // Recalcular dinamicamente as médias horárias do Radar da Home cruzando os fechamentos
+      try {
+        const { recalcularRadarMovimento } = await import("../../../lib/radarMovementService");
+        recalcularRadarMovimento(db).catch(err => console.error("[Fechamento] Erro ao recalcular radar da Home:", err));
+      } catch (err) {
+        console.error("[Fechamento] Erro importando radarMovementService:", err);
+      }
+
       // Reagendar reservas não utilizadas (no-show)
       const reservados = armariosOcupados.filter((a: any) => a.status === "reservado");
       for (const arm of reservados) {

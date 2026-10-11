@@ -214,7 +214,9 @@ export function initHomeLogic() {
           RESTING: { icon: restingIconCfg, title: restingTextCfg, sub: 'RECARREGANDO AS ENERGIAS', color: '#333' }
       };
 
-      let customRadarParamsRaw = (w.HOME_CONFIG?.radarWeeklySchedule && w.HOME_CONFIG.radarWeeklySchedule[day]) || 
+      const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      let customRadarParamsRaw = (w.HOME_CONFIG?.radarMonthlySchedule && w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey] && w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey][day]) ||
+          (w.HOME_CONFIG?.radarWeeklySchedule && w.HOME_CONFIG.radarWeeklySchedule[day]) || 
           (w.HOME_CONFIG?.radarScheduleData) || 
           [
            { time: "18h", val: 18.0, pct: 15, vibe: "🔥 Começou a animação" }, { time: "19h", val: 19.0, pct: 30, vibe: "🌡️ Temperatura aumentou" },

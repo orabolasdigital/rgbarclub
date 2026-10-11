@@ -298,9 +298,21 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             const dateStr = comandaDate.toISOString().split('T')[0];
             eventsStats[eventName].edicoes.add(dateStr);
 
-            // Horários
-            const hourKey = `${comandaDate.getHours().toString().padStart(2, '0')}h`;
-            hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
+            // Horários e Tempo de Permanência
+            const saidaDate = c.horaSaida ? new Date(c.horaSaida) : null;
+            const startH = comandaDate.getHours();
+            let durHours = 2.5;
+            if (saidaDate && !isNaN(saidaDate.getTime())) {
+               durHours = (saidaDate.getTime() - comandaDate.getTime()) / (1000 * 3600);
+               if (durHours > 12) durHours = 3.5;
+               if (durHours < 0.5) durHours = 1;
+            }
+            const slots = Math.min(Math.ceil(durHours), 8);
+            for (let h = 0; h <= slots; h++) {
+               const slotH = (startH + h) % 24;
+               const hourKey = `${slotH.toString().padStart(2, '0')}h`;
+               hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
+            }
 
             // Ranking de Clientes
             const cNome = (c.clienteNome || '').trim();
@@ -732,7 +744,15 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const chartMeses = Object.keys(faturamentosMensal).sort().map(k => ({ mes: k, receita: faturamentosMensal[k] }));
       const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
       const chartDias = diasSemana.map(d => ({ dia: d, faturamento: faturamentoPorDiaSemanaGrafico[d] || 0 }));
-      const chartHorarios = Object.keys(hoursStats).sort().map(k => ({ hora: k, clientes: hoursStats[k] }));
+      const chartHorarios = Object.keys(hoursStats)
+         .sort((a, b) => {
+            const hA = parseInt(a, 10);
+            const hB = parseInt(b, 10);
+            const sA = hA < 6 ? hA + 24 : hA;
+            const sB = hB < 6 ? hB + 24 : hB;
+            return sA - sB;
+         })
+         .map(k => ({ hora: k, clientes: hoursStats[k] }));
 
       setData({
          financeiro: {

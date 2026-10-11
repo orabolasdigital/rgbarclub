@@ -1259,7 +1259,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                </ResponsiveContainer>
             </div>
             <div className="bg-white/5 border border-white/10 rounded p-4 h-64 flex flex-col">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Horários (Clientes)</h4>
+               <div className="flex justify-between items-center mb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Clock size={16} className="text-[#ff4d00]" /> Horários (Clientes)
+                  </h4>
+                  <span className="text-[10px] bg-[#ff4d00]/15 text-[#ff4d00] border border-[#ff4d00]/30 px-2 py-0.5 rounded font-bold uppercase" title="Alimenta proporcionalmente o gráfico de horários de pico da página inicial">
+                     Radar da Home
+                  </span>
+               </div>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartHorarios}>
                      <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
