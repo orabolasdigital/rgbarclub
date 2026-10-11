@@ -1422,93 +1422,70 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
                               <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Eventos de {evtDayStr.toLowerCase()} *</label>
 
-                              {/* Grid com dois boxes por linha mantido, ordenados por calendário com a data no lugar de selecionar */}
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-2 custom-scrollbar">
-                                {eventosDoDiaOrdenados.map(evt => {
-                                   const cleanTitle = cleanEventTitle(evt.title);
-                                   const isSelected = eventoSelecionado === evt.id;
-                                   const isToday = evt.targetDate === dataAberturaBase;
-                                   const dateFormatted = formatDateBR(evt.targetDate);
+                              {/* Grid com dois boxes por linha mantido, estilo negativo clean de duas cores */}
+                              {eventosDoDiaOrdenados.length > 0 ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-2 custom-scrollbar">
+                                  {eventosDoDiaOrdenados.map(evt => {
+                                     const cleanTitle = cleanEventTitle(evt.title);
+                                     const isSelected = eventoSelecionado === evt.id;
+                                     const isToday = evt.targetDate === dataAberturaBase;
 
-                                   return (
-                                      <button 
-                                        key={evt.id} 
-                                        type="button"
-                                        onClick={() => handleSelectEventoCard(evt)}
-                                        className={`border p-4 rounded-lg flex items-center justify-between transition-all text-left relative overflow-hidden group ${
-                                           isSelected 
-                                              ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white ring-2 ring-[#ff4d00]/40 shadow-lg scale-[1.01]' 
-                                              : 'border-white/10 bg-black/40 text-gray-400 opacity-50 hover:opacity-90 hover:border-gray-500 hover:bg-white/5'
-                                        }`}
-                                      >
-                                         <div className="flex items-center gap-3 min-w-0 pr-2">
-                                            <span className="text-2xl shrink-0">{evt.emoji || '📅'}</span>
-                                            <div className="flex flex-col min-w-0">
-                                               <span className={`font-oswald uppercase tracking-wider text-base md:text-lg font-bold truncate transition-colors ${
-                                                  isSelected ? 'text-[#ff4d00]' : 'text-white group-hover:text-[#ff4d00]'
-                                               }`}>
-                                                  {cleanTitle}
-                                               </span>
-                                               <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                                  {isToday && (
-                                                     <span className="bg-[#ff4d00] text-black font-oswald text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider shadow-sm">
-                                                        Turno Atual (Hoje)
-                                                     </span>
-                                                  )}
-                                                  {evt.tag && (
-                                                     <span className="bg-purple-900/60 text-purple-300 border border-purple-700/50 font-oswald text-[10px] font-bold uppercase px-2 py-0.5 rounded tracking-wider">
-                                                        ★ {evt.tag}
-                                                     </span>
-                                                  )}
-                                               </div>
-                                            </div>
-                                         </div>
+                                     // Linha de contorno no evento do dia (abertura do caixa) ou no evento selecionado
+                                     const hasHighlightBorder = isToday || isSelected;
 
-                                         {/* Em vez do botão 'Selecionar ->', exibe a data correspondente do evento na ordem de calendário */}
-                                         <div className="shrink-0 flex flex-col items-end gap-1">
-                                            <span className={`font-oswald text-xs uppercase tracking-wider px-3 py-1.5 rounded border font-bold transition-all shadow-sm ${
-                                               isSelected 
-                                                  ? 'bg-[#ff4d00] text-black border-[#ff4d00]' 
-                                                  : 'bg-white/10 text-gray-300 border-white/10 group-hover:border-white/30 group-hover:text-white'
-                                            }`}>
-                                               📅 {dateFormatted}
-                                            </span>
-                                         </div>
-                                      </button>
-                                   );
-                                })}
-                                {eventosDoDiaOrdenados.length === 0 && (
-                                   <p className="text-gray-500 font-barlow text-sm col-span-full text-center py-6 bg-white/5 border border-white/5 p-4 rounded">
-                                      Nenhum evento cadastrado para {evtDayStr}.
-                                   </p>
-                                )}
-                              </div>
+                                     return (
+                                        <button 
+                                          key={evt.id} 
+                                          type="button"
+                                          onClick={() => handleSelectEventoCard(evt)}
+                                          className={`p-3.5 rounded-lg flex items-center justify-between transition-all text-left relative cursor-pointer ${
+                                             hasHighlightBorder
+                                                ? 'border-2 border-[#ff4d00] bg-[#0a0a0a] text-white shadow-md'
+                                                : 'border border-white/10 bg-[#0a0a0a] text-white hover:border-white/30 hover:bg-white/5'
+                                          }`}
+                                        >
+                                           <div className="flex items-center gap-3 min-w-0">
+                                              <span className="text-2xl shrink-0">{evt.emoji || '📅'}</span>
+                                              <div className="flex flex-col min-w-0">
+                                                 <span className="font-oswald uppercase tracking-wider text-base md:text-lg font-bold text-white truncate">
+                                                    {cleanTitle}
+                                                 </span>
+                                                 {evt.tag && (
+                                                    <span className="text-xs font-oswald uppercase tracking-wider text-gray-400 mt-0.5 truncate">
+                                                       ★ {evt.tag}
+                                                    </span>
+                                                 )}
+                                              </div>
+                                           </div>
+                                        </button>
+                                     );
+                                  })}
+                                </div>
+                              ) : (
+                                <div className="p-6 text-center text-xs text-gray-400 font-barlow border border-white/10 rounded-lg bg-[#0a0a0a]">
+                                   Nenhum evento cadastrado para {evtDayStr}.
+                                </div>
+                              )}
 
-                              {/* SELETOR DAS 4 PRÓXIMAS DATAS DO EVENTO SELECIONADO */}
+                              {/* SELETOR DAS 4 PRÓXIMAS DATAS DO EVENTO SELECIONADO - CLEAN, SEM TAG REPETIDA */}
                               {(() => {
                                  const selectedEvtObj = eventos.find(e => e.id === eventoSelecionado);
-                                 if (!selectedEvtObj) return null;
+                                 if (!selectedEvtObj || eventosDoDiaOrdenados.length === 0) return null;
                                  const cleanTitle = cleanEventTitle(selectedEvtObj.title || '');
                                  const upcomingDates = getUpcomingDatesForEvent(selectedEvtObj, diaSemanaSelecionado, dataAberturaBase);
 
                                  return (
-                                    <div className="mt-5 p-4 rounded-lg bg-[#0d0d0d] border border-white/10 shadow-inner">
-                                       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                                          <label className="font-oswald uppercase tracking-widest text-xs text-white font-bold flex items-center gap-2">
-                                             <span>🗓️</span> Próximas Datas / Edições de <span className="text-[#ff4d00]">{cleanTitle}</span>
+                                    <div className="mt-5 p-4 rounded-lg bg-[#0a0a0a] border border-white/10">
+                                       <div className="mb-3">
+                                          <label className="font-oswald uppercase tracking-widest text-xs text-gray-300 font-bold flex items-center gap-2">
+                                             <span>🗓️</span> Próximas Datas de <span className="text-white">{cleanTitle}</span>
                                           </label>
-                                          {tagEdicaoSelecionada && (
-                                             <span className="text-purple-300 bg-purple-950/60 border border-purple-800/60 font-oswald text-xs uppercase tracking-wider font-bold px-2.5 py-0.5 rounded shadow-sm">
-                                                ★ Tag da Edição: {tagEdicaoSelecionada}
-                                             </span>
-                                          )}
                                        </div>
 
                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                                           {upcomingDates.map(d => {
                                              const isSelected = dataEdicaoEvento === d;
                                              const isToday = d === dataAberturaBase;
-                                             const dTag = getEventTagForDate(selectedEvtObj, d);
                                              const dFmt = formatDateBR(d);
 
                                              return (
@@ -1516,23 +1493,24 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                                    key={d}
                                                    type="button"
                                                    onClick={() => handleSelectDataEdicao(d)}
-                                                   className={`p-3 rounded-lg border text-center transition-all flex flex-col items-center justify-center gap-1.5 ${
+                                                   className={`p-3 rounded-lg border text-center transition-all flex flex-col items-center justify-center cursor-pointer ${
                                                       isSelected
-                                                         ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-black ring-2 ring-[#ff4d00]/30 shadow-md scale-[1.02]'
-                                                         : 'bg-black/60 text-white border-white/10 hover:border-gray-400 hover:bg-white/5'
+                                                         ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-black shadow-md'
+                                                         : isToday
+                                                         ? 'bg-black text-white border-2 border-[#ff4d00] font-bold'
+                                                         : 'bg-[#0a0a0a] text-white border-white/10 hover:border-white/30 hover:bg-white/5'
                                                    }`}
                                                 >
-                                                   <span className="font-oswald text-sm uppercase tracking-wider flex items-center gap-1">
+                                                   <span className="font-oswald text-sm uppercase tracking-wider flex items-center gap-1.5 font-bold">
                                                       {dFmt}
-                                                      {isToday && <span className={`text-[10px] px-1 py-0.2 rounded font-black ${isSelected ? 'bg-black text-[#ff4d00]' : 'bg-[#ff4d00] text-black'}`}>Hoje</span>}
+                                                      {isToday && (
+                                                         <span className={`text-[10px] px-1.5 py-0.2 rounded font-black uppercase ${
+                                                            isSelected ? 'bg-black text-[#ff4d00]' : 'bg-[#ff4d00] text-black'
+                                                         }`}>
+                                                            Hoje
+                                                         </span>
+                                                      )}
                                                    </span>
-                                                   {dTag && (
-                                                      <span className={`text-[10px] font-oswald uppercase px-1.5 py-0.5 rounded tracking-wider font-bold ${
-                                                         isSelected ? 'bg-black text-[#ff4d00]' : 'bg-purple-900/60 text-purple-200 border border-purple-700/50'
-                                                      }`}>
-                                                         ★ {dTag}
-                                                      </span>
-                                                   )}
                                                 </button>
                                              );
                                           })}
