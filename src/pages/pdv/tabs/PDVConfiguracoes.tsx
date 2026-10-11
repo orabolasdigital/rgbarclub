@@ -343,12 +343,14 @@ export function PDVConfiguracoes() {
   const isSupport = user === 'suporte' || user === 'orabolasdigital' || user.includes('orabolas');
 
   const configs = [
+     { id: 'produtos', title: 'Produtos & Estoque', desc: 'Gerenciar itens do bar, doses, cervejas, drinks, combos e controle de estoque.' },
      { id: 'entradas', title: 'Ingressos', desc: 'Configurar ingressos de eventos e valores.' },
      { id: 'armarios', title: 'Armários', desc: 'Configurar categorias e quantidades.' },
      { id: 'pagamentos', title: 'Formas de Pagamento', desc: 'Modelos de pagamento aceitos.' },
      { id: 'sistema', title: 'Sistema', desc: 'Regras gerais, fuso horário, logo e operação.' },
      { id: 'estimativas', title: 'Estimativas Diárias', desc: 'Estimativas para fallback de metas quando não há histórico.' },
      { id: 'promocoes', title: 'Promoções', desc: 'Gerenciar Junte e Ganhe, VIP Semanal, etc.' },
+     { id: 'drive', title: 'Drive & Mídias', desc: 'Upload e gerenciamento de arquivos e imagens.' },
      { id: 'historico_acoes', title: 'Auditoria / Histórico de Ações', desc: 'Log completo de movimentações realizadas no caixa, check-ins, check-outs e transferências com capacidade de restauração.' }
   ];
 
@@ -754,6 +756,10 @@ export function PDVConfiguracoes() {
                   </div>
                </div>
             );
+          case 'produtos':
+             return <PDVProdutosConsolidado />;
+          case 'drive':
+             return <PDVDrive />;
           case 'promocoes':
              return <PDVPromocoesManager />;
           case 'historico_acoes':

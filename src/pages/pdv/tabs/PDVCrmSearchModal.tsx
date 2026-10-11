@@ -1024,13 +1024,13 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
      
      if (tipoIngresso === 'promo') {
          const evTitle = eventoCaixa?.title?.toLowerCase() || '';
-         if (subTipoPromo === 'fidelidade') {
+         if (subTipoPromo === 'fidelidade' || subTipoPromo === '1ª HORA' || subTipoPromo === '1a_hora') {
             const dayOfWeek = new Date().getDay();
             const curHour = new Date().getHours();
-            // Allow Sunday (0) or Tuesday (2) or any day if event string has Sunday/Tuesday
-            const isTueOrSun = dayOfWeek === 0 || dayOfWeek === 2 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Terça');
-            if (!isTueOrSun || curHour !== 18) {
-                alert('Promoção Fidelidade disponível apenas Terças e Domingos das 18h às 19h.');
+            // Quartas (3) e Domingos (0) das 18h às 19h
+            const isWedOrSun = dayOfWeek === 0 || dayOfWeek === 3 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Quarta');
+            if (!isWedOrSun || curHour !== 18) {
+                alert('Promoção 1ª Hora disponível apenas Quartas e Domingos das 18h às 19h.');
                 return;
             }
          } else if (subTipoPromo === 'FIST CLUB' || subTipoPromo === 'fist club') {

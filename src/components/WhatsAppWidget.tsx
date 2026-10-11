@@ -246,8 +246,14 @@ export function WhatsAppWidget() {
       setLoading(false);
       setIsOpen(false);
 
-      // 3. Formatar a mensagem de WhatsApp perfeitamente
-      const textMessage = `*Novo Contato via Site*\n\n*Nome:* ${formData.name.trim()}\n*WhatsApp:* ${formData.phone}\n*Assunto:* ${formData.subject}\n*Tipo:* ${formData.visitorType}`;
+      // 3. Formatar a mensagem de WhatsApp respeitando a configuração do painel
+      let textMessage = (wppConfig as any)?.msgGeral || 'Oi Rick,\nVim pelo site!\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Assunto: {assunto}\n- Tipo: {classificacao}';
+      textMessage = textMessage
+        .replace(/{nome}/gi, formData.name.trim())
+        .replace(/{whatsapp}/gi, formData.phone)
+        .replace(/{assunto}/gi, formData.subject)
+        .replace(/{classificacao}/gi, formData.visitorType)
+        .replace(/{tipo}/gi, formData.visitorType);
       
       const cleanCentralNum = ((wppConfig as any)?.centralNumber || '5511926596659').replace(/\D/g, '');
       window.open(`https://wa.me/${cleanCentralNum}?text=${encodeURIComponent(textMessage)}`, '_blank');

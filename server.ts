@@ -3527,16 +3527,29 @@ app.post("/api/admin/automations/trigger-flow", async (req, res) => {
     };
 
     let rawSubject = template.subject;
+    let customInnerHtml = "";
     
-    // Verificar se há assunto customizado no email_flows
+    // Verificar se há configuração customizada no email_flows
     const flowSnap = await db.collection("email_flows").doc(flowId).get();
-    if (flowSnap.exists && flowSnap.data().emailSubject && flowSnap.data().emailSubject.trim()) {
-      rawSubject = flowSnap.data().emailSubject.trim();
+    if (flowSnap.exists) {
+      const flowDocData = flowSnap.data();
+      if (flowDocData.active === false) {
+        console.log(`[TRIGGER FLOW ENDPOINT] Fluxo ${flowId} desativado (active === false). Envio ignorado.`);
+        return res.status(200).json({ success: false, ignored: true, message: `Fluxo ${flowId} está inativo.` });
+      }
+      if (flowDocData.emailSubject && flowDocData.emailSubject.trim()) {
+        rawSubject = flowDocData.emailSubject.trim();
+      }
+      if (flowDocData.customHtml && typeof flowDocData.customHtml === 'string' && flowDocData.customHtml.trim()) {
+        customInnerHtml = flowDocData.customHtml.trim();
+      }
     }
 
     const payload = data || {};
     const finalSubject = replaceTemplateVariables(rawSubject, payload);
-    const innerContent = template.body(payload);
+    const innerContent = customInnerHtml 
+      ? replaceTemplateVariables(customInnerHtml, payload)
+      : template.body(payload);
 
     const fullHtml = `
       <!DOCTYPE html>
