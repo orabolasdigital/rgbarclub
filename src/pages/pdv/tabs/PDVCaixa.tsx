@@ -1126,9 +1126,9 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       </div>
 
       {!caixaAberto ? (
-        <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full mt-4">
+        <div className="flex flex-col gap-8 w-full mt-4">
            {/* Assistente de Passos de Abertura */}
-           <div className="bg-black/50 border border-white/10 p-6 rounded shadow-lg">
+           <div className="bg-black/50 border border-white/10 p-6 rounded shadow-lg max-w-3xl mx-auto w-full">
                <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
                    {(tipoTurno === 'locacao' ? [
                       { key: 'responsavel', label: '1. Responsável', emoji: '👤' },
@@ -2148,20 +2148,25 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
            </div>
 
            {/* Painel Histórico de Fechamentos */}
-           <div className="mt-6 flex flex-col gap-4">
-             <h3 className="font-oswald text-xl uppercase tracking-widest text-white flex items-center gap-2">
-               <Article size={24} className="text-[#ff4d00]" /> Histórico de Fechamentos
-             </h3>
-             <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
-               <table className="w-full text-left border-collapse">
+           <div className="w-full max-w-7xl mx-auto flex flex-col gap-4 mt-6">
+             <div className="flex justify-between items-center">
+               <h3 className="font-oswald text-xl uppercase tracking-widest text-white flex items-center gap-2">
+                 <Article size={24} className="text-[#ff4d00]" /> Histórico de Fechamentos
+               </h3>
+               <span className="text-xs font-barlow text-gray-400">
+                 {recentCaixas.length} fechamentos recentes
+               </span>
+             </div>
+             <div className="bg-[#111] border border-white/10 rounded overflow-x-auto shadow-md">
+               <table className="w-full text-left border-collapse min-w-[800px]">
                  <thead>
-                   <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest bg-black">
-                     <th className="py-3 px-4">Data Fechamento</th>
-                     <th className="py-3 px-4">Abertura</th>
-                     <th className="py-3 px-4">Evento</th>
-                     <th className="py-3 px-4">Faturamento</th>
-                     <th className="py-3 px-4">Responsável</th>
-                     <th className="py-3 px-4">Ação</th>
+                   <tr className="border-b border-white/10 text-gray-400 font-oswald text-xs uppercase tracking-widest bg-black">
+                     <th className="py-3.5 px-4 whitespace-nowrap">Data Fechamento</th>
+                     <th className="py-3.5 px-4 whitespace-nowrap">Abertura</th>
+                     <th className="py-3.5 px-4 whitespace-nowrap">Evento / Modalidade</th>
+                     <th className="py-3.5 px-4 whitespace-nowrap text-right">Faturamento</th>
+                     <th className="py-3.5 px-4 whitespace-nowrap">Responsável</th>
+                     <th className="py-3.5 px-4 whitespace-nowrap text-center">Ação</th>
                    </tr>
                  </thead>
                  <tbody className="font-barlow text-sm text-gray-300">
@@ -2171,29 +2176,37 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                          key={f.id}
                          className="border-b border-white/5 hover:bg-white/5 transition-colors"
                        >
-                         <td className="py-3 px-4">
-                           {f.dataFechamento ? new Date(f.dataFechamento).toLocaleDateString("pt-BR") : "-"} {" "}
-                           {f.dataFechamento ? new Date(f.dataFechamento).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                         <td className="py-3.5 px-4 whitespace-nowrap">
+                           <span className="text-white font-medium">
+                             {f.dataFechamento ? new Date(f.dataFechamento).toLocaleDateString("pt-BR") : "-"}
+                           </span>{" "}
+                           <span className="text-gray-400 text-xs">
+                             {f.dataFechamento ? new Date(f.dataFechamento).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                           </span>
                          </td>
-                         <td className="py-3 px-4">
-                           {f.dataAbertura ? new Date(f.dataAbertura).toLocaleDateString("pt-BR") : "-"} {" "}
-                           {f.dataAbertura ? new Date(f.dataAbertura).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                         <td className="py-3.5 px-4 whitespace-nowrap">
+                           <span className="text-gray-300">
+                             {f.dataAbertura ? new Date(f.dataAbertura).toLocaleDateString("pt-BR") : "-"}
+                           </span>{" "}
+                           <span className="text-gray-500 text-xs">
+                             {f.dataAbertura ? new Date(f.dataAbertura).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                           </span>
                          </td>
-                         <td className="py-3 px-4">
-                           {f.evento || "Sem Evento"}
+                         <td className="py-3.5 px-4 whitespace-nowrap font-medium text-white">
+                           {f.evento || (f.isLocacao ? `Locação: ${f.locacaoDetalhes?.tipoNome || 'Privada'}` : "Sem Evento")}
                          </td>
-                         <td className="py-3 px-4 text-green-500 font-bold">
-                           R$ {Number(f.faturamentoTotal || 0).toFixed(2).replace(".", ",")}
+                         <td className="py-3.5 px-4 whitespace-nowrap text-right text-green-400 font-oswald font-bold text-base">
+                           R$ {Number(f.faturamentoTotal !== undefined ? f.faturamentoTotal : (f.faturamentoLiquido !== undefined ? f.faturamentoLiquido : ((f.totalDinheiroSistema || 0) + (f.totalMaquininhaSistema || 0))) || 0).toFixed(2).replace(".", ",")}
                          </td>
-                         <td className="py-3 px-4">
-                           {f.funcionarioFechamento || f.funcionarioAbertura}
+                         <td className="py-3.5 px-4 whitespace-nowrap text-gray-300">
+                           {f.funcionarioFechamento || f.funcionarioAbertura || f.operadorResponsavel || "Sistema"}
                          </td>
-                         <td className="py-3 px-4">
+                         <td className="py-3.5 px-4 whitespace-nowrap text-center">
                            <button
                              onClick={() => generateFechamentoPDF(f)}
-                             className="text-[#ff4d00] hover:text-white underline font-oswald tracking-widest text-xs uppercase"
+                             className="bg-white/5 hover:bg-[#ff4d00] hover:text-black border border-white/10 px-3 py-1.5 rounded text-[#ff4d00] font-oswald tracking-widest text-xs uppercase transition-all inline-flex items-center gap-1.5"
                            >
-                             Baixar PDF
+                             <Article size={14} /> Baixar PDF
                            </button>
                          </td>
                        </tr>
@@ -2205,10 +2218,10 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                        </td>
                      </tr>
                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                 </tbody>
+               </table>
+             </div>
+           </div>
          </div>
        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
