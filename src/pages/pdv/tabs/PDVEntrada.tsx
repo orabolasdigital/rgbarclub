@@ -132,6 +132,31 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
      return LockKey;
   };
 
+  const getActiveDate = () => {
+    if (eventoCaixa && eventoCaixa.date) {
+      return eventoCaixa.date;
+    }
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  };
+
+  const isEventToday = (evDateStr: string | null) => {
+    if (!evDateStr) return false;
+    const actDate = getActiveDate();
+    const actDateBR = actDate.split('-').reverse().join('/');
+    const clean = evDateStr.split('T')[0].trim();
+    if (clean === actDate || clean === actDateBR) return true;
+    if (clean.includes('/')) {
+      const [d, m, y] = clean.split('/');
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` === actDate;
+    }
+    if (clean.includes('-')) {
+      const [y, m, d] = clean.split('-');
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` === actDate;
+    }
+    return false;
+  };
+
   const fetchArmarios = async (isBackground = false) => {
     if (!isBackground && armarios.length === 0) {
       setLoading(true);
@@ -349,7 +374,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         a.status === 'livre' && 
         parseInt(a.numero) >= 30 && 
         parseInt(a.numero) <= 70
-      ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
+      ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
 
       if (armariosDisponiveis.length > 0) {
         const snapCompras = await getDocs(collection(db, 'compras'));
@@ -398,7 +423,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
             if (!c.armarioAlocado) {
               if (armariosDisponiveis.length === 0) break;
-              const armAlocado = armariosDisponiveis.pop();
+              const armAlocado = armariosDisponiveis.shift();
               if (armAlocado) {
                 console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
                 const updateObj = {
@@ -409,7 +434,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
                   codigoSite: voucherCode,
                   eventDate: activeDate,
-                  reservadoEm: new Date().toISOString()
+                  eventoNome: c.nomeEvento || c.items?.title || c.ingresso?.eventoNome || 'Ingresso Antecipado',
+                  reservadoEm: new Date().toISOString(),
+                  isAntecipado: true
                 };
                 const batch = writeBatch(db);
                 batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
@@ -714,7 +741,25 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     }
   };
 
-  const filteredArmarios = filtroCat === 'Todos' ? armarios : armarios.filter(a => a.categoria === filtroCat);
+  const displayedArmarios = armarios.map(arm => {
+    // Quando o caixa estiver aberto, exibe como reservado APENAS os armários daquela noite/evento
+    if (caixaAberto && arm.status === 'reservado') {
+      const matchDate = isEventToday(arm.eventDate);
+      if (!matchDate) {
+        return {
+          ...arm,
+          status: 'livre',
+          clienteNome: '',
+          eventoNome: '',
+          codigoSite: '',
+          isAntecipado: false
+        };
+      }
+    }
+    return arm;
+  });
+
+  const filteredArmarios = filtroCat === 'Todos' ? displayedArmarios : displayedArmarios.filter(a => a.categoria === filtroCat);
 
   const getIconColorForCat = (cat: string) => {
      if (cat === 'Fumante') return 'text-cyan-500';
@@ -777,19 +822,19 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
     }
 
-    // 5. Antecipado / Reserva do Site
-    const isAntecipado = !!(
+    // 5. Reserva do Site / Antecipado
+    const isReservado = !!(
       arm.status === 'reservado' ||
-      arm.isAntecipado ||
+      (arm.status === 'ocupado' && arm.isAntecipado) ||
+      (arm.status === 'ocupado' && arm.codigoSite) ||
       comanda?.isAntecipado ||
-      arm.codigoSite ||
       comanda?.codigoSite ||
       comanda?.voucher ||
       comanda?.tipoIngresso?.toLowerCase()?.includes('site') ||
       comanda?.tipoIngresso?.toLowerCase()?.includes('antecip')
     );
-    if (isAntecipado) {
-      return { label: 'ANTECIPADO', bgClass: 'bg-sky-600 text-white font-black' };
+    if (isReservado) {
+      return { label: 'RESERVADO', bgClass: 'bg-purple-600 text-white font-black' };
     }
 
     // 6. Cliente Novo (1ª vez / voucher de boas-vindas)
@@ -802,7 +847,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       comanda?.tipoIngresso?.toLowerCase()?.includes('primeira')
     );
     if (isNovo) {
-      return { label: 'NOVO', bgClass: 'bg-purple-600 text-white font-black' };
+      return { label: 'NOVO', bgClass: 'bg-blue-600 text-white font-black' };
     }
 
     return null;
@@ -999,7 +1044,18 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
                 {/* Rodapé: Primeiro nome do ocupante visível se ocupado/reservado */}
                 <div className="w-full flex items-center justify-center min-h-[18px]">
-                   {primeiroNome ? (
+                   {arm.status === 'reservado' && !caixaAberto ? (
+                     <div className="flex flex-col items-center justify-center w-full px-1">
+                       <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
+                         {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'RESERVADO'}
+                       </span>
+                       {arm.eventoNome && (
+                         <span className="text-[9px] font-barlow text-purple-300 uppercase tracking-tight truncate max-w-full text-center leading-none mt-0.5" title={arm.eventoNome}>
+                           {arm.eventoNome.replace(/^(Antecipado:\s*|Ingresso:\s*)/i, '')}
+                         </span>
+                       )}
+                     </div>
+                   ) : primeiroNome ? (
                      <span className="text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full px-1 text-center leading-tight">
                        {primeiroNome}
                      </span>
