@@ -622,7 +622,7 @@ export function PDV() {
   };
 
   const tabs = [
-    { id: "dashboard", label: "Dashboard", icon: Monitor },
+    { id: "dashboard", label: "Painel", icon: Monitor },
     { id: "caixa", label: "Caixa", icon: Calculator },
     { id: "entrada", label: "Armário", icon: Ticket },
     { id: "consumo", label: "Comanda", icon: Receipt },

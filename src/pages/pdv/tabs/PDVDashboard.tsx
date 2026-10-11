@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass, X, WhatsappLogo, Phone, Envelope, Printer, Article, UserCircle } from '@phosphor-icons/react';
+import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass, X, WhatsappLogo, Phone, Envelope, Printer, Article, UserCircle, Package, ArrowLeft, ArrowRight, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
@@ -17,6 +17,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [loadingContact, setLoadingContact] = useState(false);
   const [processingBaixa, setProcessingBaixa] = useState(false);
+
+  // State for Reservas de Produtos da Loja & Toys
+  const [reservasSearch, setReservasSearch] = useState('');
+
+  // State for Fechamentos search & pagination
+  const [fechamentoSearch, setFechamentoSearch] = useState('');
+  const [fechamentoPage, setFechamentoPage] = useState(1);
+  const FECHAMENTOS_PER_PAGE = 10;
 
   const getValidadeDate = (dataEventoStr: string, dataCompraStr?: string) => {
     let baseDate: Date | null = null;
@@ -52,7 +60,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       const termName = (ing.clienteNome || '').trim();
       const termEmail = (ing.clienteEmail || ing.email || '').trim().toLowerCase();
       const termPhone = (ing.clienteWhatsapp || ing.whatsapp || ing.telefone || '').replace(/\D/g, '');
-
       const termDoc = (ing.clienteDocumento || ing.documento || ing.cpf || '').replace(/\D/g, '');
 
       let contactMatch: any = null;
@@ -223,6 +230,49 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     return list;
   }, [movimento?.entradasSite, entradasSearch, entradasSortField, entradasSortDirection]);
 
+  // Reservas de produtos filtradas
+  const filteredReservas = React.useMemo(() => {
+    const rawList = operacao?.reservasProdutos || [];
+    if (!reservasSearch.trim()) return rawList;
+    const q = reservasSearch.toLowerCase().trim();
+    return rawList.filter((r: any) => {
+      const cli = (r.clienteNome || '').toLowerCase();
+      const itens = (r.itens || '').toLowerCase();
+      const cod = (r.codigo || '').toLowerCase();
+      const cat = (r.categoria || '').toLowerCase();
+      return cli.includes(q) || itens.includes(q) || cod.includes(q) || cat.includes(q);
+    });
+  }, [operacao?.reservasProdutos, reservasSearch]);
+
+  // Fechamentos filtrados e paginados
+  const { paginatedFechamentos, totalFechamentoPages, totalFechamentosCount } = React.useMemo(() => {
+    const rawList = operacao?.fechamentosFull || operacao?.fechamentos || [];
+    let list = [...rawList];
+
+    if (fechamentoSearch.trim()) {
+      const q = fechamentoSearch.toLowerCase().trim();
+      list = list.filter((f: any) => {
+        const dtFech = f.dataFechamento ? new Date(f.dataFechamento).toLocaleDateString('pt-BR') : '';
+        const dtAbert = f.dataAbertura ? new Date(f.dataAbertura).toLocaleDateString('pt-BR') : '';
+        const evt = (f.evento || '').toLowerCase();
+        const op = (f.operadorResponsavel || f.funcionarioFechamento || f.usuarioNome || '').toLowerCase();
+        return dtFech.includes(q) || dtAbert.includes(q) || evt.includes(q) || op.includes(q) || String(f.id || '').includes(q);
+      });
+    }
+
+    const totalCount = list.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / FECHAMENTOS_PER_PAGE));
+    const safePage = Math.min(fechamentoPage, totalPages);
+    const startIndex = (safePage - 1) * FECHAMENTOS_PER_PAGE;
+    const pageItems = list.slice(startIndex, startIndex + FECHAMENTOS_PER_PAGE);
+
+    return {
+      paginatedFechamentos: pageItems,
+      totalFechamentoPages: totalPages,
+      totalFechamentosCount: totalCount
+    };
+  }, [operacao?.fechamentosFull, operacao?.fechamentos, fechamentoSearch, fechamentoPage]);
+
   if (!data) {
      return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
   }
@@ -240,10 +290,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
      setUpdatingStock(false);
   };
 
-  const hasCriticalStock = localStock.some(p => Number(p.novoEstoque || 0) <= 0);
-
   const getMetaIndicator = (real: number, target: number) => {
-    if (target === undefined) return null;
+    if (target === undefined || target === 0) return null;
     const superou = real >= target;
     return superou ? (
       <CaretUp className="text-green-500 inline-block align-middle ml-1" size={14} weight="bold" />
@@ -252,10 +300,18 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     );
   };
 
+  const diasSemanaNomes = [
+    { key: 'quarta', diaNum: 3, label: 'Quarta' },
+    { key: 'quinta', diaNum: 4, label: 'Quinta' },
+    { key: 'sexta', diaNum: 5, label: 'Sexta' },
+    { key: 'sabado', diaNum: 6, label: 'Sábado' },
+    { key: 'domingo', diaNum: 0, label: 'Domingo' }
+  ];
+
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2 animate-in slide-in-from-bottom-4">
       
-      {/* 1. FINANCEIRO */}
+      {/* 1. SEÇÃO FINANCEIRO */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Financeiro</h2>
          
@@ -269,81 +325,107 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   <p className="font-barlow text-sm text-gray-400">
                      {caixaAberto 
                        ? (financeiro.faturamentoTurno < financeiro.metaFinanceira 
-                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta.` 
-                         : `Meta atingida! Parabéns!`)
-                       : `Faturamento consolidado do mês vigente.`}
+                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta do dia.` 
+                         : `Meta do dia atingida! Parabéns!`)
+                       : (financeiro.restanteMetaMes > 0 
+                         ? `Faltam R$ ${financeiro.restanteMetaMes.toFixed(2).replace('.', ',')} para atingir a meta do mês.`
+                         : `Meta do mês atingida! Parabéns!`)}
                   </p>
                </div>
                <div className="text-right">
                   <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white">
                      R$ {financeiro.faturamentoTurno.toFixed(2).replace('.', ',')}
                   </h2>
-                  {caixaAberto && (
-                     <p className="font-barlow font-bold tracking-widest text-xs text-gray-500 uppercase mt-1">
-                        Meta: R$ {financeiro.metaFinanceira.toFixed(2).replace('.', ',')}
-                     </p>
-                  )}
+                  <p className="font-barlow font-bold tracking-widest text-xs text-gray-500 uppercase mt-1">
+                     Meta: R$ {(caixaAberto ? financeiro.metaFinanceira : financeiro.metaMensal).toFixed(2).replace('.', ',')}
+                  </p>
                </div>
             </div>
-            {caixaAberto && (
+
+            {/* BARRA DE PROGRESSO DO FINANCEIRO (CAIXA ABERTO OU FECHADO) */}
+            {caixaAberto ? (
                <>
                   <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
                      <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${financeiro.progressoFechadas}%` }}></div>
-                     <div className="h-full transition-all duration-1000 bg-[#b33000]" title={`Antecipado: R$ ${(financeiro.receitaAntecipada||0).toFixed(2).replace('.',',')}`} style={{ width: `${financeiro.progressoAntecipado ?? 0}%` }}></div>
+                     <div className="h-full transition-all duration-1000 bg-[#b33000]" title={`Antecipado: R$ ${(financeiro.receitaAntecipada || 0).toFixed(2).replace('.', ',')}`} style={{ width: `${financeiro.progressoAntecipado ?? 0}%` }}></div>
                      <div className="h-full transition-all duration-1000 bg-white/15 animate-pulse" style={{ width: `${financeiro.progressoAbertas}%` }}></div>
                   </div>
                   <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
                      <div className="flex gap-4">
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Confirmado</span>
-                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#b33000]"></div> Antecipado (R$ {(financeiro.receitaAntecipada||0).toFixed(2).replace('.',',')})</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#b33000]"></div> Antecipado (R$ {(financeiro.receitaAntecipada || 0).toFixed(2).replace('.', ',')})</span>
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-white/20 animate-pulse"></div> Pendente</span>
                      </div>
                      <span>{financeiro.progressoMeta.toFixed(1)}%</span>
                   </div>
                </>
+            ) : (
+               <>
+                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
+                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${Math.min(100, financeiro.progressoMetaMes)}%` }}></div>
+                  </div>
+                  <div className="flex justify-between font-barlow text-xs text-gray-400 font-bold mt-1">
+                     <div className="flex gap-4 items-center">
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Faturado no Mês: R$ {financeiro.faturamentoTurno.toFixed(2).replace('.', ',')}</span>
+                        <span className="text-gray-500">|</span>
+                        <span className="text-gray-400">Meta: R$ {financeiro.metaMensal.toFixed(2).replace('.', ',')}</span>
+                     </div>
+                     <span className="text-[#ff4d00] font-black">{financeiro.progressoMetaMes.toFixed(1)}%</span>
+                  </div>
+               </>
             )}
          </div>
 
-         {/* TICKETS MÉDIOS */}
+         {/* TICKETS MÉDIOS (BASEADOS NOS FECHAMENTOS DE CAIXA) */}
          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2">
                <Ticket size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">T.M. Entrada</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">T.M. Entrada (Fechamentos)</p>
                <h3 className="font-oswald text-2xl text-white">R$ {financeiro.ticketMedioEntrada.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2">
                <BeerBottle size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">T.M. Consumo</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">T.M. Consumo (Fechamentos)</p>
                <h3 className="font-oswald text-2xl text-white">R$ {financeiro.ticketMedioConsumo.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className="bg-white/5 border border-[#ff4d00]/30 rounded p-4 flex flex-col items-center text-center gap-2">
                <Money size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">T.M. Geral</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">T.M. Geral (Fechamentos)</p>
                <h3 className="font-oswald text-2xl text-[#ff4d00]">R$ {financeiro.ticketMedioGeral.toFixed(2).replace('.', ',')}</h3>
             </div>
          </div>
       </section>
 
-      {/* 2. MOVIMENTO */}
+      {/* 2. SEÇÃO MOVIMENTO */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Movimento</h2>
          
-         {/* META CLIENTES / CLIENTES DO MÊS */}
+         {/* META DE CLIENTES (HOJE OU MÊS VIGENTE) */}
          <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Users size={24} /> {caixaAberto ? 'Meta de Clientes' : 'Clientes no Mês'}
+                     <Users size={24} /> {caixaAberto ? 'Meta de Clientes (Hoje)' : 'Meta de Clientes no Mês'}
                   </h3>
+                  <p className="font-barlow text-sm text-gray-400">
+                     {caixaAberto
+                       ? (movimento.currentTotalClientes < movimento.metaClientes 
+                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje.` 
+                         : `Meta de clientes de hoje atingida!`)
+                       : (movimento.clientesMesAtual < 500 
+                         ? `Faltam ${500 - movimento.clientesMesAtual} clientes para atingir a meta mensal de 500 clientes.` 
+                         : `Meta mensal de 500 clientes atingida com sucesso!`)}
+                  </p>
                </div>
                <div className="text-right">
                   <h2 className="font-oswald font-bold text-3xl text-white">
-                     {movimento.currentTotalClientes} 
-                     {caixaAberto && <span className="text-sm text-gray-500">/ {Math.round(movimento.metaClientes)}</span>}
+                     {caixaAberto ? movimento.currentTotalClientes : movimento.clientesMesAtual} 
+                     <span className="text-sm text-gray-500"> / {caixaAberto ? Math.round(movimento.metaClientes) : 500}</span>
                   </h2>
                </div>
             </div>
-            {caixaAberto && (
+
+            {caixaAberto ? (
                <>
                   <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
                      <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${movimento.progressoClientesFechados}%` }}></div>
@@ -354,509 +436,808 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Confirmado</span>
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-white/20 animate-pulse"></div> Pendente</span>
                      </div>
-                     <span>{movimento.progressoClientes.toFixed(1)}%</span>
+                     <span>{movimento.progressoClientesFechados.toFixed(1)}%</span>
+                  </div>
+               </>
+            ) : (
+               <>
+                  <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden mt-2 border border-white/10 flex">
+                     <div className="h-full transition-all duration-1000 bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${Math.min(100, movimento.progressoClientesMes)}%` }}></div>
+                  </div>
+                  <div className="flex justify-between font-barlow text-xs text-gray-400 font-bold mt-1">
+                     <div className="flex gap-4">
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Novos: {movimento.novosMesAtual} / 100</span>
+                        <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-white/50"></div> Membros: {movimento.membrosMesAtual} / 400</span>
+                     </div>
+                     <span className="text-[#ff4d00] font-bold">{movimento.progressoClientesMes.toFixed(1)}% da Meta</span>
                   </div>
                </>
             )}
-                 {/* TIPOS DE CLIENTES & ENTRADAS */}
+         </div>
+
+         {/* TABELAS: TIPOS DE CLIENTES & TIPOS DE ENTRADAS (QUARTA A DOMINGO + HOJE) */}
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* TIPOS DE CLIENTES */}
-            <div className="bg-white/5 border border-white/10 rounded p-4">
-               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                     Tipos de Clientes
-                     {movimento.useHistoricalAverage && (
-                        <span className="text-[9px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
-                           Média 90 dias
-                        </span>
-                     )}
-                  </h4>
-               </div>
-               <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm font-barlow">
-                     <thead>
-                        <tr className="border-b border-white/10 text-gray-500">
-                           <th className="py-2">Perfil</th>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <th key={idx} className="py-2 text-center">{d.dateStr}</th>
-                           ))}
-                        </tr>
-                     </thead>
-                     <tbody>
-                        <tr className="border-b border-white/5 text-white">
-                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><UserPlus className="text-[#ff4d00]"/> Novos</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => {
-                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
-                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
-                              const target = metaDoDia.novos || 0;
-                              return (
-                                 <td key={idx} className="py-2 text-center text-[#ff4d00] font-bold font-oswald text-lg">
-                                    <div className="flex flex-col items-center">
-                                       <div className="flex items-center justify-center">
-                                          <span>{d.novos}</span>
-                                          {getMetaIndicator(d.novos, target)}
+            
+            {/* TABELA: TIPOS DE CLIENTES */}
+            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col justify-between">
+               <div>
+                  <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                        <Users size={18} className="text-[#ff4d00]" /> Tipos de Cliente (Mês Vigente)
+                     </h4>
+                     <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
+                        Meta: 500/mês
+                     </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left border-collapse text-sm font-barlow">
+                        <thead>
+                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                              <th className="py-2">Perfil</th>
+                              {diasSemanaNomes.map(d => (
+                                 <th key={d.key} className="py-2 text-center">{d.label}</th>
+                              ))}
+                              {caixaAberto && (
+                                 <th className="py-2 text-center text-[#ff4d00] font-bold bg-[#ff4d00]/10 rounded">Hoje</th>
+                              )}
+                           </tr>
+                        </thead>
+                        <tbody>
+                           {/* LINHA NOVOS */}
+                           <tr className="border-b border-white/5 text-white">
+                              <td className="py-2 flex items-center gap-2 whitespace-nowrap">
+                                 <UserPlus className="text-[#ff4d00]" size={16} /> Novos
+                              </td>
+                              {diasSemanaNomes.map(d => {
+                                 const dadosDia = movimento.matrizSemana?.[d.key] || {};
+                                 const metaDia = movimento.metasProporcionais?.[d.diaNum]?.novos || 0;
+                                 const val = dadosDia.novos || 0;
+                                 return (
+                                    <td key={d.key} className="py-2 text-center font-oswald text-base">
+                                       <div className="flex flex-col items-center">
+                                          <div className="flex items-center justify-center font-bold text-[#ff4d00]">
+                                             <span>{val}</span>
+                                             {getMetaIndicator(val, metaDia)}
+                                          </div>
+                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {metaDia}</span>
                                        </div>
-                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                    </td>
+                                 );
+                              })}
+                              {caixaAberto && (
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
+                                    <div className="flex flex-col items-center font-bold text-[#ff4d00]">
+                                       <span>{movimento.matrizSemana?.hoje?.novos || 0}</span>
+                                       <span className="text-[10px] text-gray-400 font-medium">Meta: {movimento.matrizSemana?.hoje?.meta?.novos || 5}</span>
                                     </div>
                                  </td>
-                              );
-                           })}
-                        </tr>
-                        <tr className="border-b border-white/5 text-white">
-                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Users className="text-[#ff4d00]"/> Cadastrados</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => {
-                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
-                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
-                              const target = metaDoDia.cadastrados || 0;
-                              return (
-                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
-                                    <div className="flex flex-col items-center">
-                                       <div className="flex items-center justify-center">
-                                          <span>{d.cadastrados}</span>
-                                          {getMetaIndicator(d.cadastrados, target)}
-                                       </div>
-                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
-                                    </div>
-                                 </td>
-                              );
-                           })}
-                        </tr>
+                              )}
+                           </tr>
 
-                     </tbody>
-                  </table>
+                           {/* LINHA MEMBROS */}
+                           <tr className="border-b border-white/5 text-white">
+                              <td className="py-2 flex items-center gap-2 whitespace-nowrap">
+                                 <Users className="text-[#ff4d00]" size={16} /> Membros
+                              </td>
+                              {diasSemanaNomes.map(d => {
+                                 const dadosDia = movimento.matrizSemana?.[d.key] || {};
+                                 const metaDia = movimento.metasProporcionais?.[d.diaNum]?.membros || 0;
+                                 const val = dadosDia.membros || 0;
+                                 return (
+                                    <td key={d.key} className="py-2 text-center font-oswald text-base">
+                                       <div className="flex flex-col items-center">
+                                          <div className="flex items-center justify-center font-bold text-gray-300">
+                                             <span>{val}</span>
+                                             {getMetaIndicator(val, metaDia)}
+                                          </div>
+                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {metaDia}</span>
+                                       </div>
+                                    </td>
+                                 );
+                              })}
+                              {caixaAberto && (
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
+                                    <div className="flex flex-col items-center font-bold text-white">
+                                       <span>{movimento.matrizSemana?.hoje?.membros || 0}</span>
+                                       <span className="text-[10px] text-gray-400 font-medium">Meta: {movimento.matrizSemana?.hoje?.meta?.membros || 20}</span>
+                                    </div>
+                                 </td>
+                              )}
+                           </tr>
+                        </tbody>
+                     </table>
+                  </div>
+               </div>
+
+               {/* BARRA DE META DO MÊS PARA CLIENTES (NOVOS X MEMBROS) */}
+               <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2">
+                  <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
+                     <span>Progresso da Meta Mensal de Clientes (Novos 100 / Membros 400):</span>
+                     <span className="text-[#ff4d00] font-bold">{movimento.clientesMesAtual} de 500 ({movimento.progressoClientesMes.toFixed(1)}%)</span>
+                  </div>
+                  <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden flex border border-white/10">
+                     <div className="h-full bg-[#ff4d00]" title={`Novos: ${movimento.novosMesAtual}/100`} style={{ width: `${Math.min(20, (movimento.novosMesAtual / 500) * 100)}%` }}></div>
+                     <div className="h-full bg-white/40" title={`Membros: ${movimento.membrosMesAtual}/400`} style={{ width: `${Math.min(80, (movimento.membrosMesAtual / 500) * 100)}%` }}></div>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-gray-500">
+                     <span>Novos: {movimento.novosMesAtual}/100 {movimento.novosMesAtual < 100 ? `(faltam ${100 - movimento.novosMesAtual})` : '✓ Concluído'}</span>
+                     <span>Membros: {movimento.membrosMesAtual}/400 {movimento.membrosMesAtual < 400 ? `(faltam ${400 - movimento.membrosMesAtual})` : '✓ Concluído'}</span>
+                  </div>
                </div>
             </div>
 
-            {/* TIPOS DE ENTRADAS */}
-            <div className="bg-white/5 border border-white/10 rounded p-4">
-               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                     Tipos de Entrada
-                     {movimento.useHistoricalAverage && (
-                        <span className="text-[9px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
-                           Média 90 dias
-                        </span>
-                     )}
-                  </h4>
+            {/* TABELA: TIPOS DE ENTRADAS */}
+            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col justify-between">
+               <div>
+                  <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                        <Ticket size={18} className="text-[#ff4d00]" /> Tipos de Entrada (Mês Vigente)
+                     </h4>
+                     <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                        Soma do Mês
+                     </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                     <table className="w-full text-left border-collapse text-sm font-barlow">
+                        <thead>
+                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                              <th className="py-2">Tipo</th>
+                              {diasSemanaNomes.map(d => (
+                                 <th key={d.key} className="py-2 text-center">{d.label}</th>
+                              ))}
+                              {caixaAberto && (
+                                 <th className="py-2 text-center text-[#ff4d00] font-bold bg-[#ff4d00]/10 rounded">Hoje</th>
+                              )}
+                           </tr>
+                        </thead>
+                        <tbody>
+                           {/* BALCÃO */}
+                           <tr className="border-b border-white/5 text-white">
+                              <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Ticket className="text-[#ff4d00]" size={16} /> Balcão</td>
+                              {diasSemanaNomes.map(d => {
+                                 const val = movimento.matrizSemana?.[d.key]?.balcao || 0;
+                                 const target = movimento.metasProporcionais?.[d.diaNum]?.balcao || 0;
+                                 return (
+                                    <td key={d.key} className="py-2 text-center font-oswald text-base">
+                                       <div className="flex flex-col items-center">
+                                          <div className="flex items-center justify-center font-bold text-gray-300">
+                                             <span>{val}</span>
+                                             {getMetaIndicator(val, target)}
+                                          </div>
+                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                       </div>
+                                    </td>
+                                 );
+                              })}
+                              {caixaAberto && (
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-white">
+                                    {movimento.matrizSemana?.hoje?.balcao || 0}
+                                 </td>
+                              )}
+                           </tr>
+
+                           {/* PROMO */}
+                           <tr className="border-b border-white/5 text-white">
+                              <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Tag className="text-[#ff4d00]" size={16} /> Promo</td>
+                              {diasSemanaNomes.map(d => {
+                                 const val = movimento.matrizSemana?.[d.key]?.promo || 0;
+                                 const target = movimento.metasProporcionais?.[d.diaNum]?.promo || 0;
+                                 return (
+                                    <td key={d.key} className="py-2 text-center font-oswald text-base">
+                                       <div className="flex flex-col items-center">
+                                          <div className="flex items-center justify-center font-bold text-gray-300">
+                                             <span>{val}</span>
+                                             {getMetaIndicator(val, target)}
+                                          </div>
+                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                       </div>
+                                    </td>
+                                 );
+                              })}
+                              {caixaAberto && (
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-white">
+                                    {movimento.matrizSemana?.hoje?.promo || 0}
+                                 </td>
+                              )}
+                           </tr>
+
+                           {/* VIP */}
+                           <tr className="border-b border-white/5 text-white">
+                              <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Star className="text-[#ff4d00]" size={16} /> VIP</td>
+                              {diasSemanaNomes.map(d => {
+                                 const val = movimento.matrizSemana?.[d.key]?.vip || 0;
+                                 const target = movimento.metasProporcionais?.[d.diaNum]?.vip || 0;
+                                 return (
+                                    <td key={d.key} className="py-2 text-center font-oswald text-base">
+                                       <div className="flex flex-col items-center">
+                                          <div className="flex items-center justify-center font-bold text-gray-300">
+                                             <span>{val}</span>
+                                             {getMetaIndicator(val, target)}
+                                          </div>
+                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                       </div>
+                                    </td>
+                                 );
+                              })}
+                              {caixaAberto && (
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-white">
+                                    {movimento.matrizSemana?.hoje?.vip || 0}
+                                 </td>
+                              )}
+                           </tr>
+
+                           {/* SITE */}
+                           <tr className="border-b border-white/5 text-white">
+                              <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Monitor className="text-[#ff4d00]" size={16} /> Site</td>
+                              {diasSemanaNomes.map(d => {
+                                 const val = movimento.matrizSemana?.[d.key]?.site || 0;
+                                 const target = movimento.metasProporcionais?.[d.diaNum]?.site || 0;
+                                 return (
+                                    <td key={d.key} className="py-2 text-center font-oswald text-base">
+                                       <div className="flex flex-col items-center">
+                                          <div className="flex items-center justify-center font-bold text-[#ff4d00]">
+                                             <span>{val}</span>
+                                             {getMetaIndicator(val, target)}
+                                          </div>
+                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                       </div>
+                                    </td>
+                                 );
+                              })}
+                              {caixaAberto && (
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-[#ff4d00]">
+                                    {movimento.matrizSemana?.hoje?.site || 0}
+                                 </td>
+                              )}
+                           </tr>
+                        </tbody>
+                     </table>
+                  </div>
                </div>
-               <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm font-barlow">
-                     <thead>
-                        <tr className="border-b border-white/10 text-gray-500">
-                           <th className="py-2">Tipo</th>
-                           {movimento.last6Days?.map((d: any, idx: number) => (
-                              <th key={idx} className="py-2 text-center">{d.dateStr}</th>
-                           ))}
-                        </tr>
-                     </thead>
-                     <tbody>
-                        <tr className="border-b border-white/5 text-white">
-                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Ticket className="text-[#ff4d00]"/> Balcão</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => {
-                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
-                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
-                              const target = metaDoDia.balcao || 0;
-                              return (
-                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
-                                    <div className="flex flex-col items-center">
-                                       <div className="flex items-center justify-center">
-                                          <span>{d.balcao}</span>
-                                          {getMetaIndicator(d.balcao, target)}
-                                       </div>
-                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
-                                    </div>
-                                 </td>
-                              );
-                           })}
-                        </tr>
-                        <tr className="border-b border-white/5 text-white">
-                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Tag className="text-[#ff4d00]"/> Promo</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => {
-                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
-                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
-                              const target = metaDoDia.promo || 0;
-                              return (
-                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
-                                    <div className="flex flex-col items-center">
-                                       <div className="flex items-center justify-center">
-                                          <span>{d.promo}</span>
-                                          {getMetaIndicator(d.promo, target)}
-                                       </div>
-                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
-                                    </div>
-                                 </td>
-                              );
-                           })}
-                        </tr>
-                        <tr className="border-b border-white/5 text-white">
-                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Star className="text-[#ff4d00]"/> VIP</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => {
-                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
-                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
-                              const target = metaDoDia.vip || 0;
-                              return (
-                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
-                                    <div className="flex flex-col items-center">
-                                       <div className="flex items-center justify-center">
-                                          <span>{d.vip}</span>
-                                          {getMetaIndicator(d.vip, target)}
-                                       </div>
-                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
-                                    </div>
-                                 </td>
-                              );
-                           })}
-                        </tr>
-                        <tr className="border-b border-white/5 text-white">
-                           <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Monitor className="text-[#ff4d00]"/> Site</td>
-                           {movimento.last6Days?.map((d: any, idx: number) => {
-                              const dayOfWeekIndex = d.dateObj ? new Date(d.dateObj).getDay() : 0;
-                              const metaDoDia = movimento.metasDiaSemana?.[dayOfWeekIndex.toString()] || {};
-                              const target = metaDoDia.site || 0;
-                              const valSite = d.site || 0;
-                              return (
-                                 <td key={idx} className="py-2 text-center text-gray-400 font-bold font-oswald text-lg">
-                                    <div className="flex flex-col items-center">
-                                       <div className="flex items-center justify-center">
-                                          <span>{valSite}</span>
-                                          {getMetaIndicator(valSite, target)}
-                                       </div>
-                                       <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
-                                    </div>
-                                 </td>
-                              );
-                           })}
-                        </tr>
-                     </tbody>
-                  </table>
+
+               {/* BARRA DE META DO MÊS PARA TIPOS DE ENTRADA */}
+               <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2">
+                  <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
+                     <span>Total de Entradas Computadas no Mês:</span>
+                     <span className="text-[#ff4d00] font-bold">{movimento.clientesMesAtual} de 500 ({movimento.progressoClientesMes.toFixed(1)}%)</span>
+                  </div>
+                  <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden flex border border-white/10">
+                     <div className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${Math.min(100, movimento.progressoClientesMes)}%` }}></div>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-gray-500">
+                     <span>{movimento.clientesMesAtual < 500 ? `Faltam ${500 - movimento.clientesMesAtual} entradas para fechar a meta mensal.` : 'Meta mensal de 500 entradas superada!'}</span>
+                     <span className="text-[#ff4d00] font-bold">{movimento.progressoClientesMes.toFixed(1)}%</span>
+                  </div>
                </div>
             </div>
-         </div>           {/* ENTRADAS SITE */}
-          <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-3">
-                 <div className="flex flex-col gap-2">
-                    <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
-                       <Ticket size={18} className="text-[#ff4d00]" />
-                       Entradas Antecipadas - {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase()}
-                    </h4>
-                    <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
-                       <span className="bg-white/10 border border-white/20 px-2.5 py-0.5 rounded text-white font-bold">
-                          COMPRADOS NO MÊS: <span className="text-[#ff4d00] font-black">{movimento.resumoEntradasMes?.totalVendidos || movimento.entradasSite?.length || 0}</span>
-                       </span>
-                       <span className="bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded text-emerald-400 font-bold">
-                          ATIVOS: <span className="text-emerald-400 font-black">{movimento.resumoEntradasMes?.totalAtivos || 0}</span>
-                       </span>
-                       <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded text-red-400 font-bold">
-                          USADOS: <span className="text-red-400 font-black">{movimento.resumoEntradasMes?.totalUsados || 0}</span>
-                       </span>
-                       <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-0.5 rounded text-[#ff4d00] font-bold">
-                          VALOR TOTAL: R$ {(movimento.resumoEntradasMes?.valorTotal || 0).toFixed(2).replace('.', ',')}
-                       </span>
-                    </div>
-                 </div>
-                 
-                 <div className="relative w-full md:w-80 self-end">
-                    <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                    <input
-                       type="text"
-                       placeholder="Pesquisar cliente, evento, código, valor..."
-                       value={entradasSearch}
-                       onChange={(e) => setEntradasSearch(e.target.value)}
-                       className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-9 pr-8 py-2 text-xs text-white placeholder-gray-500 outline-none transition-colors"
-                    />
-                    {entradasSearch && (
-                       <button
-                          onClick={() => setEntradasSearch('')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs px-1"
-                          title="Limpar pesquisa"
-                       >
-                          ✕
-                       </button>
-                    )}
-                 </div>
-              </div>
 
-              <div className="overflow-x-auto">
-                 <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
-                 <table className="w-full text-left border-collapse text-sm font-barlow">
-                    <thead className="sticky top-0 bg-black z-10">
-                       <tr className="border-b border-white/10 text-gray-400 uppercase text-xs tracking-wider select-none">
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataCompra')} title="Clique para ordenar por data de cadastro">
-                             <div className="flex items-center gap-1">
-                                <span>Cadastro</span>
-                                {entradasSortField === 'dataCompra' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('clienteNome')} title="Clique para ordenar por cliente">
-                             <div className="flex items-center gap-1">
-                                <span>Cliente</span>
-                                {entradasSortField === 'clienteNome' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataEvento')} title="Clique para ordenar por data do evento">
-                             <div className="flex items-center gap-1">
-                                <span>Data do Evento</span>
-                                {entradasSortField === 'dataEvento' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('eventoNome')} title="Clique para ordenar por evento">
-                             <div className="flex items-center gap-1">
-                                <span>Evento</span>
-                                {entradasSortField === 'eventoNome' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('valor')} title="Clique para ordenar por valor">
-                             <div className="flex items-center gap-1">
-                                <span>Valor</span>
-                                {entradasSortField === 'valor' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('codigo')} title="Clique para ordenar por código">
-                             <div className="flex items-center gap-1">
-                                <span>Código</span>
-                                {entradasSortField === 'codigo' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('validade' as any)} title="Clique para ordenar por data de validade (Data do evento + 7 dias)">
-                             <div className="flex items-center gap-1">
-                                <span>Validade</span>
-                                {entradasSortField === 'validade' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                          <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('status')} title="Clique para ordenar por status">
-                             <div className="flex items-center gap-1">
-                                <span>Status</span>
-                                {entradasSortField === 'status' ? (
-                                   entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                                ) : (
-                                   <span className="text-gray-600 text-[10px]">↕</span>
-                                )}
-                             </div>
-                          </th>
-                       </tr>
-                    </thead>
-                    <tbody>
-                       {filteredAndSortedEntradas.map((ing: any) => (
-                          <tr key={ing.id} className={`border-b border-white/5 hover:bg-white/5 transition-colors ${ing.status === 'usado' ? 'opacity-50' : 'text-white'}`}>
-                             <td className="py-2 px-2 whitespace-nowrap">{new Date(ing.dataCompra).toLocaleString('pt-BR')}</td>
-                             <td className="py-2 px-2 font-medium">
-                                <button
-                                   onClick={() => handleOpenContactProfile(ing)}
-                                   className="text-left text-white hover:text-[#ff4d00] underline underline-offset-2 decoration-[#ff4d00]/50 font-bold transition-colors cursor-pointer flex items-center gap-1.5 group/btn"
-                                   title="Clique para abrir perfil completo e histórico do cliente"
-                                >
-                                   <span>{ing.clienteNome}</span>
-                                   <Users size={14} className="text-gray-400 group-hover/btn:text-[#ff4d00] shrink-0" />
-                                </button>
-                             </td>
-                             <td className="py-2 px-2 text-gray-300 font-medium whitespace-nowrap">
-                                {(ing.dataEvento && ing.dataEvento !== 'N/A') ? (ing.dataEvento.includes('-') ? ing.dataEvento.split('-').reverse().join('/') : ing.dataEvento) : '-'}
-                             </td>
-                             <td className="py-2 px-2">{ing.eventoNome?.replace(/^Antecipado:\s*/i, '')}</td>
-                             <td className="py-2 px-2 text-[#ff4d00] font-semibold whitespace-nowrap">R$ {Number(ing.valor).toFixed(2).replace('.',',')}</td>
-                             <td className="py-2 px-2 font-mono text-xs whitespace-nowrap">{ing.codigo}</td>
-                             <td className="py-2 px-2 text-gray-400 text-xs font-semibold whitespace-nowrap">
-                                {getValidadeDate(ing.dataEvento, ing.dataCompra)}
-                             </td>
-                             <td className="py-2 px-2 whitespace-nowrap">
-                                {ing.status === 'usado' ? (
-                                   <span className="text-red-400 uppercase text-xs font-oswald bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded font-bold">Usado</span>
-                                ) : (
-                                   <span className="text-emerald-400 uppercase text-xs font-oswald bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded font-bold">Ativo</span>
-                                )}
-                             </td>
-                          </tr>
-                       ))}
-                       {filteredAndSortedEntradas.length === 0 && (
-                          <tr><td colSpan={8} className="py-6 text-center text-gray-500">{entradasSearch ? 'Nenhuma entrada antecipada encontrada para esta pesquisa.' : 'Nenhum ingresso antecipado aprovado.'}</td></tr>
-                       )}
-                    </tbody>
-                 </table>
-                 </div>
-              </div>
-          </div>
+         </div>
+
+         {/* ENTRADAS ANTECIPADAS (MANTIDO CONFORME SOLICITADO) */}
+         <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-3">
+               <div className="flex flex-col gap-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Ticket size={18} className="text-[#ff4d00]" />
+                     Entradas Antecipadas - {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase()}
+                  </h4>
+                  <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
+                     <span className="bg-white/10 border border-white/20 px-2.5 py-0.5 rounded text-white font-bold">
+                        COMPRADOS NO MÊS: <span className="text-[#ff4d00] font-black">{movimento.resumoEntradasMes?.totalVendidos || movimento.entradasSite?.length || 0}</span>
+                     </span>
+                     <span className="bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded text-emerald-400 font-bold">
+                        ATIVOS: <span className="text-emerald-400 font-black">{movimento.resumoEntradasMes?.totalAtivos || 0}</span>
+                     </span>
+                     <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded text-red-400 font-bold">
+                        USADOS: <span className="text-red-400 font-black">{movimento.resumoEntradasMes?.totalUsados || 0}</span>
+                     </span>
+                     <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-0.5 rounded text-[#ff4d00] font-bold">
+                        VALOR TOTAL: R$ {(movimento.resumoEntradasMes?.valorTotal || 0).toFixed(2).replace('.', ',')}
+                     </span>
+                  </div>
+               </div>
+               
+               <div className="flex items-center gap-2">
+                  <div className="relative w-full md:w-72">
+                     <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                     <input
+                        type="text"
+                        placeholder="Pesquisar cliente, evento, código, valor..."
+                        value={entradasSearch}
+                        onChange={(e) => setEntradasSearch(e.target.value)}
+                        className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-9 pr-8 py-2 text-xs text-white placeholder-gray-500 outline-none transition-colors"
+                     />
+                     {entradasSearch && (
+                        <button
+                           onClick={() => setEntradasSearch('')}
+                           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs px-1"
+                           title="Limpar pesquisa"
+                        >
+                           ✕
+                        </button>
+                     )}
+                  </div>
+                  <button
+                     onClick={handleBaixarExpirados7Dias}
+                     disabled={processingBaixa}
+                     className="bg-white/10 hover:bg-[#ff4d00] hover:text-black text-gray-300 px-3 py-2 rounded text-xs font-oswald uppercase tracking-widest transition-colors whitespace-nowrap"
+                     title="Dar baixa automática em entradas com mais de 7 dias de validade"
+                  >
+                     {processingBaixa ? 'Processando...' : 'Baixar +7 Dias'}
+                  </button>
+               </div>
+            </div>
+
+            <div className="overflow-x-auto">
+               <div style={{ maxHeight: '380px', overflowY: 'auto' }}>
+               <table className="w-full text-left border-collapse text-sm font-barlow">
+                  <thead className="sticky top-0 bg-black z-10">
+                     <tr className="border-b border-white/10 text-gray-400 uppercase text-xs tracking-wider select-none">
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataCompra')}>
+                           <div className="flex items-center gap-1">
+                              <span>Cadastro</span>
+                              {entradasSortField === 'dataCompra' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('clienteNome')}>
+                           <div className="flex items-center gap-1">
+                              <span>Cliente</span>
+                              {entradasSortField === 'clienteNome' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataEvento')}>
+                           <div className="flex items-center gap-1">
+                              <span>Data do Evento</span>
+                              {entradasSortField === 'dataEvento' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('eventoNome')}>
+                           <div className="flex items-center gap-1">
+                              <span>Evento</span>
+                              {entradasSortField === 'eventoNome' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('valor')}>
+                           <div className="flex items-center gap-1">
+                              <span>Valor</span>
+                              {entradasSortField === 'valor' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('codigo')}>
+                           <div className="flex items-center gap-1">
+                              <span>Código</span>
+                              {entradasSortField === 'codigo' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('status')}>
+                           <div className="flex items-center gap-1">
+                              <span>Status</span>
+                              {entradasSortField === 'status' ? (
+                                 entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
+                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                           </div>
+                        </th>
+                        <th className="py-2.5 px-2 text-center">Ações</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     {filteredAndSortedEntradas.map((ing: any) => {
+                        const isUsado = ing.status === 'usado';
+                        return (
+                           <tr key={ing.id} className="border-b border-white/5 hover:bg-white/[0.02] text-white">
+                              <td className="py-2 px-2 text-gray-400 text-xs">
+                                 {ing.dataCompra ? new Date(ing.dataCompra).toLocaleString('pt-BR') : '-'}
+                              </td>
+                              <td className="py-2 px-2 font-semibold text-white">
+                                 {ing.clienteNome}
+                              </td>
+                              <td className="py-2 px-2 text-gray-300 text-xs">
+                                 {ing.dataEvento || '-'}
+                              </td>
+                              <td className="py-2 px-2 text-gray-200">
+                                 {ing.eventoNome?.replace(/^Antecipado:\s*/i, '') || 'Ingresso'}
+                              </td>
+                              <td className="py-2 px-2 font-oswald text-[#ff4d00] font-bold">
+                                 R$ {Number(ing.valor || 0).toFixed(2).replace('.', ',')}
+                              </td>
+                              <td className="py-2 px-2 font-mono text-xs text-gray-400">
+                                 {ing.codigo}
+                              </td>
+                              <td className="py-2 px-2">
+                                 {isUsado ? (
+                                    <span className="px-2 py-0.5 rounded text-[11px] font-oswald uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20 font-bold">Usado</span>
+                                 ) : (
+                                    <span className="px-2 py-0.5 rounded text-[11px] font-oswald uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">Ativo</span>
+                                 )}
+                              </td>
+                              <td className="py-2 px-2 text-center">
+                                 <button
+                                    onClick={() => handleOpenContactProfile(ing)}
+                                    className="p-1 hover:text-[#ff4d00] text-gray-400 transition-colors"
+                                    title="Ver perfil completo do cliente"
+                                 >
+                                    <UserCircle size={20} />
+                                 </button>
+                              </td>
+                           </tr>
+                        );
+                     })}
+                     {filteredAndSortedEntradas.length === 0 && (
+                        <tr>
+                           <td colSpan={8} className="py-6 text-center text-gray-500">
+                              Nenhuma entrada antecipada encontrada.
+                           </td>
+                        </tr>
+                     )}
+                  </tbody>
+               </table>
+               </div>
+            </div>
          </div>
       </section>
 
-      {/* 3. OPERAÇÃO */}
+      {/* 3. SEÇÃO OPERAÇÕES */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
-         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Operação</h2>
+         <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Operações</h2>
          
-         <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-4">
-             <div className="flex justify-between items-center border-b border-white/5 pb-2">
-                 <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                    <Warning className="text-red-500"/> Produtos em Estoque Crítico
-                 </h4>
-             </div>
-             
-             {localStock.length === 0 ? (
-                <div className="flex items-center gap-2 text-green-500 font-barlow text-sm py-4">
-                   <CheckCircle size={24} /> Nenhum produto com estoque crítico. Estoque está operando normalmente.
-                </div>
-             ) : (
-                <div className="overflow-x-auto">
-                   <table className="w-full text-left border-collapse text-sm font-barlow">
-                      <thead>
-                         <tr className="border-b border-white/10 text-gray-500 uppercase font-oswald text-[10px] tracking-wider">
-                            <th className="py-2">Produto</th>
-                            <th className="py-2">Categoria</th>
-                            <th className="py-2 text-center">Atual</th>
-                            <th className="py-2 text-center">Mínimo</th>
-                            <th className="py-2 text-center">Nova Qtd</th>
-                            <th className="py-2 text-center">Status</th>
-                            <th className="py-2 text-center">Ação</th>
-                         </tr>
-                      </thead>
-                      <tbody>
-                         {localStock.map((p, idx) => (
-                            <tr key={p.id} className="border-b border-white/5 text-white">
-                               <td className="py-2">{p.nome}</td>
-                               <td className="py-2">{p.categoria || 'N/A'}</td>
-                               <td className="py-2 text-center text-red-400 font-bold">{p.estoqueAtual}</td>
-                               <td className="py-2 text-center text-gray-500">{p.estoqueMinimo}</td>
-                               <td className="py-2 text-center">
-                                  <input type="number" className="w-16 bg-[#111] border border-white/20 p-1 text-center rounded outline-none" value={p.novoEstoque} onChange={e => { const n = [...localStock]; n[idx].novoEstoque = Number(e.target.value); setLocalStock(n); }} />
-                               </td>
-                               <td className="py-2 text-center font-oswald text-xs uppercase tracking-wider text-red-500">
-                                  {Number(p.novoEstoque) <= 0 ? 'Zerado' : 'Baixo'}
-                               </td>
-                               <td className="py-2 text-center">
-                                  <button onClick={() => handleUpdateStock(idx)} disabled={updatingStock} className="bg-[#ff4d00] text-black px-3 py-1 font-oswald text-xs uppercase rounded hover:bg-white transition-colors">Salvar</button>
-                               </td>
-                            </tr>
-                         ))}
-                      </tbody>
-                   </table>
-                </div>
-             )}
+         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            {/* BOX: PRODUTOS EM ESTOQUE CRÍTICO */}
+            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col">
+               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Warning className="text-[#ff4d00]" size={18} /> Produtos em Estoque Crítico
+                  </h4>
+                  <span className="text-xs text-gray-400 font-oswald">
+                     {localStock.length} produto(s)
+                  </span>
+               </div>
+               {localStock.length === 0 ? (
+                  <p className="text-gray-500 text-sm py-4 text-center">Nenhum produto em nível crítico de estoque.</p>
+               ) : (
+                  <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
+                     <table className="w-full text-left border-collapse text-sm font-barlow">
+                        <thead>
+                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                              <th className="py-2">Produto</th>
+                              <th className="py-2">Categoria</th>
+                              <th className="py-2 text-center">Atual</th>
+                              <th className="py-2 text-center">Mín</th>
+                              <th className="py-2 text-center">Novo</th>
+                              <th className="py-2 text-center">Ação</th>
+                           </tr>
+                        </thead>
+                        <tbody>
+                           {localStock.map((p, idx) => (
+                              <tr key={p.id} className="border-b border-white/5 text-white">
+                                 <td className="py-2 font-medium">{p.nome}</td>
+                                 <td className="py-2 text-gray-400 text-xs">{p.categoria || 'Geral'}</td>
+                                 <td className="py-2 text-center text-red-400 font-bold">{p.estoqueAtual}</td>
+                                 <td className="py-2 text-center text-gray-500">{p.estoqueMinimo}</td>
+                                 <td className="py-2 text-center">
+                                    <input
+                                       type="number"
+                                       className="w-16 bg-[#111] border border-white/20 p-1 text-center rounded outline-none text-white text-xs"
+                                       value={p.novoEstoque}
+                                       onChange={e => {
+                                          const n = [...localStock];
+                                          n[idx].novoEstoque = Number(e.target.value);
+                                          setLocalStock(n);
+                                       }}
+                                    />
+                                 </td>
+                                 <td className="py-2 text-center">
+                                    <button
+                                       onClick={() => handleUpdateStock(idx)}
+                                       disabled={updatingStock}
+                                       className="bg-[#ff4d00] text-black px-2.5 py-1 font-oswald text-xs uppercase rounded hover:bg-white transition-colors"
+                                    >
+                                       Salvar
+                                    </button>
+                                 </td>
+                              </tr>
+                           ))}
+                        </tbody>
+                     </table>
+                  </div>
+               )}
+            </div>
 
+            {/* BOX: RESERVA DE PRODUTOS DA LOJA & TOYS/ACESSÓRIOS (NOVO REQUISITO) */}
+            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col">
+               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-white/5 pb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Package className="text-[#ff4d00]" size={18} /> Reservas da Loja & Toys/Acessórios
+                  </h4>
+                  <div className="relative w-full sm:w-52">
+                     <MagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
+                     <input
+                        type="text"
+                        placeholder="Buscar reserva..."
+                        value={reservasSearch}
+                        onChange={e => setReservasSearch(e.target.value)}
+                        className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-8 pr-2 py-1 text-xs text-white placeholder-gray-500 outline-none"
+                     />
+                  </div>
+               </div>
+
+               {filteredReservas.length === 0 ? (
+                  <p className="text-gray-500 text-sm py-8 text-center">
+                     Nenhum produto da loja ou toy reservado no momento.
+                  </p>
+               ) : (
+                  <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
+                     <table className="w-full text-left border-collapse text-sm font-barlow">
+                        <thead>
+                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                              <th className="py-2">Cliente</th>
+                              <th className="py-2">Itens</th>
+                              <th className="py-2">Tipo</th>
+                              <th className="py-2 text-right">Valor</th>
+                              <th className="py-2 text-center">Status</th>
+                           </tr>
+                        </thead>
+                        <tbody>
+                           {filteredReservas.map((r: any) => (
+                              <tr key={r.id} className="border-b border-white/5 text-white hover:bg-white/[0.02]">
+                                 <td className="py-2">
+                                    <div className="flex flex-col">
+                                       <span className="font-semibold text-white">{r.clienteNome}</span>
+                                       <span className="text-[10px] text-gray-500">{r.clienteTelefone || r.clienteEmail || r.codigo}</span>
+                                    </div>
+                                 </td>
+                                 <td className="py-2 text-gray-300 text-xs max-w-[160px] truncate" title={r.itens}>
+                                    {r.itens}
+                                 </td>
+                                 <td className="py-2">
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider font-bold ${r.categoria.includes('Toy') ? 'bg-purple-500/15 text-purple-400 border border-purple-500/20' : 'bg-blue-500/15 text-blue-400 border border-blue-500/20'}`}>
+                                       {r.categoria}
+                                    </span>
+                                 </td>
+                                 <td className="py-2 text-right font-oswald text-[#ff4d00] font-bold">
+                                    R$ {Number(r.valorTotal || 0).toFixed(2).replace('.', ',')}
+                                 </td>
+                                 <td className="py-2 text-center">
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider font-bold ${r.status === 'Entregue' ? 'bg-gray-500/20 text-gray-400' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}`}>
+                                       {r.status}
+                                    </span>
+                                 </td>
+                              </tr>
+                           ))}
+                        </tbody>
+                     </table>
+                  </div>
+               )}
+            </div>
 
          </div>
 
-         <div className="bg-white/5 border border-white/10 rounded p-4">
-             <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest">Fechamentos (Últimos 10)</h4>
-             </div>
-             <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm font-barlow">
-                   <thead>
-                      <tr className="border-b border-white/10 text-gray-500">
-                         <th className="py-2">Evento</th>
-                         <th className="py-2">Data</th>
-                         <th className="py-2">Operador</th>
-                         <th className="py-2">V. Sistema</th>
-                         <th className="py-2">V. Informado</th>
-                         <th className="py-2">Diferença</th>
-                         <th className="py-2">Status</th>
-                      </tr>
-                   </thead>
-                   <tbody>
-                      {operacao.fechamentos.map((f: any) => {
-                         const sist = f.faturamentoLiquido !== undefined ? Number(f.faturamentoLiquido) : ((f.totalDinheiroSistema || 0) + (f.totalMaquininhaSistema || 0) || 0);
-                         const inf = f.valorInformado !== undefined ? Number(f.valorInformado) : ((f.totalDinheiroInformado || 0) + (f.totalMaquininhaInformado || 0) || sist || 0);
-                         const diff = f.diferenca !== undefined ? Number(f.diferenca) : ((f.diffDinheiro || 0) + (f.diffMaquininha || 0) || (inf - sist) || 0);
-                         let status = f.hasDivergence ? 'divergente' : 'correto';
-                         if (f.status === 'pendente') status = 'pendente';
-                         if (f.status === 'nulo') status = 'nulo';
+         {/* BOX: FECHAMENTOS (10 LINHAS COM PESQUISA POR DATA E PAGINAÇÃO) */}
+         <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3">
+               <div>
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Receipt className="text-[#ff4d00]" size={18} /> Fechamentos de Caixa (Relatórios)
+                  </h4>
+                  <p className="text-xs text-gray-500 font-barlow">
+                     Exibindo até 10 fechamentos por página. Utilize a pesquisa para buscar por data ou evento.
+                  </p>
+               </div>
+               <div className="relative w-full md:w-80">
+                  <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                  <input
+                     type="text"
+                     placeholder="Pesquisar por data (DD/MM/AAAA), evento ou operador..."
+                     value={fechamentoSearch}
+                     onChange={e => {
+                        setFechamentoSearch(e.target.value);
+                        setFechamentoPage(1);
+                     }}
+                     className="w-full bg-black/80 border border-white/15 focus:border-[#ff4d00] rounded pl-9 pr-8 py-2 text-xs text-white placeholder-gray-500 outline-none"
+                  />
+                  {fechamentoSearch && (
+                     <button
+                        onClick={() => {
+                           setFechamentoSearch('');
+                           setFechamentoPage(1);
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs px-1"
+                     >
+                        ✕
+                     </button>
+                  )}
+               </div>
+            </div>
 
-                         return (
-                            <tr key={f.id} className="border-b border-white/5 text-white">
-                               <td className="py-2">{f.evento || '-'}</td>
-                               <td className="py-2">{new Date(f.dataFechamento || f.dataAbertura).toLocaleString('pt-BR')}</td>
-                               <td className="py-2">{f.operadorResponsavel || f.funcionarioFechamento || f.usuarioNome || 'Sistema'}</td>
-                               <td className="py-2">R$ {sist.toFixed(2).replace('.',',')}</td>
-                               <td className="py-2">R$ {inf.toFixed(2).replace('.',',')}</td>
-                               <td className={`py-2 ${diff < -1 ? 'text-red-400' : diff > 1 ? 'text-yellow-400' : 'text-green-400'}`}>
-                                  R$ {diff.toFixed(2).replace('.',',')}
-                               </td>
-                               <td className="py-2">
-                                  {status === 'correto' && <span className="text-green-500 font-oswald text-xs uppercase">Correto</span>}
-                                  {status === 'pendente' && <span className="text-yellow-500 font-oswald text-xs uppercase">Pendente</span>}
-                                  {status === 'divergente' && <span className="text-red-500 font-oswald text-xs uppercase">Divergente</span>}
-                                  {status === 'nulo' && <span className="text-gray-500 font-oswald text-xs uppercase">Nulo</span>}
-                               </td>
-                               
-                            </tr>
-                         );
-                      })}
-                      {operacao.fechamentos.length === 0 && (
-                         <tr><td colSpan={7} className="py-4 text-center text-gray-500">Nenhum fechamento registrado.</td></tr>
-                      )}
-                   </tbody>
-                </table>
-             </div>
+            <div className="overflow-x-auto">
+               <table className="w-full text-left border-collapse text-sm font-barlow">
+                  <thead>
+                     <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                        <th className="py-2.5 px-3">Data</th>
+                        <th className="py-2.5 px-3">Evento</th>
+                        <th className="py-2.5 px-3">Operador</th>
+                        <th className="py-2.5 px-3 text-right">V. Sistema</th>
+                        <th className="py-2.5 px-3 text-right">V. Informado</th>
+                        <th className="py-2.5 px-3 text-right">Diferença</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     {paginatedFechamentos.map((f: any) => {
+                        const sist = f.faturamentoLiquido !== undefined ? Number(f.faturamentoLiquido) : ((Number(f.totalDinheiroSistema || 0) + Number(f.totalMaquininhaSistema || 0)) || 0);
+                        const inf = f.valorInformado !== undefined ? Number(f.valorInformado) : ((Number(f.valorInformadoDinheiro || 0) + Number(f.valorInformadoMaquininha || 0)) || sist);
+                        const diff = f.diferenca !== undefined ? Number(f.diferenca) : ((Number(f.diffDinheiro || 0) + Number(f.diffMaquininha || 0)) || (inf - sist));
+                        let status = f.hasDivergence ? 'divergente' : 'correto';
+                        if (f.status === 'pendente') status = 'pendente';
+                        if (f.status === 'nulo') status = 'nulo';
+
+                        return (
+                           <tr key={f.id} className="border-b border-white/5 text-white hover:bg-white/[0.02]">
+                              <td className="py-2 px-3 text-gray-400 text-xs whitespace-nowrap">
+                                 {new Date(f.dataFechamento || f.dataAbertura || new Date()).toLocaleString('pt-BR')}
+                              </td>
+                              <td className="py-2 px-3 font-semibold text-white">{f.evento || 'Geral'}</td>
+                              <td className="py-2 px-3 text-gray-300 text-xs">{f.funcionarioFechamento || f.operadorResponsavel || f.usuarioNome || 'Operador'}</td>
+                              <td className="py-2 px-3 text-right font-oswald text-white font-bold">R$ {sist.toFixed(2).replace('.', ',')}</td>
+                              <td className="py-2 px-3 text-right font-oswald text-gray-300">R$ {inf.toFixed(2).replace('.', ',')}</td>
+                              <td className={`py-2 px-3 text-right font-oswald font-bold ${diff < -1 ? 'text-red-400' : diff > 1 ? 'text-yellow-400' : 'text-green-400'}`}>
+                                 R$ {diff.toFixed(2).replace('.', ',')}
+                              </td>
+                              <td className="py-2 px-3 text-center">
+                                 {status === 'correto' && <span className="text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Correto</span>}
+                                 {status === 'pendente' && <span className="text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Pendente</span>}
+                                 {status === 'divergente' && <span className="text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Divergente</span>}
+                                 {status === 'nulo' && <span className="text-gray-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Nulo</span>}
+                              </td>
+                           </tr>
+                        );
+                     })}
+                     {paginatedFechamentos.length === 0 && (
+                        <tr>
+                           <td colSpan={7} className="py-6 text-center text-gray-500">
+                              Nenhum fechamento registrado para o filtro pesquisado.
+                           </td>
+                        </tr>
+                     )}
+                  </tbody>
+               </table>
+            </div>
+
+            {/* CONTROLES DE PAGINAÇÃO (EXATAMENTE 10 LINHAS) */}
+            <div className="flex justify-between items-center pt-3 border-t border-white/10 text-xs text-gray-400 font-barlow">
+               <span>
+                  Mostrando {paginatedFechamentos.length} de {totalFechamentosCount} registros (Página {fechamentoPage} de {totalFechamentoPages})
+               </span>
+               <div className="flex gap-2">
+                  <button
+                     onClick={() => setFechamentoPage(prev => Math.max(1, prev - 1))}
+                     disabled={fechamentoPage <= 1}
+                     className="px-3 py-1 rounded bg-white/10 hover:bg-[#ff4d00] hover:text-black disabled:opacity-30 disabled:hover:bg-white/10 disabled:hover:text-gray-400 text-white font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors"
+                  >
+                     <CaretLeft size={14} /> Anterior
+                  </button>
+                  <button
+                     onClick={() => setFechamentoPage(prev => Math.min(totalFechamentoPages, prev + 1))}
+                     disabled={fechamentoPage >= totalFechamentoPages}
+                     className="px-3 py-1 rounded bg-white/10 hover:bg-[#ff4d00] hover:text-black disabled:opacity-30 disabled:hover:bg-white/10 disabled:hover:text-gray-400 text-white font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors"
+                  >
+                     Próxima <CaretRight size={14} />
+                  </button>
+               </div>
+            </div>
          </div>
       </section>
 
-      {/* 4. EVENTOS */}
+      {/* 4. SEÇÃO EVENTOS */}
       <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Eventos</h2>
          
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            {/* BOX 1: EVENTOS MAIS LUCRATIVOS (TOP 5) */}
             <div className="bg-white/5 border border-white/10 rounded p-4">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Mais Lucrativos</h4>
+               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Star size={18} className="text-[#ff4d00]" /> Top 5 Eventos Mais Lucrativos
+                  </h4>
+                  <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                     Total & Médias
+                  </span>
+               </div>
                <table className="w-full text-left text-sm font-barlow">
-                  <thead><tr className="text-gray-500 border-b border-white/10"><th className="py-2">Evt</th><th className="py-2">Clientes</th><th className="py-2 text-right">Total (R$)</th></tr></thead>
+                  <thead>
+                     <tr className="text-gray-500 border-b border-white/10 text-xs uppercase">
+                        <th className="py-2">Evento</th>
+                        <th className="py-2 text-center">Média Clientes</th>
+                        <th className="py-2 text-right">Média Faturamento</th>
+                        <th className="py-2 text-right">Total Acumulado</th>
+                     </tr>
+                  </thead>
                   <tbody>
-                     {eventos.top5Mais.map((e:any, i:number) => (
-                        <tr key={i} className="border-b border-white/5 text-white">
-                           <td className="py-2">{i+1}. {e.name}</td>
-                           <td className="py-2">{e.clientes}</td>
-                           <td className="py-2 text-right text-green-400">{(e.total).toFixed(2).replace('.',',')}</td>
+                     {eventos.top5Mais.map((e: any, i: number) => (
+                        <tr key={i} className="border-b border-white/5 text-white hover:bg-white/[0.02]">
+                           <td className="py-2 font-semibold">
+                              <span className="text-[#ff4d00] mr-1">{i + 1}.</span> {e.name}
+                           </td>
+                           <td className="py-2 text-center text-gray-300 font-oswald">
+                              {e.mediaClientes || e.clientes}
+                           </td>
+                           <td className="py-2 text-right text-gray-200 font-oswald">
+                              R$ {Number(e.mediaTotal || e.total).toFixed(2).replace('.', ',')}
+                           </td>
+                           <td className="py-2 text-right text-green-400 font-oswald font-bold">
+                              R$ {Number(e.total).toFixed(2).replace('.', ',')}
+                           </td>
                         </tr>
                      ))}
+                     {eventos.top5Mais.length === 0 && (
+                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum evento registrado ainda.</td></tr>
+                     )}
                   </tbody>
                </table>
             </div>
             
+            {/* BOX 2: TOP 5 CLIENTES COM MAIOR FATURAMENTO (NO LUGAR DE MENOS LUCRATIVOS) */}
             <div className="bg-white/5 border border-white/10 rounded p-4">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 border-b border-white/5 pb-2">Menos Lucrativos</h4>
+               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
+                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <Users size={18} className="text-[#ff4d00]" /> Top 5 Clientes (Maior Faturamento)
+                  </h4>
+                  <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
+                     Consumo Geral
+                  </span>
+               </div>
                <table className="w-full text-left text-sm font-barlow">
-                  <thead><tr className="text-gray-500 border-b border-white/10"><th className="py-2">Evt</th><th className="py-2">Clientes</th><th className="py-2 text-right">Total (R$)</th></tr></thead>
+                  <thead>
+                     <tr className="text-gray-500 border-b border-white/10 text-xs uppercase">
+                        <th className="py-2">Cliente</th>
+                        <th className="py-2 text-center">Eventos / Visitas</th>
+                        <th className="py-2 text-right">T.M. / Visita</th>
+                        <th className="py-2 text-right">Total Gasto</th>
+                     </tr>
+                  </thead>
                   <tbody>
-                     {eventos.top5Menos.map((e:any, i:number) => (
-                        <tr key={i} className="border-b border-white/5 text-white">
-                           <td className="py-2">{i+1}. {e.name}</td>
-                           <td className="py-2">{e.clientes}</td>
-                           <td className="py-2 text-right text-red-400">{(e.total).toFixed(2).replace('.',',')}</td>
+                     {eventos.top5Clientes?.map((c: any, i: number) => (
+                        <tr key={i} className="border-b border-white/5 text-white hover:bg-white/[0.02]">
+                           <td className="py-2">
+                              <span className="text-[#ff4d00] font-bold mr-1">{i + 1}.</span> 
+                              <span className="font-semibold text-white">{c.nome}</span>
+                           </td>
+                           <td className="py-2 text-center text-gray-300 font-oswald">
+                              {c.eventosCount} evento(s)
+                           </td>
+                           <td className="py-2 text-right text-gray-300 font-oswald">
+                              R$ {Number(c.ticketMedio || 0).toFixed(2).replace('.', ',')}
+                           </td>
+                           <td className="py-2 text-right text-[#ff4d00] font-oswald font-bold">
+                              R$ {Number(c.totalGasto || 0).toFixed(2).replace('.', ',')}
+                           </td>
                         </tr>
                      ))}
+                     {(!eventos.top5Clientes || eventos.top5Clientes.length === 0) && (
+                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum cliente registrado ainda.</td></tr>
+                     )}
                   </tbody>
                </table>
             </div>
          </div>
 
+         {/* GRÁFICOS MANTIDOS: MESES, DIAS E HORÁRIOS */}
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="bg-white/5 border border-white/10 rounded p-4 h-64 flex flex-col">
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Meses (Receita)</h4>
+               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Receita por Mês</h4>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartMeses}>
                      <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
@@ -891,7 +1272,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
           </div>
        </section>
 
-      {/* POPUP / SIDEBAR DO PERFIL COMPLETO DO CONTATO */}
+      {/* POPUP / SIDEBAR DO PERFIL COMPLETO DO CONTATO (CRM) */}
       {selectedContact && (
         <>
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[140] transition-opacity" onClick={() => setSelectedContact(null)}></div>
@@ -905,7 +1286,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
               </button>
             </div>
 
-            {/* Content Body */}
             <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-6 custom-scrollbar">
                {/* Status & Gasto */}
                <div className="flex gap-2 items-center shrink-0">
@@ -918,131 +1298,62 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                  </span>
                 </div>
 
-                {/* Alerta de Contato Incompleto / Sem E-mail e WhatsApp */}
-                {(!selectedContact.email || !selectedContact.whatsapp || selectedContact.email === 'andergomes.sp@gmail.com' || (selectedContact.whatsapp && selectedContact.whatsapp.includes('983353793'))) && (
-                   <div className="bg-amber-950/80 border border-amber-500/60 p-3.5 rounded text-amber-200 text-xs font-barlow flex flex-col gap-1">
-                      <div className="font-bold font-oswald text-xs text-amber-400 uppercase tracking-widest flex items-center gap-1.5">
-                         ⚠️ ATENÇÃO: Cadastro de Contato Incompleto / Incorreto
-                      </div>
-                      <p className="text-gray-300 text-[11px] leading-relaxed">
-                         Este perfil não possui e-mail ou WhatsApp cadastrado (ou continha dados da equipe). Por favor, solicite os dados reais ao cliente e atualize no CRM.
-                      </p>
+                {/* Grid de Informações Rápidas */}
+                <div className="grid grid-cols-2 gap-4 bg-white/5 p-4 rounded border border-white/10">
+                   <div>
+                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">Nome</label>
+                     <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm font-semibold">
+                       {selectedContact.nome || '-'} {selectedContact.sobrenome || ''}
+                     </div>
                    </div>
-                )}
+                   <div>
+                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">CPF / Documento</label>
+                     <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
+                       {selectedContact.documento || '-'}
+                     </div>
+                   </div>
+                   <div className="col-span-2">
+                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">WhatsApp</label>
+                     <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm flex justify-between items-center">
+                       <span>{selectedContact.whatsapp || '-'}</span>
+                       {selectedContact.whatsapp && (
+                          <a
+                             href={`https://wa.me/55${selectedContact.whatsapp.replace(/\D/g, '')}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="text-emerald-400 hover:text-emerald-300 flex items-center gap-1 text-xs font-bold"
+                          >
+                             <WhatsappLogo size={16} /> Abrir Chat
+                          </a>
+                       )}
+                     </div>
+                   </div>
+                   <div className="col-span-2">
+                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">E-mail</label>
+                     <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm truncate">
+                       {selectedContact.email || '-'}
+                     </div>
+                   </div>
+                </div>
 
-               {/* Grid de Informações Rápidas */}
-               <div className="grid grid-cols-2 gap-4 bg-white/5 p-4 rounded border border-white/10">
-                  <div>
-                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">Nome</label>
-                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm font-semibold">
-                      {selectedContact.nome || '-'} {selectedContact.sobrenome || ''}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">CPF / Documento</label>
-                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
-                      {selectedContact.documento || '-'}
-                    </div>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1 flex justify-between items-center">
-                      <span>WhatsApp</span>
-                      {selectedContact.whatsapp && (
-                        <a 
-                          href={(() => {
-                            const cleanPhone = selectedContact.whatsapp.replace(/\D/g, '');
-                            return cleanPhone.startsWith('55') ? `https://wa.me/${cleanPhone}` : `https://wa.me/55${cleanPhone}`;
-                          })()}
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded flex items-center gap-1 transition-colors uppercase tracking-widest text-[10px]"
-                        >
-                          <WhatsappLogo size={12} weight="fill" /> Chamar no WhatsApp
-                        </a>
+                {/* Histórico Recente */}
+                <div>
+                   <h4 className="font-oswald text-sm text-gray-400 uppercase tracking-widest mb-2">Histórico Registrado</h4>
+                   <div className="flex flex-col gap-2">
+                      {selectedContact.historico?.map((h: any, i: number) => (
+                         <div key={i} className="bg-white/5 border border-white/10 p-2.5 rounded text-xs">
+                            <div className="flex justify-between text-gray-400 mb-1">
+                               <span>{h.date ? new Date(h.date).toLocaleString('pt-BR') : '-'}</span>
+                               <span className="text-[#ff4d00] font-bold">{h.canal || 'Geral'}</span>
+                            </div>
+                            <p className="text-white">{h.description}</p>
+                         </div>
+                      ))}
+                      {(!selectedContact.historico || selectedContact.historico.length === 0) && (
+                         <p className="text-gray-500 text-xs">Nenhum evento histórico detalhado.</p>
                       )}
-                    </label>
-                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
-                      {selectedContact.whatsapp || '-'}
-                    </div>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">E-mail</label>
-                    <div className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow rounded text-sm">
-                      {selectedContact.email || '-'}
-                    </div>
-                  </div>
-               </div>
-
-               {/* TAGS */}
-               {selectedContact.tags && selectedContact.tags.length > 0 && (
-                  <div className="pt-2 border-t border-white/10">
-                     <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest mb-2">Tags & Classificação</label>
-                     <div className="flex gap-1.5 flex-wrap">
-                        {selectedContact.tags.map((t: string) => (
-                           <span key={t} className="px-2 py-0.5 text-[10px] font-oswald uppercase tracking-widest rounded bg-[#ff4d00]/15 border border-[#ff4d00]/30 text-[#ff4d00] font-bold">
-                              {t}
-                           </span>
-                        ))}
-                     </div>
-                  </div>
-               )}
-
-               {/* CANAIS / ORIGEM */}
-               {selectedContact.canais && selectedContact.canais.length > 0 && (
-                  <div className="pt-2 border-t border-white/10">
-                     <label className="block text-xs font-oswald text-gray-400 uppercase tracking-widest mb-2">Origens / Canais</label>
-                     <div className="flex gap-1.5 flex-wrap">
-                        {selectedContact.canais.map((c: string) => (
-                           <span key={c} className="px-2 py-0.5 text-[10px] font-oswald uppercase tracking-widest rounded bg-white/5 border border-white/20 text-gray-300">
-                              {c}
-                           </span>
-                        ))}
-                     </div>
-                  </div>
-               )}
-
-               {/* HISTÓRICO COMPLETO */}
-               <div className="pt-2 border-t border-white/10">
-                  <label className="block text-xs font-oswald text-gray-300 uppercase tracking-widest mb-3 flex items-center justify-between">
-                     <span>Histórico Completo do Cliente</span>
-                     <span className="text-[10px] text-gray-500">{(selectedContact.historico || []).length} registros</span>
-                  </label>
-                  
-                  <div className="space-y-3">
-                     {(!selectedContact.historico || selectedContact.historico.length === 0) ? (
-                        <p className="text-xs text-gray-500 italic">Nenhum histórico registrado no CRM para este contato.</p>
-                     ) : (
-                        selectedContact.historico.map((h: any, idx: number) => (
-                           <div key={idx} className="flex gap-3 items-start bg-[#111] border border-white/5 p-3 rounded hover:border-white/15 transition-colors">
-                              <div className="w-7 h-7 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 flex items-center justify-center shrink-0 mt-0.5 text-[#ff4d00]">
-                                 <Article size={14} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                 <div className="flex justify-between items-start mb-1 gap-2">
-                                    <span className="text-xs font-oswald uppercase tracking-wider text-white font-bold">
-                                       {h.canal || 'Registro'}
-                                    </span>
-                                    <span className="text-gray-500 text-[10px] font-barlow shrink-0">
-                                       {h.date ? new Date(h.date).toLocaleString('pt-BR') : '-'}
-                                    </span>
-                                 </div>
-                                 <p className="text-xs text-gray-300 font-barlow leading-relaxed break-words">
-                                    {h.description || h.descricao || 'Atividade registrada'}
-                                 </p>
-                              </div>
-                           </div>
-                        ))
-                     )}
-                  </div>
-               </div>
-
-            </div>
-
-            {/* Footer */}
-            <div className="pt-4 border-t border-white/10 flex justify-end gap-3 shrink-0 mt-auto">
-               <button onClick={() => setSelectedContact(null)} className="px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded text-white font-oswald text-xs uppercase tracking-widest font-bold transition-colors">
-                 FECHAR PERFIL
-               </button>
+                   </div>
+                </div>
             </div>
           </div>
         </>

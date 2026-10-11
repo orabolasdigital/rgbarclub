@@ -102,6 +102,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
     }
     try {
       const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth();
+      const currentMonthStart = new Date(currentYear, currentMonth, 1, 0, 0, 0, 0);
+      const currentMonthEnd = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59, 999);
+      const currentMonthKey = `${currentYear}-${(currentMonth + 1).toString().padStart(2, '0')}`;
+
       const twelveMonthsAgo = new Date();
       twelveMonthsAgo.setMonth(now.getMonth() - 12);
       
@@ -114,10 +120,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const todayStart = new Date(now);
       todayStart.setHours(0,0,0,0);
 
-      const weekStart = new Date(now);
-      weekStart.setDate(now.getDate() - now.getDay());
-      weekStart.setHours(0,0,0,0);
-
       // --- CONFIG & ESTIMATES ---
       const sysDoc = await getDoc(doc(db, 'system_settings', 'pdv'));
       const settings = sysDoc.exists() ? sysDoc.data() : {};
@@ -125,8 +127,13 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const dayOfWeek = now.getDay().toString();
       const currentEstimates = estimativas[dayOfWeek] || {};
 
+      // Meta mensal configurada ou fallback R$ 30.000,00 solicitado pelo usuário
+      const metaMensalConfig = Number(settings.metaMensal || settings.metaMes || settings.metaFinanceiraMes || 0);
+      const metaMensal = metaMensalConfig > 0 ? metaMensalConfig : 30000;
+
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
       const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('horaEntrada', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
+      
       let histReceitaEntrada = 0;
       let histReceitaConsumo = 0;
       let histTotalClientes = 0;
@@ -141,22 +148,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentClientesCadastrados = 0;
       let currentClientesNovos = 0;
 
-      let yesterdayClientesCadastrados = 0;
-      let yesterdayClientesNovos = 0;
-      
       let currentEntradasBalcao = 0;
       let currentEntradasPromo = 0;
       let currentEntradasVIP = 0;
       let currentEntradasSite = 0;
-      
-      let yesterdayEntradasBalcao = 0;
-      let yesterdayEntradasPromo = 0;
-      let yesterdayEntradasVIP = 0;
-      let yesterdayEntradasSite = 0;
 
       const eventsStats: Record<string, any> = {};
-      const monthsStats: Record<string, number> = {};
-      const daysStats: Record<string, number> = {};
       const hoursStats: Record<string, number> = {};
 
       const [crmSnap, allEventsSnap] = await Promise.all([
@@ -186,62 +183,59 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (crmData.whatsapp) crmMap.set(crmData.whatsapp, crmData);
       });
 
-      const dailyData: Record<string, {
-         dayOfWeek: number;
-         novos: number;
-         cadastrados: number;
-         balcao: number;
-         promo: number;
-         vip: number;
-         site: number;
-      }> = {};
-
-      const addDataToDay = (date: Date, isNew: boolean, type: string) => {
-         const dateKey = date.toISOString().split('T')[0];
-         if (!dailyData[dateKey]) {
-            dailyData[dateKey] = {
-               dayOfWeek: date.getDay(),
-               novos: 0,
-               cadastrados: 0,
-               balcao: 0,
-               promo: 0,
-               vip: 0,
-               site: 0
-            };
-         }
-         const day = dailyData[dateKey];
-         if (isNew) day.novos++; else day.cadastrados++;
-
-         if (type === 'balcao') day.balcao++;
-         else if (type === 'promo') day.promo++;
-         else if (type === 'vip') day.vip++;
-         else if (type === 'site') day.site++;
+      // --- ESTRUTURA PARA CÁLCULO DE MOVIMENTO POR DIA DA SEMANA DO MÊS VIGENTE ---
+      // Dias de funcionamento: Quarta (3), Quinta (4), Sexta (5), Sábado (6), Domingo (0)
+      type DiaSemanaData = {
+        novos: number;
+        membros: number;
+        balcao: number;
+        promo: number;
+        vip: number;
+        site: number;
+        total: number;
       };
 
-      const last6Days = Array.from({length: 6}, (_, i) => {
-          const d = new Date(now);
-          d.setDate(d.getDate() - i);
-          return { dateObj: d, dateStr: d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}), novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 };
-      }).reverse();
+      const diasDoMesStats: Record<number, DiaSemanaData> = {
+        3: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }, // Quarta
+        4: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }, // Quinta
+        5: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }, // Sexta
+        6: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }, // Sábado
+        0: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }  // Domingo
+      };
+
+      let clientesMesAtual = 0;
+      let novosMesAtual = 0;
+      let membrosMesAtual = 0;
+      let faturamentoComandasPagasMes = 0;
+
+      // Ranking de clientes por faturamento
+      const clientesAgrupados: Record<string, {
+        nome: string;
+        whatsapp: string;
+        email: string;
+        totalGasto: number;
+        eventos: Set<string>;
+        visitas: number;
+      }> = {};
 
       comandasSnap.docs.forEach(d => {
          const c = d.data();
          if (!c.horaEntrada) return;
-         const comandaDate = new Date(c.horaEntrada);
-         
          if (c.status === 'cancelada') return;
 
-         const isToday = comandaDate >= todayStart;
-         const isYesterday = comandaDate >= yesterdayStart && comandaDate <= yesterdayEnd;
+         const comandaDate = new Date(c.horaEntrada);
          const isLast12Months = comandaDate >= twelveMonthsAgo;
+         const isMesAtual = comandaDate >= currentMonthStart && comandaDate <= currentMonthEnd;
 
          const itemsTotal = c.itens ? c.itens.reduce((acc: number, cur: any) => acc + ((cur.preco || 0) * (cur.qtd||1)), 0) : 0;
          const entradaTotal = c.ingresso?.tipo === 'site' ? 0 : Number(c.ingresso?.valor || 0);
          const total = itemsTotal + entradaTotal;
 
-         // Check if has consumption voucher in balcao, or no crm -> novo. Else if has crm before today -> cadastrado
+         // Identificação de Novo vs Membro:
+         // Novo = voucher 1ª vez ou 1º cadastro no balcão hoje sem CRM prévio
+         // Membro = já tem cadastro no site ou balcão
          let isNewClient = false;
-         if (c.creditoVoucher > 0) { // All who have consumption voucher
+         if (c.creditoVoucher > 0 || c.primeiraVez === true || c.voucherPrimeiraVez) {
              isNewClient = true;
          } else if (c.clienteWhatsapp) {
             const crmRef = crmMap.get(c.clienteWhatsapp);
@@ -257,75 +251,98 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             isNewClient = true; 
          }
 
-         const tipoIngresso = c.ingresso?.tipo?.toLowerCase() || 'balcão';
+         const tipoIngresso = (c.ingresso?.tipo || 'balcão').toLowerCase();
+         let cleanTipo = 'balcao';
+         if (tipoIngresso.includes('balcão') || tipoIngresso.includes('balcao')) cleanTipo = 'balcao';
+         else if (tipoIngresso.includes('promo')) cleanTipo = 'promo';
+         else if (tipoIngresso.includes('vip') || tipoIngresso.includes('cortesia')) cleanTipo = 'vip';
+         else if (tipoIngresso.includes('site') || tipoIngresso.includes('antecipado')) cleanTipo = 'site';
 
-         // Group by last 6 days if closed/paid/open
-         if (c.status === 'aberta' || c.status === 'paga' || c.status === 'fechada') {
-             const cDateStr = comandaDate.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
-             const dayObj = last6Days.find(x => x.dateStr === cDateStr);
-             if (dayObj) {
-                 if (isNewClient) dayObj.novos++; else dayObj.cadastrados++;
-                 
-                 if (tipoIngresso === 'balcão' || tipoIngresso === 'balcao') dayObj.balcao++;
-                 else if (tipoIngresso === 'promo') dayObj.promo++;
-                 else if (tipoIngresso === 'vip') dayObj.vip++;
-                 else if (tipoIngresso === 'site' || tipoIngresso === 'antecipado') dayObj.site++;
-             }
+         // Computar no mês atual
+         if (isMesAtual && (c.status === 'aberta' || c.status === 'paga' || c.status === 'fechada')) {
+            clientesMesAtual++;
+            if (isNewClient) novosMesAtual++; else membrosMesAtual++;
 
-             // Adicionar dados para dailyData para cálculo de médias
-             let cleanTipo = 'balcao';
-             if (tipoIngresso === 'balcão' || tipoIngresso === 'balcao') cleanTipo = 'balcao';
-             else if (tipoIngresso === 'promo') cleanTipo = 'promo';
-             else if (tipoIngresso === 'vip') cleanTipo = 'vip';
-             else if (tipoIngresso === 'site' || tipoIngresso === 'antecipado') cleanTipo = 'site';
-             addDataToDay(comandaDate, isNewClient, cleanTipo);
+            if (c.status === 'paga' || c.status === 'fechada') {
+               faturamentoComandasPagasMes += total;
+            }
+
+            const dow = comandaDate.getDay();
+            if (diasDoMesStats[dow]) {
+               if (isNewClient) diasDoMesStats[dow].novos++;
+               else diasDoMesStats[dow].membros++;
+               diasDoMesStats[dow].total++;
+
+               if (cleanTipo === 'balcao') diasDoMesStats[dow].balcao++;
+               else if (cleanTipo === 'promo') diasDoMesStats[dow].promo++;
+               else if (cleanTipo === 'vip') diasDoMesStats[dow].vip++;
+               else if (cleanTipo === 'site') diasDoMesStats[dow].site++;
+            }
          }
 
+         // Agregação histórica de 12 meses
          if (isLast12Months) {
             histReceitaEntrada += entradaTotal;
             histReceitaConsumo += itemsTotal;
             histTotalClientes += 1;
 
-            // Events aggregation
-            const eventName = c.eventoNome || 'Sem Evento';
+            // Agregação de Eventos
+            const eventName = (c.eventoNome || 'Sem Evento').trim();
             if (!eventsStats[eventName]) {
-               eventsStats[eventName] = { name: eventName, clientes: 0, entrada: 0, consumo: 0, total: 0 };
+               eventsStats[eventName] = { name: eventName, clientes: 0, entrada: 0, consumo: 0, total: 0, edicoes: new Set<string>() };
             }
             eventsStats[eventName].clientes += 1;
             eventsStats[eventName].entrada += entradaTotal;
             eventsStats[eventName].consumo += itemsTotal;
             eventsStats[eventName].total += total;
+            const dateStr = comandaDate.toISOString().split('T')[0];
+            eventsStats[eventName].edicoes.add(dateStr);
 
-            // Months aggregation
-            const monthKey = `${comandaDate.getFullYear()}-${(comandaDate.getMonth() + 1).toString().padStart(2, '0')}`;
-            monthsStats[monthKey] = (monthsStats[monthKey] || 0) + total;
-
-            // Days aggregation
-            const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-            const dayKey = diasSemana[comandaDate.getDay()];
-            daysStats[dayKey] = (daysStats[dayKey] || 0) + 1;
-
-            // Hours aggregation
+            // Horários
             const hourKey = `${comandaDate.getHours().toString().padStart(2, '0')}h`;
             hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
+
+            // Ranking de Clientes
+            const cNome = (c.clienteNome || '').trim();
+            const cPhone = (c.clienteWhatsapp || '').replace(/\D/g, '');
+            const cEmail = (c.clienteEmail || '').toLowerCase().trim();
+            const cKey = cPhone || cEmail || cNome;
+
+            if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso') {
+               if (!clientesAgrupados[cKey]) {
+                  clientesAgrupados[cKey] = {
+                     nome: cNome || 'Cliente',
+                     whatsapp: cPhone,
+                     email: cEmail,
+                     totalGasto: 0,
+                     eventos: new Set<string>(),
+                     visitas: 0
+                  };
+               }
+               clientesAgrupados[cKey].totalGasto += total;
+               clientesAgrupados[cKey].visitas += 1;
+               if (c.eventoNome) clientesAgrupados[cKey].eventos.add(c.eventoNome);
+            }
          }
 
-          const shiftStart = (caixaAberto && horaAbertura) ? new Date(horaAbertura) : todayStart;
-          let isInCurrentShift = false;
-          if (caixaAberto) {
-             if (c.status === 'aberta' || c.status === 'reservado') {
-                isInCurrentShift = true;
-             } else if (c.status === 'paga' || c.status === 'fechada') {
-                const comandaSaidaOrEntrada = c.horaSaida ? new Date(c.horaSaida) : comandaDate;
-                if (comandaSaidaOrEntrada >= shiftStart) {
-                   isInCurrentShift = true;
-                }
-             }
-          } else {
-             isInCurrentShift = isToday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga' || c.status === 'fechada');
-          }
+         // Turno Atual (quando caixa aberto)
+         const shiftStart = (caixaAberto && horaAbertura) ? new Date(horaAbertura) : todayStart;
+         let isInCurrentShift = false;
+         if (caixaAberto) {
+            if (c.status === 'aberta' || c.status === 'reservado') {
+               isInCurrentShift = true;
+            } else if (c.status === 'paga' || c.status === 'fechada') {
+               const comandaSaidaOrEntrada = c.horaSaida ? new Date(c.horaSaida) : comandaDate;
+               if (comandaSaidaOrEntrada >= shiftStart) {
+                  isInCurrentShift = true;
+               }
+            }
+         } else {
+            const isToday = comandaDate >= todayStart;
+            isInCurrentShift = isToday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga' || c.status === 'fechada');
+         }
 
-          if (isInCurrentShift) {
+         if (isInCurrentShift) {
             currentReceitaEntrada += entradaTotal;
             currentReceitaConsumo += itemsTotal;
             currentTotalClientes += 1;
@@ -340,51 +357,21 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
             if (isNewClient) currentClientesNovos++; else currentClientesCadastrados++;
             
-            if (tipoIngresso.includes('balcão') || tipoIngresso.includes('balcao')) currentEntradasBalcao++;
-            else if (tipoIngresso.includes('promo')) currentEntradasPromo++;
-            else if (tipoIngresso.includes('vip') || tipoIngresso.includes('cortesia')) currentEntradasVIP++;
-            else if (tipoIngresso.includes('site') || tipoIngresso.includes('antecipado')) currentEntradasSite++;
-            else currentEntradasBalcao++;
-         }
-
-         if (isYesterday && (c.status === 'aberta' || c.status === 'reservado' || c.status === 'paga')) {
-            if (isNewClient) yesterdayClientesNovos++; else yesterdayClientesCadastrados++;
-            
-            if (tipoIngresso.includes('balcão') || tipoIngresso.includes('balcao')) yesterdayEntradasBalcao++;
-            else if (tipoIngresso.includes('promo')) yesterdayEntradasPromo++;
-            else if (tipoIngresso.includes('vip') || tipoIngresso.includes('cortesia')) yesterdayEntradasVIP++;
-            else if (tipoIngresso.includes('site') || tipoIngresso.includes('antecipado')) yesterdayEntradasSite++;
-            else yesterdayEntradasBalcao++;
+            if (cleanTipo === 'balcao') currentEntradasBalcao++;
+            else if (cleanTipo === 'promo') currentEntradasPromo++;
+            else if (cleanTipo === 'vip') currentEntradasVIP++;
+            else if (cleanTipo === 'site') currentEntradasSite++;
          }
       });
 
-      // --- CALCULATE FINANCEIRO ---
-      const numDaysIn12Months = 365;
-      const ticketMedioEntrada = histTotalClientes > 0 ? (histReceitaEntrada / histTotalClientes) : 0;
-      const ticketMedioConsumo = histTotalClientes > 0 ? (histReceitaConsumo / histTotalClientes) : 0;
-      const ticketMedioGeral = ticketMedioEntrada + ticketMedioConsumo;
-
-      const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
-      
-      const histAverageDailyRevenue = ((histReceitaEntrada + histReceitaConsumo) / numDaysIn12Months);
-      const metaFinanceira = Number(currentEstimates.metaFinanceira) > 0 
-        ? Number(currentEstimates.metaFinanceira) 
-        : (histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : 0);
-
-      const histAverageDailyClients = (histTotalClientes / numDaysIn12Months);
-      const metaClientes = Number(currentEstimates.metaClientes) > 0 
-        ? Number(currentEstimates.metaClientes) 
-        : (histAverageDailyClients > 0 ? (histAverageDailyClients * growth) : 0);
-
-      let faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
-
       // --- FETCH ENTRADAS SITE (COMPRAS & ORDERS) ---
       const entradasSite: any[] = [];
-      const orderIds = new Set<string>(); // to avoid duplicates if mirrored
+      const orderIds = new Set<string>();
 
-      const [comprasSnap, ordersSnap] = await Promise.all([
+      const [comprasSnap, ordersSnap, ordersStoreSnap] = await Promise.all([
          getDocs(collection(db, 'compras')),
-         getDocs(collection(db, 'orders'))
+         getDocs(collection(db, 'orders')),
+         getDocs(collection(db, 'orders_store')).catch(() => ({ docs: [] } as any))
       ]);
 
       const processTicket = (c: any, dId: string, isOrder: boolean) => {
@@ -392,12 +379,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (!dataHora) return;
 
          const compraDate = new Date(parseAnyDate(dataHora));
-         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-         
-         // Exibir todos os comprados no período do mês
-         if (compraDate < monthStart) return;
+         if (compraDate < currentMonthStart) return;
 
-         // if it's an order, make sure it's an event or ticket
          if (isOrder && c.type !== 'evento' && !c.items?.title?.toLowerCase()?.includes('ingresso') && !c.ingresso) return;
 
          let eventDate = compraDate;
@@ -428,21 +411,48 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             isNewClient = true;
          }
 
-         // Vincular vendas de site ao last6Days
-         const evDateStr = eventDate.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
-         const dayObj = last6Days.find(x => x.dateStr === evDateStr);
-         if (dayObj) {
-            dayObj.site = (dayObj.site || 0) + 1;
-            if (isNewClient) dayObj.novos++; else dayObj.cadastrados++;
-         }
-
-         // Adicionar no dailyData para cálculo de médias
-         addDataToDay(eventDate, isNewClient, 'site');
-
          const orderId = c.orderId || (isOrder ? dId : null);
          if (orderId) {
              if (orderIds.has(orderId)) return;
              orderIds.add(orderId);
+         }
+
+         const paymentStatus = (c.statusPagamento || c.status || '').toLowerCase();
+         const isApproved = paymentStatus === 'approved' || paymentStatus === 'aprovado' || paymentStatus === 'pago' || 
+                            c.usado === true || c.validadoNoPDV === true;
+         if (!isApproved) return;
+
+         // Adicionar na matriz de movimento do mês no dia da semana correspondente
+         const dow = eventDate.getDay();
+         if (diasDoMesStats[dow]) {
+            if (isNewClient) diasDoMesStats[dow].novos++;
+            else diasDoMesStats[dow].membros++;
+            diasDoMesStats[dow].total++;
+            diasDoMesStats[dow].site++;
+         }
+
+         // Ranking de clientes
+         const clienteNome = c.nome || c.clienteNome || (c.customerDetails?.firstName ? `${c.customerDetails.firstName} ${c.customerDetails.lastName || ''}`.trim() : c.customer?.firstName) || 'Cliente';
+         const clientePhone = (c.clienteWhatsapp || c.whatsapp || c.telefone || c.customerDetails?.phone || '').replace(/\D/g, '');
+         const clienteEmail = (c.clienteEmail || c.email || c.customerDetails?.email || '').toLowerCase().trim();
+         const valorIng = Number(c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0);
+         const cKey = clientePhone || clienteEmail || clienteNome;
+
+         if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso') {
+            if (!clientesAgrupados[cKey]) {
+               clientesAgrupados[cKey] = {
+                  nome: clienteNome,
+                  whatsapp: clientePhone,
+                  email: clienteEmail,
+                  totalGasto: 0,
+                  eventos: new Set<string>(),
+                  visitas: 0
+               };
+            }
+            clientesAgrupados[cKey].totalGasto += valorIng;
+            clientesAgrupados[cKey].visitas += 1;
+            const evName = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || 'Evento';
+            clientesAgrupados[cKey].eventos.add(evName);
          }
 
          const eventNameRaw = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site';
@@ -468,15 +478,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
            }
          }
 
-         // Only include approved payments — filter out rejected/pending payment status
-         const paymentStatus = (c.statusPagamento || c.status || '').toLowerCase();
-         const isApproved = paymentStatus === 'approved' || paymentStatus === 'aprovado' || paymentStatus === 'pago' || 
-                            c.usado === true || c.validadoNoPDV === true;
-         if (!isApproved) return; // skip rejected/pending
-
-         // Extract contact details for profile drawer
-         const clienteEmail = c.clienteEmail || c.email || c.customerDetails?.email || c.customer?.email || '';
-         const clienteWhatsapp = c.clienteWhatsapp || c.whatsapp || c.telefone || c.customerDetails?.phone || c.customer?.phone || '';
          const clienteDocumento = c.clienteDocumento || c.documento || c.cpf || c.customerDetails?.document || c.customerDetails?.cpf || '';
 
          entradasSite.push({
@@ -484,11 +485,11 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              dataCompra: dataHora,
              dataEvento: correctEventDate,
              eventoNome: eventNameRaw,
-             clienteNome: c.nome || c.clienteNome || (c.customerDetails?.firstName ? `${c.customerDetails.firstName} ${c.customerDetails.lastName || ''}`.trim() : c.customer?.firstName) || 'Desconhecido',
+             clienteNome,
              clienteEmail,
-             clienteWhatsapp,
+             clienteWhatsapp: clientePhone,
              clienteDocumento,
-             valor: c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0,
+             valor: valorIng,
              codigo: c.codigoIngresso || c.voucherCode || c.orderId || c.ingresso?.codigoSite || dId || 'N/A',
              status: (c.status === 'usado' || c.usado === true || c.validadoNoPDV || isEventPastCutoff) ? 'usado' : 'ativo'
          });
@@ -497,93 +498,60 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       comprasSnap.docs.forEach(d => processTicket(d.data(), d.id, false));
       ordersSnap.docs.forEach(d => processTicket(d.data(), d.id, true));
 
-      // Sort by purchase date descending (newest first) by default
       entradasSite.sort((a, b) => new Date(b.dataCompra || 0).getTime() - new Date(a.dataCompra || 0).getTime());
 
-      // --- DETERMINE 90 DAYS AND COMPUTE DETAILED WEEKDAY GOALS ---
-      const dates = Object.keys(dailyData).sort();
-      let useHistoricalAverage = false;
-      let totalPeriodDays = 0;
-      if (dates.length > 0) {
-         const firstDate = new Date(dates[0]);
-         const lastDate = new Date();
-         const diffTime = Math.abs(lastDate.getTime() - firstDate.getTime());
-         totalPeriodDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-         if (totalPeriodDays >= 90) {
-            useHistoricalAverage = true;
-         }
-      }
+      // --- FETCH RESERVAS DE PRODUTOS DA LOJA E TOYS/ACESSÓRIOS ---
+      const reservasProdutos: any[] = [];
+      const processStoreOrder = (docId: string, o: any) => {
+         const status = (o.status || '').toLowerCase();
+         if (status === 'rejected' || status === 'cancelado') return;
 
-      const METAS_PADRAO: Record<string, any> = {
-         '1': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
-         '2': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
-         '3': { novos: 3, cadastrados: 7, balcao: 4, promo: 3, vip: 1, site: 3 }, // Quarta
-         '4': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Quinta
-         '5': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Sexta
-         '6': { novos: 3, cadastrados: 22, balcao: 14, promo: 5, vip: 3, site: 3 }, // Sábado
-         '0': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }  // Domingo
+         const rawItems = o.items ? (Array.isArray(o.items) ? o.items : [o.items]) : [];
+         if (rawItems.length === 0 && !o.totalAmount && !o.total) return;
+
+         const isToys = rawItems.some((i: any) => {
+            const txt = `${i.category || ''} ${i.categoria || ''} ${i.name || ''} ${i.title || ''}`.toLowerCase();
+            return txt.includes('toy') || txt.includes('acessório') || txt.includes('acessorio');
+         });
+
+         const itemsText = rawItems.map((i: any) => `${i.quantity || 1}x ${i.name || i.title || 'Item'}`).join(', ') || 'Produto Loja';
+         const cNome = o.customerDetails ? `${o.customerDetails.firstName || ''} ${o.customerDetails.lastName || ''}`.trim() : (o.clienteNome || o.nome || 'Cliente');
+         const cPhone = o.customerDetails?.phone || o.clienteWhatsapp || o.telefone || '';
+         const cEmail = o.customerDetails?.email || o.clienteEmail || o.email || '';
+         const cDoc = o.customerDetails?.document || o.clienteDocumento || o.documento || o.cpf || '';
+         const valor = Number(o.total || o.totalAmount || o.valor || 0);
+         const dataCriacao = o.createdAt || o.data || o.dataHora || new Date().toISOString();
+         const deliveryType = o.delivery?.type || o.deliveryData?.type;
+         const tipoEnvio = deliveryType === 'pickup' ? 'Retirada no Balcão' : (o.shippingOption?.name || 'Entrega');
+         const isRetirado = o.retirado === true || status === 'entregue' || status === 'retirado';
+
+         reservasProdutos.push({
+            id: docId,
+            data: dataCriacao,
+            clienteNome: cNome || 'Cliente',
+            clienteTelefone: cPhone,
+            clienteEmail: cEmail,
+            clienteDocumento: cDoc,
+            itens: itemsText,
+            categoria: isToys ? 'Toys & Acessórios' : 'Loja Oficial',
+            quantidadeTotal: rawItems.reduce((acc: number, i: any) => acc + Number(i.quantity || 1), 0) || 1,
+            valorTotal: valor,
+            tipoEnvio,
+            status: isRetirado ? 'Entregue' : (status === 'approved' || status === 'aprovado' || status === 'pago' ? 'Pago / Aguardando Retirada' : 'Pendente'),
+            codigo: o.voucherCode || o.codigo || o.paymentId || docId
+         });
       };
 
-      const metasDiaSemana: Record<string, any> = {};
-      const todayStrYYYYMMDD = now.toISOString().split('T')[0];
-
-      for (let i = 0; i <= 6; i++) {
-         const est = estimativas[i.toString()] || {};
-         const padrao = METAS_PADRAO[i.toString()];
-
-         if (useHistoricalAverage) {
-            const historicalDays = Object.keys(dailyData)
-               .filter(k => k !== todayStrYYYYMMDD && dailyData[k].dayOfWeek === i)
-               .map(k => dailyData[k]);
-
-            const qty = historicalDays.length;
-
-            if (qty > 0) {
-               const sumNovos = historicalDays.reduce((acc, curr) => acc + curr.novos, 0);
-               const sumCadastrados = historicalDays.reduce((acc, curr) => acc + curr.cadastrados, 0);
-               const sumBalcao = historicalDays.reduce((acc, curr) => acc + curr.balcao, 0);
-               const sumPromo = historicalDays.reduce((acc, curr) => acc + curr.promo, 0);
-               const sumVip = historicalDays.reduce((acc, curr) => acc + curr.vip, 0);
-               const sumSite = historicalDays.reduce((acc, curr) => acc + curr.site, 0);
-
-               metasDiaSemana[i.toString()] = {
-                  novos: Math.round(sumNovos / qty),
-                  cadastrados: Math.round(sumCadastrados / qty),
-                  balcao: Math.round(sumBalcao / qty),
-                  promo: Math.round(sumPromo / qty),
-                  vip: Math.round(sumVip / qty),
-                  site: Math.round(sumSite / qty),
-                  totalClientes: Math.round((sumNovos + sumCadastrados) / qty),
-                  totalEntradas: Math.round((sumBalcao + sumPromo + sumVip) / qty),
-                  isAverage: true
-               };
-            } else {
-               metasDiaSemana[i.toString()] = {
-                  novos: est.metaClientesNovos !== undefined ? est.metaClientesNovos : padrao.novos,
-                  cadastrados: est.metaClientesCadastrados !== undefined ? est.metaClientesCadastrados : padrao.cadastrados,
-                  balcao: est.metaEntradaBalcao !== undefined ? est.metaEntradaBalcao : padrao.balcao,
-                  promo: est.metaEntradaPromo !== undefined ? est.metaEntradaPromo : padrao.promo,
-                  vip: est.metaEntradaVip !== undefined ? est.metaEntradaVip : padrao.vip,
-                  site: est.metaEntradaSite !== undefined ? est.metaEntradaSite : padrao.site,
-                  totalClientes: est.metaClientes !== undefined ? est.metaClientes : (padrao.novos + padrao.cadastrados),
-                  totalEntradas: est.metaClientes !== undefined ? est.metaClientes : (padrao.balcao + padrao.promo + padrao.vip),
-                  isAverage: false
-               };
-            }
-         } else {
-            metasDiaSemana[i.toString()] = {
-               novos: est.metaClientesNovos !== undefined ? est.metaClientesNovos : padrao.novos,
-               cadastrados: est.metaClientesCadastrados !== undefined ? est.metaClientesCadastrados : padrao.cadastrados,
-               balcao: est.metaEntradaBalcao !== undefined ? est.metaEntradaBalcao : padrao.balcao,
-               promo: est.metaEntradaPromo !== undefined ? est.metaEntradaPromo : padrao.promo,
-               vip: est.metaEntradaVip !== undefined ? est.metaEntradaVip : padrao.vip,
-               site: est.metaEntradaSite !== undefined ? est.metaEntradaSite : padrao.site,
-               totalClientes: est.metaClientes !== undefined ? est.metaClientes : (padrao.novos + padrao.cadastrados),
-               totalEntradas: est.metaClientes !== undefined ? est.metaClientes : (padrao.balcao + padrao.promo + padrao.vip),
-               isAverage: false
-            };
-         }
+      if (ordersStoreSnap?.docs) {
+         ordersStoreSnap.docs.forEach((d: any) => processStoreOrder(d.id, d.data()));
       }
+      ordersSnap.docs.forEach(d => {
+         const dt = d.data();
+         if (dt.type === 'produto' || dt.delivery || dt.shippingOption) {
+            processStoreOrder(d.id, dt);
+         }
+      });
+      reservasProdutos.sort((a, b) => new Date(b.data || 0).getTime() - new Date(a.data || 0).getTime());
 
       // --- FETCH ESTOQUE ---
       const prodSnap = await getDocs(collection(db, 'pdv_produtos'));
@@ -597,68 +565,83 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }
       });
 
-      // --- FETCH FECHAMENTOS ---
+      // --- FETCH FECHAMENTOS (CAIXAS FECHADOS) ---
       const fechamentosSnap = await getDocs(collection(db, 'caixas_fechados'));
       const fechamentosFull = fechamentosSnap.docs.map(d => ({ id: d.id, ...d.data() }) as any)
-         .sort((a,b) => new Date(b.dataFechamento || 0).getTime() - new Date(a.dataFechamento || 0).getTime());
-      
-      const fechamentos = fechamentosFull.slice(0, 10);
+         .sort((a, b) => new Date(b.dataFechamento || b.dataAbertura || 0).getTime() - new Date(a.dataFechamento || a.dataAbertura || 0).getTime());
 
-      // --- PROCESS EVENTS GRAPHS FROM FECHAMENTOS ---
-      const faturamentosEventos: Record<string, { name: string; clientes: number; total: number }> = {};
+      // Faturamento e métricas do mês vigente através de caixas fechados
+      let faturamentoFechamentosMes = 0;
+      let somaEntradaFechamentos = 0;
+      let somaConsumoFechamentos = 0;
+      let somaClientesFechamentos = 0;
+
       const faturamentosMensal: Record<string, number> = {};
-      const clientesPorDiaSemana: Record<string, number> = {};
-      const clientesPorHora: Record<string, number> = {}; // We might not have hour of entrance in fechamento, but we can use horaAbertura or we keep comandas logic for hours
+      const faturamentoPorDiaSemanaGrafico: Record<string, number> = {};
+      const faturamentosEventos: Record<string, { name: string; clientes: number; total: number; edicoes: number }> = {};
 
       fechamentosFull.forEach(f => {
          const date = new Date(f.dataFechamento || f.dataAbertura || new Date());
-         const total = f.faturamentoLiquido || (f.totalDinheiroSistema + f.totalMaquininhaSistema) || 0;
-         const clientes = f.qtdClientes || f.totalClientes || 0;
-         
-         const evtName = f.evento || 'Sem Evento';
-         if (!faturamentosEventos[evtName]) {
-             faturamentosEventos[evtName] = { name: evtName, clientes: 0, total: 0 };
+         const total = Number(f.faturamentoLiquido !== undefined ? f.faturamentoLiquido : (f.faturamentoTotal !== undefined ? f.faturamentoTotal : ((f.totalDinheiroSistema || 0) + (f.totalMaquininhaSistema || 0))));
+         const clientes = Number(f.qtdClientes || f.totalClientes || 0);
+
+         // Mês corrente
+         if (date >= currentMonthStart && date <= currentMonthEnd) {
+            faturamentoFechamentosMes += total;
          }
-         faturamentosEventos[evtName].clientes += clientes;
-         faturamentosEventos[evtName].total += total;
 
-         const monthKey = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
-         faturamentosMensal[monthKey] = (faturamentosMensal[monthKey] || 0) + total;
+         // Acumuladores de tickets médios
+         if (clientes > 0) {
+            somaClientesFechamentos += clientes;
+            if (f.totalEntrada) somaEntradaFechamentos += Number(f.totalEntrada);
+            if (f.totalConsumo) somaConsumoFechamentos += Number(f.totalConsumo);
+         }
 
+         // Gráfico de meses
+         const mKey = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+         faturamentosMensal[mKey] = (faturamentosMensal[mKey] || 0) + total;
+
+         // Gráfico de dias da semana
          const diasSemanaList = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
          const dayKey = diasSemanaList[date.getDay()];
-         clientesPorDiaSemana[dayKey] = (clientesPorDiaSemana[dayKey] || 0) + total; // Alterando para faturamento (Dias Maior Faturamento)
-      });
+         faturamentoPorDiaSemanaGrafico[dayKey] = (faturamentoPorDiaSemanaGrafico[dayKey] || 0) + total;
 
-      const sortedEvents = Object.values(faturamentosEventos).sort((a, b) => b.total - a.total);
-      const top5Mais = sortedEvents.slice(0, 5);
-      const top5Menos = [...sortedEvents].sort((a, b) => a.total - b.total).slice(0, 5);
-
-      const chartMeses = Object.keys(faturamentosMensal).sort().map(k => ({ mes: k, receita: faturamentosMensal[k] }));
-      const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-      const chartDias = diasSemana.map(d => ({ dia: d, faturamento: clientesPorDiaSemana[d] || 0 }));
-      const chartHorarios = Object.keys(hoursStats).sort().map(k => ({ hora: k, clientes: hoursStats[k] }));
-
-      // Faturamento do mês atual se caixa fechado
-      let faturamentoMesAtual = 0;
-      const currentMonthKey = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
-      if (faturamentosMensal[currentMonthKey]) {
-          faturamentoMesAtual = faturamentosMensal[currentMonthKey];
-      }
-      
-      let clientesMesAtual = 0;
-      comandasSnap.docs.forEach(d => {
-         const c = d.data();
-         if (!c.horaEntrada) return;
-         if (c.status === 'cancelada') return;
-         const comandaDate = new Date(c.horaEntrada);
-         const mKey = `${comandaDate.getFullYear()}-${(comandaDate.getMonth() + 1).toString().padStart(2, '0')}`;
-         if (mKey === currentMonthKey) {
-             clientesMesAtual++;
+         // Gráfico e ranking de eventos
+         const evtName = (f.evento || 'Sem Evento').trim();
+         if (evtName && evtName !== 'Sem Evento') {
+            if (!faturamentosEventos[evtName]) {
+               faturamentosEventos[evtName] = { name: evtName, clientes: 0, total: 0, edicoes: 0 };
+            }
+            faturamentosEventos[evtName].clientes += clientes;
+            faturamentosEventos[evtName].total += total;
+            faturamentosEventos[evtName].edicoes += 1;
          }
       });
 
-      // Calculate pre-paid antecipated value (today's event)
+      // Se não há dados nos fechamentos para tickets médios desmembrados, usa histórico consolidado
+      if (somaEntradaFechamentos === 0 && histTotalClientes > 0) {
+         somaEntradaFechamentos = histReceitaEntrada;
+         somaConsumoFechamentos = histReceitaConsumo;
+         somaClientesFechamentos = histTotalClientes;
+      }
+
+      const ticketMedioEntrada = somaClientesFechamentos > 0 ? (somaEntradaFechamentos / somaClientesFechamentos) : 0;
+      const ticketMedioConsumo = somaClientesFechamentos > 0 ? (somaConsumoFechamentos / somaClientesFechamentos) : 0;
+      const ticketMedioGeral = ticketMedioEntrada + ticketMedioConsumo;
+
+      // Faturamento do mês consolidado (se não fechou nenhum caixa no mês ainda, usa as comandas pagas)
+      const faturamentoMesAtual = faturamentoFechamentosMes > 0 ? faturamentoFechamentosMes : faturamentoComandasPagasMes;
+      const progressoMetaMes = metaMensal > 0 ? Math.min(100, (faturamentoMesAtual / metaMensal) * 100) : 0;
+      const restanteMetaMes = Math.max(0, metaMensal - faturamentoMesAtual);
+
+      // Meta do dia (quando caixa aberto)
+      const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
+      const histAverageDailyRevenue = histReceitaEntrada + histReceitaConsumo > 0 ? ((histReceitaEntrada + histReceitaConsumo) / 365) : 0;
+      const metaFinanceiraHoje = Number(currentEstimates.metaFinanceira) > 0 
+        ? Number(currentEstimates.metaFinanceira) 
+        : (histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : 1500);
+
+      // Antecipado de hoje
       const todayStr = now.toISOString().split('T')[0];
       const todayStrBR = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
       const receitaAntecipada = entradasSite
@@ -669,75 +652,157 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          })
          .reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0);
 
+      const faturamentoTurno = currentReceitaEntrada + currentReceitaConsumo;
       const totalComAntecipado = faturamentoTurno + receitaAntecipada;
-      const progressoAntecipado = metaFinanceira > 0 ? Math.min(100, (receitaAntecipada / metaFinanceira) * 100) : 0;
-      const progressoFechadasSemAntec = caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceira) * 100) : 0) : 100;
+      const progressoAntecipado = metaFinanceiraHoje > 0 ? Math.min(100, (receitaAntecipada / metaFinanceiraHoje) * 100) : 0;
+      const progressoFechadasSemAntec = metaFinanceiraHoje > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceiraHoje) * 100) : 0;
+
+      // --- METAS PONDERADAS E PROPORCIONAIS DE MOVIMENTO (500 CLIENTES/MÊS) ---
+      // Quarta: 15 (3 novos, 12 membros) | Balcão: 6, Promo: 4, VIP: 2, Site: 3
+      // Quinta: 20 (4 novos, 16 membros) | Balcão: 9, Promo: 4, VIP: 3, Site: 4
+      // Sexta:  27 (5 novos, 22 membros) | Balcão: 13, Promo: 5, VIP: 4, Site: 5
+      // Sábado: 40 (8 novos, 32 membros) | Balcão: 22, Promo: 6, VIP: 5, Site: 7
+      // Domingo: 23 (5 novos, 18 membros) | Balcão: 11, Promo: 4, VIP: 3, Site: 5
+      // Total semanal = 125 clientes x 4 semanas = 500 clientes/mês
+      const metasProporcionais: Record<number, { novos: number; membros: number; total: number; balcao: number; promo: number; vip: number; site: number }> = {
+        3: { novos: 3, membros: 12, total: 15, balcao: 6, promo: 4, vip: 2, site: 3 },
+        4: { novos: 4, membros: 16, total: 20, balcao: 9, promo: 4, vip: 3, site: 4 },
+        5: { novos: 5, membros: 22, total: 27, balcao: 13, promo: 5, vip: 4, site: 5 },
+        6: { novos: 8, membros: 32, total: 40, balcao: 22, promo: 6, vip: 5, site: 7 },
+        0: { novos: 5, membros: 18, total: 23, balcao: 11, promo: 4, vip: 3, site: 5 }
+      };
+
+      const metaHojeDoDia = metasProporcionais[now.getDay()] || { novos: 5, membros: 20, total: 25, balcao: 12, promo: 5, vip: 4, site: 4 };
+
+      // Dados para o dia "Hoje" (computado em tempo real com comandas abertas e pagas do turno)
+      const dadosHoje = {
+        novos: currentClientesNovos,
+        membros: currentClientesCadastrados,
+        total: currentTotalClientes,
+        balcao: currentEntradasBalcao,
+        promo: currentEntradasPromo,
+        vip: currentEntradasVIP,
+        site: currentEntradasSite,
+        meta: metaHojeDoDia
+      };
+
+      // --- RANKINGS DE EVENTOS E TOP CLIENTES ---
+      // Top 5 Eventos Mais Lucrativos
+      Object.keys(eventsStats).forEach(name => {
+         if (name === 'Sem Evento') return;
+         if (!faturamentosEventos[name]) {
+            faturamentosEventos[name] = {
+               name,
+               total: eventsStats[name].total || 0,
+               clientes: eventsStats[name].clientes || 0,
+               edicoes: eventsStats[name].edicoes?.size || 1
+            };
+         }
+      });
+
+      const top5Mais = Object.values(faturamentosEventos)
+         .map(e => ({
+            name: e.name,
+            total: e.total,
+            mediaTotal: e.edicoes > 0 ? (e.total / e.edicoes) : e.total,
+            clientes: e.clientes,
+            mediaClientes: e.edicoes > 0 ? Math.round(e.clientes / e.edicoes) : e.clientes,
+            edicoes: e.edicoes
+         }))
+         .sort((a, b) => b.total - a.total)
+         .slice(0, 5);
+
+      // Top 5 Clientes com Maior Faturamento (substitui Menos Lucrativos)
+      const top5Clientes = Object.values(clientesAgrupados)
+         .map(c => {
+            const freq = c.eventos.size > 0 ? c.eventos.size : (c.visitas > 0 ? c.visitas : 1);
+            return {
+               nome: c.nome,
+               whatsapp: c.whatsapp,
+               email: c.email,
+               totalGasto: c.totalGasto,
+               eventosCount: freq,
+               ticketMedio: c.totalGasto / freq
+            };
+         })
+         .sort((a, b) => b.totalGasto - a.totalGasto)
+         .slice(0, 5);
+
+      // Gráficos mantidos
+      const chartMeses = Object.keys(faturamentosMensal).sort().map(k => ({ mes: k, receita: faturamentosMensal[k] }));
+      const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+      const chartDias = diasSemana.map(d => ({ dia: d, faturamento: faturamentoPorDiaSemanaGrafico[d] || 0 }));
+      const chartHorarios = Object.keys(hoursStats).sort().map(k => ({ hora: k, clientes: hoursStats[k] }));
 
       setData({
          financeiro: {
-            metaFinanceira,
+            metaFinanceira: metaFinanceiraHoje,
+            metaMensal,
             faturamentoTurno: caixaAberto ? totalComAntecipado : faturamentoMesAtual,
+            faturamentoMesAtual,
             faturamentoFechadas: caixaAberto ? faturamentoFechadas : faturamentoMesAtual,
             faturamentoAbertas: caixaAberto ? faturamentoAbertas : 0,
             receitaAntecipada,
-            progressoFechadas: progressoFechadasSemAntec,
+            progressoFechadas: caixaAberto ? progressoFechadasSemAntec : progressoMetaMes,
             progressoAntecipado: caixaAberto ? progressoAntecipado : 0,
-            progressoAbertas: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (faturamentoAbertas / metaFinanceira) * 100) : 0) : 0,
+            progressoAbertas: caixaAberto ? (metaFinanceiraHoje > 0 ? Math.min(100, (faturamentoAbertas / metaFinanceiraHoje) * 100) : 0) : 0,
+            progressoMeta: caixaAberto ? (metaFinanceiraHoje > 0 ? Math.min(100, (totalComAntecipado / metaFinanceiraHoje) * 100) : 0) : progressoMetaMes,
+            progressoMetaMes,
+            restanteMetaMes,
             ticketMedioEntrada,
             ticketMedioConsumo,
-            ticketMedioGeral,
-            progressoMeta: caixaAberto ? (metaFinanceira > 0 ? Math.min(100, (totalComAntecipado / metaFinanceira) * 100) : 0) : 100 // Exibir total se caixa fechado
+            ticketMedioGeral
          },
-          movimento: {
-             metaClientes: metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes,
-             currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
-             progressoClientes: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (currentTotalClientes / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 100,
-             progressoClientesFechados: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (clientesFechados / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 100,
-             progressoClientesAbertos: caixaAberto ? ((metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes) > 0 ? Math.min(100, (clientesAbertos / (metasDiaSemana[now.getDay().toString()].totalClientes || metaClientes)) * 100) : 0) : 0,
-             
-             estimativaClientesHoje: metasDiaSemana[now.getDay().toString()].totalClientes,
-             estimativaFinanceiraHoje: currentEstimates.metaFinanceira || 0,
-             dayOfWeekName: ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][now.getDay()],
-             estimativas,
-             metasDiaSemana,
-             useHistoricalAverage,
-             totalPeriodDays,
- 
-             currentClientesNovos,
-             currentClientesCadastrados,
-             yesterdayClientesNovos,
-             yesterdayClientesCadastrados,
-             
-             currentEntradasBalcao,
-             currentEntradasPromo,
-             currentEntradasVIP,
-             currentEntradasSite,
-             yesterdayEntradasBalcao,
-             yesterdayEntradasPromo,
-             yesterdayEntradasVIP,
-             yesterdayEntradasSite,
- 
-             entradasSite: entradasSite
-                .sort((a, b) => {
-                   const pA = parseAnyDate(a.dataCompra);
-                   const pB = parseAnyDate(b.dataCompra);
-                   return pB - pA; // Compra mais recente primeiro
-                }),
-             resumoEntradasMes: {
-                totalVendidos: entradasSite.length,
-                totalAtivos: entradasSite.filter((ing: any) => ing.status === 'ativo' || ing.status === 'aprovado').length,
-                totalUsados: entradasSite.filter((ing: any) => ing.status === 'usado').length,
-                valorTotal: entradasSite.reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0)
-             },
-             last6Days
-          },
+         movimento: {
+            metaClientes: caixaAberto ? metaHojeDoDia.total : 500,
+            metaClientesMes: 500,
+            metaNovosMes: 100,
+            metaMembrosMes: 400,
+            currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
+            clientesMesAtual,
+            novosMesAtual,
+            membrosMesAtual,
+            progressoClientesMes: Math.min(100, (clientesMesAtual / 500) * 100),
+            progressoNovosMes: Math.min(100, (novosMesAtual / 100) * 100),
+            progressoMembrosMes: Math.min(100, (membrosMesAtual / 400) * 100),
+            progressoClientesFechados: caixaAberto ? (metaHojeDoDia.total > 0 ? Math.min(100, (clientesFechados / metaHojeDoDia.total) * 100) : 0) : progressoMetaMes,
+            progressoClientesAbertos: caixaAberto ? (metaHojeDoDia.total > 0 ? Math.min(100, (clientesAbertos / metaHojeDoDia.total) * 100) : 0) : 0,
+            
+            // Matriz Quarta a Domingo do mês vigente
+            matrizSemana: {
+               quarta: diasDoMesStats[3],
+               quinta: diasDoMesStats[4],
+               sexta: diasDoMesStats[5],
+               sabado: diasDoMesStats[6],
+               domingo: diasDoMesStats[0],
+               hoje: dadosHoje
+            },
+            metasProporcionais,
+            
+            currentClientesNovos,
+            currentClientesCadastrados,
+            currentEntradasBalcao,
+            currentEntradasPromo,
+            currentEntradasVIP,
+            currentEntradasSite,
+
+            entradasSite,
+            resumoEntradasMes: {
+               totalVendidos: entradasSite.length,
+               totalAtivos: entradasSite.filter((ing: any) => ing.status === 'ativo' || ing.status === 'aprovado').length,
+               totalUsados: entradasSite.filter((ing: any) => ing.status === 'usado').length,
+               valorTotal: entradasSite.reduce((acc: number, ing: any) => acc + Number(ing.valor || 0), 0)
+            }
+         },
          operacao: {
             estoqueBaixo,
-            fechamentos
+            fechamentos: fechamentosFull.slice(0, 10),
+            fechamentosFull,
+            reservasProdutos
          },
          eventos: {
             top5Mais,
-            top5Menos,
+            top5Clientes,
             chartMeses,
             chartDias,
             chartHorarios
@@ -753,7 +818,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
   useEffect(() => {
     refreshData(false);
-    // Refresh interval every 30 seconds silently in background without flickering
     const t = setInterval(() => {
       refreshData(true);
     }, 30 * 1000);
