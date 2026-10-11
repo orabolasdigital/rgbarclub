@@ -266,8 +266,8 @@ export function Loja() {
             <Sparkle size={14} weight="fill" />
             <span>Coleção Exclusiva do RG Bar Club</span>
           </div>
-          <h1 className="font-alfa text-4xl sm:text-5xl md:text-6xl uppercase tracking-wider text-white">
-            RG Dress Code
+          <h1 className="font-alfa text-4xl sm:text-5xl md:text-6xl uppercase tracking-wider">
+            <span className="text-white">RG</span> <span className="text-[#ff4d00]">Dress Code</span>
           </h1>
           <p className="font-barlow text-gray-400 max-w-2xl mx-auto text-sm sm:text-base">
             Selecione suas peças, personalize a cor, tamanho e a estampa oficial. Visualize cada detalhe no modelo ao vivo antes de finalizar.
