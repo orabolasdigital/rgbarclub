@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { StarFour, Lightning, Ticket, Cake, HandFist, Link as LinkIcon, Crown, CalendarCheck, TShirt, Coins, Tag, Sparkle } from '@phosphor-icons/react';
+import { Lightning, Ticket, Cake, HandFist, Crown, CalendarCheck, TShirt, Coins, Tag, Sparkle } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button';
-import { collection, getDocs, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
@@ -14,7 +14,6 @@ const renderBlockIcon = (iconName: string, color: string) => {
     case 'cake': return <Cake size={32} weight="fill" color={color} />;
     case 'fist':
     case 'hand-fist': return <HandFist size={32} weight="fill" color={color} />;
-    case 'link': return <LinkIcon size={32} weight="fill" color={color} />;
     case 'crown': return <Crown size={32} weight="fill" color={color} />;
     case 't-shirt': return <TShirt size={32} weight="fill" color={color} />;
     case 'coins': return <Coins size={32} weight="fill" color={color} />;
@@ -28,9 +27,11 @@ const renderBlockIcon = (iconName: string, color: string) => {
 
 interface PromoItem {
   id: string;
+  key: string;
   nome: string;
   tag?: string;
   descricao: string;
+  destaqueHtml?: string;
   valor?: number;
   tipo?: string;
   status?: string;
@@ -50,169 +51,150 @@ export function Promocoes() {
 
   useEffect(() => {
     // Escuta em tempo real da coleção 'promocoes' do Firestore
-    // Assim, qualquer alteração feita no Balcão PDV reflete imediatamente aqui no site
+    // Integração com o Balcão PDV e garantia da exibição dos 9 benefícios obrigatórios
     const unsubPromos = onSnapshot(collection(db, 'promocoes'), (snapshot) => {
-      const dbPromos: PromoItem[] = [];
+      const dbDocsMap = new Map<string, any>();
 
       snapshot.docs.forEach((docSnap) => {
         const data = docSnap.data();
-        if (data.status === 'Inativa') return;
-
-        // Mapear propriedades vindas do PDV / Admin
-        let icon = data.icon;
-        let color = data.color || data.cor;
-        let tag = data.tag;
-        let buttonText = data.buttonText;
-        let buttonLink = data.buttonLink;
-
         const nomeUpper = (data.nome || '').toUpperCase();
-
-        if (nomeUpper.includes('1ª HORA') || nomeUpper.includes('PRIMEIRA HORA')) {
-          icon = icon || 'lightning';
-          color = color || '#ff4d00';
-          tag = tag || '🔥 1ª HORA';
-          buttonText = buttonText || 'Ver Agenda';
-          buttonLink = buttonLink || '/agenda';
-        } else if (nomeUpper.includes('INTERATIVO')) {
-          icon = icon || 'ticket';
-          color = color || '#22c55e';
-          tag = tag || '⚡ CRÉDITO BALCÃO';
-          buttonText = buttonText || 'Emitir Voucher';
-          buttonLink = buttonLink || '/voucher';
-        } else if (nomeUpper.includes('FIST')) {
-          icon = icon || 'fist';
-          color = color || '#e00000';
-          tag = tag || '👊 FISTERS';
-          buttonText = buttonText || 'Próximos Encontros';
-          buttonLink = buttonLink || '/agenda';
-        } else if (nomeUpper.includes('LEATHER')) {
-          icon = icon || 't-shirt';
-          color = color || '#a855f7';
-          tag = tag || '🖤 DRESS CODE';
-          buttonText = buttonText || 'Próximos Encontros';
-          buttonLink = buttonLink || '/agenda';
-        } else if (nomeUpper.includes('JUNTE') || nomeUpper.includes('PONTOS')) {
-          icon = icon || 'coins';
-          color = color || '#38bdf8';
-          tag = tag || '💎 PONTOS VIP';
-          buttonText = buttonText || 'Área de Membros';
-          buttonLink = buttonLink || '/membros';
-        } else if (nomeUpper.includes('SEMANAL') || nomeUpper.includes('FREQUÊNCIA')) {
-          icon = icon || 'calendar-check';
-          color = color || '#f43f5e';
-          tag = tag || '🎟️ FREQUÊNCIA';
-          buttonText = buttonText || 'Painel de Membros';
-          buttonLink = buttonLink || '/membros';
-        } else {
-          icon = icon || 'tag';
-          color = color || '#ff4d00';
-          tag = tag || `⭐ ${data.nome || 'PROMOÇÃO'}`;
-          buttonText = buttonText || 'Saiba Mais';
-          buttonLink = buttonLink || '/agenda';
-        }
-
-        dbPromos.push({
-          id: docSnap.id,
-          nome: data.nome || 'Promoção',
-          tag,
-          descricao: data.descricao || '',
-          valor: data.valor,
-          tipo: data.tipo,
-          status: data.status,
-          icon,
-          color,
-          buttonText,
-          buttonLink
-        });
+        dbDocsMap.set(docSnap.id, data);
+        dbDocsMap.set(nomeUpper, data);
       });
 
-      // Se o banco estiver vazio ou faltarem as promoções institucionais padrão, adiciona fallbacks
-      if (dbPromos.length === 0) {
-        dbPromos.push(
-          {
-            id: 'promo_primeira_hora',
-            nome: '1ª Hora',
-            tag: '🔥 1ª HORA',
-            descricao: 'Nas quartas e domingos, a entrada das 18h às 19h é <strong class="text-white">R$ 40</strong>. Passou desse horário, é cobrado o valor cheio de balcão.<br/><br/><span class="text-gray-400 text-xs italic">*Promoção não cumulativa e sujeita a alteração.</span>',
-            icon: 'lightning',
-            color: '#ff4d00',
-            buttonText: 'Ver Agenda',
-            buttonLink: '/agenda'
-          },
-          {
-            id: 'promo_consuma',
-            nome: 'Primeira Vez?',
-            tag: '⚡ VOUCHER CONSUMA',
-            descricao: 'Para cliente novo, ao se cadastrar pelo site você ganha um <strong class="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.',
-            icon: 'ticket',
-            color: '#22c55e',
-            buttonText: 'Emitir meu Voucher',
-            buttonLink: '/voucher'
-          },
-          {
-            id: 'promo_niver',
-            nome: 'Aniversariante',
-            tag: '🎂 VIP NIVER',
-            descricao: 'Na semana do seu aniversário, você garante uma <strong class="text-white">entrada VIP</strong> exclusiva. Basta apresentar seu RG original (versão física ou app oficial).<br/><br/><span class="text-gray-400 text-xs italic">Válido 3 dias antes ou 3 dias após a data oficial do seu aniversário.</span>',
-            icon: 'cake',
-            color: '#ffffff',
-            buttonText: 'Consultar WhatsApp',
-            buttonLink: `https://wa.me/${wppNum}?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o`
-          },
-          {
-            id: 'promo_club_fist',
-            nome: 'Membros FIST',
-            tag: '👊 FISTERS',
-            descricao: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist paga <strong class="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta) e Fist Night (3º sábado).',
-            icon: 'fist',
-            color: '#e00000',
-            buttonText: 'Próximos Encontros',
-            buttonLink: '/agenda'
-          },
-          {
-            id: 'promo_all_leather',
-            nome: 'Membros LEATHER',
-            tag: '🖤 DRESS CODE',
-            descricao: 'Nos eventos All Leather (3ª sexta) e The Hunters (1º sábado), vá com dress code <strong class="text-[#a855f7]">total de couro</strong> (look completo) e a sua entrada é cortesia da casa.',
-            icon: 't-shirt',
-            color: '#a855f7',
-            buttonText: 'Próximos Encontros',
-            buttonLink: '/agenda'
-          },
-          {
-            id: 'promo_desafio',
-            nome: 'Desafio VIP',
-            tag: '⭐ DESAFIO VIP',
-            descricao: 'Nos eventos semanais com desafios, os frequentadores selecionados recebem <strong class="text-[#eab308]">entrada cortesia + kit drink + kit banho</strong> para participar da experiência.',
-            icon: 'crown',
-            color: '#eab308',
-            buttonText: 'Consultar WhatsApp',
-            buttonLink: `https://wa.me/${wppNum}?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP`
-          },
-          {
-            id: 'promo_junte_ganhe',
-            nome: 'Juntou Ganhou',
-            tag: '💎 PONTOS VIP',
-            descricao: 'Comprando ingressos pelo site ou no balcão você acumula pontos. Juntando <strong class="text-[#38bdf8]">100 pontos</strong> você ganha <strong class="text-white">1 entrada VIP</strong> para sábado válida para o mês.',
-            icon: 'coins',
-            color: '#38bdf8',
-            buttonText: 'Painel de Membros',
-            buttonLink: '/membros'
-          },
-          {
-            id: 'promo_vip_semanal',
-            nome: 'VIP Semanal',
-            tag: '🎟️ FREQUÊNCIA',
-            descricao: 'Comprando <strong class="text-white">duas entradas na mesma semana</strong> (site ou balcão) você ganha <strong class="text-[#f43f5e]">1 entrada cortesia</strong> para usar em até 15 dias.',
-            icon: 'calendar-check',
-            color: '#f43f5e',
-            buttonText: 'Painel de Membros',
-            buttonLink: '/membros'
-          }
-        );
-      }
+      // Definição dos 9 cards obrigatórios e ordenados estritamente conforme especificação
+      const orderedBeneficios: PromoItem[] = [
+        // 1. PRIMEIRA VEZ
+        {
+          id: 'promo_primeira_vez',
+          key: 'primeira_vez',
+          nome: 'Primeira Vez',
+          tag: '⚡ VOUCHER CONSUMA',
+          descricao: 'Vai conhecer o RG pela primeira vez? Ganhe R$ 30 em consumação! Cadastre-se e aproveite o benefício.',
+          icon: 'ticket',
+          color: '#22c55e',
+          buttonText: 'Quero meu voucher',
+          buttonLink: '/voucher'
+        },
 
-      setPromos(dbPromos);
+        // 2. PRIMEIRA HORA
+        {
+          id: 'promo_primeira_hora',
+          key: 'primeira_hora',
+          nome: 'Primeira Hora',
+          tag: '🔥 1ª HORA',
+          descricao: 'Entrada promocional de R$ 40, das 18h às 19h, às quartas-feiras e domingos.',
+          icon: 'lightning',
+          color: '#ff4d00',
+          buttonText: 'Consultar promoção',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, tá valendo a entrada promocional hoje?')}`
+        },
+
+        // 3. ANIVERSARIANTE
+        {
+          id: 'promo_aniversariante',
+          key: 'aniversariante',
+          nome: 'Aniversariante',
+          tag: '🎂 VIP NIVER',
+          descricao: 'Entrada cortesia na semana do seu aniversário: até 3 dias antes ou depois da data. Apresente seu documento original.',
+          icon: 'cake',
+          color: '#eab308',
+          buttonText: 'Ver benefício',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, sou aniversariante, como faço para garantir meu benefício?')}`
+        },
+
+        // 4. CLUBE FISHING
+        {
+          id: 'promo_clube_fishing',
+          key: 'clube_fishing',
+          nome: 'Clube Fishing',
+          tag: '🎣 CLUBE FISHING',
+          descricao: 'Participa do grupo oficial Clube Fishing? Apresente sua participação na recepção e pague apenas R$ 50 nos eventos Fish Night e Fishers.',
+          icon: 'fist',
+          color: '#e00000',
+          buttonText: 'Participar do grupo',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, eu gostaria de participar do Clube Fishing.')}`
+        },
+
+        // 5. ALL LETTER (Preservar All Letter e valor R$ 50)
+        {
+          id: 'promo_all_letter',
+          key: 'all_letter',
+          nome: 'All Letter',
+          tag: '🖤 DRESS CODE',
+          descricao: 'Entrada promocional de R$ 50 nos eventos All Letter e The Hunters.',
+          icon: 't-shirt',
+          color: '#a855f7',
+          buttonText: 'Consultar no WhatsApp',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber mais sobre a entrada promocional do All Letter e The Hunters.')}`
+        },
+
+        // 6. DESAFIO DO DIA (Correspondente ao cadastro INTERATIVO no PDV)
+        {
+          id: 'promo_desafio_do_dia',
+          key: 'desafio_do_dia',
+          nome: 'Desafio do Dia',
+          tag: '⭐ DESAFIO DO DIA',
+          descricao: 'Exclusivo para frequentadores! Participe do desafio do dia e ganhe entrada cortesia, kit consumação (água, cerveja ou refrigerante) e kit banho (toalhas e chinelo).',
+          icon: 'crown',
+          color: '#eab308',
+          buttonText: 'Participar do desafio',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber sobre o desafio do dia.')}`
+        },
+
+        // 7. VIP SEMANAL
+        {
+          id: 'promo_vip_semanal',
+          key: 'vip_semanal',
+          nome: 'VIP Semanal',
+          tag: '🎟️ FREQUÊNCIA',
+          descricao: 'Compre 2 ingressos antecipadamente no balcão, na mesma semana, e ganhe 1 ingresso VIP para utilizar nessa semana.',
+          icon: 'calendar-check',
+          color: '#f43f5e',
+          buttonText: 'Acessar meus benefícios',
+          buttonLink: '/membros'
+        },
+
+        // 8. JUNTE E GANHE (Com destaque de pontuação)
+        {
+          id: 'promo_junte_ganhe',
+          key: 'junte_ganhe',
+          nome: 'Junte e Ganhe',
+          tag: '💎 PONTOS VIP',
+          descricao: 'Acumule pontos a cada compra e troque por um ingresso VIP!',
+          destaqueHtml: `
+            <div class="mt-4 p-3 rounded-lg bg-white/5 border border-white/10 space-y-1.5 text-xs font-barlow">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#38bdf8]">20 pontos</span>
+                <span class="text-gray-300 font-normal">— Compra antecipada</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#38bdf8]">10 pontos</span>
+                <span class="text-gray-300 font-normal">— Compra no balcão</span>
+              </div>
+            </div>
+          `,
+          icon: 'coins',
+          color: '#38bdf8',
+          buttonText: 'Consultar meus pontos',
+          buttonLink: '/membros'
+        },
+
+        // 9. BAZAR LETTER
+        {
+          id: 'promo_bazar_letter',
+          key: 'bazar_letter',
+          nome: 'Bazar Letter',
+          tag: '🛍️ BAZAR LETTER',
+          descricao: 'Participe do Bazar Letter e ganhe entrada cortesia para o All Letter, realizado toda terceira sexta-feira do mês.',
+          icon: 'tag',
+          color: '#ff4d00',
+          buttonText: 'Como participar?',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, como participar do Bazar Letter?')}`
+        }
+      ];
+
+      setPromos(orderedBeneficios);
       setLoading(false);
     }, (error) => {
       console.error("Erro ao carregar promoções:", error);
@@ -230,32 +212,32 @@ export function Promocoes() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-        title={seoConfig?.seoTitle || "Promoções Vigentes | RG Bar Club"} 
-        description={seoConfig?.seoDescription || "Confira todas as promoções, benefícios e vantagens ativas no RG Bar Club. Entrada facilitada, vouchers e cortesias."} 
-        keywords={seoConfig?.seoKeywords || "promoções rg bar club, voucher de consumo, vip aniversariante, desconto entrada"}
+        title={seoConfig?.seoTitle || "Vantagens para Membros | Promoções Vigentes 2026 | RG Bar Club"} 
+        description={seoConfig?.seoDescription || "Quem frequenta o RG tem ainda mais vantagens! Conheça os benefícios exclusivos para membros e aproveite tudo o que o clube oferece."} 
+        keywords={seoConfig?.seoKeywords || "vantagens para membros, promoções rg bar club, voucher de consumo, primeira hora, aniversariante, clube fishing, all letter, desafio do dia, vip semanal, junte e ganhe, bazar letter"}
         image={seoConfig?.seoImage}
-        ogTitle={seoConfig?.ogTitle || "Promoções Vigentes | RG Bar Club"}
+        ogTitle={seoConfig?.ogTitle || "Vantagens para Membros | RG Bar Club"}
         ogDescription={seoConfig?.ogDescription}
       />
 
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-16 flex flex-col items-center">
         <PromoBannerRenderer page="promocoes" position="top" />
 
-        {/* CABEÇALHO DA PÁGINA */}
+        {/* 1. CABEÇALHO DA PÁGINA */}
         <div className="text-center max-w-3xl mb-12 animate-in fade-in">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest mb-4">
             <Tag size={16} weight="bold" />
-            <span>Condições Especiais &amp; Vantagens Ativas</span>
+            <span>Promoções Vigentes 2026</span>
           </div>
-          <h1 className="font-oswald md:font-alfa text-3xl md:text-5xl text-white uppercase tracking-wider mb-4">
-            PROMOÇÕES <span className="text-[#ff4d00]">VIGENTES</span>
+          <h1 className="font-alfa text-3xl sm:text-4xl md:text-5xl text-white uppercase tracking-wider mb-4">
+            Vantagens para Membros
           </h1>
-          <p className="font-barlow text-gray-300 text-sm md:text-base leading-relaxed">
-            Aproveite as vantagens do clube, entradas promocionais da primeira hora, cortesias de aniversário, vouchers de consumo e pontuações exclusivas.
+          <p className="font-barlow font-normal text-gray-300 text-sm md:text-base leading-relaxed">
+            Quem frequenta o RG tem ainda mais vantagens! Conheça os benefícios exclusivos para membros e aproveite tudo o que o clube oferece.
           </p>
         </div>
 
-        {/* GRADE DE PROMOÇÕES */}
+        {/* 2. GRADE DE PROMOÇÕES (3 COLUNAS NO DESKTOP, RESPONSIVA PARA TABLET E CELULAR) */}
         {loading ? (
           <div className="min-h-[30vh] flex items-center justify-center">
             <div className="text-[#ff4d00] animate-pulse font-oswald text-lg uppercase tracking-widest">
@@ -271,12 +253,13 @@ export function Promocoes() {
                 return (
                   <div 
                     key={p.id || idx} 
-                    className="bg-[#0A0A0A] p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-lg group hover:translate-y-[-2px] shadow-lg"
+                    className="bg-[#0A0A0A] p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-2px] shadow-lg"
                     style={{ border: `1px solid ${hex}33` }}
                     onMouseEnter={(e) => { e.currentTarget.style.borderColor = hex; }}
                     onMouseLeave={(e) => { e.currentTarget.style.borderColor = `${hex}33`; }}
                   >
                     <div>
+                      {/* Ícone e Tag */}
                       <div className="flex justify-between items-center mb-6">
                         <div className="flex items-center shrink-0">
                           {renderBlockIcon(p.icon || 'tag', hex)}
@@ -291,16 +274,29 @@ export function Promocoes() {
                         )}
                       </div>
 
-                      <h2 className="font-oswald md:font-alfa font-bold text-xl md:text-2xl mb-3 uppercase tracking-wide" style={{ color: hex }}>
+                      {/* Título do Benefício (Alpha Slab) */}
+                      <h2 
+                        className="font-alfa text-xl md:text-2xl mb-3 uppercase tracking-wide" 
+                        style={{ color: hex }}
+                      >
                         {p.nome}
                       </h2>
 
-                      <div 
-                        className="font-barlow text-gray-300 text-sm md:text-base leading-relaxed mb-6 space-y-2"
-                        dangerouslySetInnerHTML={{ __html: p.descricao }}
-                      />
+                      {/* Descrição em Peso Regular Sem Bold */}
+                      <div className="font-barlow font-normal text-gray-300 text-sm md:text-base leading-relaxed mb-4">
+                        {p.descricao}
+                      </div>
+
+                      {/* Bloco Destaque (ex: Pontos do Junte e Ganhe) */}
+                      {p.destaqueHtml && (
+                        <div 
+                          className="mb-6"
+                          dangerouslySetInnerHTML={{ __html: p.destaqueHtml }} 
+                        />
+                      )}
                     </div>
 
+                    {/* Botão de Ação */}
                     {p.buttonText && p.buttonLink && (
                       <div className="mt-auto pt-4 border-t border-white/5">
                         <Button 

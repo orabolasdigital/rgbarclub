@@ -504,7 +504,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        }
        if (cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 40;
        if (cleanSub === 'CLUB FIST') return 50;
-       if (cleanSub === 'LEATHERS' || cleanSub === 'ALL LEATHER') return 40;
+       if (cleanSub === 'LEATHERS' || cleanSub === 'ALL LEATHER' || cleanSub === 'ALL LETTER') return 50;
        if (cleanSub === 'INTERATIVO') return configuredDoor !== null ? configuredDoor : defaultDoor;
        if (subTipoPromo === 'fidelidade') return 40;
        return configuredDoor !== null ? configuredDoor : defaultDoor;

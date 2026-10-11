@@ -65,19 +65,19 @@ export function PDVPromocoesManager() {
         updatedAt: new Date().toISOString()
       };
       const defaultAllLeather = {
-        nome: 'LEATHERS',
-        descricao: 'Entrada por R$ 40,00 nos eventos All Leather e The Hunters.',
+        nome: 'ALL LEATHER',
+        descricao: 'Entrada promocional de R$ 50 nos eventos All Letter e The Hunters.',
         status: 'Ativa',
         tipo: 'Balcao',
-        valor: 40,
+        valor: 50,
         creditoConcedido: 0,
         diasDisponiveis: [],
-        eventosDisponiveis: ['ALL LEATHER', 'THE HUNTERS', 'LEATHERS'],
+        eventosDisponiveis: ['ALL LETTER', 'THE HUNTERS', 'ALL LEATHER', 'LEATHERS'],
         horarioInicio: '',
         horarioFim: '',
         itensAutomaticos: [],
         tipoDesconto: 'ValorFixo',
-        observacoes: 'Disponível apenas em dias dos eventos All Leather ou The Hunters.',
+        observacoes: 'Disponível apenas em dias dos eventos All Letter ou The Hunters.',
         updatedAt: new Date().toISOString()
       };
 
