@@ -7,7 +7,7 @@ import { useWhatsApp } from '../hooks/useWhatsApp';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
 
-const renderBlockIcon = (iconName: string, color: string) => {
+const renderBlockIcon = (iconName: string, color: string = '#ff4d00') => {
   switch ((iconName || '').toLowerCase()) {
     case 'lightning': return <Lightning size={32} weight="fill" color={color} />;
     case 'ticket': return <Ticket size={32} weight="fill" color={color} />;
@@ -62,7 +62,10 @@ export function Promocoes() {
         dbDocsMap.set(nomeUpper, data);
       });
 
-      // Definição dos 9 cards obrigatórios e ordenados estritamente conforme especificação
+      // Definição dos 9 cards padronizados em laranja oficial e ordenados:
+      // Linha 1: 1. Primeira Vez | 2. Primeira Hora | 3. Aniversariante
+      // Linha 2: 4. Clube Fishing | 5. All Leather | 6. Bazar Leather
+      // Linha 3: 7. VIP Semanal | 8. Junte e Ganhe | 9. Desafio do Dia
       const orderedBeneficios: PromoItem[] = [
         // 1. PRIMEIRA VEZ
         {
@@ -72,7 +75,7 @@ export function Promocoes() {
           tag: '⚡ VOUCHER CONSUMA',
           descricao: 'Vai conhecer o RG pela primeira vez? Ganhe R$ 30 em consumação! Cadastre-se e aproveite o benefício.',
           icon: 'ticket',
-          color: '#22c55e',
+          color: '#ff4d00',
           buttonText: 'Quero meu voucher',
           buttonLink: '/voucher'
         },
@@ -98,7 +101,7 @@ export function Promocoes() {
           tag: '🎂 VIP NIVER',
           descricao: 'Entrada cortesia na semana do seu aniversário: até 3 dias antes ou depois da data. Apresente seu documento original.',
           icon: 'cake',
-          color: '#eab308',
+          color: '#ff4d00',
           buttonText: 'Ver benefício',
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, sou aniversariante, como faço para garantir meu benefício?')}`
         },
@@ -111,35 +114,35 @@ export function Promocoes() {
           tag: '🎣 CLUBE FISHING',
           descricao: 'Participa do grupo oficial Clube Fishing? Apresente sua participação na recepção e pague apenas R$ 50 nos eventos Fish Night e Fishers.',
           icon: 'fist',
-          color: '#e00000',
+          color: '#ff4d00',
           buttonText: 'Participar do grupo',
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, eu gostaria de participar do Clube Fishing.')}`
         },
 
-        // 5. ALL LETTER (Preservar All Letter e valor R$ 50)
+        // 5. ALL LEATHER
         {
-          id: 'promo_all_letter',
-          key: 'all_letter',
-          nome: 'All Letter',
+          id: 'promo_all_leather',
+          key: 'all_leather',
+          nome: 'All Leather',
           tag: '🖤 DRESS CODE',
-          descricao: 'Entrada promocional de R$ 50 nos eventos All Letter e The Hunters.',
+          descricao: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters.',
           icon: 't-shirt',
-          color: '#a855f7',
+          color: '#ff4d00',
           buttonText: 'Consultar no WhatsApp',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber mais sobre a entrada promocional do All Letter e The Hunters.')}`
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber mais sobre a entrada promocional do All Leather e The Hunters.')}`
         },
 
-        // 6. DESAFIO DO DIA (Correspondente ao cadastro INTERATIVO no PDV)
+        // 6. BAZAR LEATHER (Logo após All Leather)
         {
-          id: 'promo_desafio_do_dia',
-          key: 'desafio_do_dia',
-          nome: 'Desafio do Dia',
-          tag: '⭐ DESAFIO DO DIA',
-          descricao: 'Exclusivo para frequentadores! Participe do desafio do dia e ganhe entrada cortesia, kit consumação (água, cerveja ou refrigerante) e kit banho (toalhas e chinelo).',
-          icon: 'crown',
-          color: '#eab308',
-          buttonText: 'Participar do desafio',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber sobre o desafio do dia.')}`
+          id: 'promo_bazar_leather',
+          key: 'bazar_leather',
+          nome: 'Bazar Leather',
+          tag: '🛍️ BAZAR LEATHER',
+          descricao: 'Participe do Bazar Leather e ganhe entrada cortesia para o All Leather, realizado toda terceira sexta-feira do mês.',
+          icon: 'tag',
+          color: '#ff4d00',
+          buttonText: 'Como participar?',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, como participar do Bazar Leather?')}`
         },
 
         // 7. VIP SEMANAL
@@ -150,12 +153,12 @@ export function Promocoes() {
           tag: '🎟️ FREQUÊNCIA',
           descricao: 'Compre 2 ingressos antecipadamente no balcão, na mesma semana, e ganhe 1 ingresso VIP para utilizar nessa semana.',
           icon: 'calendar-check',
-          color: '#f43f5e',
+          color: '#ff4d00',
           buttonText: 'Acessar meus benefícios',
           buttonLink: '/membros'
         },
 
-        // 8. JUNTE E GANHE (Com destaque de pontuação)
+        // 8. JUNTE E GANHE
         {
           id: 'promo_junte_ganhe',
           key: 'junte_ganhe',
@@ -165,32 +168,32 @@ export function Promocoes() {
           destaqueHtml: `
             <div class="mt-4 p-3 rounded-lg bg-white/5 border border-white/10 space-y-1.5 text-xs font-barlow">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[#38bdf8]">20 pontos</span>
+                <span class="font-bold text-[#ff4d00]">20 pontos</span>
                 <span class="text-gray-300 font-normal">— Compra antecipada</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[#38bdf8]">10 pontos</span>
+                <span class="font-bold text-[#ff4d00]">10 pontos</span>
                 <span class="text-gray-300 font-normal">— Compra no balcão</span>
               </div>
             </div>
           `,
           icon: 'coins',
-          color: '#38bdf8',
+          color: '#ff4d00',
           buttonText: 'Consultar meus pontos',
           buttonLink: '/membros'
         },
 
-        // 9. BAZAR LETTER
+        // 9. DESAFIO DO DIA (Último card da grade)
         {
-          id: 'promo_bazar_letter',
-          key: 'bazar_letter',
-          nome: 'Bazar Letter',
-          tag: '🛍️ BAZAR LETTER',
-          descricao: 'Participe do Bazar Letter e ganhe entrada cortesia para o All Letter, realizado toda terceira sexta-feira do mês.',
-          icon: 'tag',
+          id: 'promo_desafio_do_dia',
+          key: 'desafio_do_dia',
+          nome: 'Desafio do Dia',
+          tag: '⭐ DESAFIO DO DIA',
+          descricao: 'Exclusivo para frequentadores! Participe do desafio do dia e ganhe entrada cortesia, kit consumação (água, cerveja ou refrigerante) e kit banho (toalhas e chinelo).',
+          icon: 'crown',
           color: '#ff4d00',
-          buttonText: 'Como participar?',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, como participar do Bazar Letter?')}`
+          buttonText: 'Participar do desafio',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber sobre o desafio do dia.')}`
         }
       ];
 
@@ -214,7 +217,7 @@ export function Promocoes() {
       <SEO 
         title={seoConfig?.seoTitle || "Vantagens para Membros | Promoções Vigentes 2026 | RG Bar Club"} 
         description={seoConfig?.seoDescription || "Quem frequenta o RG tem ainda mais vantagens! Conheça os benefícios exclusivos para membros e aproveite tudo o que o clube oferece."} 
-        keywords={seoConfig?.seoKeywords || "vantagens para membros, promoções rg bar club, voucher de consumo, primeira hora, aniversariante, clube fishing, all letter, desafio do dia, vip semanal, junte e ganhe, bazar letter"}
+        keywords={seoConfig?.seoKeywords || "vantagens para membros, promoções rg bar club, voucher de consumo, primeira hora, aniversariante, clube fishing, all leather, bazar leather, vip semanal, junte e ganhe, desafio do dia"}
         image={seoConfig?.seoImage}
         ogTitle={seoConfig?.ogTitle || "Vantagens para Membros | RG Bar Club"}
         ogDescription={seoConfig?.ogDescription}
@@ -248,36 +251,31 @@ export function Promocoes() {
           <section className="w-full mb-16">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 w-full">
               {promos.map((p, idx) => {
-                const hex = p.color || '#ff4d00';
+                const orange = '#ff4d00';
 
                 return (
                   <div 
                     key={p.id || idx} 
-                    className="bg-[#0A0A0A] p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-2px] shadow-lg"
-                    style={{ border: `1px solid ${hex}33` }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = hex; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = `${hex}33`; }}
+                    className="bg-[#0A0A0A] p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-2px] shadow-lg border border-[#ff4d00]/20 hover:border-[#ff4d00] hover:shadow-[0_4px_25px_rgba(255,77,0,0.15)]"
                   >
                     <div>
                       {/* Ícone e Tag */}
                       <div className="flex justify-between items-center mb-6">
                         <div className="flex items-center shrink-0">
-                          {renderBlockIcon(p.icon || 'tag', hex)}
+                          {renderBlockIcon(p.icon || 'tag', orange)}
                         </div>
                         {p.tag && (
                           <span 
-                            className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase rounded ml-auto font-bold" 
-                            style={{ backgroundColor: `${hex}1a`, color: hex, border: `1px solid ${hex}4d` }}
+                            className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase rounded ml-auto font-bold bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30"
                           >
                             {p.tag}
                           </span>
                         )}
                       </div>
 
-                      {/* Título do Benefício (Alpha Slab) */}
+                      {/* Título do Benefício (Alpha Slab na cor laranja) */}
                       <h2 
-                        className="font-alfa text-xl md:text-2xl mb-3 uppercase tracking-wide" 
-                        style={{ color: hex }}
+                        className="font-alfa text-xl md:text-2xl mb-3 uppercase tracking-wide text-[#ff4d00]"
                       >
                         {p.nome}
                       </h2>
@@ -296,15 +294,12 @@ export function Promocoes() {
                       )}
                     </div>
 
-                    {/* Botão de Ação */}
+                    {/* Botão de Ação Padronizado em Laranja */}
                     {p.buttonText && p.buttonLink && (
                       <div className="mt-auto pt-4 border-t border-white/5">
                         <Button 
                           href={p.buttonLink} 
-                          className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-colors"
-                          style={{ color: hex, borderColor: hex, backgroundColor: 'transparent' }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hex; e.currentTarget.style.color = 'black'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = hex; }}
+                          className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-all border border-[#ff4d00] text-[#ff4d00] bg-transparent hover:bg-[#ff4d00] hover:text-black hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]"
                         >
                           {p.buttonText}
                         </Button>
