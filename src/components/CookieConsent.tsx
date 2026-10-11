@@ -112,8 +112,8 @@ export function CookieConsent() {
 
       {/* Banner Principal / Modal */}
       {isOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-50 p-3 md:p-6 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-6 duration-300">
-          <div className="w-full max-w-4xl bg-[#0a0a0a]/95 border border-[#ff4d00]/40 rounded-xl p-5 md:p-6 shadow-[0_10px_40px_rgba(0,0,0,0.8),0_0_20px_rgba(255,77,0,0.15)] backdrop-blur-md text-white pointer-events-auto">
+        <div className="fixed inset-x-0 bottom-0 z-[1001] md:z-50 p-3 md:p-6 flex justify-center pointer-events-none animate-in fade-in slide-in-from-bottom-6 duration-300">
+          <div className="w-full max-w-4xl bg-[#0a0a0a]/95 border border-[#ff4d00]/40 rounded-xl p-5 md:p-6 shadow-[0_10px_40px_rgba(0,0,0,0.8),0_0_20px_rgba(255,77,0,0.15)] backdrop-blur-md text-white pointer-events-auto max-h-[92vh] overflow-y-auto">
             
             {!showPreferences ? (
               // Visão Resumida (Banner)
