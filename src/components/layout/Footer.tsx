@@ -128,43 +128,7 @@ export function Footer() {
               {descText}
             </p>
 
-            {/* Badges de Redes Sociais em Pills com Ícones Laranjas e Textos em Branco */}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <a 
-                href="https://www.facebook.com/rgbarclubleatherss" 
-                target="_blank" 
-                rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
-                aria-label="Facebook do RG Bar Club"
-              >
-                <FacebookLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
-                <span>/rgbarclubleatherss</span>
-              </a>
-
-              <a 
-                href="https://www.instagram.com/rgbarclubleathers" 
-                target="_blank" 
-                rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
-                aria-label="Instagram do RG Bar Club"
-              >
-                <InstagramLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
-                <span>@rgbarclubleathers</span>
-              </a>
-
-              <a 
-                href="https://x.com/rgbarclub" 
-                target="_blank" 
-                rel="noreferrer" 
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
-                aria-label="Twitter / X do RG Bar Club"
-              >
-                <TwitterLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
-                <span>@rgbarclub</span>
-              </a>
-            </div>
-
-            {/* Box Privacidade & LGPD no lado esquerdo, embaixo dos boxes com as redes sociais */}
+            {/* Box Privacidade & LGPD no lado esquerdo */}
             <div className="mt-2 p-3.5 rounded-lg bg-white/[0.02] border border-white/10 w-full">
               <div className="flex items-center gap-2 text-rg-orange text-xs font-semibold mb-1">
                 <Shield size={16} weight="regular" className="shrink-0 text-rg-orange" />
@@ -176,7 +140,7 @@ export function Footer() {
             </div>
           </div>
 
-          {/* ================= MÓDULO CENTRAL: NAVEGAÇÃO + SERVIÇOS (COL 5-9) ================= */}
+          {/* ================= MÓDULO CENTRAL: NAVEGAÇÃO + SERVIÇOS + REDES SOCIAIS (COL 5-9) ================= */}
           <div className="lg:col-span-5 flex flex-col justify-start">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               
@@ -264,6 +228,42 @@ export function Footer() {
                 </ul>
               </div>
 
+            </div>
+
+            {/* Badges de Redes Sociais na Coluna do Meio (Embaixo de Navegação e Serviços) */}
+            <div className="flex flex-wrap gap-2 pt-6 mt-4 border-t border-white/5">
+              <a 
+                href="https://www.facebook.com/rgbarclubleatherss" 
+                target="_blank" 
+                rel="noreferrer" 
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
+                aria-label="Facebook do RG Bar Club"
+              >
+                <FacebookLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
+                <span>/rgbarclubleatherss</span>
+              </a>
+
+              <a 
+                href="https://www.instagram.com/rgbarclubleathers" 
+                target="_blank" 
+                rel="noreferrer" 
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
+                aria-label="Instagram do RG Bar Club"
+              >
+                <InstagramLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
+                <span>@rgbarclubleathers</span>
+              </a>
+
+              <a 
+                href="https://x.com/rgbarclub" 
+                target="_blank" 
+                rel="noreferrer" 
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#ff4d00]/5 border border-[#ff4d00]/30 text-xs text-white hover:bg-[#ff4d00]/15 hover:border-rg-orange transition-all duration-300 font-medium"
+                aria-label="Twitter / X do RG Bar Club"
+              >
+                <TwitterLogo size={15} weight="regular" className="text-rg-orange shrink-0" />
+                <span>@rgbarclub</span>
+              </a>
             </div>
           </div>
 
