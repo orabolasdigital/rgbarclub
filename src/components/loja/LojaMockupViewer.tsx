@@ -21,50 +21,132 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
 
   const corCamiseta = customization.camiseta.cor;
   const corBone = customization.bone.cor;
-  const corPochete = customization.pochete.cor;
+  const corPochete = 'Preto'; // Pochete slim estritamente preta
 
-  // Determinar a imagem base do modelo correspondente à combinação
-  let baseImage = '/images/mockups/model_base.jpg';
+  // Imagem base frontal oficial (homem brasileiro ~40 anos, óculos escuros, pele bronzeada, frontal)
+  const baseImage = '/images/mockups/model_front_base.jpg';
 
-  if (camiseta && bone && pochete) {
-    baseImage = corCamiseta === 'Laranja' 
-      ? '/images/mockups/model_full_orange.jpg' 
-      : '/images/mockups/model_full_black.jpg';
-  } else if (camiseta && pochete) {
-    baseImage = corCamiseta === 'Laranja' 
-      ? '/images/mockups/model_tshirt_orange_bag.jpg' 
-      : '/images/mockups/model_tshirt_black_bag.jpg';
-  } else if (camiseta && bone) {
-    baseImage = corCamiseta === 'Laranja' 
-      ? '/images/mockups/model_full_orange.jpg' 
-      : '/images/mockups/model_full_black.jpg';
-  } else if (bone && pochete) {
-    baseImage = '/images/mockups/model_bag_black.jpg';
-  } else if (camiseta) {
-    baseImage = corCamiseta === 'Laranja' 
-      ? '/images/mockups/model_tshirt_orange.jpg' 
-      : '/images/mockups/model_tshirt_black.jpg';
-  } else if (bone) {
-    baseImage = corBone === 'Laranja' 
-      ? '/images/mockups/model_hat_orange.jpg' 
-      : '/images/mockups/model_hat_black.jpg';
-  } else if (pochete) {
-    baseImage = '/images/mockups/model_bag_black.jpg';
-  }
-
-  // Buscar estampas selecionadas
+  // Buscar estampas selecionadas para exibição no resumo/legenda
   const estampaCamiseta = estampas.find(e => e.id === customization.camiseta.estampaId);
   const estampaBone = estampas.find(e => e.id === customization.bone.estampaId);
   const estampaPochete = estampas.find(e => e.id === customization.pochete.estampaId);
 
   return (
     <div className="relative w-full max-w-[480px] mx-auto rounded-2xl overflow-hidden bg-[#0A0A0A] border border-white/15 shadow-[0_15px_50px_rgba(0,0,0,0.85)] aspect-[3/4] flex items-center justify-center select-none group">
-      {/* Imagem do Homem Real Modelo Fotográfico */}
+      {/* 1. Imagem Base do Modelo Frontal (Sem Peças) */}
       <img
         src={baseImage}
-        alt="Mockup Modelo RG Bar Club"
+        alt="Modelo Frontal RG Bar Club"
         className="w-full h-full object-cover object-top transition-opacity duration-300 pointer-events-none"
       />
+
+      {/* 2. Camada da Camiseta (Preta ou Laranja) perfeitamente alinhada */}
+      {camiseta && (
+        <img
+          src={corCamiseta === 'Laranja' ? '/images/mockups/layer_tshirt_orange.png' : '/images/mockups/layer_tshirt_black.png'}
+          alt={`Camiseta ${corCamiseta}`}
+          className="absolute inset-0 w-full h-full object-cover object-top transition-all duration-300 pointer-events-none z-10"
+        />
+      )}
+
+      {/* 3. ESTAMPA DEMONSTRATIVA FIXA DA CAMISETA: "RG BAR" + "RG CLUB / SP / BR" */}
+      {camiseta && (
+        <div
+          className="absolute pointer-events-none transition-all duration-300 flex items-center justify-center"
+          style={{
+            top: '58%',
+            left: '50%',
+            width: '26%',
+            transform: 'translate(-50%, -50%)',
+            zIndex: 15
+          }}
+        >
+          <RGPrintGraphic
+            text="RG BAR"
+            itemColor={corCamiseta}
+            className="w-full filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
+            showSecondary={true}
+          />
+        </div>
+      )}
+
+      {/* 4. Camada do Boné Frontal (Preto ou Laranja) */}
+      {bone && (
+        <div
+          className="absolute pointer-events-none transition-all duration-300 z-20"
+          style={{
+            top: '0%',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: '42%',
+            height: '24%'
+          }}
+        >
+          <img
+            src={corBone === 'Laranja' ? '/images/mockups/layer_cap_orange.png' : '/images/mockups/layer_cap_black.png'}
+            alt={`Boné ${corBone}`}
+            className="w-full h-full object-contain object-top drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
+          />
+
+          {/* ESTAMPA DEMONSTRATIVA FIXA DO BONÉ: "RG BAR" */}
+          <div
+            className="absolute pointer-events-none flex items-center justify-center"
+            style={{
+              top: '46%',
+              left: '50%',
+              width: '45%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: 22
+            }}
+          >
+            <RGPrintGraphic
+              text="RG BAR"
+              itemColor={corBone}
+              className="w-full filter drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] scale-90"
+              showSecondary={false}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 5. Camada da Pochete Slim Preta (Sempre sobre a camiseta e corpo - Z-INDEX 25) */}
+      {pochete && (
+        <div
+          className="absolute pointer-events-none transition-all duration-300 z-25"
+          style={{
+            top: '48%',
+            left: '52%',
+            width: '48%',
+            height: '42%',
+            transform: 'translate(-50%, -50%)'
+          }}
+        >
+          <img
+            src="/images/mockups/layer_bag_black.png"
+            alt="Pochete Slim Preta"
+            className="w-full h-full object-contain filter drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)]"
+          />
+
+          {/* ESTAMPA DEMONSTRATIVA FIXA DA POCHETE: "RG BAR" + "RG CLUB / SP / BR" */}
+          <div
+            className="absolute pointer-events-none flex items-center justify-center"
+            style={{
+              top: '50%',
+              left: '46%',
+              width: '38%',
+              transform: 'translate(-50%, -50%) rotate(24deg)',
+              zIndex: 26
+            }}
+          >
+            <RGPrintGraphic
+              text="RG BAR"
+              itemColor="Preto"
+              className="w-full filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] scale-90"
+              showSecondary={true}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Marca d'água / Logo RG DRESS CODE Oficial no Topo */}
       <div className="absolute top-4 right-4 z-30 pointer-events-none flex flex-col items-end">
@@ -76,7 +158,7 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
         </div>
       </div>
 
-      {/* SELETOR RÁPIDO DE TAMANHOS (LATERAL ESQUERDA - FIEL À REFERÊNCIA DO MODELO) */}
+      {/* SELETOR RÁPIDO DE TAMANHOS (LATERAL ESQUERDA) */}
       {camiseta && (
         <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2 bg-black/60 backdrop-blur-md border border-white/15 p-1.5 rounded-xl shadow-xl">
           <span className="text-[9px] font-oswald text-gray-400 uppercase text-center font-bold tracking-wider">
@@ -103,105 +185,6 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
         </div>
       )}
 
-      {/* ESTAMPA DA CAMISETA (CENTRALIZADA NO PEITO) */}
-      {camiseta && estampaCamiseta && (
-        <div
-          className="absolute pointer-events-none transition-all duration-300 flex items-center justify-center"
-          style={{
-            top: '30%',
-            left: '49%',
-            width: '20%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: 10
-          }}
-        >
-          {estampaCamiseta.imageUrl ? (
-            <img
-              src={estampaCamiseta.imageUrl}
-              alt={estampaCamiseta.name}
-              className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]"
-              style={{
-                mixBlendMode: corCamiseta === 'Laranja' ? 'multiply' : 'screen',
-                opacity: 0.95
-              }}
-            />
-          ) : (
-            <RGPrintGraphic
-              text={estampaCamiseta.text || estampaCamiseta.name}
-              itemColor={corCamiseta}
-              className="w-full filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]"
-              showSecondary={true}
-            />
-          )}
-        </div>
-      )}
-
-      {/* ESTAMPA DO BONÉ (FRONTAL NO CAP) */}
-      {bone && estampaBone && (
-        <div
-          className="absolute pointer-events-none transition-all duration-300 flex items-center justify-center"
-          style={{
-            top: '9%',
-            left: '49.5%',
-            width: '8%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: 15
-          }}
-        >
-          {estampaBone.imageUrl ? (
-            <img
-              src={estampaBone.imageUrl}
-              alt={estampaBone.name}
-              className="max-w-full max-h-full object-contain filter drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]"
-              style={{
-                mixBlendMode: corBone === 'Laranja' ? 'multiply' : 'screen',
-                opacity: 0.95
-              }}
-            />
-          ) : (
-            <RGPrintGraphic
-              text={estampaBone.text || estampaBone.name}
-              itemColor={corBone}
-              className="w-full filter drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] scale-90"
-              showSecondary={false}
-            />
-          )}
-        </div>
-      )}
-
-      {/* ESTAMPA DA POCHETE SLIM (SEMPRE POR CIMA DA CAMISETA - Z-INDEX 25) */}
-      {pochete && estampaPochete && (
-        <div
-          className="absolute pointer-events-none transition-all duration-300 flex items-center justify-center"
-          style={{
-            top: '32.5%',
-            left: '44%',
-            width: '9.5%',
-            transform: 'translate(-50%, -50%) rotate(22deg)',
-            zIndex: 25
-          }}
-        >
-          {estampaPochete.imageUrl ? (
-            <img
-              src={estampaPochete.imageUrl}
-              alt={estampaPochete.name}
-              className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)]"
-              style={{
-                mixBlendMode: corPochete === 'Laranja' ? 'multiply' : 'screen',
-                opacity: 0.95
-              }}
-            />
-          ) : (
-            <RGPrintGraphic
-              text={estampaPochete.text || estampaPochete.name}
-              itemColor={corPochete}
-              className="w-full filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] scale-95"
-              showSecondary={true}
-            />
-          )}
-        </div>
-      )}
-
       {/* Badge Flutuante no Topo Esquerdo */}
       <div className="absolute top-4 left-4 z-30 flex items-center gap-2 bg-black/70 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-full text-xs font-oswald uppercase tracking-wider text-white">
         <span className="w-2 h-2 rounded-full bg-[#ff4d00] animate-pulse"></span>
@@ -212,22 +195,22 @@ export function LojaMockupViewer({ selectedItems, customization, estampas, onSiz
       <div className="absolute bottom-4 inset-x-4 z-30 bg-black/85 backdrop-blur-md border border-white/10 p-2.5 rounded-xl flex justify-between items-center text-xs font-oswald uppercase tracking-wider shadow-lg">
         <div className="flex gap-2 items-center flex-wrap">
           {!camiseta && !bone && !pochete ? (
-            <span className="text-gray-400">Nenhum item selecionado</span>
+            <span className="text-gray-400">Nenhum item selecionado • Modelo base</span>
           ) : (
             <>
               {camiseta && (
                 <span className="bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30 px-2.5 py-0.5 rounded text-[11px] font-bold">
-                  Camiseta {customization.camiseta.cor} ({customization.camiseta.tamanho}) • {estampaCamiseta?.name || 'Estampa'}
+                  Camiseta {customization.camiseta.cor} ({customization.camiseta.tamanho}) • Estampa: {estampaCamiseta?.name || 'RG BAR'}
                 </span>
               )}
               {bone && (
                 <span className="bg-white/10 text-white border border-white/20 px-2.5 py-0.5 rounded text-[11px] font-bold">
-                  Boné {customization.bone.cor} • {estampaBone?.name || 'Estampa'}
+                  Boné {customization.bone.cor} • Estampa: {estampaBone?.name || 'RG BAR'}
                 </span>
               )}
               {pochete && (
                 <span className="bg-white/10 text-white border border-white/20 px-2.5 py-0.5 rounded text-[11px] font-bold">
-                  Pochete {customization.pochete.cor} • {estampaPochete?.name || 'Estampa'}
+                  Pochete Preta • Estampa: {estampaPochete?.name || 'RG BAR'}
                 </span>
               )}
             </>

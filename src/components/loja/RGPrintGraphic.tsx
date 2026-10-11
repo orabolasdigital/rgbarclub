@@ -60,7 +60,7 @@ export function RGPrintGraphic({
           </filter>
         </defs>
 
-        {/* Linha Principal - Palavra Escolhida */}
+        {/* Linha Principal - Palavra Escolhida em Alfa Slab One */}
         <text
           x="300"
           y="125"
@@ -69,17 +69,17 @@ export function RGPrintGraphic({
           fill={printColor}
           filter={`url(#print-shadow-${len})`}
           style={{
-            fontFamily: "'Oswald', 'Alfa Slab One', sans-serif",
-            fontWeight: 900,
+            fontFamily: "'Alfa Slab One', cursive",
+            fontWeight: 400,
             fontSize: `${primaryFontSize}px`,
-            letterSpacing: '0.05em',
+            letterSpacing: '0.04em',
             textTransform: 'uppercase'
           }}
         >
           {cleanWord}
         </text>
 
-        {/* Linha Secundária - RG CLUB | SP | BR */}
+        {/* Linha Secundária - RG CLUB / SP / BR na fonte padrão em peso regular sem bold */}
         {showSecondary && (
           <text
             x="300"
@@ -88,15 +88,15 @@ export function RGPrintGraphic({
             dominantBaseline="central"
             fill={printColor}
             style={{
-              fontFamily: "'Barlow Condensed', 'Oswald', sans-serif",
-              fontWeight: 700,
-              fontSize: '28px',
-              letterSpacing: '0.28em',
+              fontFamily: "'Barlow Condensed', sans-serif",
+              fontWeight: 400,
+              fontSize: '26px',
+              letterSpacing: '0.24em',
               textTransform: 'uppercase',
               opacity: 0.95
             }}
           >
-            RG CLUB | SP | BR
+            RG CLUB / SP / BR
           </text>
         )}
       </svg>

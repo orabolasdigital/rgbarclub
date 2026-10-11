@@ -266,7 +266,7 @@ export function Loja() {
             <Sparkle size={14} weight="fill" />
             <span>Coleção Exclusiva do RG Bar Club</span>
           </div>
-          <h1 className="font-oswald text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-wider text-white">
+          <h1 className="font-alfa text-4xl sm:text-5xl md:text-6xl uppercase tracking-wider text-white">
             RG Dress Code
           </h1>
           <p className="font-barlow text-gray-400 max-w-2xl mx-auto text-sm sm:text-base">
@@ -505,50 +505,59 @@ export function Loja() {
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
                       <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
-                        1. Escolha a Cor da Peça: <strong className="text-white ml-1">{activeItemColor}</strong>
+                        1. Cor da Peça: <strong className="text-white ml-1">{activeConfigTab === 'pochete' ? 'Preto' : activeItemColor}</strong>
                       </label>
                       <span className="text-[10px] text-gray-500 font-oswald uppercase">
-                        Contraste automático da estampa
+                        {activeConfigTab === 'pochete' ? 'Cor única oficial' : 'Contraste automático da estampa'}
                       </span>
                     </div>
 
-                    <div className="flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCustomization(prev => ({
-                            ...prev,
-                            [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
-                          }));
-                        }}
-                        className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
-                          activeItemColor === 'Preto'
-                            ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
-                            : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
-                        }`}
-                      >
-                        <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
-                        <span>Preto Oficial</span>
-                      </button>
+                    {activeConfigTab === 'pochete' ? (
+                      <div className="flex gap-3">
+                        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#ff4d00] bg-[#ff4d00]/15 text-white font-oswald text-xs uppercase font-bold shadow-[0_0_15px_rgba(255,77,0,0.3)]">
+                          <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                          <span>Preto Exclusivo</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomization(prev => ({
+                              ...prev,
+                              [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
+                            }));
+                          }}
+                          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
+                            activeItemColor === 'Preto'
+                              ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                              : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                          }`}
+                        >
+                          <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                          <span>Preto Oficial</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCustomization(prev => ({
-                            ...prev,
-                            [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
-                          }));
-                        }}
-                        className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
-                          activeItemColor === 'Laranja'
-                            ? 'border-[#ff4d00] bg-[#ff4d00]/20 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
-                            : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
-                        }`}
-                      >
-                        <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
-                        <span>Laranja RG</span>
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomization(prev => ({
+                              ...prev,
+                              [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
+                            }));
+                          }}
+                          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
+                            activeItemColor === 'Laranja'
+                              ? 'border-[#ff4d00] bg-[#ff4d00]/20 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                              : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                          }`}
+                        >
+                          <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
+                          <span>Laranja RG</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* 2. SELEÇÃO DE TAMANHO (APENAS PARA CAMISETA) */}
@@ -713,6 +722,42 @@ export function Loja() {
             {/* RESUMO DO PEDIDO & BOTÃO DE AVANÇO */}
             {totalItensCount > 0 && (
               <div className="bg-[#0C0C0C] border border-[#ff4d00]/30 rounded-2xl p-6 space-y-4 shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
+                {/* LISTAGEM DAS PEÇAS E ESTAMPAS ESCOLHIDAS NO RESUMO */}
+                <div className="space-y-2 pb-2 border-b border-white/10">
+                  <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
+                    Peças Personalizadas no Seu Pedido:
+                  </span>
+                  <div className="space-y-1.5 text-xs font-barlow">
+                    {selectedItems.camiseta && (
+                      <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
+                        <span className="text-gray-200">
+                          <strong>Camiseta {customization.camiseta.cor}</strong> (Tam. {customization.camiseta.tamanho}) • Estampa: <span className="text-[#ff4d00] font-bold uppercase">{estampasList.find(e => e.id === customization.camiseta.estampaId)?.name || 'LEATHER'}</span>
+                        </span>
+                        <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}</span>
+                      </div>
+                    )}
+                    {selectedItems.bone && (
+                      <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
+                        <span className="text-gray-200">
+                          <strong>Boné {customization.bone.cor}</strong> (Tamanho Único) • Estampa: <span className="text-[#ff4d00] font-bold uppercase">{estampasList.find(e => e.id === customization.bone.estampaId)?.name || 'MASTER'}</span>
+                        </span>
+                        <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(priceBone).toFixed(2).replace('.', ',')}</span>
+                      </div>
+                    )}
+                    {selectedItems.pochete && (
+                      <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
+                        <span className="text-gray-200">
+                          <strong>Pochete Slim Preto</strong> (Tamanho Único) • Estampa: <span className="text-[#ff4d00] font-bold uppercase">{estampasList.find(e => e.id === customization.pochete.estampaId)?.name || 'PIG'}</span>
+                        </span>
+                        <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(pricePochete).toFixed(2).replace('.', ',')}</span>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-500 font-barlow italic pt-1">
+                    * O mockup visual ao lado apresenta a estampa demonstrativa RG BAR; seu produto final será produzido exatamente com a estampa personalizada escolhida acima.
+                  </p>
+                </div>
+
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-white/10 pb-4">
                   <div>
                     <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 block">Total do Look</span>
