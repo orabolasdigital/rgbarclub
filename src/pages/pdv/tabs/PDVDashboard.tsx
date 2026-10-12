@@ -567,10 +567,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     };
   }, [eventos?.rawClientsRecords, eventos?.top5Clientes, clientesPeriodMode, clientesDataInicio, clientesDataFim]);
 
-  if (!data) {
-     return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
-  }
-
   const handleUpdateStock = async (idx: number) => {
      const p = localStock[idx];
      if (p.novoEstoque === p.estoqueAtual) return;
@@ -688,6 +684,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       recordsCount: filteredRecords.length
     };
   }, [movimento?.movRecords, movimento?.matrizSemana?.hoje, movPeriodMode, movDataInicio, movDataFim]);
+
+  if (!data) {
+     return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
+  }
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2 animate-in slide-in-from-bottom-4">
