@@ -118,27 +118,31 @@ export function Loja() {
           const ativas = data.estampas.filter(
             (e: any) => e.ativo !== false && (e.name || e.text || e.imageUrl)
           );
-          if (ativas.length > 0) {
-            setEstampasList(ativas);
+          // Se as estampas do banco forem a lista oficial (ou contiverem as palavras), usa elas; caso contrário usa INITIAL_OFFICIAL_ESTAMPAS
+          const hasOfficialWords = ativas.some((e: any) => OFFICIAL_30_PRINT_WORDS.includes((e.name || e.text || '').toUpperCase()));
+          const finalEstampas = hasOfficialWords ? ativas : INITIAL_OFFICIAL_ESTAMPAS;
+
+          if (finalEstampas.length > 0) {
+            setEstampasList(finalEstampas);
             // Atualizar IDs iniciais caso os atuais não existam na lista
             setCustomization(prev => ({
               camiseta: {
                 ...prev.camiseta,
-                estampaId: ativas.some((x: any) => x.id === prev.camiseta.estampaId)
+                estampaId: finalEstampas.some((x: any) => x.id === prev.camiseta.estampaId)
                   ? prev.camiseta.estampaId
-                  : ativas[0].id
+                  : finalEstampas[0].id
               },
               bone: {
                 ...prev.bone,
-                estampaId: ativas.some((x: any) => x.id === prev.bone.estampaId)
+                estampaId: finalEstampas.some((x: any) => x.id === prev.bone.estampaId)
                   ? prev.bone.estampaId
-                  : ativas[1]?.id || ativas[0].id
+                  : finalEstampas[1]?.id || finalEstampas[0].id
               },
               pochete: {
                 ...prev.pochete,
-                estampaId: ativas.some((x: any) => x.id === prev.pochete.estampaId)
+                estampaId: finalEstampas.some((x: any) => x.id === prev.pochete.estampaId)
                   ? prev.pochete.estampaId
-                  : ativas[2]?.id || ativas[0].id
+                  : finalEstampas[2]?.id || finalEstampas[0].id
               }
             }));
           }
@@ -192,10 +196,10 @@ export function Loja() {
   const activeItemColor = customization[activeConfigTab].cor;
   const activeProductName =
     activeConfigTab === 'camiseta'
-      ? 'Camiseta Oficial RG'
+      ? 'Camiseta RG'
       : activeConfigTab === 'bone'
-      ? 'Boné Strapback RG'
-      : 'Pochete Slim RG';
+      ? 'Boné RG'
+      : 'Pochete SLIM';
 
   const handleAvancarParaEntrega = () => {
     if (totalItensCount === 0) {
@@ -602,11 +606,8 @@ export function Loja() {
                 <div className="space-y-6">
                   
                   {/* CABEÇALHO DO ITEM EM FOCO */}
-                  <div className="flex justify-between items-center">
+                  <div className="flex justify-between items-center border-b border-white/10 pb-3">
                     <div>
-                      <span className="text-xs font-oswald text-[#ff4d00] uppercase tracking-widest block font-bold">
-                        Configuração Individual
-                      </span>
                       <h3 className="font-oswald text-2xl uppercase tracking-wider font-bold text-white">
                         {activeProductName}
                       </h3>
