@@ -59,20 +59,101 @@ async function getReportData(relatorio: any, isFinalizing = false) {
        return dates.some(d => d >= inicioJanela && d <= fimJanela);
     });
 
-  // 3. Fetch compras for this event/day
-  const qCompras = query(collection(db, "compras"));
-  const comprasSnap = await getDocs(qCompras);
+  // 3. Fetch compras, orders e events for this event/day
+  const [comprasSnap, ordersSnap, eventsSnap] = await Promise.all([
+    getDocs(collection(db, "compras")),
+    getDocs(collection(db, "orders")),
+    getDocs(collection(db, "events"))
+  ]);
+
+  const eventDateMap: Record<string, string> = {};
+  eventsSnap.docs.forEach(d => {
+    const ed = d.data();
+    if (ed.title && ed.date) {
+      eventDateMap[ed.title.toLowerCase().trim()] = ed.date;
+    }
+  });
+
+  const normalizeTicketDate = (raw: any): string | null => {
+    if (!raw || typeof raw !== 'string') return null;
+    const clean = raw.split(/[\s,T]+/)[0].trim();
+    if (clean.includes('/')) {
+      const parts = clean.split('/');
+      if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    } else if (clean.includes('-')) {
+      const parts = clean.split('-');
+      if (parts.length === 3) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+    }
+    return null;
+  };
+
+  const getLocalDateStr = (dVal: any): string | null => {
+    if (!dVal) return null;
+    try {
+      const d = dVal?.toDate ? dVal.toDate() : new Date(dVal);
+      if (isNaN(d.getTime())) return null;
+      const br = new Date(d.getTime() - 3 * 3600000);
+      return br.toISOString().split('T')[0];
+    } catch {
+      return null;
+    }
+  };
+
+  const shiftDateKey = getLocalDateStr(dataAbertura) || (relatorio.dataFechamento ? getLocalDateStr(dataFechamento) : null);
+  const targetEventName = (relatorio.evento || "").replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+
+  const isTicketMatch = (dt: string | null, ev: string) => {
+    if (!shiftDateKey) return false;
+    if (dt === shiftDateKey) {
+      if (!targetEventName || targetEventName === 'sem evento' || !ev || targetEventName.includes(ev) || ev.includes(targetEventName)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const compras = comprasSnap.docs
     .map(d => ({ id: d.id, ...d.data() } as any))
     .filter(c => {
-       const isSameEvent = c.nomeEvento && c.nomeEvento === relatorio.evento;
-       let dateMatch = false;
-       if (c.dataEvento && dataAbertura) {
-          const dStr = dataAbertura.toISOString().slice(0,10);
-          if (c.dataEvento === dStr || c.dataEvento.startsWith(dStr)) dateMatch = true;
-       }
-       return isSameEvent || dateMatch;
+       if (c.status === 'cancelado' || c.status === 'cancelled') return false;
+       const st = (c.statusPagamento || c.status || '').toLowerCase();
+       const isApproved = ['approved', 'aprovado', 'pago', 'usado', 'concluido'].includes(st) || c.usado === true;
+       if (!isApproved) return false;
+
+       let dt = normalizeTicketDate(c.eventDate || c.dateStr || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento);
+       const ev = (c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || '').replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+       if (!dt && ev && eventDateMap[ev]) dt = eventDateMap[ev];
+       if (!dt) dt = getLocalDateStr(c.dataCompra || c.createdAt || c.dataHora);
+
+       return isTicketMatch(dt, ev);
     });
+
+  const ordersTickets = ordersSnap.docs
+    .map(d => ({ id: d.id, ...d.data() } as any))
+    .filter(o => {
+       if (o.status === 'cancelado' || o.status === 'cancelled') return false;
+       const isTicket = o.type === 'evento' || o.items?.title?.toLowerCase()?.includes('ingresso') || o.ingresso;
+       const st = (o.status || '').toLowerCase();
+       const isApproved = isTicket && ['approved', 'aprovado', 'pago', 'paid'].includes(st);
+       if (!isApproved) return false;
+
+       let dt = normalizeTicketDate(o.eventDate || o.dateStr || o.dataEvento || o.date || o.ingresso?.dateStr || o.ingresso?.eventDate || o.ingresso?.dataEvento);
+       const ev = (o.items?.title || o.nomeEvento || o.title || '').replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+       if (!dt && ev && eventDateMap[ev]) dt = eventDateMap[ev];
+       if (!dt) dt = getLocalDateStr(o.createdAt || o.data || o.dataHora);
+
+       return isTicketMatch(dt, ev);
+    });
+
+  const allOnlinePurchases = [
+    ...compras,
+    ...ordersTickets.map(o => ({
+      ...o,
+      valorTotal: o.total || o.totalAmount || o.price || o.valor || 0,
+      clienteNome: o.customerDetails?.firstName ? `${o.customerDetails.firstName} ${o.customerDetails.lastName || ''}`.trim() : (o.clienteNome || 'Cliente'),
+      codigoIngresso: o.id
+    }))
+  ];
 
   // Calculate Blocks
   let totaisGlobais = {
@@ -265,8 +346,8 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     }
   }
 
-  // Process compras
-  compras.forEach(c => {
+  // Process ingressos antecipados online (compras e orders)
+  allOnlinePurchases.forEach(c => {
     entradasSite++;
     totaisGlobais.qtdClientes += 1;
     const vEntrada = Number(c.valorTotal || c.valor || 0);
@@ -282,7 +363,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     blocosPagamento[pgForm].total += vEntrada;
     blocosPagamento[pgForm].qtdComandas++;
     blocosPagamento[pgForm].comandas.push({
-      horaEntrada: c.dataHora ? new Date(c.dataHora).toLocaleTimeString("pt-BR", {hour: "2-digit", minute:"2-digit"}) : "-",
+      horaEntrada: (c.dataHora || c.createdAt || c.data) ? new Date(c.dataHora || c.createdAt || c.data).toLocaleTimeString("pt-BR", {hour: "2-digit", minute:"2-digit"}) : "-",
       horaSaida: "-",
       permanencia: "-",
       clienteNome: c.nome || c.clienteNome || "Não informado",

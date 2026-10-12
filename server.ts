@@ -3615,6 +3615,8 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
     const dataAberturaStr = dataAbertura ? dataAbertura.toLocaleDateString("pt-BR") + " às " + dataAbertura.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Não informada";
 
     const faturamentoTotal = Number(relatorio.faturamentoTotal || 0);
+    const totalAntecipado = Number(relatorio.totalAntecipado || 0);
+    const qtdIngressosAntecipados = Number(relatorio.qtdIngressosAntecipados || 0);
     const valorInicialCaixa = Number(relatorio.valorInicialCaixa || 0);
     const totalDinheiroSistema = Number(relatorio.totalDinheiroSistema || 0);
     const totalMaquininhaSistema = Number(relatorio.totalMaquininhaSistema || 0);
@@ -3749,6 +3751,11 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
               <div style="background-color: #0a0a0a; border: 1px solid #ff4d00; border-radius: 6px; padding: 15px; text-align: center; margin-bottom: 15px;">
                 <span style="font-size: 11px; text-transform: uppercase; color: #aaaaaa; letter-spacing: 1px; display: block;">Faturamento Total do Turno</span>
                 <span style="font-size: 28px; font-weight: bold; color: #22c55e;">R$ ${faturamentoTotal.toFixed(2).replace('.', ',')}</span>
+                ${totalAntecipado > 0 ? `
+                <div style="font-size: 11px; color: #888888; margin-top: 4px;">
+                  Balcão: R$ ${(totalDinheiroSistema + totalMaquininhaSistema).toFixed(2).replace('.', ',')} + Antecipados: R$ ${totalAntecipado.toFixed(2).replace('.', ',')}
+                </div>
+                ` : ''}
               </div>
 
               <table style="width: 100%; font-size: 13px; line-height: 1.8; border-collapse: collapse;">
@@ -3778,10 +3785,16 @@ app.post("/api/pdv/enviar-fechamento-email", async (req, res) => {
                   <td style="padding: 6px 0; color: #888888;">Maquininhas Físico Informado:</td>
                   <td style="padding: 6px 0; color: #ffffff; text-align: right;">R$ ${valorInformadoMaquininha.toFixed(2).replace('.', ',')}</td>
                 </tr>
-                <tr>
+                <tr style="border-bottom: 1px solid #252525;">
                   <td style="padding: 6px 0; color: #888888;">Diferença Maquininhas:</td>
                   <td style="padding: 6px 0; color: ${Math.abs(diffMaquininha) < 0.01 ? '#22c55e' : '#ef4444'}; text-align: right; font-weight: bold;">
                     R$ ${diffMaquininha.toFixed(2).replace('.', ',')}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 0; color: #888888;">Ingressos Antecipados (Site):</td>
+                  <td style="padding: 6px 0; color: #ff4d00; text-align: right; font-weight: bold;">
+                    R$ ${totalAntecipado.toFixed(2).replace('.', ',')} ${qtdIngressosAntecipados > 0 ? `(${qtdIngressosAntecipados} ingressos)` : ''}
                   </td>
                 </tr>
               </table>

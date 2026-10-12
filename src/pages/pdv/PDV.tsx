@@ -372,7 +372,106 @@ export function PDV() {
         console.error("[AUTO-FECHAMENTO] Erro ao carregar comandas pagas do turno:", errCom);
       }
 
-      const faturamentoTotal = totDinheiro + totMaquininha;
+      // 2.1. Carregar ingressos antecipados vendidos para o evento/data deste turno
+      let totalAntecipado = 0;
+      let qtdIngressosAntecipados = 0;
+      try {
+        const [snapCompras, snapOrders, snapEvents] = await Promise.all([
+          getDocs(collection(db, "compras")),
+          getDocs(collection(db, "orders")),
+          getDocs(collection(db, "events"))
+        ]);
+
+        const eventDateMap: Record<string, string> = {};
+        snapEvents.docs.forEach(d => {
+          const ed = d.data();
+          if (ed.title && ed.date) {
+            eventDateMap[ed.title.toLowerCase().trim()] = ed.date;
+          }
+        });
+
+        const getShiftLocalDate = () => {
+          if (eventoCaixa?.date) {
+            const d = String(eventoCaixa.date).trim();
+            if (d.includes('/')) {
+              const parts = d.split('/');
+              if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            }
+            return d.split('T')[0];
+          }
+          if (horaAberturaIso) {
+            const d = new Date(horaAberturaIso);
+            const br = new Date(d.getTime() - 3 * 3600000);
+            return br.toISOString().split('T')[0];
+          }
+          return new Date().toISOString().split('T')[0];
+        };
+
+        const shiftDateKey = getShiftLocalDate();
+        const targetEventName = (eventoCaixa?.title || eventoCaixa?.titulo || "").replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+
+        const normalizeTicketDate = (raw: any): string | null => {
+          if (!raw || typeof raw !== 'string') return null;
+          const clean = raw.split(/[\s,T]+/)[0].trim();
+          if (clean.includes('/')) {
+            const parts = clean.split('/');
+            if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+          } else if (clean.includes('-')) {
+            const parts = clean.split('-');
+            if (parts.length === 3) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+          }
+          return null;
+        };
+
+        snapCompras.docs.forEach(d => {
+          const c = d.data() as any;
+          if (c.status === 'cancelado' || c.status === 'cancelled') return;
+          const st = (c.statusPagamento || c.status || '').toLowerCase();
+          const isApproved = ['approved', 'aprovado', 'pago', 'usado', 'concluido'].includes(st) || c.usado === true;
+          if (!isApproved) return;
+          let dt = normalizeTicketDate(c.eventDate || c.dateStr || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento);
+          const ev = (c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || '').replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+          if (!dt && ev && eventDateMap[ev]) dt = eventDateMap[ev];
+          if (!dt && (c.dataCompra || c.createdAt || c.dataHora)) {
+            const dObj = new Date(c.dataCompra || c.createdAt || c.dataHora);
+            dt = new Date(dObj.getTime() - 3 * 3600000).toISOString().split('T')[0];
+          }
+
+          if (dt === shiftDateKey) {
+            if (!targetEventName || targetEventName === 'sem evento' || !ev || targetEventName.includes(ev) || ev.includes(targetEventName)) {
+              totalAntecipado += Number(c.valorTotal || c.total || c.totalAmount || c.price || c.valor || c.ingresso?.valor || 0);
+              qtdIngressosAntecipados++;
+            }
+          }
+        });
+
+        snapOrders.docs.forEach(d => {
+          const o = d.data() as any;
+          if (o.status === 'cancelado' || o.status === 'cancelled') return;
+          const isTicket = o.type === 'evento' || o.items?.title?.toLowerCase()?.includes('ingresso') || o.ingresso;
+          const st = (o.status || '').toLowerCase();
+          if (!isTicket || !['approved', 'aprovado', 'pago', 'paid'].includes(st)) return;
+          let dt = normalizeTicketDate(o.eventDate || o.dateStr || o.dataEvento || o.date || o.ingresso?.dateStr || o.ingresso?.eventDate || o.ingresso?.dataEvento);
+          const ev = (o.items?.title || o.nomeEvento || o.title || '').replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+          if (!dt && ev && eventDateMap[ev]) dt = eventDateMap[ev];
+          if (!dt && (o.createdAt || o.data || o.dataHora)) {
+            const dObj = new Date(o.createdAt || o.data || o.dataHora);
+            dt = new Date(dObj.getTime() - 3 * 3600000).toISOString().split('T')[0];
+          }
+
+          if (dt === shiftDateKey) {
+            if (!targetEventName || targetEventName === 'sem evento' || !ev || targetEventName.includes(ev) || ev.includes(targetEventName)) {
+              totalAntecipado += Number(o.total || o.totalAmount || o.price || o.valor || 0);
+              qtdIngressosAntecipados++;
+            }
+          }
+        });
+      } catch (errAnt) {
+        console.error("[AUTO-FECHAMENTO] Erro ao carregar ingressos antecipados:", errAnt);
+      }
+
+      const faturamentoBalcao = totDinheiro + totMaquininha;
+      const faturamentoTotal = faturamentoBalcao + totalAntecipado;
 
       // 3. Registrar o relatório oficial em caixas_fechados de forma determinística (setDoc)
       const relatorioObj = {
@@ -385,6 +484,9 @@ export function PDV() {
         valorInicialCaixa: Number(valorInicialCaixa || 0),
         faturamentoTotal: faturamentoTotal,
         faturamentoLiquido: faturamentoTotal,
+        faturamentoBalcao: faturamentoBalcao,
+        totalAntecipado: totalAntecipado,
+        qtdIngressosAntecipados: qtdIngressosAntecipados,
         totalDinheiroSistema: totDinheiro,
         totalMaquininhaSistema: totMaquininha,
         valorInformadoDinheiro: totDinheiro,

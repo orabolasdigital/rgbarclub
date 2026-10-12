@@ -116,12 +116,148 @@ export function PDVFechamento({
   const [historicoFechamentos, setHistoricoFechamentos] = useState<any[]>([]);
   const [editableValorInicialCaixa, setEditableValorInicialCaixa] = useState(0);
   const [editingTroco, setEditingTroco] = useState(false);
+  const [antecipadosTurno, setAntecipadosTurno] = useState<{ total: number; count: number; lista: any[] }>({
+    total: 0,
+    count: 0,
+    lista: []
+  });
 
   useEffect(() => {
     if (caixaAberto && valorInicialCaixa !== undefined && editableValorInicialCaixa === 0) {
       setEditableValorInicialCaixa(Number(valorInicialCaixa));
     }
   }, [caixaAberto, valorInicialCaixa]);
+
+  // Carregar ingressos antecipados vendidos para o evento/data deste turno
+  useEffect(() => {
+    if (!caixaAberto) {
+      setAntecipadosTurno({ total: 0, count: 0, lista: [] });
+      return;
+    }
+
+    const fetchAntecipados = async () => {
+      try {
+        const [snapCompras, snapOrders, snapEvents] = await Promise.all([
+          getDocs(collection(db, "compras")),
+          getDocs(collection(db, "orders")),
+          getDocs(collection(db, "events"))
+        ]);
+
+        const eventDateMap: Record<string, string> = {};
+        snapEvents.docs.forEach(d => {
+          const ed = d.data();
+          if (ed.title && ed.date) {
+            eventDateMap[ed.title.toLowerCase().trim()] = ed.date;
+          }
+        });
+
+        const getShiftLocalDate = () => {
+          if (eventoCaixa?.date) {
+            const d = String(eventoCaixa.date).trim();
+            if (d.includes('/')) {
+              const parts = d.split('/');
+              if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            }
+            return d.split('T')[0];
+          }
+          if (horaAbertura) {
+            const d = horaAbertura instanceof Date ? horaAbertura : new Date(horaAbertura);
+            const br = new Date(d.getTime() - 3 * 3600000);
+            return br.toISOString().split('T')[0];
+          }
+          return new Date().toISOString().split('T')[0];
+        };
+
+        const shiftDateKey = getShiftLocalDate();
+        const targetEventName = (eventoCaixa?.title || eventoCaixa?.titulo || "").replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+
+        const normalizeTicketDate = (raw: any): string | null => {
+          if (!raw || typeof raw !== 'string') return null;
+          const clean = raw.split(/[\s,T]+/)[0].trim();
+          if (clean.includes('/')) {
+            const parts = clean.split('/');
+            if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+          } else if (clean.includes('-')) {
+            const parts = clean.split('-');
+            if (parts.length === 3) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+          }
+          return null;
+        };
+
+        let totAnt = 0;
+        let countAnt = 0;
+        const lista: any[] = [];
+
+        snapCompras.docs.forEach(d => {
+          const c = d.data() as any;
+          if (c.status === 'cancelado' || c.status === 'cancelled') return;
+          const st = (c.statusPagamento || c.status || '').toLowerCase();
+          const isApproved = ['approved', 'aprovado', 'pago', 'usado', 'concluido'].includes(st) || c.usado === true;
+          if (!isApproved) return;
+
+          let dt = normalizeTicketDate(c.eventDate || c.dateStr || c.dataEvento || c.date || c.ingresso?.dateStr || c.ingresso?.eventDate || c.ingresso?.dataEvento);
+          const ev = (c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || '').replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+          if (!dt && ev && eventDateMap[ev]) dt = eventDateMap[ev];
+          if (!dt && (c.dataCompra || c.createdAt || c.dataHora)) {
+            const dObj = new Date(c.dataCompra || c.createdAt || c.dataHora);
+            dt = new Date(dObj.getTime() - 3 * 3600000).toISOString().split('T')[0];
+          }
+
+          if (dt === shiftDateKey) {
+            if (!targetEventName || targetEventName === 'sem evento' || !ev || targetEventName.includes(ev) || ev.includes(targetEventName)) {
+              const val = Number(c.valorTotal || c.total || c.totalAmount || c.price || c.valor || c.ingresso?.valor || 0);
+              totAnt += val;
+              countAnt++;
+              lista.push({
+                id: d.id,
+                clienteNome: c.clienteNome || c.nome || 'Cliente',
+                valor: val,
+                evento: c.nomeEvento || c.title || 'Evento',
+                tipo: 'compras'
+              });
+            }
+          }
+        });
+
+        snapOrders.docs.forEach(d => {
+          const o = d.data() as any;
+          if (o.status === 'cancelado' || o.status === 'cancelled') return;
+          const isTicket = o.type === 'evento' || o.items?.title?.toLowerCase()?.includes('ingresso') || o.ingresso;
+          const st = (o.status || '').toLowerCase();
+          if (!isTicket || !['approved', 'aprovado', 'pago', 'paid'].includes(st)) return;
+
+          let dt = normalizeTicketDate(o.eventDate || o.dateStr || o.dataEvento || o.date || o.ingresso?.dateStr || o.ingresso?.eventDate || o.ingresso?.dataEvento);
+          const ev = (o.items?.title || o.nomeEvento || o.title || '').replace(/^Antecipado:\s*/i, '').trim().toLowerCase();
+          if (!dt && ev && eventDateMap[ev]) dt = eventDateMap[ev];
+          if (!dt && (o.createdAt || o.data || o.dataHora)) {
+            const dObj = new Date(o.createdAt || o.data || o.dataHora);
+            dt = new Date(dObj.getTime() - 3 * 3600000).toISOString().split('T')[0];
+          }
+
+          if (dt === shiftDateKey) {
+            if (!targetEventName || targetEventName === 'sem evento' || !ev || targetEventName.includes(ev) || ev.includes(targetEventName)) {
+              const val = Number(o.total || o.totalAmount || o.price || o.valor || 0);
+              totAnt += val;
+              countAnt++;
+              lista.push({
+                id: d.id,
+                clienteNome: o.customerDetails?.firstName ? `${o.customerDetails.firstName} ${o.customerDetails.lastName || ''}`.trim() : (o.clienteNome || 'Cliente'),
+                valor: val,
+                evento: o.items?.title || o.nomeEvento || 'Evento',
+                tipo: 'orders'
+              });
+            }
+          }
+        });
+
+        setAntecipadosTurno({ total: totAnt, count: countAnt, lista });
+      } catch (errAnt) {
+        console.error("Erro ao carregar antecipados do turno no fechamento:", errAnt);
+      }
+    };
+
+    fetchAntecipados();
+  }, [caixaAberto, horaAbertura, eventoCaixa]);
 
   useEffect(() => {
     const fetchHistorico = async () => {
@@ -294,7 +430,8 @@ export function PDVFechamento({
 
       const totDinheiroFinal = totaisCaixa.totDinheiro;
       const totMaquininhaFinal = totaisCaixa.totMaquininha + debitoAutoManual;
-      const totalFatFinal = totDinheiroFinal + totMaquininhaFinal;
+      const faturamentoBalcao = totDinheiroFinal + totMaquininhaFinal;
+      const totalFatFinal = faturamentoBalcao + (antecipadosTurno.total || 0);
 
       // Verificação e cálculo de Locação do Espaço
       const isLoc = !!(eventoCaixa?.isLocacao || eventoCaixa?.locacaoData);
@@ -376,6 +513,9 @@ export function PDVFechamento({
         valorInicialCaixa: editableValorInicialCaixa,
         faturamentoTotal: totalFatFinal,
         faturamentoLiquido: totalFatFinal,
+        faturamentoBalcao: faturamentoBalcao,
+        totalAntecipado: antecipadosTurno.total || 0,
+        qtdIngressosAntecipados: antecipadosTurno.count || 0,
         totalDinheiroSistema: totDinheiroFinal,
         totalMaquininhaSistema: totMaquininhaFinal,
         valorInformadoDinheiro: Number(valorEspecieModal),
@@ -1034,6 +1174,30 @@ export function PDVFechamento({
                 </span>
                 <strong className="text-white text-lg">{tempoDecorrido}</strong>
               </div>
+              <div className="flex flex-col">
+                <span className="font-oswald text-xs uppercase tracking-widest text-gray-500">
+                  Balcão (Comandas)
+                </span>
+                <strong className="text-white text-lg font-mono">
+                  R$ {(totaisCaixa.totDinheiro + totaisCaixa.totMaquininha).toFixed(2).replace(".", ",")}
+                </strong>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00]">
+                  Ingressos Site (Antecipados)
+                </span>
+                <strong className="text-[#ff4d00] text-lg font-mono">
+                  R$ {(antecipadosTurno.total || 0).toFixed(2).replace(".", ",")} <span className="text-xs text-gray-400 font-sans font-normal">({antecipadosTurno.count || 0})</span>
+                </strong>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-oswald text-xs uppercase tracking-widest text-green-500">
+                  Faturamento Total
+                </span>
+                <strong className="text-green-400 text-lg font-mono font-bold">
+                  R$ {(totaisCaixa.totDinheiro + totaisCaixa.totMaquininha + (antecipadosTurno.total || 0)).toFixed(2).replace(".", ",")}
+                </strong>
+              </div>
             </div>
           )}
         </div>
@@ -1382,11 +1546,18 @@ export function PDVFechamento({
                       <td className="py-3 px-4">
                         {f.evento || "Sem Evento"}
                       </td>
-                      <td className="py-3 px-4 text-green-500 font-bold">
-                        R${" "}
-                        {Number(f.faturamentoTotal || 0)
-                          .toFixed(2)
-                          .replace(".", ",")}
+                      <td className="py-3 px-4">
+                        <span className="text-green-500 font-bold block">
+                          R${" "}
+                          {Number(f.faturamentoTotal || 0)
+                            .toFixed(2)
+                            .replace(".", ",")}
+                        </span>
+                        {Number(f.totalAntecipado || 0) > 0 && (
+                          <span className="text-[10px] text-gray-400 font-oswald block">
+                            (Balcão: R$ {Number(f.faturamentoBalcao || (Number(f.totalDinheiroSistema || 0) + Number(f.totalMaquininhaSistema || 0))).toFixed(2).replace(".", ",")} + Site: R$ {Number(f.totalAntecipado).toFixed(2).replace(".", ",")})
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         {f.funcionarioFechamento || f.funcionarioAbertura}
@@ -1538,6 +1709,42 @@ export function PDVFechamento({
                           </div>
                         )}
                       </div>
+                   </div>
+                </div>
+                {/* Ingressos Antecipados (Site) */}
+                <div className="bg-[#181818] border border-white/10 rounded p-4">
+                   <div className="flex justify-between items-center">
+                     <div>
+                       <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm flex items-center gap-2">
+                         <span>🎟️ Ingressos Antecipados (Site)</span>
+                       </h4>
+                       <p className="text-xs text-gray-400 font-barlow mt-0.5">
+                         Pagos antecipadamente online via Mercado Pago para este evento/data.
+                       </p>
+                     </div>
+                     <div className="text-right">
+                       <div className="font-barlow text-white font-bold text-xl">
+                         R$ {(antecipadosTurno.total || 0).toFixed(2).replace(".", ",")}
+                       </div>
+                       <span className="text-[10px] text-gray-500 font-oswald uppercase tracking-wider">
+                         {antecipadosTurno.count || 0} ingresso(s) vendido(s)
+                       </span>
+                     </div>
+                   </div>
+
+                   {/* Resumo Consolidado do Turno */}
+                   <div className="mt-3 pt-3 border-t border-white/10 flex justify-between items-center bg-black/40 p-2.5 rounded">
+                     <span className="font-oswald text-xs uppercase tracking-widest text-gray-400">
+                       Faturamento Total do Turno:
+                     </span>
+                     <div className="text-right">
+                       <span className="font-barlow text-lg font-bold text-green-400">
+                         R$ {(totaisCaixa.totDinheiro + totaisCaixa.totMaquininha + (antecipadosTurno.total || 0)).toFixed(2).replace(".", ",")}
+                       </span>
+                       <span className="text-[10px] text-gray-500 font-oswald block">
+                         (Balcão: R$ {(totaisCaixa.totDinheiro + totaisCaixa.totMaquininha).toFixed(2).replace(".", ",")} + Antecipado: R$ {(antecipadosTurno.total || 0).toFixed(2).replace(".", ",")})
+                       </span>
+                     </div>
                    </div>
                 </div>
               </div>
