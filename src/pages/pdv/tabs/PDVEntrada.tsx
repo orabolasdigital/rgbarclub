@@ -989,7 +989,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {loading && armarios.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-[#ff4d00] font-oswald font-bold">Carregando Armários...</div>
       ) : (
-        <div className="flex flex-wrap gap-3 items-start">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10 2xl:grid-cols-10 gap-3 w-full">
           {filteredArmarios.map(arm => {
             const comandaVinculada = arm.comandaAtualId ? comandasAbertasMap[arm.comandaAtualId] : null;
             const tag = getLockerTag(arm, comandaVinculada);
@@ -1011,11 +1011,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               <button 
                 onClick={() => handleOpenLocker(arm)} 
                 key={arm.id} 
-                className={`w-[110px] h-[120px] shrink-0 rounded-lg border-2 flex flex-col items-center justify-between py-2 px-1.5 transition-all bg-[#0a0a0a] ${colorClass} relative overflow-hidden group select-none`}
+                className={`w-full min-h-[148px] h-[155px] rounded-xl border-2 flex flex-col items-center justify-between py-2.5 px-2 transition-all bg-[#0a0a0a] ${colorClass} relative overflow-hidden group select-none`}
               >
                 {/* Tag no canto superior direito */}
                 {tag && (
-                  <div className={`absolute top-1 right-1 text-[8.5px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm z-10 max-w-[85%] truncate tracking-wider ${tag.bgClass}`}>
+                  <div className={`absolute top-1.5 right-1.5 text-[9px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm z-10 max-w-[85%] truncate tracking-wider ${tag.bgClass}`}>
                     {tag.label}
                   </div>
                 )}
@@ -1023,15 +1023,15 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 {/* Top: Ícone da categoria */}
                 <div className={`pt-0.5 ${getIconColorForCat(arm.categoria)}`}>
                   {React.createElement(getIconForCategory(arm.categoria), { 
-                     size: 22, 
+                     size: 24, 
                      weight: arm.status === 'ocupado' ? 'fill' : 'duotone', 
                      className: "opacity-90" 
                   })}
                 </div>
 
-                {/* Centro: Número do armário (bem bold) */}
+                {/* Centro: Número do armário (bem bold e destacado) */}
                 <div className="flex flex-col items-center justify-center my-auto">
-                   <span className={`font-oswald font-black text-2xl sm:text-3xl tracking-wider leading-none ${
+                   <span className={`font-oswald font-black text-3xl sm:text-4xl tracking-wider leading-none ${
                      arm.status === 'livre' 
                        ? 'text-white' 
                        : arm.status === 'ocupado' 
@@ -1045,7 +1045,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 </div>
 
                 {/* Rodapé: Primeiro nome do ocupante visível se ocupado/reservado */}
-                <div className="w-full flex items-center justify-center min-h-[18px]">
+                <div className="w-full flex items-center justify-center min-h-[20px]">
                    {arm.status === 'reservado' && !caixaAberto ? (
                      <div className="flex flex-col items-center justify-center w-full px-1">
                        <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
@@ -1062,11 +1062,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                        {primeiroNome}
                      </span>
                    ) : arm.status === 'reservado' ? (
-                     <span className="text-[10px] font-barlow font-bold uppercase tracking-wider text-purple-300 truncate max-w-full px-1 text-center leading-tight">
+                     <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-purple-300 truncate max-w-full px-1 text-center leading-tight">
                        RESERVADO
                      </span>
                    ) : (
-                     <span className="text-[10px] font-barlow text-gray-500 uppercase tracking-wider truncate max-w-full px-1 text-center opacity-70">
+                     <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-gray-500 truncate max-w-full px-1 text-center opacity-70">
                        {arm.categoria}
                      </span>
                    )}
@@ -1078,10 +1078,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           {(filtroCat === 'Extra' || filtroCat === 'Todos') && (
              <button 
                 onClick={addArmarioExtra}
-                className="w-[110px] h-[120px] shrink-0 rounded-lg border-2 border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-[#0a0a0a] relative"
+                className="w-full min-h-[148px] h-[155px] rounded-xl border-2 border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-[#0a0a0a] relative"
                 title="Adicionar Armário Extra"
              >
-                <Plus size={28} weight="bold" className="mb-1 text-[#ff4d00]" />
+                <Plus size={32} weight="bold" className="mb-1 text-[#ff4d00]" />
                 <span className="font-oswald tracking-widest text-xs uppercase font-bold text-gray-300">Novo Extra</span>
              </button>
           )}
