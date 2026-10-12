@@ -989,7 +989,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {loading && armarios.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-[#ff4d00] font-oswald font-bold">Carregando Armários...</div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-10 2xl:grid-cols-10 gap-3">
+        <div className="flex flex-wrap gap-3 items-start">
           {filteredArmarios.map(arm => {
             const comandaVinculada = arm.comandaAtualId ? comandasAbertasMap[arm.comandaAtualId] : null;
             const tag = getLockerTag(arm, comandaVinculada);
@@ -997,12 +997,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             let colorClass = 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
             
             if (arm.status === 'ocupado') {
-               colorClass = 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
-               if (isOver24h(arm.horaEntrada)) {
-                  colorClass = 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
-               }
+                colorClass = 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
+                if (isOver24h(arm.horaEntrada)) {
+                   colorClass = 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
+                }
             } else if (arm.status === 'reservado') {
-               colorClass = 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+                colorClass = 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
             }
 
             const primeiroNome = arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : '';
@@ -1011,7 +1011,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               <button 
                 onClick={() => handleOpenLocker(arm)} 
                 key={arm.id} 
-                className={`h-28 sm:h-32 w-full rounded-lg border-2 flex flex-col items-center justify-between py-2 px-1.5 transition-all bg-[#0a0a0a] ${colorClass} relative overflow-hidden group select-none`}
+                className={`w-[110px] h-[120px] shrink-0 rounded-lg border-2 flex flex-col items-center justify-between py-2 px-1.5 transition-all bg-[#0a0a0a] ${colorClass} relative overflow-hidden group select-none`}
               >
                 {/* Tag no canto superior direito */}
                 {tag && (
@@ -1078,7 +1078,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           {(filtroCat === 'Extra' || filtroCat === 'Todos') && (
              <button 
                 onClick={addArmarioExtra}
-                className="h-28 sm:h-32 w-full rounded-lg border-2 border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-[#0a0a0a] relative"
+                className="w-[110px] h-[120px] shrink-0 rounded-lg border-2 border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-[#0a0a0a] relative"
                 title="Adicionar Armário Extra"
              >
                 <Plus size={28} weight="bold" className="mb-1 text-[#ff4d00]" />

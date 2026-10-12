@@ -777,7 +777,7 @@ export function PDVConsumo({
                   <h3 className="font-oswald text-base md:text-lg uppercase tracking-widest border-b border-white/5 pb-1.5" style={{ color: catNameColor || '#ff4d00' }}>
                     {catName}
                   </h3>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] xl:grid-cols-5 gap-2.5 content-start">
+                  <div className="flex flex-wrap gap-2.5 content-start items-start">
                     {catsProducts.map((p) => {
                       const cleanPCat = (p.category || '').trim().toUpperCase();
                       const pCatColor = "#ff4d00";
@@ -794,7 +794,7 @@ export function PDVConsumo({
                           handleAddItem(p);
                         }}
                         key={p.id}
-                        className={`bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
+                        className={`w-[215px] shrink-0 bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
                           isEsgotado
                             ? 'opacity-40 cursor-not-allowed border-red-500/40 bg-red-950/10'
                             : 'cursor-pointer hover:brightness-125'
@@ -863,7 +863,7 @@ export function PDVConsumo({
             }
 
             return (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] xl:grid-cols-5 gap-2.5 content-start">
+              <div className="flex flex-wrap gap-2.5 content-start items-start">
                 {filtered.map((p) => {
                   const cleanFilterCat = (p.category || '').trim().toUpperCase();
                   const filterCatColor = "#ff4d00";
@@ -880,7 +880,7 @@ export function PDVConsumo({
                       handleAddItem(p);
                     }}
                     key={p.id}
-                    className={`bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
+                    className={`w-[215px] shrink-0 bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
                       isEsgotado
                         ? 'opacity-40 cursor-not-allowed border-red-500/40 bg-red-950/10'
                         : 'cursor-pointer hover:brightness-125'
