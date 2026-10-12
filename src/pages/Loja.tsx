@@ -3,13 +3,8 @@ import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { StoreCheckoutModal } from '../components/StoreCheckoutModal';
 import { LojaMockupViewer } from '../components/loja/LojaMockupViewer';
-import { RGPrintGraphic } from '../components/loja/RGPrintGraphic';
-import { PrintZoomModal } from '../components/loja/PrintZoomModal';
 import {
   INITIAL_OFFICIAL_PRODUCTS,
-  INITIAL_OFFICIAL_ESTAMPAS,
-  OFFICIAL_30_PRINT_WORDS,
-  StoreEstampa,
   StoreProduct
 } from '../components/loja/storeConstants';
 import { SEO } from '../components/seo/SEO';
@@ -22,9 +17,7 @@ import {
   ArrowRight,
   TShirt,
   BaseballCap,
-  Bag,
-  MagnifyingGlassPlus,
-  MagnifyingGlass
+  Bag
 } from '@phosphor-icons/react';
 
 export function Loja() {
@@ -38,12 +31,6 @@ export function Loja() {
   // Mapa de estoque em tempo real das variantes da coleção loja
   const [lojaVariantsStock, setLojaVariantsStock] = useState<Record<string, number>>({});
 
-  // Lista Oficial das 30 Estampas Cadastradas Dinamicamente
-  const [estampasList, setEstampasList] = useState<StoreEstampa[]>(INITIAL_OFFICIAL_ESTAMPAS);
-
-  // Filtro/busca por estampa
-  const [searchEstampa, setSearchEstampa] = useState('');
-
   // Estado dos 3 itens selecionados no look (pode selecionar 1, 2 ou 3 independentes)
   const [selectedItems, setSelectedItems] = useState({
     camiseta: true, // Camiseta inicia pré-selecionada para engajamento imediato
@@ -56,22 +43,13 @@ export function Loja() {
 
   // Estado de personalização independente de cada item
   const [customization, setCustomization] = useState<{
-    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; estampaId: string };
-    bone: { cor: 'Preto' | 'Laranja'; estampaId: string };
-    pochete: { cor: 'Preto' | 'Laranja'; estampaId: string };
+    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string };
+    bone: { cor: 'Preto' | 'Laranja' };
+    pochete: { cor: 'Preto' | 'Laranja' };
   }>({
-    camiseta: { cor: 'Preto', tamanho: 'M', estampaId: INITIAL_OFFICIAL_ESTAMPAS[0]?.id || 'est_leather' },
-    bone: { cor: 'Preto', estampaId: INITIAL_OFFICIAL_ESTAMPAS[1]?.id || 'est_master' },
-    pochete: { cor: 'Preto', estampaId: INITIAL_OFFICIAL_ESTAMPAS[3]?.id || 'est_pig' }
-  });
-
-  // Estado do Modal de Zoom da Estampa
-  const [zoomModal, setZoomModal] = useState<{
-    isOpen: boolean;
-    estampa: StoreEstampa | null;
-  }>({
-    isOpen: false,
-    estampa: null
+    camiseta: { cor: 'Preto', tamanho: 'M' },
+    bone: { cor: 'Preto' },
+    pochete: { cor: 'Preto' }
   });
 
   // Modal de Checkout / Entrega
@@ -185,12 +163,7 @@ export function Loja() {
     (selectedItems.bone ? 1 : 0) +
     (selectedItems.pochete ? 1 : 0);
 
-  // Estampas filtradas pela busca
-  const estampasFiltradas = estampasList.filter(est => {
-    if (!searchEstampa.trim()) return true;
-    const q = searchEstampa.toLowerCase().trim();
-    return (est.name || '').toLowerCase().includes(q) || (est.text || '').toLowerCase().includes(q);
-  });
+
 
   // Cor do item atualmente focado no painel
   const activeItemColor = customization[activeConfigTab].cor;
@@ -236,18 +209,14 @@ export function Loja() {
     const itemsParaCheckout: any[] = [];
 
     if (selectedItems.camiseta) {
-      const est = estampasList.find(e => e.id === customization.camiseta.estampaId);
-      const printName = est?.name || 'LEATHER';
       itemsParaCheckout.push({
         id: 'camiseta',
-        name: `Camiseta RG (${customization.camiseta.cor}) - Estampa ${printName}`,
-        title: `Camiseta Oficial RG (${customization.camiseta.cor})`,
+        name: `Camiseta RG (${customization.camiseta.cor}) - Tam. ${customization.camiseta.tamanho}`,
+        title: `Camiseta RG (${customization.camiseta.cor})`,
         price: priceCamiseta,
         quantity: 1,
         size: customization.camiseta.tamanho,
         color: customization.camiseta.cor,
-        estampa: printName,
-        estampaUrl: est?.imageUrl || '',
         image: customization.camiseta.cor === 'Laranja' 
           ? 'https://static.wixstatic.com/media/02c8e0_7dadbbc3bed44ba1bfdaa352bc10918b~mv2.png' 
           : 'https://static.wixstatic.com/media/02c8e0_6632e5952dbe433e87766e7b19d6937b~mv2.png'
@@ -255,18 +224,14 @@ export function Loja() {
     }
 
     if (selectedItems.bone) {
-      const est = estampasList.find(e => e.id === customization.bone.estampaId);
-      const printName = est?.name || 'MASTER';
       itemsParaCheckout.push({
         id: 'bone',
-        name: `Boné RG (${customization.bone.cor}) - Estampa ${printName}`,
-        title: `Boné Oficial RG (${customization.bone.cor})`,
+        name: `Boné RG (${customization.bone.cor})`,
+        title: `Boné RG (${customization.bone.cor})`,
         price: priceBone,
         quantity: 1,
         size: 'Único',
         color: customization.bone.cor,
-        estampa: printName,
-        estampaUrl: est?.imageUrl || '',
         image: customization.bone.cor === 'Laranja' 
           ? 'https://static.wixstatic.com/media/02c8e0_34f8be684f56453a8aafaad80183a294~mv2.png' 
           : 'https://static.wixstatic.com/media/02c8e0_f5b6340412c149fe8b078ed957819022~mv2.png'
@@ -274,18 +239,14 @@ export function Loja() {
     }
 
     if (selectedItems.pochete) {
-      const est = estampasList.find(e => e.id === customization.pochete.estampaId);
-      const printName = est?.name || 'PIG';
       itemsParaCheckout.push({
         id: 'pochete',
-        name: `Pochete Slim RG (${customization.pochete.cor}) - Estampa ${printName}`,
-        title: `Pochete Slim RG (${customization.pochete.cor})`,
+        name: `Pochete SLIM`,
+        title: `Pochete SLIM`,
         price: pricePochete,
         quantity: 1,
         size: 'Único',
         color: customization.pochete.cor,
-        estampa: printName,
-        estampaUrl: est?.imageUrl || '',
         image: 'https://static.wixstatic.com/media/02c8e0_07ca6d9368014e78b08a6dd5fc06001e~mv2.png'
       });
     }
@@ -330,7 +291,6 @@ export function Loja() {
             <LojaMockupViewer
               selectedItems={selectedItems}
               customization={customization}
-              estampas={estampasList}
               onSizeChange={(tam) => {
                 setCustomization(prev => ({
                   ...prev,
@@ -617,11 +577,11 @@ export function Loja() {
                     </span>
                   </div>
 
-                  {/* PASSO 2: ESCOLHA A COR / TAMANHO */}
+                  {/* ESCOLHA A COR / TAMANHO */}
                   <div className="space-y-4">
                     <div className="border-b border-white/10 pb-2">
                       <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
-                        Passo 2 • Escolha a Cor / Tamanho
+                        Opções do Produto • Cor e Tamanho
                       </span>
                     </div>
 
@@ -778,120 +738,6 @@ export function Loja() {
                     )}
                   </div>
 
-                  {/* PASSO 3: ESCOLHA A ESTAMPA (CAMISETA E BONÉ) */}
-                  {activeConfigTab !== 'pochete' ? (
-                    <div className="space-y-3 pt-4 border-t border-white/10">
-                      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                        <div>
-                          <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
-                            Passo 3 • Escolha a Estampa
-                          </span>
-                          <span className="text-[10px] text-gray-500 font-barlow">
-                            Selecione a estampa para {activeConfigTab === 'camiseta' ? 'sua camiseta' : 'seu boné'} ({OFFICIAL_30_PRINT_WORDS.length} estampas exclusivas)
-                          </span>
-                        </div>
-
-                        {/* Campo de Busca de Estampas */}
-                        <div className="relative w-full sm:w-48">
-                          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                          <input
-                            type="text"
-                            value={searchEstampa}
-                            onChange={(e) => setSearchEstampa(e.target.value)}
-                            placeholder="Buscar estampa..."
-                            className="w-full bg-black/70 border border-white/15 focus:border-[#ff4d00] text-xs text-white pl-8 pr-3 py-1.5 rounded-lg outline-none uppercase font-oswald placeholder:normal-case placeholder:font-barlow placeholder:text-gray-500"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Grade das Estampas */}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1 custom-scrollbar">
-                        {estampasFiltradas.map(est => {
-                          const isSelected = customization[activeConfigTab].estampaId === est.id;
-                          const printWord = est.text || est.name;
-
-                          return (
-                            <div
-                              key={est.id}
-                              className={`p-3 rounded-xl border transition-all text-center flex flex-col items-center justify-between gap-2 relative group cursor-pointer ${
-                                isSelected
-                                  ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_15px_rgba(255,77,0,0.25)]'
-                                  : 'border-white/10 bg-black/60 hover:border-white/30'
-                              }`}
-                              onClick={() => {
-                                setCustomization(prev => ({
-                                  ...prev,
-                                  [activeConfigTab]: { ...prev[activeConfigTab], estampaId: est.id }
-                                }));
-                              }}
-                            >
-                              {/* Botão de Lupa/Zoom no Canto Superior Esquerdo */}
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setZoomModal({ isOpen: true, estampa: est });
-                                }}
-                                className="absolute top-2 left-2 z-10 w-6 h-6 rounded-md bg-black/70 hover:bg-[#ff4d00] text-gray-400 hover:text-black flex items-center justify-center transition-colors border border-white/10 hover:border-[#ff4d00]"
-                                title={`Inspecionar estampa ${printWord} em alta resolução`}
-                              >
-                                <MagnifyingGlassPlus size={14} weight="bold" />
-                              </button>
-
-                              {/* Badge de Selecionado */}
-                              {isSelected && (
-                                <span className="absolute top-2 right-2 z-10 w-4 h-4 rounded-full bg-[#ff4d00] text-black flex items-center justify-center">
-                                  <Check size={10} weight="bold" />
-                                </span>
-                              )}
-
-                              {/* Preview Gráfico Real com Contraste Dinâmico */}
-                              <div
-                                className={`w-full h-16 rounded-lg flex items-center justify-center px-2 py-1 relative overflow-hidden border border-white/10 transition-colors ${
-                                  activeItemColor === 'Laranja'
-                                    ? 'bg-[#ea4600]'
-                                    : 'bg-[#121212]'
-                                }`}
-                                style={{
-                                  backgroundImage: `radial-gradient(rgba(255,255,255,0.06) 1px, transparent 0)`,
-                                  backgroundSize: '6px 6px'
-                                }}
-                              >
-                                {est.imageUrl ? (
-                                  <img
-                                    src={est.imageUrl}
-                                    alt={printWord}
-                                    className="max-w-full max-h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] group-hover:scale-105 transition-transform"
-                                  />
-                                ) : (
-                                  <RGPrintGraphic
-                                    text={printWord}
-                                    itemColor={activeItemColor}
-                                    className="w-full transform group-hover:scale-105 transition-transform"
-                                    showSecondary={true}
-                                  />
-                                )}
-                              </div>
-
-                              {/* Nome da Estampa */}
-                              <div className="w-full flex items-center justify-between px-1">
-                                <span className="font-oswald text-xs uppercase tracking-wider text-gray-200 block truncate font-bold text-center w-full">
-                                  {printWord}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {estampasFiltradas.length === 0 && (
-                        <div className="p-6 text-center text-xs text-gray-400 font-barlow border border-white/10 rounded-xl bg-white/5">
-                          Nenhuma estampa encontrada para &quot;{searchEstampa}&quot;.
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-
                 </div>
               </div>
             )}
@@ -899,16 +745,16 @@ export function Loja() {
             {/* RESUMO DO PEDIDO & BOTÃO DE AVANÇO */}
             {totalItensCount > 0 && (
               <div className="bg-[#0C0C0C] border border-[#ff4d00]/30 rounded-2xl p-6 space-y-4 shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
-                {/* LISTAGEM DAS PEÇAS E ESTAMPAS ESCOLHIDAS NO RESUMO */}
+                {/* LISTAGEM DAS PEÇAS ESCOLHIDAS NO RESUMO */}
                 <div className="space-y-2 pb-2 border-b border-white/10">
                   <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
-                    Peças Personalizadas no Seu Pedido:
+                    Peças Selecionadas no Seu Pedido:
                   </span>
                   <div className="space-y-1.5 text-xs font-barlow">
                     {selectedItems.camiseta && (
                       <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
                         <span className="text-gray-200">
-                          <strong>Camiseta {customization.camiseta.cor}</strong> (Tam. {customization.camiseta.tamanho}) • Estampa: <span className="text-[#ff4d00] font-bold uppercase">{estampasList.find(e => e.id === customization.camiseta.estampaId)?.name || 'LEATHER'}</span>
+                          <strong>Camiseta RG ({customization.camiseta.cor})</strong> • Tamanho: <span className="text-[#ff4d00] font-bold uppercase">{customization.camiseta.tamanho}</span>
                         </span>
                         <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}</span>
                       </div>
@@ -916,7 +762,7 @@ export function Loja() {
                     {selectedItems.bone && (
                       <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
                         <span className="text-gray-200">
-                          <strong>Boné {customization.bone.cor}</strong> (Tamanho Único) • Estampa: <span className="text-[#ff4d00] font-bold uppercase">{estampasList.find(e => e.id === customization.bone.estampaId)?.name || 'MASTER'}</span>
+                          <strong>Boné RG ({customization.bone.cor})</strong> • Tamanho Único
                         </span>
                         <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(priceBone).toFixed(2).replace('.', ',')}</span>
                       </div>
@@ -924,15 +770,12 @@ export function Loja() {
                     {selectedItems.pochete && (
                       <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
                         <span className="text-gray-200">
-                          <strong>Pochete Slim Preto</strong> (Tamanho Único) • Estampa: <span className="text-[#ff4d00] font-bold uppercase">{estampasList.find(e => e.id === customization.pochete.estampaId)?.name || 'PIG'}</span>
+                          <strong>Pochete SLIM (Preto)</strong> • Tamanho Único
                         </span>
                         <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(pricePochete).toFixed(2).replace('.', ',')}</span>
                       </div>
                     )}
                   </div>
-                  <p className="text-[11px] text-gray-500 font-barlow italic pt-1">
-                    * O mockup visual ao lado apresenta a estampa padrão oficial LEATHER; seu produto final será produzido exatamente com a estampa personalizada escolhida acima.
-                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-white/10 pb-4">
@@ -966,24 +809,7 @@ export function Loja() {
       </div>
 
       {/* MODAL DE ZOOM E INSPEÇÃO DA ESTAMPA EM ALTA RESOLUÇÃO */}
-      {zoomModal.isOpen && zoomModal.estampa && (
-        <PrintZoomModal
-          isOpen={zoomModal.isOpen}
-          onClose={() => setZoomModal({ isOpen: false, estampa: null })}
-          estampa={zoomModal.estampa}
-          itemColor={activeItemColor}
-          productName={activeProductName}
-          isSelected={customization[activeConfigTab].estampaId === zoomModal.estampa.id}
-          onSelect={() => {
-            if (zoomModal.estampa) {
-              setCustomization(prev => ({
-                ...prev,
-                [activeConfigTab]: { ...prev[activeConfigTab], estampaId: zoomModal.estampa!.id }
-              }));
-            }
-          }}
-        />
-      )}
+
 
       {/* MODAL DE CHECKOUT COM RETIRADA NO RG BAR CLUB (3 DIAS ÚTEIS) OU FRETE */}
       {isCheckoutOpen && (
