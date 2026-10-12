@@ -8,6 +8,7 @@ import { PrintZoomModal } from '../components/loja/PrintZoomModal';
 import {
   INITIAL_OFFICIAL_PRODUCTS,
   INITIAL_OFFICIAL_ESTAMPAS,
+  OFFICIAL_30_PRINT_WORDS,
   StoreEstampa,
   StoreProduct
 } from '../components/loja/storeConstants';
