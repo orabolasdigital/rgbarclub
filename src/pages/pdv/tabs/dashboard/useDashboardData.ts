@@ -195,6 +195,15 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
         total: number;
       };
 
+      type MovimentoItem = {
+        data: string; // YYYY-MM-DD
+        dow: number;
+        isNewClient: boolean;
+        tipo: 'balcao' | 'promo' | 'vip' | 'site';
+      };
+
+      const movRecords: MovimentoItem[] = [];
+
       const diasDoMesStats: Record<number, DiaSemanaData> = {
         3: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }, // Quarta
         4: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0 }, // Quinta
@@ -280,6 +289,17 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
                else if (cleanTipo === 'vip') diasDoMesStats[dow].vip++;
                else if (cleanTipo === 'site') diasDoMesStats[dow].site++;
             }
+         }
+
+         // Registra no histórico para médias de período customizado
+         if (c.status === 'aberta' || c.status === 'paga' || c.status === 'fechada') {
+            const dataStr = comandaDate.toISOString().split('T')[0];
+            movRecords.push({
+               data: dataStr,
+               dow: comandaDate.getDay(),
+               isNewClient,
+               tipo: cleanTipo as any
+            });
          }
 
          // Agregação histórica de 12 meses
@@ -439,6 +459,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const isApproved = paymentStatus === 'approved' || paymentStatus === 'aprovado' || paymentStatus === 'pago' || 
                             c.usado === true || c.validadoNoPDV === true;
          if (!isApproved) return;
+
+         const evDataStr = eventDate.toISOString().split('T')[0];
+         movRecords.push({
+            data: evDataStr,
+            dow: eventDate.getDay(),
+            isNewClient,
+            tipo: 'site'
+         });
 
          // Adicionar na matriz de movimento do mês apenas se o evento ocorrer no mês vigente
          if (eventDate >= currentMonthStart && eventDate <= currentMonthEnd) {
@@ -818,6 +846,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             currentEntradasSite,
 
             entradasSite,
+            movRecords,
             resumoEntradasMes: {
                totalVendidos: entradasSite.length,
                totalAtivos: entradasSite.filter((ing: any) => ing.status === 'ativo' || ing.status === 'aprovado').length,

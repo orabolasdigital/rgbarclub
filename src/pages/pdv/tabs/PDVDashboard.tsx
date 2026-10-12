@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass, X, WhatsappLogo, Phone, Envelope, Printer, Article, UserCircle, Package, ArrowLeft, ArrowRight, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { Target, Wallet, TrendUp, Receipt, Users, Monitor, UserPlus, Star, CaretUp, CaretDown, CheckCircle, Warning, Clock, Ticket, BeerBottle, Money, Tag, MagnifyingGlass, X, WhatsappLogo, Phone, Envelope, Printer, Article, UserCircle, Package, ArrowLeft, ArrowRight, CaretLeft, CaretRight, Calendar, CalendarBlank } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
@@ -25,6 +25,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const [fechamentoSearch, setFechamentoSearch] = useState('');
   const [fechamentoPage, setFechamentoPage] = useState(1);
   const FECHAMENTOS_PER_PAGE = 10;
+
+  // State for Filtro de Período dos Tipos de Cliente e Tipos de Entrada
+  // 'geral' (todo o período), 'mes' (mês vigente) ou 'custom' (datas selecionadas)
+  const [movPeriodMode, setMovPeriodMode] = useState<'geral' | 'mes' | 'custom'>('geral');
+  const [movDataInicio, setMovDataInicio] = useState('');
+  const [movDataFim, setMovDataFim] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const getValidadeDate = (dataEventoStr: string, dataCompraStr?: string) => {
     let baseDate: Date | null = null;
@@ -308,6 +315,93 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     { key: 'domingo', diaNum: 0, label: 'Domingo' }
   ];
 
+  // Cálculo de dados para a Matriz de Tipos de Cliente e Tipos de Entrada
+  // Permite alternar entre "Todo o Período" (média somatória geral), "Mês Vigente" e "Período Personalizado"
+  const movFiltradoDados = React.useMemo(() => {
+    const records: any[] = movimento?.movRecords || [];
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const curMonthStartStr = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
+    const curMonthEndStr = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
+
+    let filteredRecords = records;
+    let labelPeriodo = 'Média Somatória (Todo o Período)';
+
+    if (movPeriodMode === 'mes') {
+      filteredRecords = records.filter(r => r.data >= curMonthStartStr && r.data <= curMonthEndStr);
+      const nomeMes = now.toLocaleString('pt-BR', { month: 'long' });
+      labelPeriodo = `Mês Vigente (${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}/${currentYear})`;
+    } else if (movPeriodMode === 'custom') {
+      if (movDataInicio && movDataFim) {
+        filteredRecords = records.filter(r => r.data >= movDataInicio && r.data <= movDataFim);
+        const [yI, mI, dI] = movDataInicio.split('-');
+        const [yF, mF, dF] = movDataFim.split('-');
+        labelPeriodo = `Período: ${dI}/${mI}/${yI} até ${dF}/${mF}/${yF}`;
+      } else if (movDataInicio) {
+        filteredRecords = records.filter(r => r.data >= movDataInicio);
+        const [yI, mI, dI] = movDataInicio.split('-');
+        labelPeriodo = `A partir de ${dI}/${mI}/${yI}`;
+      } else if (movDataFim) {
+        filteredRecords = records.filter(r => r.data <= movDataFim);
+        const [yF, mF, dF] = movDataFim.split('-');
+        labelPeriodo = `Até ${dF}/${mF}/${yF}`;
+      }
+    }
+
+    // Agrupamento por dia da semana (0=Dom, 3=Qua, 4=Qui, 5=Sex, 6=Sáb)
+    const dowStats: Record<number, { novos: number; membros: number; balcao: number; promo: number; vip: number; site: number; total: number; diasDistintos: Set<string> }> = {
+      3: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
+      4: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
+      5: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
+      6: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
+      0: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() }
+    };
+
+    let totalGeralNovos = 0;
+    let totalGeralMembros = 0;
+    let totalGeralEntradas = 0;
+
+    filteredRecords.forEach(r => {
+      const d = dowStats[r.dow];
+      if (d) {
+        d.total++;
+        totalGeralEntradas++;
+        if (r.data) d.diasDistintos.add(r.data);
+        if (r.isNewClient) {
+          d.novos++;
+          totalGeralNovos++;
+        } else {
+          d.membros++;
+          totalGeralMembros++;
+        }
+
+        if (r.tipo === 'balcao') d.balcao++;
+        else if (r.tipo === 'promo') d.promo++;
+        else if (r.tipo === 'vip') d.vip++;
+        else if (r.tipo === 'site') d.site++;
+      }
+    });
+
+    const matrizResult: Record<string, any> = {
+      quarta: dowStats[3],
+      quinta: dowStats[4],
+      sexta: dowStats[5],
+      sabado: dowStats[6],
+      domingo: dowStats[0],
+      hoje: movimento?.matrizSemana?.hoje
+    };
+
+    return {
+      matriz: matrizResult,
+      labelPeriodo,
+      totalGeralNovos,
+      totalGeralMembros,
+      totalGeralEntradas,
+      recordsCount: filteredRecords.length
+    };
+  }, [movimento?.movRecords, movimento?.matrizSemana?.hoje, movPeriodMode, movDataInicio, movDataFim]);
+
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2 animate-in slide-in-from-bottom-4">
       
@@ -455,6 +549,110 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
             )}
          </div>
 
+         {/* SELETOR DE PERÍODO & CALENDÁRIO PARA TIPOS DE CLIENTE E TIPOS DE ENTRADA */}
+         <div className="bg-white/5 border border-white/10 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+               <Calendar className="text-[#ff4d00]" size={20} weight="duotone" />
+               <span className="font-barlow font-bold text-xs uppercase tracking-wider text-gray-300">
+                  Período da Análise:
+               </span>
+               <span className="font-barlow text-xs text-[#ff4d00] font-semibold bg-[#ff4d00]/10 border border-[#ff4d00]/20 px-2 py-0.5 rounded">
+                  {movFiltradoDados.labelPeriodo}
+               </span>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+               {/* BOTÃO TODO O PERÍODO */}
+               <button
+                  type="button"
+                  onClick={() => { setMovPeriodMode('geral'); setShowDatePicker(false); }}
+                  className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                     movPeriodMode === 'geral'
+                        ? 'bg-[#ff4d00] text-white shadow'
+                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                  }`}
+               >
+                  Todo o Período
+               </button>
+
+               {/* BOTÃO MÊS VIGENTE */}
+               <button
+                  type="button"
+                  onClick={() => { setMovPeriodMode('mes'); setShowDatePicker(false); }}
+                  className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                     movPeriodMode === 'mes'
+                        ? 'bg-[#ff4d00] text-white shadow'
+                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                  }`}
+               >
+                  Mês Vigente
+               </button>
+
+               {/* BOTÃO CALENDÁRIO (SELECIONAR PERÍODO) */}
+               <button
+                  type="button"
+                  onClick={() => setShowDatePicker(prev => !prev)}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                     movPeriodMode === 'custom' || showDatePicker
+                        ? 'bg-[#ff4d00] text-white shadow'
+                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                  }`}
+                  title="Selecionar período por calendário"
+               >
+                  <CalendarBlank size={16} weight="bold" />
+                  <span>Selecionar Período</span>
+               </button>
+            </div>
+
+            {/* PAINEL DE DATAS PERSONALIZADAS (EXPANSÍVEL) */}
+            {showDatePicker && (
+               <div className="w-full pt-3 mt-1 border-t border-white/10 flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1">
+                  <div className="flex items-center gap-2">
+                     <label className="text-xs font-barlow text-gray-400">De:</label>
+                     <input
+                        type="date"
+                        value={movDataInicio}
+                        onChange={e => setMovDataInicio(e.target.value)}
+                        className="bg-black/60 border border-white/20 rounded px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                     />
+                  </div>
+                  <div className="flex items-center gap-2">
+                     <label className="text-xs font-barlow text-gray-400">Até:</label>
+                     <input
+                        type="date"
+                        value={movDataFim}
+                        onChange={e => setMovDataFim(e.target.value)}
+                        className="bg-black/60 border border-white/20 rounded px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                     />
+                  </div>
+                  <button
+                     type="button"
+                     onClick={() => {
+                        if (movDataInicio || movDataFim) {
+                           setMovPeriodMode('custom');
+                           setShowDatePicker(false);
+                        }
+                     }}
+                     className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-xs uppercase px-3 py-1 rounded transition-colors"
+                  >
+                     Aplicar Filtro
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => {
+                        setMovDataInicio('');
+                        setMovDataFim('');
+                        setMovPeriodMode('geral');
+                        setShowDatePicker(false);
+                     }}
+                     className="text-gray-400 hover:text-white text-xs underline ml-auto"
+                  >
+                     Limpar datas
+                  </button>
+               </div>
+            )}
+         </div>
+
          {/* TABELAS: TIPOS DE CLIENTES & TIPOS DE ENTRADAS (QUARTA A DOMINGO + HOJE) */}
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             
@@ -463,7 +661,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                <div>
                   <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
                      <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
-                        <Users size={18} className="text-[#ff4d00]" /> Tipos de Cliente (Mês Vigente)
+                        <Users size={18} className="text-[#ff4d00]" /> Tipos de Cliente ({movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : 'Todo o Período')})
                      </h4>
                      <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
                         Meta: 500/mês
@@ -489,7 +687,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                  <UserPlus className="text-[#ff4d00]" size={16} /> Novos
                               </td>
                               {diasSemanaNomes.map(d => {
-                                 const dadosDia = movimento.matrizSemana?.[d.key] || {};
+                                 const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
                                  const metaDia = movimento.metasProporcionais?.[d.diaNum]?.novos || 0;
                                  const val = dadosDia.novos || 0;
                                  return (
@@ -520,7 +718,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                                  <Users className="text-[#ff4d00]" size={16} /> Membros
                               </td>
                               {diasSemanaNomes.map(d => {
-                                 const dadosDia = movimento.matrizSemana?.[d.key] || {};
+                                 const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
                                  const metaDia = movimento.metasProporcionais?.[d.diaNum]?.membros || 0;
                                  const val = dadosDia.membros || 0;
                                  return (
@@ -549,19 +747,42 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </div>
                </div>
 
-               {/* BARRA DE META DO MÊS PARA CLIENTES (NOVOS X MEMBROS) */}
+               {/* BARRA DE PROGRESSO DE CLIENTES (NOVOS X MEMBROS) */}
                <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2">
                   <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
-                     <span>Progresso da Meta Mensal de Clientes (Novos 100 / Membros 400):</span>
-                     <span className="text-[#ff4d00] font-bold">{movimento.clientesMesAtual} de 500 ({movimento.progressoClientesMes.toFixed(1)}%)</span>
+                     <span>
+                        {movPeriodMode === 'mes'
+                           ? 'Progresso da Meta Mensal de Clientes (Novos 100 / Membros 400):'
+                           : `Total de Clientes no Período (${movFiltradoDados.labelPeriodo}):`}
+                     </span>
+                     <span className="text-[#ff4d00] font-bold">
+                        {movPeriodMode === 'mes' ? movimento.clientesMesAtual : (movFiltradoDados.totalGeralNovos + movFiltradoDados.totalGeralMembros)}
+                        {movPeriodMode === 'mes' ? ` de 500 (${movimento.progressoClientesMes.toFixed(1)}%)` : ' clientes'}
+                     </span>
                   </div>
                   <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden flex border border-white/10">
-                     <div className="h-full bg-[#ff4d00]" title={`Novos: ${movimento.novosMesAtual}/100`} style={{ width: `${Math.min(20, (movimento.novosMesAtual / 500) * 100)}%` }}></div>
-                     <div className="h-full bg-white/40" title={`Membros: ${movimento.membrosMesAtual}/400`} style={{ width: `${Math.min(80, (movimento.membrosMesAtual / 500) * 100)}%` }}></div>
+                     <div
+                        className="h-full bg-[#ff4d00]"
+                        title={`Novos: ${movPeriodMode === 'mes' ? movimento.novosMesAtual : movFiltradoDados.totalGeralNovos}`}
+                        style={{
+                           width: movPeriodMode === 'mes'
+                              ? `${Math.min(20, (movimento.novosMesAtual / 500) * 100)}%`
+                              : `${(movFiltradoDados.totalGeralNovos + movFiltradoDados.totalGeralMembros) > 0 ? (movFiltradoDados.totalGeralNovos / (movFiltradoDados.totalGeralNovos + movFiltradoDados.totalGeralMembros)) * 100 : 0}%`
+                        }}
+                     ></div>
+                     <div
+                        className="h-full bg-white/40"
+                        title={`Membros: ${movPeriodMode === 'mes' ? movimento.membrosMesAtual : movFiltradoDados.totalGeralMembros}`}
+                        style={{
+                           width: movPeriodMode === 'mes'
+                              ? `${Math.min(80, (movimento.membrosMesAtual / 500) * 100)}%`
+                              : `${(movFiltradoDados.totalGeralNovos + movFiltradoDados.totalGeralMembros) > 0 ? (movFiltradoDados.totalGeralMembros / (movFiltradoDados.totalGeralNovos + movFiltradoDados.totalGeralMembros)) * 100 : 0}%`
+                        }}
+                     ></div>
                   </div>
                   <div className="flex justify-between text-[11px] text-gray-500">
-                     <span>Novos: {movimento.novosMesAtual}/100 {movimento.novosMesAtual < 100 ? `(faltam ${100 - movimento.novosMesAtual})` : '✓ Concluído'}</span>
-                     <span>Membros: {movimento.membrosMesAtual}/400 {movimento.membrosMesAtual < 400 ? `(faltam ${400 - movimento.membrosMesAtual})` : '✓ Concluído'}</span>
+                     <span>Novos: {movPeriodMode === 'mes' ? movimento.novosMesAtual : movFiltradoDados.totalGeralNovos} {movPeriodMode === 'mes' ? (movimento.novosMesAtual < 100 ? `(faltam ${100 - movimento.novosMesAtual})` : '✓ Concluído') : ''}</span>
+                     <span>Membros: {movPeriodMode === 'mes' ? movimento.membrosMesAtual : movFiltradoDados.totalGeralMembros} {movPeriodMode === 'mes' ? (movimento.membrosMesAtual < 400 ? `(faltam ${400 - movimento.membrosMesAtual})` : '✓ Concluído') : ''}</span>
                   </div>
                </div>
             </div>
@@ -571,10 +792,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                <div>
                   <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
                      <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
-                        <Ticket size={18} className="text-[#ff4d00]" /> Tipos de Entrada (Mês Vigente)
+                        <Ticket size={18} className="text-[#ff4d00]" /> Tipos de Entrada ({movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : 'Todo o Período')})
                      </h4>
                      <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
-                        Soma do Mês
+                        {movPeriodMode === 'mes' ? 'Soma do Mês' : 'Soma do Período'}
                      </span>
                   </div>
                   <div className="overflow-x-auto">
@@ -595,7 +816,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                            <tr className="border-b border-white/5 text-white">
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Ticket className="text-[#ff4d00]" size={16} /> Balcão</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movimento.matrizSemana?.[d.key]?.balcao || 0;
+                                 const val = movFiltradoDados.matriz?.[d.key]?.balcao || 0;
                                  const target = movimento.metasProporcionais?.[d.diaNum]?.balcao || 0;
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -620,7 +841,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                            <tr className="border-b border-white/5 text-white">
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Tag className="text-[#ff4d00]" size={16} /> Promo</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movimento.matrizSemana?.[d.key]?.promo || 0;
+                                 const val = movFiltradoDados.matriz?.[d.key]?.promo || 0;
                                  const target = movimento.metasProporcionais?.[d.diaNum]?.promo || 0;
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -645,7 +866,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                            <tr className="border-b border-white/5 text-white">
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Star className="text-[#ff4d00]" size={16} /> VIP</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movimento.matrizSemana?.[d.key]?.vip || 0;
+                                 const val = movFiltradoDados.matriz?.[d.key]?.vip || 0;
                                  const target = movimento.metasProporcionais?.[d.diaNum]?.vip || 0;
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -670,7 +891,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                            <tr className="border-b border-white/5 text-white">
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Monitor className="text-[#ff4d00]" size={16} /> Site</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movimento.matrizSemana?.[d.key]?.site || 0;
+                                 const val = movFiltradoDados.matriz?.[d.key]?.site || 0;
                                  const target = movimento.metasProporcionais?.[d.diaNum]?.site || 0;
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -695,18 +916,36 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </div>
                </div>
 
-               {/* BARRA DE META DO MÊS PARA TIPOS DE ENTRADA */}
+               {/* BARRA DE PROGRESSO DE ENTRADAS */}
                <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2">
                   <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
-                     <span>Total de Entradas Computadas no Mês:</span>
-                     <span className="text-[#ff4d00] font-bold">{movimento.clientesMesAtual} de 500 ({movimento.progressoClientesMes.toFixed(1)}%)</span>
+                     <span>
+                        {movPeriodMode === 'mes' ? 'Total de Entradas Computadas no Mês:' : `Total de Entradas (${movFiltradoDados.labelPeriodo}):`}
+                     </span>
+                     <span className="text-[#ff4d00] font-bold">
+                        {movPeriodMode === 'mes' ? movimento.clientesMesAtual : movFiltradoDados.totalGeralEntradas}
+                        {movPeriodMode === 'mes' ? ` de 500 (${movimento.progressoClientesMes.toFixed(1)}%)` : ' entradas'}
+                     </span>
                   </div>
                   <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden flex border border-white/10">
-                     <div className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]" style={{ width: `${Math.min(100, movimento.progressoClientesMes)}%` }}></div>
+                     <div
+                        className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]"
+                        style={{
+                           width: movPeriodMode === 'mes'
+                              ? `${Math.min(100, movimento.progressoClientesMes)}%`
+                              : `${Math.min(100, (movFiltradoDados.totalGeralEntradas / 500) * 100)}%`
+                        }}
+                     ></div>
                   </div>
                   <div className="flex justify-between text-[11px] text-gray-500">
-                     <span>{movimento.clientesMesAtual < 500 ? `Faltam ${500 - movimento.clientesMesAtual} entradas para fechar a meta mensal.` : 'Meta mensal de 500 entradas superada!'}</span>
-                     <span className="text-[#ff4d00] font-bold">{movimento.progressoClientesMes.toFixed(1)}%</span>
+                     <span>
+                        {movPeriodMode === 'mes'
+                           ? (movimento.clientesMesAtual < 500 ? `Faltam ${500 - movimento.clientesMesAtual} entradas para fechar a meta mensal.` : 'Meta mensal de 500 entradas superada!')
+                           : `${movFiltradoDados.totalGeralEntradas} entradas registradas no período selecionado.`}
+                     </span>
+                     {movPeriodMode === 'mes' && (
+                        <span className="text-[#ff4d00] font-bold">{movimento.progressoClientesMes.toFixed(1)}%</span>
+                     )}
                   </div>
                </div>
             </div>
