@@ -144,7 +144,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     if (!evDateStr) return false;
     const actDate = getActiveDate();
     const actDateBR = actDate.split('-').reverse().join('/');
-    const clean = evDateStr.split('T')[0].trim();
+    const clean = evDateStr.split(/[\s,T]+/)[0].trim();
     if (clean === actDate || clean === actDateBR) return true;
     if (clean.includes('/')) {
       const [d, m, y] = clean.split('/');
@@ -277,7 +277,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     const isEventToday = (evDateStr: string | null) => {
       if (!evDateStr) return false;
-      const clean = evDateStr.split('T')[0].trim();
+      const clean = evDateStr.split(/[\s,T]+/)[0].trim();
       if (clean === activeDate || clean === activeDateBR) return true;
       if (clean.includes('/')) {
         const [d, m, y] = clean.split('/');
@@ -292,18 +292,22 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     const isDateValidForReservation = (evDateStr: string | null) => {
       if (!evDateStr) return false;
-      let evD;
-      if (evDateStr.includes('/')) {
-        const [d, m, y] = evDateStr.split('/');
+      const clean = evDateStr.split(/[\s,T]+/)[0].trim();
+      let evD: Date;
+      if (clean.includes('/')) {
+        const [d, m, y] = clean.split('/');
+        evD = new Date(Number(y), Number(m)-1, Number(d));
+      } else if (clean.includes('-')) {
+        const [y, m, d] = clean.split('-');
         evD = new Date(Number(y), Number(m)-1, Number(d));
       } else {
-        const [y, m, d] = evDateStr.split('-');
-        evD = new Date(Number(y), Number(m)-1, Number(d));
+        return false;
       }
+      if (isNaN(evD.getTime())) return false;
       const actD = new Date(activeDate + 'T00:00:00'); 
       const diffTime = actD.getTime() - evD.getTime();
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      // diffDays <= 0 significa que o evento é hoje ou no futuro (adiado pelo fechamento)
+      // diffDays <= 0 significa que o evento é hoje ou no futuro
       // Aceitamos até 7 dias no passado se por acaso não tiver sido limpo
       return diffDays <= 7;
     };
@@ -403,7 +407,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
           const isEligibleStatus = ['aprovado', 'approved', 'confirmed', 'pendente', 'pending', 'pendente_mp'].includes(c.statusPagamento || c.status);
 
-          if (matchDate && matchEvent && isEligibleStatus && !c.usado) {
+          // Quando o caixa está aberto: aloca compras de HOJE
+          // Quando o caixa está fechado: aloca compras de HOJE e também compras FUTURAS para visualização de vendas futuras
+          const isFuture = (evDateStr && evDateStr >= activeDate);
+          const shouldAllocate = caixaAberto ? (matchDate && matchEvent) : (matchDate || isFuture);
+
+          if (shouldAllocate && isEligibleStatus && !c.usado) {
             const voucherCode = c.codigoIngresso || compDoc.id;
             const cpfClean = (c.clienteCpf || c.customerDetails?.document || '').replace(/\D/g, '');
             const emailClean = (c.email || c.customerEmail || c.clienteEmail || '').toLowerCase().trim();
@@ -433,7 +442,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
                   clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
                   codigoSite: voucherCode,
-                  eventDate: activeDate,
+                  eventDate: evDateStr || activeDate,
                   eventoNome: c.nomeEvento || c.items?.title || c.ingresso?.eventoNome || 'Ingresso Antecipado',
                   reservadoEm: new Date().toISOString(),
                   isAntecipado: true

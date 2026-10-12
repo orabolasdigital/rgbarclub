@@ -188,9 +188,33 @@ export function PDVFechamento({
     return armariosOcupados.filter(a => a.status === "ocupado");
   }, [armariosOcupados]);
 
+  const getCaixaEventDateISO = () => {
+    if (eventoCaixa?.date) {
+      const d = String(eventoCaixa.date).trim();
+      if (d.includes('/')) {
+        const parts = d.split('/');
+        if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+      }
+      return d.split('T')[0];
+    }
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  };
+
+  const isFutureLockerReservation = (evDateStr?: string | null) => {
+    if (!evDateStr) return false;
+    const shiftDate = getCaixaEventDateISO();
+    let clean = String(evDateStr).split('T')[0].trim();
+    if (clean.includes('/')) {
+      const parts = clean.split('/');
+      if (parts.length === 3) clean = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    }
+    return clean > shiftDate;
+  };
+
   const armariosReservadosNoShow = useMemo(() => {
-    return armariosOcupados.filter(a => a.status === "reservado");
-  }, [armariosOcupados]);
+    return armariosOcupados.filter(a => a.status === "reservado" && !isFutureLockerReservation(a.eventDate));
+  }, [armariosOcupados, eventoCaixa]);
 
   const handleGerarRelatorio = async () => {
     if (isPrazoExpirado) {
@@ -244,11 +268,15 @@ export function PDVFechamento({
         countAutoFechadasManual++;
       }
 
-      // 2. Liberar TODOS os armários (ocupados e reservados)
+      // 2. Liberar armários do turno (NUNCA liberar armários com reservas de eventos futuros)
       const snapTodosArmarios = await getDocs(collection(db, "pdv_armarios"));
       for (const aDoc of snapTodosArmarios.docs) {
         const aData = aDoc.data();
         if (aData.status !== "livre") {
+          if (aData.status === "reservado" && isFutureLockerReservation(aData.eventDate)) {
+            console.log(`[FECHAMENTO PDV] Preservando armário #${aData.numero} reservado para evento futuro (${aData.eventDate}).`);
+            continue;
+          }
           await updateDoc(aDoc.ref, {
             status: "livre",
             clienteNome: "",
@@ -374,8 +402,8 @@ export function PDVFechamento({
         console.error("[Fechamento] Erro importando radarMovementService:", err);
       }
 
-      // Reagendar reservas não utilizadas (no-show)
-      const reservados = armariosOcupados.filter((a: any) => a.status === "reservado");
+      // Reagendar reservas de HOJE não utilizadas (no-show) - NUNCA tocar em eventos futuros
+      const reservados = armariosOcupados.filter((a: any) => a.status === "reservado" && !isFutureLockerReservation(a.eventDate));
       for (const arm of reservados) {
         if (arm.codigoSite) {
           try {

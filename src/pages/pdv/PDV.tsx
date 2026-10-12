@@ -413,12 +413,40 @@ export function PDV() {
         observacao: obsTexto
       }, { merge: true });
 
-      // 5. Dar baixa nas compras online associadas e liberar TODOS os armários (ocupados e reservados)
+      // 5. Dar baixa nas compras online associadas e liberar armários do turno (preservando eventos futuros)
+      const getShiftDateISO = () => {
+        if (eventoCaixa?.date) {
+          const d = String(eventoCaixa.date).trim();
+          if (d.includes('/')) {
+            const parts = d.split('/');
+            if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+          }
+          return d.split('T')[0];
+        }
+        return new Date().toISOString().split('T')[0];
+      };
+      const shiftDate = getShiftDateISO();
+
+      const isFutureLockerReservation = (evDateStr?: string | null) => {
+        if (!evDateStr) return false;
+        let clean = String(evDateStr).split('T')[0].trim();
+        if (clean.includes('/')) {
+          const parts = clean.split('/');
+          if (parts.length === 3) clean = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        }
+        return clean > shiftDate;
+      };
+
       const snapArmarios = await getDocs(collection(db, 'pdv_armarios'));
       let liberadosCount = 0;
       for (const d of snapArmarios.docs) {
         const armData = d.data();
         if (armData.status !== 'livre') {
+          // NUNCA liberar ou dar baixa em reservas de eventos futuros
+          if (armData.status === 'reservado' && isFutureLockerReservation(armData.eventDate)) {
+            console.log(`[AUTO-FECHAMENTO PDV] Preservando armário #${armData.numero} reservado para evento futuro (${armData.eventDate}).`);
+            continue;
+          }
           if (armData.codigoSite) {
             try {
               const compDocRef = doc(db, 'compras', armData.codigoSite);

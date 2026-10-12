@@ -391,7 +391,6 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          if (!dataHora) return;
 
          const compraDate = new Date(parseAnyDate(dataHora));
-         if (compraDate < currentMonthStart) return;
 
          if (isOrder && c.type !== 'evento' && !c.items?.title?.toLowerCase()?.includes('ingresso') && !c.ingresso) return;
 
@@ -401,19 +400,22 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              const dtEvt = rawEvtDate;
              if (typeof dtEvt === 'string') {
                  if (dtEvt.includes('-')) {
-                     const parts = dtEvt.split("-");
+                     const parts = dtEvt.split(/[\s,T]+/)[0].split("-");
                      if (parts.length === 3) {
                          eventDate = new Date(Number(parts[0]), Number(parts[1])-1, Number(parts[2]), 12, 0, 0);
                      }
                  } else if (dtEvt.includes('/')) {
-                     const parts = dtEvt.split("/");
+                     const parts = dtEvt.split(/[\s,T]+/)[0].split("/");
                      if (parts.length === 3) {
                          eventDate = new Date(Number(parts[2]), Number(parts[1])-1, Number(parts[0]), 12, 0, 0);
                      }
                  }
              }
          }
-         
+
+         // Exibir ingressos comprados no mês corrente OU com evento no mês atual ou meses futuros
+         if (compraDate < currentMonthStart && eventDate < currentMonthStart) return;
+
          let isNewClient = false;
          const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
          if (phone) {
@@ -429,18 +431,22 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
              orderIds.add(orderId);
          }
 
+         if (c.status === 'cancelado' || c.status === 'cancelled' || c.statusPagamento === 'cancelled' || c.statusPagamento === 'estornado') return;
+
          const paymentStatus = (c.statusPagamento || c.status || '').toLowerCase();
          const isApproved = paymentStatus === 'approved' || paymentStatus === 'aprovado' || paymentStatus === 'pago' || 
                             c.usado === true || c.validadoNoPDV === true;
          if (!isApproved) return;
 
-         // Adicionar na matriz de movimento do mês no dia da semana correspondente
-         const dow = eventDate.getDay();
-         if (diasDoMesStats[dow]) {
-            if (isNewClient) diasDoMesStats[dow].novos++;
-            else diasDoMesStats[dow].membros++;
-            diasDoMesStats[dow].total++;
-            diasDoMesStats[dow].site++;
+         // Adicionar na matriz de movimento do mês apenas se o evento ocorrer no mês vigente
+         if (eventDate >= currentMonthStart && eventDate <= currentMonthEnd) {
+           const dow = eventDate.getDay();
+           if (diasDoMesStats[dow]) {
+              if (isNewClient) diasDoMesStats[dow].novos++;
+              else diasDoMesStats[dow].membros++;
+              diasDoMesStats[dow].total++;
+              diasDoMesStats[dow].site++;
+           }
          }
 
          // Ranking de clientes
