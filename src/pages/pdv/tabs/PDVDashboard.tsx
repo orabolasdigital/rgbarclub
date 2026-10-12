@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { useDashboardData } from './dashboard/useDashboardData';
+import { isAndersonProprietario } from '../../../utils/crm';
 
 export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const { loading, data, refreshData } = useDashboardData(caixaAberto, horaAbertura);
@@ -39,6 +40,18 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const [entradasDataInicio, setEntradasDataInicio] = useState('');
   const [entradasDataFim, setEntradasDataFim] = useState('');
   const [showEntradasDatePicker, setShowEntradasDatePicker] = useState(false);
+
+  // State for Filtro de Período do Top 5 Eventos Mais Lucrativos
+  const [eventosPeriodMode, setEventosPeriodMode] = useState<'geral' | 'mes' | 'custom'>('geral');
+  const [eventosDataInicio, setEventosDataInicio] = useState('');
+  const [eventosDataFim, setEventosDataFim] = useState('');
+  const [showEventosDatePicker, setShowEventosDatePicker] = useState(false);
+
+  // State for Filtro de Período do Top 5 Clientes com Maior Faturamento
+  const [clientesPeriodMode, setClientesPeriodMode] = useState<'geral' | 'mes' | 'custom'>('geral');
+  const [clientesDataInicio, setClientesDataInicio] = useState('');
+  const [clientesDataFim, setClientesDataFim] = useState('');
+  const [showClientesDatePicker, setShowClientesDatePicker] = useState(false);
 
   // Helper para normalizar data (compra ou evento) para 'YYYY-MM-DD'
   const parseDateToYMD = (dateVal: any): string => {
@@ -393,6 +406,166 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       totalFechamentosCount: totalCount
     };
   }, [operacao?.fechamentosFull, operacao?.fechamentos, fechamentoSearch, fechamentoPage]);
+
+  // Cálculo dinâmico do Top 5 Eventos Mais Lucrativos conforme o período selecionado
+  const top5EventosFiltrados = React.useMemo(() => {
+    const rawEvents: any[] = eventos?.rawEventsRecords || [];
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const curMonthStartStr = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
+    const curMonthEndStr = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
+
+    let list = rawEvents;
+    let labelPeriodo = 'Todo o Período';
+
+    if (eventosPeriodMode === 'mes') {
+      list = rawEvents.filter(e => e.data >= curMonthStartStr && e.data <= curMonthEndStr);
+      const nomeMes = now.toLocaleString('pt-BR', { month: 'long' });
+      labelPeriodo = `Mês Vigente (${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}/${currentYear})`;
+    } else if (eventosPeriodMode === 'custom') {
+      if (eventosDataInicio && eventosDataFim) {
+        list = rawEvents.filter(e => e.data >= eventosDataInicio && e.data <= eventosDataFim);
+        labelPeriodo = `${eventosDataInicio.split('-').reverse().join('/')} até ${eventosDataFim.split('-').reverse().join('/')}`;
+      } else if (eventosDataInicio) {
+        list = rawEvents.filter(e => e.data >= eventosDataInicio);
+        labelPeriodo = `A partir de ${eventosDataInicio.split('-').reverse().join('/')}`;
+      } else if (eventosDataFim) {
+        list = rawEvents.filter(e => e.data <= eventosDataFim);
+        labelPeriodo = `Até ${eventosDataFim.split('-').reverse().join('/')}`;
+      } else {
+        labelPeriodo = 'Período Selecionado';
+      }
+    }
+
+    // Se o filtro for 'geral' e existirem os dados agregados prontos no backend, podemos mesclar ou recalcular
+    const agregados: Record<string, { name: string; total: number; clientes: number; edicoes: Set<string> }> = {};
+    list.forEach(item => {
+      const name = (item.eventoNome || 'Sem Evento').trim();
+      if (!name || name === 'Sem Evento') return;
+      if (!agregados[name]) {
+        agregados[name] = { name, total: 0, clientes: 0, edicoes: new Set() };
+      }
+      agregados[name].total += Number(item.total || 0);
+      agregados[name].clientes += Number(item.clientes || 0);
+      if (item.data) agregados[name].edicoes.add(item.data);
+    });
+
+    // Se for 'geral' e não há raw records mas há eventos.top5Mais predefinidos, fallback seguro
+    if (eventosPeriodMode === 'geral' && Object.keys(agregados).length === 0 && Array.isArray(eventos?.top5Mais) && eventos.top5Mais.length > 0) {
+      return {
+        top5: eventos.top5Mais,
+        labelPeriodo: 'Todo o Período'
+      };
+    }
+
+    const sorted = Object.values(agregados)
+      .map(e => {
+        const edicoesCount = e.edicoes.size > 0 ? e.edicoes.size : 1;
+        return {
+          name: e.name,
+          total: e.total,
+          mediaTotal: e.total / edicoesCount,
+          clientes: e.clientes,
+          mediaClientes: Math.round(e.clientes / edicoesCount),
+          edicoes: edicoesCount
+        };
+      })
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 5);
+
+    return {
+      top5: sorted,
+      labelPeriodo
+    };
+  }, [eventos?.rawEventsRecords, eventos?.top5Mais, eventosPeriodMode, eventosDataInicio, eventosDataFim]);
+
+  // Cálculo dinâmico do Top 5 Clientes com Maior Faturamento conforme o período selecionado
+  const top5ClientesFiltrados = React.useMemo(() => {
+    const rawClients: any[] = eventos?.rawClientsRecords || [];
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const curMonthStartStr = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
+    const curMonthEndStr = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
+
+    let list = rawClients;
+    let labelPeriodo = 'Todo o Período';
+
+    if (clientesPeriodMode === 'mes') {
+      list = rawClients.filter(c => c.data >= curMonthStartStr && c.data <= curMonthEndStr);
+      const nomeMes = now.toLocaleString('pt-BR', { month: 'long' });
+      labelPeriodo = `Mês Vigente (${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}/${currentYear})`;
+    } else if (clientesPeriodMode === 'custom') {
+      if (clientesDataInicio && clientesDataFim) {
+        list = rawClients.filter(c => c.data >= clientesDataInicio && c.data <= clientesDataFim);
+        labelPeriodo = `${clientesDataInicio.split('-').reverse().join('/')} até ${clientesDataFim.split('-').reverse().join('/')}`;
+      } else if (clientesDataInicio) {
+        list = rawClients.filter(c => c.data >= clientesDataInicio);
+        labelPeriodo = `A partir de ${clientesDataInicio.split('-').reverse().join('/')}`;
+      } else if (clientesDataFim) {
+        list = rawClients.filter(c => c.data <= clientesDataFim);
+        labelPeriodo = `Até ${clientesDataFim.split('-').reverse().join('/')}`;
+      } else {
+        labelPeriodo = 'Período Selecionado';
+      }
+    }
+
+    const agregados: Record<string, { nome: string; whatsapp: string; email: string; totalGasto: number; eventos: Set<string>; visitas: number }> = {};
+    list.forEach(c => {
+      const cNome = (c.clienteNome || '').trim();
+      const cPhone = (c.whatsapp || '').replace(/\D/g, '');
+      const cEmail = (c.email || '').toLowerCase().trim();
+      const cKey = cPhone || cEmail || cNome;
+
+      // Exclusão absoluta de Anderson Alberto Gomes (Proprietário)
+      if (isAndersonProprietario(cNome, cEmail, cPhone)) return;
+      if (!cKey || cKey.toLowerCase() === 'cliente avulso' || cKey.toLowerCase() === 'avulso') return;
+
+      if (!agregados[cKey]) {
+        agregados[cKey] = {
+          nome: cNome || 'Cliente',
+          whatsapp: cPhone,
+          email: cEmail,
+          totalGasto: 0,
+          eventos: new Set(),
+          visitas: 0
+        };
+      }
+      agregados[cKey].totalGasto += Number(c.valor || 0);
+      agregados[cKey].visitas += 1;
+      if (c.eventoNome) agregados[cKey].eventos.add(c.eventoNome);
+    });
+
+    // Se for 'geral' e não há raw records mas há eventos.top5Clientes do backend (já filtrado de Anderson), usamos com filtro de garantia
+    if (clientesPeriodMode === 'geral' && Object.keys(agregados).length === 0 && Array.isArray(eventos?.top5Clientes)) {
+      const filteredBackend = eventos.top5Clientes.filter((c: any) => !isAndersonProprietario(c.nome, c.email, c.whatsapp));
+      return {
+        top5: filteredBackend.slice(0, 5),
+        labelPeriodo: 'Todo o Período'
+      };
+    }
+
+    const sorted = Object.values(agregados)
+      .map(c => {
+        const freq = c.eventos.size > 0 ? c.eventos.size : (c.visitas > 0 ? c.visitas : 1);
+        return {
+          nome: c.nome,
+          whatsapp: c.whatsapp,
+          email: c.email,
+          totalGasto: c.totalGasto,
+          eventosCount: freq,
+          ticketMedio: c.totalGasto / freq
+        };
+      })
+      .sort((a, b) => b.totalGasto - a.totalGasto)
+      .slice(0, 5);
+
+    return {
+      top5: sorted,
+      labelPeriodo
+    };
+  }, [eventos?.rawClientsRecords, eventos?.top5Clientes, clientesPeriodMode, clientesDataInicio, clientesDataFim]);
 
   if (!data) {
      return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
@@ -1631,15 +1804,105 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* BOX 1: EVENTOS MAIS LUCRATIVOS (TOP 5) */}
-            <div className="bg-white/5 border border-white/10 rounded p-4">
-               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
-                     <Star size={18} className="text-[#ff4d00]" /> Top 5 Eventos Mais Lucrativos
-                  </h4>
-                  <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
-                     Total & Médias
-                  </span>
+            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
+               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                        <Star size={18} className="text-[#ff4d00]" /> Top 5 Eventos Mais Lucrativos
+                     </h4>
+                     <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                        {top5EventosFiltrados.labelPeriodo}
+                     </span>
+                  </div>
+
+                  {/* CONTROLE DE PERÍODO & CALENDÁRIO PARA TOP EVENTOS */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                     <button
+                        type="button"
+                        onClick={() => { setEventosPeriodMode('geral'); setShowEventosDatePicker(false); }}
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                           eventosPeriodMode === 'geral'
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        }`}
+                     >
+                        Geral
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => { setEventosPeriodMode('mes'); setShowEventosDatePicker(false); }}
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                           eventosPeriodMode === 'mes'
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        }`}
+                     >
+                        Mês
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => setShowEventosDatePicker(prev => !prev)}
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                           eventosPeriodMode === 'custom' || showEventosDatePicker
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        }`}
+                        title="Filtrar eventos por período no calendário"
+                     >
+                        <CalendarBlank size={14} weight="bold" />
+                        <span>Período</span>
+                     </button>
+                  </div>
                </div>
+
+               {/* PAINEL DE DATAS PERSONALIZADAS DE EVENTOS */}
+               {showEventosDatePicker && (
+                  <div className="w-full p-2.5 bg-black/50 border border-white/10 rounded flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
+                     <div className="flex items-center gap-1.5">
+                        <label className="font-barlow text-gray-400 text-[11px]">De:</label>
+                        <input
+                           type="date"
+                           value={eventosDataInicio}
+                           onChange={e => setEventosDataInicio(e.target.value)}
+                           className="bg-black/80 border border-white/20 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                        />
+                     </div>
+                     <div className="flex items-center gap-1.5">
+                        <label className="font-barlow text-gray-400 text-[11px]">Até:</label>
+                        <input
+                           type="date"
+                           value={eventosDataFim}
+                           onChange={e => setEventosDataFim(e.target.value)}
+                           className="bg-black/80 border border-white/20 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                        />
+                     </div>
+                     <button
+                        type="button"
+                        onClick={() => {
+                           if (eventosDataInicio || eventosDataFim) {
+                              setEventosPeriodMode('custom');
+                              setShowEventosDatePicker(false);
+                           }
+                        }}
+                        className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
+                     >
+                        Filtrar
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => {
+                           setEventosDataInicio('');
+                           setEventosDataFim('');
+                           setEventosPeriodMode('geral');
+                           setShowEventosDatePicker(false);
+                        }}
+                        className="text-gray-400 hover:text-white text-[11px] underline ml-auto"
+                     >
+                        Limpar
+                     </button>
+                  </div>
+               )}
+
                <table className="w-full text-left text-sm font-barlow">
                   <thead>
                      <tr className="text-gray-500 border-b border-white/10 text-xs uppercase">
@@ -1650,7 +1913,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                      </tr>
                   </thead>
                   <tbody>
-                     {eventos.top5Mais.map((e: any, i: number) => (
+                     {top5EventosFiltrados.top5.map((e: any, i: number) => (
                         <tr key={i} className="border-b border-white/5 text-white hover:bg-white/[0.02]">
                            <td className="py-2 font-semibold">
                               <span className="text-[#ff4d00] mr-1">{i + 1}.</span> {e.name}
@@ -1666,23 +1929,113 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                            </td>
                         </tr>
                      ))}
-                     {eventos.top5Mais.length === 0 && (
-                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum evento registrado ainda.</td></tr>
+                     {top5EventosFiltrados.top5.length === 0 && (
+                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum evento registrado no período selecionado.</td></tr>
                      )}
                   </tbody>
                </table>
             </div>
             
-            {/* BOX 2: TOP 5 CLIENTES COM MAIOR FATURAMENTO (NO LUGAR DE MENOS LUCRATIVOS) */}
-            <div className="bg-white/5 border border-white/10 rounded p-4">
-               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
-                     <Users size={18} className="text-[#ff4d00]" /> Top 5 Clientes (Maior Faturamento)
-                  </h4>
-                  <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
-                     Consumo Geral
-                  </span>
+            {/* BOX 2: TOP 5 CLIENTES COM MAIOR FATURAMENTO (SEM ANDERSON - PROPRIETÁRIO) */}
+            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
+               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                        <Users size={18} className="text-[#ff4d00]" /> Top 5 Clientes (Maior Faturamento)
+                     </h4>
+                     <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
+                        {top5ClientesFiltrados.labelPeriodo}
+                     </span>
+                  </div>
+
+                  {/* CONTROLE DE PERÍODO & CALENDÁRIO PARA TOP CLIENTES */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                     <button
+                        type="button"
+                        onClick={() => { setClientesPeriodMode('geral'); setShowClientesDatePicker(false); }}
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                           clientesPeriodMode === 'geral'
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        }`}
+                     >
+                        Geral
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => { setClientesPeriodMode('mes'); setShowClientesDatePicker(false); }}
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                           clientesPeriodMode === 'mes'
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        }`}
+                     >
+                        Mês
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => setShowClientesDatePicker(prev => !prev)}
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                           clientesPeriodMode === 'custom' || showClientesDatePicker
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        }`}
+                        title="Filtrar clientes por período no calendário"
+                     >
+                        <CalendarBlank size={14} weight="bold" />
+                        <span>Período</span>
+                     </button>
+                  </div>
                </div>
+
+               {/* PAINEL DE DATAS PERSONALIZADAS DE CLIENTES */}
+               {showClientesDatePicker && (
+                  <div className="w-full p-2.5 bg-black/50 border border-white/10 rounded flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1 text-xs">
+                     <div className="flex items-center gap-1.5">
+                        <label className="font-barlow text-gray-400 text-[11px]">De:</label>
+                        <input
+                           type="date"
+                           value={clientesDataInicio}
+                           onChange={e => setClientesDataInicio(e.target.value)}
+                           className="bg-black/80 border border-white/20 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                        />
+                     </div>
+                     <div className="flex items-center gap-1.5">
+                        <label className="font-barlow text-gray-400 text-[11px]">Até:</label>
+                        <input
+                           type="date"
+                           value={clientesDataFim}
+                           onChange={e => setClientesDataFim(e.target.value)}
+                           className="bg-black/80 border border-white/20 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                        />
+                     </div>
+                     <button
+                        type="button"
+                        onClick={() => {
+                           if (clientesDataInicio || clientesDataFim) {
+                              setClientesPeriodMode('custom');
+                              setShowClientesDatePicker(false);
+                           }
+                        }}
+                        className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
+                     >
+                        Filtrar
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => {
+                           setClientesDataInicio('');
+                           setClientesDataFim('');
+                           setClientesPeriodMode('geral');
+                           setShowClientesDatePicker(false);
+                        }}
+                        className="text-gray-400 hover:text-white text-[11px] underline ml-auto"
+                     >
+                        Limpar
+                     </button>
+                  </div>
+               )}
+
                <table className="w-full text-left text-sm font-barlow">
                   <thead>
                      <tr className="text-gray-500 border-b border-white/10 text-xs uppercase">
@@ -1693,7 +2046,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                      </tr>
                   </thead>
                   <tbody>
-                     {eventos.top5Clientes?.map((c: any, i: number) => (
+                     {top5ClientesFiltrados.top5?.map((c: any, i: number) => (
                         <tr key={i} className="border-b border-white/5 text-white hover:bg-white/[0.02]">
                            <td className="py-2">
                               <span className="text-[#ff4d00] font-bold mr-1">{i + 1}.</span> 
@@ -1710,8 +2063,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                            </td>
                         </tr>
                      ))}
-                     {(!eventos.top5Clientes || eventos.top5Clientes.length === 0) && (
-                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum cliente registrado ainda.</td></tr>
+                     {(!top5ClientesFiltrados.top5 || top5ClientesFiltrados.top5.length === 0) && (
+                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum cliente registrado no período selecionado.</td></tr>
                      )}
                   </tbody>
                </table>

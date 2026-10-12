@@ -5,6 +5,7 @@ import { db } from '../../../lib/firebase';
 import { generateFechamentoPDF, generateFechamentoExcel } from '../../../lib/fechamentoExport';
 import { registrarAuditoria } from '../utils/auditoria';
 import { formatName, formatPhone } from '../../../utils/formValidation';
+import { isAndersonProprietario } from '../../../utils/crm';
 
 const cleanNameText = (val: string) => {
   if (!val) return '';
@@ -605,6 +606,10 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
     }
 
     if (fullName) {
+      if (isAndersonProprietario(fullName, lead.email, lead.phone, lead.cpf)) {
+        alert("AÇÃO NÃO PERMITIDA: Não é possível associar comanda a Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, escolha outro contato ou cadastre um novo usuário.");
+        return;
+      }
       setLocacaoParticipantes([
         {
           id: 'lead-master-1',
@@ -621,6 +626,11 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
   const handleAddParticipant = () => {
     if (!novoPartNome.trim()) {
       alert("Por favor, informe ao menos o primeiro nome do participante.");
+      return;
+    }
+    const fullNamePart = `${novoPartNome} ${novoPartSobrenome}`.trim();
+    if (isAndersonProprietario(fullNamePart, novoPartEmail, novoPartWhatsapp, novoPartCpf)) {
+      alert("AÇÃO NÃO PERMITIDA: Não é possível abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, escolha outro contato ou cadastre um novo usuário.");
       return;
     }
     const novo = {

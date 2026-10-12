@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { getDocs, query, collection, doc, getDoc, updateDoc, where, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
+import { isAndersonProprietario } from '../../../../utils/crm';
 
 const parseAnyDate = (dateVal: any): number => {
   if (!dateVal) return 0;
@@ -227,6 +228,27 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
         visitas: number;
       }> = {};
 
+      // Records detalhados para filtro dinâmico de eventos e clientes por período
+      type EventRecordItem = {
+        data: string; // YYYY-MM-DD
+        eventoNome: string;
+        total: number;
+        clientes: number;
+        isFechamento?: boolean;
+      };
+
+      type ClientRecordItem = {
+        data: string; // YYYY-MM-DD
+        clienteNome: string;
+        whatsapp: string;
+        email: string;
+        valor: number;
+        eventoNome: string;
+      };
+
+      const rawEventsRecords: EventRecordItem[] = [];
+      const rawClientsRecords: ClientRecordItem[] = [];
+
       comandasSnap.docs.forEach(d => {
          const c = d.data();
          if (!c.horaEntrada) return;
@@ -336,13 +358,16 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
                hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
             }
 
-            // Ranking de Clientes
+            // Ranking de Clientes (EXCLUINDO ANDERSON ALBERTO GOMES - PROPRIETÁRIO)
             const cNome = (c.clienteNome || '').trim();
             const cPhone = (c.clienteWhatsapp || '').replace(/\D/g, '');
             const cEmail = (c.clienteEmail || '').toLowerCase().trim();
+            const cDoc = (c.clienteCpf || c.clienteDocumento || '').replace(/\D/g, '');
             const cKey = cPhone || cEmail || cNome;
 
-            if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso') {
+            const isAnderson = isAndersonProprietario(cNome, cEmail, cPhone, cDoc);
+
+            if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso' && !isAnderson) {
                if (!clientesAgrupados[cKey]) {
                   clientesAgrupados[cKey] = {
                      nome: cNome || 'Cliente',
@@ -356,7 +381,24 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
                clientesAgrupados[cKey].totalGasto += total;
                clientesAgrupados[cKey].visitas += 1;
                if (c.eventoNome) clientesAgrupados[cKey].eventos.add(c.eventoNome);
+
+               rawClientsRecords.push({
+                  data: comandaDate.toISOString().split('T')[0],
+                  clienteNome: cNome || 'Cliente',
+                  whatsapp: cPhone,
+                  email: cEmail,
+                  valor: total,
+                  eventoNome: eventName
+               });
             }
+
+            rawEventsRecords.push({
+               data: comandaDate.toISOString().split('T')[0],
+               eventoNome: eventName,
+               total: total,
+               clientes: 1,
+               isFechamento: false
+            });
          }
 
          // Turno Atual (quando caixa aberto)
@@ -480,14 +522,19 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
            }
          }
 
-         // Ranking de clientes
+         // Ranking de clientes (EXCLUINDO ANDERSON ALBERTO GOMES - PROPRIETÁRIO)
          const clienteNome = c.nome || c.clienteNome || (c.customerDetails?.firstName ? `${c.customerDetails.firstName} ${c.customerDetails.lastName || ''}`.trim() : c.customer?.firstName) || 'Cliente';
          const clientePhone = (c.clienteWhatsapp || c.whatsapp || c.telefone || c.customerDetails?.phone || '').replace(/\D/g, '');
          const clienteEmail = (c.clienteEmail || c.email || c.customerDetails?.email || '').toLowerCase().trim();
+         const clienteDoc = (c.clienteDocumento || c.documento || c.cpf || c.customerDetails?.document || c.customerDetails?.cpf || '').replace(/\D/g, '');
          const valorIng = Number(c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0);
          const cKey = clientePhone || clienteEmail || clienteNome;
 
-         if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso') {
+         const isAnderson = isAndersonProprietario(clienteNome, clienteEmail, clientePhone, clienteDoc);
+
+         const evName = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || 'Evento';
+
+         if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso' && !isAnderson) {
             if (!clientesAgrupados[cKey]) {
                clientesAgrupados[cKey] = {
                   nome: clienteNome,
@@ -500,9 +547,25 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             }
             clientesAgrupados[cKey].totalGasto += valorIng;
             clientesAgrupados[cKey].visitas += 1;
-            const evName = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || 'Evento';
             clientesAgrupados[cKey].eventos.add(evName);
+
+            rawClientsRecords.push({
+               data: evDataStr,
+               clienteNome: clienteNome,
+               whatsapp: clientePhone,
+               email: clienteEmail,
+               valor: valorIng,
+               eventoNome: evName
+            });
          }
+
+         rawEventsRecords.push({
+            data: evDataStr,
+            eventoNome: evName,
+            total: valorIng,
+            clientes: 1,
+            isFechamento: false
+         });
 
          const eventNameRaw = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site';
          const cleanEventName = eventNameRaw.replace(/^Antecipado:\s*/i, '').toLowerCase().trim();
@@ -667,6 +730,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             faturamentosEventos[evtName].clientes += clientes;
             faturamentosEventos[evtName].total += total;
             faturamentosEventos[evtName].edicoes += 1;
+
+            rawEventsRecords.push({
+               data: date.toISOString().split('T')[0],
+               eventoNome: evtName,
+               total: total,
+               clientes: clientes,
+               isFechamento: true
+            });
          }
       });
 
@@ -864,6 +935,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          eventos: {
             top5Mais,
             top5Clientes,
+            rawEventsRecords,
+            rawClientsRecords,
             chartMeses,
             chartDias,
             chartHorarios

@@ -351,6 +351,34 @@ export function isAndersonCredential(email?: string, phone?: string): boolean {
   return false;
 }
 
+export function isAndersonProprietario(nome?: string, email?: string, phone?: string, cpfOrDoc?: string): boolean {
+  if (nome) {
+    const norm = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    if (norm.includes('anderson') && norm.includes('gomes')) {
+      return true;
+    }
+    if (norm === 'anderson' || norm.startsWith('anderson alberto')) {
+      return true;
+    }
+  }
+  if (isAndersonCredential(email, phone)) {
+    return true;
+  }
+  if (email) {
+    const eNorm = email.trim().toLowerCase();
+    if (eNorm.includes('andergomes') || eNorm === 'andergomes.sp@gmail.com') {
+      return true;
+    }
+  }
+  if (phone) {
+    const digits = phone.replace(/\D/g, '');
+    if (digits.includes('11983353793') || digits.includes('983353793')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCanal: string, historyDesc: string, addValue: number = 0) => {
     try {
         // Strip Anderson's staff credentials if passed

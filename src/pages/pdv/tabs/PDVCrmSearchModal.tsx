@@ -4,7 +4,7 @@ import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addD
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName, formatCPF } from '../../../lib/validations';
-import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent } from '../../../utils/crm';
+import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, isAndersonProprietario } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -663,6 +663,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, [searchTerm, view]);
 
   const handleSelectClient = async (cli: any) => {
+    if (isAndersonProprietario(cli.name, cli.email, cli.whatsapp || cli.telefone || cli.phone, cli.cpf || cli.documento)) {
+      alert("AÇÃO NÃO PERMITIDA: Não é possível abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, selecione outro contato ou realize o cadastro de um novo usuário.");
+      return;
+    }
+
     const parts = (cli.name || '').split(' ');
     setNome(formatName(parts[0] || ''));
     setSobrenome(formatName(parts.slice(1).join(' ') || ''));
@@ -679,6 +684,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   const handleCreateClient = async (e: any) => {
     e.preventDefault();
+
+    if (isAndersonProprietario(`${nome} ${sobrenome}`.trim(), email, whatsapp, cpf)) {
+      alert("AÇÃO NÃO PERMITIDA: Não é possível cadastrar ou abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, cadastre um novo usuário ou escolha outro contato.");
+      return;
+    }
     
     const errors: any = {};
     const nameValidation = validateName(nome, 'Nome');
@@ -795,6 +805,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
   const handleConfirmClient = async (e: any) => {
     e.preventDefault();
+
+    if (isAndersonProprietario(`${nome} ${sobrenome}`.trim(), email, whatsapp, cpf)) {
+      alert("AÇÃO NÃO PERMITIDA: Não é possível associar ou abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, escolha outro contato ou cadastre um novo usuário.");
+      return;
+    }
     
     const errors: any = {};
     const nameValidation = validateName(nome, 'Nome');
@@ -1097,6 +1112,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   };
 
   const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '', clienteCpf: string = '') => {
+    if (isAndersonProprietario(clienteNome, clienteEmail, clienteWhatsapp, clienteCpf)) {
+      alert("AÇÃO NÃO PERMITIDA: Não é possível abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do clube. Por favor, selecione outro cliente ou cadastre um novo usuário.");
+      return;
+    }
+
     const valorEntrada = getValorIngresso();
     
     let targetArmarioId = armario.id;
