@@ -33,6 +33,48 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
   const [movDataFim, setMovDataFim] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
 
+  // State for Filtro de Período e Critério de Data de Entradas Antecipadas
+  const [entradasPeriodMode, setEntradasPeriodMode] = useState<'mes' | 'geral' | 'custom'>('mes');
+  const [entradasDateTarget, setEntradasDateTarget] = useState<'dataCompra' | 'dataEvento'>('dataCompra');
+  const [entradasDataInicio, setEntradasDataInicio] = useState('');
+  const [entradasDataFim, setEntradasDataFim] = useState('');
+  const [showEntradasDatePicker, setShowEntradasDatePicker] = useState(false);
+
+  // Helper para normalizar data (compra ou evento) para 'YYYY-MM-DD'
+  const parseDateToYMD = (dateVal: any): string => {
+    if (!dateVal || dateVal === 'N/A' || dateVal === '-') return '';
+    if (typeof dateVal === 'string') {
+      const clean = dateVal.trim();
+      if (clean.includes('/')) {
+        const parts = clean.split(/[\s,T]+/)[0].split('/');
+        if (parts.length === 3) {
+          const dd = parts[0].padStart(2, '0');
+          const mm = parts[1].padStart(2, '0');
+          const yyyy = parts[2].length === 2 ? `20${parts[2]}` : parts[2];
+          return `${yyyy}-${mm}-${dd}`;
+        }
+      }
+      if (clean.includes('-')) {
+        const parts = clean.split(/[\s,T]+/)[0].split('-');
+        if (parts.length === 3) {
+          const yyyy = parts[0];
+          const mm = parts[1].padStart(2, '0');
+          const dd = parts[2].padStart(2, '0');
+          return `${yyyy}-${mm}-${dd}`;
+        }
+      }
+    }
+    try {
+      const d = new Date(dateVal);
+      if (!isNaN(d.getTime())) {
+        return d.toISOString().split('T')[0];
+      }
+    } catch {
+      // ignore
+    }
+    return '';
+  };
+
   const getValidadeDate = (dataEventoStr: string, dataCompraStr?: string) => {
     let baseDate: Date | null = null;
     if (dataEventoStr && dataEventoStr !== 'N/A') {
@@ -187,6 +229,28 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     const rawList = movimento?.entradasSite || [];
     let list = [...rawList];
 
+    // Filtro por Período e Critério de Data
+    const now = new Date();
+    const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    if (entradasPeriodMode === 'mes') {
+      list = list.filter((ing: any) => {
+        const rawDate = entradasDateTarget === 'dataCompra' ? ing.dataCompra : ing.dataEvento;
+        const ymd = parseDateToYMD(rawDate);
+        return ymd ? ymd.startsWith(currentMonthPrefix) : false;
+      });
+    } else if (entradasPeriodMode === 'custom') {
+      list = list.filter((ing: any) => {
+        const rawDate = entradasDateTarget === 'dataCompra' ? ing.dataCompra : ing.dataEvento;
+        const ymd = parseDateToYMD(rawDate);
+        if (!ymd) return false;
+        if (entradasDataInicio && ymd < entradasDataInicio) return false;
+        if (entradasDataFim && ymd > entradasDataFim) return false;
+        return true;
+      });
+    }
+    // 'geral' mantém todos os registros disponíveis
+
     if (entradasSearch.trim()) {
       const q = entradasSearch.toLowerCase().trim();
       list = list.filter((ing: any) => {
@@ -235,7 +299,57 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
     });
 
     return list;
-  }, [movimento?.entradasSite, entradasSearch, entradasSortField, entradasSortDirection]);
+  }, [
+    movimento?.entradasSite,
+    entradasSearch,
+    entradasSortField,
+    entradasSortDirection,
+    entradasPeriodMode,
+    entradasDateTarget,
+    entradasDataInicio,
+    entradasDataFim
+  ]);
+
+  // Resumo dinâmico calculado a partir das entradas filtradas
+  const resumoEntradasFiltradas = React.useMemo(() => {
+    let totalVendidos = filteredAndSortedEntradas.length;
+    let totalAtivos = 0;
+    let totalUsados = 0;
+    let valorTotal = 0;
+
+    filteredAndSortedEntradas.forEach((ing: any) => {
+      const st = String(ing.status || '').toLowerCase();
+      if (st === 'usado') {
+        totalUsados++;
+      } else {
+        totalAtivos++;
+      }
+      valorTotal += Number(ing.valor || 0);
+    });
+
+    let labelPeriodo = 'Mês Vigente';
+    if (entradasPeriodMode === 'geral') {
+      labelPeriodo = 'Todo o Período';
+    } else if (entradasPeriodMode === 'custom') {
+      if (entradasDataInicio && entradasDataFim) {
+        labelPeriodo = `${entradasDataInicio.split('-').reverse().join('/')} até ${entradasDataFim.split('-').reverse().join('/')}`;
+      } else if (entradasDataInicio) {
+        labelPeriodo = `A partir de ${entradasDataInicio.split('-').reverse().join('/')}`;
+      } else if (entradasDataFim) {
+        labelPeriodo = `Até ${entradasDataFim.split('-').reverse().join('/')}`;
+      } else {
+        labelPeriodo = 'Período Selecionado';
+      }
+    }
+
+    return {
+      totalVendidos,
+      totalAtivos,
+      totalUsados,
+      valorTotal,
+      labelPeriodo
+    };
+  }, [filteredAndSortedEntradas, entradasPeriodMode, entradasDataInicio, entradasDataFim]);
 
   // Reservas de produtos filtradas
   const filteredReservas = React.useMemo(() => {
@@ -952,32 +1066,163 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
          </div>
 
-         {/* ENTRADAS ANTECIPADAS (MANTIDO CONFORME SOLICITADO) */}
-         <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-3">
-               <div className="flex flex-col gap-2">
+         {/* ENTRADAS ANTECIPADAS */}
+         <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-4">
+            {/* BARRA SUPERIOR: TÍTULO, SELETOR DE PERÍODO E CALENDÁRIO */}
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-white/10 pb-3">
+               <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
                      <Ticket size={18} className="text-[#ff4d00]" />
-                     Entradas Antecipadas - {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase()}
+                     Entradas Antecipadas
                   </h4>
-                  <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
-                     <span className="bg-white/10 border border-white/20 px-2.5 py-0.5 rounded text-white font-bold">
-                        COMPRADOS NO MÊS: <span className="text-[#ff4d00] font-black">{movimento.resumoEntradasMes?.totalVendidos || movimento.entradasSite?.length || 0}</span>
-                     </span>
-                     <span className="bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded text-emerald-400 font-bold">
-                        ATIVOS: <span className="text-emerald-400 font-black">{movimento.resumoEntradasMes?.totalAtivos || 0}</span>
-                     </span>
-                     <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-0.5 rounded text-red-400 font-bold">
-                        USADOS: <span className="text-red-400 font-black">{movimento.resumoEntradasMes?.totalUsados || 0}</span>
-                     </span>
-                     <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-0.5 rounded text-[#ff4d00] font-bold">
-                        VALOR TOTAL: R$ {(movimento.resumoEntradasMes?.valorTotal || 0).toFixed(2).replace('.', ',')}
-                     </span>
-                  </div>
+                  <span className="font-barlow text-xs text-[#ff4d00] font-semibold bg-[#ff4d00]/10 border border-[#ff4d00]/20 px-2.5 py-0.5 rounded">
+                     {resumoEntradasFiltradas.labelPeriodo}
+                  </span>
                </div>
-               
+
+               {/* CONTROLES: DATA ALVO (COMPRA X EVENTO) E BOTÕES DE PERÍODO */}
+               <div className="flex items-center gap-2 flex-wrap">
+                  {/* SELETOR DE CRITÉRIO DE DATA */}
+                  <div className="flex items-center bg-black/60 border border-white/15 rounded p-0.5 text-xs font-barlow">
+                     <span className="text-[11px] text-gray-400 px-2 uppercase font-semibold">Filtrar por:</span>
+                     <button
+                        type="button"
+                        onClick={() => setEntradasDateTarget('dataCompra')}
+                        className={`px-2.5 py-1 rounded transition-colors uppercase font-bold text-[11px] ${
+                           entradasDateTarget === 'dataCompra'
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'text-gray-400 hover:text-white'
+                        }`}
+                        title="Filtrar com base na data em que o cliente comprou o ingresso"
+                     >
+                        Data da Compra
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => setEntradasDateTarget('dataEvento')}
+                        className={`px-2.5 py-1 rounded transition-colors uppercase font-bold text-[11px] ${
+                           entradasDateTarget === 'dataEvento'
+                              ? 'bg-[#ff4d00] text-white shadow'
+                              : 'text-gray-400 hover:text-white'
+                        }`}
+                        title="Filtrar com base na data em que ocorrerá o evento do ingresso"
+                     >
+                        Data do Evento
+                     </button>
+                  </div>
+
+                  {/* BOTÃO MÊS VIGENTE */}
+                  <button
+                     type="button"
+                     onClick={() => { setEntradasPeriodMode('mes'); setShowEntradasDatePicker(false); }}
+                     className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        entradasPeriodMode === 'mes'
+                           ? 'bg-[#ff4d00] text-white shadow'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                     }`}
+                  >
+                     Mês Vigente
+                  </button>
+
+                  {/* BOTÃO TODO O PERÍODO */}
+                  <button
+                     type="button"
+                     onClick={() => { setEntradasPeriodMode('geral'); setShowEntradasDatePicker(false); }}
+                     className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        entradasPeriodMode === 'geral'
+                           ? 'bg-[#ff4d00] text-white shadow'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                     }`}
+                  >
+                     Todo o Período
+                  </button>
+
+                  {/* BOTÃO CALENDÁRIO */}
+                  <button
+                     type="button"
+                     onClick={() => setShowEntradasDatePicker(prev => !prev)}
+                     className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        entradasPeriodMode === 'custom' || showEntradasDatePicker
+                           ? 'bg-[#ff4d00] text-white shadow'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                     }`}
+                     title="Selecionar período por calendário"
+                  >
+                     <CalendarBlank size={16} weight="bold" />
+                     <span>Selecionar Período</span>
+                  </button>
+               </div>
+            </div>
+
+            {/* PAINEL DE DATAS PERSONALIZADAS DO CALENDÁRIO (EXPANSÍVEL) */}
+            {showEntradasDatePicker && (
+               <div className="w-full p-3 bg-black/40 border border-white/10 rounded flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1">
+                  <div className="flex items-center gap-2">
+                     <label className="text-xs font-barlow text-gray-400">De:</label>
+                     <input
+                        type="date"
+                        value={entradasDataInicio}
+                        onChange={e => setEntradasDataInicio(e.target.value)}
+                        className="bg-black/80 border border-white/20 rounded px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                     />
+                  </div>
+                  <div className="flex items-center gap-2">
+                     <label className="text-xs font-barlow text-gray-400">Até:</label>
+                     <input
+                        type="date"
+                        value={entradasDataFim}
+                        onChange={e => setEntradasDataFim(e.target.value)}
+                        className="bg-black/80 border border-white/20 rounded px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#ff4d00]"
+                     />
+                  </div>
+                  <button
+                     type="button"
+                     onClick={() => {
+                        if (entradasDataInicio || entradasDataFim) {
+                           setEntradasPeriodMode('custom');
+                           setShowEntradasDatePicker(false);
+                        }
+                     }}
+                     className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-xs uppercase px-3 py-1 rounded transition-colors"
+                  >
+                     Aplicar Filtro
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => {
+                        setEntradasDataInicio('');
+                        setEntradasDataFim('');
+                        setEntradasPeriodMode('mes');
+                        setShowEntradasDatePicker(false);
+                     }}
+                     className="text-gray-400 hover:text-white text-xs underline ml-auto"
+                  >
+                     Voltar ao mês vigente
+                  </button>
+               </div>
+            )}
+
+            {/* SEGUNDA LINHA: CARDS DE MÉTRICAS DINÂMICAS + BARRA DE PESQUISA E AÇÃO */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+               {/* CARDS DINÂMICOS CONFORME O PERÍODO */}
+               <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
+                  <span className="bg-white/10 border border-white/20 px-2.5 py-1 rounded text-white font-bold">
+                     TOTAL NO PERÍODO: <span className="text-[#ff4d00] font-black">{resumoEntradasFiltradas.totalVendidos}</span>
+                  </span>
+                  <span className="bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded text-emerald-400 font-bold">
+                     ATIVOS: <span className="text-emerald-400 font-black">{resumoEntradasFiltradas.totalAtivos}</span>
+                  </span>
+                  <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-1 rounded text-red-400 font-bold">
+                     USADOS: <span className="text-red-400 font-black">{resumoEntradasFiltradas.totalUsados}</span>
+                  </span>
+                  <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-1 rounded text-[#ff4d00] font-bold">
+                     VALOR TOTAL: R$ {resumoEntradasFiltradas.valorTotal.toFixed(2).replace('.', ',')}
+                  </span>
+               </div>
+
+               {/* PESQUISA E BOTÃO BAIXAR +7 DIAS */}
                <div className="flex items-center gap-2">
-                  <div className="relative w-full md:w-72">
+                  <div className="relative w-full sm:w-72">
                      <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                      <input
                         type="text"

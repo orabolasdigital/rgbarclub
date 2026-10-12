@@ -436,7 +436,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }
 
          // Exibir ingressos comprados no mês corrente OU com evento no mês atual ou meses futuros
-         if (compraDate < currentMonthStart && eventDate < currentMonthStart) return;
+         // Permitir ingressos dos últimos 12 meses ou futuros para visualização e filtragem por período
+          if (compraDate < twelveMonthsAgo && eventDate < twelveMonthsAgo) return;
 
          let isNewClient = false;
          const phone = c.telefone || c.whatsapp || c.customer?.phone || c.customerDetails?.phone;
