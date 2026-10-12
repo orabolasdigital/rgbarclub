@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { StoreCheckoutModal } from '../components/StoreCheckoutModal';
 import { LojaMockupViewer } from '../components/loja/LojaMockupViewer';
@@ -33,6 +33,9 @@ export function Loja() {
 
   // Produtos Oficiais (com fallbacks dos valores oficiais)
   const [productsData, setProductsData] = useState<StoreProduct[]>(INITIAL_OFFICIAL_PRODUCTS);
+
+  // Mapa de estoque em tempo real das variantes da coleção loja
+  const [lojaVariantsStock, setLojaVariantsStock] = useState<Record<string, number>>({});
 
   // Lista Oficial das 30 Estampas Cadastradas Dinamicamente
   const [estampasList, setEstampasList] = useState<StoreEstampa[]>(INITIAL_OFFICIAL_ESTAMPAS);
@@ -89,10 +92,20 @@ export function Loja() {
 
   const fetchStoreData = async () => {
     try {
-      const [storeSnap, shippingSnap] = await Promise.all([
+      const [storeSnap, shippingSnap, lojaColSnap] = await Promise.all([
         getDoc(doc(db, 'system_settings', 'store_products')),
-        getDoc(doc(db, 'system_settings', 'store_shipping'))
+        getDoc(doc(db, 'system_settings', 'store_shipping')),
+        getDocs(collection(db, 'loja'))
       ]);
+
+      if (!lojaColSnap.empty) {
+        const stockMap: Record<string, number> = {};
+        lojaColSnap.docs.forEach(d => {
+          const dt = d.data();
+          stockMap[d.id] = dt.estoqueAtual !== undefined ? Number(dt.estoqueAtual) : 0;
+        });
+        setLojaVariantsStock(stockMap);
+      }
 
       if (storeSnap.exists()) {
         const data = storeSnap.data();
@@ -153,9 +166,9 @@ export function Loja() {
   };
 
   // Cálculo de Preço Total dos itens selecionados
-  const priceCamiseta = productsData.find(p => p.id === 'camiseta')?.price ?? 99.00;
-  const priceBone = productsData.find(p => p.id === 'bone')?.price ?? 68.00;
-  const pricePochete = productsData.find(p => p.id === 'pochete')?.price ?? 73.00;
+  const priceCamiseta = productsData.find(p => p.id === 'camiseta')?.price ?? 98.00;
+  const priceBone = productsData.find(p => p.id === 'bone')?.price ?? 87.00;
+  const pricePochete = productsData.find(p => p.id === 'pochete')?.price ?? 76.00;
 
   const totalCalculado = 
     (selectedItems.camiseta ? priceCamiseta : 0) +
@@ -187,6 +200,32 @@ export function Loja() {
     if (totalItensCount === 0) {
       alert('Por favor, selecione ao menos um produto (Camiseta, Boné ou Pochete) para continuar.');
       return;
+    }
+
+    // Validação de esgotado nas variantes selecionadas
+    if (selectedItems.camiseta) {
+      const corLower = customization.camiseta.cor === 'Laranja' ? 'laranja' : 'preta';
+      const key = `loja_camiseta_${corLower}_${customization.camiseta.tamanho.toLowerCase()}`;
+      if (lojaVariantsStock[key] !== undefined && lojaVariantsStock[key] <= 0) {
+        alert(`A Camiseta Oficial RG (${customization.camiseta.cor} - Tam. ${customization.camiseta.tamanho}) está ESGOTADA.`);
+        return;
+      }
+    }
+
+    if (selectedItems.bone) {
+      const corLower = customization.bone.cor === 'Laranja' ? 'laranja' : 'preto';
+      const key = `loja_bone_${corLower}`;
+      if (lojaVariantsStock[key] !== undefined && lojaVariantsStock[key] <= 0) {
+        alert(`O Boné Oficial RG (${customization.bone.cor}) está ESGOTADO.`);
+        return;
+      }
+    }
+
+    if (selectedItems.pochete) {
+      if (lojaVariantsStock['loja_pochete_preta'] !== undefined && lojaVariantsStock['loja_pochete_preta'] <= 0) {
+        alert('A Pochete Slim RG Preta está ESGOTADA.');
+        return;
+      }
     }
 
     const itemsParaCheckout: any[] = [];
@@ -324,100 +363,174 @@ export function Loja() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 
                 {/* CARD 1: CAMISETA */}
-                <button
-                  type="button"
-                  onClick={() => toggleItem('camiseta')}
-                  className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative cursor-pointer group ${
-                    selectedItems.camiseta
-                      ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
-                      : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <div className="flex justify-between items-start">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                      selectedItems.camiseta
-                        ? 'bg-[#ff4d00] text-black'
-                        : 'bg-white/5 text-gray-300 group-hover:bg-white/10 group-hover:text-white'
-                    }`}>
-                      <TShirt size={30} weight="fill" />
-                    </div>
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
-                      selectedItems.camiseta ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
-                    }`}>
-                      {selectedItems.camiseta && <Check size={12} weight="bold" />}
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">CAMISETA</h3>
-                    <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
-                      R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}
-                    </div>
-                  </div>
-                </button>
+                {(() => {
+                  const totalCamisetaStock = Object.entries(lojaVariantsStock)
+                    .filter(([k]) => k.startsWith('loja_camiseta_'))
+                    .reduce((acc, [, v]) => acc + v, 0);
+                  const isCamisetaEsgotada = Object.keys(lojaVariantsStock).length > 0 && totalCamisetaStock <= 0;
+                  const isCamisetaUltima = totalCamisetaStock === 1;
+
+                  return (
+                    <button
+                      type="button"
+                      disabled={isCamisetaEsgotada}
+                      onClick={() => !isCamisetaEsgotada && toggleItem('camiseta')}
+                      className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative ${
+                        isCamisetaEsgotada
+                          ? 'border-red-500/30 bg-red-950/10 opacity-50 cursor-not-allowed'
+                          : 'cursor-pointer group ' + (
+                            selectedItems.camiseta
+                              ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
+                              : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
+                          )
+                      }`}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          selectedItems.camiseta && !isCamisetaEsgotada
+                            ? 'bg-[#ff4d00] text-black'
+                            : 'bg-white/5 text-gray-300 group-hover:bg-white/10 group-hover:text-white'
+                        }`}>
+                          <TShirt size={30} weight="fill" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {isCamisetaEsgotada ? (
+                            <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded font-black">
+                              ESGOTADO
+                            </span>
+                          ) : isCamisetaUltima ? (
+                            <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-2 py-0.5 rounded font-black animate-pulse">
+                              ÚLTIMA PEÇA
+                            </span>
+                          ) : null}
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                            selectedItems.camiseta && !isCamisetaEsgotada ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
+                          }`}>
+                            {selectedItems.camiseta && !isCamisetaEsgotada && <Check size={12} weight="bold" />}
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">CAMISETA</h3>
+                        <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
+                          R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
 
                 {/* CARD 2: BONÉ */}
-                <button
-                  type="button"
-                  onClick={() => toggleItem('bone')}
-                  className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative cursor-pointer group ${
-                    selectedItems.bone
-                      ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
-                      : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <div className="flex justify-between items-start">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                      selectedItems.bone
-                        ? 'bg-[#ff4d00] text-black'
-                        : 'bg-white/5 text-gray-300 group-hover:bg-white/10 group-hover:text-white'
-                    }`}>
-                      <BaseballCap size={30} weight="fill" />
-                    </div>
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
-                      selectedItems.bone ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
-                    }`}>
-                      {selectedItems.bone && <Check size={12} weight="bold" />}
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">BONÉ</h3>
-                    <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
-                      R$ {Number(priceBone).toFixed(2).replace('.', ',')}
-                    </div>
-                  </div>
-                </button>
+                {(() => {
+                  const totalBoneStock = (lojaVariantsStock['loja_bone_preto'] ?? 6) + (lojaVariantsStock['loja_bone_laranja'] ?? 6);
+                  const isBoneEsgotado = Object.keys(lojaVariantsStock).length > 0 && totalBoneStock <= 0;
+                  const isBoneUltimo = totalBoneStock === 1;
+
+                  return (
+                    <button
+                      type="button"
+                      disabled={isBoneEsgotado}
+                      onClick={() => !isBoneEsgotado && toggleItem('bone')}
+                      className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative ${
+                        isBoneEsgotado
+                          ? 'border-red-500/30 bg-red-950/10 opacity-50 cursor-not-allowed'
+                          : 'cursor-pointer group ' + (
+                            selectedItems.bone
+                              ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
+                              : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
+                          )
+                      }`}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          selectedItems.bone && !isBoneEsgotado
+                            ? 'bg-[#ff4d00] text-black'
+                            : 'bg-white/5 text-gray-300 group-hover:bg-white/10 group-hover:text-white'
+                        }`}>
+                          <BaseballCap size={30} weight="fill" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {isBoneEsgotado ? (
+                            <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded font-black">
+                              ESGOTADO
+                            </span>
+                          ) : isBoneUltimo ? (
+                            <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-2 py-0.5 rounded font-black animate-pulse">
+                              ÚLTIMA PEÇA
+                            </span>
+                          ) : null}
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                            selectedItems.bone && !isBoneEsgotado ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
+                          }`}>
+                            {selectedItems.bone && !isBoneEsgotado && <Check size={12} weight="bold" />}
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">BONÉ</h3>
+                        <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
+                          R$ {Number(priceBone).toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
 
                 {/* CARD 3: POCHETE SLIM */}
-                <button
-                  type="button"
-                  onClick={() => toggleItem('pochete')}
-                  className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative cursor-pointer group ${
-                    selectedItems.pochete
-                      ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
-                      : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <div className="flex justify-between items-start">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                      selectedItems.pochete
-                        ? 'bg-[#ff4d00] text-black'
-                        : 'bg-white/5 text-gray-300 group-hover:bg-white/10 group-hover:text-white'
-                    }`}>
-                      <Bag size={30} weight="fill" />
-                    </div>
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
-                      selectedItems.pochete ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
-                    }`}>
-                      {selectedItems.pochete && <Check size={12} weight="bold" />}
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">POCHETE SLIM</h3>
-                    <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
-                      R$ {Number(pricePochete).toFixed(2).replace('.', ',')}
-                    </div>
-                  </div>
-                </button>
+                {(() => {
+                  const pocheteStock = lojaVariantsStock['loja_pochete_preta'] ?? 12;
+                  const isPocheteEsgotada = Object.keys(lojaVariantsStock).length > 0 && pocheteStock <= 0;
+                  const isPocheteUltima = pocheteStock === 1;
+
+                  return (
+                    <button
+                      type="button"
+                      disabled={isPocheteEsgotada}
+                      onClick={() => !isPocheteEsgotada && toggleItem('pochete')}
+                      className={`p-4 rounded-xl border transition-all text-left flex flex-col justify-between gap-3 relative ${
+                        isPocheteEsgotada
+                          ? 'border-red-500/30 bg-red-950/10 opacity-50 cursor-not-allowed'
+                          : 'cursor-pointer group ' + (
+                            selectedItems.pochete
+                              ? 'border-[#ff4d00] bg-[#ff4d00]/10 shadow-[0_0_20px_rgba(255,77,0,0.2)]'
+                              : 'border-white/10 bg-black/50 hover:border-white/30 opacity-75 hover:opacity-100'
+                          )
+                      }`}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          selectedItems.pochete && !isPocheteEsgotada
+                            ? 'bg-[#ff4d00] text-black'
+                            : 'bg-white/5 text-gray-300 group-hover:bg-white/10 group-hover:text-white'
+                        }`}>
+                          <Bag size={30} weight="fill" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {isPocheteEsgotada ? (
+                            <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600 text-white px-2 py-0.5 rounded font-black">
+                              ESGOTADO
+                            </span>
+                          ) : isPocheteUltima ? (
+                            <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-2 py-0.5 rounded font-black animate-pulse">
+                              ÚLTIMA PEÇA
+                            </span>
+                          ) : null}
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
+                            selectedItems.pochete && !isPocheteEsgotada ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'
+                          }`}>
+                            {selectedItems.pochete && !isPocheteEsgotada && <Check size={12} weight="bold" />}
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="font-oswald text-lg font-black uppercase text-white leading-tight">POCHETE SLIM</h3>
+                        <div className="mt-1 font-oswald text-lg font-black text-[#ff4d00]">
+                          R$ {Number(pricePochete).toFixed(2).replace('.', ',')}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })()}
 
               </div>
             </div>
@@ -526,45 +639,84 @@ export function Loja() {
                           <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#ff4d00] bg-[#ff4d00]/15 text-white font-oswald text-xs uppercase font-bold shadow-[0_0_15px_rgba(255,77,0,0.3)]">
                             <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
                             <span>Preto</span>
+                            {(lojaVariantsStock['loja_pochete_preta'] ?? 12) === 1 && (
+                              <span className="text-[9px] text-amber-400 ml-1">Última peça</span>
+                            )}
                           </div>
                         </div>
                       ) : (
                         <div className="flex gap-3">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCustomization(prev => ({
-                                ...prev,
-                                [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
-                              }));
-                            }}
-                            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
-                              activeItemColor === 'Preto'
-                                ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
-                                : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
-                            }`}
-                          >
-                            <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
-                            <span>Preto</span>
-                          </button>
+                          {(() => {
+                            const isBone = activeConfigTab === 'bone';
+                            const bonePretoEstoque = lojaVariantsStock['loja_bone_preto'] ?? 6;
+                            const boneLaranjaEstoque = lojaVariantsStock['loja_bone_laranja'] ?? 6;
+                            const isPretoEsgotado = isBone && Object.keys(lojaVariantsStock).length > 0 && bonePretoEstoque <= 0;
+                            const isLaranjaEsgotado = isBone && Object.keys(lojaVariantsStock).length > 0 && boneLaranjaEstoque <= 0;
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCustomization(prev => ({
-                                ...prev,
-                                [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
-                              }));
-                            }}
-                            className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all cursor-pointer font-oswald text-xs uppercase font-bold ${
-                              activeItemColor === 'Laranja'
-                                ? 'border-[#ff4d00] bg-[#ff4d00]/20 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
-                                : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
-                            }`}
-                          >
-                            <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
-                            <span>Laranja</span>
-                          </button>
+                            return (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isPretoEsgotado}
+                                  onClick={() => {
+                                    if (!isPretoEsgotado) {
+                                      setCustomization(prev => ({
+                                        ...prev,
+                                        [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Preto' }
+                                      }));
+                                    }
+                                  }}
+                                  className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all font-oswald text-xs uppercase font-bold ${
+                                    isPretoEsgotado
+                                      ? 'opacity-40 cursor-not-allowed border-red-500/30 bg-red-950/10'
+                                      : 'cursor-pointer ' + (
+                                        activeItemColor === 'Preto'
+                                          ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                                          : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                                      )
+                                  }`}
+                                >
+                                  <span className="w-4 h-4 rounded-full bg-black border border-white/40"></span>
+                                  <span>Preto</span>
+                                  {isPretoEsgotado ? (
+                                    <span className="text-[9px] text-red-400 ml-1">Esgotado</span>
+                                  ) : isBone && bonePretoEstoque === 1 ? (
+                                    <span className="text-[9px] text-amber-400 ml-1">Última peça</span>
+                                  ) : null}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  disabled={isLaranjaEsgotado}
+                                  onClick={() => {
+                                    if (!isLaranjaEsgotado) {
+                                      setCustomization(prev => ({
+                                        ...prev,
+                                        [activeConfigTab]: { ...prev[activeConfigTab], cor: 'Laranja' }
+                                      }));
+                                    }
+                                  }}
+                                  className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition-all font-oswald text-xs uppercase font-bold ${
+                                    isLaranjaEsgotado
+                                      ? 'opacity-40 cursor-not-allowed border-red-500/30 bg-red-950/10'
+                                      : 'cursor-pointer ' + (
+                                        activeItemColor === 'Laranja'
+                                          ? 'border-[#ff4d00] bg-[#ff4d00]/20 text-white shadow-[0_0_15px_rgba(255,77,0,0.3)]'
+                                          : 'border-white/10 bg-black/60 text-gray-400 hover:text-white hover:border-white/30'
+                                      )
+                                  }`}
+                                >
+                                  <span className="w-4 h-4 rounded-full bg-[#ff4d00] border border-white/30"></span>
+                                  <span>Laranja</span>
+                                  {isLaranjaEsgotado ? (
+                                    <span className="text-[9px] text-red-400 ml-1">Esgotado</span>
+                                  ) : isBone && boneLaranjaEstoque === 1 ? (
+                                    <span className="text-[9px] text-amber-400 ml-1">Última peça</span>
+                                  ) : null}
+                                </button>
+                              </>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>
@@ -580,25 +732,45 @@ export function Loja() {
                         </div>
 
                         <div className="grid grid-cols-4 gap-2.5">
-                          {['P', 'M', 'G', 'GG'].map(tam => (
-                            <button
-                              key={tam}
-                              type="button"
-                              onClick={() => {
-                                setCustomization(prev => ({
-                                  ...prev,
-                                  camiseta: { ...prev.camiseta, tamanho: tam }
-                                }));
-                              }}
-                              className={`py-3 rounded-xl border font-oswald text-sm uppercase font-bold transition-all cursor-pointer ${
-                                customization.camiseta.tamanho === tam
-                                  ? 'border-[#ff4d00] bg-[#ff4d00] text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]'
-                                  : 'border-white/10 bg-black/60 text-gray-300 hover:border-white/30 hover:text-white'
-                              }`}
-                            >
-                              {tam}
-                            </button>
-                          ))}
+                          {['P', 'M', 'G', 'GG'].map(tam => {
+                            const corLower = customization.camiseta.cor === 'Laranja' ? 'laranja' : 'preta';
+                            const key = `loja_camiseta_${corLower}_${tam.toLowerCase()}`;
+                            const stock = lojaVariantsStock[key] ?? 2;
+                            const isTamEsgotado = Object.keys(lojaVariantsStock).length > 0 && stock <= 0;
+                            const isTamUltimo = stock === 1;
+
+                            return (
+                              <button
+                                key={tam}
+                                type="button"
+                                disabled={isTamEsgotado}
+                                onClick={() => {
+                                  if (!isTamEsgotado) {
+                                    setCustomization(prev => ({
+                                      ...prev,
+                                      camiseta: { ...prev.camiseta, tamanho: tam }
+                                    }));
+                                  }
+                                }}
+                                className={`py-3 rounded-xl border font-oswald text-sm uppercase font-bold transition-all flex flex-col items-center justify-center gap-0.5 ${
+                                  isTamEsgotado
+                                    ? 'border-red-500/20 bg-red-950/10 text-gray-600 opacity-40 cursor-not-allowed'
+                                    : 'cursor-pointer ' + (
+                                      customization.camiseta.tamanho === tam
+                                        ? 'border-[#ff4d00] bg-[#ff4d00] text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]'
+                                        : 'border-white/10 bg-black/60 text-gray-300 hover:border-white/30 hover:text-white'
+                                    )
+                                }`}
+                              >
+                                <span>{tam}</span>
+                                {isTamEsgotado ? (
+                                  <span className="text-[8px] font-black uppercase text-red-500">Esgotado</span>
+                                ) : isTamUltimo ? (
+                                  <span className="text-[8px] font-black uppercase text-amber-300">1 peça</span>
+                                ) : null}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

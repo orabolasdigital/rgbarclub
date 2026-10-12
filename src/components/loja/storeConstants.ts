@@ -65,36 +65,36 @@ export const INITIAL_OFFICIAL_PRODUCTS: StoreProduct[] = [
     id: 'camiseta',
     name: 'Camiseta Oficial RG',
     category: 'Vestuário',
-    price: 99.00,
+    price: 98.00,
     sizes: ['P', 'M', 'G', 'GG'],
     colors: ['Preto', 'Laranja'],
     icon: '/images/mockups/icons/icon_tshirt.png',
     description: 'Camiseta premium em algodão penteado com caimento impecável e estampa exclusiva.',
-    stock: 100,
+    stock: 24,
     active: true
   },
   {
     id: 'bone',
     name: 'Boné Oficial RG',
     category: 'Acessórios',
-    price: 68.00,
+    price: 87.00,
     sizes: ['Único'],
     colors: ['Preto', 'Laranja'],
     icon: '/images/mockups/icons/icon_cap.png',
     description: 'Boné strapback estruturado de alta durabilidade com estampa frontal exclusiva.',
-    stock: 100,
+    stock: 12,
     active: true
   },
   {
     id: 'pochete',
     name: 'Pochete Slim RG',
     category: 'Acessórios',
-    price: 73.00,
+    price: 76.00,
     sizes: ['Único'],
-    colors: ['Preto', 'Laranja'],
+    colors: ['Preto'],
     icon: '/images/mockups/icons/icon_bag.png',
     description: 'Pochete slim compacta crossbody de alta resistência à água e estampa frontal.',
-    stock: 100,
+    stock: 12,
     active: true
   }
 ];

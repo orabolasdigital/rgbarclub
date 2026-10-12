@@ -393,7 +393,8 @@ export function PDVConsumo({
           "Coquetéis": "#d97706",
           "Combos": "#4f46e5",
           "Autorais": "#7c3aed",
-          "Toys": "#e11d48"
+          "Toys": "#e11d48",
+          "Loja": "#ff4d00"
         };
         let categoryColors: Record<string, string> = {};
         Object.keys(predefinedColors).forEach(k => {
@@ -446,7 +447,8 @@ export function PDVConsumo({
            "Autorais", "Autoral", 
            "Combos", "Combo", 
            "Serviços", "Serviço", "Servicos", "Servico", 
-           "Toys", "Toy"
+           "Toys", "Toy",
+           "Loja"
          ];
         
         let activeTabs: string[] = [];
@@ -543,6 +545,12 @@ export function PDVConsumo({
        return;
     }
 
+    // Validação de estoque para produtos com controle de estoque
+    if (product.estoqueAtual !== undefined && product.estoqueAtual <= 0) {
+       alert("ERRO: Este produto está ESGOTADO!");
+       return;
+    }
+
     // Simulando a adição offline para ser rápido (na prática atualizar no Firebase)
     let newItem: any = {
       id: Math.random().toString(),
@@ -570,8 +578,20 @@ export function PDVConsumo({
     const updated = { ...comanda, itens: novas };
     setComanda(updated);
 
-    // Update firebase (fire and forget for demo)
+    // Update firebase comanda
     updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+
+    // Atualizar estoque no banco e no estado local
+    if (product.estoqueAtual !== undefined && product.id) {
+      const novoEstoque = Math.max(0, (product.estoqueAtual || 0) - 1);
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, estoqueAtual: novoEstoque } : p));
+      
+      const targetCol = product.origin || "pdv_produtos";
+      updateDoc(doc(db, targetCol, product.id), { estoqueAtual: novoEstoque }).catch(() => {});
+      if (product.id.startsWith("loja_")) {
+        updateDoc(doc(db, "loja", product.id), { estoqueAtual: novoEstoque }).catch(() => {});
+      }
+    }
 
     // LOG AUDITORIA: item adicionado
     registrarAuditoria('adicionar_item', {
@@ -607,11 +627,26 @@ export function PDVConsumo({
 
   const handleRemoveItem = (index: number) => {
     if (!comanda) return;
+    const removedItem = comanda.itens?.[index];
     const novas = [...comanda.itens];
     novas.splice(index, 1);
     const updated = { ...comanda, itens: novas };
     setComanda(updated);
     updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+
+    // Devolver estoque se o item tiver produtoId
+    if (removedItem?.produtoId) {
+      const foundProd = products.find(p => p.id === removedItem.produtoId);
+      if (foundProd && foundProd.estoqueAtual !== undefined) {
+        const estqDevolvido = (foundProd.estoqueAtual || 0) + 1;
+        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido } : p));
+        const targetCol = foundProd.origin || "pdv_produtos";
+        updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
+        if (foundProd.id.startsWith("loja_")) {
+          updateDoc(doc(db, "loja", foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
+        }
+      }
+    }
   };
 
   // Ticker for time
@@ -746,12 +781,25 @@ export function PDVConsumo({
                     {catsProducts.map((p) => {
                       const cleanPCat = (p.category || '').trim().toUpperCase();
                       const pCatColor = "#ff4d00";
+                      const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
+                      const isUltimaPeca = p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
+
                       return (
                       <div
-                        onClick={() => handleAddItem(p)}
+                        onClick={() => {
+                          if (isEsgotado) {
+                            alert("Produto esgotado no estoque.");
+                            return;
+                          }
+                          handleAddItem(p);
+                        }}
                         key={p.id}
-                        className="bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer select-none"
-                        style={{ borderColor: pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)' }}
+                        className={`bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
+                          isEsgotado
+                            ? 'opacity-40 cursor-not-allowed border-red-500/40 bg-red-950/10'
+                            : 'cursor-pointer hover:brightness-125'
+                        }`}
+                        style={{ borderColor: isEsgotado ? 'rgba(239,68,68,0.4)' : (pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)') }}
                       >
                         <button
                             onClick={(e) => openEditProductModal(p, e)}
@@ -766,9 +814,21 @@ export function PDVConsumo({
                            </div>
                         )}
                         <div>
-                          <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10 w-full pr-7">
-                            {p.name}
-                          </h3>
+                          <div className="flex items-center gap-1.5 flex-wrap pr-7">
+                            <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10">
+                              {p.name}
+                            </h3>
+                            {isEsgotado && (
+                              <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600/90 text-white px-1.5 py-0.5 rounded font-black shrink-0">
+                                ESGOTADO
+                              </span>
+                            )}
+                            {isUltimaPeca && (
+                              <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-1.5 py-0.5 rounded font-black shrink-0 animate-pulse">
+                                ÚLTIMA PEÇA
+                              </span>
+                            )}
+                          </div>
                           {p.description && (
                             <span className="font-barlow text-xs text-gray-400 leading-tight line-clamp-1 mt-0.5 relative z-10 w-full pr-7">
                               {p.description}
@@ -776,14 +836,24 @@ export function PDVConsumo({
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-2 relative z-10 w-full justify-between">
-                            <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: pCatColor || '#ff4d00' }}>
+                            <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: isEsgotado ? '#ef4444' : (pCatColor || '#ff4d00') }}>
                               R$ {(p.price || 0).toFixed(2).replace(".", ",")}
                             </div>
-                            {p.estoqueAtual <= p.estoqueMinimo && (
-                               <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                            <div className="flex items-center gap-1">
+                              {isEsgotado ? (
+                                <div className="text-[10px] font-oswald uppercase tracking-widest text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20 font-bold">
+                                  0 UN
+                                </div>
+                              ) : isUltimaPeca ? (
+                                <div className="text-[10px] font-oswald uppercase tracking-widest text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30 font-bold">
+                                  1 UN
+                                </div>
+                              ) : p.estoqueAtual <= p.estoqueMinimo ? (
+                                <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
                                   Estoque: {p.estoqueAtual || 0}
-                               </div>
-                            )}
+                                </div>
+                              ) : null}
+                            </div>
                         </div>
                       </div>
                     )})}
@@ -797,12 +867,25 @@ export function PDVConsumo({
                 {filtered.map((p) => {
                   const cleanFilterCat = (p.category || '').trim().toUpperCase();
                   const filterCatColor = "#ff4d00";
+                  const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
+                  const isUltimaPeca = p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
+
                   return (
                   <div
-                    onClick={() => handleAddItem(p)}
+                    onClick={() => {
+                      if (isEsgotado) {
+                        alert("Produto esgotado no estoque.");
+                        return;
+                      }
+                      handleAddItem(p);
+                    }}
                     key={p.id}
-                    className="bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group hover:brightness-125 relative overflow-hidden cursor-pointer select-none"
-                    style={{ borderColor: filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)' }}
+                    className={`bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
+                      isEsgotado
+                        ? 'opacity-40 cursor-not-allowed border-red-500/40 bg-red-950/10'
+                        : 'cursor-pointer hover:brightness-125'
+                    }`}
+                    style={{ borderColor: isEsgotado ? 'rgba(239,68,68,0.4)' : (filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)') }}
                   >
                     <button
                         onClick={(e) => openEditProductModal(p, e)}
@@ -817,9 +900,21 @@ export function PDVConsumo({
                        </div>
                     )}
                     <div>
-                      <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10 w-full pr-7">
-                        {p.name}
-                      </h3>
+                      <div className="flex items-center gap-1.5 flex-wrap pr-7">
+                        <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10">
+                          {p.name}
+                        </h3>
+                        {isEsgotado && (
+                          <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600/90 text-white px-1.5 py-0.5 rounded font-black shrink-0">
+                            ESGOTADO
+                          </span>
+                        )}
+                        {isUltimaPeca && (
+                          <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-1.5 py-0.5 rounded font-black shrink-0 animate-pulse">
+                            ÚLTIMA PEÇA
+                          </span>
+                        )}
+                      </div>
                       {p.description && (
                         <span className="font-barlow text-xs text-gray-400 leading-tight line-clamp-1 mt-0.5 relative z-10 w-full pr-7">
                           {p.description}
@@ -827,14 +922,24 @@ export function PDVConsumo({
                       )}
                     </div>
                     <div className="flex items-center gap-2 mt-2 relative z-10 w-full justify-between">
-                        <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: filterCatColor || '#ff4d00' }}>
+                        <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: isEsgotado ? '#ef4444' : (filterCatColor || '#ff4d00') }}>
                           R$ {(p.price || 0).toFixed(2).replace(".", ",")}
                         </div>
-                        {p.estoqueAtual <= p.estoqueMinimo && (
-                           <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
+                        <div className="flex items-center gap-1">
+                          {isEsgotado ? (
+                            <div className="text-[10px] font-oswald uppercase tracking-widest text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20 font-bold">
+                              0 UN
+                            </div>
+                          ) : isUltimaPeca ? (
+                            <div className="text-[10px] font-oswald uppercase tracking-widest text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30 font-bold">
+                              1 UN
+                            </div>
+                          ) : p.estoqueAtual <= p.estoqueMinimo ? (
+                            <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
                               Estoque: {p.estoqueAtual || 0}
-                           </div>
-                        )}
+                            </div>
+                          ) : null}
+                        </div>
                     </div>
                   </div>
                 )})}
