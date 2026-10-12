@@ -228,7 +228,9 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const isMesAtual = comandaDate >= currentMonthStart && comandaDate <= currentMonthEnd;
 
          const itemsTotal = c.itens ? c.itens.reduce((acc: number, cur: any) => acc + ((cur.preco || 0) * (cur.qtd||1)), 0) : 0;
-         const entradaTotal = c.ingresso?.tipo === 'site' ? 0 : Number(c.ingresso?.valor || 0);
+         const entradaValor = Number(c.ingresso?.valor || 0);
+         // Para o cálculo global e histórico de ticket médio, a receita de entrada inclui ingressos antecipados
+         const entradaTotal = entradaValor;
          const total = itemsTotal + entradaTotal;
 
          // Identificação de Novo vs Membro:
@@ -609,9 +611,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }
 
          // Acumuladores de tickets médios
-         if (clientes > 0) {
-            somaClientesFechamentos += clientes;
-            if (f.totalEntrada) somaEntradaFechamentos += Number(f.totalEntrada);
+         if (clientes > 0 || (f.qtdIngressosAntecipados && Number(f.qtdIngressosAntecipados) > 0)) {
+            const clientesTurno = clientes > 0 ? clientes : Number(f.qtdIngressosAntecipados || 0);
+            somaClientesFechamentos += clientesTurno;
+            if (f.totalEntrada || f.totalAntecipado) {
+               somaEntradaFechamentos += Number(f.totalEntrada || 0) + Number(f.totalAntecipado || 0);
+            }
             if (f.totalConsumo) somaConsumoFechamentos += Number(f.totalConsumo);
          }
 
