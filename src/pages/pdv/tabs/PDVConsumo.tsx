@@ -1035,7 +1035,7 @@ export function PDVConsumo({
                 </div>
               )}
 
-              {((comanda?.creditoPromocional || 0) > 0 || comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO') && (() => {
+              {((comanda?.creditoPromocional || 0) > 0 || comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO' || comanda?.ingresso?.subTipo?.toUpperCase() === 'DESAFIO') && (() => {
                  const totalCredito = comanda?.creditoPromocional || 120;
                  const valorEntrada = Number(comanda?.ingresso?.valor || 60);
                  const entradaAbatida = Math.min(totalCredito, valorEntrada);
@@ -1068,7 +1068,7 @@ export function PDVConsumo({
                     {comanda?.ingresso?.tipo === "vip"
                       ? `VIP ${comanda.ingresso.subTipo || "Convidado"}`
                       : comanda?.ingresso?.tipo === "promo"
-                        ? `Promoção ${comanda.ingresso.subTipo || "Fidelidade"}`
+                        ? `Promoção ${comanda.ingresso.subTipo?.toUpperCase() === 'INTERATIVO' ? 'DESAFIO' : (comanda.ingresso.subTipo || "DESAFIO")}`
                         : comanda?.ingresso?.tipo === "site"
                           ? "Site Antecipado"
                           : "Balcão"}

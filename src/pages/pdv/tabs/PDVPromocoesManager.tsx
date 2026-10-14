@@ -17,7 +17,7 @@ export function PDVPromocoesManager() {
     try {
       const snap = await getDocs(collection(db, 'promocoes'));
       const defaultInterativo = {
-        nome: 'INTERATIVO',
+        nome: 'DESAFIO',
         descricao: 'Crédito de R$ 120,00 para entrada + consumação + toalha e chinelo automáticos.',
         status: 'Ativa',
         tipo: 'Balcao',
@@ -97,7 +97,7 @@ export function PDVPromocoesManager() {
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         
         // Ensure default promotions exist
-        const hasInterativo = data.some((p: any) => p.nome === 'INTERATIVO');
+        const hasInterativo = data.some((p: any) => p.nome === 'DESAFIO' || p.nome === 'INTERATIVO');
         if (!hasInterativo) {
           await setDoc(doc(db, 'promocoes', 'promo_interativo'), defaultInterativo);
           data.push({ id: 'promo_interativo', ...defaultInterativo });

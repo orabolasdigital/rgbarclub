@@ -82,7 +82,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
   }, [eventoCaixa]);
   const [subTipoVip, setSubTipoVip] = useState('convidado');
-  const [subTipoPromo, setSubTipoPromo] = useState('INTERATIVO');
+  const [subTipoPromo, setSubTipoPromo] = useState('DESAFIO');
   const [codigoSite, setCodigoSite] = useState('');
   const [dataNasc, setDataNasc] = useState('');
   const [dbPromos, setDbPromos] = useState<any[]>([]);
@@ -535,7 +535,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        if (cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 40;
        if (cleanSub === 'CLUB FIST') return 50;
        if (cleanSub === 'LEATHERS' || cleanSub === 'ALL LEATHER' || cleanSub === 'ALL LETTER') return 50;
-       if (cleanSub === 'INTERATIVO') return configuredDoor !== null ? configuredDoor : defaultDoor;
+       if (cleanSub === 'DESAFIO' || cleanSub === 'INTERATIVO') return configuredDoor !== null ? configuredDoor : defaultDoor;
        if (subTipoPromo === 'fidelidade') return 40;
        return configuredDoor !== null ? configuredDoor : defaultDoor;
     }
@@ -1322,7 +1322,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
              qtd: 1
           }));
         }
-      } else if (subTipoPromo?.toUpperCase() === 'INTERATIVO') {
+      } else if (subTipoPromo?.toUpperCase() === 'DESAFIO' || subTipoPromo?.toUpperCase() === 'INTERATIVO') {
         creditoPromocional = 120;
         initialItens = [
            { id: `auto_toalha_${Date.now()}`, produtoId: 'auto_toalha', nome: 'Toalha (Incluso Promo)', preco: 0, categoria: 'serviço', qtd: 1 },
@@ -2036,7 +2036,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      </button>
                      <button
                        type="button"
-                       onClick={() => { setTipoIngresso('promo'); setSubTipoPromo('fidelidade'); }}
+                       onClick={() => { setTipoIngresso('promo'); setSubTipoPromo('DESAFIO'); }}
                        className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'promo' ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Tag size={32} weight={tipoIngresso === 'promo' ? 'fill' : 'regular'} />
@@ -2078,12 +2078,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
                          const promoCandidates = [
                            {
-                             id: 'interativo',
-                             nome: 'INTERATIVO',
-                             valor: 120,
-                             desc: 'R$ 120 crédito (entrada + consumação) + toalha e chinelo',
-                             isAvailable: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].includes(todayName)
-                           },
+                              id: 'desafio',
+                              nome: 'DESAFIO',
+                              valor: 120,
+                              desc: 'R$ 120 crédito (entrada + consumação) + toalha e chinelo',
+                              isAvailable: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].includes(todayName)
+                            },
                            {
                              id: '1a_hora',
                              nome: '1ª HORA',
@@ -2112,7 +2112,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                            const isLoyaltyProgram = p.tipo === 'Pontos' || p.tipo === 'Recorrencia' || pNameUpper.includes('JUNTE') || pNameUpper.includes('SEMANAL');
                            if (isLoyaltyProgram) return;
 
-                           if (!promoCandidates.some(c => c.nome.toUpperCase() === pNameUpper)) {
+                           if (!promoCandidates.some(c => c.nome.toUpperCase() === pNameUpper || (c.nome === 'DESAFIO' && pNameUpper === 'INTERATIVO'))) {
                              let avail = p.status === 'Ativa';
                              if (Array.isArray(p.diasDisponiveis) && p.diasDisponiveis.length > 0) {
                                avail = avail && p.diasDisponiveis.includes(todayName);

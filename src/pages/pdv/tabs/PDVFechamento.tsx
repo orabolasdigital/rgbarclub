@@ -1956,7 +1956,7 @@ export function PDVFechamento({
                   <td className="py-3 text-[#ff4d00] uppercase font-bold text-xs sm:text-sm">
                     Ingresso {comanda?.ingresso?.tipo}{" "}
                     {comanda?.ingresso?.subTipo
-                      ? `- ${comanda?.ingresso?.subTipo}`
+                      ? `- ${comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO' ? 'DESAFIO' : comanda?.ingresso?.subTipo}`
                       : ""}
                     {comanda?.ingresso?.tipo === "site" && (
                       <span className="block text-[10px] sm:text-xs font-barlow text-green-500 font-normal mt-1">
