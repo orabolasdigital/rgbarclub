@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target } from '@phosphor-icons/react';
+import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target, ArrowsLeftRight, CheckCircle } from '@phosphor-icons/react';
 import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
@@ -102,6 +102,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, []);
   
   const [formErrors, setFormErrors] = useState<any>({});
+  const [transferringField, setTransferringField] = useState(false);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [duplicateClientMatch, setDuplicateClientMatch] = useState<{
     client: any;
     field: 'email' | 'whatsapp' | 'cpf';
@@ -186,7 +188,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   };
 
   useEffect(() => {
-    if (view !== 'new') {
+    if (view !== 'new' && view !== 'confirm_client') {
       setDuplicateClientMatch(null);
       return;
     }
@@ -201,12 +203,111 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     const timer = setTimeout(async () => {
-      const match = await findExistingClient(cleanE, cleanW, cleanC);
+      const match = await findExistingClient(cleanE, cleanW, cleanC, view === 'confirm_client' ? selectedClient?.id : undefined);
       setDuplicateClientMatch(match);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [email, whatsapp, cpf, view]);
+  }, [email, whatsapp, cpf, view, selectedClient?.id]);
+
+  const handleTransferDuplicateField = async (match?: any) => {
+    const targetMatch = match || duplicateClientMatch;
+    if (!targetMatch || !targetMatch.client) return;
+
+    setTransferringField(true);
+    try {
+      const { client, field, fieldLabel } = targetMatch;
+      const otherName = cleanClientName(client.name);
+      const targetCol = client.source === 'crm_contatos' ? 'crm_contatos' : 'leads';
+
+      // 1. Limpar no registro principal do outro cliente
+      const updateData: any = { updatedAt: new Date().toISOString() };
+      if (field === 'whatsapp') {
+        updateData.whatsapp = '';
+        if (targetCol === 'crm_contatos') updateData.telefone = '';
+        if (targetCol === 'leads') updateData.phone = '';
+      } else if (field === 'email') {
+        updateData.email = '';
+      } else if (field === 'cpf') {
+        updateData.documento = '';
+        updateData.cpf = '';
+      }
+
+      await updateDoc(doc(db, targetCol, client.id), updateData);
+
+      // 2. Limpar qualquer registro duplicado/espelho em ambas collections
+      const rawPhone = (whatsapp || '').replace(/\D/g, '');
+      const rawEmail = (email || '').toLowerCase().trim();
+      const rawCpf = (cpf || '').replace(/\D/g, '');
+
+      try {
+        if (field === 'whatsapp' && rawPhone) {
+          const snapL = await getDocs(collection(db, 'leads'));
+          for (const d of snapL.docs) {
+            if (d.id === (selectedClient?.id || '')) continue;
+            const lPhone = (d.data().whatsapp || d.data().phone || '').replace(/\D/g, '');
+            if (lPhone && arePhonesEquivalent(rawPhone, lPhone)) {
+              await updateDoc(doc(db, 'leads', d.id), { whatsapp: '', phone: '', updatedAt: new Date().toISOString() });
+            }
+          }
+          const snapC = await getDocs(collection(db, 'crm_contatos'));
+          for (const d of snapC.docs) {
+            if (d.id === (selectedClient?.id || '')) continue;
+            const cPhone = (d.data().whatsapp || d.data().telefone || '').replace(/\D/g, '');
+            if (cPhone && arePhonesEquivalent(rawPhone, cPhone)) {
+              await updateDoc(doc(db, 'crm_contatos', d.id), { whatsapp: '', telefone: '', updatedAt: new Date().toISOString() });
+            }
+          }
+        } else if (field === 'email' && rawEmail) {
+          const snapL = await getDocs(collection(db, 'leads'));
+          for (const d of snapL.docs) {
+            if (d.id === (selectedClient?.id || '')) continue;
+            const lEmail = (d.data().email || '').toLowerCase().trim();
+            if (lEmail && areEmailsEquivalent(rawEmail, lEmail)) {
+              await updateDoc(doc(db, 'leads', d.id), { email: '', updatedAt: new Date().toISOString() });
+            }
+          }
+          const snapC = await getDocs(collection(db, 'crm_contatos'));
+          for (const d of snapC.docs) {
+            if (d.id === (selectedClient?.id || '')) continue;
+            const cEmail = (d.data().email || '').toLowerCase().trim();
+            if (cEmail && areEmailsEquivalent(rawEmail, cEmail)) {
+              await updateDoc(doc(db, 'crm_contatos', d.id), { email: '', updatedAt: new Date().toISOString() });
+            }
+          }
+        } else if (field === 'cpf' && rawCpf) {
+          const snapL = await getDocs(collection(db, 'leads'));
+          for (const d of snapL.docs) {
+            if (d.id === (selectedClient?.id || '')) continue;
+            const lCpf = (d.data().cpf || d.data().documento || '').replace(/\D/g, '');
+            if (lCpf && areCpfsEquivalent(rawCpf, lCpf)) {
+              await updateDoc(doc(db, 'leads', d.id), { cpf: '', documento: '', updatedAt: new Date().toISOString() });
+            }
+          }
+          const snapC = await getDocs(collection(db, 'crm_contatos'));
+          for (const d of snapC.docs) {
+            if (d.id === (selectedClient?.id || '')) continue;
+            const cCpf = (d.data().documento || d.data().cpf || '').replace(/\D/g, '');
+            if (cCpf && areCpfsEquivalent(rawCpf, cCpf)) {
+              await updateDoc(doc(db, 'crm_contatos', d.id), { cpf: '', documento: '', updatedAt: new Date().toISOString() });
+            }
+          }
+        }
+      } catch (errMirror) {
+        console.error("Erro ao limpar registros espelho de duplicidade:", errMirror);
+      }
+
+      setDuplicateClientMatch(null);
+      setFormErrors((prev: any) => ({ ...prev, [field]: '', general: '' }));
+      setSuccessNotice(`✓ ${fieldLabel} transferido com sucesso! O dado foi removido do cadastro de "${otherName}" e liberado para este cliente.`);
+      setTimeout(() => setSuccessNotice(null), 6000);
+    } catch (err: any) {
+      console.error("Erro ao transferir dado de cliente:", err);
+      alert("Erro ao transferir informação: " + (err.message || 'Tente novamente'));
+    } finally {
+      setTransferringField(false);
+    }
+  };
   
   const [reservaInfo, setReservaInfo] = useState<{
     eventoNome?: string;
@@ -1607,38 +1708,77 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
-               {duplicateClientMatch && (
-                  <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xl animate-fadeIn">
-                     <div>
-                        <div className="flex items-center gap-2 mb-1">
-                           <span className="bg-amber-500 text-black font-oswald text-xs uppercase font-bold px-2 py-0.5 rounded tracking-wider">
-                              CLIENTE JÁ CADASTRADO
-                           </span>
-                        </div>
-                        <p className="font-barlow text-gray-200 text-sm">
-                           Já existe cadastro com este <strong>{duplicateClientMatch.fieldLabel}</strong> em nome de <strong className="text-amber-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>.
-                        </p>
-                     </div>
-                     <button
-                        type="button"
-                        onClick={() => {
-                           const cli = duplicateClientMatch.client;
-                           setDuplicateClientMatch(null);
-                           handleSelectClient(cli);
-                        }}
-                        className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-black font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all shadow-md shrink-0 flex items-center justify-center gap-2"
-                     >
-                        <span>Usar Cadastro Existente ➔</span>
-                     </button>
-                  </div>
-               )}
+                {duplicateClientMatch && (
+                   <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col gap-3 shadow-xl animate-fadeIn">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                         <div>
+                            <div className="flex items-center gap-2 mb-1">
+                               <span className="bg-amber-500 text-black font-oswald text-xs uppercase font-bold px-2 py-0.5 rounded tracking-wider">
+                                  CLIENTE JÁ CADASTRADO
+                               </span>
+                            </div>
+                            <p className="font-barlow text-gray-200 text-sm">
+                               Já existe cadastro com este <strong>{duplicateClientMatch.fieldLabel}</strong> em nome de <strong className="text-amber-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>.
+                            </p>
+                         </div>
+                      </div>
 
-               {formErrors.general && !duplicateClientMatch && (
-                  <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
-                     ⚠️ {formErrors.general}
-                  </div>
-               )}
+                      <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-amber-500/20">
+                         <button
+                            type="button"
+                            onClick={() => {
+                               const cli = duplicateClientMatch.client;
+                               setDuplicateClientMatch(null);
+                               handleSelectClient(cli);
+                            }}
+                            className="bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5"
+                         >
+                            <span>Usar Cadastro de {cleanClientName(duplicateClientMatch.client.name)} ➔</span>
+                         </button>
 
+                         <button
+                            type="button"
+                            disabled={transferringField}
+                            onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
+                            className="bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all shadow-md shrink-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                         >
+                            <ArrowsLeftRight size={16} weight="bold" />
+                            <span>
+                               {transferringField 
+                                 ? "Transferindo..." 
+                                 : `Usar ${duplicateClientMatch.fieldLabel} neste cadastro (Remover de ${cleanClientName(duplicateClientMatch.client.name)})`
+                               }
+                            </span>
+                         </button>
+                      </div>
+                   </div>
+                )}
+
+                {successNotice && (
+                   <div className="bg-emerald-500/20 border-2 border-emerald-500/60 p-3.5 rounded-lg text-emerald-300 font-barlow text-sm font-semibold flex items-center gap-2.5 animate-fadeIn shadow-lg">
+                      <CheckCircle size={20} weight="bold" className="text-emerald-400 shrink-0" />
+                      <span>{successNotice}</span>
+                   </div>
+                )}
+
+                {formErrors.general && (
+                   <div className="bg-red-500/20 border border-red-500 p-3.5 rounded-lg text-red-400 font-barlow text-sm font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pulse">
+                      <div className="flex items-center gap-2">
+                         <span>⚠️ {formErrors.general}</span>
+                      </div>
+                      {duplicateClientMatch && (
+                        <button
+                          type="button"
+                          disabled={transferringField}
+                          onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
+                          className="bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-xs tracking-wider px-3 py-1.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <ArrowsLeftRight size={14} weight="bold" />
+                          <span>Transferir {duplicateClientMatch.fieldLabel} para este cadastro</span>
+                        </button>
+                      )}
+                   </div>
+                )}
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
                     label="Nome *"
@@ -1713,12 +1853,77 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'confirm_client' && (
             <form onSubmit={handleConfirmClient} className="space-y-4">
-               {formErrors.general && (
-                  <div className="bg-red-500/20 border border-red-500 p-3 rounded text-red-400 font-barlow text-sm font-semibold animate-pulse">
-                     ⚠️ {formErrors.general}
-                  </div>
-               )}
-               
+                {duplicateClientMatch && (
+                   <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col gap-3 shadow-xl animate-fadeIn">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                         <div>
+                            <div className="flex items-center gap-2 mb-1">
+                               <span className="bg-amber-500 text-black font-oswald text-xs uppercase font-bold px-2 py-0.5 rounded tracking-wider">
+                                  CLIENTE JÁ CADASTRADO
+                               </span>
+                            </div>
+                            <p className="font-barlow text-gray-200 text-sm">
+                               Já existe cadastro com este <strong>{duplicateClientMatch.fieldLabel}</strong> em nome de <strong className="text-amber-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>.
+                            </p>
+                         </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-amber-500/20">
+                         <button
+                            type="button"
+                            onClick={() => {
+                               const cli = duplicateClientMatch.client;
+                               setDuplicateClientMatch(null);
+                               handleSelectClient(cli);
+                            }}
+                            className="bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5"
+                         >
+                            <span>Usar Cadastro de {cleanClientName(duplicateClientMatch.client.name)} ➔</span>
+                         </button>
+
+                         <button
+                            type="button"
+                            disabled={transferringField}
+                            onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
+                            className="bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all shadow-md shrink-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                         >
+                            <ArrowsLeftRight size={16} weight="bold" />
+                            <span>
+                               {transferringField 
+                                 ? "Transferindo..." 
+                                 : `Usar ${duplicateClientMatch.fieldLabel} neste cadastro (Remover de ${cleanClientName(duplicateClientMatch.client.name)})`
+                               }
+                            </span>
+                         </button>
+                      </div>
+                   </div>
+                )}
+
+                {successNotice && (
+                   <div className="bg-emerald-500/20 border-2 border-emerald-500/60 p-3.5 rounded-lg text-emerald-300 font-barlow text-sm font-semibold flex items-center gap-2.5 animate-fadeIn shadow-lg">
+                      <CheckCircle size={20} weight="bold" className="text-emerald-400 shrink-0" />
+                      <span>{successNotice}</span>
+                   </div>
+                )}
+
+                {formErrors.general && (
+                   <div className="bg-red-500/20 border border-red-500 p-3.5 rounded-lg text-red-400 font-barlow text-sm font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pulse">
+                      <div className="flex items-center gap-2">
+                         <span>⚠️ {formErrors.general}</span>
+                      </div>
+                      {duplicateClientMatch && (
+                        <button
+                          type="button"
+                          disabled={transferringField}
+                          onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
+                          className="bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-xs tracking-wider px-3 py-1.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <ArrowsLeftRight size={14} weight="bold" />
+                          <span>Transferir {duplicateClientMatch.fieldLabel} para este cadastro</span>
+                        </button>
+                      )}
+                   </div>
+                )}
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
                     label="Nome *"
