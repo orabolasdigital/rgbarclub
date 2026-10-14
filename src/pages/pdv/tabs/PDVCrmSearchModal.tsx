@@ -811,14 +811,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
     
-    const errors: any = {};
-    const nameValidation = validateName(nome, 'Nome');
-    if (!nameValidation.isValid) errors.nome = nameValidation.message;
-    
-    let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
-    if (sobrenome.trim()) {
-      surnameValidation = validateSobrenome(sobrenome);
-      if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
+    const trimmedNome = nome.trim();
+    if (!trimmedNome) {
+      setFormErrors({ nome: "O nome do cliente é obrigatório." });
+      return;
     }
 
     const hasPhone = !!whatsapp.trim();
@@ -826,81 +822,103 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const hasCpf = !!cpf.trim();
 
     if (!hasPhone && !hasEmail && !hasCpf) {
-      errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
-      errors.email = "Preencha WhatsApp, E-mail ou CPF";
-      errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
-      errors.general = "É expressamente obrigatório confirmar pelo menos um dado de contato ou documento (WhatsApp, E-mail ou CPF) para prosseguir.";
-    }
-
-    let phoneValidation = { isValid: true, message: '', formatted: '' };
-    if (hasPhone) {
-      phoneValidation = validatePhone(whatsapp);
-      if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
-    }
-
-    let emailValidation = { isValid: true, message: '', formatted: '' };
-    if (hasEmail) {
-      emailValidation = validateEmail(email);
-      if (!emailValidation.isValid) errors.email = emailValidation.message;
-    }
-
-    let cpfValidation = { isValid: true, message: '', formatted: '' };
-    if (hasCpf) {
-      if (docType === 'cpf') {
-        cpfValidation = validateCPF(cpf);
-        if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
-      } else {
-        if (cpf.trim().length < 5) {
-          errors.cpf = "Documento/Passaporte inválido (mínimo 5 caracteres).";
-        }
-      }
-    }
-
-    // At least ONE must be valid
-    const hasAtLeastOneValid = (hasPhone && phoneValidation.isValid) ||
-                               (hasEmail && emailValidation.isValid) ||
-                               (hasCpf && (docType === 'cpf' ? cpfValidation.isValid : cpf.trim().length >= 5));
-
-    if (!hasAtLeastOneValid && !errors.general) {
-      errors.general = "É obrigatório fornecer pelo menos um dado válido: WhatsApp válido, E-mail válido ou Documento/CPF válido. Não é permitido cadastrar apenas o nome!";
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
-      return;
-    }
-
-    const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : email.toLowerCase().trim();
-    const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : whatsapp.replace(/\D/g, '');
-    const cleanCpfDigits = cpf.replace(/\D/g, '');
-
-    // Check duplicate in database against other clients
-    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, selectedClient?.id);
-    if (existingMatch) {
       setFormErrors({
-        general: `⚠️ Não é possível alterar: Este ${existingMatch.fieldLabel} (${existingMatch.field === 'email' ? cleanEmail : existingMatch.field === 'whatsapp' ? (phoneValidation.formatted || whatsapp) : (cpfValidation.formatted || cpf)}) já pertence a outro cliente cadastrado ("${cleanClientName(existingMatch.client.name)}"). Não é permitida duplicidade de dados!`
+        general: "É expressamente obrigatório confirmar pelo menos um dado de contato ou documento (WhatsApp, E-mail ou CPF) para prosseguir."
       });
       return;
     }
 
-    const formattedCpf = docType === 'cpf' ? (cpfValidation.formatted || cpf.trim()) : cpf.trim();
-    const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
+    // Regra: Quando o cliente já tiver cadastro (com CPF, e-mail ou WhatsApp),
+    // NÃO realizar validação estrita que impeça avançar (ex: números históricos com repetição de 999).
+    const isExistingCustomer = !!(selectedClient?.id && (selectedClient?.whatsapp || selectedClient?.email || selectedClient?.cpf || selectedClient?.documento));
+
+    let formattedPhone = hasPhone ? formatPhone(whatsapp.trim()) : '';
+    let formattedEmail = hasEmail ? email.trim().toLowerCase() : '';
+    let formattedCpf = hasCpf ? (docType === 'cpf' ? formatCPF(cpf.trim()) : cpf.trim()) : '';
+    const formattedNome = formatName(trimmedNome);
+    const formattedSobrenome = formatName(sobrenome.trim());
+    const fullName = `${formattedNome} ${formattedSobrenome}`.trim();
+
+    if (!isExistingCustomer) {
+      const errors: any = {};
+      const nameValidation = validateName(nome, 'Nome');
+      if (!nameValidation.isValid) errors.nome = nameValidation.message;
+      
+      let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
+      if (sobrenome.trim()) {
+        surnameValidation = validateSobrenome(sobrenome);
+        if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
+      }
+
+      let phoneValidation = { isValid: true, message: '', formatted: '' };
+      if (hasPhone) {
+        phoneValidation = validatePhone(whatsapp);
+        if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+        else formattedPhone = phoneValidation.formatted;
+      }
+
+      let emailValidation = { isValid: true, message: '', formatted: '' };
+      if (hasEmail) {
+        emailValidation = validateEmail(email);
+        if (!emailValidation.isValid) errors.email = emailValidation.message;
+        else formattedEmail = emailValidation.formatted;
+      }
+
+      let cpfValidation = { isValid: true, message: '', formatted: '' };
+      if (hasCpf) {
+        if (docType === 'cpf') {
+          cpfValidation = validateCPF(cpf);
+          if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+          else formattedCpf = cpfValidation.formatted;
+        } else {
+          if (cpf.trim().length < 5) {
+            errors.cpf = "Documento/Passaporte inválido (mínimo 5 caracteres).";
+          }
+        }
+      }
+
+      const hasAtLeastOneValid = (hasPhone && phoneValidation.isValid) ||
+                                 (hasEmail && emailValidation.isValid) ||
+                                 (hasCpf && (docType === 'cpf' ? cpfValidation.isValid : cpf.trim().length >= 5));
+
+      if (!hasAtLeastOneValid && !errors.general) {
+        errors.general = "É obrigatório fornecer pelo menos um dado válido: WhatsApp válido, E-mail válido ou Documento/CPF válido. Não é permitido cadastrar apenas o nome!";
+      }
+
+      if (Object.keys(errors).length > 0) {
+        setFormErrors(errors);
+        return;
+      }
+    }
+
+    const cleanEmail = formattedEmail;
+    const cleanPhoneDigits = formattedPhone.replace(/\D/g, '');
+    const cleanCpfDigits = formattedCpf.replace(/\D/g, '');
+
+    // Verificar se não está colidindo com o contato de OUTRO cliente diferente
+    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, selectedClient?.id);
+    if (existingMatch) {
+      setFormErrors({
+        general: `⚠️ Não é possível alterar: Este ${existingMatch.fieldLabel} já pertence a outro cliente cadastrado ("${cleanClientName(existingMatch.client.name)}"). Não é permitida duplicidade de dados!`
+      });
+      return;
+    }
 
     try {
       if (selectedClient.source === 'crm_contatos') {
         await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
-          nome: nameValidation.formatted,
-          sobrenome: surnameValidation.formatted,
-          whatsapp: phoneValidation.formatted || '',
-          email: emailValidation.formatted || '',
+          nome: formattedNome,
+          sobrenome: formattedSobrenome,
+          whatsapp: formattedPhone,
+          email: formattedEmail,
           documento: formattedCpf,
           updatedAt: new Date().toISOString()
         });
       } else {
         await updateDoc(doc(db, 'leads', selectedClient.id), {
           name: fullName,
-          whatsapp: phoneValidation.formatted || '',
-          email: emailValidation.formatted || '',
+          whatsapp: formattedPhone,
+          email: formattedEmail,
           cpf: formattedCpf,
           documento: formattedCpf,
           updatedAt: new Date().toISOString()
@@ -909,8 +927,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       setSelectedClient({
         ...selectedClient,
         name: fullName,
-        whatsapp: phoneValidation.formatted || '',
-        email: emailValidation.formatted || '',
+        whatsapp: formattedPhone,
+        email: formattedEmail,
         cpf: formattedCpf,
         documento: formattedCpf
       });

@@ -668,9 +668,9 @@ export function validatePhone(phone: string): { isValid: boolean; message: strin
     if (/^(\d)\1+$/.test(digits)) {
       return fail('Número internacional inválido (todos os dígitos repetidos)');
     }
-    // Sequência de 4 ou mais dígitos iguais seguidos (ex: 5555)
-    if (/(.)\1{3,}/.test(digits)) {
-      return fail('Número internacional inválido (sequência de 4 ou mais dígitos repetidos)');
+    // Sequência de 6 ou mais dígitos iguais seguidos (ex: 555555)
+    if (/(.)\1{5,}/.test(digits)) {
+      return fail('Número internacional inválido (sequência de 6 ou mais dígitos repetidos)');
     }
     // Padrão repetitivo de blocos (ex: 12121212, 123123123)
     if (/^(\d{2})\1{3,}$/.test(digits) || /^(\d{3})\1{2,}$/.test(digits) || /^(\d{4})\1+$/.test(digits)) {
@@ -732,27 +732,24 @@ export function validatePhone(phone: string): { isValid: boolean; message: strin
     return fail('Número de WhatsApp inválido (todos os dígitos repetidos)');
   }
 
-  // 5. Sequência de 4 ou mais dígitos iguais repetidos seguidos (ex: 1198888..., 1190000...)
-  if (/(.)\1{3,}/.test(rawDigits)) {
-    return fail('Número de WhatsApp inválido (sequência de 4 ou mais dígitos repetidos)');
+  // 5. Sequência de 6 ou mais dígitos iguais repetidos seguidos (ex: 119888888, 119000000)
+  if (/(.)\1{5,}/.test(rawDigits)) {
+    return fail('Número de WhatsApp inválido (sequência de 6 ou mais dígitos repetidos)');
   }
 
-  // 6. Repetição excessiva no corpo do telefone (os últimos 8 dígitos não podem ter 5 ou mais repetições do mesmo dígito)
+  // 6. Repetição excessiva no corpo do telefone (os últimos 8 dígitos não podem ter 7 ou mais repetições do mesmo dígito)
   const phoneBody = rawDigits.substring(3); // 8 dígitos após DDD + 9
   const digitCounts: Record<string, number> = {};
   for (const char of phoneBody) {
     digitCounts[char] = (digitCounts[char] || 0) + 1;
-    if (digitCounts[char] >= 5) {
+    if (digitCounts[char] >= 7) {
       return fail('Número de WhatsApp inválido (dígitos repetidos excessivamente)');
     }
   }
 
-  // 7. Padrões alternados ou repetitivos em blocos (ex: 82828282, 12121212, 12341234, 11223344)
-  if (/^(\d{2})\1{3}$/.test(phoneBody) || /^(\d{4})\1$/.test(phoneBody)) {
+  // 7. Padrões alternados em blocos (ex: 82828282)
+  if (/^(\d{2})\1{3}$/.test(phoneBody)) {
     return fail('Número de WhatsApp inválido (padrão de repetição detectado)');
-  }
-  if (/^(\d)\1(\d)\2(\d)\3(\d)\4$/.test(phoneBody)) {
-    return fail('Número de WhatsApp inválido (sequência de pares repetidos)');
   }
 
   // 8. Variedade mínima de dígitos: no mínimo 4 dígitos distintos

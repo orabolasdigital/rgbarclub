@@ -634,28 +634,60 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
         const batch = writeBatch(db);
 
+        const comandaData = fromArm.comandaAtualId ? comandasAbertasMap[fromArm.comandaAtualId] : null;
+        const tipoIngresso = fromArm.tipoIngresso || comandaData?.ingresso?.tipo || comandaData?.tipoIngresso || null;
+        const subTipoIngresso = fromArm.subTipoIngresso || comandaData?.ingresso?.subTipo || comandaData?.subTipoIngresso || null;
+        const isVipCortesia = !!(fromArm.isVipCortesia || comandaData?.isVipCortesia || (tipoIngresso && tipoIngresso.toLowerCase().includes('vip')));
+        const isAniversariante = !!(fromArm.isAniversariante || comandaData?.isAniversariante || (subTipoIngresso && subTipoIngresso.toLowerCase().includes('aniver')));
+        const isNovoCliente = !!(fromArm.isNovoCliente || comandaData?.isNovoCliente);
+        const isAntecipado = !!(fromArm.isAntecipado || comandaData?.isAntecipado || (tipoIngresso && tipoIngresso.toLowerCase().includes('site')));
+        const isPromo = !!(fromArm.isPromo || comandaData?.isPromo || (tipoIngresso && tipoIngresso.toLowerCase().includes('promo')));
+
         // 1. Update comanda to point to new armário
         const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
-        batch.update(comandaRef, { armarioNumero: toArm.numero });
+        batch.update(comandaRef, { 
+           armarioNumero: toArm.numero,
+           armarioId: toArm.id
+        });
         
         // 2. Update new armário with client/comanda info
         const novoArmRef = doc(db, 'pdv_armarios', toArm.id);
         batch.update(novoArmRef, {
            status: 'ocupado',
-           clienteNome: fromArm.clienteNome || '',
-           clienteWhatsapp: fromArm.clienteWhatsapp || '',
+           clienteNome: fromArm.clienteNome || comandaData?.clienteNome || '',
+           clienteWhatsapp: fromArm.clienteWhatsapp || comandaData?.clienteWhatsapp || '',
+           clienteEmail: fromArm.clienteEmail || comandaData?.clienteEmail || '',
+           clienteCpf: fromArm.clienteCpf || comandaData?.clienteCpf || '',
            comandaAtualId: fromArm.comandaAtualId,
-           horaEntrada: fromArm.horaEntrada || new Date().toISOString()
+           horaEntrada: fromArm.horaEntrada || new Date().toISOString(),
+           tipoIngresso,
+           subTipoIngresso,
+           isVipCortesia,
+           isAniversariante,
+           isNovoCliente,
+           isAntecipado,
+           isPromo,
+           codigoSite: fromArm.codigoSite || comandaData?.ingresso?.codigoSite || null
         });
 
-        // 3. Clear old armário
+        // 3. Clear old armário completely
         const velhoArmRef = doc(db, 'pdv_armarios', fromArm.id);
         batch.update(velhoArmRef, {
            status: 'livre',
            clienteNome: '',
            clienteWhatsapp: '',
+           clienteEmail: '',
+           clienteCpf: '',
            comandaAtualId: '',
-           horaEntrada: null
+           horaEntrada: null,
+           tipoIngresso: null,
+           subTipoIngresso: null,
+           codigoSite: null,
+           isNovoCliente: false,
+           isAniversariante: false,
+           isVipCortesia: false,
+           isAntecipado: false,
+           isPromo: false
         });
 
         // 4. Log transfer
@@ -779,6 +811,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   };
 
   const getLockerTag = (arm: any, comanda?: any): { label: string; bgClass: string } | null => {
+    // 0. SE O ARMÁRIO ESTIVER LIVRE, NUNCA EXIBE TAG! A tag pertence exclusivamente à pessoa/comanda ativa
+    if (arm.status === 'livre' || !arm.status) {
+      return null;
+    }
+
+    const tipoIng = (comanda?.ingresso?.tipo || comanda?.tipoIngresso || arm.tipoIngresso || '').toLowerCase();
+    const subTipoIng = (comanda?.ingresso?.subTipo || comanda?.subTipoIngresso || arm.subTipoIngresso || '').toLowerCase();
+
     // 1. Overdue (+24h)
     if (arm.status === 'ocupado' && isOver24h(arm.horaEntrada)) {
       return { label: '+24H', bgClass: 'bg-red-600 text-white font-black' };
@@ -788,9 +828,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const isAniv = !!(
       arm.isAniversariante ||
       comanda?.isAniversariante ||
-      arm.subTipoIngresso?.toLowerCase()?.includes('aniver') ||
-      comanda?.subTipoIngresso?.toLowerCase()?.includes('aniver') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('aniver')
+      subTipoIng.includes('aniver') ||
+      tipoIng.includes('aniver')
     );
     if (isAniv) {
       return { label: 'ANIVERSÁRIO', bgClass: 'bg-pink-600 text-white font-black' };
@@ -800,19 +839,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const isVip = !!(
       arm.isVipCortesia ||
       comanda?.isVipCortesia ||
-      arm.subTipoIngresso?.toLowerCase()?.includes('vip') ||
-      arm.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
-      comanda?.subTipoIngresso?.toLowerCase()?.includes('vip') ||
-      comanda?.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('vip') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('cortesia')
+      tipoIng.includes('vip') ||
+      tipoIng.includes('cortesia') ||
+      subTipoIng.includes('vip') ||
+      subTipoIng.includes('cortesia')
     );
     if (isVip) {
-      const isCortesia = !!(
-        arm.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
-        comanda?.subTipoIngresso?.toLowerCase()?.includes('cortesia') ||
-        comanda?.tipoIngresso?.toLowerCase()?.includes('cortesia')
-      );
+      const isCortesia = tipoIng.includes('cortesia') || subTipoIng.includes('cortesia');
       return { 
         label: isCortesia ? 'CORTESIA' : 'VIP', 
         bgClass: 'bg-amber-500 text-black font-black' 
@@ -823,9 +856,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const isPromo = !!(
       arm.isPromo ||
       comanda?.isPromo ||
-      arm.subTipoIngresso?.toLowerCase()?.includes('promo') ||
-      comanda?.subTipoIngresso?.toLowerCase()?.includes('promo') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('promo')
+      tipoIng.includes('promo') ||
+      subTipoIng.includes('promo')
     );
     if (isPromo) {
       return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
@@ -839,8 +871,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       comanda?.isAntecipado ||
       comanda?.codigoSite ||
       comanda?.voucher ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('site') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('antecip')
+      tipoIng.includes('site') ||
+      tipoIng.includes('antecip')
     );
     if (isReservado) {
       const isComandaAberta = arm.status === 'ocupado' || !!arm.comandaAtualId || !!comanda;
@@ -852,10 +884,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const isNovo = !!(
       arm.isNovoCliente ||
       comanda?.isNovoCliente ||
-      arm.subTipoIngresso?.toLowerCase()?.includes('novo') ||
-      comanda?.subTipoIngresso?.toLowerCase()?.includes('novo') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('novo') ||
-      comanda?.tipoIngresso?.toLowerCase()?.includes('primeira')
+      subTipoIng.includes('novo') ||
+      tipoIng.includes('novo') ||
+      tipoIng.includes('primeira')
     );
     if (isNovo) {
       return { label: 'NOVO', bgClass: 'bg-blue-600 text-white font-black' };
