@@ -7,9 +7,9 @@ interface MockupViewerProps {
     pochete: boolean;
   };
   customization: {
-    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; estampaId: string };
-    bone: { cor: 'Preto' | 'Laranja'; estampaId: string };
-    pochete: { cor: 'Preto' | 'Laranja'; estampaId: string };
+    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; estampaId?: string };
+    bone: { cor: 'Preto' | 'Laranja'; estampaId?: string };
+    pochete: { cor: 'Preto' | 'Laranja'; estampaId?: string };
   };
   estampas?: Array<{ id: string; name: string; text?: string; imageUrl?: string }>;
   onSizeChange?: (size: string) => void;

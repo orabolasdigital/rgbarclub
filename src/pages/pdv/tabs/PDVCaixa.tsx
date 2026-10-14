@@ -776,7 +776,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         participantesAlocados.push({
           ...p,
           comandaId,
-          armarioNumero
+          armarioNumero: armNumero
         });
       }
 
@@ -892,6 +892,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
        return;
     }
 
+    const evt = eventos.find((e: any) => e.id === eventoSelecionado);
+
     if (globalCaixa?.aberto) {
       alert("O caixa deste evento já está aberto no sistema!");
       const cleanTitle = cleanEventTitle(evt?.title || '');
@@ -943,7 +945,6 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
     // RESERVA AUTOMATICA DE ARMARIOS
     try {
-        const evt = eventos.find((e: any) => e.id === eventoSelecionado);
         if (evt) {
             const qsArm = await getDocs(collection(db, 'pdv_armarios'));
             const todosArmarios = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}));
@@ -1045,7 +1046,6 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
        console.error("Erro na alocação automatica de armarios:", errA);
     }
 
-    const evt = eventos.find((e: any) => e.id === eventoSelecionado);
     const cleanTitle = cleanEventTitle(evt?.title || '');
     const eventoParaSalvar = {
        ...evt,
@@ -2137,7 +2137,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                     <input
                                        type="number"
                                        value={locacaoTaxaHoraExtra}
-                                       onChange={e => setLocacaoTaxaHoraExtra(e.target.value)}
+                                       onChange={e => setLocacaoTaxaHoraExtra(Number(e.target.value) || 0)}
                                        className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
                                     />
                                  </div>

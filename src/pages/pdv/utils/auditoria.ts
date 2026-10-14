@@ -15,6 +15,7 @@ export type AuditActionType =
   | 'dar_baixa_reserva'
   | 'restaurar_caixa'
   | 'abertura_comanda_manual'
+  | 'abertura_caixa_locacao'
   | 'atualizacao_crm';
 
 export interface AuditLogEntry {

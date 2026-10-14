@@ -92,39 +92,6 @@ export function Loja() {
         if (data.products && Array.isArray(data.products) && data.products.length > 0) {
           setProductsData(data.products);
         }
-        if (data.estampas && Array.isArray(data.estampas) && data.estampas.length > 0) {
-          const ativas = data.estampas.filter(
-            (e: any) => e.ativo !== false && (e.name || e.text || e.imageUrl)
-          );
-          // Se as estampas do banco forem a lista oficial (ou contiverem as palavras), usa elas; caso contrário usa INITIAL_OFFICIAL_ESTAMPAS
-          const hasOfficialWords = ativas.some((e: any) => OFFICIAL_30_PRINT_WORDS.includes((e.name || e.text || '').toUpperCase()));
-          const finalEstampas = hasOfficialWords ? ativas : INITIAL_OFFICIAL_ESTAMPAS;
-
-          if (finalEstampas.length > 0) {
-            setEstampasList(finalEstampas);
-            // Atualizar IDs iniciais caso os atuais não existam na lista
-            setCustomization(prev => ({
-              camiseta: {
-                ...prev.camiseta,
-                estampaId: finalEstampas.some((x: any) => x.id === prev.camiseta.estampaId)
-                  ? prev.camiseta.estampaId
-                  : finalEstampas[0].id
-              },
-              bone: {
-                ...prev.bone,
-                estampaId: finalEstampas.some((x: any) => x.id === prev.bone.estampaId)
-                  ? prev.bone.estampaId
-                  : finalEstampas[1]?.id || finalEstampas[0].id
-              },
-              pochete: {
-                ...prev.pochete,
-                estampaId: finalEstampas.some((x: any) => x.id === prev.pochete.estampaId)
-                  ? prev.pochete.estampaId
-                  : finalEstampas[2]?.id || finalEstampas[0].id
-              }
-            }));
-          }
-        }
       }
 
       if (shippingSnap.exists() && shippingSnap.data().shipping) {
@@ -264,7 +231,7 @@ export function Loja() {
         noindex={storeConfig?.seoNoindex}
         ogTitle={storeConfig?.ogTitle || "RG Dress Code | Personalizador Interativo"}
         ogDescription={storeConfig?.ogDescription}
-        ogImage={storeConfig?.seoImage}
+        image={storeConfig?.seoImage}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

@@ -1018,7 +1018,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         try {
           const ag = new Date();
           const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
-          const qCom = query(collection(db, 'pdv_comandas'), where('clienteId', '==', selectedClient?.id || 'temp'));
+          const qCom = query(collection(db, 'comandas'), where('clienteId', '==', selectedClient?.id || 'temp'));
           const cSnap = await getDocs(qCom);
           
           const vipsThisMonth = cSnap.docs.filter(d => {
@@ -1106,6 +1106,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
      }
 
      await openLockerForClient(targetClienteId, cleanClientName(clientName), clientPhone, clientEmail, clientCpf);
+    } catch (err: any) {
+      console.error("Erro ao confirmar entrada:", err);
+      alert(`Erro ao abrir comanda: ${err?.message || err || 'Falha na operação'}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -1342,10 +1345,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        contratantePrincipal: isLocacao ? `${eventoCaixa?.locacaoData?.contratanteNome || ''} ${eventoCaixa?.locacaoData?.contratanteSobrenome || ''}`.trim() : ''
     });
 
-    const isAniversarianteVal = tipoIngresso === 'promo' && (subTipoPromo?.toLowerCase().includes('aniversar') || !!isAniversariante);
+    const isAniversarianteVal = (tipoIngresso === 'promo' && subTipoPromo?.toLowerCase().includes('aniversar')) || (tipoIngresso === 'vip' && subTipoVip === 'aniversariante');
     const isVipVal = tipoIngresso === 'vip' || tipoIngresso.includes('cortesia') || subTipoVip?.toLowerCase().includes('cortesia');
     const isAntecipadoVal = tipoIngresso === 'site' || !!codigoSite;
     const isPromoVal = tipoIngresso === 'promo';
+    const isNovoClienteVal = !!(clientVisitsCount === 0 || selectedClient?.tags?.includes('NEW') || selectedClient?.tags?.includes('NOVO') || voucherValidado);
 
     batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
        status: 'ocupado',
@@ -1358,7 +1362,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        tipoIngresso: isLocacao ? 'Locação' : tipoIngresso,
        subTipoIngresso: tipoIngresso === 'vip' ? subTipoVip : (tipoIngresso === 'promo' ? subTipoPromo : null),
        codigoSite: tipoIngresso === 'site' ? codigoSite : null,
-       isNovoCliente: !!(isNovoCliente || voucherValidado),
+       isNovoCliente: isNovoClienteVal,
        isAniversariante: isAniversarianteVal,
        isVipCortesia: isVipVal,
        isAntecipado: isAntecipadoVal,
@@ -1429,7 +1433,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           ...currentTags.filter((t: string) => t !== 'NEW'),
           'MEMBROS'
        ]));
-       batch.update(doc(db, 'crm_contatos', clienteId), {
+       const colName = selectedClient?.source === 'crm_contatos' ? 'crm_contatos' : 'leads';
+       batch.update(doc(db, colName, clienteId), {
           voucherStatus: 'Utilizado',
           tags: updatedTags,
           status: 'ATIVO'
@@ -1516,7 +1521,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       setIsSubmitting(false);
     }
 
-    onSuccess({ clienteId, clienteNome, comandaId: comandaRef.id });
+    onSuccess({ clienteId, clienteNome, clienteWhatsapp, clienteEmail, comandaId: comandaRef.id, armarioNumero: targetArmarioNumero, tipoIngresso: isLocacao ? 'Locação' : tipoIngresso, isNovoCliente: isNovoClienteVal });
   };
 
   return (
