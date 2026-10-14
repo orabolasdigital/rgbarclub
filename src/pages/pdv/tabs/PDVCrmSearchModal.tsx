@@ -104,18 +104,34 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [formErrors, setFormErrors] = useState<any>({});
   const [transferringField, setTransferringField] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [conflictModalMatch, setConflictModalMatch] = useState<{
+    client: any;
+    field: 'email' | 'whatsapp' | 'cpf' | 'nome';
+    fieldLabel: string;
+    conflictingValue?: string;
+  } | null>(null);
   const [duplicateClientMatch, setDuplicateClientMatch] = useState<{
     client: any;
     field: 'email' | 'whatsapp' | 'cpf';
     fieldLabel: string;
   } | null>(null);
 
-  const findExistingClient = async (emailVal: string, phoneVal: string, cpfVal: string, excludeId?: string) => {
+  const findExistingClient = async (
+    emailVal: string, 
+    phoneVal: string, 
+    cpfVal: string, 
+    nomeVal?: string,
+    sobrenomeVal?: string,
+    excludeId?: string
+  ) => {
     const cleanE = emailVal ? emailVal.toLowerCase().trim() : '';
     const cleanP = phoneVal ? phoneVal.replace(/\D/g, '') : '';
     const cleanC = cpfVal ? cpfVal.replace(/\D/g, '') : '';
+    const cleanFullName = (nomeVal && sobrenomeVal) 
+      ? `${nomeVal.trim()} ${sobrenomeVal.trim()}`.toLowerCase() 
+      : '';
 
-    if (!cleanE && !cleanP && !cleanC) return null;
+    if (!cleanE && !cleanP && !cleanC && !cleanFullName) return null;
 
     try {
       // 1. Check in crm_contatos
@@ -126,26 +142,38 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         const cEmail = (data.email || '').toLowerCase().trim();
         const cPhone = (data.whatsapp || data.telefone || '').replace(/\D/g, '');
         const cCpf = (data.documento || data.cpf || '').replace(/\D/g, '');
+        const cFullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim().toLowerCase();
 
-        if (cleanE && cEmail && areEmailsEquivalent(cleanE, cEmail)) {
-          return {
-            client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanE, ...data, source: 'crm_contatos' },
-            field: 'email' as const,
-            fieldLabel: 'E-mail'
-          };
-        }
         if (cleanP && cPhone && arePhonesEquivalent(cleanP, cPhone)) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanP, ...data, source: 'crm_contatos' },
             field: 'whatsapp' as const,
-            fieldLabel: 'WhatsApp'
+            fieldLabel: 'WhatsApp',
+            conflictingValue: phoneVal
+          };
+        }
+        if (cleanE && cEmail && areEmailsEquivalent(cleanE, cEmail)) {
+          return {
+            client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanE, ...data, source: 'crm_contatos' },
+            field: 'email' as const,
+            fieldLabel: 'E-mail',
+            conflictingValue: emailVal
           };
         }
         if (cleanC && cCpf && areCpfsEquivalent(cleanC, cCpf)) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanC, ...data, source: 'crm_contatos' },
             field: 'cpf' as const,
-            fieldLabel: 'CPF'
+            fieldLabel: 'CPF',
+            conflictingValue: cpfVal
+          };
+        }
+        if (cleanFullName && cFullName && cleanFullName === cFullName && cleanFullName.split(' ').length >= 2) {
+          return {
+            client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim(), ...data, source: 'crm_contatos' },
+            field: 'nome' as const,
+            fieldLabel: 'Nome e Sobrenome',
+            conflictingValue: `${nomeVal} ${sobrenomeVal}`
           };
         }
       }
@@ -158,26 +186,38 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         const lEmail = (data.email || '').toLowerCase().trim();
         const lPhone = (data.whatsapp || data.phone || '').replace(/\D/g, '');
         const lCpf = (data.cpf || data.documento || '').replace(/\D/g, '');
+        const lFullName = (data.name || '').trim().toLowerCase();
 
-        if (cleanE && lEmail && areEmailsEquivalent(cleanE, lEmail)) {
-          return {
-            client: { id: d.id, name: data.name || cleanE, ...data, source: 'leads' },
-            field: 'email' as const,
-            fieldLabel: 'E-mail'
-          };
-        }
         if (cleanP && lPhone && arePhonesEquivalent(cleanP, lPhone)) {
           return {
             client: { id: d.id, name: data.name || cleanP, ...data, source: 'leads' },
             field: 'whatsapp' as const,
-            fieldLabel: 'WhatsApp'
+            fieldLabel: 'WhatsApp',
+            conflictingValue: phoneVal
+          };
+        }
+        if (cleanE && lEmail && areEmailsEquivalent(cleanE, lEmail)) {
+          return {
+            client: { id: d.id, name: data.name || cleanE, ...data, source: 'leads' },
+            field: 'email' as const,
+            fieldLabel: 'E-mail',
+            conflictingValue: emailVal
           };
         }
         if (cleanC && lCpf && areCpfsEquivalent(cleanC, lCpf)) {
           return {
             client: { id: d.id, name: data.name || cleanC, ...data, source: 'leads' },
             field: 'cpf' as const,
-            fieldLabel: 'CPF'
+            fieldLabel: 'CPF',
+            conflictingValue: cpfVal
+          };
+        }
+        if (cleanFullName && lFullName && cleanFullName === lFullName && cleanFullName.split(' ').length >= 2) {
+          return {
+            client: { id: d.id, name: data.name, ...data, source: 'leads' },
+            field: 'nome' as const,
+            fieldLabel: 'Nome e Sobrenome',
+            conflictingValue: `${nomeVal} ${sobrenomeVal}`
           };
         }
       }
@@ -203,12 +243,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
 
     const timer = setTimeout(async () => {
-      const match = await findExistingClient(cleanE, cleanW, cleanC, view === 'confirm_client' ? selectedClient?.id : undefined);
+      const match = await findExistingClient(cleanE, cleanW, cleanC, nome, sobrenome, view === 'confirm_client' ? selectedClient?.id : undefined);
       setDuplicateClientMatch(match);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [email, whatsapp, cpf, view, selectedClient?.id]);
+  }, [email, whatsapp, cpf, nome, sobrenome, view, selectedClient?.id]);
 
   const handleTransferDuplicateField = async (match?: any) => {
     const targetMatch = match || duplicateClientMatch;
@@ -855,22 +895,29 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanCpfDigits = cpf.replace(/\D/g, '');
 
     // Check strict duplicate in database
-    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits);
+    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, nome, sobrenome);
     if (existingMatch) {
       setDuplicateClientMatch(existingMatch);
-      setFormErrors({
-        general: `⚠️ Não é possível cadastrar: Já existe um cliente com este ${existingMatch.fieldLabel} (${existingMatch.field === 'email' ? cleanEmail : existingMatch.field === 'whatsapp' ? (phoneValidation.formatted || whatsapp) : (cpfValidation.formatted || cpf)}) cadastrado em nome de "${cleanClientName(existingMatch.client.name)}". Não são permitidos cadastros duplicados. Clique no botão acima para usar o cadastro existente.`
-      });
+      setConflictModalMatch(existingMatch);
       return;
     }
 
-    const formattedCpf = docType === 'cpf' ? (cpfValidation.formatted || cpf.trim()) : cpf.trim();
+    await executeCreateClient();
+  };
+
+  const executeCreateClient = async () => {
+    const formattedNome = formatName(nome.trim());
+    const formattedSobrenome = formatName(sobrenome.trim());
+    const fullName = `${formattedNome} ${formattedSobrenome}`.trim();
+    const formattedPhone = whatsapp.trim() ? formatPhone(whatsapp.trim()) : '';
+    const formattedEmail = email.trim().toLowerCase();
+    const formattedCpf = docType === 'cpf' ? (formatCPF(cpf.trim()) || cpf.trim()) : cpf.trim();
 
     const newLeadRef = doc(collection(db, 'leads'));
     const cliData = {
-       name: `${nameValidation.formatted} ${surnameValidation.formatted}`.trim(),
-       whatsapp: phoneValidation.formatted || '',
-       email: emailValidation.formatted || '',
+       name: fullName,
+       whatsapp: formattedPhone,
+       email: formattedEmail,
        cpf: formattedCpf,
        documento: formattedCpf,
        docType,
@@ -884,10 +931,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       const { addOrUpdateCRMContact } = await import('../../../utils/crm');
       await addOrUpdateCRMContact(
         {
-          nome: nameValidation.formatted,
-          sobrenome: surnameValidation.formatted,
-          whatsapp: phoneValidation.formatted || '',
-          email: emailValidation.formatted || '',
+          nome: formattedNome,
+          sobrenome: formattedSobrenome,
+          whatsapp: formattedPhone,
+          email: formattedEmail,
           documento: formattedCpf,
           tags: ['BALCAO']
         },
@@ -901,6 +948,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     setSelectedClient({ id: newLeadRef.id, ...cliData });
     setFormErrors({});
     setDuplicateClientMatch(null);
+    setConflictModalMatch(null);
     setView('ingresso');
   };
 
@@ -997,11 +1045,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanCpfDigits = formattedCpf.replace(/\D/g, '');
 
     // Verificar se não está colidindo com o contato de OUTRO cliente diferente
-    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, selectedClient?.id);
+    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, nome, sobrenome, selectedClient?.id);
     if (existingMatch) {
-      setFormErrors({
-        general: `⚠️ Não é possível alterar: Este ${existingMatch.fieldLabel} já pertence a outro cliente cadastrado ("${cleanClientName(existingMatch.client.name)}"). Não é permitida duplicidade de dados!`
-      });
+      setDuplicateClientMatch(existingMatch);
+      setConflictModalMatch(existingMatch);
       return;
     }
 
