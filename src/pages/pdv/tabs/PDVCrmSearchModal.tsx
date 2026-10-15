@@ -1770,7 +1770,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                          </div>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-amber-500/20">
+                      <div className="flex flex-col gap-2 pt-2 border-t border-amber-500/20 w-full">
                          <button
                             type="button"
                             onClick={() => {
@@ -1778,22 +1778,22 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                setDuplicateClientMatch(null);
                                handleSelectClient(cli);
                             }}
-                            className="bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5"
+                            className="w-full bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
                          >
-                            <span>Usar Cadastro de {cleanClientName(duplicateClientMatch.client.name)} ➔</span>
+                            <span>Usar este cadastro</span>
                          </button>
 
                          <button
                             type="button"
                             disabled={transferringField}
                             onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
-                            className="bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all shadow-md shrink-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                            className="w-full bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-center"
                          >
                             <ArrowsLeftRight size={16} weight="bold" />
                             <span>
                                {transferringField 
                                  ? "Transferindo..." 
-                                 : `Usar ${duplicateClientMatch.fieldLabel} neste cadastro (Remover de ${cleanClientName(duplicateClientMatch.client.name)})`
+                                 : "Transferir para este cadastro"
                                }
                             </span>
                          </button>
@@ -1821,7 +1821,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           className="bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-xs tracking-wider px-3 py-1.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <ArrowsLeftRight size={14} weight="bold" />
-                          <span>Transferir {duplicateClientMatch.fieldLabel} para este cadastro</span>
+                          <span>Transferir para este cadastro</span>
                         </button>
                       )}
                    </div>
@@ -1915,7 +1915,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                          </div>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-amber-500/20">
+                      <div className="flex flex-col gap-2 pt-2 border-t border-amber-500/20 w-full">
                          <button
                             type="button"
                             onClick={() => {
@@ -1923,22 +1923,22 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                setDuplicateClientMatch(null);
                                handleSelectClient(cli);
                             }}
-                            className="bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5"
+                            className="w-full bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
                          >
-                            <span>Usar Cadastro de {cleanClientName(duplicateClientMatch.client.name)} ➔</span>
+                            <span>Usar este cadastro</span>
                          </button>
 
                          <button
                             type="button"
                             disabled={transferringField}
                             onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
-                            className="bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all shadow-md shrink-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                            className="w-full bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-center"
                          >
                             <ArrowsLeftRight size={16} weight="bold" />
                             <span>
                                {transferringField 
                                  ? "Transferindo..." 
-                                 : `Usar ${duplicateClientMatch.fieldLabel} neste cadastro (Remover de ${cleanClientName(duplicateClientMatch.client.name)})`
+                                 : "Transferir para este cadastro"
                                }
                             </span>
                          </button>
@@ -1966,7 +1966,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                           className="bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-xs tracking-wider px-3 py-1.5 rounded transition-all shrink-0 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <ArrowsLeftRight size={14} weight="bold" />
-                          <span>Transferir {duplicateClientMatch.fieldLabel} para este cadastro</span>
+                          <span>Transferir para este cadastro</span>
                         </button>
                       )}
                    </div>
