@@ -12,6 +12,18 @@ import {
   CaretUp,
   MonitorPlay,
   PencilSimple,
+  BeerBottle,
+  Drop,
+  Martini,
+  Brandy,
+  Lightning,
+  Sparkle,
+  Package,
+  Tag,
+  Smiley,
+  Storefront,
+  SquaresFour,
+  ListDashes,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -31,12 +43,31 @@ import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail, formatPhone, formatName } from '../../../lib/validations';
 import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate } from '../../../utils/crm';
 
+const getCategoryIcon = (catName: string) => {
+  const norm = (catName || "").trim().toLowerCase();
+  if (norm === "todos") return SquaresFour;
+  if (norm.includes("cerveja")) return BeerBottle;
+  if (norm.includes("refri")) return Drop;
+  if (norm.includes("água") || norm.includes("agua")) return Drop;
+  if (norm.includes("energ")) return Lightning;
+  if (norm.includes("dose") || norm.includes("whisky") || norm.includes("whiskey") || norm.includes("cachaça") || norm.includes("shot")) return Brandy;
+  if (norm.includes("drink")) return Wine;
+  if (norm.includes("coquet")) return Martini;
+  if (norm.includes("autor")) return Sparkle;
+  if (norm.includes("combo")) return Package;
+  if (norm.includes("servi")) return Tag;
+  if (norm.includes("toy")) return Smiley;
+  if (norm.includes("loja")) return Storefront;
+  return Tag;
+};
+
 export function PDVConsumo({
   activeComandaId,
   setActiveComandaId,
   setActiveTab,
   eventoCaixa,
   caixaAberto,
+  theme = "light",
 }: any) {
   const [comanda, setComanda] = useState<any>(null);
   const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
@@ -638,7 +669,7 @@ export function PDVConsumo({
     if (removedItem?.produtoId) {
       const foundProd = products.find(p => p.id === removedItem.produtoId);
       if (foundProd && foundProd.estoqueAtual !== undefined) {
-        const estqDevolvido = (foundProd.estoqueAtual || 0) + 1;
+        const estqDevolvido = (foundProd.estoqueAtual || 0) + (Number(removedItem.qtd) || 1);
         setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido } : p));
         const targetCol = foundProd.origin || "pdv_produtos";
         updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
@@ -647,6 +678,50 @@ export function PDVConsumo({
         }
       }
     }
+  };
+
+  const handleUpdateItemQty = (index: number, delta: number) => {
+    if (!comanda || !comanda.itens) return;
+    const item = comanda.itens[index];
+    if (!item) return;
+
+    const currentQty = Number(item.qtd) || 1;
+    const newQty = currentQty + delta;
+
+    if (newQty <= 0) {
+      handleRemoveItem(index);
+      return;
+    }
+
+    // Se estiver aumentando, verificar estoque
+    if (delta > 0 && item.produtoId) {
+      const foundProd = products.find(p => p.id === item.produtoId);
+      if (foundProd && foundProd.estoqueAtual !== undefined && foundProd.estoqueAtual <= 0) {
+        alert("Não há mais unidades deste produto no estoque!");
+        return;
+      }
+      if (foundProd && foundProd.estoqueAtual !== undefined) {
+        const novoEstoque = Math.max(0, (foundProd.estoqueAtual || 0) - 1);
+        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: novoEstoque } : p));
+        const targetCol = foundProd.origin || "pdv_produtos";
+        updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: novoEstoque }).catch(() => {});
+      }
+    } else if (delta < 0 && item.produtoId) {
+      // Devolver 1 unidade para o estoque
+      const foundProd = products.find(p => p.id === item.produtoId);
+      if (foundProd && foundProd.estoqueAtual !== undefined) {
+        const estqDevolvido = (foundProd.estoqueAtual || 0) + 1;
+        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido } : p));
+        const targetCol = foundProd.origin || "pdv_produtos";
+        updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
+      }
+    }
+
+    const novas = [...comanda.itens];
+    novas[index] = { ...novas[index], qtd: newQty };
+    const updated = { ...comanda, itens: novas };
+    setComanda(updated);
+    updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
   };
 
   // Ticker for time
@@ -705,38 +780,72 @@ export function PDVConsumo({
     ? Math.max(0, comandaAtualSubtotal - creditoRestanteConsumo - creditoVoucher)
     : Math.max(0, comandaAtualSubtotal + valorEntrada - creditoVoucher);
 
+  const isLight = theme === "light";
+
   return (
-    <div className="flex h-full w-full gap-4 md:gap-6 overflow-hidden">
-      {/* Lado Esquerdo: Produtos */}
-      <div className="flex-1 flex flex-col gap-3 min-w-0 h-full overflow-hidden">
-        {/* Categorias como Botões */}
-        <div className="flex flex-wrap gap-2 pb-1 shrink-0">
+    <div className="flex h-full w-full gap-3 md:gap-4 overflow-hidden">
+      {/* Lado Esquerdo: Produtos (Layout Datacaixa) */}
+      <div className="flex-1 flex flex-col gap-2.5 min-w-0 h-full overflow-hidden">
+        {/* Grupos de Produtos (Categorias como Botões Datacaixa) */}
+        <div className="flex flex-wrap items-center gap-1.5 pb-0.5 shrink-0">
           {categories.map((c) => {
-            const cleanCat = (c || '').trim().toUpperCase();
-            const catColor = "#ff4d00";
+            const isSelected = selectedCategory === c;
+            const CatIcon = getCategoryIcon(c);
             return (
               <button
                 key={c}
                 onClick={() => setSelectedCategory(c)}
-                style={selectedCategory === c ? { backgroundColor: catColor || '#ff4d00', borderColor: catColor || '#ff4d00', color: '#fff' } : { borderColor: catColor || 'rgba(255,255,255,0.1)', color: catColor || '#9ca3af' }}
-                className={`px-3.5 py-1.5 whitespace-nowrap rounded border font-barlow font-bold uppercase tracking-wider text-xs md:text-sm ${selectedCategory === c ? "" : "bg-black hover:brightness-150"}`}
+                title={`Grupo de Produtos: ${c}`}
+                className={`px-3 py-2 rounded border flex items-center gap-2 font-oswald text-xs md:text-sm font-bold uppercase tracking-wider transition-all select-none cursor-pointer ${
+                  isSelected
+                    ? "bg-[#ff4d00] text-white border-[#ff4d00] shadow-md active:scale-95"
+                    : isLight
+                      ? "bg-white text-slate-800 border-slate-300 hover:border-[#ff4d00] hover:text-[#ff4d00] shadow-sm hover:bg-orange-50/50"
+                      : "bg-[#0a0a0a] text-gray-300 border-white/10 hover:border-[#ff4d00] hover:text-white"
+                }`}
               >
-                {c}
+                <CatIcon size={20} weight={isSelected ? "fill" : "bold"} className="shrink-0 text-[#ff4d00] group-hover:scale-110 transition-transform" />
+                <span className="truncate">{c}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="bg-black p-3 rounded border border-white/5 flex gap-4 shrink-0">
-          <input
-            type="text"
-            placeholder="Buscar produto por nome..."
-            className="flex-1 bg-[#111] border border-white/10 p-2.5 text-white focus:border-[#ff4d00] outline-none font-barlow text-sm"
-            value={productSearch}
-            onChange={(e) => setProductSearch(e.target.value)}
-          />
+        {/* Barra de Busca de Produtos */}
+        <div className={`p-2.5 rounded border flex gap-3 shrink-0 ${
+          isLight ? "bg-white border-slate-300 shadow-sm" : "bg-[#0c0c0c] border-white/10"
+        }`}>
+          <div className="relative flex-1">
+            <MagnifyingGlass
+              className={`absolute left-3 top-1/2 -translate-y-1/2 ${isLight ? "text-slate-400" : "text-gray-400"}`}
+              size={18}
+            />
+            <input
+              type="text"
+              placeholder="Buscar produto por nome, marca ou código..."
+              className={`w-full p-2 pl-9 rounded outline-none font-barlow text-sm border transition-colors ${
+                isLight
+                  ? "bg-slate-50 border-slate-200 text-slate-900 focus:border-[#ff4d00] focus:bg-white"
+                  : "bg-[#141414] border-white/10 text-white focus:border-[#ff4d00]"
+              }`}
+              value={productSearch}
+              onChange={(e) => setProductSearch(e.target.value)}
+            />
+          </div>
+          {productSearch && (
+            <button
+              onClick={() => setProductSearch("")}
+              className={`px-3 py-1 text-xs uppercase font-oswald font-bold rounded border ${
+                isLight ? "bg-slate-100 text-slate-600 border-slate-300" : "bg-white/10 text-gray-300 border-white/10"
+              }`}
+            >
+              Limpar
+            </button>
+          )}
         </div>
-        <div className="overflow-y-auto pr-1 pb-6 w-full flex-1 min-h-0 flex flex-col gap-5 custom-scrollbar">
+
+        {/* Grade de Produtos (Datacaixa Dense Grid) */}
+        <div className="overflow-y-auto pr-1 pb-4 w-full flex-1 min-h-0 flex flex-col gap-4 custom-scrollbar">
           {(() => {
             const filtered = products.filter((p) => {
               if (
@@ -752,8 +861,79 @@ export function PDVConsumo({
               return true;
             });
 
+            const renderProductCard = (p: any) => {
+              const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
+              const isBaixoEstoque = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= Number(p.estoqueMinimo || 1);
+              const isUltimaPeca = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
+
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => {
+                    if (isEsgotado) {
+                      alert("Produto esgotado no estoque.");
+                      return;
+                    }
+                    handleAddItem(p);
+                  }}
+                  title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
+                  className={`w-full min-h-[88px] h-[92px] p-2 rounded-md border flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
+                    isEsgotado
+                      ? "opacity-40 cursor-not-allowed border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
+                      : isBaixoEstoque
+                        ? "border-2 border-red-500 animate-pulse bg-red-500/10 cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.3)]"
+                        : isLight
+                          ? "bg-white border-slate-300 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
+                          : "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]"
+                  }`}
+                >
+                  {/* Botão de Edição Rápida */}
+                  <button
+                    onClick={(e) => openEditProductModal(p, e)}
+                    className={`absolute top-1 right-1 w-6 h-6 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 ${
+                      isLight ? "bg-slate-200 text-slate-700 hover:bg-[#ff4d00] hover:text-white" : "bg-black/70 text-gray-400 hover:text-white"
+                    }`}
+                    title="Editar Produto"
+                  >
+                    <PencilSimple size={13} />
+                  </button>
+
+                  {/* Nome do Produto (Datacaixa: centralizado, sem espaçamento excessivo) */}
+                  <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0">
+                    <h4 className={`font-barlow font-bold text-xs sm:text-[13px] uppercase leading-tight line-clamp-2 text-center ${
+                      isLight ? "text-slate-900" : "text-white"
+                    }`}>
+                      {p.name}
+                    </h4>
+
+                    {/* Preço Imediatamente Abaixo com Mínimo Espaçamento */}
+                    <div className="font-barlow font-extrabold text-sm sm:text-base text-[#ff4d00] leading-none mt-1">
+                      R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
+                    </div>
+                  </div>
+
+                  {/* Badges de Estoque no Rodapé do Card */}
+                  <div className="flex items-center justify-center gap-1 mt-0.5 shrink-0">
+                    {isEsgotado ? (
+                      <span className="text-[9px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/15 px-1.5 py-0.2 rounded border border-red-500/30">
+                        ESGOTADO
+                      </span>
+                    ) : isUltimaPeca ? (
+                      <span className="text-[9px] font-oswald uppercase tracking-widest text-amber-500 font-bold bg-amber-500/15 px-1.5 py-0.2 rounded border border-amber-500/30">
+                        ÚLTIMA PEÇA
+                      </span>
+                    ) : isBaixoEstoque ? (
+                      <span className="text-[9px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/20 px-1.5 py-0.2 rounded border border-red-500/40">
+                        BAIXO: {p.estoqueAtual} UN
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            };
+
             if (selectedCategory === "Todos") {
-              // Group by category
+              // Agrupado por categoria
               const grouped: Record<string, any[]> = {};
               filtered.forEach((p) => {
                 const cat = p.category || "Geral";
@@ -770,359 +950,219 @@ export function PDVConsumo({
               });
 
               return sortedEntries.map(([catName, catsProducts]) => {
-                const cleanCatName = (catName || '').trim().toUpperCase();
-                const catNameColor = "#ff4d00";
+                const CatIcon = getCategoryIcon(catName);
                 return (
-                <div key={catName} className="flex flex-col gap-2.5">
-                  <h3 className="font-oswald text-base md:text-lg uppercase tracking-widest border-b border-white/5 pb-1.5" style={{ color: catNameColor || '#ff4d00' }}>
-                    {catName}
-                  </h3>
-                  <div className="flex flex-wrap gap-2.5 content-start items-start">
-                    {catsProducts.map((p) => {
-                      const cleanPCat = (p.category || '').trim().toUpperCase();
-                      const pCatColor = "#ff4d00";
-                      const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
-                      const isUltimaPeca = p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
-
-                      return (
-                      <div
-                        onClick={() => {
-                          if (isEsgotado) {
-                            alert("Produto esgotado no estoque.");
-                            return;
-                          }
-                          handleAddItem(p);
-                        }}
-                        key={p.id}
-                        className={`w-[215px] shrink-0 bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
-                          isEsgotado
-                            ? 'opacity-40 cursor-not-allowed border-red-500/40 bg-red-950/10'
-                            : 'cursor-pointer hover:brightness-125'
-                        }`}
-                        style={{ borderColor: isEsgotado ? 'rgba(239,68,68,0.4)' : (pCatColor ? `${pCatColor}80` : 'rgba(255,255,255,0.2)') }}
-                      >
-                        <button
-                            onClick={(e) => openEditProductModal(p, e)}
-                            className="absolute top-2 right-2 w-7 h-7 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
-                            title="Editar Produto"
-                        >
-                            <PencilSimple size={15} />
-                        </button>
-                        {p.imagemPDV && (
-                           <div className="absolute right-2 bottom-2 w-14 h-14 opacity-25 group-hover:opacity-50 transition-opacity pointer-events-none">
-                               <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
-                           </div>
-                        )}
-                        <div>
-                          <div className="flex items-center gap-1.5 flex-wrap pr-7">
-                            <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10">
-                              {p.name}
-                            </h3>
-                            {isEsgotado && (
-                              <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600/90 text-white px-1.5 py-0.5 rounded font-black shrink-0">
-                                ESGOTADO
-                              </span>
-                            )}
-                            {isUltimaPeca && (
-                              <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-1.5 py-0.5 rounded font-black shrink-0 animate-pulse">
-                                ÚLTIMA PEÇA
-                              </span>
-                            )}
-                          </div>
-                          {p.description && (
-                            <span className="font-barlow text-xs text-gray-400 leading-tight line-clamp-1 mt-0.5 relative z-10 w-full pr-7">
-                              {p.description}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-2 relative z-10 w-full justify-between">
-                            <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: isEsgotado ? '#ef4444' : (pCatColor || '#ff4d00') }}>
-                              R$ {(p.price || 0).toFixed(2).replace(".", ",")}
-                            </div>
-                            <div className="flex items-center gap-1">
-                              {isEsgotado ? (
-                                <div className="text-[10px] font-oswald uppercase tracking-widest text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20 font-bold">
-                                  0 UN
-                                </div>
-                              ) : isUltimaPeca ? (
-                                <div className="text-[10px] font-oswald uppercase tracking-widest text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30 font-bold">
-                                  1 UN
-                                </div>
-                              ) : p.estoqueAtual <= p.estoqueMinimo ? (
-                                <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
-                                  Estoque: {p.estoqueAtual || 0}
-                                </div>
-                              ) : null}
-                            </div>
-                        </div>
-                      </div>
-                    )})}
+                  <div key={catName} className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2 border-b pb-1 border-slate-200 dark:border-white/10">
+                      <CatIcon size={18} weight="bold" className="text-[#ff4d00]" />
+                      <h3 className={`font-oswald text-sm md:text-base font-bold uppercase tracking-wider ${
+                        isLight ? "text-slate-800" : "text-white"
+                      }`}>
+                        {catName}
+                      </h3>
+                      <span className={`text-xs font-mono font-normal ml-auto ${
+                        isLight ? "text-slate-500" : "text-gray-400"
+                      }`}>
+                        ({catsProducts.length} itens)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
+                      {catsProducts.map(renderProductCard)}
+                    </div>
                   </div>
-                </div>
-              )});
+                );
+              });
             }
 
             return (
-              <div className="flex flex-wrap gap-2.5 content-start items-start">
-                {filtered.map((p) => {
-                  const cleanFilterCat = (p.category || '').trim().toUpperCase();
-                  const filterCatColor = "#ff4d00";
-                  const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
-                  const isUltimaPeca = p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
-
-                  return (
-                  <div
-                    onClick={() => {
-                      if (isEsgotado) {
-                        alert("Produto esgotado no estoque.");
-                        return;
-                      }
-                      handleAddItem(p);
-                    }}
-                    key={p.id}
-                    className={`w-[215px] shrink-0 bg-[#050505] border p-3 rounded-lg flex flex-col justify-between text-left h-[115px] transition-colors group relative overflow-hidden select-none ${
-                      isEsgotado
-                        ? 'opacity-40 cursor-not-allowed border-red-500/40 bg-red-950/10'
-                        : 'cursor-pointer hover:brightness-125'
-                    }`}
-                    style={{ borderColor: isEsgotado ? 'rgba(239,68,68,0.4)' : (filterCatColor ? `${filterCatColor}80` : 'rgba(255,255,255,0.2)') }}
-                  >
-                    <button
-                        onClick={(e) => openEditProductModal(p, e)}
-                        className="absolute top-2 right-2 w-7 h-7 bg-black/50 hover:bg-white/10 rounded flex items-center justify-center text-gray-400 hover:text-white transition-colors z-20"
-                        title="Editar Produto"
-                    >
-                        <PencilSimple size={15} />
-                    </button>
-                    {p.imagemPDV && (
-                       <div className="absolute right-2 bottom-2 w-14 h-14 opacity-25 group-hover:opacity-50 transition-opacity pointer-events-none">
-                           <img src={p.imagemPDV} alt="" className="w-full h-full object-contain drop-shadow-lg" />
-                       </div>
-                    )}
-                    <div>
-                      <div className="flex items-center gap-1.5 flex-wrap pr-7">
-                        <h3 className="font-barlow font-bold text-white tracking-wide text-sm sm:text-base leading-tight line-clamp-2 uppercase relative z-10">
-                          {p.name}
-                        </h3>
-                        {isEsgotado && (
-                          <span className="text-[10px] font-oswald uppercase tracking-wider bg-red-600/90 text-white px-1.5 py-0.5 rounded font-black shrink-0">
-                            ESGOTADO
-                          </span>
-                        )}
-                        {isUltimaPeca && (
-                          <span className="text-[10px] font-oswald uppercase tracking-wider bg-amber-500 text-black px-1.5 py-0.5 rounded font-black shrink-0 animate-pulse">
-                            ÚLTIMA PEÇA
-                          </span>
-                        )}
-                      </div>
-                      {p.description && (
-                        <span className="font-barlow text-xs text-gray-400 leading-tight line-clamp-1 mt-0.5 relative z-10 w-full pr-7">
-                          {p.description}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 mt-2 relative z-10 w-full justify-between">
-                        <div className="font-barlow font-bold text-base sm:text-lg" style={{ color: isEsgotado ? '#ef4444' : (filterCatColor || '#ff4d00') }}>
-                          R$ {(p.price || 0).toFixed(2).replace(".", ",")}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {isEsgotado ? (
-                            <div className="text-[10px] font-oswald uppercase tracking-widest text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20 font-bold">
-                              0 UN
-                            </div>
-                          ) : isUltimaPeca ? (
-                            <div className="text-[10px] font-oswald uppercase tracking-widest text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30 font-bold">
-                              1 UN
-                            </div>
-                          ) : p.estoqueAtual <= p.estoqueMinimo ? (
-                            <div className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">
-                              Estoque: {p.estoqueAtual || 0}
-                            </div>
-                          ) : null}
-                        </div>
-                    </div>
-                  </div>
-                )})}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
+                {filtered.map(renderProductCard)}
               </div>
             );
           })()}
         </div>
       </div>
 
-      {/* Lado Direito: Comanda Aberta e Lista de Comandas (Slider) */}
-      <div className="w-[480px] lg:w-[500px] xl:w-[520px] 2xl:w-[540px] h-full bg-black border border-white/10 rounded flex-shrink-0 relative overflow-hidden flex flex-col shadow-2xl">
+      {/* Lado Direito: Comanda Lateral (Estilo Datacaixa / Venda) */}
+      <div className={`w-[440px] lg:w-[480px] xl:w-[500px] 2xl:w-[520px] h-full rounded-md border flex-shrink-0 relative overflow-hidden flex flex-col shadow-2xl transition-colors ${
+        isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/10 text-white"
+      }`}>
         {/* Painel da Comanda Ativa */}
         <div
-          className={`absolute inset-0 flex flex-col bg-black transition-transform duration-300 ease-in-out ${showComandasList ? "-translate-x-full" : "translate-x-0"}`}
+          className={`absolute inset-0 flex flex-col transition-transform duration-300 ease-in-out ${
+            showComandasList ? "-translate-x-full" : "translate-x-0"
+          } ${isLight ? "bg-white" : "bg-black"}`}
         >
-          <div className="p-4 md:p-5 border-b border-white/10 bg-white/5 shrink-0">
-            <div className="flex justify-between items-start mb-4 gap-2">
-              <div className="flex-1 min-w-0">
-                <h3 className="font-barlow font-bold text-2xl md:text-3xl text-white leading-none mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
+          {/* Cabeçalho Minimalista da Comanda (Menos de 80px de altura total) */}
+          <div className={`p-3 border-b shrink-0 transition-colors ${
+            isLight ? "bg-slate-50 border-slate-200" : "bg-[#0e0e0e] border-white/10"
+          }`}>
+            {/* Linha 1: Armário, Tempo decorrido, Status e Ações Minimalistas */}
+            <div className="flex justify-between items-center gap-2 mb-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none ${
+                  isLight ? "text-slate-900" : "text-white"
+                }`}>
                   Armário {comanda?.armarioNumero || "..."}
-                </h3>
-                <p className={`font-oswald uppercase tracking-widest text-sm flex items-center gap-2 whitespace-nowrap overflow-hidden text-ellipsis ${timeLeftWarning ? 'text-red-500 animate-pulse' : 'text-[#ff4d00]'}`}>
-                  <Clock size={16} className="shrink-0" /> <span className="truncate">Tempo: {elapsed || "00:00:00"}</span>
-                  {timeLeftWarning && <span className="ml-2 text-xs bg-red-500/20 px-2 py-0.5 rounded text-red-500 shrink-0">{"<"} 1H</span>}
-                </p>
-              </div>
-              <div className="flex gap-2 shrink-0 items-center">
-                <span title="Ativo" className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]">
                 </span>
+                <span className={`font-mono text-xs px-2 py-0.5 rounded font-bold inline-flex items-center gap-1 ${
+                  timeLeftWarning
+                    ? "bg-red-500/20 text-red-500 animate-pulse"
+                    : isLight
+                      ? "bg-slate-200 text-slate-700"
+                      : "bg-white/10 text-gray-300"
+                }`} title="Tempo decorrido">
+                  <Clock size={13} className="shrink-0" />
+                  <span>{elapsed || "00:00"}</span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span title="Comanda Aberta / Ativa" className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
+
+                {/* Ícone Espelhar com Tooltip */}
                 <button
                   title="Espelhar Comanda"
                   onClick={() => {
-                     const current = localStorage.getItem('activeEspelhoId');
-                     if (current === comanda.id) {
-                        localStorage.removeItem('activeEspelhoId');
-                        // Force storage event for same window (sometimes doesn't trigger)
-                        window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: null }));
-                     } else {
-                        localStorage.setItem('activeEspelhoId', comanda.id);
-                        window.dispatchEvent(new StorageEvent('storage', { key: 'activeEspelhoId', newValue: comanda.id }));
-                     }
+                    const current = localStorage.getItem("activeEspelhoId");
+                    if (current === comanda.id) {
+                      localStorage.removeItem("activeEspelhoId");
+                      window.dispatchEvent(new StorageEvent("storage", { key: "activeEspelhoId", newValue: null }));
+                    } else {
+                      localStorage.setItem("activeEspelhoId", comanda.id);
+                      window.dispatchEvent(new StorageEvent("storage", { key: "activeEspelhoId", newValue: comanda.id }));
+                    }
                   }}
-                  className={`flex items-center justify-center p-2 rounded transition-colors border ${localStorage.getItem('activeEspelhoId') === comanda?.id ? 'bg-green-500/20 text-green-500 border-green-500/50' : 'bg-transparent text-gray-400 border-white/20 hover:text-white'}`}
+                  className={`p-1.5 rounded transition-colors border ${
+                    localStorage.getItem("activeEspelhoId") === comanda?.id
+                      ? "bg-green-500/20 text-green-500 border-green-500/50"
+                      : isLight
+                        ? "bg-white text-slate-600 border-slate-300 hover:text-[#ff4d00] hover:border-[#ff4d00]"
+                        : "bg-black text-gray-400 border-white/20 hover:text-white"
+                  }`}
                 >
-                  <MonitorPlay size={16} />
+                  <MonitorPlay size={18} weight="bold" />
                 </button>
+
+                {/* Ícone Ver Todas as Comandas com Tooltip */}
                 <button
+                  title="Ver todas as comandas abertas"
                   onClick={() => setShowComandasList(true)}
-                  className="bg-[#ff4d00] hover:bg-white text-black text-[11px] uppercase font-bold font-oswald px-3 py-2 rounded transition-colors tracking-widest border border-[#ff4d00] whitespace-nowrap"
+                  className={`p-1.5 rounded transition-colors border ${
+                    isLight
+                      ? "bg-white text-slate-700 border-slate-300 hover:text-[#ff4d00] hover:border-[#ff4d00]"
+                      : "bg-[#ff4d00] text-black border-[#ff4d00] hover:bg-white"
+                  }`}
                 >
-                  Ver Tudo
+                  <ListDashes size={18} weight="bold" />
                 </button>
               </div>
             </div>
 
-            <div className="bg-black/50 border border-white/10 p-3 rounded flex flex-col gap-1">
-              <p className="font-oswald text-gray-400 text-xs uppercase tracking-widest mb-1">
-                Cliente
-              </p>
-              <div className="flex items-center gap-2 mb-2">
-                <p className="font-barlow font-bold uppercase text-white text-xl leading-none">
+            {/* Linha 2: Nome do Cliente + Tag de Pontuação na MESMA LINHA */}
+            <div className="flex justify-between items-center gap-2 mb-1.5 w-full">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <span className={`font-barlow font-bold uppercase text-base leading-tight truncate ${
+                  isLight ? "text-slate-900" : "text-white"
+                }`}>
                   {comanda?.clienteNome || "Carregando..."}
-                </p>
+                </span>
                 {comanda?.clienteNome && (
-                  <button onClick={openEditClientModal} className="text-gray-400 hover:text-white transition p-1 rounded hover:bg-white/10" title="Editar Cliente">
-                    <PencilSimple size={16} />
+                  <button
+                    onClick={openEditClientModal}
+                    className="text-gray-400 hover:text-[#ff4d00] transition p-0.5 rounded hover:bg-white/10"
+                    title="Editar dados do cliente"
+                  >
+                    <PencilSimple size={14} />
                   </button>
                 )}
               </div>
 
+              {/* Tag de Pontuação alinhada à direita: Apenas moeda e pontos, sem 'saldo de pontos' */}
               {comanda?.clienteNome && (
-                <div className="flex flex-col gap-2 mb-2 w-full">
-                  <div className="flex items-center gap-1.5 bg-pink-500/10 border border-pink-500/20 px-2.5 py-1 rounded w-fit">
-                    <span className="text-xs text-gray-300 font-medium whitespace-nowrap">🪙 Saldo de Pontos:</span>
-                    <span className="font-mono text-sm text-pink-500 font-bold whitespace-nowrap">
-                      {pointsLoading ? "..." : `${clientPoints} pts`}
-                    </span>
-                  </div>
-                  {clientVoucher && (
-                    <div className="flex flex-col gap-1.5 bg-green-500/10 border border-green-500/30 p-2 rounded">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs text-gray-300 font-medium whitespace-nowrap">🎟️ Voucher Ativo:</span>
-                        <span className="text-xs text-green-400 font-bold uppercase truncate">{clientVoucher.codigoVoucher}</span>
-                      </div>
-                      <button 
-                         onClick={(e) => { e.stopPropagation(); handleApplyVoucher(); }}
-                         className="w-full bg-green-500/20 text-green-500 border border-green-500/50 hover:bg-green-500/30 py-1.5 rounded font-oswald text-xs uppercase cursor-pointer transition-colors"
-                      >
-                         Aplicar (-R$ 30,00)
-                      </button>
-                    </div>
-                  )}
+                <div
+                  className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold shrink-0 border ${
+                    isLight
+                      ? "bg-amber-50 text-amber-900 border-amber-300 shadow-sm"
+                      : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                  }`}
+                  title={`Saldo de pontos: ${clientPoints} pts`}
+                >
+                  <span>🪙</span>
+                  <span>{pointsLoading ? "..." : `${clientPoints} pts`}</span>
                 </div>
               )}
+            </div>
 
-              {((comanda?.creditoPromocional || 0) > 0 || comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO' || comanda?.ingresso?.subTipo?.toUpperCase() === 'DESAFIO') && (() => {
-                 const totalCredito = comanda?.creditoPromocional || 120;
-                 const valorEntrada = Number(comanda?.ingresso?.valor || 60);
-                 const entradaAbatida = Math.min(totalCredito, valorEntrada);
-                 const saldoConsumoDisponivel = Math.max(0, totalCredito - entradaAbatida - comandaAtualSubtotal);
-
-                 return (
-                   <div className="flex flex-col gap-1.5 bg-gradient-to-r from-purple-900/40 to-pink-900/40 border border-purple-500/40 p-3 rounded my-2 shadow-lg">
-                      <div className="flex justify-between items-center text-xs font-oswald uppercase tracking-widest text-purple-300">
-                         <span>🎁 Crédito Promocional:</span>
-                         <span className="font-bold text-white text-sm">R$ {totalCredito.toFixed(2).replace('.', ',')}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-xs font-barlow text-gray-300">
-                         <span>Entrada Abatida do Crédito:</span>
-                         <span className="text-red-400 font-mono">- R$ {entradaAbatida.toFixed(2).replace('.', ',')}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-xs font-oswald uppercase tracking-widest border-t border-white/10 pt-1.5 mt-1">
-                         <span className="text-green-400 font-bold">Saldo Disponível Consumo:</span>
-                         <span className="font-bold text-green-400 text-sm font-mono">R$ {saldoConsumoDisponivel.toFixed(2).replace('.', ',')}</span>
-                      </div>
-                   </div>
-                 );
-              })()}
-
-              <div className="flex flex-col gap-1 border-t border-white/5 pt-3">
-                <div className="flex justify-between items-center">
-                  <span className="font-barlow text-gray-400 text-sm">
-                    Entrada:
+            {/* Linha 3: Tipo de Entrada (Ocupa uma única linha) */}
+            <div className="flex justify-between items-center gap-2 text-xs font-barlow w-full">
+              <div className="flex items-center gap-1.5 truncate">
+                <span className={isLight ? "text-slate-500" : "text-gray-400"}>Entrada:</span>
+                <span className={`font-oswald uppercase tracking-wider font-bold ${
+                  isLight ? "text-slate-800" : "text-white"
+                }`}>
+                  {comanda?.ingresso?.tipo === "vip"
+                    ? `VIP ${comanda.ingresso.subTipo || "Convidado"}`
+                    : comanda?.ingresso?.tipo === "promo"
+                      ? `Promoção ${comanda.ingresso.subTipo?.toUpperCase() === 'INTERATIVO' ? 'DESAFIO' : (comanda.ingresso.subTipo || "DESAFIO")}`
+                      : comanda?.ingresso?.tipo === "site"
+                        ? `Site Antecipado ${comanda.ingresso.codigoSite ? `#${comanda.ingresso.codigoSite}` : ''}`
+                        : "Balcão"}
+                </span>
+              </div>
+              <div className="font-oswald font-bold text-xs shrink-0">
+                {comanda?.ingresso?.tipo === "site" ? (
+                  <span className={isLight ? "text-slate-500" : "text-gray-400"}>
+                    Pago online (R$ {(comanda?.ingresso?.valor || 0).toFixed(2).replace(".", ",")})
                   </span>
-                  <span className="font-oswald uppercase text-white tracking-widest text-sm text-right">
-                    {comanda?.ingresso?.tipo === "vip"
-                      ? `VIP ${comanda.ingresso.subTipo || "Convidado"}`
-                      : comanda?.ingresso?.tipo === "promo"
-                        ? `Promoção ${comanda.ingresso.subTipo?.toUpperCase() === 'INTERATIVO' ? 'DESAFIO' : (comanda.ingresso.subTipo || "DESAFIO")}`
-                        : comanda?.ingresso?.tipo === "site"
-                          ? "Site Antecipado"
-                          : "Balcão"}
+                ) : (
+                  <span className="text-[#ff4d00]">
+                    R$ {(comanda?.ingresso?.valor || 0).toFixed(2).replace(".", ",")}
                   </span>
-                </div>
-                {comanda?.ingresso?.codigoSite && (
-                  <div className="flex justify-between items-center">
-                    <span className="font-barlow text-gray-400 text-sm">
-                      Voucher:
-                    </span>
-                    <span className="font-oswald uppercase text-[#ff4d00] tracking-widest text-sm">
-                      #{comanda.ingresso.codigoSite}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between items-center mt-1">
-                  {comanda?.ingresso?.tipo === "site" ? (
-                    <>
-                      <span className="font-barlow text-gray-400 text-sm">
-                        Valor pago antecipadamente:
-                      </span>
-                      <span className="font-oswald md:font-alfa font-bold text-gray-400">
-                        R${" "}
-                        {(comanda?.ingresso?.valor || 0)
-                          .toFixed(2)
-                          .replace(".", ",")}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-barlow text-gray-400 text-sm">
-                        Valor Entrada:
-                      </span>
-                      <span className="font-oswald md:font-alfa font-bold text-[#ff4d00]">
-                        R${" "}
-                        {(comanda?.ingresso?.valor || 0)
-                          .toFixed(2)
-                          .replace(".", ",")}
-                      </span>
-                    </>
-                  )}
-                </div>
-                {comanda?.ingresso?.tipo === "site" && (
-                  <div className="flex justify-between items-center mt-1">
-                    <span className="font-barlow text-gray-500 text-xs text-right w-full">
-                      (Ingresso site validado - não somado na comanda)
-                    </span>
-                  </div>
                 )}
               </div>
             </div>
+
+            {/* Mini-banners opcionais se houver Voucher ou Promoção */}
+            {clientVoucher && (
+              <div className="mt-1.5 flex items-center justify-between gap-2 p-1.5 rounded bg-green-500/10 border border-green-500/30 text-xs">
+                <span className="text-green-500 font-bold truncate">🎟️ Voucher $30: {clientVoucher.codigoVoucher}</span>
+                <button 
+                  onClick={(e) => { e.stopPropagation(); handleApplyVoucher(); }}
+                  className="bg-green-600 hover:bg-green-500 text-white font-oswald uppercase text-[10px] font-bold px-2 py-0.5 rounded tracking-wider shrink-0 cursor-pointer"
+                >
+                  Aplicar (-R$ 30)
+                </button>
+              </div>
+            )}
+
+            {((comanda?.creditoPromocional || 0) > 0 || comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO' || comanda?.ingresso?.subTipo?.toUpperCase() === 'DESAFIO') && (() => {
+              const totalCredito = comanda?.creditoPromocional || 120;
+              const valorEntrada = Number(comanda?.ingresso?.valor || 60);
+              const entradaAbatida = Math.min(totalCredito, valorEntrada);
+              const saldoConsumoDisponivel = Math.max(0, totalCredito - entradaAbatida - comandaAtualSubtotal);
+
+              return (
+                <div className="mt-1.5 flex items-center justify-between p-1.5 rounded bg-purple-500/10 border border-purple-500/30 text-xs font-oswald uppercase">
+                  <span className="text-purple-400 font-bold">🎁 DESAFIO (R$ {totalCredito.toFixed(0)})</span>
+                  <span className="text-green-400 font-bold">Saldo: R$ {saldoConsumoDisponivel.toFixed(2).replace('.', ',')}</span>
+                </div>
+              );
+            })()}
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-2.5 custom-scrollbar">
+          {/* Cabeçalho de Colunas dos Itens (Exatamente como Datacaixa) */}
+          <div className={`grid grid-cols-12 text-xs font-oswald uppercase tracking-wider px-3 py-1.5 border-b font-bold shrink-0 ${
+            isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-white/5 text-gray-300 border-white/10"
+          }`}>
+            <div className="col-span-6">Produto</div>
+            <div className="col-span-2 text-center">Qtde</div>
+            <div className="col-span-2 text-right">Unitário</div>
+            <div className="col-span-2 text-right">Total</div>
+          </div>
+
+          {/* Lista de Itens da Comanda */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-1.5 custom-scrollbar">
             {processedComandaData.items.length > 0 ? (
               processedComandaData.items.map((item: any, idx: number) => {
                 const itemId = `${comanda?.id}-${idx}`;
@@ -1138,46 +1178,77 @@ export function PDVConsumo({
                 return (
                   <div
                     key={idx}
-                    className="flex flex-col bg-[#111] border border-white/5 p-3 rounded group relative"
+                    className={`flex flex-col border rounded p-2 transition-colors group relative ${
+                      isLight
+                        ? "bg-slate-50 border-slate-200 hover:bg-slate-100/70 text-slate-800"
+                        : "bg-[#111] border-white/5 hover:bg-white/5 text-gray-200"
+                    }`}
                   >
-                    <div className="flex justify-between items-center w-full">
-                      <div className="flex-1">
-                        <h4 className="font-barlow text-white text-sm">
-                          {item.nome}{" "}
+                    <div className="grid grid-cols-12 items-center w-full gap-1">
+                      <div className="col-span-6 min-w-0 pr-1">
+                        <h4 className="font-barlow font-bold text-xs sm:text-sm uppercase leading-tight truncate">
+                          {item.nome}
                           {item.isCombo && (
-                            <span className="text-[#ff4d00] text-xs bg-[#ff4d00]/10 px-1 py-0.5 rounded ml-2 uppercase font-bold">
-                              Combo
-                            </span>
+                            <span className="text-[#ff4d00] text-[10px] ml-1 uppercase font-bold">[Combo]</span>
                           )}
                         </h4>
-                        <span className="font-oswald md:font-alfa font-bold text-gray-400 text-xs text-[#ff4d00]">
-                          R$ {item.preco.toFixed(2).replace(".", ",")}
-                        </span>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-oswald md:font-alfa font-bold text-white">{item.qtd}</span>
+
+                      {/* Controles de Quantidade */}
+                      <div className="col-span-2 flex items-center justify-center gap-1 font-mono font-bold text-xs">
+                        <button
+                          onClick={() => handleUpdateItemQty(idx, -1)}
+                          className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${
+                            isLight ? "bg-slate-200 hover:bg-red-500 hover:text-white" : "bg-white/10 hover:bg-red-500 hover:text-white"
+                          }`}
+                          title="Diminuir"
+                        >
+                          <Minus size={10} weight="bold" />
+                        </button>
+                        <span>{item.qtd || 1}</span>
+                        <button
+                          onClick={() => handleUpdateItemQty(idx, +1)}
+                          className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${
+                            isLight ? "bg-slate-200 hover:bg-[#ff4d00] hover:text-white" : "bg-white/10 hover:bg-[#ff4d00] hover:text-white"
+                          }`}
+                          title="Aumentar"
+                        >
+                          <Plus size={10} weight="bold" />
+                        </button>
                       </div>
-                      <div className="font-oswald md:font-alfa font-bold text-white w-24 text-right text-sm break-words">
-                        R${" "}
-                        {(item.preco * item.qtd).toFixed(2).replace(".", ",")}
+
+                      {/* Preço Unitário */}
+                      <div className={`col-span-2 text-right font-mono text-xs ${
+                        isLight ? "text-slate-500" : "text-gray-400"
+                      }`}>
+                        R$ {(Number(item.preco) || 0).toFixed(2).replace(".", ",")}
                       </div>
+
+                      {/* Preço Total */}
+                      <div className="col-span-2 text-right font-mono font-bold text-xs text-[#ff4d00]">
+                        R$ {((Number(item.preco) || 0) * (Number(item.qtd) || 1)).toFixed(2).replace(".", ",")}
+                      </div>
+
+                      {/* Botão de Excluir Item */}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           handleRemoveItem(idx);
                         }}
-                        className="absolute -top-2 -right-2 bg-red-500 rounded-full w-6 h-6 flex items-center justify-center text-white scale-0 group-hover:scale-100 transition-transform shadow-lg cursor-pointer z-10"
+                        className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center scale-0 group-hover:scale-100 transition-transform shadow-md cursor-pointer z-10"
+                        title="Remover item da comanda"
                       >
-                        <Trash size={12} weight="bold" />
+                        <Trash size={10} weight="bold" />
                       </button>
                     </div>
 
+                    {/* Itens do Combo */}
                     {item.isCombo &&
                       item.comboItems &&
                       item.comboItems.length > 0 && (
-                        <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-2">
+                        <div className="mt-2 flex flex-col gap-1.5 border-t border-dashed border-slate-300 dark:border-white/10 pt-1.5">
                           <div
-                            className="flex justify-between items-center mb-1 cursor-pointer"
+                            className="flex justify-between items-center cursor-pointer text-xs"
                             onClick={() =>
                               setExpandedCombos((prev) => ({
                                 ...prev,
@@ -1185,35 +1256,30 @@ export function PDVConsumo({
                               }))
                             }
                           >
-                            {isComboFullyConsumed ? (
-                              <span className="text-green-500 text-xs font-bold uppercase tracking-widest flex items-center gap-1">
-                                <Check size={14} weight="bold" /> Consumido
-                                Totalmente
-                              </span>
-                            ) : (
-                              <span className="text-gray-400 text-xs font-bold uppercase tracking-widest">
-                                Itens do Combo
-                              </span>
-                            )}
+                            <span className="text-gray-400 text-[11px] font-bold uppercase tracking-wider">
+                              Subitens do Combo
+                            </span>
                             {isComboExpanded ? (
-                              <CaretUp size={14} className="text-gray-400" />
+                              <CaretUp size={12} className="text-gray-400" />
                             ) : (
-                              <CaretDown size={14} className="text-gray-400" />
+                              <CaretDown size={12} className="text-gray-400" />
                             )}
                           </div>
                           {isComboExpanded &&
                             item.comboItems.map((ci: any, ciIdx: number) => (
                               <div
                                 key={ciIdx}
-                                className="flex flex-col gap-1 pl-2 bg-white/5 p-2 rounded"
+                                className={`flex flex-col gap-1 pl-2 p-1.5 rounded text-xs ${
+                                  isLight ? "bg-slate-200/50" : "bg-white/5"
+                                }`}
                               >
-                                <span className="text-sm text-white font-barlow">
+                                <span className="font-barlow">
                                   {ci.nome}{" "}
-                                  <span className="text-gray-400 text-xs">
+                                  <span className="text-gray-400 text-[10px]">
                                     ({ci.qtdEntregue}/{ci.qtdTotal})
                                   </span>
                                 </span>
-                                <div className="flex flex-wrap gap-1 mt-1">
+                                <div className="flex flex-wrap gap-1 mt-0.5">
                                   {Array.from({ length: ci.qtdTotal }).map(
                                     (_, i) => (
                                       <div
@@ -1225,13 +1291,17 @@ export function PDVConsumo({
                                             i + 1,
                                           )
                                         }
-                                        className={`w-6 h-6 rounded-sm border cursor-pointer flex items-center justify-center transition-colors ${i < ci.qtdEntregue ? "bg-[#ff4d00] border-[#ff4d00]" : "border-white/20 bg-black hover:border-white/40"}`}
+                                        className={`w-5 h-5 rounded-sm border cursor-pointer flex items-center justify-center transition-colors ${
+                                          i < ci.qtdEntregue
+                                            ? "bg-[#ff4d00] border-[#ff4d00]"
+                                            : "border-gray-400/40 bg-transparent hover:border-[#ff4d00]"
+                                        }`}
                                       >
                                         {i < ci.qtdEntregue && (
                                           <Check
-                                            size={14}
+                                            size={12}
                                             weight="bold"
-                                            className="text-black"
+                                            className="text-white"
                                           />
                                         )}
                                       </div>
@@ -1246,59 +1316,80 @@ export function PDVConsumo({
                 );
               })
             ) : (
-              <div className="text-center text-gray-500 font-barlow text-sm mt-10">
+              <div className="text-center text-gray-400 font-barlow text-sm my-auto py-10">
                 Nenhum item adicionado à comanda.
               </div>
             )}
           </div>
 
-          <div className="p-4 bg-[#111] border-t border-white/10 flex flex-col gap-3 shrink-0 shadow-2xl">
-            <div className="flex justify-between font-barlow text-gray-400 text-sm">
-              <span>Subtotal (Consumo):</span>
-              <span className="font-mono text-white font-semibold">
+          {/* Rodapé Datacaixa (Valor Total Grande em Caixa Destacada) */}
+          <div className={`p-3 md:p-4 border-t flex flex-col gap-2.5 shrink-0 shadow-2xl ${
+            isLight ? "bg-slate-50 border-slate-200" : "bg-[#111] border-white/10"
+          }`}>
+            <div className="flex justify-between items-center font-barlow text-xs">
+              <span className={isLight ? "text-slate-500" : "text-gray-400"}>Subtotal (Consumo):</span>
+              <span className="font-mono font-semibold">
                 R$ {comandaAtualSubtotal.toFixed(2).replace(".", ",")}
               </span>
             </div>
             {creditoVoucher > 0 && (
-              <div className="flex justify-between font-barlow text-[#f22288] text-sm">
+              <div className="flex justify-between items-center font-barlow text-xs text-[#f22288]">
                 <span>Desconto Voucher:</span>
                 <span className="font-mono font-semibold">
                   - R$ {creditoVoucher.toFixed(2).replace(".", ",")}
                 </span>
               </div>
             )}
-            <div className="flex justify-between font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] border-t border-white/10 pt-2">
-              <span>Total:</span>
-              <span>R$ {totalGeral.toFixed(2).replace(".", ",")}</span>
+
+            {/* Caixa de Valor Total Exata ao Datacaixa */}
+            <div className={`p-2.5 sm:p-3 rounded border flex flex-col text-right ${
+              isLight ? "bg-white border-slate-300 shadow-inner" : "bg-[#070707] border-white/10"
+            }`}>
+              <span className={`font-oswald uppercase tracking-widest text-[11px] font-bold ${
+                isLight ? "text-slate-600" : "text-gray-400"
+              }`}>
+                Valor Total
+              </span>
+              <div className="font-oswald md:font-alfa font-black text-3xl sm:text-4xl text-[#ff4d00] leading-tight">
+                R$ {totalGeral.toFixed(2).replace(".", ",")}
+              </div>
             </div>
+
+            {/* Botão de Fechar Comanda */}
             <button
               onClick={() => setActiveTab("fechamento")}
-              className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-base md:text-lg uppercase py-3.5 rounded hover:bg-white transition-colors tracking-wider shadow-lg shrink-0 cursor-pointer"
+              className="w-full bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald font-bold text-base md:text-lg uppercase py-3 rounded transition-all tracking-wider shadow-lg shrink-0 cursor-pointer active:scale-[0.99]"
             >
-              Fechar Comanda
+              Receber e Finalizar
             </button>
           </div>
         </div>
 
         {/* Painel da Lista de Comandas (Slider) */}
         <div
-          className={`absolute inset-0 bg-[#0a0a0a] flex flex-col transition-transform duration-300 ease-in-out ${showComandasList ? "translate-x-0" : "translate-x-full"}`}
+          className={`absolute inset-0 flex flex-col transition-transform duration-300 ease-in-out ${
+            showComandasList ? "translate-x-0" : "translate-x-full"
+          } ${isLight ? "bg-white text-slate-900" : "bg-[#0a0a0a] text-white"}`}
         >
-          <div className="p-4 md:p-5 border-b border-white/10 flex justify-between items-center bg-white/5 shrink-0">
-            <h2 className="font-oswald text-xl md:text-2xl text-white uppercase tracking-wider">
+          <div className={`p-4 border-b flex justify-between items-center shrink-0 ${
+            isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"
+          }`}>
+            <h2 className="font-oswald text-lg md:text-xl uppercase tracking-wider font-bold">
               Comandas abertas ({comandasAbertas.length})
             </h2>
             {activeComandaId && (
               <button
                 onClick={() => setShowComandasList(false)}
-                className="bg-[#ff4d00] text-black hover:bg-white px-3.5 py-1.5 font-oswald uppercase text-xs tracking-widest rounded shadow-[0_0_15px_rgba(255,77,0,0.3)] transition-colors text-center inline-flex items-center font-bold"
+                className="bg-[#ff4d00] text-white hover:bg-[#e04500] px-3.5 py-1.5 font-oswald uppercase text-xs tracking-widest rounded shadow transition-colors text-center inline-flex items-center font-bold"
               >
                 Voltar
               </button>
             )}
           </div>
 
-          <div className="p-3 border-b border-white/10 shrink-0">
+          <div className={`p-3 border-b shrink-0 ${
+            isLight ? "border-slate-200" : "border-white/10"
+          }`}>
             <div className="relative">
               <MagnifyingGlass
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -1309,13 +1400,17 @@ export function PDVConsumo({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar Cliente ou Armário..."
-                className="w-full bg-[#111] border border-white/10 p-2.5 pl-9 text-white outline-none rounded focus:border-[#ff4d00] text-sm font-barlow"
+                className={`w-full p-2.5 pl-9 outline-none rounded text-sm font-barlow border ${
+                  isLight
+                    ? "bg-slate-50 border-slate-300 text-slate-900 focus:border-[#ff4d00]"
+                    : "bg-[#111] border-white/10 text-white focus:border-[#ff4d00]"
+                }`}
               />
             </div>
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-3 custom-scrollbar">
-            <div className="grid grid-cols-3 gap-3 pb-8">
+            <div className="grid grid-cols-3 gap-2.5 pb-8">
               {comandasAbertas
                 .filter(
                   (c) =>
@@ -1328,20 +1423,26 @@ export function PDVConsumo({
                   <button
                     key={c.id}
                     onClick={() => setActiveComandaId(c.id)}
-                    className="bg-black border border-white/10 p-4 rounded flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all text-center aspect-square"
+                    className={`border p-3 rounded flex flex-col items-center justify-center gap-1.5 hover:border-[#ff4d00] transition-all text-center aspect-square ${
+                      isLight
+                        ? "bg-white border-slate-200 hover:bg-orange-50/50 shadow-sm"
+                        : "bg-black border-white/10 hover:bg-[#ff4d00]/5"
+                    }`}
                   >
-                    <Receipt size={24} className="text-[#ff4d00] opacity-80" />
-                    <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white leading-none">
-                      {c.armarioNumero}
+                    <Receipt size={22} className="text-[#ff4d00]" />
+                    <h3 className="font-oswald font-black text-xl leading-none">
+                      #{c.armarioNumero}
                     </h3>
-                    <p className="font-barlow text-[11px] text-gray-400 font-bold uppercase truncate w-full">
+                    <p className={`font-barlow text-[11px] font-bold uppercase truncate w-full ${
+                      isLight ? "text-slate-600" : "text-gray-400"
+                    }`}>
                       {c.clienteNome}
                     </p>
                   </button>
                 ))}
               {comandasAbertas.length === 0 && !loading && (
-                <div className="col-span-2 py-10 text-center text-gray-500 font-barlow text-sm">
-                  Nenhuma comanda aberta.
+                <div className="col-span-3 py-10 text-center text-gray-400 font-barlow text-sm">
+                  Nenhuma comanda aberta no momento.
                 </div>
               )}
             </div>

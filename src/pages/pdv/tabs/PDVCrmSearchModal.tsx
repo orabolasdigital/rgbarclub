@@ -820,7 +820,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     setCpf(isDocCpf ? formatCPF(docNum) : docNum);
     setSelectedClient(cli);
     setFormErrors({});
-    setView('confirm_client');
+
+    const cleanW = (cli.whatsapp || cli.telefone || cli.phone || '').replace(/\D/g, '');
+    const cleanE = (cli.email || '').trim();
+    const cleanC = (cli.cpf || cli.documento || '').replace(/\D/g, '');
+    const hasContactInfo = (cleanW.length >= 8) || (cleanE.length >= 5 && cleanE.includes('@')) || (cleanC.length >= 8);
+
+    if (hasContactInfo) {
+      setView('ingresso');
+    } else {
+      setView('confirm_client');
+    }
   };
 
   const handleCreateClient = async (e: any) => {
@@ -2050,10 +2060,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                       <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
                       <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
                    </div>
-                   {clientVisitsCount !== null && clientVisitsCount > 0 && (
-                      <span className="self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-barlow text-gray-300 bg-white/5 border border-white/10 tracking-wide inline-flex items-center gap-1.5 shadow-sm">
-                         <span className="w-1.5 h-1.5 rounded-full bg-gray-400/60 inline-block"></span>
-                         {clientVisitsCount + 1}ª vez que este cliente está aqui
+                   {clientVisitsCount !== null && (
+                      <span className="self-start sm:self-center px-3 py-1.5 rounded-full text-xs font-oswald uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-500/40 inline-flex items-center gap-1.5 shadow-sm font-bold">
+                         <Star size={14} weight="fill" className="text-amber-400 shrink-0" />
+                         {clientVisitsCount === 0 ? '1ª visita (Novo Cliente)' : `${clientVisitsCount + 1}ª vez que este cliente está aqui`}
                       </span>
                    )}
                 </div>

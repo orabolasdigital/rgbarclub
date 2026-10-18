@@ -24,6 +24,8 @@ import {
   House,
   Clock,
   Warning,
+  Sun,
+  Moon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
@@ -39,6 +41,16 @@ import { PDVCustos } from "./tabs/PDVCustos";
 import { PDVConfiguracoes } from "./tabs/PDVConfiguracoes";
 
 export function PDV() {
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    return (localStorage.getItem("pdv_theme") as "light" | "dark") || "light";
+  });
+
+  const toggleTheme = () => {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    setTheme(nextTheme);
+    localStorage.setItem("pdv_theme", nextTheme);
+  };
+
   const [activeTab, setActiveTab] = useState("dashboard");
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [horaAbertura, setHoraAbertura] = useState<Date | null>(null);
@@ -785,6 +797,7 @@ export function PDV() {
             caixaAberto={caixaAberto}
             horaAbertura={horaAbertura}
             setActiveTab={setActiveTab}
+            theme={theme}
           />
         );
       case "caixa":
@@ -798,6 +811,7 @@ export function PDV() {
             eventoCaixa={eventoCaixa}
             valorInicialCaixa={valorInicialCaixa}
             setActiveTab={setActiveTab}
+            theme={theme}
           />
         );
       case "entrada":
@@ -807,6 +821,7 @@ export function PDV() {
             setActiveComandaId={handleSetActiveComandaId}
             eventoCaixa={eventoCaixa}
             caixaAberto={caixaAberto}
+            theme={theme}
           />
         );
       case "consumo":
@@ -817,6 +832,7 @@ export function PDV() {
             setActiveTab={setActiveTab}
             eventoCaixa={eventoCaixa}
             caixaAberto={caixaAberto}
+            theme={theme}
           />
         );
       case "fechamento":
@@ -831,6 +847,7 @@ export function PDV() {
             eventoCaixa={eventoCaixa}
             valorInicialCaixa={valorInicialCaixa}
             onFecharCaixa={handleFecharCaixa}
+            theme={theme}
           />
         );
       case "custos":
@@ -852,6 +869,7 @@ export function PDV() {
             caixaAberto={caixaAberto}
             horaAbertura={horaAbertura}
             setActiveTab={setActiveTab}
+            theme={theme}
           />
         );
     }
@@ -897,14 +915,20 @@ export function PDV() {
   }
 
   return (
-    <div className="flex flex-col h-screen w-full bg-black text-white overflow-hidden font-roboto relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle">
+    <div className={`flex flex-col h-screen w-full overflow-hidden font-roboto relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle ${
+      theme === 'light' ? 'bg-[#f4f5f7] text-slate-900' : 'bg-black text-white'
+    }`}>
       {/* HEADER PADRÃO CADASTROS */}
-      <div className="flex-none bg-[#050505] p-6 lg:p-8 border-b border-white/10 w-full animate-in fade-in slide-in-from-top-2">
-        <div className="flex justify-between items-center mb-6">
+      <div className={`flex-none p-4 md:p-6 lg:p-7 border-b w-full animate-in fade-in slide-in-from-top-2 ${
+        theme === 'light' ? 'bg-white border-slate-200 text-slate-900 shadow-sm' : 'bg-[#050505] border-white/10 text-white'
+      }`}>
+        <div className="flex justify-between items-center mb-4 md:mb-5">
           <div className="flex items-center gap-4">
             <Link
               to="/painel"
-              className="w-10 h-10 bg-white/5 hover:bg-white/10 text-white flex items-center justify-center rounded-full transition-colors"
+              className={`w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
+                theme === 'light' ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-white/5 hover:bg-white/10 text-white'
+              }`}
             >
               <ArrowLeft className="text-xl" />
             </Link>
@@ -912,12 +936,14 @@ export function PDV() {
               <h2 className="font-oswald md:font-alfa text-2xl text-rg-orange uppercase tracking-widest leading-none">
                 BALCÃO PDV
               </h2>
-              <p className="font-barlow text-gray-400 text-sm mt-1">
+              <p className={`font-barlow text-sm mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
                 {caixaAberto ? (
                   <span className="text-rg-orange font-bold flex items-center gap-1.5 flex-wrap">
                     <span>● CAIXA ABERTO</span>
                     {eventoCaixa?.title && (
-                      <span className="text-white font-oswald uppercase text-xs bg-white/10 px-2 py-0.5 rounded tracking-wider">
+                      <span className={`font-oswald uppercase text-xs px-2 py-0.5 rounded tracking-wider ${
+                        theme === 'light' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-white/10 text-white'
+                      }`}>
                         {eventoCaixa.title}
                       </span>
                     )}
@@ -936,16 +962,39 @@ export function PDV() {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className={`px-3 py-1.5 rounded transition-all flex items-center gap-2 text-xs md:text-sm uppercase font-oswald tracking-widest font-bold border ${
+                theme === 'light'
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 shadow-sm'
+                  : 'bg-white/5 hover:bg-white/10 text-gray-200 border-white/10 hover:text-rg-orange'
+              }`}
+              title={theme === 'light' ? 'Alternar para Tema Escuro' : 'Alternar para Tema Claro'}
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon size={16} weight="fill" className="text-[#ff4d00]" />
+                  <span className="hidden sm:inline">Tema Escuro</span>
+                </>
+              ) : (
+                <>
+                  <Sun size={16} weight="fill" className="text-[#ff4d00]" />
+                  <span className="hidden sm:inline">Tema Claro</span>
+                </>
+              )}
+            </button>
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 window.open("/pdv/espelho", "_blank");
               }}
-              className="text-gray-400 hover:text-rg-orange p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+              className={`p-2 rounded transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest ${
+                theme === 'light' ? 'text-slate-600 hover:text-rg-orange hover:bg-slate-100' : 'text-gray-400 hover:text-rg-orange hover:bg-white/5'
+              }`}
               title="Abrir Exibição Espelhada"
             >
-              <ArrowSquareOut size={20} /> ESPELHAR
+              <ArrowSquareOut size={20} /> <span className="hidden sm:inline">ESPELHAR</span>
             </button>
             <button
               onClick={(e) => {
@@ -960,15 +1009,17 @@ export function PDV() {
                   document.exitFullscreen();
                 }
               }}
-              className="text-gray-400 hover:text-rg-orange p-2 rounded hover:bg-white/5 transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest"
+              className={`p-2 rounded transition-colors flex items-center gap-2 text-sm uppercase font-oswald tracking-widest ${
+                theme === 'light' ? 'text-slate-600 hover:text-rg-orange hover:bg-slate-100' : 'text-gray-400 hover:text-rg-orange hover:bg-white/5'
+              }`}
               title="Alternar Tela Cheia"
             >
-              <CornersOut size={20} /> TELA CHEIA
+              <CornersOut size={20} /> <span className="hidden sm:inline">TELA CHEIA</span>
             </button>
           </div>
         </div>
 
-        <div className="shrink-0 custom-scrollbar overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0 snap-x snap-mandatory">
+        <div className="shrink-0 custom-scrollbar overflow-x-auto pb-1 -mx-2 md:mx-0 px-2 md:px-0 snap-x snap-mandatory">
           <div className="flex gap-2 min-w-max">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -981,11 +1032,11 @@ export function PDV() {
                   onClick={() => {
                      setActiveTab(tab.id);
                   }}
-                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2.5 md:py-3 min-h-[46px] rounded-t-lg transition-all relative select-none touch-manipulation active:scale-[0.98] snap-start ${
+                  className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-2.5 min-h-[42px] rounded-t-lg transition-all relative select-none touch-manipulation active:scale-[0.98] snap-start ${
                     isActive
-                      ? "border-b-2 border-rg-orange text-rg-orange bg-white/10 font-bold"
-                      : "text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent"
-                  } ${isLockedTab ? "opacity-80 text-gray-400" : ""}`}
+                      ? "border-b-2 border-rg-orange text-rg-orange font-bold " + (theme === 'light' ? 'bg-orange-50/80' : 'bg-white/10')
+                      : (theme === 'light' ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-b-2 border-transparent' : 'text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent')
+                  } ${isLockedTab ? "opacity-80" : ""}`}
                 >
                   <IconComponent
                     size={20}
@@ -1053,7 +1104,9 @@ export function PDV() {
       </div>
 
       {/* ÁREA PRINCIPAL */}
-      <main className="flex-1 flex flex-col overflow-hidden bg-[#0A0A0A]">
+      <main className={`flex-1 flex flex-col overflow-hidden ${
+        theme === 'light' ? 'bg-[#f0f2f5]' : 'bg-[#0A0A0A]'
+      }`}>
         {/* Dynamic content rendering based on active tab */}
         <div className={`flex-1 custom-scrollbar ${activeTab === 'consumo' ? 'overflow-hidden p-2 md:p-4 flex flex-col min-h-0' : 'overflow-y-auto p-4 md:p-8'}`}>
           <AnimatePresence mode="wait">
