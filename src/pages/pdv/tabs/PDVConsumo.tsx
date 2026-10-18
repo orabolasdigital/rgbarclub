@@ -962,16 +962,18 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Nome do Produto (+30% tamanho de fonte, grande leitura) */}
+                  {/* Nome do Produto (+30% tamanho de fonte, grande leitura - Estilo Datacaixa: Arial, regular, sem negrito) */}
                   <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-1">
-                    <h4 className={`font-oswald font-black text-lg sm:text-xl md:text-[21px] lg:text-[23px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
+                    <h4 className={`font-['Arial',sans-serif] font-normal text-[15px] sm:text-[16px] uppercase leading-tight line-clamp-2 text-center tracking-normal ${
                       isLight ? "text-slate-900" : "text-white"
                     }`}>
                       {p.name}
                     </h4>
 
-                    {/* Preço Menor (-40% tamanho de fonte, secundário e discreto) */}
-                    <div className="font-barlow font-bold text-xs sm:text-[13px] md:text-sm text-[#ff4d00] leading-none mt-1">
+                    {/* Linha do Valor (pelo menos 50% menor que a descrição, sem negrito, estilo Datacaixa) */}
+                    <div className={`font-['Arial',sans-serif] font-normal text-[8px] sm:text-[8px] leading-none mt-1.5 tracking-normal ${
+                      isLight ? "text-slate-900" : "text-white"
+                    }`}>
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
                   </div>
