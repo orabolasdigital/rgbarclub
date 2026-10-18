@@ -11,6 +11,12 @@ import {
   Square,
   MonitorPlay,
   Pencil,
+  ArrowsSplit,
+  Coins,
+  CheckCircle,
+  Wallet,
+  ArrowLeft,
+  ArrowRight,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -54,7 +60,9 @@ export function PDVFechamento({
   eventoCaixa,
   valorInicialCaixa,
   onFecharCaixa,
+  theme = "light",
 }: any) {
+  const isLight = theme === "light";
   const [comanda, setComanda] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -816,9 +824,19 @@ export function PDVFechamento({
     "Crédito",
   ]);
 
-  const [checkoutStep, setCheckoutStep] = useState<
-    "initial" | "payment_method" | "discount" | "ready"
-  >("initial");
+  type CheckoutStep =
+    | "initial"
+    | "tipo_pagamento"
+    | "parcial_valor"
+    | "parcial_forma1"
+    | "parcial_restante"
+    | "payment_method"
+    | "discount"
+    | "ready";
+
+  const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>("initial");
+  const [tipoPagamento, setTipoPagamento] = useState<"total" | "parcial">("total");
+  const [valorParcialInput, setValorParcialInput] = useState<string>("");
   const [askDiscount, setAskDiscount] = useState<boolean | null>(false);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
 
@@ -914,6 +932,8 @@ export function PDVFechamento({
     if (activeComandaId) {
       loadComanda(activeComandaId);
       setCheckoutStep("initial");
+      setTipoPagamento("total");
+      setValorParcialInput("");
       setFormaPgto("");
       setIsDividido(false);
       setSplitForma1("Dinheiro");
@@ -1821,11 +1841,19 @@ export function PDVFechamento({
   const totalLiquido = Math.max(0, totalBruto - desconto - creditoVoucher);
 
   return (
-    <div className="relative flex h-full w-full gap-6 pb-20 justify-center">
-      <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 h-fit bg-black border border-white/10 rounded overflow-hidden">
-        <div className="bg-[#0a0a0a] p-6 border-r border-white/10 flex flex-col h-[70vh]">
-          <div className="flex justify-between items-start mb-4 pb-4 border-b border-white/10">
-            <h2 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-wider">
+    <div className={`relative flex h-full w-full gap-6 pb-20 justify-center ${isLight ? "text-slate-800" : "text-white"}`}>
+      <div className={`w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 h-fit border rounded-xl overflow-hidden shadow-2xl ${
+        isLight ? "bg-white border-slate-200 shadow-slate-200/50" : "bg-black border-white/10"
+      }`}>
+        <div className={`p-6 border-r flex flex-col h-[70vh] ${
+          isLight ? "bg-[#f8fafc] border-slate-200 text-slate-800" : "bg-[#0a0a0a] border-white/10 text-white"
+        }`}>
+          <div className={`flex justify-between items-start mb-4 pb-4 border-b ${
+            isLight ? "border-slate-200" : "border-white/10"
+          }`}>
+            <h2 className={`font-oswald md:font-alfa font-bold text-2xl uppercase tracking-wider ${
+              isLight ? "text-slate-900" : "text-white"
+            }`}>
               Fechamento
             </h2>
             <div className="flex gap-2">
@@ -2049,18 +2077,20 @@ export function PDVFechamento({
           </div>
         </div>
 
-        <div className="p-6 flex flex-col h-[70vh] bg-[#111]">
+        <div className={`p-6 flex flex-col h-[70vh] ${isLight ? "bg-white text-slate-800" : "bg-[#111] text-white"}`}>
           {checkoutStep === "initial" && (
-            <div className="flex-1 flex flex-col items-center justify-center">
-              <h3 className="font-oswald md:font-alfa font-bold text-4xl text-white uppercase tracking-wider mb-2">
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
+              <span className={`text-xs font-oswald uppercase tracking-widest px-3 py-1 rounded-full mb-3 ${isLight ? "bg-orange-100 text-[#ff4d00] font-bold" : "bg-[#ff4d00]/10 text-[#ff4d00]"}`}>
+                Conferência de Comanda
+              </span>
+              <h3 className={`font-oswald md:font-alfa font-bold text-4xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
                 A Pagar: R$ {totalLiquido.toFixed(2).replace(".", ",")}
               </h3>
-              <p className="font-barlow text-gray-400 mb-8 max-w-sm text-center">
-                Inicie o fluxo de pagamento para conferir os métodos e finalizar
-                a comanda.
+              <p className={`font-barlow mb-8 max-w-sm text-center text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                Confira os itens consumidos ao lado e avance para escolher se o pagamento será total ou parcial.
               </p>
               <button
-                onClick={() => setCheckoutStep("payment_method")}
+                onClick={() => setCheckoutStep("tipo_pagamento")}
                 disabled={
                   !(comanda?.itens
                     ? comanda.itens.every(
@@ -2068,17 +2098,476 @@ export function PDVFechamento({
                       )
                     : true)
                 }
-                className={`w-full font-oswald font-bold text-2xl uppercase py-6 rounded tracking-widest transition-colors ${
+                className={`w-full font-oswald font-bold text-2xl uppercase py-5 rounded-lg tracking-widest transition-all ${
                   !(comanda?.itens
                     ? comanda.itens.every(
                         (_: any, idx: number) => checkedItems[idx],
                       )
                     : true)
-                    ? "bg-white/10 text-white/30 cursor-not-allowed"
-                    : "bg-[#ff4d00] text-black hover:bg-white shadow-[0_0_20px_rgba(255,77,0,0.3)]"
+                    ? isLight ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-white/10 text-white/30 cursor-not-allowed"
+                    : "bg-[#ff4d00] text-black hover:bg-[#ff6a2a] hover:text-white shadow-[0_0_20px_rgba(255,77,0,0.35)]"
                 }`}
               >
-                PAGAR AGORA
+                PAGAR AGORA →
+              </button>
+            </div>
+          )}
+
+          {checkoutStep === "tipo_pagamento" && (
+            <div className="flex-1 flex flex-col justify-between">
+              <div>
+                <div className="text-center mb-6">
+                  <span className={`text-[11px] font-oswald uppercase tracking-widest px-3 py-1 rounded-full ${isLight ? "bg-orange-100 text-[#ff4d00] font-bold" : "bg-[#ff4d00]/10 text-[#ff4d00]"}`}>
+                    Etapa 1 de 2 • Tipo de Pagamento
+                  </span>
+                  <h3 className={`font-oswald text-2xl uppercase tracking-wider font-bold mt-2 ${isLight ? "text-slate-900" : "text-white"}`}>
+                    Como o cliente deseja pagar?
+                  </h3>
+                  <p className={`font-barlow text-xs mt-1 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                    Total da Comanda: <strong className="text-[#ff4d00] font-bold">R$ {totalLiquido.toFixed(2).replace(".", ",")}</strong>
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4">
+                  {/* Opção 1: Pagamento Total */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoPagamento("total");
+                      setIsDividido(false);
+                      setCheckoutStep("payment_method");
+                    }}
+                    className={`p-5 rounded-xl border-2 text-left transition-all flex items-center justify-between group ${
+                      isLight
+                        ? "bg-white border-slate-200 hover:border-[#ff4d00] hover:shadow-lg hover:bg-orange-50/30"
+                        : "bg-black/60 border-white/15 hover:border-[#ff4d00] hover:bg-white/5"
+                    }`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-xl bg-green-500/15 text-green-500 border border-green-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <CheckCircle size={32} weight="fill" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-oswald uppercase tracking-wider px-2 py-0.5 rounded bg-green-500/20 text-green-600 font-bold inline-block mb-1">
+                          Recomendado • Quitação Total
+                        </span>
+                        <h4 className={`font-oswald text-xl uppercase font-bold tracking-wide ${isLight ? "text-slate-900" : "text-white"}`}>
+                          Pagamento Total
+                        </h4>
+                        <p className={`font-barlow text-xs ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                          Pagar o valor integral de uma vez (ou em 2 formas)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">A Pagar</span>
+                      <span className="font-oswald text-2xl font-bold text-green-500">
+                        R$ {totalLiquido.toFixed(2).replace(".", ",")}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Opção 2: Pagamento Parcial */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoPagamento("parcial");
+                      setValorParcialInput("");
+                      setCheckoutStep("parcial_valor");
+                    }}
+                    className={`p-5 rounded-xl border-2 text-left transition-all flex items-center justify-between group ${
+                      isLight
+                        ? "bg-white border-slate-200 hover:border-[#ff4d00] hover:shadow-lg hover:bg-orange-50/30"
+                        : "bg-black/60 border-white/15 hover:border-[#ff4d00] hover:bg-white/5"
+                    }`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-14 h-14 rounded-xl bg-[#ff4d00]/15 text-[#ff4d00] border border-[#ff4d00]/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <ArrowsSplit size={32} weight="bold" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-oswald uppercase tracking-wider px-2 py-0.5 rounded bg-[#ff4d00]/20 text-[#ff4d00] font-bold inline-block mb-1">
+                          Dividir em Partes
+                        </span>
+                        <h4 className={`font-oswald text-xl uppercase font-bold tracking-wide ${isLight ? "text-slate-900" : "text-white"}`}>
+                          Pagamento Parcial
+                        </h4>
+                        <p className={`font-barlow text-xs ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                          Informar um valor agora e depois o sistema calcula o restante
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-oswald uppercase text-gray-400 block tracking-wider">Modo</span>
+                      <span className="font-oswald text-sm font-bold text-[#ff4d00] uppercase">
+                        1ª Parte + Restante →
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`w-full border uppercase font-oswald text-sm py-3 rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                  isLight
+                    ? "border-slate-300 text-slate-700 hover:bg-slate-100"
+                    : "border-white/20 text-white hover:bg-white/5"
+                }`}
+                onClick={() => setCheckoutStep("initial")}
+              >
+                <ArrowLeft size={16} /> Voltar para Conferência
+              </button>
+            </div>
+          )}
+
+          {checkoutStep === "parcial_valor" && (
+            <div className="flex-1 flex flex-col justify-between">
+              <div>
+                <div className="text-center mb-5">
+                  <span className={`text-[11px] font-oswald uppercase tracking-widest px-3 py-1 rounded-full ${isLight ? "bg-orange-100 text-[#ff4d00] font-bold" : "bg-[#ff4d00]/10 text-[#ff4d00]"}`}>
+                    Pagamento Parcial • Etapa 1: Valor da 1ª Parcela
+                  </span>
+                  <h3 className={`font-oswald text-2xl uppercase tracking-wider font-bold mt-2 ${isLight ? "text-slate-900" : "text-white"}`}>
+                    Digite o Valor a Pagar Agora
+                  </h3>
+                  <p className={`font-barlow text-xs mt-1 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                    Total da Comanda: <strong className="text-white font-bold font-oswald text-sm">R$ {totalLiquido.toFixed(2).replace(".", ",")}</strong>
+                  </p>
+                </div>
+
+                {/* Input do valor parcial */}
+                <div className={`p-5 rounded-xl border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/60 border-white/15"}`}>
+                  <label className={`block font-oswald uppercase tracking-wider text-xs font-bold mb-2 ${isLight ? "text-slate-700" : "text-gray-300"}`}>
+                    Valor da 1ª Parcela (R$)
+                  </label>
+                  <div className="relative mb-3">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xl">R$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max={totalLiquido}
+                      value={valorParcialInput}
+                      onChange={(e) => setValorParcialInput(e.target.value)}
+                      placeholder="0,00"
+                      autoFocus
+                      className={`w-full border-2 rounded-lg p-3.5 pl-12 font-oswald font-bold text-3xl outline-none transition-all ${
+                        isLight
+                          ? "bg-white text-slate-900 border-slate-300 focus:border-[#ff4d00]"
+                          : "bg-black text-white border-white/20 focus:border-[#ff4d00]"
+                      }`}
+                    />
+                  </div>
+
+                  {/* Botões de Atalho */}
+                  <div className="flex gap-2 mb-4">
+                    <button
+                      type="button"
+                      onClick={() => setValorParcialInput((totalLiquido / 2).toFixed(2))}
+                      className={`flex-1 py-1.5 px-3 rounded text-xs font-oswald uppercase tracking-wider font-bold border transition-colors ${
+                        isLight
+                          ? "bg-white border-slate-300 text-slate-700 hover:bg-orange-50 hover:border-[#ff4d00]"
+                          : "bg-white/5 border-white/15 text-gray-300 hover:bg-white/10 hover:border-white/30"
+                      }`}
+                    >
+                      50% (R$ {(totalLiquido / 2).toFixed(2).replace(".", ",")})
+                    </button>
+                    {totalLiquido > 50 && (
+                      <button
+                        type="button"
+                        onClick={() => setValorParcialInput("50.00")}
+                        className={`py-1.5 px-3 rounded text-xs font-oswald uppercase tracking-wider font-bold border transition-colors ${
+                          isLight
+                            ? "bg-white border-slate-300 text-slate-700 hover:bg-orange-50 hover:border-[#ff4d00]"
+                            : "bg-white/5 border-white/15 text-gray-300 hover:bg-white/10 hover:border-white/30"
+                        }`}
+                      >
+                        R$ 50,00
+                      </button>
+                    )}
+                    {totalLiquido > 100 && (
+                      <button
+                        type="button"
+                        onClick={() => setValorParcialInput("100.00")}
+                        className={`py-1.5 px-3 rounded text-xs font-oswald uppercase tracking-wider font-bold border transition-colors ${
+                          isLight
+                            ? "bg-white border-slate-300 text-slate-700 hover:bg-orange-50 hover:border-[#ff4d00]"
+                            : "bg-white/5 border-white/15 text-gray-300 hover:bg-white/10 hover:border-white/30"
+                        }`}
+                      >
+                        R$ 100,00
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Previsão de cálculo */}
+                  {(() => {
+                    const parsedVal = Math.max(0, Number(valorParcialInput) || 0);
+                    const diff = Number((totalLiquido - parsedVal).toFixed(2));
+                    const isValido = parsedVal > 0 && parsedVal < totalLiquido;
+                    const isMaiorOuIgual = parsedVal >= totalLiquido && parsedVal > 0;
+
+                    if (isMaiorOuIgual) {
+                      return (
+                        <div className="p-3 rounded-lg bg-red-500/15 border border-red-500/40 text-red-400 text-xs font-barlow">
+                          ⚠️ O valor parcial deve ser <strong>menor</strong> que o total (R$ {totalLiquido.toFixed(2).replace(".", ",")}). Para quitar tudo, volte e escolha <strong>Pagamento Total</strong>.
+                        </div>
+                      );
+                    }
+
+                    if (parsedVal > 0 && isValido) {
+                      return (
+                        <div className={`p-3 rounded-lg border text-xs font-barlow space-y-1.5 ${
+                          isLight ? "bg-white border-slate-200 text-slate-700" : "bg-black/40 border-white/10 text-gray-300"
+                        }`}>
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-400">1ª Parcela a Pagar Agora:</span>
+                            <strong className={`${isLight ? "text-slate-900" : "text-white"} font-oswald text-sm`}>R$ {parsedVal.toFixed(2).replace(".", ",")}</strong>
+                          </div>
+                          <div className="flex justify-between items-center pt-1 border-t border-white/10">
+                            <span className="text-[#ff4d00] font-bold">Valor Restante a Pagar em Seguida:</span>
+                            <strong className="text-[#ff4d00] font-oswald text-base">R$ {diff.toFixed(2).replace(".", ",")}</strong>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <p className={`text-xs font-barlow ${isLight ? "text-slate-400" : "text-gray-500"}`}>
+                        Digite o valor que o cliente vai pagar nesta primeira parcela.
+                      </p>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-4">
+                <button
+                  type="button"
+                  className={`border uppercase font-oswald text-sm py-3 px-5 rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
+                    isLight
+                      ? "border-slate-300 text-slate-700 hover:bg-slate-100"
+                      : "border-white/20 text-white hover:bg-white/5"
+                  }`}
+                  onClick={() => setCheckoutStep("tipo_pagamento")}
+                >
+                  <ArrowLeft size={16} /> Voltar
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    !(Number(valorParcialInput) > 0 && Number(valorParcialInput) < totalLiquido)
+                  }
+                  onClick={() => {
+                    const parsedVal = Number(valorParcialInput);
+                    setSplitValor1(parsedVal);
+                    setSplitValor2(Number((totalLiquido - parsedVal).toFixed(2)));
+                    setCheckoutStep("parcial_forma1");
+                  }}
+                  className="flex-1 bg-[#ff4d00] hover:bg-[#ff6a2a] text-black font-oswald font-bold text-base uppercase py-3.5 rounded-lg tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-lg flex items-center justify-center gap-2"
+                >
+                  Avançar para Formas de Pagamento <ArrowRight size={18} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {checkoutStep === "parcial_forma1" && (
+            <div className="flex-1 flex flex-col justify-between">
+              <div>
+                <div className="text-center mb-5">
+                  <span className={`text-[11px] font-oswald uppercase tracking-widest px-3 py-1 rounded-full ${isLight ? "bg-orange-100 text-[#ff4d00] font-bold" : "bg-[#ff4d00]/10 text-[#ff4d00]"}`}>
+                    Pagamento Parcial • Etapa 2: Forma da 1ª Parcela
+                  </span>
+                  <h3 className={`font-oswald text-2xl uppercase tracking-wider font-bold mt-2 ${isLight ? "text-slate-900" : "text-white"}`}>
+                    Forma de Pgto da 1ª Parcela
+                  </h3>
+                  <div className="mt-2 inline-flex items-center gap-2 bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-3 py-1 rounded-lg">
+                    <span className="text-xs text-gray-300 font-barlow">Valor a pagar agora:</span>
+                    <strong className="text-lg font-oswald font-bold text-[#ff4d00]">
+                      R$ {Number(splitValor1 || 0).toFixed(2).replace(".", ",")}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  {pagamentosAceitos.map((pg) => {
+                    let IconComponent = Bank;
+                    const pgLow = (pg || "").toString().toLowerCase();
+
+                    if (pgLow.includes("dinheiro")) {
+                      IconComponent = Money;
+                    } else if (pgLow.includes("pix")) {
+                      IconComponent = Bank;
+                    } else {
+                      IconComponent = CreditCard;
+                    }
+
+                    return (
+                      <button
+                        key={`parcial1_${pg}`}
+                        type="button"
+                        onClick={() => {
+                          setSplitForma1(String(pg));
+                          setCheckoutStep("parcial_restante");
+                        }}
+                        className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center gap-2.5 transition-all group ${
+                          isLight
+                            ? "bg-white border-slate-200 text-slate-800 hover:border-[#ff4d00] hover:shadow-md"
+                            : "bg-black border-white/15 text-white hover:border-[#ff4d00] hover:bg-white/5"
+                        }`}
+                      >
+                        <IconComponent
+                          size={32}
+                          className="group-hover:scale-110 transition-transform text-[#ff4d00]"
+                          weight={
+                            pgLow.includes("crédito") || pgLow.includes("credito")
+                              ? "fill"
+                              : "regular"
+                          }
+                        />
+                        <span className="font-oswald uppercase tracking-widest text-sm font-bold">
+                          {String(pg)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`w-full border uppercase font-oswald text-sm py-3 rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                  isLight
+                    ? "border-slate-300 text-slate-700 hover:bg-slate-100"
+                    : "border-white/20 text-white hover:bg-white/5"
+                }`}
+                onClick={() => setCheckoutStep("parcial_valor")}
+              >
+                <ArrowLeft size={16} /> Voltar para Alterar Valor
+              </button>
+            </div>
+          )}
+
+          {checkoutStep === "parcial_restante" && (
+            <div className="flex-1 flex flex-col justify-between">
+              <div>
+                <div className="text-center mb-4">
+                  <span className={`text-[11px] font-oswald uppercase tracking-widest px-3 py-1 rounded-full ${isLight ? "bg-orange-100 text-[#ff4d00] font-bold" : "bg-[#ff4d00]/10 text-[#ff4d00]"}`}>
+                    Pagamento Parcial • Etapa Final: Quitação do Saldo
+                  </span>
+                  <h3 className={`font-oswald text-2xl uppercase tracking-wider font-bold mt-2 ${isLight ? "text-slate-900" : "text-white"}`}>
+                    Pagar o Valor Restante
+                  </h3>
+                </div>
+
+                {/* Card de resumo da 1ª parte já definida */}
+                <div className={`p-3.5 rounded-lg border mb-3 flex justify-between items-center ${
+                  isLight ? "bg-green-50 border-green-200" : "bg-green-500/10 border-green-500/30"
+                }`}>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-green-500/20 text-green-500 flex items-center justify-center font-bold">
+                      ✓
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-oswald uppercase tracking-wider text-green-600 block font-bold">
+                        1ª Parcela Registrada
+                      </span>
+                      <strong className={`font-oswald text-sm ${isLight ? "text-slate-900" : "text-white"}`}>
+                        R$ {Number(splitValor1 || 0).toFixed(2).replace(".", ",")} no {splitForma1}
+                      </strong>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep("parcial_forma1")}
+                    className="text-xs font-barlow text-gray-400 hover:text-[#ff4d00] underline"
+                  >
+                    Alterar
+                  </button>
+                </div>
+
+                {/* Card de Destaque: VALOR RESTANTE DO TOTAL DA COMANDA */}
+                <div className={`p-4 rounded-xl border-2 text-center mb-4 shadow-lg ${
+                  isLight
+                    ? "bg-orange-50/50 border-[#ff4d00]"
+                    : "bg-black/70 border-[#ff4d00]/60"
+                }`}>
+                  <span className="text-[11px] font-oswald uppercase tracking-widest text-[#ff4d00] font-bold block mb-1">
+                    VALOR RESTANTE DO TOTAL DA COMANDA
+                  </span>
+                  <strong className="font-oswald font-bold text-4xl text-[#ff4d00] block tracking-wide">
+                    R$ {Number(splitValor2 || 0).toFixed(2).replace(".", ",")}
+                  </strong>
+                  <span className={`text-[11px] font-barlow block mt-1 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                    Calculado: Total (R$ {totalLiquido.toFixed(2).replace(".", ",")}) - 1ª Parcela (R$ {Number(splitValor1 || 0).toFixed(2).replace(".", ",")})
+                  </span>
+                </div>
+
+                <p className={`font-oswald text-xs uppercase tracking-wider text-center mb-3 font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>
+                  Selecione a Forma de Pagamento do Valor Restante:
+                </p>
+
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  {pagamentosAceitos.map((pg) => {
+                    let IconComponent = Bank;
+                    const pgLow = (pg || "").toString().toLowerCase();
+
+                    if (pgLow.includes("dinheiro")) {
+                      IconComponent = Money;
+                    } else if (pgLow.includes("pix")) {
+                      IconComponent = Bank;
+                    } else {
+                      IconComponent = CreditCard;
+                    }
+
+                    return (
+                      <button
+                        key={`parcial2_${pg}`}
+                        type="button"
+                        onClick={() => {
+                          setSplitForma2(String(pg));
+                          setFormaPgto("Dividido");
+                          setIsDividido(true);
+                          setAskDiscount(false);
+                          setDesconto(0);
+                          setCheckoutStep("ready");
+                        }}
+                        className={`p-3.5 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all group ${
+                          isLight
+                            ? "bg-white border-slate-200 text-slate-800 hover:border-[#00bdae] hover:shadow-md"
+                            : "bg-black border-white/15 text-white hover:border-[#00bdae] hover:bg-white/5"
+                        }`}
+                      >
+                        <IconComponent
+                          size={28}
+                          className="group-hover:scale-110 transition-transform text-[#00bdae]"
+                          weight={
+                            pgLow.includes("crédito") || pgLow.includes("credito")
+                              ? "fill"
+                              : "regular"
+                          }
+                        />
+                        <span className="font-oswald uppercase tracking-wider text-xs font-bold">
+                          {String(pg)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`w-full border uppercase font-oswald text-sm py-3 rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                  isLight
+                    ? "border-slate-300 text-slate-700 hover:bg-slate-100"
+                    : "border-white/20 text-white hover:bg-white/5"
+                }`}
+                onClick={() => setCheckoutStep("parcial_forma1")}
+              >
+                <ArrowLeft size={16} /> Voltar para 1ª Forma
               </button>
             </div>
           )}
@@ -2370,14 +2859,16 @@ export function PDVFechamento({
               )}
 
               <button
-                className="w-full border border-white/20 text-white uppercase font-oswald text-sm mt-4 py-3 rounded hover:bg-white/5 transition-colors"
+                className={`w-full border uppercase font-oswald text-sm mt-4 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                  isLight ? "border-slate-300 text-slate-700 hover:bg-slate-100" : "border-white/20 text-white hover:bg-white/5"
+                }`}
                 onClick={() => {
-                  setCheckoutStep("initial");
+                  setCheckoutStep("tipo_pagamento");
                   setFormaPgto("");
                   setIsDividido(false);
                 }}
               >
-                Voltar
+                <ArrowLeft size={16} /> Voltar para Escolha de Pagamento
               </button>
             </div>
           )}
@@ -2472,18 +2963,20 @@ export function PDVFechamento({
                       Forma de Pgto:
                     </span>
                     <span className="font-oswald uppercase text-white tracking-widest">
-                      {isDividido || formaPgto === "Dividido" ? "2 Formas (Dividido)" : formaPgto}
+                      {isDividido || formaPgto === "Dividido"
+                        ? (tipoPagamento === "parcial" ? "Pagamento Parcial (2 Formas)" : "2 Formas (Dividido)")
+                        : formaPgto}
                     </span>
                   </div>
                   {(isDividido || formaPgto === "Dividido") && (
-                    <div className="bg-white/5 rounded p-2.5 mt-2 space-y-1 font-barlow text-xs text-gray-300">
-                      <div className="flex justify-between">
-                        <span className="text-[#ff4d00]">1ª Forma ({splitForma1}):</span>
-                        <strong className="text-white">R$ {Number(splitValor1 || 0).toFixed(2).replace(".", ",")}</strong>
+                    <div className="bg-white/5 rounded p-2.5 mt-2 space-y-1.5 font-barlow text-xs text-gray-300">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[#ff4d00] font-bold">1ª Parcela ({splitForma1}):</span>
+                        <strong className="text-white font-oswald text-sm">R$ {Number(splitValor1 || 0).toFixed(2).replace(".", ",")}</strong>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#00bdae]">2ª Forma ({splitForma2}):</span>
-                        <strong className="text-white">R$ {Number(splitValor2 || 0).toFixed(2).replace(".", ",")}</strong>
+                      <div className="flex justify-between items-center">
+                        <span className="text-[#00bdae] font-bold">{tipoPagamento === "parcial" ? "Valor Restante" : "2ª Parcela"} ({splitForma2}):</span>
+                        <strong className="text-white font-oswald text-sm">R$ {Number(splitValor2 || 0).toFixed(2).replace(".", ",")}</strong>
                       </div>
                     </div>
                   )}
@@ -2546,9 +3039,15 @@ export function PDVFechamento({
 
               <div className="flex gap-4 mt-6">
                 <button
-                  className="border border-white/20 text-white hover:bg-white/5 px-6 rounded font-oswald uppercase text-sm w-32"
+                  className={`border px-6 rounded-lg font-oswald uppercase text-sm w-36 transition-colors ${
+                    isLight ? "border-slate-300 text-slate-700 hover:bg-slate-100" : "border-white/20 text-white hover:bg-white/5"
+                  }`}
                   onClick={() => {
-                    setCheckoutStep("payment_method");
+                    if (tipoPagamento === "parcial") {
+                      setCheckoutStep("parcial_restante");
+                    } else {
+                      setCheckoutStep("payment_method");
+                    }
                   }}
                 >
                   Voltar
