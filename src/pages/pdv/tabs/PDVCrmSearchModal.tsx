@@ -49,6 +49,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [view, setView] = useState<'search' | 'new' | 'ingresso' | 'confirm_client'>('search');
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [clientVisitsCount, setClientVisitsCount] = useState<number | null>(null);
+  const [clientVisits90Days, setClientVisits90Days] = useState<number>(0);
+  const [hasStarVisits, setHasStarVisits] = useState<boolean>(false);
+  const [isNewlyCreatedClient, setIsNewlyCreatedClient] = useState<boolean>(false);
 
   // New Client Form
   const [nome, setNome] = useState('');
@@ -597,31 +600,63 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         setSelectedClient(currentClientData);
       }
 
-      // Contagem de visitas anteriores do cliente
+      // Contagem de visitas anteriores do cliente (total e últimos 90 dias)
       try {
-        const pastIds = new Set<string>();
+        const pastComandasMap = new Map<string, any>();
+        const addToMap = (snap: any) => {
+          snap.forEach((d: any) => {
+            if (!pastComandasMap.has(d.id)) {
+              pastComandasMap.set(d.id, { id: d.id, ...d.data() });
+            }
+          });
+        };
+
         const queriesList: any[] = [];
         if (currentClientData.id && currentClientData.id !== 'reservado_temp') {
-          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteId', '==', currentClientData.id))).then(s => s.forEach(d => pastIds.add(d.id))).catch(() => {}));
+          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteId', '==', currentClientData.id))).then(addToMap).catch(() => {}));
         }
         const cleanE = (currentClientData.email || '').toLowerCase().trim();
         if (cleanE) {
-          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteEmail', '==', cleanE))).then(s => s.forEach(d => pastIds.add(d.id))).catch(() => {}));
+          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteEmail', '==', cleanE))).then(addToMap).catch(() => {}));
         }
         const cleanC = (currentClientData.cpf || currentClientData.documento || '').replace(/\D/g, '');
         if (cleanC && cleanC.length >= 11) {
-          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteCpf', '==', cleanC))).then(s => s.forEach(d => pastIds.add(d.id))).catch(() => {}));
+          queriesList.push(getDocs(query(collection(db, 'comandas'), where('clienteCpf', '==', cleanC))).then(addToMap).catch(() => {}));
         }
         await Promise.all(queriesList);
+
+        const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+        const nowMs = Date.now();
+        let visitsLast90Days = 0;
+
+        pastComandasMap.forEach((c) => {
+          const dStr = c.horaEntrada || c.createdAt || c.data || c.horaSaida;
+          if (dStr) {
+            const t = new Date(dStr).getTime();
+            if (!isNaN(t) && (nowMs - t) <= ninetyDaysMs) {
+              visitsLast90Days++;
+            }
+          }
+        });
 
         let histVisits = 0;
         (currentClientData.historico || []).forEach((h: any) => {
           const desc = (h.description || '').toLowerCase();
-          if (desc.includes('importado via planilha pdv')) histVisits++;
+          if (desc.includes('importado via planilha pdv') || desc.includes('visita')) {
+            histVisits++;
+            if (h.date) {
+              const t = new Date(h.date).getTime();
+              if (!isNaN(t) && (nowMs - t) <= ninetyDaysMs) {
+                visitsLast90Days++;
+              }
+            }
+          }
         });
 
-        const totalVisits = pastIds.size + histVisits;
+        const totalVisits = pastComandasMap.size + histVisits;
         setClientVisitsCount(totalVisits);
+        setClientVisits90Days(visitsLast90Days);
+        setHasStarVisits(visitsLast90Days >= 15);
       } catch (errVisits) {
         console.warn("[PDV] Erro ao calcular visitas do cliente:", errVisits);
       }
@@ -819,6 +854,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     if (isDocCpf && docType !== 'cpf') setDocType('cpf');
     setCpf(isDocCpf ? formatCPF(docNum) : docNum);
     setSelectedClient(cli);
+    setIsNewlyCreatedClient(false);
     setFormErrors({});
 
     const cleanW = (cli.whatsapp || cli.telefone || cli.phone || '').replace(/\D/g, '');
@@ -956,6 +992,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     }
     
     setSelectedClient({ id: newLeadRef.id, ...cliData });
+    setIsNewlyCreatedClient(true);
+    setClientVisitsCount(0);
+    setClientVisits90Days(0);
+    setHasStarVisits(false);
     setFormErrors({});
     setDuplicateClientMatch(null);
     setConflictModalMatch(null);
@@ -1493,6 +1533,24 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const capBase = Number(eventoCaixa?.capacidadeBase || eventoCaixa?.locacaoData?.capacidadeBase || 6);
     const isParticipanteExtra = isLocacao && (openLocacaoCount >= capBase);
 
+    const isAniversarianteVal = (tipoIngresso === 'promo' && subTipoPromo?.toLowerCase().includes('aniversar')) || (tipoIngresso === 'vip' && subTipoVip === 'aniversariante');
+    const isVipVal = tipoIngresso === 'vip' || tipoIngresso.includes('cortesia') || subTipoVip?.toLowerCase().includes('cortesia');
+    const isAntecipadoVal = tipoIngresso === 'site' || !!codigoSite;
+    const isPromoVal = tipoIngresso === 'promo';
+
+    // REGRA DE TAG:
+    // - TAG NOVO: apenas se foi cadastrado agora no balcão pela primeira vez OU primeira compra no site
+    // - TAG CLIENTE: quando o cliente já possui cadastro prévio no banco de dados
+    let isNovoClienteVal = false;
+    if (tipoIngresso === 'site') {
+      isNovoClienteVal = (clientVisitsCount === 0);
+    } else {
+      isNovoClienteVal = !!isNewlyCreatedClient;
+    }
+
+    // Estrelinha na tag quando o cliente tiver mais de 15 visitas em 90 dias
+    const hasStarVisitsVal = (clientVisits90Days >= 15);
+
     const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
     batch.set(comandaRef, {
@@ -1518,14 +1576,16 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        isLocacao: isLocacao,
        isParticipanteExtra: isParticipanteExtra,
        locacaoNome: isLocacao ? (eventoCaixa?.title || 'Locação') : '',
-       contratantePrincipal: isLocacao ? `${eventoCaixa?.locacaoData?.contratanteNome || ''} ${eventoCaixa?.locacaoData?.contratanteSobrenome || ''}`.trim() : ''
+       contratantePrincipal: isLocacao ? `${eventoCaixa?.locacaoData?.contratanteNome || ''} ${eventoCaixa?.locacaoData?.contratanteSobrenome || ''}`.trim() : '',
+       isNovoCliente: isNovoClienteVal,
+       temEstrelaVisitas: hasStarVisitsVal,
+       visitas90Dias: clientVisits90Days,
+       totalVisitas: clientVisitsCount || 0,
+       isAniversariante: isAniversarianteVal,
+       isVipCortesia: isVipVal,
+       isAntecipado: isAntecipadoVal,
+       isPromo: isPromoVal
     });
-
-    const isAniversarianteVal = (tipoIngresso === 'promo' && subTipoPromo?.toLowerCase().includes('aniversar')) || (tipoIngresso === 'vip' && subTipoVip === 'aniversariante');
-    const isVipVal = tipoIngresso === 'vip' || tipoIngresso.includes('cortesia') || subTipoVip?.toLowerCase().includes('cortesia');
-    const isAntecipadoVal = tipoIngresso === 'site' || !!codigoSite;
-    const isPromoVal = tipoIngresso === 'promo';
-    const isNovoClienteVal = !!(clientVisitsCount === 0 || selectedClient?.tags?.includes('NEW') || selectedClient?.tags?.includes('NOVO') || voucherValidado);
 
     batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
        status: 'ocupado',
@@ -1539,6 +1599,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        subTipoIngresso: tipoIngresso === 'vip' ? subTipoVip : (tipoIngresso === 'promo' ? subTipoPromo : null),
        codigoSite: tipoIngresso === 'site' ? codigoSite : null,
        isNovoCliente: isNovoClienteVal,
+       temEstrelaVisitas: hasStarVisitsVal,
+       visitas90Dias: clientVisits90Days,
+       totalVisitas: clientVisitsCount || 0,
        isAniversariante: isAniversarianteVal,
        isVipCortesia: isVipVal,
        isAntecipado: isAntecipadoVal,

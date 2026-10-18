@@ -124,6 +124,59 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   const [categorias, setCategorias] = useState<string[]>([]);
   const [catConfig, setCatConfig] = useState<any[]>([]);
   const [comandasAbertasMap, setComandasAbertasMap] = useState<Record<string, any>>({});
+  const [clientsWithStar, setClientsWithStar] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const checkClientsStar = async () => {
+      const activeComandas = Object.values(comandasAbertasMap);
+      if (activeComandas.length === 0) return;
+
+      const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+      const newStarMap: Record<string, boolean> = { ...clientsWithStar };
+      let hasChanges = false;
+
+      for (const cmd of activeComandas) {
+        const cId = cmd.clienteId;
+        const cCpf = (cmd.clienteCpf || '').replace(/\D/g, '');
+        const key = cId || cCpf;
+        if (!key || newStarMap[key] !== undefined) continue;
+
+        if (cmd.temEstrelaVisitas !== undefined) {
+          newStarMap[key] = !!cmd.temEstrelaVisitas;
+          hasChanges = true;
+          continue;
+        }
+
+        try {
+          const pastSnap = await getDocs(
+            query(collection(db, 'comandas'), where('clienteId', '==', cId))
+          );
+          let count90 = 0;
+          pastSnap.forEach((d) => {
+            const data = d.data();
+            const dStr = data.horaEntrada || data.createdAt || data.data || data.horaSaida;
+            if (dStr) {
+              const t = new Date(dStr).getTime();
+              if (!isNaN(t) && (nowMs - t) <= ninetyDaysMs) {
+                count90++;
+              }
+            }
+          });
+          newStarMap[key] = count90 >= 15;
+          hasChanges = true;
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      if (hasChanges) {
+        setClientsWithStar(newStarMap);
+      }
+    };
+
+    checkClientsStar();
+  }, [comandasAbertasMap]);
 
   const getIconForCategory = (cat: string) => {
      const cfg = catConfig.find(c => c.nome === cat);
@@ -687,6 +740,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         const isNovoCliente = !!(fromArm.isNovoCliente || comandaData?.isNovoCliente);
         const isAntecipado = !!(fromArm.isAntecipado || comandaData?.isAntecipado || (tipoIngresso && tipoIngresso.toLowerCase().includes('site')));
         const isPromo = !!(fromArm.isPromo || comandaData?.isPromo || (tipoIngresso && tipoIngresso.toLowerCase().includes('promo')));
+        const temEstrelaVisitas = !!(fromArm.temEstrelaVisitas || comandaData?.temEstrelaVisitas || (Number(fromArm.visitas90Dias || comandaData?.visitas90Dias || 0) >= 15));
+        const visitas90Dias = Number(fromArm.visitas90Dias || comandaData?.visitas90Dias || 0);
+        const totalVisitas = Number(fromArm.totalVisitas || comandaData?.totalVisitas || 0);
 
         // 1. Update comanda to point to new armário
         const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
@@ -710,6 +766,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            isVipCortesia,
            isAniversariante,
            isNovoCliente,
+           temEstrelaVisitas,
+           visitas90Dias,
+           totalVisitas,
            isAntecipado,
            isPromo,
            codigoSite: fromArm.codigoSite || comandaData?.ingresso?.codigoSite || null
@@ -729,6 +788,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            subTipoIngresso: null,
            codigoSite: null,
            isNovoCliente: false,
+           temEstrelaVisitas: false,
+           visitas90Dias: 0,
+           totalVisitas: 0,
            isAniversariante: false,
            isVipCortesia: false,
            isAntecipado: false,
@@ -1034,15 +1096,23 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return null;
     }
 
-    const tipoIng = (comanda?.ingresso?.tipo || comanda?.tipoIngresso || arm.tipoIngresso || '').toLowerCase();
-    const subTipoIng = (comanda?.ingresso?.subTipo || comanda?.subTipoIngresso || arm.subTipoIngresso || '').toLowerCase();
-
     // 1. Overdue (+24h)
     if (arm.status === 'ocupado' && isOver24h(arm.horaEntrada)) {
       return { label: '+24H', bgClass: 'bg-red-600 text-white font-black' };
     }
 
-    // 2. Aniversariante
+    // 2. TAG antecipado enquanto NÃO ATIVADO (status === 'reservado')
+    if (arm.status === 'reservado') {
+      if (isEventPast(arm.eventDate)) {
+        return { label: 'SEM CAIXA', bgClass: 'bg-amber-600 text-white font-black' };
+      }
+      return { label: 'ANTECIPADO', bgClass: 'bg-purple-600 text-white font-black' };
+    }
+
+    const tipoIng = (comanda?.ingresso?.tipo || comanda?.tipoIngresso || arm.tipoIngresso || '').toLowerCase();
+    const subTipoIng = (comanda?.ingresso?.subTipo || comanda?.subTipoIngresso || arm.subTipoIngresso || '').toLowerCase();
+
+    // 3. TAG vip (cortesia, niver)
     const isAniv = !!(
       arm.isAniversariante ||
       comanda?.isAniversariante ||
@@ -1050,10 +1120,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       tipoIng.includes('aniver')
     );
     if (isAniv) {
-      return { label: 'ANIVERSÁRIO', bgClass: 'bg-pink-600 text-white font-black' };
+      return { label: 'NIVER', bgClass: 'bg-pink-600 text-white font-black' };
     }
 
-    // 3. VIP / Cortesia
     const isVip = !!(
       arm.isVipCortesia ||
       comanda?.isVipCortesia ||
@@ -1070,40 +1139,34 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       };
     }
 
-    // 4. Promoção
+    // 4. TAG promo (desafio, club fist, all leather, 1ªHora)
     const isPromo = !!(
       arm.isPromo ||
       comanda?.isPromo ||
       tipoIng.includes('promo') ||
-      subTipoIng.includes('promo')
+      subTipoIng.includes('promo') ||
+      subTipoIng.includes('desafio') ||
+      subTipoIng.includes('fist') ||
+      subTipoIng.includes('leather') ||
+      subTipoIng.includes('1ª') ||
+      subTipoIng.includes('1a')
     );
     if (isPromo) {
       return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
     }
 
-    // 5. Reserva do Site / Antecipado
-    const isReservado = !!(
-      arm.status === 'reservado' ||
-      (arm.status === 'ocupado' && arm.isAntecipado) ||
-      (arm.status === 'ocupado' && arm.codigoSite) ||
+    // Identificação de Antecipado Ativado vs Balcão
+    const isAntecipado = !!(
+      arm.isAntecipado ||
       comanda?.isAntecipado ||
+      arm.codigoSite ||
       comanda?.codigoSite ||
       comanda?.voucher ||
       tipoIng.includes('site') ||
       tipoIng.includes('antecip')
     );
-    if (isReservado) {
-      const isComandaAberta = arm.status === 'ocupado' || !!arm.comandaAtualId || !!comanda;
-      if (isComandaAberta) {
-        return { label: 'ANTECIPADO', bgClass: 'bg-purple-600 text-white font-black' };
-      }
-      if (isEventPast(arm.eventDate)) {
-        return { label: 'SEM CAIXA', bgClass: 'bg-amber-600 text-white font-black' };
-      }
-      return { label: 'RESERVADO', bgClass: 'bg-purple-600 text-white font-black' };
-    }
 
-    // 6. Cliente Novo (1ª vez / voucher de boas-vindas)
+    // TAG novo: quando é cadastro pela primeira vez no balcão ou compra pela primeira vez no site
     const isNovo = !!(
       arm.isNovoCliente ||
       comanda?.isNovoCliente ||
@@ -1111,11 +1174,40 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       tipoIng.includes('novo') ||
       tipoIng.includes('primeira')
     );
+
+    // Estrela para clientes com mais de 15 visitas em 90 dias
+    const clientKey = comanda?.clienteId || (comanda?.clienteCpf ? (comanda.clienteCpf || '').replace(/\D/g, '') : '') || (arm?.clienteCpf ? (arm.clienteCpf || '').replace(/\D/g, '') : '');
+    const temEstrela = !!(
+      arm.temEstrelaVisitas ||
+      comanda?.temEstrelaVisitas ||
+      (typeof arm.visitas90Dias === 'number' && arm.visitas90Dias >= 15) ||
+      (typeof comanda?.visitas90Dias === 'number' && comanda.visitas90Dias >= 15) ||
+      (clientKey && clientsWithStar[clientKey])
+    );
+
+    // 5. TAG antecipado que foi ativado (vira novo ou cliente, mas mantem a cor de antecipado roxa bg-purple-600)
+    if (isAntecipado) {
+      if (isNovo) {
+        return { label: 'NOVO', bgClass: 'bg-purple-600 text-white font-black' };
+      }
+      return { 
+        label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', 
+        bgClass: 'bg-purple-600 text-white font-black' 
+      };
+    }
+
+    // 6. Balcão normal:
     if (isNovo) {
       return { label: 'NOVO', bgClass: 'bg-blue-600 text-white font-black' };
     }
 
-    return null;
+    // TAG cliente: já tem cadastro no banco de dados. Mais de 15 visitas em 90 dias ganha estrela
+    return {
+      label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE',
+      bgClass: temEstrela 
+        ? 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]' 
+        : 'bg-slate-700 text-white font-black border border-white/20'
+    };
   };
 
   return (
@@ -1129,9 +1221,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         <div className="flex gap-4 font-oswald text-xs uppercase tracking-widest bg-white/5 p-3 rounded flex-wrap">
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-blue-500"></div> Livre</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-green-500"></div> Ocupado</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div> Reservado</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div> Antecipado</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-500"></div> Sem Caixa</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-red-600"></div> Em aberto</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-red-600"></div> +24h</div>
         </div>
       </div>
 

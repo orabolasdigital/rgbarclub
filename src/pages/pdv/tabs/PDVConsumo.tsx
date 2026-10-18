@@ -282,6 +282,53 @@ export function PDVConsumo({
      }
   };
 
+  const getComandaClassificationTag = (cmd: any): { label: string; bgClass: string } => {
+    if (!cmd) return { label: 'CLIENTE', bgClass: 'bg-slate-700 text-white font-black border border-white/20' };
+
+    const tipoIng = (cmd.ingresso?.tipo || cmd.tipoIngresso || '').toLowerCase();
+    const subTipoIng = (cmd.ingresso?.subTipo || cmd.subTipoIngresso || '').toLowerCase();
+
+    // 1. VIP / Cortesia / Niver
+    const isAniv = !!(cmd.isAniversariante || subTipoIng.includes('aniver') || tipoIng.includes('aniver'));
+    if (isAniv) {
+      return { label: 'NIVER', bgClass: 'bg-pink-600 text-white font-black' };
+    }
+    const isVip = !!(cmd.isVipCortesia || tipoIng.includes('vip') || tipoIng.includes('cortesia') || subTipoIng.includes('vip') || subTipoIng.includes('cortesia'));
+    if (isVip) {
+      const isCortesia = tipoIng.includes('cortesia') || subTipoIng.includes('cortesia');
+      return { label: isCortesia ? 'CORTESIA' : 'VIP', bgClass: 'bg-amber-500 text-black font-black' };
+    }
+
+    // 2. Promo
+    const isPromo = !!(cmd.isPromo || tipoIng.includes('promo') || subTipoIng.includes('promo') || subTipoIng.includes('desafio') || subTipoIng.includes('fist') || subTipoIng.includes('leather') || subTipoIng.includes('1ª') || subTipoIng.includes('1a'));
+    if (isPromo) {
+      return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
+    }
+
+    // 3. Antecipado
+    const isAntecipado = !!(cmd.isAntecipado || cmd.codigoSite || cmd.voucher || tipoIng.includes('site') || tipoIng.includes('antecip'));
+    const isNovo = !!(cmd.isNovoCliente || subTipoIng.includes('novo') || tipoIng.includes('novo') || tipoIng.includes('primeira'));
+    const temEstrela = !!(cmd.temEstrelaVisitas || (typeof cmd.visitas90Dias === 'number' && cmd.visitas90Dias >= 15));
+
+    if (isAntecipado) {
+      if (isNovo) {
+        return { label: 'NOVO', bgClass: 'bg-purple-600 text-white font-black' };
+      }
+      return { label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', bgClass: 'bg-purple-600 text-white font-black' };
+    }
+
+    // 4. Balcao Normal
+    if (isNovo) {
+      return { label: 'NOVO', bgClass: 'bg-blue-600 text-white font-black' };
+    }
+    return {
+      label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE',
+      bgClass: temEstrela 
+        ? 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]' 
+        : 'bg-slate-700 text-white font-black border border-white/20'
+    };
+  };
+
   const openEditClientModal = () => {
      const parts = (comanda?.clienteNome || '').split(' ');
      setEditClientNome(formatName(parts[0] || ''));
@@ -1059,7 +1106,7 @@ export function PDVConsumo({
               </div>
             </div>
 
-            {/* Linha 2: Nome do Cliente + Tag de Pontuação na MESMA LINHA */}
+            {/* Linha 2: Nome do Cliente + Tag de Classificação + Tag de Pontuação na MESMA LINHA */}
             <div className="flex justify-between items-center gap-2 mb-1.5 w-full">
               <div className="flex items-center gap-1.5 min-w-0 flex-1">
                 <span className={`font-barlow font-bold uppercase text-base leading-tight truncate ${
@@ -1068,13 +1115,23 @@ export function PDVConsumo({
                   {comanda?.clienteNome || "Carregando..."}
                 </span>
                 {comanda?.clienteNome && (
-                  <button
-                    onClick={openEditClientModal}
-                    className="text-gray-400 hover:text-[#ff4d00] transition p-0.5 rounded hover:bg-white/10"
-                    title="Editar dados do cliente"
-                  >
-                    <PencilSimple size={14} />
-                  </button>
+                  <>
+                    <button
+                      onClick={openEditClientModal}
+                      className="text-gray-400 hover:text-[#ff4d00] transition p-0.5 rounded hover:bg-white/10"
+                      title="Editar dados do cliente"
+                    >
+                      <PencilSimple size={14} />
+                    </button>
+                    {(() => {
+                      const cTag = getComandaClassificationTag(comanda);
+                      return (
+                        <span className={`text-[9px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm shrink-0 tracking-wider ${cTag.bgClass}`}>
+                          {cTag.label}
+                        </span>
+                      );
+                    })()}
+                  </>
                 )}
               </div>
 
