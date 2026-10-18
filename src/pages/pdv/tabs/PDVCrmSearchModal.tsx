@@ -2429,37 +2429,46 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                              desc: 'R$ 50,00 em Fisting Night / Full Fisters',
                              isAvailable: eventTitle.includes('FIST')
                            },
-                           {
-                             id: 'all_leather',
-                             nome: 'LEATHERS',
-                             valor: 40,
-                             desc: 'R$ 40,00 em All Leather / The Hunters',
-                             isAvailable: eventTitle.includes('LEATHER') || eventTitle.includes('HUNTERS')
-                           }
-                         ];
+                            {
+                              id: 'promo_all_leather',
+                              nome: 'ALL LEATHER',
+                              valor: 50,
+                              desc: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters',
+                              isAvailable: eventTitle.includes('LEATHER') || eventTitle.includes('HUNTERS')
+                            }
+                          ];
 
-                         dbPromos.forEach((p: any) => {
-                           const pNameUpper = (p.nome || '').toUpperCase();
-                           const isLoyaltyProgram = p.tipo === 'Pontos' || p.tipo === 'Recorrencia' || pNameUpper.includes('JUNTE') || pNameUpper.includes('SEMANAL');
-                           if (isLoyaltyProgram) return;
+                          dbPromos.forEach((p: any) => {
+                            const pNameUpper = (p.nome || '').toUpperCase();
+                            const isLoyaltyProgram = p.tipo === 'Pontos' || p.tipo === 'Recorrencia' || pNameUpper.includes('JUNTE') || pNameUpper.includes('SEMANAL');
+                            if (isLoyaltyProgram) return;
+                            if (pNameUpper === 'LEATHERS') return;
 
-                           if (!promoCandidates.some(c => c.nome.toUpperCase() === pNameUpper || (c.nome === 'DESAFIO' && pNameUpper === 'INTERATIVO'))) {
-                             let avail = p.status === 'Ativa';
-                             if (Array.isArray(p.diasDisponiveis) && p.diasDisponiveis.length > 0) {
-                               avail = avail && p.diasDisponiveis.includes(todayName);
-                             }
-                             if (Array.isArray(p.eventosDisponiveis) && p.eventosDisponiveis.length > 0) {
-                               avail = avail && p.eventosDisponiveis.some((ev: string) => eventTitle.includes(ev.toUpperCase()));
-                             }
-                             promoCandidates.push({
-                               id: p.id || p.nome.toLowerCase(),
-                               nome: p.nome,
-                               valor: Number(p.valor || 0),
-                               desc: p.descricao || p.observacoes || '',
-                               isAvailable: avail
-                             });
-                           }
-                         });
+                            let avail = p.status === 'Ativa';
+                            if (Array.isArray(p.diasDisponiveis) && p.diasDisponiveis.length > 0) {
+                              avail = avail && p.diasDisponiveis.includes(todayName);
+                            }
+                            if (Array.isArray(p.eventosDisponiveis) && p.eventosDisponiveis.length > 0) {
+                              avail = avail && p.eventosDisponiveis.some((ev: string) => eventTitle.includes(ev.toUpperCase()));
+                            }
+
+                            const existing = promoCandidates.find(c => c.nome.toUpperCase() === pNameUpper || (c.nome === 'DESAFIO' && pNameUpper === 'INTERATIVO'));
+                            if (existing) {
+                              if (p.valor !== undefined && Number(p.valor) > 0) existing.valor = Number(p.valor);
+                              if (p.descricao || p.observacoes) existing.desc = p.descricao || p.observacoes;
+                              if (Array.isArray(p.eventosDisponiveis) && p.eventosDisponiveis.length > 0) {
+                                existing.isAvailable = avail;
+                              }
+                            } else {
+                              promoCandidates.push({
+                                id: p.id || p.nome.toLowerCase(),
+                                nome: p.nome,
+                                valor: Number(p.valor || 0),
+                                desc: p.descricao || p.observacoes || '',
+                                isAvailable: avail
+                              });
+                            }
+                          });
 
                          return promoCandidates.map(p => {
                            const isSelected = subTipoPromo?.toUpperCase() === p.nome.toUpperCase();
