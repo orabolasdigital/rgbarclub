@@ -692,19 +692,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
 
   const sectionClass = isLight 
-    ? "bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-6"
+    ? "bg-white p-6 rounded-xl border-2 border-[#ff4d00]/40 shadow-sm flex flex-col gap-6"
     : "bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6";
 
   const cardContainerClass = isLight
-    ? "bg-slate-50 p-6 rounded-xl border border-slate-200 flex flex-col gap-4 shadow-sm"
+    ? "bg-slate-50 p-6 rounded-xl border-2 border-[#ff4d00]/40 flex flex-col gap-4 shadow-sm"
     : "bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4";
 
   const boxCardClass = isLight
-    ? "bg-white border border-slate-200 rounded-lg p-4 flex flex-col shadow-sm"
+    ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col shadow-sm"
     : "bg-white/5 border border-white/10 rounded p-4 flex flex-col";
 
   const smallCardClass = isLight
-    ? "bg-white border border-slate-200 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm"
+    ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm"
     : "bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2";
 
   return (

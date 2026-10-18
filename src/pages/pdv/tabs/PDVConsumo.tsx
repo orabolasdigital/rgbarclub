@@ -291,7 +291,7 @@ export function PDVConsumo({
       return { 
         label: 'CLIENTE', 
         bgClass: isLight 
-          ? 'bg-slate-200 text-slate-800 font-black border border-slate-300 shadow-sm' 
+          ? 'bg-slate-700 text-white font-bold shadow-sm' 
           : 'bg-slate-700 text-white font-black border border-white/20' 
       };
     }
@@ -305,7 +305,7 @@ export function PDVConsumo({
       return { 
         label: 'NIVER', 
         bgClass: isLight 
-          ? 'bg-pink-100 text-pink-900 border border-pink-300 font-black shadow-sm' 
+          ? 'bg-pink-800 text-white font-bold shadow-sm' 
           : 'bg-pink-600 text-white font-black' 
       };
     }
@@ -315,7 +315,7 @@ export function PDVConsumo({
       return { 
         label: isCortesia ? 'CORTESIA' : 'VIP', 
         bgClass: isLight 
-          ? 'bg-amber-100 text-amber-950 border border-amber-400 font-black shadow-sm' 
+          ? 'bg-amber-700 text-white font-bold shadow-sm' 
           : 'bg-amber-500 text-black font-black' 
       };
     }
@@ -326,7 +326,7 @@ export function PDVConsumo({
       return { 
         label: 'PROMO', 
         bgClass: isLight 
-          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-black shadow-sm' 
+          ? 'bg-emerald-700 text-white font-bold shadow-sm' 
           : 'bg-emerald-600 text-white font-black' 
       };
     }
@@ -341,14 +341,14 @@ export function PDVConsumo({
         return { 
           label: 'NOVO', 
           bgClass: isLight 
-            ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+            ? 'bg-purple-800 text-white font-bold shadow-sm' 
             : 'bg-purple-600 text-white font-black' 
         };
       }
       return { 
         label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', 
         bgClass: isLight 
-          ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+          ? 'bg-purple-800 text-white font-bold shadow-sm' 
           : 'bg-purple-600 text-white font-black' 
       };
     }
@@ -358,7 +358,7 @@ export function PDVConsumo({
       return { 
         label: 'NOVO', 
         bgClass: isLight 
-          ? 'bg-sky-100 text-sky-900 border border-sky-300 font-black shadow-sm' 
+          ? 'bg-sky-800 text-white font-bold shadow-sm' 
           : 'bg-blue-600 text-white font-black' 
       };
     }
@@ -366,10 +366,10 @@ export function PDVConsumo({
       label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE',
       bgClass: temEstrela 
         ? (isLight 
-            ? 'bg-amber-100 text-amber-950 font-black border border-amber-400 shadow-sm' 
+            ? 'bg-amber-700 text-white font-bold shadow-sm' 
             : 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]')
         : (isLight 
-            ? 'bg-slate-200 text-slate-800 font-black border border-slate-300 shadow-sm' 
+            ? 'bg-slate-700 text-white font-bold shadow-sm' 
             : 'bg-slate-700 text-white font-black border border-white/20')
     };
   };
@@ -988,7 +988,7 @@ export function PDVConsumo({
                       : isBaixoEstoque
                         ? "border-2 border-red-500 animate-pulse bg-red-500/10 cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.3)]"
                         : isLight
-                          ? "bg-white border-slate-300 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
+                          ? "bg-white border-2 border-[#ff4d00]/40 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
                           : "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]"
                   }`}
                 >
@@ -1022,15 +1022,15 @@ export function PDVConsumo({
                   {/* Badges de Estoque no Rodapé do Card */}
                   <div className="flex items-center justify-center gap-1 mt-1 shrink-0">
                     {isEsgotado ? (
-                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "text-rose-900 font-black bg-rose-100 border border-rose-300" : "text-red-500 font-bold bg-red-500/15 border-red-500/30"} px-2 py-0.5 rounded`}>
+                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-rose-800 text-white font-bold shadow-sm" : "text-red-500 font-bold bg-red-500/15 border-red-500/30"} px-2 py-0.5 rounded`}>
                         ESGOTADO
                       </span>
                     ) : isUltimaPeca ? (
-                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "text-amber-950 font-black bg-amber-100 border border-amber-300" : "text-amber-500 font-bold bg-amber-500/15 border-amber-500/30"} px-2 py-0.5 rounded`}>
+                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-amber-700 text-white font-bold shadow-sm" : "text-amber-500 font-bold bg-amber-500/15 border-amber-500/30"} px-2 py-0.5 rounded`}>
                         ÚLTIMA PEÇA
                       </span>
                     ) : isBaixoEstoque ? (
-                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "text-rose-900 font-black bg-rose-100 border border-rose-300" : "text-red-500 font-bold bg-red-500/20 border-red-500/40"} px-2 py-0.5 rounded`}>
+                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-rose-800 text-white font-bold shadow-sm" : "text-red-500 font-bold bg-red-500/20 border-red-500/40"} px-2 py-0.5 rounded`}>
                         BAIXO: {p.estoqueAtual} UN
                       </span>
                     ) : null}
@@ -1092,7 +1092,7 @@ export function PDVConsumo({
 
       {/* Lado Direito: Comanda Lateral (Estilo Datacaixa / Venda) */}
       <div className={`w-[440px] lg:w-[480px] xl:w-[500px] 2xl:w-[520px] h-full rounded-md border flex-shrink-0 relative overflow-hidden flex flex-col shadow-2xl transition-colors ${
-        isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/10 text-white"
+        isLight ? "bg-white border-2 border-[#ff4d00]/50 text-slate-900" : "bg-black border-white/10 text-white"
       }`}>
         {/* Painel da Comanda Ativa */}
         <div
@@ -1429,7 +1429,7 @@ export function PDVConsumo({
 
             {/* Caixa de Valor Total Exata ao Datacaixa */}
             <div className={`p-2.5 sm:p-3 rounded border flex flex-col text-right ${
-              isLight ? "bg-white border-slate-300 shadow-inner" : "bg-[#070707] border-white/10"
+              isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-inner" : "bg-[#070707] border-white/10"
             }`}>
               <span className={`font-oswald uppercase tracking-widest text-[11px] font-bold ${
                 isLight ? "text-slate-600" : "text-gray-400"
@@ -1444,7 +1444,7 @@ export function PDVConsumo({
             {/* Botão de Fechar Comanda */}
             <button
               onClick={() => setActiveTab("fechamento")}
-              className="w-full bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald font-bold text-base md:text-lg uppercase py-3 rounded transition-all tracking-wider shadow-lg shrink-0 cursor-pointer active:scale-[0.99]"
+              className="w-full bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-base md:text-lg uppercase py-3 rounded transition-colors tracking-wider shadow-lg shrink-0 cursor-pointer active:scale-[0.99]"
             >
               Receber e Finalizar
             </button>
@@ -1466,7 +1466,7 @@ export function PDVConsumo({
             {activeComandaId && (
               <button
                 onClick={() => setShowComandasList(false)}
-                className="bg-[#ff4d00] text-white hover:bg-[#e04500] px-3.5 py-1.5 font-oswald uppercase text-xs tracking-widest rounded shadow transition-colors text-center inline-flex items-center font-bold"
+                className="bg-[#ff4d00] text-white hover:bg-black px-3.5 py-1.5 font-oswald uppercase text-xs tracking-widest rounded shadow transition-colors text-center inline-flex items-center font-bold cursor-pointer"
               >
                 Voltar
               </button>

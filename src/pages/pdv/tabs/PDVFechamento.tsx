@@ -1147,7 +1147,7 @@ export function PDVFechamento({
     return (
       <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
         {/* Cabeçalho do Caixa Aberto */}
-        <div className={`border rounded p-6 shadow-md transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/10 text-white"}`}>
+        <div className={`border rounded p-6 shadow-md transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800 shadow-sm" : "bg-black border-white/10 text-white"}`}>
           <div className={`flex flex-wrap justify-between items-center mb-4 pb-4 border-b gap-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
             <div>
               <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
@@ -1290,14 +1290,14 @@ export function PDVFechamento({
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-barlow">
-                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "bg-black/50 border-white/5"}`}>
                     <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Valor Total Fechado</span>
                     <span className={`text-base font-bold font-mono ${isLight ? "text-slate-900" : "text-white"}`}>
                       R$ {Number(eventoCaixa?.locacaoData?.valorTotal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
-                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "bg-black/50 border-white/5"}`}>
                     <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Sinal Já Pago</span>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="text-base font-bold text-sky-400 font-mono">
@@ -1309,14 +1309,14 @@ export function PDVFechamento({
                     </div>
                   </div>
 
-                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "bg-black/50 border-white/5"}`}>
                     <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Saldo Restante</span>
                     <span className="text-base font-bold text-green-400 font-mono">
                       R$ {Number(eventoCaixa?.locacaoData?.saldoRestante || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
-                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "bg-black/50 border-white/5"}`}>
                     <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Participantes</span>
                     <span className={`text-base font-bold font-mono ${isLight ? "text-slate-900" : "text-white"}`}>
                       {eventoCaixa?.locacaoData?.participantes?.length || 1} pessoas <span className="text-[10px] text-green-500 font-sans">(Entrada R$ 0,00)</span>
@@ -1358,7 +1358,7 @@ export function PDVFechamento({
                     ) : (
                       <button
                         onClick={() => setShowFechamentoCaixaModal(true)}
-                        className="bg-red-600 hover:bg-red-500 text-white font-oswald font-bold uppercase tracking-widest px-6 py-3 rounded shadow-[0_0_15px_rgba(220,38,38,0.4)] text-lg transition-all animate-pulse"
+                        className="bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold uppercase tracking-widest px-6 py-3 rounded shadow-lg text-lg transition-colors cursor-pointer"
                       >
                         Fechar o Caixa
                       </button>
@@ -1421,7 +1421,7 @@ export function PDVFechamento({
                       <button
                         key={c.id}
                         onClick={() => setActiveComandaId(c.id)}
-                        className={`border p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] transition-all text-center aspect-square shadow-md group relative overflow-hidden ${isLight ? "bg-white border-slate-200 hover:bg-orange-50/50 text-slate-800" : "bg-black border-white/10 hover:bg-[#ff4d00]/5 text-white"}`}
+                        className={`border p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] transition-all text-center aspect-square shadow-md group relative overflow-hidden ${isLight ? "bg-white border-2 border-[#ff4d00]/40 hover:bg-orange-50/50 text-slate-800" : "bg-black border-white/10 hover:bg-[#ff4d00]/5 text-white"}`}
                       >
                         <Receipt size={24} className="text-[#ff4d00] opacity-80 group-hover:scale-110 transition-transform" />
                         <h3 className={`font-alfa font-bold text-3xl leading-none ${isLight ? "text-slate-900" : "text-white"}`}>
@@ -1909,7 +1909,7 @@ export function PDVFechamento({
               </button>
               <button
                 onClick={() => setActiveComandaId(null)}
-                className="bg-[#ff4d00] hover:bg-white text-black px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-[0_0_15px_rgba(255,77,0,0.3)]"
+                className="bg-[#ff4d00] hover:bg-black text-white px-4 py-2 font-oswald uppercase text-xs tracking-widest rounded transition-colors shadow-md cursor-pointer font-bold"
               >
                 Voltar para o caixa
               </button>
@@ -2723,7 +2723,7 @@ export function PDVFechamento({
                         if (!splitForma1) setSplitForma1(pagamentosAceitos[0] || "Dinheiro");
                         if (!splitForma2) setSplitForma2(pagamentosAceitos[1] || "Pix");
                       }}
-                      className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-black font-oswald font-bold uppercase text-xs px-4 py-2.5 rounded tracking-wider transition-colors shadow-md flex items-center gap-1.5"
+                      className="bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold uppercase text-xs px-4 py-2.5 rounded tracking-wider transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
                     >
                       <Receipt size={16} />
                       Dividir em 2 Formas →
@@ -2899,7 +2899,7 @@ export function PDVFechamento({
                       setDesconto(0);
                       setCheckoutStep("ready");
                     }}
-                    className="w-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a] text-black font-oswald font-bold text-lg uppercase py-3.5 rounded tracking-wider hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-lg"
+                    className="w-full bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-lg uppercase py-3.5 rounded tracking-wider transition-colors disabled:opacity-30 disabled:cursor-not-allowed shadow-lg cursor-pointer"
                   >
                     Confirmar as 2 Formas Selecionadas →
                   </button>
@@ -2961,7 +2961,7 @@ export function PDVFechamento({
                   />
                   <button
                     onClick={() => setCheckoutStep("ready")}
-                    className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors"
+                    className="w-full bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-xl uppercase py-4 rounded transition-colors cursor-pointer shadow-md"
                   >
                     Confirmar Desconto
                   </button>
@@ -3071,7 +3071,7 @@ export function PDVFechamento({
                 </button>
                 <button
                   onClick={handleFinalizar}
-                  className="flex-1 bg-green-500 text-black font-oswald font-bold text-xl uppercase py-5 rounded hover:bg-white transition-colors shadow-[0_0_20px_rgba(34,197,94,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-xl uppercase py-5 rounded transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   disabled={loading || !formaPgto}
                 >
                   {loading ? "Processando..." : "PAGAR E FINALIZAR"}

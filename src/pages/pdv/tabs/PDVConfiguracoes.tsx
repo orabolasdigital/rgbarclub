@@ -185,7 +185,7 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
     <button 
       onClick={saveConfig} 
       disabled={loading} 
-      className={`font-oswald uppercase px-6 py-2 rounded flex items-center gap-2 ml-auto transition-colors shadow-lg ${isSaved ? 'bg-green-500 text-white' : 'bg-[#ff4d00] text-black hover:bg-white'} disabled:opacity-50`}
+      className={`font-oswald uppercase px-6 py-2 rounded flex items-center gap-2 ml-auto transition-colors shadow-lg ${isSaved ? 'bg-emerald-700 text-white' : 'bg-[#ff4d00] text-white hover:bg-black font-bold cursor-pointer'} disabled:opacity-50`}
     >
       {isSaved ? <CheckCircle /> : <FloppyDisk />} 
       {isSaved ? "Salvo!" : label}
@@ -912,7 +912,7 @@ Ingressos Especiais</h3>
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2">
-      <div className={`flex justify-between items-center p-6 rounded border shadow-md transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
+      <div className={`flex justify-between items-center p-6 rounded border shadow-md transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
         <div>
           <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Configurações PDV</h2>
           <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>Gerenciamento central das operações, produtos, armários e regras do PDV.</p>
@@ -926,7 +926,7 @@ Ingressos Especiais</h3>
                <button 
                   key={c.id} 
                   onClick={() => setActiveConfig(c.id)}
-                  className={`p-6 rounded transition-all text-left flex flex-col justify-between border shadow-sm ${isLight ? "bg-white border-slate-200 hover:border-[#ff4d00] hover:bg-orange-50/40 text-slate-800" : "bg-black border-white/10 hover:border-[#ff4d00]/50 text-white"}`}
+                  className={`p-6 rounded transition-all text-left flex flex-col justify-between border shadow-sm ${isLight ? "bg-white border-2 border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-orange-50/40 text-slate-800" : "bg-black border-white/10 hover:border-[#ff4d00]/50 text-white"}`}
                >
                   <h3 className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2">{c.title}</h3>
                   <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>{c.desc}</p>
@@ -934,7 +934,7 @@ Ingressos Especiais</h3>
             ))}
          </div>
       ) : (
-         <div className={`flex-1 w-full p-6 border rounded min-h-[600px] shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black/50 border-white/5 text-white"}`}>
+         <div className={`flex-1 w-full p-6 border rounded min-h-[600px] shadow-sm transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800" : "bg-black/50 border-white/5 text-white"}`}>
             <button 
                onClick={() => setActiveConfig(null)} 
                className={`mb-6 flex items-center gap-2 font-oswald uppercase tracking-widest text-sm transition-colors px-4 py-2 rounded-full w-fit ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-gray-400 hover:text-white"}`}

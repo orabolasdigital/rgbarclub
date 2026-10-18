@@ -98,7 +98,7 @@ export function PDVCustos({ theme = "light" }: any) {
 
   return (
     <div className="flex flex-col gap-8 font-barlow pb-10">
-      <div className={`border p-6 rounded-lg shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black border-white/10 text-white"}`}>
+      <div className={`border p-6 rounded-lg shadow-sm transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800 shadow-sm" : "bg-black border-white/10 text-white"}`}>
         <h2 className={`font-oswald text-2xl uppercase tracking-widest mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
           Gestão de Custos
         </h2>
@@ -117,7 +117,7 @@ export function PDVCustos({ theme = "light" }: any) {
         return (
           <div
             key={cat}
-            className={`border rounded-lg overflow-hidden transition-colors shadow-sm ${isLight ? "bg-white border-slate-200" : "bg-[#111] border-white/10"}`}
+            className={`border rounded-lg overflow-hidden transition-colors shadow-sm ${isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "bg-[#111] border-white/10"}`}
           >
             <div className={`border-b p-4 flex justify-between items-center ${isLight ? "bg-slate-50 border-slate-200" : "bg-black border-white/10"}`}>
               <h3 className="font-oswald text-[#ff4d00] text-lg uppercase tracking-widest">

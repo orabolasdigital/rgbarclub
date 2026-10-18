@@ -916,12 +916,12 @@ export function PDV() {
   }
 
   return (
-    <div className={`flex flex-col h-screen w-full overflow-hidden font-roboto relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle ${
-      theme === 'light' ? 'bg-[#f4f5f7] text-slate-900' : 'bg-black text-white'
+    <div className={`flex flex-col h-screen w-full overflow-hidden relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle ${
+      theme === 'light' ? "font-['Arial',sans-serif] bg-[#f4f5f7] text-slate-900" : 'font-roboto bg-black text-white'
     }`}>
       {/* HEADER PADRÃO CADASTROS */}
       <div className={`flex-none p-4 md:p-6 lg:p-7 border-b w-full animate-in fade-in slide-in-from-top-2 ${
-        theme === 'light' ? 'bg-white border-slate-200 text-slate-900 shadow-sm' : 'bg-[#050505] border-white/10 text-white'
+        theme === 'light' ? 'bg-white border-b-2 border-[#ff4d00]/30 text-slate-900 shadow-sm' : 'bg-[#050505] border-white/10 text-white'
       }`}>
         <div className="flex justify-between items-center mb-4 md:mb-5">
           <div className="flex items-center gap-4">
@@ -940,22 +940,24 @@ export function PDV() {
               <p className={`font-barlow text-sm mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
                 {caixaAberto ? (
                   <span className="font-bold flex items-center gap-1.5 flex-wrap">
-                    <span className={theme === 'light' ? 'text-[#b83200] font-black' : 'text-rg-orange'}>● CAIXA ABERTO</span>
+                    <span className={theme === 'light' ? 'bg-emerald-700 text-white font-bold text-xs px-2.5 py-0.5 rounded shadow-sm' : 'text-rg-orange'}>
+                      ● CAIXA ABERTO
+                    </span>
                     {eventoCaixa?.title && (
-                      <span className={`font-oswald uppercase text-xs px-2 py-0.5 rounded tracking-wider ${
-                        theme === 'light' ? 'bg-slate-200 text-slate-900 border border-slate-300 font-bold' : 'bg-white/10 text-white'
+                      <span className={`uppercase text-xs px-2 py-0.5 rounded tracking-wider ${
+                        theme === 'light' ? 'bg-slate-700 text-white font-bold shadow-sm' : 'bg-white/10 text-white font-oswald'
                       }`}>
                         {eventoCaixa.title}
                       </span>
                     )}
                     {eventoCaixa?.edicaoTag && (
-                      <span className={`font-oswald uppercase text-[10px] px-1.5 py-0.5 rounded font-black tracking-wider ${theme === 'light' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-purple-600 text-white'}`}>
+                      <span className={`uppercase text-[10px] px-1.5 py-0.5 rounded font-black tracking-wider ${theme === 'light' ? 'bg-purple-800 text-white shadow-sm' : 'bg-purple-600 text-white font-oswald'}`}>
                         {eventoCaixa.edicaoTag}
                       </span>
                     )}
                   </span>
                 ) : (
-                  <span className={`text-xs px-2.5 py-0.5 rounded font-black uppercase inline-flex items-center gap-1 shadow-sm ${theme === 'light' ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-red-600 text-white'}`}>
+                  <span className={`text-xs px-2.5 py-0.5 rounded font-black uppercase inline-flex items-center gap-1 shadow-sm ${theme === 'light' ? 'bg-rose-800 text-white' : 'bg-red-600 text-white'}`}>
                     ● CAIXA FECHADO
                   </span>
                 )}
@@ -1046,7 +1048,7 @@ export function PDV() {
                   />
                   <span>{tab.label}</span>
                   {isLockedTab && (
-                    <span className="text-[10px] bg-red-600 text-white font-bold px-1.5 py-0.5 rounded font-oswald flex items-center gap-1 ml-1 shadow-sm" title="Caixa Fechado">
+                    <span className="text-[10px] bg-rose-800 text-white font-bold px-1.5 py-0.5 rounded flex items-center gap-1 ml-1 shadow-sm" title="Caixa Fechado">
                        🔒 Fechado
                     </span>
                   )}
@@ -1066,7 +1068,7 @@ export function PDV() {
             </div>
             <button
               onClick={() => setActiveTab('caixa')}
-              className="bg-black hover:bg-white hover:text-black text-white px-4 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors font-bold shrink-0 shadow"
+              className="bg-[#ff4d00] hover:bg-black text-white px-4 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors font-bold shrink-0 shadow"
             >
               Abrir Caixa Agora →
             </button>
@@ -1096,7 +1098,7 @@ export function PDV() {
             </div>
             <button
               onClick={() => setActiveTab('fechamento')}
-              className="bg-black hover:bg-white hover:text-black text-white px-5 py-2.5 rounded text-xs md:text-sm font-oswald uppercase tracking-widest font-bold transition-all shadow-lg shrink-0 flex items-center gap-2"
+              className="bg-[#ff4d00] hover:bg-black text-white px-5 py-2.5 rounded text-xs md:text-sm font-oswald uppercase tracking-widest font-bold transition-colors shadow-lg shrink-0 flex items-center gap-2"
             >
               Ir para Fechamento de Caixa →
             </button>

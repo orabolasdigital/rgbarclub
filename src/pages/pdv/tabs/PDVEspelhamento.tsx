@@ -267,7 +267,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
       {!isEspelho && (
          <button
            onClick={() => window.open('/pdv/espelho', '_blank')}
-           className="absolute top-4 right-4 z-50 flex items-center gap-2 bg-[#ff4d00]/20 hover:bg-[#ff4d00]/40 text-[#ff4d00] px-4 py-2 rounded transition-colors border border-[#ff4d00]/50 font-oswald uppercase tracking-widest text-sm"
+           className="absolute top-4 right-4 z-50 flex items-center gap-2 bg-[#ff4d00] hover:bg-black text-white px-4 py-2 rounded transition-colors border-2 border-[#ff4d00]/50 font-oswald uppercase tracking-widest text-sm font-bold shadow-md cursor-pointer"
          >
            <MonitorPlay size={20} />
            Abrir Visor Externo
@@ -275,11 +275,11 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
       )}
 
       {(!activeComandaId || !comanda) ? (
-        <div className={`flex w-full h-full items-center justify-center rounded-xl border ${!isEspelho && isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black border-white/10"}`}>
+        <div className={`flex w-full h-full items-center justify-center rounded-xl border ${!isEspelho && isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "bg-black border-white/10"}`}>
            <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
         </div>
       ) : checkoutState?.checkoutStep && !isPaga ? (
-        <div className={`w-full flex h-full max-w-6xl mx-auto gap-1 rounded-2xl overflow-hidden shadow-2xl border ${!isEspelho && isLight ? "bg-white border-slate-200" : "border-white/10"}`}>
+        <div className={`w-full flex h-full max-w-6xl mx-auto gap-1 rounded-2xl overflow-hidden shadow-2xl border ${!isEspelho && isLight ? "bg-white border-2 border-[#ff4d00]/40 shadow-sm" : "border-white/10"}`}>
 
            {/* LEFT SIDE: SUMMARY */}
            <div className={`w-[45%] flex flex-col relative h-full shrink-0 border-r ${!isEspelho && isLight ? "bg-white text-slate-900 border-slate-200" : "bg-black text-white border-[#ff4d00]/50"}`}>

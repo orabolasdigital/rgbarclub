@@ -1109,7 +1109,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return { 
         label: '+24H', 
         bgClass: isLight 
-          ? 'bg-rose-100 text-rose-900 border border-rose-400 font-black shadow-sm' 
+          ? 'bg-rose-800 text-white font-bold shadow-sm' 
           : 'bg-red-600 text-white font-black' 
       };
     }
@@ -1120,14 +1120,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         return { 
           label: 'SEM CAIXA', 
           bgClass: isLight 
-            ? 'bg-amber-100 text-amber-900 border border-amber-300 font-black shadow-sm' 
+            ? 'bg-amber-700 text-white font-bold shadow-sm' 
             : 'bg-amber-600 text-white font-black' 
         };
       }
       return { 
         label: 'ANTECIPADO', 
         bgClass: isLight 
-          ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+          ? 'bg-purple-800 text-white font-bold shadow-sm' 
           : 'bg-purple-600 text-white font-black' 
       };
     }
@@ -1146,7 +1146,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return { 
         label: 'NIVER', 
         bgClass: isLight 
-          ? 'bg-pink-100 text-pink-900 border border-pink-300 font-black shadow-sm' 
+          ? 'bg-pink-800 text-white font-bold shadow-sm' 
           : 'bg-pink-600 text-white font-black' 
       };
     }
@@ -1164,7 +1164,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return { 
         label: isCortesia ? 'CORTESIA' : 'VIP', 
         bgClass: isLight 
-          ? 'bg-amber-100 text-amber-950 border border-amber-400 font-black shadow-sm' 
+          ? 'bg-amber-700 text-white font-bold shadow-sm' 
           : 'bg-amber-500 text-black font-black' 
       };
     }
@@ -1185,7 +1185,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return { 
         label: 'PROMO', 
         bgClass: isLight 
-          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-black shadow-sm' 
+          ? 'bg-emerald-700 text-white font-bold shadow-sm' 
           : 'bg-emerald-600 text-white font-black' 
       };
     }
@@ -1223,14 +1223,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         return { 
           label: 'NOVO', 
           bgClass: isLight 
-            ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+            ? 'bg-purple-800 text-white font-bold shadow-sm' 
             : 'bg-purple-600 text-white font-black' 
         };
       }
       return { 
         label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', 
         bgClass: isLight 
-          ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+          ? 'bg-purple-800 text-white font-bold shadow-sm' 
           : 'bg-purple-600 text-white font-black' 
       };
     }
@@ -1240,7 +1240,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return { 
         label: 'NOVO', 
         bgClass: isLight 
-          ? 'bg-sky-100 text-sky-900 border border-sky-300 font-black shadow-sm' 
+          ? 'bg-sky-800 text-white font-bold shadow-sm' 
           : 'bg-blue-600 text-white font-black' 
       };
     }
@@ -1250,17 +1250,17 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE',
       bgClass: temEstrela 
         ? (isLight 
-            ? 'bg-amber-100 text-amber-950 font-black border border-amber-400 shadow-sm' 
+            ? 'bg-amber-700 text-white font-bold shadow-sm' 
             : 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]')
         : (isLight 
-            ? 'bg-slate-200 text-slate-800 font-black border border-slate-300 shadow-sm' 
+            ? 'bg-slate-700 text-white font-bold shadow-sm' 
             : 'bg-slate-700 text-white font-black border border-white/20')
     };
   };
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 relative">
-      <div className={`flex justify-between items-center p-6 rounded border shadow-md flex-wrap gap-4 transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
+      <div className={`flex justify-between items-center p-6 rounded border shadow-md flex-wrap gap-4 transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
         <div>
           <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Armários</h2>
           <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>Gerencie o fluxo de clientes e status das comandas.</p>
@@ -1380,7 +1380,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               type="button"
               onClick={handleFinalizarTodosSemCaixa}
               disabled={finalizandoSemCaixa}
-              className="bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-oswald font-black uppercase text-xs tracking-wider px-4 py-2.5 rounded shadow flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="bg-[#ff4d00] hover:bg-black active:scale-95 text-white font-oswald font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded shadow flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <CheckCircle size={16} weight="bold" />
               <span>{finalizandoSemCaixa ? 'Finalizando...' : `Finalizar Todas (${armariosSemCaixa.length})`}</span>
@@ -1439,7 +1439,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             const isSemCaixa = arm.status === 'reservado' && isEventPast(arm.eventDate);
 
             let colorClass = isLight
-              ? 'border-slate-300 hover:border-[#ff4d00] hover:bg-orange-50/30 text-slate-700 shadow-sm'
+              ? 'border-2 border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-orange-50/30 text-slate-700 shadow-sm'
               : 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
             
             if (arm.status === 'ocupado') {
@@ -1521,7 +1521,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                             e.stopPropagation();
                             setShowModalSemCaixa(arm);
                           }}
-                          className="mt-1 w-full bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-oswald font-black uppercase text-[10px] tracking-wider py-1 px-1 rounded shadow flex items-center justify-center gap-1 transition-all cursor-pointer z-20"
+                          className="mt-1 w-full bg-[#ff4d00] hover:bg-black active:scale-95 text-white font-oswald font-bold uppercase text-[10px] tracking-wider py-1 px-1 rounded shadow flex items-center justify-center gap-1 transition-colors cursor-pointer z-20"
                           title="Finalizar esta reserva de evento passado"
                         >
                           <span>Finalizar</span>
