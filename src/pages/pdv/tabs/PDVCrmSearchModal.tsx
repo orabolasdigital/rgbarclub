@@ -1539,14 +1539,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const isPromoVal = tipoIngresso === 'promo';
 
     // REGRA DE TAG:
-    // - TAG NOVO: apenas se foi cadastrado agora no balcão pela primeira vez OU primeira compra no site
-    // - TAG CLIENTE: quando o cliente já possui cadastro prévio no banco de dados
-    let isNovoClienteVal = false;
-    if (tipoIngresso === 'site') {
-      isNovoClienteVal = (clientVisitsCount === 0);
-    } else {
-      isNovoClienteVal = !!isNewlyCreatedClient;
-    }
+    // - TAG CLIENTE: quando o cliente já possui cadastro prévio no banco de dados (!isNewlyCreatedClient)
+    // - TAG NOVO: apenas se foi cadastrado agora no balcão pela primeira vez (isNewlyCreatedClient === true)
+    const isNovoClienteVal = !!isNewlyCreatedClient;
 
     // Estrelinha na tag quando o cliente tiver mais de 15 visitas em 90 dias
     const hasStarVisitsVal = (clientVisits90Days >= 15);
@@ -2123,12 +2118,23 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                       <h4 className="font-barlow text-gray-400 text-sm">Cliente Vinculado:</h4>
                       <p className="font-oswald md:font-alfa font-bold text-white text-xl">{cleanClientName(selectedClient?.name)}</p>
                    </div>
-                   {clientVisitsCount !== null && (
-                      <span className="self-start sm:self-center px-3 py-1.5 rounded-full text-xs font-oswald uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-500/40 inline-flex items-center gap-1.5 shadow-sm font-bold">
-                         <Star size={14} weight="fill" className="text-amber-400 shrink-0" />
-                         {clientVisitsCount === 0 ? '1ª visita (Novo Cliente)' : `${clientVisitsCount + 1}ª vez que este cliente está aqui`}
-                      </span>
-                   )}
+                   {isNewlyCreatedClient ? (
+                       <span className="self-start sm:self-center px-3 py-1.5 rounded-full text-xs font-oswald uppercase tracking-wider text-blue-300 bg-blue-500/20 border border-blue-500/40 inline-flex items-center gap-1.5 shadow-sm font-bold">
+                          TAG NOVO (1º CADASTRO BALCÃO)
+                       </span>
+                    ) : (
+                       <span className={`self-start sm:self-center px-3 py-1.5 rounded-full text-xs font-oswald uppercase tracking-wider inline-flex items-center gap-1.5 shadow-sm font-bold ${
+                          hasStarVisits
+                             ? "text-amber-300 bg-amber-500/20 border border-amber-500/40"
+                             : "text-slate-200 bg-slate-700/60 border border-slate-500/40"
+                       }`}>
+                          {hasStarVisits && <Star size={14} weight="fill" className="text-amber-400 shrink-0" />}
+                          {hasStarVisits
+                             ? `⭐ TAG CLIENTE (${clientVisitsCount} visitas • Frequente)`
+                             : `TAG CLIENTE ${clientVisitsCount && clientVisitsCount > 0 ? `(${clientVisitsCount + 1}ª visita)` : `(JÁ CADASTRADO)`}`
+                          }
+                       </span>
+                    )}
                 </div>
 
                  {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E BOTÕES (+7 DIAS E DAR BAIXA) */}

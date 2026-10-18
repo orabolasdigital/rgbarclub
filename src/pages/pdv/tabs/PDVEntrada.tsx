@@ -1170,10 +1170,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     // TAG novo: quando é cadastro pela primeira vez no balcão ou compra pela primeira vez no site
     const isNovo = !!(
       arm.isNovoCliente ||
-      comanda?.isNovoCliente ||
-      subTipoIng.includes('novo') ||
-      tipoIng.includes('novo') ||
-      tipoIng.includes('primeira')
+      comanda?.isNovoCliente
     );
 
     // Estrela para clientes com mais de 15 visitas em 90 dias

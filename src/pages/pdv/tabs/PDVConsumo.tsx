@@ -311,7 +311,7 @@ export function PDVConsumo({
 
     // 3. Antecipado
     const isAntecipado = !!(cmd.isAntecipado || cmd.codigoSite || cmd.voucher || tipoIng.includes('site') || tipoIng.includes('antecip'));
-    const isNovo = !!(cmd.isNovoCliente || subTipoIng.includes('novo') || tipoIng.includes('novo') || tipoIng.includes('primeira'));
+    const isNovo = !!cmd.isNovoCliente;
     const temEstrela = !!(cmd.temEstrelaVisitas || (typeof cmd.visitas90Dias === 'number' && cmd.visitas90Dias >= 15));
 
     if (isAntecipado) {
