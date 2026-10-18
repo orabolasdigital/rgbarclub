@@ -1354,7 +1354,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                             <button 
                                key={f.id}
                                onClick={() => setFuncionario(mNome)}
-                               className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500'}`}
+                               className={`border p-4 rounded font-oswald uppercase tracking-widest transition-all text-sm flex flex-col items-center justify-center gap-2 ${funcionario === mNome ? 'border-[#ff4d00] bg-[#ff4d00]/15 text-[#ff4d00] font-bold shadow-[0_0_15px_rgba(242,34,136,0.1)]' : (isLight ? 'border-slate-300 text-slate-800 bg-slate-50 hover:bg-slate-100 hover:border-slate-400' : 'border-white/10 text-white bg-black/45 hover:bg-white/5 hover:border-gray-500')}`}
                             >
                                <span>{mNome}</span>
                             </button>
@@ -1383,11 +1383,11 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                {stepAbertura === 'evento' && (
                   <div className="animate-fadeIn">
                      {/* SELETOR DE MODALIDADE DE TURNO */}
-                     <div className="flex bg-[#0a0a0a] p-1.5 rounded-lg border border-white/10 mb-6 gap-2">
+                     <div className={`flex p-1.5 rounded-lg border mb-6 gap-2 ${isLight ? "bg-slate-100 border-slate-200" : "bg-[#0a0a0a] border-white/10"}`}>
                         <button
                            type="button"
                            onClick={() => setTipoTurno('evento')}
-                           className={`flex-1 py-3 px-4 rounded font-oswald uppercase tracking-wider text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${tipoTurno === 'evento' ? 'bg-[#ff4d00] text-black shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                           className={`flex-1 py-3 px-4 rounded font-oswald uppercase tracking-wider text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${tipoTurno === 'evento' ? 'bg-[#ff4d00] text-black shadow-md' : (isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200' : 'text-gray-400 hover:text-white hover:bg-white/5')}`}
                         >
                            <CalendarBlank size={18} />
                            <span>Evento do Clube (Qua - Dom)</span>
@@ -1398,7 +1398,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               setTipoTurno('locacao');
                               if (!locacaoNome) setLocacaoNome('Locação Privada do Espaço');
                            }}
-                           className={`flex-1 py-3 px-4 rounded font-oswald uppercase tracking-wider text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${tipoTurno === 'locacao' ? 'bg-[#ff4d00] text-black shadow-md' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                           className={`flex-1 py-3 px-4 rounded font-oswald uppercase tracking-wider text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all ${tipoTurno === 'locacao' ? 'bg-[#ff4d00] text-black shadow-md' : (isLight ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-200' : 'text-gray-400 hover:text-white hover:bg-white/5')}`}
                         >
                            <House size={18} />
                            <span>Locação do Espaço (Privado)</span>
@@ -1426,7 +1426,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        key={d.id}
                                        type="button"
                                        onClick={() => { setDiaSemanaSelecionado(d.id); }}
-                                       className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400'}`}
+                                       className={`p-2 rounded border font-oswald uppercase tracking-widest text-xs transition-colors ${diaSemanaSelecionado === d.id ? 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold' : (isLight ? 'bg-slate-100 text-slate-700 border-slate-300 hover:border-slate-400' : 'bg-[#0a0a0a] text-white border-white/10 hover:border-gray-400')}`}
                                     >
                                        {d.label}
                                     </button>
@@ -1460,7 +1460,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                            <div className="flex items-center gap-3 min-w-0">
                                               <span className="text-2xl shrink-0">{evt.emoji || '📅'}</span>
                                               <div className="flex flex-col min-w-0">
-                                                 <span className="font-oswald uppercase tracking-wider text-base md:text-lg font-bold text-white truncate">
+                                                 <span className={`font-oswald uppercase tracking-wider text-base md:text-lg font-bold truncate ${isLight ? "text-slate-900" : "text-white"}`}>
+
                                                     {cleanTitle}
                                                  </span>
                                                  {evt.tag && (
@@ -1475,7 +1476,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                   })}
                                 </div>
                               ) : (
-                                <div className="p-6 text-center text-xs text-gray-400 font-barlow border border-white/10 rounded-lg bg-[#0a0a0a]">
+                                <div className={`p-6 text-center text-xs font-barlow border rounded-lg ${isLight ? "border-slate-200 bg-white text-slate-600" : "border-white/10 bg-[#0a0a0a] text-gray-400"}`}>
+
                                    Nenhum evento cadastrado para {evtDayStr}.
                                 </div>
                               )}
@@ -1488,10 +1490,11 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  const upcomingDates = getUpcomingDatesForEvent(selectedEvtObj, diaSemanaSelecionado, dataAberturaBase);
 
                                  return (
-                                    <div className="mt-5 p-4 rounded-lg bg-[#0a0a0a] border border-white/10">
+                                    <div className={`mt-5 p-4 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#0a0a0a] border-white/10"}`}>
+
                                        <div className="mb-3">
                                           <label className="font-oswald uppercase tracking-widest text-xs text-gray-300 font-bold flex items-center gap-2">
-                                             <span>🗓️</span> Próximas Datas de <span className="text-white">{cleanTitle}</span>
+                                             <span>🗓️</span> Próximas Datas de <span className={isLight ? "text-slate-900" : "text-white"}>{cleanTitle}</span>
                                           </label>
                                        </div>
 
@@ -1557,7 +1560,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                         className={`p-4 rounded-lg border text-left transition-all flex flex-col justify-between gap-3 ${
                                            isSel 
                                               ? 'border-[#ff4d00] bg-[#ff4d00]/15 ring-2 ring-[#ff4d00]/40 shadow-lg' 
-                                              : 'border-white/10 bg-black/40 hover:border-gray-500 hover:bg-white/5'
+                                              : (isLight ? 'border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-slate-800 shadow-sm' : 'border-white/10 bg-black/40 hover:border-gray-500 hover:bg-white/5')
                                         }`}
                                      >
                                         <div className="flex items-start justify-between w-full">
@@ -1569,7 +1572,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                                   <Handshake size={22} />}
                                               </div>
                                               <div>
-                                                 <span className="font-oswald text-base font-bold uppercase text-white block">
+                                                 <span className={`font-oswald text-base font-bold uppercase block ${isLight ? "text-slate-900" : "text-white"}`}>
+
                                                     {tipo.nome}
                                                  </span>
                                                  <span className="text-[11px] text-gray-400 font-barlow">
@@ -1584,7 +1588,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                            </span>
                                         </div>
 
-                                        <div className="grid grid-cols-3 gap-2 bg-black/50 p-2.5 rounded border border-white/5 text-center w-full">
+                                        <div className={`grid grid-cols-3 gap-2 p-2.5 rounded border text-center w-full ${isLight ? "bg-slate-100 border-slate-200" : "bg-black/50 border-white/5"}`}>
+
                                            <div>
                                               <span className="text-[10px] font-barlow text-gray-500 block uppercase">Valor Base</span>
                                               <span className="font-oswald text-xs font-bold text-[#ff4d00]">{tipo.valorDesc}</span>
@@ -1610,7 +1615,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                             </div>
 
                             {/* 2. DATA E HORÁRIO DE INÍCIO */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/40 p-4 rounded-lg border border-white/10">
+                            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/40 border-white/10"}`}>
+
                                <div>
                                   <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
                                      Data da Locação *
@@ -1619,7 +1625,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                      type="date"
                                      value={locacaoData}
                                      onChange={e => setLocacaoData(e.target.value)}
-                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                     className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                   />
                                </div>
 
@@ -1631,7 +1637,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                      type="time"
                                      value={locacaoHorarioInicio}
                                      onChange={e => setLocacaoHorarioInicio(e.target.value)}
-                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                     className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                   />
                                </div>
                             </div>
@@ -1641,7 +1647,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                <div className="flex items-center gap-3">
                                   <Clock size={24} className="text-[#ff4d00]" />
                                   <div>
-                                     <p className="font-oswald text-sm text-white uppercase tracking-wider font-bold">
+                                     <p className={`font-oswald text-sm uppercase tracking-wider font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+
                                         Modalidade: {locacaoNome} ({locacaoDuracaoHoras}h) → Início: {locacaoHorarioInicio} → Término Previsto: {calculateHorarioFim(locacaoHorarioInicio, locacaoDuracaoHoras)}
                                      </p>
                                      <p className="text-xs text-gray-400 font-barlow">
@@ -1695,7 +1702,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                       <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
                         <button
                            onClick={() => setStepAbertura('responsavel')}
-                           className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                           className={`font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded transition-all flex items-center gap-2 border ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200" : "bg-white/10 text-white hover:bg-white/20 border-transparent"}`}
                         >
                            <ArrowLeft size={16} /> Voltar
                         </button>
@@ -1762,7 +1769,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  }
                               }}
                               placeholder="Digite nome, telefone/whatsapp ou CPF para buscar..."
-                              className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                              className={`w-full p-3 pl-10 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                            />
                            <MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                            {loadingCrm && (
@@ -1822,7 +1829,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  value={locacaoContratanteNome}
                                  onChange={e => setLocacaoContratanteNome(e.target.value)}
                                  placeholder="Primeiro Nome"
-                                 className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                               />
                            </div>
 
@@ -1835,7 +1842,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  value={locacaoContratanteSobrenome}
                                  onChange={e => setLocacaoContratanteSobrenome(e.target.value)}
                                  placeholder="Sobrenome"
-                                 className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                               />
                            </div>
 
@@ -1848,7 +1855,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  value={locacaoContratanteWhatsapp}
                                  onChange={e => setLocacaoContratanteWhatsapp(e.target.value)}
                                  placeholder="(11) 99999-9999"
-                                 className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                               />
                            </div>
 
@@ -1861,7 +1868,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  value={locacaoContratanteCpf}
                                  onChange={e => setLocacaoContratanteCpf(e.target.value)}
                                  placeholder="000.000.000-00"
-                                 className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                               />
                            </div>
 
@@ -1874,7 +1881,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  value={locacaoContratanteEmail}
                                  onChange={e => setLocacaoContratanteEmail(e.target.value)}
                                  placeholder="cliente@email.com"
-                                 className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                 className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                               />
                            </div>
                         </div>
@@ -1904,7 +1911,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                      value={locacaoValorTotal}
                                      onChange={e => setLocacaoValorTotal(e.target.value)}
                                      placeholder="600,00"
-                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none"
+                                     className={`w-full p-3 pl-10 rounded font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                   />
                                </div>
                                <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Valor total acordado com o contratante</span>
@@ -1934,7 +1941,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                      value={locacaoSinalPago}
                                      onChange={e => setLocacaoSinalPago(e.target.value)}
                                      placeholder="300,00"
-                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none"
+                                     className={`w-full p-3 pl-10 rounded font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                   />
                                </div>
                                <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Valor recebido antecipadamente</span>
@@ -1948,7 +1955,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                <select
                                   value={locacaoMetodoSinal}
                                   onChange={e => setLocacaoMetodoSinal(e.target.value)}
-                                  className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                  className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                >
                                   <option value="Pix">Pix (Recomendado)</option>
                                   <option value="Cartão de Crédito">Cartão de Crédito</option>
@@ -1980,7 +1987,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                      value={valorInicial}
                                      onChange={e => setValorInicial(e.target.value)}
                                      placeholder="0,00"
-                                     className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                     className={`w-full p-3 pl-10 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                   />
                                </div>
                                <span className="text-[10px] text-gray-500 font-barlow mt-1 block">Dinheiro inicial para troco no bar durante a locação</span>
@@ -2002,7 +2009,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                          <button
                             type="button"
                             onClick={() => setStepAbertura('evento')}
-                            className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                            className={`font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded transition-all flex items-center gap-2 border ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200" : "bg-white/10 text-white hover:bg-white/20 border-transparent"}`}
                          >
                             <ArrowLeft size={16} /> Voltar
                          </button>
@@ -2027,7 +2034,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            </h3>
                            <p className="font-barlow text-gray-400 text-sm mb-6">Com quanto em dinheiro (troco inicial) o caixa está iniciando as operações de hoje?</p>
 
-                           <div className="mb-6 bg-black/35 p-6 rounded border border-white/5">
+                           <div className={`mb-6 p-6 rounded border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/35 border-white/5"}`}>
+
                               <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2">Dinheiro de Abertura *</label>
                               <div className="relative">
                                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-barlow text-lg">R$</span>
@@ -2036,7 +2044,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                    value={valorInicial}
                                    onChange={e => setValorInicial(e.target.value)}
                                    placeholder="0,00"
-                                   className="w-full bg-[#0a0a0a] border border-white/20 p-4 pl-12 text-white font-barlow font-bold text-2xl focus:border-[#ff4d00] outline-none transition-colors"
+                                   className={`w-full p-4 pl-12 font-barlow font-bold text-2xl focus:border-[#ff4d00] outline-none transition-colors border rounded ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                  />
                               </div>
                            </div>
@@ -2053,7 +2061,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               </p>
                            </div>
 
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-black/40 p-5 rounded-lg border border-white/10">
+                           <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-5 rounded-lg border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/40 border-white/10"}`}>
+
                               {/* Valor Total Fechado */}
                               <div>
                                  <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">
@@ -2066,7 +2075,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        value={locacaoValorTotal}
                                        onChange={e => setLocacaoValorTotal(e.target.value)}
                                        placeholder="600,00"
-                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none"
+                                       className={`w-full p-3 pl-10 rounded font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                     />
                                  </div>
                                  <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Ex: R$ 600,00 (6 pessoas x R$ 100)</span>
@@ -2096,7 +2105,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        value={locacaoSinalPago}
                                        onChange={e => setLocacaoSinalPago(e.target.value)}
                                        placeholder="300,00"
-                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none"
+                                       className={`w-full p-3 pl-10 rounded font-barlow font-bold text-lg focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                     />
                                  </div>
                                  <span className="text-[11px] text-gray-500 font-barlow mt-1 block">Geralmente 50% pago antecipadamente</span>
@@ -2110,7 +2119,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  <select
                                     value={locacaoMetodoSinal}
                                     onChange={e => setLocacaoMetodoSinal(e.target.value)}
-                                    className="w-full bg-[#0a0a0a] border border-white/20 p-3 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                    className={`w-full p-3 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                  >
                                     <option value="Pix">Pix (Recomendado)</option>
                                     <option value="Cartão de Crédito">Cartão de Crédito</option>
@@ -2122,7 +2131,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               </div>
 
                               {/* Saldo Restante a Cobrar */}
-                              <div className="bg-[#0f0f0f] border border-white/10 p-3 rounded flex flex-col justify-center">
+                              <div className={`p-3 rounded border flex flex-col justify-center ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0f0f0f] border-white/10"}`}>
+
                                  <span className="text-xs font-oswald uppercase tracking-wider text-gray-400">Saldo Restante da Locação:</span>
                                  <span className="text-xl font-bold font-barlow text-green-400 mt-1">
                                     R$ {Math.max(0, (parseFloat(locacaoValorTotal || '0') - parseFloat(locacaoSinalPago || '0'))).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -2141,7 +2151,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        type="number"
                                        value={locacaoTaxaHoraExtra}
                                        onChange={e => setLocacaoTaxaHoraExtra(Number(e.target.value) || 0)}
-                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                       className={`w-full p-3 pl-10 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                     />
                                  </div>
                                  <span className="text-[10px] text-gray-500 font-barlow mt-1 block">Regra: 30 min de tolerância; após 30 min, 1h cheia</span>
@@ -2159,7 +2169,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        value={valorInicial}
                                        onChange={e => setValorInicial(e.target.value)}
                                        placeholder="0,00"
-                                       className="w-full bg-[#0a0a0a] border border-white/20 p-3 pl-10 rounded text-white font-barlow text-sm focus:border-[#ff4d00] outline-none"
+                                       className={`w-full p-3 pl-10 rounded font-barlow text-sm focus:border-[#ff4d00] outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-[#0a0a0a] border-white/20 text-white"}`}
                                     />
                                  </div>
                                  <span className="text-[10px] text-gray-500 font-barlow mt-1 block">Dinheiro inicial para troco no bar durante a locação</span>
@@ -2171,7 +2181,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                      <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
                         <button
                            onClick={() => setStepAbertura('evento')}
-                           className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                           className={`font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded transition-all flex items-center gap-2 border ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200" : "bg-white/10 text-white hover:bg-white/20 border-transparent"}`}
                         >
                            <ArrowLeft size={16} /> Voltar
                         </button>
@@ -2246,7 +2256,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                     value={searchStockTerm}
                                     onChange={e => setSearchStockTerm(e.target.value)}
                                     placeholder="Pesquisar produto no estoque..."
-                                    className="w-full bg-black/40 border border-white/10 pl-9 pr-3 py-2 rounded text-xs text-white outline-none focus:border-[#ff4d00]"
+                                    className={`w-full pl-9 pr-3 py-2 rounded text-xs outline-none border focus:border-[#ff4d00] ${isLight ? "bg-white border-slate-300 text-slate-900 placeholder-slate-400" : "bg-black/40 border-white/10 text-white"}`}
                                  />
                               </div>
                               <button
@@ -2258,10 +2268,12 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                               </button>
                            </div>
 
-                           <div className="max-h-[250px] overflow-y-auto pr-2 custom-scrollbar border border-white/5 rounded bg-black/30">
+                           <div className={`max-h-[250px] overflow-y-auto pr-2 custom-scrollbar border rounded ${isLight ? "bg-white border-slate-200" : "border-white/5 bg-black/30"}`}>
+
                               <table className="w-full text-left border-collapse">
                                  <thead>
-                                    <tr className="border-b border-white/10 bg-black/50 text-[10px] uppercase font-oswald text-gray-400 tracking-wider">
+                                    <tr className={`border-b text-[10px] uppercase font-oswald tracking-wider ${isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "border-white/10 bg-black/50 text-gray-400"}`}>
+
                                        <th className="p-3">Nome</th>
                                        <th className="p-3 text-center">Mín</th>
                                        <th className="p-3 text-center">Atual</th>
@@ -2290,9 +2302,10 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        return listFiltered.map(p => {
                                           const isCrit = (p.estoqueAtual || 0) <= (p.estoqueMinimo || 0);
                                           return (
-                                             <tr key={p.id} className="border-b border-white/5 hover:bg-white/[0.02] text-xs transition-colors">
+                                             <tr key={p.id} className={`border-b text-xs transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-800" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
+
                                                 <td className="p-3">
-                                                   <p className="font-oswald text-white font-medium">{p.nome}</p>
+                                                   <p className={`font-oswald font-medium ${isLight ? "text-slate-900" : "text-white"}`}>{p.nome}</p>
                                                    <p className="text-[10px] text-gray-500 font-barlow capitalize">{p.categoria || 'Geral'}</p>
                                                 </td>
                                                 <td className="p-3 text-center font-mono text-gray-400">
@@ -2310,7 +2323,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                                          disabled={savingEstoqueId === p.id}
                                                          defaultValue={p.estoqueAtual || 0}
                                                          id={`est-${p.id}`}
-                                                         className="w-20 bg-black border border-white/10 rounded px-3 py-1.5 text-center font-mono text-white text-sm focus:border-[#ff4d00]"
+                                                         className={`w-20 rounded px-3 py-1.5 text-center font-mono text-sm border focus:border-[#ff4d00] ${isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/10 text-white"}`}
                                                       />
                                                       <button
                                                          type="button"
@@ -2347,7 +2360,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            <div className="flex justify-between gap-3 mt-8 border-t border-white/10 pt-4">
                               <button
                                  onClick={() => setStepAbertura('valor_inicial')}
-                                 className="bg-white/10 text-white font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded hover:bg-white/20 transition-all flex items-center gap-2"
+                                 className={`font-oswald font-bold uppercase tracking-widest text-sm px-6 py-3 rounded transition-all flex items-center gap-2 border ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200" : "bg-white/10 text-white hover:bg-white/20 border-transparent"}`}
                               >
                                  <ArrowLeft size={16} /> Voltar
                               </button>
@@ -2459,12 +2472,12 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
              <div className={`space-y-4 font-barlow text-lg ${isLight ? "text-slate-700" : "text-gray-300"}`}>
                 <div className="flex flex-col border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Responsável</span>
-                  <strong className="text-white text-xl uppercase font-oswald">{funcionarioAbertura}</strong>
+                  <strong className={`text-xl uppercase font-oswald ${isLight ? "text-slate-900" : "text-white"}`}>{funcionarioAbertura}</strong>
                 </div>
                 <div className="flex flex-col border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Evento Vinculado</span>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <strong className="text-white text-xl uppercase font-oswald">{eventoCaixa?.title}</strong>
+                    <strong className={`text-xl uppercase font-oswald ${isLight ? "text-slate-900" : "text-white"}`}>{eventoCaixa?.title}</strong>
                     {eventoCaixa?.edicaoTag && (
                       <span className="bg-purple-600 text-white font-oswald uppercase text-xs px-2 py-0.5 rounded font-black tracking-wider shadow-sm">
                         {eventoCaixa.edicaoTag}
@@ -2473,19 +2486,19 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                   </div>
                   {eventoCaixa && (
                      <div className="flex flex-col gap-1 mt-2">
-                        {eventoCaixa.priceAdvance && <span className="text-sm font-barlow text-gray-400">Antecipado: <strong className="text-white">R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
-                        {eventoCaixa.priceDoor && <span className="text-sm font-barlow text-gray-400">Portaria: <strong className="text-white">R$ {Number(eventoCaixa.priceDoor).toFixed(2).replace('.',',')}</strong></span>}
+                        {eventoCaixa.priceAdvance && <span className="text-sm font-barlow text-gray-400">Antecipado: <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
+                        {eventoCaixa.priceDoor && <span className="text-sm font-barlow text-gray-400">Portaria: <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {Number(eventoCaixa.priceDoor).toFixed(2).replace('.',',')}</strong></span>}
                         {eventoCaixa.promo && <span className="text-sm font-barlow text-green-500 bg-green-500/10 px-2 py-1 rounded inline-block w-fit mt-1">{eventoCaixa.promo}</span>}
                      </div>
                   )}
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Data Abertura</span>
-                  <strong className="text-white text-sm">{horaAbertura?.toLocaleString('pt-BR')}</strong>
+                  <strong className={`text-sm ${isLight ? "text-slate-900" : "text-white"}`}>{horaAbertura?.toLocaleString('pt-BR')}</strong>
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Tempo Aberto</span>
-                  <strong className="text-white text-sm">{tempoDecorrido}</strong>
+                  <strong className={`text-sm ${isLight ? "text-slate-900" : "text-white"}`}>{tempoDecorrido}</strong>
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Valor Inicial</span>
@@ -2518,19 +2531,19 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                   <div className="space-y-4 font-barlow text-lg text-gray-300">
                     <div className="flex justify-between border-b border-white/5 pb-2">
                       <span>Troco Inicial:</span>
-                      <strong className="text-white">R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
+                      <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
                     </div>
                     <div className="flex justify-between border-b border-white/5 pb-2">
                       <span>Total Dinheiro:</span>
-                      <strong className="text-white">R$ {dinheiro.toFixed(2).replace('.', ',')}</strong>
+                      <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {dinheiro.toFixed(2).replace('.', ',')}</strong>
                     </div>
                     <div className="flex justify-between border-b border-white/5 pb-2">
                       <span>Total Pix:</span>
-                      <strong className="text-white">R$ {pix.toFixed(2).replace('.', ',')}</strong>
+                      <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {pix.toFixed(2).replace('.', ',')}</strong>
                     </div>
                     <div className="flex justify-between border-b border-white/5 pb-2">
                       <span>Total Cartões:</span>
-                      <strong className="text-white">R$ {cartao.toFixed(2).replace('.', ',')}</strong>
+                      <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {cartao.toFixed(2).replace('.', ',')}</strong>
                     </div>
                     <div className="flex justify-between border-b border-white/5 pb-2 text-green-400 font-bold">
                       <span>Valor Atual na Gaveta:</span>
@@ -2548,24 +2561,29 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       )}
 
       {showRelatorio && (
-        <div className="mt-8 bg-black border border-white/10 rounded p-6 shadow-md mb-20 animate-fade-in">
-           <h3 className="font-oswald md:font-alfa font-bold text-2xl text-white uppercase tracking-widest mb-6 border-b border-white/10 pb-4">
+        <div className={`mt-8 rounded p-6 shadow-md mb-20 animate-fade-in border ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/10 text-white"}`}>
+
+           <h3 className={`font-oswald md:font-alfa font-bold text-2xl uppercase tracking-widest mb-6 border-b pb-4 ${isLight ? "text-slate-900 border-slate-200" : "text-white border-white/10"}`}>
+
              Relatório de Fechamento da Noite
            </h3>
            
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
               <div>
                  <h4 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-widest mb-4">Por Pessoa/Armário</h4>
-                 <div className="bg-[#111] p-4 rounded border border-white/5 max-h-[300px] overflow-y-auto">
+                 <div className={`p-4 rounded border max-h-[300px] overflow-y-auto ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#111] border-white/5"}`}>
+
                     {comandasPagas.map(c => (
                        <div key={c.id} className="flex justify-between items-center py-2 border-b border-white/5 last:border-0">
-                          <span className="font-barlow text-white text-sm">{c.clienteNome} <span className="text-gray-500 text-xs">(Armário {c.armarioNumero})</span></span>
+                          <span className={`font-barlow text-sm ${isLight ? "text-slate-900" : "text-white"}`}>
+{c.clienteNome} <span className="text-gray-500 text-xs">(Armário {c.armarioNumero})</span></span>
                           <span className="font-oswald md:font-alfa font-bold text-green-500 text-sm">R$ {Number(c.totalPago || 0).toFixed(2).replace('.', ',')}</span>
                        </div>
                     ))}
                     {comandasPagas.length === 0 && <p className="text-gray-500 text-sm">Nenhuma comanda paga neste turno.</p>}
                  </div>
-                 <div className="flex justify-between mt-4 font-oswald md:font-alfa font-bold text-xl text-white bg-white/5 p-4 rounded">
+                 <div className={`flex justify-between mt-4 font-oswald md:font-alfa font-bold text-xl p-4 rounded ${isLight ? "bg-slate-100 text-slate-900" : "bg-white/5 text-white"}`}>
+
                    <span>Somatória</span>
                    <span className="text-green-500">R$ {comandasPagas.reduce((acc, c) => acc + Number(c.totalPago || 0), 0).toFixed(2).replace('.', ',')}</span>
                  </div>
@@ -2573,7 +2591,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
               <div>
                  <h4 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-widest mb-4">Por Categoria / Serviços</h4>
-                 <div className="bg-[#111] p-4 rounded border border-white/5 max-h-[300px] overflow-y-auto">
+                 <div className={`p-4 rounded border max-h-[300px] overflow-y-auto ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#111] border-white/5"}`}>
+
                     {(() => {
                        const ingressos: Record<string, {qtd: number, total: number}> = {};
                        const cats: Record<string, {qtd: number, total: number}> = {};
@@ -2600,7 +2619,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                  <div className="font-oswald text-gray-500 text-xs mb-2">Entradas Vendidas</div>
                                  {Object.entries(ingressos).map(([k, v]) => (
                                     <div key={k} className="flex justify-between items-center py-1">
-                                       <span className="font-barlow text-white text-sm">{k} <span className="text-gray-500 text-xs">x{v.qtd}</span></span>
+                                       <span className={`font-barlow text-sm ${isLight ? "text-slate-900" : "text-white"}`}>
+{k} <span className="text-gray-500 text-xs">x{v.qtd}</span></span>
                                        <span className="font-oswald md:font-alfa font-bold text-green-500 text-sm">R$ {v.total.toFixed(2).replace('.', ',')}</span>
                                     </div>
                                  ))}

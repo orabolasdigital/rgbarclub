@@ -279,9 +279,11 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
            <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
         </div>
       ) : checkoutState?.checkoutStep && !isPaga ? (
-        <div className="w-full flex h-full max-w-6xl mx-auto gap-1 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+        <div className={`w-full flex h-full max-w-6xl mx-auto gap-1 rounded-2xl overflow-hidden shadow-2xl border ${!isEspelho && isLight ? "bg-white border-slate-200" : "border-white/10"}`}>
+
            {/* LEFT SIDE: SUMMARY */}
-           <div className="w-[45%] bg-black flex flex-col relative h-full shrink-0 border-r border-[#ff4d00]/50">
+           <div className={`w-[45%] flex flex-col relative h-full shrink-0 border-r ${!isEspelho && isLight ? "bg-white text-slate-900 border-slate-200" : "bg-black text-white border-[#ff4d00]/50"}`}>
+
               <div className="bg-gradient-to-r from-[#ff4d00] to-[#ff2a00] p-6 text-center shadow-lg relative shrink-0 text-left flex flex-col items-start gap-1">
                  <h1 className="font-alfa text-3xl text-white uppercase tracking-wider mb-2 leading-none w-full text-center">FECHAMENTO</h1>
               </div>
@@ -289,7 +291,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                  <div className="grid grid-cols-3 gap-4 mb-6 border-b border-white/10 pb-6 text-sm shrink-0">
                     <div>
                        <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-1">CLIENTE</p>
-                       <p className="text-white font-barlow font-bold uppercase truncate">{comanda.clienteNome || 'CLIENTE'}</p>
+                       <p className={`font-barlow font-bold uppercase truncate ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{comanda.clienteNome || 'CLIENTE'}</p>
                     </div>
                     <div>
                        <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-1">ARMÁRIO</p>
@@ -297,21 +299,22 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                     </div>
                     <div>
                        <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-1">PERMANÊNCIA</p>
-                       <p className="text-white font-barlow font-bold">{tempoPermanencia()}</p>
+                       <p className={`font-barlow font-bold ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{tempoPermanencia()}</p>
                     </div>
                  </div>
 
                  <p className="text-gray-500 uppercase tracking-widest font-oswald text-[10px] mb-2 pl-2 shrink-0">ITENS CONSUMIDOS</p>
                  <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-2 mb-6">
                     {valEntrada > 0 && (
-                       <div className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded text-sm">
+                       <div className={`flex justify-between items-center p-3 rounded text-sm border ${!isEspelho && isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-white/5 border-white/5 text-white"}`}>
+
                           <div className="flex items-center gap-3">
                              <div className="w-4 h-4 rounded-sm border bg-[#ff4d00] border-[#ff4d00] text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
-                             <span className="text-white font-bold">1 <span className="text-[#ff4d00] font-normal ml-2 uppercase">INGRESSO {comanda?.ingresso?.tipo || 'BALCÃO'}</span></span>
+                             <span className={`font-bold ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>1 <span className="text-[#ff4d00] font-normal ml-2 uppercase">INGRESSO {comanda?.ingresso?.tipo || 'BALCÃO'}</span></span>
                           </div>
                           <div className="text-right flex gap-6 w-32 justify-end font-oswald">
                              <span className="text-gray-400">{valEntrada.toFixed(2).replace('.', ',')}</span>
-                             <span className="text-white w-14">{valEntrada.toFixed(2).replace('.', ',')}</span>
+                             <span className={`w-14 ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{valEntrada.toFixed(2).replace('.', ',')}</span>
                           </div>
                        </div>
                     )}
@@ -319,29 +322,32 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                        const isChecked = checkoutState?.checkedItems ? checkoutState.checkedItems[idx] : true;
                        if (!isChecked) return null;
                        return (
-                         <div key={idx} className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded text-sm">
+                         <div key={idx} className={`flex justify-between items-center p-3 rounded text-sm border ${!isEspelho && isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-white/5 border-white/5 text-white"}`}>
+
                             <div className="flex items-center gap-3">
                                <div className="w-4 h-4 rounded-sm border bg-[#ff4d00] border-[#ff4d00] text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
-                               <span className="text-white font-bold">{item.qtd} <span className="text-gray-300 font-normal ml-2">{item.nome}</span></span>
+                               <span className={`font-bold ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{item.qtd} <span className={`font-normal ml-2 ${!isEspelho && isLight ? "text-slate-600" : "text-gray-300"}`}>{item.nome}</span></span>
                             </div>
                             <div className="text-right flex gap-6 w-32 justify-end font-oswald">
                                <span className="text-gray-400">{Number(item.preco || 0).toFixed(2).replace('.', ',')}</span>
-                               <span className="text-white w-14">{(item.preco * item.qtd).toFixed(2).replace('.', ',')}</span>
+                               <span className={`w-14 ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{(item.preco * item.qtd).toFixed(2).replace('.', ',')}</span>
                             </div>
                          </div>
                        );
                     })}
                  </div>
               </div>
-              <div className="p-6 bg-[#050505] border-t border-white/10 shrink-0 shadow-[0_-15px_30px_rgba(0,0,0,0.5)] z-10 w-full relative">
+              <div className={`p-6 border-t shrink-0 z-10 w-full relative ${!isEspelho && isLight ? "bg-slate-50 border-slate-200 shadow-sm" : "bg-[#050505] border-white/10 shadow-[0_-15px_30px_rgba(0,0,0,0.5)]"}`}>
+
                  <div className="flex justify-between items-end">
-                    <p className="font-alfa text-3xl text-white">Total:</p>
+                    <p className={`font-alfa text-3xl ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>Total:</p>
                     <p className="font-alfa text-4xl text-green-500">R$ {totalGeral.toFixed(2).replace('.', ',')}</p>
                  </div>
               </div>
            </div>
            {/* RIGHT SIDE: DYNAMIC DEPENDING ON CHECKOUT STEP */}
-           <div className="flex-1 bg-[#0A0A0A] p-10 flex flex-col justify-center gap-8 relative h-full shrink-0">
+           <div className={`flex-1 p-10 flex flex-col justify-center gap-8 relative h-full shrink-0 ${!isEspelho && isLight ? "bg-slate-50 text-slate-900" : "bg-[#0A0A0A] text-white"}`}>
+
              {checkoutState?.checkoutStep === 'initial' && (
                 <div className="flex flex-col items-center justify-center text-center animate-fade-in">
                    <MonitorPlay size={64} className="text-[#ff4d00]/30 mb-6" />
@@ -374,7 +380,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                         return (
                           <div 
                              key={pg}
-                             className={`border rounded-xl p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 ${isSelected ? activeColor + ' scale-[1.05] shadow-[0_0_20px_rgba(255,255,255,0.1)]' : 'border-white/10 text-gray-500 bg-black'}`}
+                             className={`border rounded-xl p-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 ${isSelected ? activeColor + ' scale-[1.05] shadow-[0_0_20px_rgba(255,255,255,0.1)]' : (!isEspelho && isLight ? 'border-slate-200 text-slate-600 bg-white shadow-sm' : 'border-white/10 text-gray-500 bg-black')}`}
                           >
                              <IconComponent size={32} />
                              <span className="font-oswald font-bold uppercase tracking-widest text-xl">{pg}</span>
@@ -412,7 +418,8 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
         </div>
       ) : (
         <div className="w-full flex justify-center h-full">
-           <div className="bg-black border border-[#ff4d00]/30 rounded-2xl w-full max-w-4xl h-full flex flex-col overflow-hidden shadow-[0_0_30px_rgba(255,77,0,0.1)] relative mx-auto">
+           <div className={`rounded-2xl w-full max-w-4xl h-full flex flex-col overflow-hidden shadow-2xl relative mx-auto border ${!isEspelho && isLight ? "bg-white border-slate-200" : "bg-black border-[#ff4d00]/30 shadow-[0_0_30px_rgba(255,77,0,0.1)]"}`}>
+
                <div className="bg-gradient-to-r from-[#ff4d00] to-[#ff2a00] p-6 text-center shadow-lg relative shrink-0">
                  <h1 className="font-alfa text-4xl text-white uppercase tracking-wider mb-2">Armário #{comanda.armarioNumero || comanda.id.substring(0, 4)}</h1>
                  <p className="font-barlow text-white/90 mt-1 mb-2 text-xl font-bold uppercase">{comanda.clienteNome || 'Cliente'}</p>
@@ -422,7 +429,8 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                  </div>
                </div>
 
-               <div className="flex-1 p-6 md:p-10 font-barlow flex flex-col bg-[#050505] overflow-hidden">
+               <div className={`flex-1 p-6 md:p-10 font-barlow flex flex-col overflow-hidden ${!isEspelho && isLight ? "bg-slate-50 text-slate-800" : "bg-[#050505] text-white"}`}>
+
                  <div className="flex justify-between items-center border-b border-white/10 pb-6 mb-6 shrink-0">
                     <div>
                        <p className="text-gray-500 uppercase tracking-widest text-[10px] font-oswald mb-1">Status da Comanda</p>
@@ -432,21 +440,22 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                     </div>
                     <div className="text-right flex flex-col items-end">
                        <p className="text-gray-500 uppercase tracking-widest text-xs font-oswald mb-1 leading-tight">Total Consumido</p>
-                       <p className="font-alfa text-3xl text-white">R$ {totalGeral.toFixed(2).replace('.', ',')}</p>
+                       <p className={`font-alfa text-3xl ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>R$ {totalGeral.toFixed(2).replace('.', ',')}</p>
                     </div>
                  </div>
 
                  <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-4 relative">
                     {valEntrada > 0 && (
-                       <div className="flex justify-between items-center bg-white/5 border border-white/5 p-4 rounded-xl">
+                       <div className={`flex justify-between items-center p-4 rounded-xl border ${!isEspelho && isLight ? "bg-white border-slate-200 shadow-sm" : "bg-white/5 border-white/5"}`}>
+
                           <div className="flex items-center gap-4">
                              <div className="bg-[#ff4d00]/20 p-3 rounded-xl border border-[#ff4d00]/30"><Ticket className="text-[#ff4d00]" size={24}/></div>
                              <div>
                                 <p className="text-gray-400 text-sm">Entrada / Ticket</p>
-                                <p className="text-white font-bold text-lg">{comanda.ingresso?.nome || 'Entrada Padrão'}</p>
+                                <p className={`font-bold text-lg ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{comanda.ingresso?.nome || 'Entrada Padrão'}</p>
                              </div>
                           </div>
-                          <p className="text-white font-oswald text-xl w-32 text-right">R$ {valEntrada.toFixed(2).replace('.', ',')}</p>
+                          <p className={`font-oswald text-xl w-32 text-right ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>R$ {valEntrada.toFixed(2).replace('.', ',')}</p>
                        </div>
                     )}
 
@@ -460,7 +469,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                        const isChecked = checkoutState?.checkedItems ? checkoutState.checkedItems[idx] : true;
                        if (checkoutState?.pago && !isChecked) return null; // Don't show unchecked items if paid
                        return (
-                         <div key={idx} className={`flex justify-between items-center bg-white/5 border border-white/5 p-4 rounded-xl transition-all ${!isChecked ? 'opacity-40 grayscale' : ''}`}>
+                         <div key={idx} className={`flex justify-between items-center p-4 rounded-xl transition-all border ${!isEspelho && isLight ? "bg-white border-slate-200 shadow-sm" : "bg-white/5 border-white/5"} ${!isChecked ? 'opacity-40 grayscale' : ''}`}>
                             <div className="flex items-center gap-4">
                                {checkoutState?.checkedItems && (
                                   <div className={`w-5 h-5 rounded-sm border flex items-center justify-center ${isChecked ? 'bg-[#ff4d00] border-[#ff4d00] text-black' : 'border-white/20'}`}>
@@ -468,11 +477,11 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                                   </div>
                                )}
                                <div>
-                                  <p className="text-white font-bold text-lg">{item.qtd}x <span className="text-gray-300 font-normal ml-2">{item.nome}</span></p>
+                                  <p className={`font-bold text-lg ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{item.qtd}x <span className={`font-normal ml-2 ${!isEspelho && isLight ? "text-slate-600" : "text-gray-300"}`}>{item.nome}</span></p>
                                   <p className="text-gray-500 text-sm pt-1">R$ {Number(item.preco || 0).toFixed(2).replace('.', ',')} / un</p>
                                </div>
                             </div>
-                            <p className="text-white font-oswald text-xl w-32 text-right">R$ {(item.preco * item.qtd).toFixed(2).replace('.', ',')}</p>
+                            <p className={`font-oswald text-xl w-32 text-right ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>R$ {(item.preco * item.qtd).toFixed(2).replace('.', ',')}</p>
                          </div>
                        );
                     })}

@@ -359,46 +359,50 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
      switch(activeConfig) {
         case 'entradas':
             return (
-               <div className="bg-black border border-white/10 p-6 rounded text-white font-barlow">
+               <div className={`p-6 rounded font-barlow border ${isLight ? "bg-white border-slate-200 text-slate-900 shadow-sm" : "bg-black border-white/10 text-white"}`}>
+
                   <h3 className="font-oswald md:font-alfa font-bold text-xl mb-4 text-[#ff4d00]">Ingressos de Eventos (Padrão)</h3>
-                  <p className="text-gray-400 text-sm mb-4">Atualize o valor (Portaria e Site) dos eventos cadastrados no banco de dados.</p>
+                  <p className={`text-sm mb-4 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Atualize o valor (Portaria e Site) dos eventos cadastrados no banco de dados.</p>
                   <div className="space-y-4 flex flex-col mb-8">
                       {eventos.map((evt, idx) => (
-                         <div key={idx} className="flex flex-col md:flex-row gap-4 bg-white/5 p-4 rounded items-center">
+                         <div key={idx} className={`flex flex-col md:flex-row gap-4 p-4 rounded items-center border ${isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-transparent"}`}>
+
                             <div className="flex-1 w-full text-sm">
                                 <p className="font-bold text-[#ff4d00] uppercase">{evt.title}</p>
                                 {evt.date && <p className="text-gray-400 font-oswald text-xs">{evt.date}</p>}
                             </div>
                             <div className="w-full md:w-40 flex flex-col items-start md:items-end">
                                 <label className="text-[10px] uppercase font-oswald text-gray-500 mb-1">Valor Portaria (R$)</label>
-                                <input type="number" value={evt.priceDoor || ''} onChange={e => { const n = [...eventos]; n[idx].priceDoor = e.target.value; setEventos(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-right text-sm rounded outline-none focus:border-[#ff4d00]" />
+                                <input type="number" value={evt.priceDoor || ''} onChange={e => { const n = [...eventos]; n[idx].priceDoor = e.target.value; setEventos(n); }} className={`w-full p-2 text-right text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} />
                             </div>
                             <div className="w-full md:w-40 flex flex-col items-start md:items-end">
                                 <label className="text-[10px] uppercase font-oswald text-gray-500 mb-1">Valor Site (R$)</label>
-                                <input type="number" value={evt.priceAdvance || ''} onChange={e => { const n = [...eventos]; n[idx].priceAdvance = e.target.value; setEventos(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-right text-sm rounded outline-none focus:border-[#ff4d00]" />
+                                <input type="number" value={evt.priceAdvance || ''} onChange={e => { const n = [...eventos]; n[idx].priceAdvance = e.target.value; setEventos(n); }} className={`w-full p-2 text-right text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} />
                             </div>
                          </div>
                       ))}
                   </div>
                   
-                  <h3 className="font-oswald md:font-alfa font-bold text-xl mb-4 text-[#ff4d00] border-t border-white/10 pt-6">Ingressos Especiais</h3>
-                  <p className="text-gray-400 text-sm mb-4">Adicione valores para períodos do dia específicos ou vincule a tipos adicionais (Ex: VIP Após as 20h).</p>
+                  <h3 className={`font-oswald md:font-alfa font-bold text-xl mb-4 text-[#ff4d00] border-t pt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+Ingressos Especiais</h3>
+                  <p className={`text-sm mb-4 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Adicione valores para períodos do dia específicos ou vincule a tipos adicionais (Ex: VIP Após as 20h).</p>
                   <div className="space-y-4 mb-4 flex w-full flex-col">
                      {entradas.map((ent, idx) => (
                         <div key={idx} className="flex flex-col md:flex-row gap-4 bg-white/5 p-4 rounded items-center">
-                           <input type="text" value={ent.nome || ''} onChange={e => { const n = [...entradas]; n[idx].nome = e.target.value; setEntradas(n); }} className="flex-1 bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="Nome do Ingresso" />
-                           <select value={ent.eventoId || ''} onChange={e => { const n = [...entradas]; n[idx].eventoId = e.target.value; setEntradas(n); }} className="flex-1 bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]">
+                           <input type="text" value={ent.nome || ''} onChange={e => { const n = [...entradas]; n[idx].nome = e.target.value; setEntradas(n); }} className={`flex-1 p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="Nome do Ingresso" />
+                           <select value={ent.eventoId || ''} onChange={e => { const n = [...entradas]; n[idx].eventoId = e.target.value; setEntradas(n); }} className={`flex-1 p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}>
                               <option value="">Selecione o Evento</option>
                               {eventos.map(ev => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
                            </select>
-                           <div className="flex bg-[#111] border border-white/20 rounded items-center overflow-hidden">
+                           <div className={`flex rounded items-center overflow-hidden border ${isLight ? "bg-white border-slate-300" : "bg-[#111] border-white/20"}`}>
+
                              <input type="date" value={ent.dataInicio || ''} onChange={e => { const n = [...entradas]; n[idx].dataInicio = e.target.value; setEntradas(n); }} className="w-full bg-transparent p-2 text-xs outline-none focus:bg-white/5 text-gray-300" title="Data Início" />
                              <span className="text-gray-500 px-1 text-xs">até</span>
                              <input type="date" value={ent.dataFim || ''} title="Data Fim" onChange={e => { const n = [...entradas]; n[idx].dataFim = e.target.value; setEntradas(n); }} className="w-full bg-transparent p-2 text-xs outline-none focus:bg-white/5 text-gray-300" />
                            </div>
                            <div className="flex items-center gap-2">
                               <span className="font-oswald text-gray-500 text-xs uppercase">R$</span>
-                              <input type="number" value={ent.valor} onChange={e => { const n = [...entradas]; n[idx].valor = Number(e.target.value); setEntradas(n); }} className="bg-[#111] border border-white/20 p-2 w-28 text-sm text-right rounded outline-none focus:border-[#ff4d00]" placeholder="Valor" />
+                              <input type="number" value={ent.valor} onChange={e => { const n = [...entradas]; n[idx].valor = Number(e.target.value); setEntradas(n); }} className={`p-2 w-28 text-sm text-right rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="Valor" />
                            </div>
                            <button onClick={() => { const n = [...entradas]; n.splice(idx,1); setEntradas(n); }} className="text-red-500 hover:text-red-400 p-2"><Trash size={20} /></button>
                         </div>
@@ -428,14 +432,15 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                         </thead>
                         <tbody>
                            {armarios.map((arm, idx) => (
-                              <tr key={idx} className="border-b border-white/5 bg-white/5 hover:bg-white/10">
-                                  <td className="p-2"><input type="text" value={arm.nome || ''} onChange={e => { const n = [...armarios]; n[idx].nome = e.target.value; setArmarios(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="Nome" /></td>
-                                  <td className="p-2"><input type="number" value={arm.quantidade || ''} onChange={e => { const n = [...armarios]; n[idx].quantidade = Number(e.target.value); setArmarios(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm text-center rounded outline-none focus:border-[#ff4d00]" /></td>
+                              <tr key={idx} className={`border-b transition-colors ${isLight ? "border-slate-100 bg-white hover:bg-slate-50 text-slate-800" : "border-white/5 bg-white/5 hover:bg-white/10"}`}>
+
+                                  <td className="p-2"><input type="text" value={arm.nome || ''} onChange={e => { const n = [...armarios]; n[idx].nome = e.target.value; setArmarios(n); }} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="Nome" /></td>
+                                  <td className="p-2"><input type="number" value={arm.quantidade || ''} onChange={e => { const n = [...armarios]; n[idx].quantidade = Number(e.target.value); setArmarios(n); }} className={`w-full p-2 text-sm text-center rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} /></td>
                                   <td className="p-2">
                                       <select 
                                          value={arm.icone || 'Archive'} 
                                          onChange={e => { const n = [...armarios]; n[idx].icone = e.target.value; setArmarios(n); }} 
-                                         className="w-full bg-[#111] border border-white/20 p-2 text-sm text-white rounded outline-none focus:border-[#ff4d00]"
+                                         className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}
                                       >
                                          <option value="Archive">📦 Armário (Archive)</option>
                                          <option value="Lock">🔒 Cabine Especial (Lock)</option>
@@ -497,12 +502,12 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                         <tbody>
                            {pagamentos.map((pgto, idx) => (
                               <tr key={idx} className="border-b border-white/5 bg-white/5 hover:bg-white/10">
-                                  <td className="p-2"><input type="text" value={pgto.categoria || ''} onChange={e => { const n = [...pagamentos]; n[idx].categoria = e.target.value; setPagamentos(n); }} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="Categoria" /></td>
+                                  <td className="p-2"><input type="text" value={pgto.categoria || ''} onChange={e => { const n = [...pagamentos]; n[idx].categoria = e.target.value; setPagamentos(n); }} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="Categoria" /></td>
                                   <td className="p-2">
                                       <select 
                                          value={pgto.icone || 'CreditCard'} 
                                          onChange={e => { const n = [...pagamentos]; n[idx].icone = e.target.value; setPagamentos(n); }} 
-                                         className="w-full bg-[#111] border border-white/20 p-2 text-sm text-white rounded outline-none focus:border-[#ff4d00]"
+                                         className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}
                                       >
                                          <option value="CreditCard">💳 Cartão de Crédito/Débito (CreditCard)</option>
                                          <option value="Money">💵 Dinheiro (Money)</option>
@@ -532,14 +537,14 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                      <div>
                          <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Trava Lógica (Segurança Caixa)</label>
-                         <select value={sistema.travaLogica || '24h'} onChange={e => setSistema({...sistema, travaLogica: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]">
+                         <select value={sistema.travaLogica || '24h'} onChange={e => setSistema({...sistema, travaLogica: e.target.value})} className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}>
                             <option value="24h">Travar PDV após 24h em aberto (Recomendado)</option>
                             <option value="unlimited">Permitir caixa aberto indeterminado</option>
                          </select>
                      </div>
                      <div>
                          <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Moeda Padrão</label>
-                         <select value={sistema.moeda || 'BRL'} onChange={e => setSistema({...sistema, moeda: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]">
+                         <select value={sistema.moeda || 'BRL'} onChange={e => setSistema({...sistema, moeda: e.target.value})} className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}>
                             <option value="BRL">Real (R$)</option>
                             <option value="USD">Dólar (USD)</option>
                             <option value="EUR">Euro (€)</option>
@@ -547,18 +552,18 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                      </div>
                      <div>
                          <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Fuso Horário Operacional</label>
-                         <select value={sistema.fuso || 'America/Sao_Paulo'} onChange={e => setSistema({...sistema, fuso: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]">
+                         <select value={sistema.fuso || 'America/Sao_Paulo'} onChange={e => setSistema({...sistema, fuso: e.target.value})} className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}>
                             <option value="America/Sao_Paulo">América/Sao_Paulo (Auto)</option>
                             <option value="GMT">GMT 0</option>
                          </select>
                      </div>
                      <div>
                          <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Meta Financeira (Valor R$)</label>
-                         <input type="number" value={sistema.metaValor || ''} onChange={e => setSistema({...sistema, metaValor: Number(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" placeholder="40000" />
+                         <input type="number" value={sistema.metaValor || ''} onChange={e => setSistema({...sistema, metaValor: Number(e.target.value)})} className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="40000" />
                      </div>
                      <div>
                          <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Período da Meta</label>
-                         <select value={sistema.metaPeriodo || 'Mensal'} onChange={e => setSistema({...sistema, metaPeriodo: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]">
+                         <select value={sistema.metaPeriodo || 'Mensal'} onChange={e => setSistema({...sistema, metaPeriodo: e.target.value})} className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`}>
                             <option value="Diária">Diária</option>
                             <option value="Semanal">Semanal</option>
                             <option value="Mensal">Mensal</option>
@@ -569,7 +574,8 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                      </div>
 
                       {/* Horário de Fechamento por Dia da Semana e Regras de Auto-Fechamento */}
-                      <div className="bg-white/5 border border-white/10 p-5 rounded md:col-span-2 flex flex-col gap-4">
+                      <div className={`p-5 rounded md:col-span-2 flex flex-col gap-4 border ${isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"}`}>
+
                           <div>
                               <h4 className="font-oswald text-base text-[#ff4d00] uppercase tracking-wider mb-1">
                                 Horário de Fechamento do Caixa por Dia da Semana (Padrão: 00:00)
@@ -589,7 +595,8 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                                 { dia: 'Sexta', key: '5' },
                                 { dia: 'Sábado', key: '6' }
                               ].map(item => (
-                                <div key={item.key} className="bg-[#111] p-2.5 rounded border border-white/10 flex flex-col">
+                                <div key={item.key} className={`p-2.5 rounded border flex flex-col ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#111] border-white/10"}`}>
+
                                   <label className="font-oswald text-[11px] uppercase tracking-widest text-[#ff4d00] mb-1.5 block">
                                     {item.dia}
                                   </label>
@@ -601,7 +608,7 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                                       nSem[item.key] = e.target.value;
                                       setSistema({ ...sistema, horariosFechamentoSemana: nSem });
                                     }}
-                                    className="w-full bg-black border border-white/20 p-2 rounded text-sm text-center text-white outline-none focus:border-[#ff4d00]"
+                                    className={`w-full p-2 rounded text-sm text-center outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/20 text-white focus:border-[#ff4d00]"}`}
                                   />
                                 </div>
                               ))}
@@ -618,7 +625,7 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                                     max="24" 
                                     value={sistema.tempoLimiteFechamentoHoras !== undefined ? sistema.tempoLimiteFechamentoHoras : 6} 
                                     onChange={e => setSistema({...sistema, tempoLimiteFechamentoHoras: Number(e.target.value)})} 
-                                    className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" 
+                                    className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} 
                                     placeholder="6" 
                                   />
                                   <span className="text-[11px] text-gray-400 font-barlow mt-1 block">
@@ -633,7 +640,7 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                                     type="time" 
                                     value={sistema.horarioFechamentoPadrao || '00:00'} 
                                     onChange={e => setSistema({...sistema, horarioFechamentoPadrao: e.target.value})} 
-                                    className="w-full bg-[#111] border border-white/20 p-3 rounded text-sm outline-none text-white focus:border-[#ff4d00]" 
+                                    className={`w-full p-3 rounded text-sm outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} 
                                   />
                                   <span className="text-[11px] text-gray-400 font-barlow mt-1 block">
                                     Horário padrão geral (padrão: 00:00) utilizado quando o dia da semana não for configurado individualmente.
@@ -645,15 +652,15 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                      <div className="md:col-span-2 mt-4 pt-6 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-6">
                          <div>
                              <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">CNPJ da Empresa</label>
-                             <input type="text" value={sistema.cnpj || ''} onChange={e => setSistema({...sistema, cnpj: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 text-sm rounded outline-none text-white focus:border-[#ff4d00]" placeholder="00.000.000/0000-00" />
+                             <input type="text" value={sistema.cnpj || ''} onChange={e => setSistema({...sistema, cnpj: e.target.value})} className={`w-full p-3 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="00.000.000/0000-00" />
                          </div>
                          <div>
                              <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Contato / Telefone</label>
-                             <input type="text" value={sistema.contato || ''} onChange={e => setSistema({...sistema, contato: formatPhone(e.target.value)})} className="w-full bg-[#111] border border-white/20 p-3 text-sm rounded outline-none text-white focus:border-[#ff4d00]" placeholder="(11) 98029-5452" />
+                             <input type="text" value={sistema.contato || ''} onChange={e => setSistema({...sistema, contato: formatPhone(e.target.value)})} className={`w-full p-3 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="(11) 98029-5452" />
                          </div>
                          <div>
                              <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-2 block">Endereço da Empresa</label>
-                             <input type="text" value={sistema.endereco || ''} onChange={e => setSistema({...sistema, endereco: e.target.value})} className="w-full bg-[#111] border border-white/20 p-3 text-sm rounded outline-none text-white focus:border-[#ff4d00]" placeholder="Rua, número, bairro" />
+                             <input type="text" value={sistema.endereco || ''} onChange={e => setSistema({...sistema, endereco: e.target.value})} className={`w-full p-3 text-sm rounded outline-none border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="Rua, número, bairro" />
                          </div>
                      </div>
                      <div className="md:col-span-2 flex justify-end">
@@ -692,58 +699,60 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                         const valSite = est.metaEntradaSite !== undefined ? est.metaEntradaSite : padrao.site;
 
                         return (
-                           <div key={idx} className="bg-white/5 border border-white/10 p-4 rounded flex flex-col gap-4">
+                           <div key={idx} className={`p-4 rounded flex flex-col gap-4 border ${isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"}`}>
+
                               <h4 className="font-oswald text-lg text-[#ff4d00] uppercase tracking-wider border-b border-white/5 pb-1">{dia}</h4>
                               
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta Financeira (R$)</label>
-                                     <input type="number" value={est.metaFinanceira || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaFinanceira: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                     <input type="number" value={est.metaFinanceira || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaFinanceira: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                  </div>
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta de Clientes</label>
-                                     <input type="number" value={est.metaClientes || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientes: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                     <input type="number" value={est.metaClientes || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientes: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                  </div>
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Ticket Méd. Entrada (R$)</label>
-                                     <input type="number" value={est.ticketEntrada || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, ticketEntrada: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                     <input type="number" value={est.ticketEntrada || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, ticketEntrada: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                  </div>
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Ticket Méd. Consumo (R$)</label>
-                                     <input type="number" value={est.ticketConsumo || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, ticketConsumo: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                     <input type="number" value={est.ticketConsumo || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, ticketConsumo: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                  </div>
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">% Crescimento</label>
-                                     <input type="number" value={est.crescimento || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, crescimento: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                     <input type="number" value={est.crescimento || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, crescimento: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                  </div>
                               </div>
 
-                              <div className="bg-black/30 p-3 rounded border border-white/5 flex flex-col gap-3">
+                              <div className={`p-3 rounded border flex flex-col gap-3 ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/30 border-white/5"}`}>
+
                                  <h5 className="font-oswald text-xs uppercase text-gray-400 tracking-wider">Metas Detalhadas (Clientes & Entradas)</h5>
                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                                     <div>
                                         <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Clientes Novos</label>
-                                        <input type="number" value={valNovos} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientesNovos: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                        <input type="number" value={valNovos} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientesNovos: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                     </div>
                                     <div>
                                         <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Clientes Cadastrados</label>
-                                        <input type="number" value={valCadastrados} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientesCadastrados: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                        <input type="number" value={valCadastrados} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientesCadastrados: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                     </div>
                                     <div>
                                         <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada Balcão</label>
-                                        <input type="number" value={valBalcao} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaBalcao: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                        <input type="number" value={valBalcao} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaBalcao: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                     </div>
                                     <div>
                                         <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada Promo</label>
-                                        <input type="number" value={valPromo} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaPromo: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                        <input type="number" value={valPromo} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaPromo: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                     </div>
                                     <div>
                                         <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada VIP</label>
-                                        <input type="number" value={valVip} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaVip: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                        <input type="number" value={valVip} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaVip: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                     </div>
                                     <div>
                                         <label className="font-oswald text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Entrada Site (Antecipada)</label>
-                                        <input type="number" value={valSite} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaSite: Number(e.target.value)}})} className="w-full bg-[#111] border border-white/20 p-2 text-sm rounded outline-none focus:border-[#ff4d00]" placeholder="0" />
+                                        <input type="number" value={valSite} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaEntradaSite: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
                                     </div>
                                  </div>
                               </div>
@@ -774,7 +783,7 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                       <button 
                          onClick={fetchLogs} 
                          disabled={logsLoading}
-                         className="bg-white/5 hover:bg-white/10 border border-white/10 text-white font-oswald text-xs uppercase tracking-widest px-4 py-2 rounded transition-colors"
+                         className={`font-oswald text-xs uppercase tracking-widest px-4 py-2 rounded transition-colors border ${isLight ? "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800" : "bg-white/5 hover:bg-white/10 border-white/10 text-white"}`}
                       >
                          {logsLoading ? "Carregando..." : "Atualizar Logs"}
                       </button>
@@ -788,7 +797,8 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                       <div className="overflow-x-auto">
                          <table className="w-full text-left border-collapse text-sm">
                             <thead>
-                               <tr className="border-b border-white/10 text-gray-500 uppercase text-xs tracking-wider">
+                               <tr className={`border-b uppercase text-xs tracking-wider ${isLight ? "bg-slate-100 border-slate-200 text-slate-700" : "border-white/10 text-gray-500"}`}>
+
                                   <th className="py-3 px-2">Data/Hora</th>
                                   <th className="py-3 px-2">Ação</th>
                                   <th className="py-3 px-2">Operador</th>
@@ -857,7 +867,8 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
                                   }
 
                                   return (
-                                     <tr key={log.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                                     <tr key={log.id} className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-800" : "border-white/5 hover:bg-white/5 text-gray-300"}`}>
+
                                         <td className="py-3 px-2 font-mono text-xs">{dateStr}</td>
                                         <td className={`py-3 px-2 font-oswald uppercase text-xs tracking-wider ${colorAcao}`}>{labelAcao}</td>
                                         <td className="py-3 px-2 text-gray-300">{log.usuario || log.operador || 'Operador'}</td>

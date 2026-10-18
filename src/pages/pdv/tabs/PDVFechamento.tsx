@@ -1290,15 +1290,15 @@ export function PDVFechamento({
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-barlow">
-                  <div className="bg-black/50 p-3 rounded border border-white/5">
-                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Valor Total Fechado</span>
-                    <span className="text-base font-bold text-white font-mono">
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                    <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Valor Total Fechado</span>
+                    <span className={`text-base font-bold font-mono ${isLight ? "text-slate-900" : "text-white"}`}>
                       R$ {Number(eventoCaixa?.locacaoData?.valorTotal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
-                  <div className="bg-black/50 p-3 rounded border border-white/5">
-                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Sinal Já Pago</span>
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                    <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Sinal Já Pago</span>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className="text-base font-bold text-sky-400 font-mono">
                         R$ {Number(eventoCaixa?.locacaoData?.sinalPago || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1309,16 +1309,16 @@ export function PDVFechamento({
                     </div>
                   </div>
 
-                  <div className="bg-black/50 p-3 rounded border border-white/5">
-                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Saldo Restante</span>
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                    <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Saldo Restante</span>
                     <span className="text-base font-bold text-green-400 font-mono">
                       R$ {Number(eventoCaixa?.locacaoData?.saldoRestante || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
-                  <div className="bg-black/50 p-3 rounded border border-white/5">
-                    <span className="text-gray-500 uppercase font-oswald text-[10px] tracking-wider block">Participantes</span>
-                    <span className="text-base font-bold text-white font-mono">
+                  <div className={`p-3 rounded border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black/50 border-white/5"}`}>
+                    <span className={`uppercase font-oswald text-[10px] tracking-wider block ${isLight ? "text-slate-500" : "text-gray-500"}`}>Participantes</span>
+                    <span className={`text-base font-bold font-mono ${isLight ? "text-slate-900" : "text-white"}`}>
                       {eventoCaixa?.locacaoData?.participantes?.length || 1} pessoas <span className="text-[10px] text-green-500 font-sans">(Entrada R$ 0,00)</span>
                     </span>
                   </div>
@@ -1428,7 +1428,7 @@ export function PDVFechamento({
 
                           {c.armarioNumero}
                         </h3>
-                        <p className="font-barlow text-xs text-gray-300 font-bold uppercase truncate w-full px-1">
+                        <p className={`font-barlow text-xs font-bold uppercase truncate w-full px-1 ${isLight ? "text-slate-800" : "text-gray-300"}`}>
                           {c.clienteNome || "S/N"}
                         </p>
                         <span className="font-oswald text-[10px] text-gray-500 uppercase tracking-wider mt-auto">
@@ -1474,13 +1474,14 @@ export function PDVFechamento({
                     return (
                       <div
                         key={c.id}
-                        className="bg-neutral-900/45 border border-green-500/20 p-4 rounded-lg flex flex-col items-center justify-center gap-2 text-center aspect-square shadow-sm relative overflow-hidden"
+                        className={`border p-4 rounded-lg flex flex-col items-center justify-center gap-2 text-center aspect-square shadow-sm relative overflow-hidden ${isLight ? "bg-white border-green-300 shadow-sm text-slate-800" : "bg-neutral-900/45 border-green-500/20 text-white"}`}
                       >
                         <i className="ph ph-check-circle text-green-500 text-2xl" />
-                        <h3 className="font-alfa font-bold text-3xl text-gray-500 line-through leading-none">
+                        <h3 className={`font-alfa font-bold text-3xl line-through leading-none ${isLight ? "text-slate-400" : "text-gray-500"}`}>
+
                           {c.armarioNumero}
                         </h3>
-                        <p className="font-barlow text-xs text-gray-400 font-bold uppercase truncate w-full px-1">
+                        <p className={`font-barlow text-xs font-bold uppercase truncate w-full px-1 ${isLight ? "text-slate-700" : "text-gray-400"}`}>
                           {c.clienteNome || "S/N"}
                         </p>
                         <span className="font-oswald text-[10px] text-green-600 uppercase tracking-wider mt-auto">
@@ -1501,7 +1502,7 @@ export function PDVFechamento({
 
         <div className="mt-12 flex flex-col gap-4 pt-8">
           <div className="flex justify-between items-center">
-            <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+            <h3 className={`font-oswald text-xl uppercase tracking-widest ${isLight ? "text-slate-900" : "text-white"}`}>
               Histórico de Fechamentos
             </h3>
             <button
@@ -1532,10 +1533,12 @@ export function PDVFechamento({
               Recalcular Fechamentos Zerados
             </button>
           </div>
-          <div className="bg-[#111] border border-white/10 rounded overflow-hidden">
+          <div className={`rounded overflow-hidden border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#111] border-white/10"}`}>
+
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-gray-500 font-oswald text-xs uppercase tracking-widest bg-black">
+                <tr className={`border-b font-oswald text-xs uppercase tracking-widest ${isLight ? "bg-slate-100 border-slate-200 text-slate-700" : "border-white/10 text-gray-500 bg-black"}`}>
+
                   <th className="py-3 px-4">Data Fechamento</th>
                   <th className="py-3 px-4">Abertura</th>
                   <th className="py-3 px-4">Evento</th>
@@ -1544,12 +1547,13 @@ export function PDVFechamento({
                   <th className="py-3 px-4">Ação</th>
                 </tr>
               </thead>
-              <tbody className="font-barlow text-sm text-gray-300">
+              <tbody className={`font-barlow text-sm ${isLight ? "text-slate-800" : "text-gray-300"}`}>
+
                 {historicoFechamentos.length > 0 ? (
                   historicoFechamentos.map((f) => (
                     <tr
                       key={f.id}
-                      className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                      className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50" : "border-white/5 hover:bg-white/5"}`}
                     >
                       <td className="py-3 px-4">
                         {new Date(f.dataFechamento).toLocaleDateString(
@@ -1613,11 +1617,13 @@ export function PDVFechamento({
 
         {showFechamentoCaixaModal && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100000] p-4 font-barlow backdrop-blur-sm">
-            <div className="bg-[#111] border border-white/10 p-8 rounded-xl max-w-2xl w-full shadow-2xl">
+            <div className={`border p-8 rounded-xl max-w-2xl w-full shadow-2xl ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
+
               <h3 className="font-alfa text-2xl text-[#ff4d00] uppercase tracking-wider mb-2">
                 Conferência de Caixa
               </h3>
-              <p className="text-gray-400 mb-6 text-sm">
+              <p className={`mb-6 text-sm ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+
                 Informe os valores contados fisicamente (dinheiro na gaveta e
                 comprovantes da maquininha) para batermos com o sistema.
               </p>
@@ -1628,7 +1634,8 @@ export function PDVFechamento({
                    <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm mb-3">Dinheiro em Espécie (Gaveta)</h4>
                    <div className="grid grid-cols-2 gap-4">
                       {/* Left Column: System */}
-                      <div className="flex flex-col gap-2 p-4 bg-black border border-white/10 rounded">
+                      <div className={`flex flex-col gap-2 p-4 rounded border ${isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-black border-white/10 text-white"}`}>
+
                         <label className="block text-gray-500 text-[10px] uppercase tracking-widest font-oswald flex justify-between items-center">
                           <span>Dinheiro Abertura</span>
                           <button onClick={() => setEditingTroco(true)} className="text-gray-400 hover:text-white transition-colors" title="Editar Dinheiro Abertura"><Pencil size={14}/></button>
@@ -1642,7 +1649,7 @@ export function PDVFechamento({
                                   onChange={e => setEditableValorInicialCaixa(Number(e.target.value))}
                                   onBlur={() => setEditingTroco(false)}
                                   autoFocus
-                                  className="w-full bg-[#111] border border-[#ff4d00] rounded p-2 pl-8 text-white font-bold outline-none"
+                                  className={`w-full rounded p-2 pl-8 font-bold outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-[#ff4d00] text-white"}`}
                                />
                             </div>
                         ) : (
@@ -1653,8 +1660,10 @@ export function PDVFechamento({
                       </div>
 
                       {/* Right Column: Physical */}
-                      <div className="flex flex-col justify-end p-4 bg-white/5 border border-white/10 rounded">
-                        <label className="block text-white text-[10px] uppercase tracking-widest font-oswald mb-2">
+                      <div className={`flex flex-col justify-end p-4 rounded border ${isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+
+                        <label className={`block text-[10px] uppercase tracking-widest font-oswald mb-2 ${isLight ? "text-slate-700" : "text-white"}`}>
+
                           Dinheiro Fechamento
                         </label>
                         <div className="relative">
@@ -1666,7 +1675,7 @@ export function PDVFechamento({
                             value={valorEspecieModal}
                             onChange={(e) => setValorEspecieModal(e.target.value)}
                             placeholder="0,00"
-                            className="w-full bg-black border border-white/20 rounded p-3 pl-10 text-white outline-none focus:border-[#ff4d00] text-lg font-bold font-barlow"
+                            className={`w-full rounded p-3 pl-10 outline-none text-lg font-bold font-barlow border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-black border-white/20 text-white focus:border-[#ff4d00]"}`}
                           />
                         </div>
                         {valorEspecieModal && (
@@ -1696,7 +1705,7 @@ export function PDVFechamento({
                         <label className="block text-gray-500 text-[10px] uppercase tracking-widest font-oswald flex items-center gap-1">
                           Valor no Sistema
                         </label>
-                        <div className="font-barlow text-white font-bold text-xl">
+                        <div className={`font-barlow font-bold text-xl ${isLight ? "text-slate-900" : "text-white"}`}>
                           R$ {totaisCaixa.totMaquininha.toFixed(2).replace(".", ",")}
                         </div>
                       </div>
@@ -1736,7 +1745,8 @@ export function PDVFechamento({
                    </div>
                 </div>
                 {/* Ingressos Antecipados (Site) */}
-                <div className="bg-[#181818] border border-white/10 rounded p-4">
+                <div className={`rounded p-4 border ${isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-[#181818] border-white/10 text-white"}`}>
+
                    <div className="flex justify-between items-center">
                      <div>
                        <h4 className="font-oswald text-[#ff4d00] uppercase tracking-widest text-sm flex items-center gap-2">
@@ -1757,7 +1767,8 @@ export function PDVFechamento({
                    </div>
 
                    {/* Resumo Consolidado do Turno */}
-                   <div className="mt-3 pt-3 border-t border-white/10 flex justify-between items-center bg-black/40 p-2.5 rounded">
+                   <div className={`mt-3 pt-3 border-t flex justify-between items-center p-2.5 rounded ${isLight ? "bg-white border-slate-200 text-slate-800" : "border-white/10 bg-black/40 text-white"}`}>
+
                      <span className="font-oswald text-xs uppercase tracking-widest text-gray-400">
                        Faturamento Total do Turno:
                      </span>
@@ -1802,7 +1813,7 @@ export function PDVFechamento({
                             onChange={(e) =>
                               setJustificativaDivergencia(e.target.value)
                             }
-                            className="w-full bg-black border border-white/10 rounded p-3 text-white outline-none focus:border-[#ff4d00] min-h-[80px]"
+                            className={`w-full rounded p-3 outline-none min-h-[80px] border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                             placeholder="Explique o motivo da diferença..."
                           />
                        </>
@@ -1814,7 +1825,7 @@ export function PDVFechamento({
               <div className="flex gap-4">
                 <button
                   onClick={() => setShowFechamentoCaixaModal(false)}
-                  className="flex-1 bg-white/5 hover:bg-white/10 text-white px-4 py-3 rounded uppercase font-oswald tracking-widest text-sm transition-colors border border-white/10"
+                  className={`flex-1 px-4 py-3 rounded uppercase font-oswald tracking-widest text-sm transition-colors border ${isLight ? "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200" : "bg-white/5 text-white border-white/10 hover:bg-white/10"}`}
                 >
                   Cancelar
                 </button>
@@ -2588,19 +2599,21 @@ export function PDVFechamento({
 
           {checkoutStep === "payment_method" && (
             <div className="flex-1 flex flex-col">
-              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4 text-center">
+              <h3 className={`font-oswald text-xl uppercase tracking-widest mb-4 text-center ${isLight ? "text-slate-900" : "text-white"}`}>
+
                 Selecione a Forma de Pagamento
               </h3>
 
               {/* Botões de Seleção de Modo: 1 Forma ou 2 Formas */}
-              <div className="flex bg-black/60 p-1.5 rounded-lg border border-white/15 mb-6">
+              <div className={`flex p-1.5 rounded-lg border mb-6 ${isLight ? "bg-slate-100 border-slate-200" : "bg-black/60 border-white/15"}`}>
+
                 <button
                   type="button"
                   onClick={() => setIsDividido(false)}
                   className={`flex-1 py-3 px-4 rounded font-oswald text-sm md:text-base uppercase tracking-wider font-bold transition-all flex items-center justify-center gap-2 ${
                     !isDividido
-                      ? "bg-white text-black shadow-lg"
-                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                      ? (isLight ? "bg-white text-slate-900 shadow-md border border-slate-200" : "bg-white text-black shadow-lg")
+                      : (isLight ? "text-slate-600 hover:text-slate-900 hover:bg-slate-200" : "text-gray-400 hover:text-white hover:bg-white/5")
                   }`}
                 >
                   <CreditCard size={18} />
@@ -2672,7 +2685,7 @@ export function PDVFechamento({
                             setDesconto(0);
                             setCheckoutStep("ready");
                           }}
-                          className={`bg-black border p-4 rounded flex flex-col items-center justify-center gap-2 transition-colors ${formaPgto === String(pg) && !isDividido ? activeColor : "border-white/10 text-white hover:border-gray-300"}`}
+                          className={`border p-4 rounded flex flex-col items-center justify-center gap-2 transition-colors ${formaPgto === String(pg) && !isDividido ? activeColor : (isLight ? "bg-white border-slate-200 text-slate-800 hover:border-[#ff4d00] hover:bg-orange-50/30 shadow-sm" : "bg-black border-white/10 text-white hover:border-gray-300")}`}
                         >
                           <IconComponent
                             size={32}
@@ -2690,12 +2703,13 @@ export function PDVFechamento({
                     })}
                   </div>
 
-                  <div className="mt-auto p-4 rounded bg-white/5 border border-[#ff4d00]/30 flex justify-between items-center flex-wrap gap-2">
+                  <div className={`mt-auto p-4 rounded border flex justify-between items-center flex-wrap gap-2 ${isLight ? "bg-orange-50/50 border-[#ff4d00]/30 text-slate-800" : "bg-white/5 border-[#ff4d00]/30 text-white"}`}>
+
                     <div>
-                      <span className="font-oswald font-bold text-white uppercase text-xs block">
+                      <span className={`font-oswald font-bold uppercase text-xs block ${isLight ? "text-slate-900" : "text-white"}`}>
                         Cliente quer pagar em 2 formas?
                       </span>
-                      <span className="font-barlow text-xs text-gray-400">
+                      <span className={`font-barlow text-xs ${isLight ? "text-slate-600" : "text-gray-400"}`}>
                         Divida em Dinheiro + Pix, Cartão + Dinheiro, etc.
                       </span>
                     </div>
@@ -2916,7 +2930,7 @@ export function PDVFechamento({
                 <div className="flex gap-4 w-full">
                   <button
                     onClick={() => setAskDiscount(true)}
-                    className="flex-1 border border-white/20 hover:border-[#ff4d00] hover:bg-[#ff4d00]/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
+                    className={`flex-1 p-6 rounded font-oswald text-lg uppercase transition-colors border ${isLight ? "border-slate-300 text-slate-800 hover:border-[#ff4d00] hover:bg-orange-50 bg-white" : "border-white/20 hover:border-[#ff4d00] hover:bg-[#ff4d00]/10 text-white"}`}
                   >
                     Sim
                   </button>
@@ -2926,7 +2940,7 @@ export function PDVFechamento({
                       setDesconto(0);
                       setCheckoutStep("ready");
                     }}
-                    className="flex-1 bg-black border border-white/20 hover:border-[#ff4d00] hover:bg-[#ff4d00]/10 p-6 rounded text-white font-oswald text-lg uppercase transition-colors"
+                    className={`flex-1 p-6 rounded font-oswald text-lg uppercase transition-colors border ${isLight ? "bg-white border-slate-300 text-slate-800 hover:border-[#ff4d00] hover:bg-orange-50 shadow-sm" : "bg-black border-white/20 hover:border-[#ff4d00] hover:bg-[#ff4d00]/10 text-white"}`}
                   >
                     Não
                   </button>
@@ -2942,7 +2956,7 @@ export function PDVFechamento({
                     type="number"
                     value={desconto === 0 ? "" : desconto}
                     onChange={(e) => setDesconto(Number(e.target.value) || 0)}
-                    className="w-full bg-black border border-white/20 p-4 font-oswald md:font-alfa font-bold text-2xl text-white outline-none rounded mb-6 focus:border-[#ff4d00]"
+                    className={`w-full p-4 font-oswald md:font-alfa font-bold text-2xl outline-none rounded mb-6 border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-black border-white/20 text-white focus:border-[#ff4d00]"}`}
                     placeholder="0.00"
                   />
                   <button
@@ -2955,7 +2969,7 @@ export function PDVFechamento({
               )}
 
               <button
-                className="w-full border border-white/20 text-white uppercase font-oswald text-sm mt-8 py-4 rounded hover:bg-white/5"
+                className={`w-full uppercase font-oswald text-sm mt-8 py-4 rounded transition-colors border ${isLight ? "border-slate-300 text-slate-700 hover:bg-slate-100" : "border-white/20 text-white hover:bg-white/5"}`}
                 onClick={() => {
                   setAskDiscount(null);
                   setDesconto(0);
@@ -3161,7 +3175,8 @@ export function PDVFechamento({
 
       {show24hAlert && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 animate-fade-in">
-          <div className="bg-[#0f0f0f] border border-red-500/30 rounded-lg p-6 w-full max-w-2xl flex flex-col shadow-2xl relative">
+          <div className={`border border-red-500/30 rounded-lg p-6 w-full max-w-2xl flex flex-col shadow-2xl relative ${isLight ? "bg-white text-slate-900" : "bg-[#0f0f0f] text-white"}`}>
+
             <div className="flex items-center gap-4 border-b border-white/10 pb-4 mb-4">
               <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse shrink-0">
                 <Receipt size={24} className="text-red-500" />
@@ -3187,7 +3202,8 @@ export function PDVFechamento({
               Comandas do Turno ({comandasAbertas.length} em aberto)
             </h3>
             
-            <div className="flex-1 overflow-y-auto max-h-[30vh] border border-white/10 rounded bg-black/50 p-2 custom-scrollbar mb-4">
+            <div className={`flex-1 overflow-y-auto max-h-[30vh] border rounded p-2 custom-scrollbar mb-4 ${isLight ? "bg-slate-50 border-slate-200" : "border-white/10 bg-black/50"}`}>
+
               {comandasAbertas.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   {comandasAbertas.map((c) => {
@@ -3205,12 +3221,12 @@ export function PDVFechamento({
                     return (
                       <div
                         key={c.id}
-                        className="flex justify-between items-center bg-white/5 border border-white/5 p-3 rounded hover:border-[#ff4d00]/30 transition-colors gap-4 text-left"
+                        className={`flex justify-between items-center p-3 rounded transition-colors gap-4 text-left border ${isLight ? "bg-white border-slate-200 hover:border-[#ff4d00]/50 shadow-sm" : "bg-white/5 border-white/5 hover:border-[#ff4d00]/30"}`}
                       >
                         <div className="flex items-center gap-3">
                           <Receipt size={18} className={isReserved ? "text-blue-400 animate-pulse" : "text-[#ff4d00]"} />
                           <div>
-                            <span className="font-oswald font-bold text-white text-sm">
+                            <span className={`font-oswald font-bold text-sm ${isLight ? "text-slate-900" : "text-white"}`}>
                               Armário {c.armarioNumero}
                             </span>
                             <span className="font-barlow text-xs text-gray-400 block uppercase truncate max-w-[150px]">
@@ -3220,7 +3236,7 @@ export function PDVFechamento({
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="text-right">
-                            <span className="font-mono text-sm text-gray-300 font-bold block">
+                            <span className={`font-mono text-sm font-bold block ${isLight ? "text-slate-800" : "text-gray-300"}`}>
                               R$ {cSubtotal.toFixed(2).replace(".", ",")}
                             </span>
                             <span className={`text-[9px] font-oswald uppercase tracking-widest px-1.5 py-0.5 rounded ${isReserved ? "bg-blue-500/10 text-blue-400" : "bg-orange-500/10 text-orange-400"}`}>

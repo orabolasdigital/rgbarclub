@@ -93,7 +93,7 @@ export function PDVCustos({ theme = "light" }: any) {
 
   if (loading && custos.length === 0)
     return (
-      <div className="text-gray-400 p-4 font-barlow">Carregando custos...</div>
+      <div className={`p-4 font-barlow ${isLight ? "text-slate-600" : "text-gray-400"}`}>Carregando custos...</div>
     );
 
   return (
@@ -129,7 +129,7 @@ export function PDVCustos({ theme = "light" }: any) {
             </div>
 
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left whitespace-nowrap text-sm text-gray-300 min-w-[800px]">
+              <table className={`w-full text-left whitespace-nowrap text-sm min-w-[800px] ${isLight ? "text-slate-800" : "text-gray-300"}`}>
                 <thead className={`uppercase tracking-widest text-xs font-oswald border-b ${isLight ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-black/50 text-gray-500 border-white/10"}`}>
                   <tr>
                     <th className="p-3">Nome / Descrição</th>
@@ -277,10 +277,10 @@ export function PDVCustos({ theme = "light" }: any) {
                 </tbody>
               </table>
             </div>
-            <div className="p-4 border-t border-white/10">
+            <div className={`p-4 border-t ${isLight ? "border-slate-200" : "border-white/10"}`}>
               <button
                 onClick={() => handleAdd(cat)}
-                className="flex items-center gap-2 text-[#ff4d00] font-oswald uppercase tracking-widest text-sm hover:text-white transition-colors"
+                className={`flex items-center gap-2 text-[#ff4d00] font-oswald uppercase tracking-widest text-sm transition-colors ${isLight ? "hover:text-slate-900" : "hover:text-white"}`}
               >
                 <Plus size={16} /> Adicionar Custo
               </button>

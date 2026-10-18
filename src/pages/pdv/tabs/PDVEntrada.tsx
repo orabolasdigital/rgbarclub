@@ -1234,7 +1234,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 🏠
              </div>
              <div>
-                <span className="font-oswald text-base text-white uppercase font-bold block">
+                <span className={`font-oswald text-base uppercase font-bold block ${isLight ? "text-slate-900" : "text-white"}`}>
+
                    Locação: {eventoCaixa.title || 'Evento Privado'}
                 </span>
                 <span className="text-xs text-gray-300 font-barlow">
@@ -1308,16 +1309,19 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         const armariosSemCaixa = armarios.filter((a: any) => a.status === 'reservado' && isEventPast(a.eventDate));
         if (armariosSemCaixa.length === 0) return null;
         return (
-          <div className="bg-amber-950/40 border border-amber-500/50 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-lg mb-6">
+          <div className={`rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-lg mb-6 ${isLight ? "bg-amber-50 border border-amber-300 text-amber-950" : "bg-amber-950/40 border border-amber-500/50"}`}>
+
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
                 <Warning size={22} className="text-amber-400" weight="bold" />
               </div>
               <div>
-                <h4 className="font-oswald text-amber-300 font-bold uppercase tracking-wider text-sm flex items-center gap-2">
+                <h4 className={`font-oswald font-bold uppercase tracking-wider text-sm flex items-center gap-2 ${isLight ? "text-amber-800" : "text-amber-300"}`}>
+
                   {armariosSemCaixa.length} Reserva(s) de Data Passada Sem Caixa Aberto
                 </h4>
-                <p className="text-gray-300 text-xs font-barlow mt-0.5">
+                <p className={`text-xs font-barlow mt-0.5 ${isLight ? "text-amber-900/80" : "text-gray-300"}`}>
+
                   Ingressos comprados para eventos anteriores que não tiveram abertura/fechamento de caixa. Finalize para liberar os armários.
                 </p>
               </div>
@@ -1335,7 +1339,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         );
       })()}
 
-      <div className="border-b border-white/10 mb-6 shrink-0 overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
+      <div className={`border-b mb-6 shrink-0 overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+
         <div className="flex gap-2 min-w-max">
           {[
             { id: 'Todos', label: 'Todos' },
@@ -1367,7 +1372,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {transferLockerMode && (
          <div className="bg-[#ff4d00]/20 border border-[#ff4d00]/50 p-4 rounded text-[#ff4d00] font-oswald flex items-center justify-between mb-6 shadow-[0_0_15px_rgba(255,77,0,0.2)] animate-pulse">
             <div>
-               <span className="font-bold uppercase tracking-widest text-sm md:text-base">Modo Transferência:</span> <span className="font-barlow text-sm">Selecione o NOVO armário LIVRE para transferir o cliente <span className="text-white bg-black/50 px-2 py-1 rounded">Armário {transferLockerMode.numero} - {transferLockerMode.clienteNome || 'Desconhecido'}</span></span>
+               <span className="font-bold uppercase tracking-widest text-sm md:text-base">Modo Transferência:</span> <span className="font-barlow text-sm">Selecione o NOVO armário LIVRE para transferir o cliente <span className={`${isLight ? "text-slate-900 bg-white border border-slate-300" : "text-white bg-black/50"} px-2 py-1 rounded font-bold`}>Armário {transferLockerMode.numero} - {transferLockerMode.clienteNome || 'Desconhecido'}</span></span>
             </div>
             <button onClick={() => setTransferLockerMode(null)} className="text-xs uppercase tracking-widest border border-[#ff4d00] px-3 py-1.5 rounded hover:bg-[#ff4d00] hover:text-black transition">Cancelar</button>
          </div>
@@ -1453,7 +1458,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 <div className="w-full flex items-center justify-center min-h-[20px]">
                    {isSemCaixa ? (
                       <div className="flex flex-col items-center justify-center w-full px-1 gap-0.5">
-                        <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
+                        <span className={`text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight ${isLight ? "text-slate-900" : "text-white"}`}>
+
                           {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'S/ CAIXA'}
                         </span>
                         <span className="text-[9px] font-barlow text-amber-300 uppercase tracking-tight truncate max-w-full text-center leading-none" title={`${formatDateDisplay(arm.eventDate)} - ${arm.eventoNome || ''}`}>
@@ -1483,7 +1489,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                         )}
                       </div>
                     ) : primeiroNome ? (
-                      <span className="text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full px-1 text-center leading-tight">
+                      <span className={`text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal truncate max-w-full px-1 text-center leading-tight ${isLight ? "text-slate-900" : "text-white"}`}>
+
                         {primeiroNome}
                       </span>
                     ) : arm.status === 'reservado' ? (
@@ -1503,11 +1510,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           {(filtroCat === 'Extra' || filtroCat === 'Todos') && (
              <button 
                 onClick={addArmarioExtra}
-                className="w-full min-h-[148px] h-[155px] rounded-xl border-2 border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 text-gray-400 hover:text-[#ff4d00] flex flex-col items-center justify-center transition-all bg-[#0a0a0a] relative"
+                className={`w-full min-h-[148px] h-[155px] rounded-xl border-2 flex flex-col items-center justify-center transition-all relative ${isLight ? "bg-white border-dashed border-[#ff4d00]/50 hover:bg-orange-50/50 shadow-sm text-slate-700" : "border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 bg-[#0a0a0a] text-gray-400 hover:text-[#ff4d00]"}`}
                 title="Adicionar Armário Extra"
              >
                 <Plus size={32} weight="bold" className="mb-1 text-[#ff4d00]" />
-                <span className="font-oswald tracking-widest text-xs uppercase font-bold text-gray-300">Novo Extra</span>
+                <span className={`font-oswald tracking-widest text-xs uppercase font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>Novo Extra</span>
              </button>
           )}
         </div>
@@ -1555,10 +1562,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {/* Modal Ações Armário Ocupado */}
       {showOccupiedActionModal && (
          <div className="fixed inset-0 bg-black/80 backdrop-blur z-[60] flex items-center justify-center p-4">
-            <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-sm shadow-2xl">
+            <div className={`p-6 rounded border w-full max-w-sm shadow-2xl ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
+
                <div className="flex justify-between items-start mb-6">
                   <div>
-                     <h3 className="font-oswald font-bold text-xl uppercase text-white">Armário {showOccupiedActionModal.numero}</h3>
+                     <h3 className={`font-oswald font-bold text-xl uppercase ${isLight ? "text-slate-900" : "text-white"}`}>Armário {showOccupiedActionModal.numero}</h3>
                      <p className="font-barlow text-sm text-gray-400">{showOccupiedActionModal.clienteNome || 'Cliente não identificado'}</p>
                   </div>
                   <button onClick={() => setShowOccupiedActionModal(null)} className="text-gray-400 hover:text-white"><X size={24} /></button>
@@ -1579,7 +1587,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                         setTransferLockerMode(showOccupiedActionModal);
                         setShowOccupiedActionModal(null);
                      }}
-                     className="bg-[#222] text-white border border-white/10 font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#333] transition"
+                     className={`font-oswald font-bold py-3 uppercase tracking-widest rounded transition border ${isLight ? "bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200" : "bg-[#222] text-white border-white/10 hover:bg-[#333]"}`}
                   >
                      Transferir Comanda
                   </button>
@@ -1591,12 +1599,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {/* Modal Confirm Transfer */}
       {confirmTransfer && (
          <div className="fixed inset-0 bg-black/80 backdrop-blur z-[70] flex items-center justify-center p-4">
-            <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-md shadow-2xl">
-               <h3 className="font-oswald font-bold text-2xl uppercase text-white mb-2">Confirmar Transferência</h3>
-               <p className="font-barlow text-gray-400 mb-6">Você está transferindo o cliente <strong className="text-white">{confirmTransfer.from.clienteNome || 'Desconhecido'}</strong> do <strong className="text-white text-xl">Armário {confirmTransfer.from.numero}</strong> para o <strong className="text-white text-xl">Armário {confirmTransfer.to.numero}</strong>.</p>
+            <div className={`p-6 rounded border w-full max-w-md shadow-2xl ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
+
+               <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Confirmar Transferência</h3>
+               <p className={`font-barlow mb-6 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Você está transferindo o cliente <strong className={isLight ? "text-slate-900" : "text-white"}>{confirmTransfer.from.clienteNome || 'Desconhecido'}</strong> do <strong className={`text-xl ${isLight ? "text-slate-900" : "text-white"}`}>Armário {confirmTransfer.from.numero}</strong> para o <strong className={`text-xl ${isLight ? "text-slate-900" : "text-white"}`}>Armário {confirmTransfer.to.numero}</strong>.</p>
                
                <div className="flex gap-4">
-                  <button onClick={() => setConfirmTransfer(null)} className="flex-1 bg-white/5 text-white font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-white/10 transition">
+                  <button onClick={() => setConfirmTransfer(null)} className={`flex-1 font-oswald font-bold py-3 uppercase tracking-widest rounded transition border ${isLight ? "bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200" : "bg-white/5 text-white border-transparent hover:bg-white/10"}`}>
+
                      Cancelar
                   </button>
                   <button onClick={executeTransfer} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition">
@@ -1610,7 +1620,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       {/* Modal de Finalização de Reserva Sem Caixa */}
       {showModalSemCaixa && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[110] flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-[#0f0f0f] border border-amber-500/40 rounded-xl p-6 max-w-md w-full shadow-2xl relative text-left">
+          <div className={`border border-amber-500/40 rounded-xl p-6 max-w-md w-full shadow-2xl relative text-left ${isLight ? "bg-white text-slate-900" : "bg-[#0f0f0f] text-white"}`}>
+
             <button 
               type="button"
               onClick={() => setShowModalSemCaixa(null)}
@@ -1624,7 +1635,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 <Warning size={22} weight="bold" />
               </div>
               <div>
-                <h3 className="font-oswald text-xl uppercase tracking-wider text-white">
+                <h3 className={`font-oswald text-xl uppercase tracking-wider ${isLight ? "text-slate-900" : "text-white"}`}>
+
                   Reserva S/ Caixa • Armário #{showModalSemCaixa.numero}
                 </h3>
                 <span className="text-xs font-oswald uppercase tracking-widest text-amber-400 font-bold">
@@ -1633,10 +1645,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               </div>
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 space-y-2 mb-4 text-sm font-barlow">
+            <div className={`rounded-lg p-3.5 space-y-2 mb-4 text-sm font-barlow border ${isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+
               <div className="flex justify-between">
                 <span className="text-gray-400">Cliente:</span>
-                <span className="text-white font-bold">{showModalSemCaixa.clienteNome || 'Cliente'}</span>
+                <span className={`font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{showModalSemCaixa.clienteNome || 'Cliente'}</span>
               </div>
               {showModalSemCaixa.clienteWhatsapp && (
                 <div className="flex justify-between">
@@ -1689,7 +1702,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                     setShowModalSemCaixa(null);
                     setShowEntryModal(arm);
                   }}
-                  className="w-full bg-white/10 hover:bg-white/20 active:scale-95 text-gray-200 font-oswald font-bold uppercase tracking-wider py-2.5 px-4 rounded border border-white/10 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className={`w-full active:scale-95 font-oswald font-bold uppercase tracking-wider py-2.5 px-4 rounded border flex items-center justify-center gap-2 transition-all cursor-pointer ${isLight ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300" : "bg-white/10 hover:bg-white/20 text-gray-200 border-white/10"}`}
                 >
                   <span>Fazer Check-in no Turno de Hoje</span>
                 </button>
@@ -1709,13 +1722,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
       {showCaixaClosedModal && (
          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-            <div className="bg-[#111] border border-red-500/50 p-6 rounded-lg max-w-md w-full shadow-[0_0_30px_rgba(220,38,38,0.3)]">
+            <div className={`border border-red-500/50 p-6 rounded-lg max-w-md w-full shadow-2xl ${isLight ? "bg-white text-slate-900" : "bg-[#111] text-white"}`}>
+
                <div className="flex flex-col items-center text-center">
                   <LockKey size={48} className="text-red-500 mb-4" />
-                  <h3 className="font-oswald text-2xl text-white uppercase tracking-widest mb-2">Caixa Fechado</h3>
+                  <h3 className={`font-oswald text-2xl uppercase tracking-widest mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Caixa Fechado</h3>
                   <p className="font-barlow text-gray-400 mb-6">É obrigatório abrir o caixa antes de adicionar qualquer cliente ou abrir comandas nos armários.</p>
                   <div className="flex gap-4 w-full">
-                     <button onClick={() => setShowCaixaClosedModal(false)} className="flex-1 border border-white/20 text-white py-3 font-oswald uppercase tracking-widest rounded hover:bg-white/10 transition">Cancelar</button>
+                     <button onClick={() => setShowCaixaClosedModal(false)} className={`flex-1 border py-3 font-oswald uppercase tracking-widest rounded transition ${isLight ? "border-slate-300 text-slate-700 hover:bg-slate-100" : "border-white/20 text-white hover:bg-white/10"}`}>Cancelar</button>
                      <button onClick={() => { setShowCaixaClosedModal(false); setActiveTab('caixa'); }} className="flex-1 bg-red-600 hover:bg-red-500 text-white py-3 font-oswald uppercase tracking-widest rounded transition">Abrir Caixa</button>
                   </div>
                </div>
