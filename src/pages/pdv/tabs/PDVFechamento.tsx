@@ -542,7 +542,8 @@ export function PDVFechamento({
         console.error("[Fechamento] Erro importando radarMovementService:", err);
       }
 
-      // Reagendar reservas de HOJE não utilizadas (no-show) - NUNCA tocar em eventos futuros
+      // Finalizar reservas de HOJE ou anteriores não utilizadas (no-show) no fechamento de caixa
+      // NUNCA adiar para o dia seguinte e NUNCA tocar em eventos futuros
       const reservados = armariosOcupados.filter((a: any) => a.status === "reservado" && !isFutureLockerReservation(a.eventDate));
       for (const arm of reservados) {
         if (arm.codigoSite) {
@@ -566,41 +567,30 @@ export function PDVFechamento({
             
             if (docToUpdate) {
               const dataCompra = (await getDoc(docToUpdate)).data() as any;
-              const currentReschedules = Number(dataCompra?.adiamentosCount || 0);
-              
-              if (currentReschedules < 7) {
-                const tomorrow = new Date();
-                tomorrow.setDate(tomorrow.getDate() + 1);
-                const tomorrowISO = tomorrow.toISOString().split("T")[0];
-                const tomorrowBR = tomorrowISO.split("-").reverse().join("/");
-                
-                await updateDoc(docToUpdate, {
-                  dateStr: tomorrowBR,
-                  eventDate: tomorrowBR,
-                  date: tomorrowBR,
-                  adiamentosCount: currentReschedules + 1
-                  // MANTÉM O ARMÁRIO ALOCADO (ativo por 7 dias)
-                });
-                
-                // MANTÉM O ARMÁRIO RESERVADO (atualizando a eventDate para não ser limpo no boot)
-                await updateDoc(doc(db, "pdv_armarios", arm.id), {
-                  eventDate: tomorrowBR
-                });
-                
-                console.log(`Reserva ${arm.codigoSite} (Armário ${arm.id}) adiada para amanhã (${currentReschedules + 1}/7). Armário mantido reservado.`);
-                continue; // NÃO LIBERA O ARMÁRIO!
-              } else {
-                await updateDoc(docToUpdate, {
-                  expirado: true,
-                  usado: true,
-                  observacao: "Expirado após 7 adiamentos por no-show",
-                  armarioAlocado: null
-                });
-                console.log(`Reserva ${arm.codigoSite} expirada após 7 adiamentos.`);
+              await updateDoc(docToUpdate, {
+                expirado: false,
+                usado: true,
+                status: 'usado',
+                validadoNoPDV: true,
+                dataUso: dataFechamentoIso,
+                dataUtilizacao: dataFechamentoIso,
+                motivoBaixa: "Baixa no fechamento do caixa (no-show)",
+                armarioAlocado: null
+              });
+
+              if (dataCompra?.orderId) {
+                try {
+                  await updateDoc(doc(db, "orders", dataCompra.orderId), {
+                    usado: true,
+                    status: 'usado',
+                    dataUso: dataFechamentoIso
+                  });
+                } catch (errOrd) {}
               }
+              console.log(`Reserva ${arm.codigoSite} finalizada com sucesso no fechamento do caixa.`);
             }
-          } catch (errReschedule) {
-            console.error("Erro ao reagendar compra:", arm.codigoSite, errReschedule);
+          } catch (errFinalizar) {
+            console.error("Erro ao finalizar compra na reserva:", arm.codigoSite, errFinalizar);
           }
         }
         

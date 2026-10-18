@@ -565,12 +565,27 @@ export function PDV() {
               }
 
               if (targetRef) {
+                const targetSnap = await getDoc(targetRef);
+                const targetData = targetSnap.data() as any;
                 await updateDoc(targetRef, {
                   usado: true,
+                  status: 'usado',
+                  validadoNoPDV: true,
                   dataUso: dataFechamentoIso,
+                  dataUtilizacao: dataFechamentoIso,
                   motivoBaixa: "Baixa automática no fechamento do caixa (SISTEMA) - no-show considerado utilizado",
                   armarioAlocado: null
                 });
+
+                if (targetData?.orderId) {
+                  try {
+                    await updateDoc(doc(db, 'orders', targetData.orderId), {
+                      usado: true,
+                      status: 'usado',
+                      dataUso: dataFechamentoIso
+                    });
+                  } catch (errOrd) {}
+                }
                 console.log(`[AUTO-FECHAMENTO PDV] Compra ${armData.codigoSite} baixada automaticamente.`);
               }
             } catch (errCompra) {

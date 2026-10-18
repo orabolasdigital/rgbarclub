@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch, onSnapshot } from 'firebase/firestore';
+import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple, Warning, CheckCircle, ClockCountdown } from '@phosphor-icons/react';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch, onSnapshot, addDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
 import { registrarAuditoria } from '../utils/auditoria';
 
 export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto }: any) {
   const [armarios, setArmarios] = useState<any[]>([]);
+  const [showModalSemCaixa, setShowModalSemCaixa] = useState<any | null>(null);
+  const [finalizandoSemCaixa, setFinalizandoSemCaixa] = useState(false);
   const [locTimer, setLocTimer] = useState<{
     status: 'aguardando' | 'em_andamento' | 'tolerancia' | 'overtime';
     tempoTexto: string;
@@ -155,6 +157,49 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` === actDate;
     }
     return false;
+  };
+
+  const isEventPast = (evDateStr: string | null) => {
+    if (!evDateStr) return false;
+    const actDate = getActiveDate();
+    const clean = evDateStr.split(/[\s,T]+/)[0].trim();
+    let ymd = '';
+    if (clean.includes('/')) {
+      const [d, m, y] = clean.split('/');
+      ymd = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    } else if (clean.includes('-')) {
+      const [y, m, d] = clean.split('-');
+      ymd = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+    if (!ymd) return false;
+    return ymd < actDate;
+  };
+
+  const isEventFuture = (evDateStr: string | null) => {
+    if (!evDateStr) return false;
+    const actDate = getActiveDate();
+    const clean = evDateStr.split(/[\s,T]+/)[0].trim();
+    let ymd = '';
+    if (clean.includes('/')) {
+      const [d, m, y] = clean.split('/');
+      ymd = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    } else if (clean.includes('-')) {
+      const [y, m, d] = clean.split('-');
+      ymd = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+    if (!ymd) return false;
+    return ymd > actDate;
+  };
+
+  const formatDateDisplay = (dateStr: string | null) => {
+    if (!dateStr) return '';
+    const clean = String(dateStr).split(/[\s,T]+/)[0].trim();
+    if (clean.includes('/')) return clean;
+    if (clean.includes('-')) {
+      const [y, m, d] = clean.split('-');
+      return `${d}/${m}/${y}`;
+    }
+    return clean;
   };
 
   const fetchArmarios = async (isBackground = false) => {
@@ -716,6 +761,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   };
 
   const handleOpenLocker = async (arm: any) => {
+    // Se for reserva de evento passado (sem caixa aberto), abre o modal de resolução mesmo se caixa fechado
+    if (arm.status === 'reservado' && isEventPast(arm.eventDate)) {
+      setShowModalSemCaixa(arm);
+      return;
+    }
+
     if (!caixaAberto) {
       setShowCaixaClosedModal(true);
       return;
@@ -782,11 +833,178 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     }
   };
 
+  const handleFinalizarReservaSemCaixa = async (arm: any) => {
+    if (!arm) return;
+    const confirmAction = window.confirm(`Deseja realmente finalizar a reserva e dar baixa no ingresso de ${arm.clienteNome || 'Cliente'} (Armário #${arm.numero})?`);
+    if (!confirmAction) return;
+
+    setFinalizandoSemCaixa(true);
+    try {
+      const agora = new Date().toISOString();
+      if (arm.codigoSite) {
+        let targetRef = null;
+        const compRef = doc(db, 'compras', arm.codigoSite);
+        const compSnap = await getDoc(compRef);
+        if (compSnap.exists()) {
+          targetRef = compRef;
+        } else {
+          const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', arm.codigoSite));
+          const snapCode = await getDocs(qCode);
+          if (!snapCode.empty) targetRef = snapCode.docs[0].ref;
+        }
+
+        if (targetRef) {
+          const compData = (await getDoc(targetRef)).data() as any;
+          await updateDoc(targetRef, {
+            usado: true,
+            status: 'usado',
+            validadoNoPDV: true,
+            dataUso: agora,
+            dataUtilizacao: agora,
+            motivoBaixa: 'Baixa manual no PDV - evento passado sem abertura de caixa',
+            armarioAlocado: null
+          });
+
+          if (compData?.orderId) {
+            try {
+              await updateDoc(doc(db, 'orders', compData.orderId), {
+                usado: true,
+                status: 'usado',
+                dataUso: agora
+              });
+            } catch (eOrd) {}
+          }
+        }
+      }
+
+      await updateDoc(doc(db, 'pdv_armarios', arm.id), {
+        status: 'livre',
+        clienteNome: '',
+        clienteEmail: '',
+        clienteWhatsapp: '',
+        clienteCpf: '',
+        codigoSite: '',
+        comandaAtualId: '',
+        horaEntrada: null,
+        eventDate: null,
+        eventoNome: '',
+        reservadoEm: null,
+        isAntecipado: false
+      });
+
+      try {
+        await addDoc(collection(db, 'pdv_logs'), {
+          tipoAcao: 'baixa_reserva_sem_caixa',
+          usuario: sessionStorage.getItem('adminUsername') || 'Balcão PDV',
+          status: 'ativo',
+          timestamp: agora,
+          detalhes: {
+            armarioNumero: arm.numero,
+            clienteNome: arm.clienteNome,
+            codigoSite: arm.codigoSite,
+            eventoNome: arm.eventoNome,
+            eventDate: arm.eventDate
+          }
+        });
+      } catch (eLog) {}
+
+      setShowModalSemCaixa(null);
+      await fetchArmarios();
+      alert(`✅ Reserva do Armário #${arm.numero} finalizada e armário liberado!`);
+    } catch (err: any) {
+      console.error('Erro ao finalizar reserva sem caixa:', err);
+      alert('Erro ao finalizar reserva: ' + (err.message || 'Erro desconhecido'));
+    } finally {
+      setFinalizandoSemCaixa(false);
+    }
+  };
+
+  const handleFinalizarTodosSemCaixa = async () => {
+    const list = armarios.filter((a: any) => a.status === 'reservado' && isEventPast(a.eventDate));
+    if (list.length === 0) return;
+
+    const confirmAction = window.confirm(`Deseja realmente finalizar todas as ${list.length} reservas de eventos passados e liberar os armários?`);
+    if (!confirmAction) return;
+
+    setFinalizandoSemCaixa(true);
+    try {
+      const agora = new Date().toISOString();
+      for (const arm of list) {
+        if (arm.codigoSite) {
+          try {
+            let targetRef = null;
+            const compRef = doc(db, 'compras', arm.codigoSite);
+            const compSnap = await getDoc(compRef);
+            if (compSnap.exists()) {
+              targetRef = compRef;
+            } else {
+              const qCode = query(collection(db, 'compras'), where('codigoIngresso', '==', arm.codigoSite));
+              const snapCode = await getDocs(qCode);
+              if (!snapCode.empty) targetRef = snapCode.docs[0].ref;
+            }
+
+            if (targetRef) {
+              const compData = (await getDoc(targetRef)).data() as any;
+              await updateDoc(targetRef, {
+                usado: true,
+                status: 'usado',
+                validadoNoPDV: true,
+                dataUso: agora,
+                dataUtilizacao: agora,
+                motivoBaixa: 'Baixa manual em lote no PDV - eventos passados sem abertura de caixa',
+                armarioAlocado: null
+              });
+
+              if (compData?.orderId) {
+                try {
+                  await updateDoc(doc(db, 'orders', compData.orderId), {
+                    usado: true,
+                    status: 'usado',
+                    dataUso: agora
+                  });
+                } catch (eOrd) {}
+              }
+            }
+          } catch (eComp) {
+            console.error(`Erro ao dar baixa na compra ${arm.codigoSite}:`, eComp);
+          }
+        }
+
+        try {
+          await updateDoc(doc(db, 'pdv_armarios', arm.id), {
+            status: 'livre',
+            clienteNome: '',
+            clienteEmail: '',
+            clienteWhatsapp: '',
+            clienteCpf: '',
+            codigoSite: '',
+            comandaAtualId: '',
+            horaEntrada: null,
+            eventDate: null,
+            eventoNome: '',
+            reservadoEm: null,
+            isAntecipado: false
+          });
+        } catch (eArm) {
+          console.error(`Erro ao liberar armário ${arm.id}:`, eArm);
+        }
+      }
+
+      await fetchArmarios();
+      alert(`✅ ${list.length} reservas de eventos passados foram finalizadas com sucesso e os armários liberados!`);
+    } catch (err: any) {
+      console.error('Erro ao finalizar reservas em lote:', err);
+      alert('Erro ao finalizar reservas: ' + (err.message || 'Erro desconhecido'));
+    } finally {
+      setFinalizandoSemCaixa(false);
+    }
+  };
+
   const displayedArmarios = armarios.map(arm => {
-    // Quando o caixa estiver aberto, exibe como reservado APENAS os armários daquela noite/evento
+    // Quando o caixa estiver aberto, exibe como livre apenas reservas de eventos FUTUROS (liberando armários para o turno de hoje)
+    // Reservas de eventos PASSADOS (SEM CAIXA) e de HOJE permanecem visíveis para atendimento ou finalização!
     if (caixaAberto && arm.status === 'reservado') {
-      const matchDate = isEventToday(arm.eventDate);
-      if (!matchDate) {
+      if (isEventFuture(arm.eventDate)) {
         return {
           ...arm,
           status: 'livre',
@@ -876,8 +1094,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     );
     if (isReservado) {
       const isComandaAberta = arm.status === 'ocupado' || !!arm.comandaAtualId || !!comanda;
-      const label = isComandaAberta ? 'ANTECIPADO' : 'RESERVADO';
-      return { label, bgClass: 'bg-purple-600 text-white font-black' };
+      if (isComandaAberta) {
+        return { label: 'ANTECIPADO', bgClass: 'bg-purple-600 text-white font-black' };
+      }
+      if (isEventPast(arm.eventDate)) {
+        return { label: 'SEM CAIXA', bgClass: 'bg-amber-600 text-white font-black' };
+      }
+      return { label: 'RESERVADO', bgClass: 'bg-purple-600 text-white font-black' };
     }
 
     // 6. Cliente Novo (1ª vez / voucher de boas-vindas)
@@ -907,6 +1130,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-blue-500"></div> Livre</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-green-500"></div> Ocupado</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div> Reservado</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-500"></div> Sem Caixa</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-red-600"></div> Em aberto</div>
         </div>
       </div>
@@ -988,6 +1212,38 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         </div>
       )}
 
+      {/* Alerta de Reservas de Datas Passadas Sem Caixa Aberto */}
+      {(() => {
+        const armariosSemCaixa = armarios.filter((a: any) => a.status === 'reservado' && isEventPast(a.eventDate));
+        if (armariosSemCaixa.length === 0) return null;
+        return (
+          <div className="bg-amber-950/40 border border-amber-500/50 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-lg mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0">
+                <Warning size={22} className="text-amber-400" weight="bold" />
+              </div>
+              <div>
+                <h4 className="font-oswald text-amber-300 font-bold uppercase tracking-wider text-sm flex items-center gap-2">
+                  {armariosSemCaixa.length} Reserva(s) de Data Passada Sem Caixa Aberto
+                </h4>
+                <p className="text-gray-300 text-xs font-barlow mt-0.5">
+                  Ingressos comprados para eventos anteriores que não tiveram abertura/fechamento de caixa. Finalize para liberar os armários.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleFinalizarTodosSemCaixa}
+              disabled={finalizandoSemCaixa}
+              className="bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-oswald font-black uppercase text-xs tracking-wider px-4 py-2.5 rounded shadow flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <CheckCircle size={16} weight="bold" />
+              <span>{finalizandoSemCaixa ? 'Finalizando...' : `Finalizar Todas (${armariosSemCaixa.length})`}</span>
+            </button>
+          </div>
+        );
+      })()}
+
       <div className="border-b border-white/10 mb-6 shrink-0 overflow-x-auto pb-2 -mx-2 md:mx-0 px-2 md:px-0">
         <div className="flex gap-2 min-w-max">
           {[
@@ -1034,6 +1290,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             const comandaVinculada = arm.comandaAtualId ? comandasAbertasMap[arm.comandaAtualId] : null;
             const tag = getLockerTag(arm, comandaVinculada);
 
+            const isSemCaixa = arm.status === 'reservado' && isEventPast(arm.eventDate);
+
             let colorClass = 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
             
             if (arm.status === 'ocupado') {
@@ -1042,7 +1300,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                    colorClass = 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
                 }
             } else if (arm.status === 'reservado') {
-                colorClass = 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+                if (isSemCaixa) {
+                   colorClass = 'border-amber-500/90 bg-amber-500/10 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.25)]';
+                } else {
+                   colorClass = 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+                }
             }
 
             const primeiroNome = arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : '';
@@ -1076,40 +1338,62 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                        ? 'text-white' 
                        : arm.status === 'ocupado' 
                          ? 'text-green-400' 
-                         : arm.status === 'reservado' 
-                           ? 'text-purple-300' 
-                           : 'text-red-400'
+                         : isSemCaixa
+                           ? 'text-amber-400'
+                           : arm.status === 'reservado' 
+                             ? 'text-purple-300' 
+                             : 'text-red-400'
                    }`}>
                       {arm.numero}
                    </span>
                 </div>
 
-                {/* Rodapé: Primeiro nome do ocupante visível se ocupado/reservado */}
+                {/* Rodapé: Informações do ocupante e ação de finalização */}
                 <div className="w-full flex items-center justify-center min-h-[20px]">
-                   {arm.status === 'reservado' && !caixaAberto ? (
-                     <div className="flex flex-col items-center justify-center w-full px-1">
-                       <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
-                         {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'RESERVADO'}
-                       </span>
-                       {arm.eventoNome && (
-                         <span className="text-[9px] font-barlow text-purple-300 uppercase tracking-tight truncate max-w-full text-center leading-none mt-0.5" title={arm.eventoNome}>
-                           {arm.eventoNome.replace(/^(Antecipado:\s*|Ingresso:\s*)/i, '')}
-                         </span>
-                       )}
-                     </div>
-                   ) : primeiroNome ? (
-                     <span className="text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full px-1 text-center leading-tight">
-                       {primeiroNome}
-                     </span>
-                   ) : arm.status === 'reservado' ? (
-                     <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-purple-300 truncate max-w-full px-1 text-center leading-tight">
-                       RESERVADO
-                     </span>
-                   ) : (
-                     <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-gray-500 truncate max-w-full px-1 text-center opacity-70">
-                       {arm.categoria}
-                     </span>
-                   )}
+                   {isSemCaixa ? (
+                      <div className="flex flex-col items-center justify-center w-full px-1 gap-0.5">
+                        <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
+                          {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'S/ CAIXA'}
+                        </span>
+                        <span className="text-[9px] font-barlow text-amber-300 uppercase tracking-tight truncate max-w-full text-center leading-none" title={`${formatDateDisplay(arm.eventDate)} - ${arm.eventoNome || ''}`}>
+                          {formatDateDisplay(arm.eventDate)} • {arm.eventoNome?.replace(/^(Antecipado:\s*|Ingresso:\s*)/i, '') || 'Evento'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowModalSemCaixa(arm);
+                          }}
+                          className="mt-1 w-full bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-oswald font-black uppercase text-[10px] tracking-wider py-1 px-1 rounded shadow flex items-center justify-center gap-1 transition-all cursor-pointer z-20"
+                          title="Finalizar esta reserva de evento passado"
+                        >
+                          <span>Finalizar</span>
+                        </button>
+                      </div>
+                   ) : arm.status === 'reservado' && !caixaAberto ? (
+                      <div className="flex flex-col items-center justify-center w-full px-1">
+                        <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
+                          {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'RESERVADO'}
+                        </span>
+                        {arm.eventoNome && (
+                          <span className="text-[9px] font-barlow text-purple-300 uppercase tracking-tight truncate max-w-full text-center leading-none mt-0.5" title={arm.eventoNome}>
+                            {arm.eventoNome.replace(/^(Antecipado:\s*|Ingresso:\s*)/i, '')}
+                          </span>
+                        )}
+                      </div>
+                    ) : primeiroNome ? (
+                      <span className="text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full px-1 text-center leading-tight">
+                        {primeiroNome}
+                      </span>
+                    ) : arm.status === 'reservado' ? (
+                      <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-purple-300 truncate max-w-full px-1 text-center leading-tight">
+                        RESERVADO
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-gray-500 truncate max-w-full px-1 text-center opacity-70">
+                        {arm.categoria}
+                      </span>
+                    )}
                 </div>
               </button>
             );
@@ -1220,6 +1504,106 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                </div>
             </div>
          </div>
+      )}
+
+      {/* Modal de Finalização de Reserva Sem Caixa */}
+      {showModalSemCaixa && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[110] flex items-center justify-center p-4 animate-in fade-in">
+          <div className="bg-[#0f0f0f] border border-amber-500/40 rounded-xl p-6 max-w-md w-full shadow-2xl relative text-left">
+            <button 
+              type="button"
+              onClick={() => setShowModalSemCaixa(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                <Warning size={22} weight="bold" />
+              </div>
+              <div>
+                <h3 className="font-oswald text-xl uppercase tracking-wider text-white">
+                  Reserva S/ Caixa • Armário #{showModalSemCaixa.numero}
+                </h3>
+                <span className="text-xs font-oswald uppercase tracking-widest text-amber-400 font-bold">
+                  Evento Passado Sem Abertura de Caixa
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 space-y-2 mb-4 text-sm font-barlow">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Cliente:</span>
+                <span className="text-white font-bold">{showModalSemCaixa.clienteNome || 'Cliente'}</span>
+              </div>
+              {showModalSemCaixa.clienteWhatsapp && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">WhatsApp:</span>
+                  <span className="text-gray-200 font-mono">{showModalSemCaixa.clienteWhatsapp}</span>
+                </div>
+              )}
+              {showModalSemCaixa.clienteCpf && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">CPF:</span>
+                  <span className="text-gray-200 font-mono">{showModalSemCaixa.clienteCpf}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-gray-400">Evento Original:</span>
+                <span className="text-amber-300 font-semibold">{showModalSemCaixa.eventoNome || 'Ingresso Antecipado'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Data do Evento:</span>
+                <span className="text-amber-300 font-bold font-mono">{formatDateDisplay(showModalSemCaixa.eventDate)}</span>
+              </div>
+              {showModalSemCaixa.codigoSite && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Código Ingresso:</span>
+                  <span className="text-gray-300 font-mono text-xs">{showModalSemCaixa.codigoSite}</span>
+                </div>
+              )}
+            </div>
+
+            <p className="text-xs font-barlow text-gray-400 mb-5 leading-relaxed">
+              Este ingresso foi comprado para uma data passada em que não houve abertura ou fechamento de caixa. Para evitar o acúmulo de armários travados, você pode finalizar a reserva e liberar o armário agora.
+            </p>
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                disabled={finalizandoSemCaixa}
+                onClick={() => handleFinalizarReservaSemCaixa(showModalSemCaixa)}
+                className="w-full bg-red-600 hover:bg-red-500 active:scale-95 text-white font-oswald font-bold uppercase tracking-wider py-3 px-4 rounded shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <CheckCircle size={18} weight="bold" />
+                <span>{finalizandoSemCaixa ? 'Finalizando...' : 'Finalizar Reserva e Liberar Armário'}</span>
+              </button>
+
+              {caixaAberto && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const arm = showModalSemCaixa;
+                    setShowModalSemCaixa(null);
+                    setShowEntryModal(arm);
+                  }}
+                  className="w-full bg-white/10 hover:bg-white/20 active:scale-95 text-gray-200 font-oswald font-bold uppercase tracking-wider py-2.5 px-4 rounded border border-white/10 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <span>Fazer Check-in no Turno de Hoje</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowModalSemCaixa(null)}
+                className="w-full text-center text-gray-400 hover:text-white font-oswald text-xs uppercase tracking-wider py-2 transition-colors cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {showCaixaClosedModal && (
