@@ -24,7 +24,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-d1', 
     category: 'dominacao', 
-    name: 'Chicotes, Floggers e Cordas', 
+    name: 'Chicotes / Floggers', 
     price: 20.00, 
     image: 'https://images.unsplash.com/photo-1590073844006-33379778ae09?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Chicotes e floggers de couro legítimo para práticas sensoriais e jogos de dominação.'
@@ -32,7 +32,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-b1', 
     category: 'brinquedos', 
-    name: 'Dildos Médios e Plugs', 
+    name: 'Plugs & Dildos M', 
     price: 30.00, 
     image: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Dildos de silicone premium totalmente higienizados e plugs ergonômicos de alta qualidade.'
@@ -40,7 +40,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-b2', 
     category: 'brinquedos', 
-    name: 'Dildos Grandes (Vários Calibres)', 
+    name: 'Plugs Dildos G', 
     price: 40.00, 
     image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Brinquedos de maior porte com texturas intensas e formatos de alta performance.'
@@ -48,7 +48,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-v1', 
     category: 'vestuario', 
-    name: 'Quepes, Luvas e Vendas', 
+    name: 'Quepes / Luvas', 
     price: 20.00, 
     image: 'https://images.unsplash.com/photo-1516257984-b1b4d707412e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Quepes militares, luvas de verniz de alto cano e vendas opacas para privação sensorial.'
@@ -56,7 +56,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-v2', 
     category: 'vestuario', 
-    name: 'Coletes de Couro', 
+    name: 'Coletes Couro', 
     price: 30.00, 
     image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Coletes de couro estruturados para montagem de looks fetichistas.'
@@ -64,7 +64,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-v3', 
     category: 'vestuario', 
-    name: 'Harness ou Jockstrap', 
+    name: 'Harness / Jockstrap', 
     price: 30.00, 
     image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Harness elásticos peitorais ajustáveis e jockstraps de caimento exclusivo para fetiche.'
@@ -72,7 +72,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-v4', 
     category: 'vestuario', 
-    name: 'Botas de Couro e Militar', 
+    name: 'Botas Militar', 
     price: 30.00, 
     image: 'https://images.unsplash.com/photo-1520639888713-7851133b1ed0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Botas pesadas de couro no melhor estilo combat militar, com sola de alta durabilidade.'
@@ -80,7 +80,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-v5', 
     category: 'vestuario', 
-    name: 'Calças de Couro', 
+    name: 'Calças Couro', 
     price: 40.00, 
     image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Calças slim-fit pretas em material couro-fetiche com caimento sob medida.'
@@ -88,7 +88,7 @@ const TOYS_CATALOG = [
   { 
     id: 't-v6', 
     category: 'vestuario', 
-    name: 'Jaquetas de Couro', 
+    name: 'Jaqueta Couro', 
     price: 40.00, 
     image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
     description: 'Jaquetas pretas encorpadas com metais cromados e zíperes esportivos pesados.'
@@ -138,17 +138,22 @@ export function Toys() {
            const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
            const filtered = docs.filter((p: any) => {
               const assigned = (p.grupo || '').split(',').map((g: string) => g.trim());
-              return assigned.includes('/toys') && p.showOnSite !== false;
+              const cat = (p.categoria || p.category || '').toLowerCase().trim();
+              return (assigned.includes('/toys') || cat === 'toys') && p.showOnSite !== false;
            });
            
             if (filtered.length > 0) {
                list = filtered.map((p: any) => {
-                  let category = p.category || p.categoria || 'brinquedos';
+                  const catalogMatch = TOYS_CATALOG.find(c => c.name.toLowerCase() === (p.nome || '').toLowerCase());
+
+                  let category = p.category || p.categoria || (catalogMatch ? catalogMatch.category : 'brinquedos');
                   category = category.toLowerCase().trim();
                   if (category === 'dominação e submissão' || category === 'dominação' || category === 'dominacao') {
                     category = 'dominacao';
                   } else if (category === 'vestuário fetichista' || category === 'vestuário' || category === 'vestuario') {
                     category = 'vestuario';
+                  } else if (catalogMatch) {
+                    category = catalogMatch.category;
                   } else {
                     category = 'brinquedos';
                   }
@@ -157,9 +162,9 @@ export function Toys() {
                      id: p.id,
                      category,
                      name: p.nome || '',
-                     price: p.venda || 0,
-                     image: p.imagem || p.image || 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60',
-                     description: p.descricao || '',
+                     price: p.venda || p.preco || (catalogMatch ? catalogMatch.price : 0),
+                     image: p.imagem || p.image || (catalogMatch ? catalogMatch.image : 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60'),
+                     description: p.descricao || (catalogMatch ? catalogMatch.description : ''),
                      originalDoc: p
                   };
                });
@@ -182,59 +187,63 @@ export function Toys() {
             }
          }
          
-         // Sync TOYS_CATALOG into Firestore line by line
+         // Non-destructive sync TOYS_CATALOG: enrich existing, or seed only if database has 0 items
          try {
-           const maxCodigo = snap.docs.map(d => parseInt(d.data().codigo || '0', 10)).filter(n => !isNaN(n)).reduce((a,b) => Math.max(a,b), 0);
-           let nextCodigo = maxCodigo > 0 ? maxCodigo + 1 : 1000;
            const { doc, setDoc } = await import('firebase/firestore');
 
-           for (const toy of TOYS_CATALOG) {
-              const existing = list.find((t: any) => t.name.toLowerCase() === toy.name.toLowerCase());
-              if (existing && existing.originalDoc) {
-                  // Update if needed
-                  const updates: any = {};
-                  if (!(existing.originalDoc.grupo || '').includes('/toys')) updates.grupo = '/cardápio, /toys, PDV';
-                  if (existing.originalDoc.categoria !== 'Toys') updates.categoria = 'Toys';
-                  if (!existing.originalDoc.descricao && toy.description) updates.descricao = toy.description;
-                  if (!existing.originalDoc.imagem && toy.image) updates.imagem = toy.image;
-                  if (Object.keys(updates).length > 0) {
-                      await setDoc(doc(db, 'pdv_produtos', existing.originalDoc.id), updates, { merge: true });
-                  }
-              } else {
-                 // Create new
-                 const cod = nextCodigo.toString().padStart(4, '0');
-                 const newRef = doc(collection(db, 'pdv_produtos'));
-                 await setDoc(newRef, {
-                    nome: toy.name,
-                    venda: toy.price,
-                    custo: toy.price * 0.5,
-                    categoria: "Toys",
-                    grupo: '/cardápio, /toys',
-                    imagem: toy.image,
-                    descricao: toy.description,
-                    comissao: 0,
-                    tributacao: 'isento',
-                    unidade: 'un',
-                    codigo: cod,
-                    showOnSite: true,
-                    hideFromSite: false,
-                    tipo_venda: 'direta',
-                    visibilidade: 'todomundo'
-                 });
-                 list.push({
-                    id: newRef.id,
-                    category: toy.category,
-                    name: toy.name,
-                    price: toy.price,
-                    image: toy.image,
-                    description: toy.description
-                 });
-                 nextCodigo++;
+           if (list.length > 0) {
+             // Only enrich missing descriptions/images on existing items (NEVER create duplicates)
+             for (const toy of TOYS_CATALOG) {
+                const existing = list.find((t: any) => t.name.toLowerCase() === toy.name.toLowerCase());
+                if (existing && existing.originalDoc) {
+                    const updates: any = {};
+                    if (!(existing.originalDoc.grupo || '').includes('/toys')) updates.grupo = '/cardápio, /toys, PDV';
+                    if (existing.originalDoc.categoria !== 'Toys') updates.categoria = 'Toys';
+                    if (!existing.originalDoc.descricao && toy.description) updates.descricao = toy.description;
+                    if (!existing.originalDoc.imagem && toy.image) updates.imagem = toy.image;
+                    if (Object.keys(updates).length > 0) {
+                        await setDoc(doc(db, 'pdv_produtos', existing.originalDoc.id), updates, { merge: true });
+                    }
+                }
              }
-          }
-        } catch(seedErr) {
-          console.error("Error seeding toys:", seedErr);
-        }
+           } else {
+             // Only seed if collection has 0 items
+             const maxCodigo = snap.docs.map(d => parseInt(d.data().codigo || '0', 10)).filter(n => !isNaN(n)).reduce((a,b) => Math.max(a,b), 0);
+             let nextCodigo = maxCodigo > 0 ? maxCodigo + 1 : 1000;
+             for (const toy of TOYS_CATALOG) {
+                const cod = nextCodigo.toString().padStart(4, '0');
+                const newRef = doc(collection(db, 'pdv_produtos'));
+                await setDoc(newRef, {
+                   nome: toy.name,
+                   venda: toy.price,
+                   custo: toy.price * 0.5,
+                   categoria: "Toys",
+                   grupo: '/cardápio, /toys, PDV',
+                   imagem: toy.image,
+                   descricao: toy.description,
+                   comissao: 0,
+                   tributacao: 'isento',
+                   unidade: 'un',
+                   codigo: cod,
+                   showOnSite: true,
+                   hideFromSite: false,
+                   tipo_venda: 'direta',
+                   visibilidade: 'todomundo'
+                });
+                list.push({
+                   id: newRef.id,
+                   category: toy.category,
+                   name: toy.name,
+                   price: toy.price,
+                   image: toy.image,
+                   description: toy.description
+                });
+                nextCodigo++;
+             }
+           }
+         } catch(seedErr) {
+           console.error("Error syncing toys:", seedErr);
+         }
         
         if (list.length === 0) list = TOYS_CATALOG;
         setToysList(list);
