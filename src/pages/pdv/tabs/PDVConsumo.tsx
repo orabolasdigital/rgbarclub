@@ -833,8 +833,8 @@ export function PDVConsumo({
     <div className="flex h-full w-full gap-3 md:gap-4 overflow-hidden">
       {/* Lado Esquerdo: Produtos (Layout Datacaixa) */}
       <div className="flex-1 flex flex-col gap-2.5 min-w-0 h-full overflow-hidden">
-        {/* Grupos de Produtos (Categorias como Botões Datacaixa) */}
-        <div className="flex flex-wrap items-center gap-1.5 pb-0.5 shrink-0">
+        {/* Grupos de Produtos (Categorias como Botões Quadrados Grandes com Ícone) */}
+        <div className="flex flex-wrap items-center gap-2 pb-1 shrink-0">
           {categories.map((c) => {
             const isSelected = selectedCategory === c;
             const CatIcon = getCategoryIcon(c);
@@ -842,17 +842,30 @@ export function PDVConsumo({
               <button
                 key={c}
                 onClick={() => setSelectedCategory(c)}
-                title={`Grupo de Produtos: ${c}`}
-                className={`px-3 py-2 rounded border flex items-center gap-2 font-oswald text-xs md:text-sm font-bold uppercase tracking-wider transition-all select-none cursor-pointer ${
+                title={`Categoria: ${c}`}
+                className={`w-12 h-12 md:w-14 md:h-14 rounded-lg border-2 flex flex-col items-center justify-center transition-all select-none cursor-pointer relative group ${
                   isSelected
-                    ? "bg-[#ff4d00] text-white border-[#ff4d00] shadow-md active:scale-95"
+                    ? "bg-[#ff4d00] text-white border-[#ff4d00] shadow-md shadow-orange-500/20 active:scale-95 ring-2 ring-orange-400/40"
                     : isLight
-                      ? "bg-white text-slate-800 border-slate-300 hover:border-[#ff4d00] hover:text-[#ff4d00] shadow-sm hover:bg-orange-50/50"
-                      : "bg-[#0a0a0a] text-gray-300 border-white/10 hover:border-[#ff4d00] hover:text-white"
+                      ? "bg-white text-slate-700 border-slate-300 hover:border-[#ff4d00] hover:text-[#ff4d00] shadow-sm hover:bg-orange-50/50"
+                      : "bg-[#141414] text-gray-300 border-white/10 hover:border-[#ff4d00] hover:text-white hover:bg-white/5"
                 }`}
               >
-                <CatIcon size={20} weight={isSelected ? "fill" : "bold"} className="shrink-0 text-[#ff4d00] group-hover:scale-110 transition-transform" />
-                <span className="truncate">{c}</span>
+                <CatIcon
+                  size={26}
+                  weight={isSelected ? "fill" : "bold"}
+                  className={`transition-transform group-hover:scale-110 ${
+                    isSelected
+                      ? "text-white"
+                      : isLight
+                        ? "text-slate-800 group-hover:text-[#ff4d00]"
+                        : "text-gray-200 group-hover:text-[#ff4d00]"
+                  }`}
+                />
+                {/* Tooltip on hover */}
+                <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-black/90 text-white text-[10px] font-barlow tracking-wider whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-30 shadow-lg">
+                  {c}
+                </span>
               </button>
             );
           })}
@@ -924,7 +937,7 @@ export function PDVConsumo({
                     handleAddItem(p);
                   }}
                   title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
-                  className={`w-full min-h-[88px] h-[92px] p-2 rounded-md border flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
+                  className={`w-full min-h-[105px] h-[110px] p-2.5 rounded-lg border-2 flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
                     isEsgotado
                       ? "opacity-40 cursor-not-allowed border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
                       : isBaixoEstoque
@@ -945,16 +958,16 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Nome do Produto (Datacaixa: centralizado, sem espaçamento excessivo) */}
+                  {/* Nome do Produto (Datacaixa: texto grande e bem visível) */}
                   <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0">
-                    <h4 className={`font-barlow font-bold text-xs sm:text-[13px] uppercase leading-tight line-clamp-2 text-center ${
+                    <h4 className={`font-barlow font-extrabold text-sm sm:text-base md:text-[15px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
                       isLight ? "text-slate-900" : "text-white"
                     }`}>
                       {p.name}
                     </h4>
 
                     {/* Preço Imediatamente Abaixo com Mínimo Espaçamento */}
-                    <div className="font-barlow font-extrabold text-sm sm:text-base text-[#ff4d00] leading-none mt-1">
+                    <div className="font-barlow font-black text-base sm:text-lg text-[#ff4d00] leading-none mt-1.5">
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
                   </div>
@@ -1208,14 +1221,12 @@ export function PDVConsumo({
             })()}
           </div>
 
-          {/* Cabeçalho de Colunas dos Itens (Exatamente como Datacaixa) */}
-          <div className={`grid grid-cols-12 text-xs font-oswald uppercase tracking-wider px-3 py-1.5 border-b font-bold shrink-0 ${
+          {/* Cabeçalho de Colunas dos Itens (Simplificado: Produto e Valor) */}
+          <div className={`flex justify-between items-center text-xs font-oswald uppercase tracking-wider px-3 py-2 border-b font-bold shrink-0 ${
             isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-white/5 text-gray-300 border-white/10"
           }`}>
-            <div className="col-span-6">Produto</div>
-            <div className="col-span-2 text-center">Qtde</div>
-            <div className="col-span-2 text-right">Unitário</div>
-            <div className="col-span-2 text-right">Total</div>
+            <span>Produto</span>
+            <span>Valor</span>
           </div>
 
           {/* Lista de Itens da Comanda */}
@@ -1231,6 +1242,7 @@ export function PDVConsumo({
                   );
                 const isComboExpanded =
                   expandedCombos[itemId] ?? !isComboFullyConsumed;
+                const itemTotal = (Number(item.preco) || 0) * (Number(item.qtd) || 1);
 
                 return (
                   <div
@@ -1241,8 +1253,8 @@ export function PDVConsumo({
                         : "bg-[#111] border-white/5 hover:bg-white/5 text-gray-200"
                     }`}
                   >
-                    <div className="grid grid-cols-12 items-center w-full gap-1">
-                      <div className="col-span-6 min-w-0 pr-1">
+                    <div className="flex items-center justify-between w-full gap-2">
+                      <div className="min-w-0 flex-1 pr-1">
                         <h4 className="font-barlow font-bold text-xs sm:text-sm uppercase leading-tight truncate">
                           {item.nome}
                           {item.isCombo && (
@@ -1251,39 +1263,9 @@ export function PDVConsumo({
                         </h4>
                       </div>
 
-                      {/* Controles de Quantidade */}
-                      <div className="col-span-2 flex items-center justify-center gap-1 font-mono font-bold text-xs">
-                        <button
-                          onClick={() => handleUpdateItemQty(idx, -1)}
-                          className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${
-                            isLight ? "bg-slate-200 hover:bg-red-500 hover:text-white" : "bg-white/10 hover:bg-red-500 hover:text-white"
-                          }`}
-                          title="Diminuir"
-                        >
-                          <Minus size={10} weight="bold" />
-                        </button>
-                        <span>{item.qtd || 1}</span>
-                        <button
-                          onClick={() => handleUpdateItemQty(idx, +1)}
-                          className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${
-                            isLight ? "bg-slate-200 hover:bg-[#ff4d00] hover:text-white" : "bg-white/10 hover:bg-[#ff4d00] hover:text-white"
-                          }`}
-                          title="Aumentar"
-                        >
-                          <Plus size={10} weight="bold" />
-                        </button>
-                      </div>
-
-                      {/* Preço Unitário */}
-                      <div className={`col-span-2 text-right font-mono text-xs ${
-                        isLight ? "text-slate-500" : "text-gray-400"
-                      }`}>
-                        R$ {(Number(item.preco) || 0).toFixed(2).replace(".", ",")}
-                      </div>
-
-                      {/* Preço Total */}
-                      <div className="col-span-2 text-right font-mono font-bold text-xs text-[#ff4d00]">
-                        R$ {((Number(item.preco) || 0) * (Number(item.qtd) || 1)).toFixed(2).replace(".", ",")}
+                      {/* Preço Total da Linha */}
+                      <div className="text-right font-mono font-bold text-sm text-[#ff4d00] shrink-0">
+                        R$ {itemTotal.toFixed(2).replace(".", ",")}
                       </div>
 
                       {/* Botão de Excluir Item */}
@@ -1292,10 +1274,10 @@ export function PDVConsumo({
                           e.stopPropagation();
                           handleRemoveItem(idx);
                         }}
-                        className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center scale-0 group-hover:scale-100 transition-transform shadow-md cursor-pointer z-10"
+                        className="text-gray-400 hover:text-red-500 p-1 rounded transition-colors shrink-0 cursor-pointer"
                         title="Remover item da comanda"
                       >
-                        <Trash size={10} weight="bold" />
+                        <Trash size={14} weight="bold" />
                       </button>
                     </div>
 
@@ -1509,9 +1491,11 @@ export function PDVConsumo({
       
       {showEditClientModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
-           <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-md shadow-2xl">
-              <h3 className="font-oswald font-bold text-2xl uppercase text-white mb-2">Editar Cliente</h3>
-              <p className="font-barlow text-gray-400 text-sm mb-6">Atualize os dados do cliente da comanda. Isso também atualizará no armário.</p>
+           <div className={`p-6 rounded-xl border w-full max-w-md shadow-2xl transition-colors ${
+             isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
+           }`}>
+              <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Editar Cliente</h3>
+              <p className={`font-barlow text-sm mb-6 ${isLight ? "text-slate-500" : "text-gray-400"}`}>Atualize os dados do cliente da comanda. Isso também atualizará no armário.</p>
               
               <form onSubmit={handleEditClientSubmit} className="space-y-4">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1551,9 +1535,9 @@ export function PDVConsumo({
                     />
                  </div>
                  
-                 <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
-                    <button type="button" onClick={() => setShowEditClientModal(false)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
-                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
+                 <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                    <button type="button" onClick={() => setShowEditClientModal(false)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>
+                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-white font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-[#e04500] transition-colors disabled:opacity-50 shadow-md">
                        {loading ? 'Salvando...' : 'Salvar Alterações'}
                     </button>
                  </div>
@@ -1564,29 +1548,31 @@ export function PDVConsumo({
 
       {showEditProductModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
-           <div className="bg-[#111] p-6 rounded border border-white/10 w-full max-w-md shadow-2xl">
-              <h3 className="font-oswald font-bold text-2xl uppercase text-white mb-2">Editar Produto</h3>
-              <p className="font-barlow text-gray-400 text-sm mb-6">Altere as informações deste produto e atualize o estoque.</p>
+           <div className={`p-6 rounded-xl border w-full max-w-md shadow-2xl transition-colors ${
+             isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
+           }`}>
+              <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Editar Produto</h3>
+              <p className={`font-barlow text-sm mb-6 ${isLight ? "text-slate-500" : "text-gray-400"}`}>Altere as informações deste produto e atualize o estoque.</p>
               
               <form onSubmit={handleEditProductSubmit} className="space-y-4">
                  <div>
-                    <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Nome *</label>
-                    <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" required />
+                    <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome *</label>
+                    <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
                  </div>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Valor Venda (R$) *</label>
-                       <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" required />
+                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor Venda (R$) *</label>
+                       <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
                     </div>
                     <div>
-                       <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-1">Estoque</label>
-                       <input type="number" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className="w-full bg-black border border-white/20 p-3 text-white font-barlow focus:border-[#ff4d00] outline-none rounded" />
+                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque</label>
+                       <input type="number" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
                     </div>
                  </div>
                  
-                 <div className="flex gap-4 pt-4 border-t border-white/10 mt-6">
-                    <button type="button" onClick={() => setShowEditProductModal(null)} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Cancelar</button>
-                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-black font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-white transition-colors disabled:opacity-50">
+                 <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                    <button type="button" onClick={() => setShowEditProductModal(null)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>
+                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-white font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-[#e04500] transition-colors disabled:opacity-50 shadow-md">
                        {loading ? 'Salvando...' : 'Salvar Alterações'}
                     </button>
                  </div>

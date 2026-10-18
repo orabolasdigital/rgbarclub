@@ -8,7 +8,8 @@ import { formatPhone } from '../../../utils/formValidation';
 
 import { PDVPromocoesManager } from './PDVPromocoesManager';
 
-export function PDVConfiguracoes() {
+export function PDVConfiguracoes({ theme = "light" }: any) {
+  const isLight = theme === "light";
   const [activeConfig, setActiveConfig] = useState<string | null>(null);
   
   const [entradas, setEntradas] = useState<any[]>([]);
@@ -900,11 +901,12 @@ export function PDVConfiguracoes() {
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2">
-      <div className="flex justify-between items-center bg-black p-6 rounded border border-white/5 shadow-md">
+      <div className={`flex justify-between items-center p-6 rounded border shadow-md transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
         <div>
-          <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase tracking-wider mb-2">Configurações PDV</h2>
-          <p className="font-barlow text-gray-400 text-sm">Gerenciamento central das operações, produtos, armários e regras do PDV.</p>
+          <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Configurações PDV</h2>
+          <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>Gerenciamento central das operações, produtos, armários e regras do PDV.</p>
         </div>
+
       </div>
 
       {!activeConfig ? (
@@ -913,18 +915,19 @@ export function PDVConfiguracoes() {
                <button 
                   key={c.id} 
                   onClick={() => setActiveConfig(c.id)}
-                  className="bg-black border border-white/10 p-6 rounded hover:border-[#ff4d00]/50 transition-colors text-left flex flex-col justify-between"
+                  className={`p-6 rounded transition-all text-left flex flex-col justify-between border shadow-sm ${isLight ? "bg-white border-slate-200 hover:border-[#ff4d00] hover:bg-orange-50/40 text-slate-800" : "bg-black border-white/10 hover:border-[#ff4d00]/50 text-white"}`}
                >
                   <h3 className="font-oswald uppercase tracking-widest text-[#ff4d00] mb-2">{c.title}</h3>
-                  <p className="font-barlow text-gray-400 text-sm">{c.desc}</p>
+                  <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>{c.desc}</p>
                </button>
             ))}
          </div>
       ) : (
-         <div className="flex-1 w-full bg-black/50 p-6 border border-white/5 rounded min-h-[600px]">
+         <div className={`flex-1 w-full p-6 border rounded min-h-[600px] shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black/50 border-white/5 text-white"}`}>
             <button 
                onClick={() => setActiveConfig(null)} 
-               className="mb-6 flex items-center gap-2 text-gray-400 hover:text-white font-oswald uppercase tracking-widest text-sm transition-colors bg-white/5 px-4 py-2 rounded-full w-fit"
+               className={`mb-6 flex items-center gap-2 font-oswald uppercase tracking-widest text-sm transition-colors px-4 py-2 rounded-full w-fit ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-gray-400 hover:text-white"}`}
+
             >
                <ArrowLeft size={16} /> Voltar para o menu
             </button>

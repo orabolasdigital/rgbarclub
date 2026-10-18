@@ -6,7 +6,8 @@ import { db } from '../../../lib/firebase';
 import { useDashboardData } from './dashboard/useDashboardData';
 import { isAndersonProprietario } from '../../../utils/crm';
 
-export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
+export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = "light" }: any) {
+  const isLight = theme === "light";
   const { loading, data, refreshData } = useDashboardData(caixaAberto, horaAbertura);
   const [updatingStock, setUpdatingStock] = useState(false);
   const [localStock, setLocalStock] = useState<any[]>([]);
@@ -689,15 +690,32 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
      return <div className="p-10 text-white font-barlow text-center">Calculando métricas e histórico em tempo real...</div>;
   }
 
+
+  const sectionClass = isLight 
+    ? "bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-6"
+    : "bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6";
+
+  const cardContainerClass = isLight
+    ? "bg-slate-50 p-6 rounded-xl border border-slate-200 flex flex-col gap-4 shadow-sm"
+    : "bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4";
+
+  const boxCardClass = isLight
+    ? "bg-white border border-slate-200 rounded-lg p-4 flex flex-col shadow-sm"
+    : "bg-white/5 border border-white/10 rounded p-4 flex flex-col";
+
+  const smallCardClass = isLight
+    ? "bg-white border border-slate-200 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm"
+    : "bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2";
+
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 p-2 animate-in slide-in-from-bottom-4">
       
       {/* 1. SEÇÃO FINANCEIRO */}
-      <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
+      <section className={sectionClass}>
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Financeiro</h2>
          
          {/* META DO DIA / FATURAMENTO DO MÊS */}
-         <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
+         <div className={cardContainerClass}>
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
@@ -759,17 +777,17 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
          {/* TICKETS MÉDIOS (BASEADOS NOS FECHAMENTOS DE CAIXA) */}
          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2">
+            <div className={smallCardClass}>
                <Ticket size={32} className="text-[#ff4d00]" weight="duotone" />
                <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">Ticket Médio Entrada</p>
                <h3 className="font-oswald text-2xl text-white">R$ {financeiro.ticketMedioEntrada.toFixed(2).replace('.', ',')}</h3>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2">
+            <div className={smallCardClass}>
                <BeerBottle size={32} className="text-[#ff4d00]" weight="duotone" />
                <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">Ticket Médio Consumo</p>
                <h3 className="font-oswald text-2xl text-white">R$ {financeiro.ticketMedioConsumo.toFixed(2).replace('.', ',')}</h3>
             </div>
-            <div className="bg-white/5 border border-[#ff4d00]/30 rounded p-4 flex flex-col items-center text-center gap-2">
+            <div className={isLight ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm" : "bg-white/5 border border-[#ff4d00]/30 rounded p-4 flex flex-col items-center text-center gap-2"}>
                <Money size={32} className="text-[#ff4d00]" weight="duotone" />
                <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">Ticket Médio Geral</p>
                <h3 className="font-oswald text-2xl text-[#ff4d00]">R$ {financeiro.ticketMedioGeral.toFixed(2).replace('.', ',')}</h3>
@@ -778,11 +796,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       </section>
 
       {/* 2. SEÇÃO MOVIMENTO */}
-      <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
+      <section className={sectionClass}>
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Movimento</h2>
          
          {/* META DE CLIENTES (HOJE OU MÊS VIGENTE) */}
-         <div className="bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4">
+         <div className={cardContainerClass}>
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
@@ -837,7 +855,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          </div>
 
          {/* SELETOR DE PERÍODO & CALENDÁRIO PARA TIPOS DE CLIENTE E TIPOS DE ENTRADA */}
-         <div className="bg-white/5 border border-white/10 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+         <div className={`p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 ${isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"}`}>
             <div className="flex items-center gap-2">
                <Calendar className="text-[#ff4d00]" size={20} weight="duotone" />
                <span className="font-barlow font-bold text-xs uppercase tracking-wider text-gray-300">
@@ -1240,7 +1258,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
          </div>
 
          {/* ENTRADAS ANTECIPADAS */}
-         <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-4">
+         <div className={boxCardClass}>
             {/* BARRA SUPERIOR: TÍTULO, SELETOR DE PERÍODO E CALENDÁRIO */}
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-white/10 pb-3">
                <div className="flex items-center gap-2 flex-wrap">
@@ -1546,13 +1564,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       </section>
 
       {/* 3. SEÇÃO OPERAÇÕES */}
-      <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
+      <section className={sectionClass}>
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Operações</h2>
          
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* BOX: PRODUTOS EM ESTOQUE CRÍTICO */}
-            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col">
+            <div className={boxCardClass}>
                <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
                   <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
                      <Warning className="text-[#ff4d00]" size={18} /> Produtos em Estoque Crítico
@@ -1798,13 +1816,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
       </section>
 
       {/* 4. SEÇÃO EVENTOS */}
-      <section className="bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6">
+      <section className={sectionClass}>
          <h2 className="font-oswald md:font-alfa font-bold text-2xl text-[#ff4d00] uppercase tracking-wider">Eventos</h2>
          
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* BOX 1: EVENTOS MAIS LUCRATIVOS (TOP 5) */}
-            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col gap-3">
+            <div className={boxCardClass}>
                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2">
                   <div className="flex items-center gap-2 flex-wrap">
                      <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
@@ -2073,7 +2091,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
 
          {/* GRÁFICOS MANTIDOS: MESES, DIAS E HORÁRIOS */}
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="bg-white/5 border border-white/10 rounded p-4 h-64 flex flex-col">
+            <div className={`border rounded-lg p-4 h-64 flex flex-col shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
                <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Receita por Mês</h4>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartMeses}>
@@ -2084,7 +2102,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </BarChart>
                </ResponsiveContainer>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded p-4 h-64 flex flex-col">
+            <div className={`border rounded-lg p-4 h-64 flex flex-col shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
                <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Dias (Faturamento)</h4>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartDias}>
@@ -2095,7 +2113,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab }: any) {
                   </BarChart>
                </ResponsiveContainer>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded p-4 h-64 flex flex-col">
+            <div className={`border rounded-lg p-4 h-64 flex flex-col shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
                <div className="flex justify-between items-center mb-2">
                   <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
                      <Clock size={16} className="text-[#ff4d00]" /> Horários (Clientes)

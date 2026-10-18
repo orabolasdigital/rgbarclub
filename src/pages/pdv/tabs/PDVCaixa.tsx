@@ -137,7 +137,8 @@ export const getSuggestedTags = (eventTitle: string): string[] => {
   return [];
 };
 
-export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa, setActiveTab }: any) {
+export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertura, funcionarioAbertura, eventoCaixa, valorInicialCaixa, setActiveTab, theme = "light" }: any) {
+  const isLight = theme === "light";
   const [valorInicial, setValorInicial] = useState('');
   const [funcionario, setFuncionario] = useState('');
   const [bloqueado, setBloqueado] = useState(false);
@@ -1285,11 +1286,12 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
-      <div className="flex justify-between items-center bg-black p-6 rounded border border-white/5 shadow-md">
+      <div className={`flex justify-between items-center p-6 rounded border shadow-md transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
         <div>
-          <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase tracking-wider mb-2">Caixa</h2>
-          <p className="font-barlow text-gray-400 text-sm">Controle de abertura e fechamento de caixa.</p>
+          <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Caixa</h2>
+          <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>Controle de abertura e fechamento de caixa.</p>
         </div>
+        
         <div>
           {caixaAberto ? (
             <span className={`px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest flex items-center gap-2 ${bloqueado ? 'bg-orange-500/20 text-orange-500 border border-orange-500/50' : 'bg-green-500/20 text-green-500 border border-green-500/50'}`}>
@@ -1306,8 +1308,9 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
       {!caixaAberto ? (
         <div className="flex flex-col gap-8 w-full mt-4">
            {/* Assistente de Passos de Abertura */}
-           <div className="bg-black/50 border border-white/10 p-6 rounded shadow-lg max-w-3xl mx-auto w-full">
-               <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
+           <div className={`p-6 rounded shadow-lg max-w-3xl mx-auto w-full border transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black/50 border-white/10 text-white"}`}>
+               <div className={`flex items-center justify-between mb-8 border-b pb-4 ${isLight ? "border-slate-200" : "border-white/5"}`}>
+               
                    {(tipoTurno === 'locacao' ? [
                       { key: 'responsavel', label: '1. Responsável', emoji: '👤' },
                       { key: 'evento', label: '2. Horários', emoji: '🏠' },
@@ -2370,10 +2373,10 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                  {recentCaixas.length} fechamentos recentes
                </span>
              </div>
-             <div className="bg-[#111] border border-white/10 rounded overflow-x-auto shadow-md">
+             <div className={`border rounded overflow-x-auto shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-[#111] border-white/10 text-white"}`}>
                <table className="w-full text-left border-collapse min-w-[800px]">
                  <thead>
-                   <tr className="border-b border-white/10 text-gray-400 font-oswald text-xs uppercase tracking-widest bg-black">
+                   <tr className={`border-b font-oswald text-xs uppercase tracking-widest ${isLight ? "border-slate-200 text-slate-500 bg-slate-50" : "border-white/10 text-gray-400 bg-black"}`}>
                      <th className="py-3.5 px-4 whitespace-nowrap">Data Fechamento</th>
                      <th className="py-3.5 px-4 whitespace-nowrap">Abertura</th>
                      <th className="py-3.5 px-4 whitespace-nowrap">Evento / Modalidade</th>
@@ -2448,12 +2451,12 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
              </div>
            )}
 
-           <div className="bg-black border border-white/10 rounded p-6">
-             <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2 flex items-center justify-between">
+           <div className={`border rounded p-6 shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black border-white/10 text-white"}`}>
+             <h3 className={`font-oswald text-xl uppercase tracking-widest mb-6 border-b pb-2 flex items-center justify-between ${isLight ? "text-slate-900 border-slate-200" : "text-white border-white/10"}`}>
                 Informações do Caixa Aberto
                 <span className={`text-xs ml-4 ${alertaEvento === 'passou' ? 'text-red-500' : alertaEvento === '1hora' ? 'text-orange-500' : 'text-green-500'}`}>{tempoFaltante}</span>
              </h3>
-             <div className="space-y-4 font-barlow text-lg text-gray-300">
+             <div className={`space-y-4 font-barlow text-lg ${isLight ? "text-slate-700" : "text-gray-300"}`}>
                 <div className="flex flex-col border-b border-white/5 pb-2">
                   <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Responsável</span>
                   <strong className="text-white text-xl uppercase font-oswald">{funcionarioAbertura}</strong>
@@ -2491,8 +2494,8 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
              </div>
            </div>
 
-           <div className="bg-black border border-white/10 rounded p-6">
-              <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-6 border-b border-white/10 pb-2">Resumo em Tempo Real</h3>
+           <div className={`border rounded p-6 shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black border-white/10 text-white"}`}>
+              <h3 className={`font-oswald text-xl uppercase tracking-widest mb-6 border-b pb-2 ${isLight ? "text-slate-900 border-slate-200" : "text-white border-white/10"}`}>Resumo em Tempo Real</h3>
               
               {(() => {
                  let dinheiro = 0;

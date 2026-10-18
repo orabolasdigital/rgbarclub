@@ -14,7 +14,8 @@ import { Trash, Plus, FloppyDisk, Warning } from "@phosphor-icons/react";
 const CATEGORIAS = ["ESTRUTURA", "INSUMOS", "ESTRATÉGICOS", "OPERACIONAIS"];
 const FREQUENCIAS = ["Mensal", "Semanal", "Diário", "Fixo/Prazo"];
 
-export function PDVCustos() {
+export function PDVCustos({ theme = "light" }: any) {
+  const isLight = theme === "light";
   const [custos, setCustos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -97,11 +98,11 @@ export function PDVCustos() {
 
   return (
     <div className="flex flex-col gap-8 font-barlow pb-10">
-      <div className="bg-black border border-white/10 p-6 rounded-lg shadow-lg">
-        <h2 className="font-oswald text-2xl text-white uppercase tracking-widest mb-2">
+      <div className={`border p-6 rounded-lg shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black border-white/10 text-white"}`}>
+        <h2 className={`font-oswald text-2xl uppercase tracking-widest mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
           Gestão de Custos
         </h2>
-        <p className="text-gray-400 text-sm">
+        <p className={`text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>
           Configure seus centros de custo para que sejam contabilizados no DRE.
         </p>
       </div>
@@ -116,20 +117,20 @@ export function PDVCustos() {
         return (
           <div
             key={cat}
-            className="bg-[#111] border border-white/10 rounded-lg overflow-hidden"
+            className={`border rounded-lg overflow-hidden transition-colors shadow-sm ${isLight ? "bg-white border-slate-200" : "bg-[#111] border-white/10"}`}
           >
-            <div className="bg-black border-b border-white/10 p-4 flex justify-between items-center">
+            <div className={`border-b p-4 flex justify-between items-center ${isLight ? "bg-slate-50 border-slate-200" : "bg-black border-white/10"}`}>
               <h3 className="font-oswald text-[#ff4d00] text-lg uppercase tracking-widest">
                 CUSTOS {cat}
               </h3>
-              <div className="font-bold text-white text-lg">
+              <div className={`font-bold text-lg ${isLight ? "text-slate-900" : "text-white"}`}>
                 Total: R$ {catTotal.toFixed(2).replace(".", ",")}
               </div>
             </div>
 
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left whitespace-nowrap text-sm text-gray-300 min-w-[800px]">
-                <thead className="bg-black/50 text-gray-500 uppercase tracking-widest text-xs font-oswald border-b border-white/10">
+                <thead className={`uppercase tracking-widest text-xs font-oswald border-b ${isLight ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-black/50 text-gray-500 border-white/10"}`}>
                   <tr>
                     <th className="p-3">Nome / Descrição</th>
                     <th className="p-3">Valor (R$)</th>
@@ -173,7 +174,7 @@ export function PDVCustos() {
                     return (
                       <tr
                         key={c.id}
-                        className="border-b border-white/5 hover:bg-white/5"
+                        className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-800" : "border-white/5 hover:bg-white/5 text-gray-300"}`}
                       >
                         <td className="p-2">
                           <input
@@ -183,7 +184,7 @@ export function PDVCustos() {
                               handleUpdate(c.id, "nome", e.target.value)
                             }
                             placeholder="Ex: Aluguel"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-[#ff4d00] transition-colors"
+                            className={`p-2 rounded w-full outline-none transition-colors border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           />
                         </td>
                         <td className="p-2">
@@ -198,7 +199,7 @@ export function PDVCustos() {
                               )
                             }
                             placeholder="0.00"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-24 outline-none focus:border-[#ff4d00] transition-colors"
+                            className={`p-2 rounded w-24 outline-none transition-colors border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           />
                         </td>
                         <td className="p-2">
@@ -207,7 +208,7 @@ export function PDVCustos() {
                             onChange={(e) =>
                               handleUpdate(c.id, "frequencia", e.target.value)
                             }
-                            className="bg-black border border-white/10 p-2 rounded text-white outline-none focus:border-[#ff4d00] transition-colors"
+                            className={`p-2 rounded outline-none transition-colors border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           >
                             {FREQUENCIAS.map((f) => (
                               <option key={f} value={f}>
@@ -229,7 +230,7 @@ export function PDVCustos() {
                               )
                             }
                             placeholder="N/A"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-20 outline-none focus:border-[#ff4d00] transition-colors disabled:opacity-50"
+                            className={`p-2 rounded w-20 outline-none transition-colors border disabled:opacity-50 ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           />
                         </td>
                         <td className="p-2 relative">
@@ -240,7 +241,7 @@ export function PDVCustos() {
                               handleUpdate(c.id, "vencimento", e.target.value)
                             }
                             placeholder="Ex: 05, ou 2026-07-15"
-                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-[#ff4d00] transition-colors"
+                            className={`p-2 rounded w-full outline-none transition-colors border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           />
                           {isVencido && (
                             <span
@@ -259,7 +260,7 @@ export function PDVCustos() {
                               handleUpdate(c.id, "observacao", e.target.value)
                             }
                             placeholder="Detalhes..."
-                            className="bg-black border border-white/10 p-2 rounded text-white w-full outline-none focus:border-[#ff4d00] transition-colors"
+                            className={`p-2 rounded w-full outline-none transition-colors border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           />
                         </td>
                         <td className="p-2 text-center">

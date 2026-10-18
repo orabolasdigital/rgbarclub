@@ -3,7 +3,8 @@ import { doc, onSnapshot, collection, query, where, getDocs } from 'firebase/fir
 import { db } from '../../../lib/firebase';
 import { Receipt, CheckCircle, Ticket, MonitorPlay, Users, Lockers, Bank, Money, CurrencyDollar, CreditCard } from '@phosphor-icons/react';
 
-export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, eventoCaixa, funcionarioCaixa }: { activeComandaId: string | null, caixaAberto: boolean, checkoutState?: any, eventoCaixa?: any, funcionarioCaixa?: string | null }) {
+export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, eventoCaixa, funcionarioCaixa, theme = "light" }: { activeComandaId: string | null, caixaAberto: boolean, checkoutState?: any, eventoCaixa?: any, funcionarioCaixa?: string | null, theme?: string }) {
+  const isLight = theme === "light";
   const [comanda, setComanda] = useState<any>(null);
   const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
   const [armarios, setArmarios] = useState<any[]>([]);
@@ -262,7 +263,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
   }, [isPaga, activeComandaId]);
 
   return (
-    <div className="flex h-full w-full p-4 gap-6 custom-scrollbar bg-[#050505] overflow-hidden relative">
+    <div className={`flex h-full w-full p-4 gap-6 custom-scrollbar overflow-hidden relative ${!isEspelho && isLight ? "bg-[#f0f2f5] text-slate-800" : "bg-[#050505] text-white"}`}>
       {!isEspelho && (
          <button
            onClick={() => window.open('/pdv/espelho', '_blank')}
@@ -274,7 +275,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
       )}
 
       {(!activeComandaId || !comanda) ? (
-        <div className="flex w-full h-full bg-black items-center justify-center rounded-xl border border-white/10">
+        <div className={`flex w-full h-full items-center justify-center rounded-xl border ${!isEspelho && isLight ? "bg-white border-slate-200 shadow-sm" : "bg-black border-white/10"}`}>
            <img src="https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png" alt="RG Logo" className="w-[300px] object-contain opacity-30 invert" style={{ filter: 'grayscale(100%) brightness(200%)', opacity: 0.2 }} />
         </div>
       ) : checkoutState?.checkoutStep && !isPaga ? (

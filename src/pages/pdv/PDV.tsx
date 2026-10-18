@@ -851,7 +851,7 @@ export function PDV() {
           />
         );
       case "custos":
-        return <PDVCustos />;
+        return <PDVCustos theme={theme} />;
       case "espelhamento":
         return (
           <PDVEspelhamento
@@ -859,10 +859,11 @@ export function PDV() {
             caixaAberto={caixaAberto}
             eventoCaixa={eventoCaixa}
             funcionarioCaixa={funcionarioCaixa}
+            theme={theme}
           />
         );
       case "configuracoes":
-        return <PDVConfiguracoes />;
+        return <PDVConfiguracoes theme={theme} />;
       default:
         return (
           <PDVDashboard

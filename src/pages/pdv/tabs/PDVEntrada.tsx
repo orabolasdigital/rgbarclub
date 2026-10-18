@@ -5,7 +5,8 @@ import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
 import { registrarAuditoria } from '../utils/auditoria';
 
-export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto }: any) {
+export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto, theme = "light" }: any) {
+  const isLight = theme === "light";
   const [armarios, setArmarios] = useState<any[]>([]);
   const [showModalSemCaixa, setShowModalSemCaixa] = useState<any | null>(null);
   const [finalizandoSemCaixa, setFinalizandoSemCaixa] = useState(false);
@@ -1212,13 +1213,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 relative">
-      <div className="flex justify-between items-center bg-black p-6 rounded border border-white/5 shadow-md flex-wrap gap-4">
+      <div className={`flex justify-between items-center p-6 rounded border shadow-md flex-wrap gap-4 transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
         <div>
-          <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase tracking-wider mb-2">Armários</h2>
-          <p className="font-barlow text-gray-400 text-sm">Gerencie o fluxo de clientes e status das comandas.</p>
+          <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Armários</h2>
+          <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>Gerencie o fluxo de clientes e status das comandas.</p>
         </div>
         
-        <div className="flex gap-4 font-oswald text-xs uppercase tracking-widest bg-white/5 p-3 rounded flex-wrap">
+        
+        <div className={`flex gap-4 font-oswald text-xs uppercase tracking-widest p-3 rounded flex-wrap border ${isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-white/5 text-gray-300 border-white/10"}`}>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-blue-500"></div> Livre</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-green-500"></div> Ocupado</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div> Antecipado</div>
@@ -1384,18 +1386,28 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
             const isSemCaixa = arm.status === 'reservado' && isEventPast(arm.eventDate);
 
-            let colorClass = 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
+            let colorClass = isLight
+              ? 'border-slate-300 hover:border-[#ff4d00] hover:bg-orange-50/30 text-slate-700 shadow-sm'
+              : 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
             
             if (arm.status === 'ocupado') {
-                colorClass = 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
+                colorClass = isLight
+                  ? 'border-green-500 bg-green-50 text-green-800 shadow-sm'
+                  : 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
                 if (isOver24h(arm.horaEntrada)) {
-                   colorClass = 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
+                   colorClass = isLight
+                     ? 'border-red-500 bg-red-50 text-red-800 shadow-sm'
+                     : 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
                 }
             } else if (arm.status === 'reservado') {
                 if (isSemCaixa) {
-                   colorClass = 'border-amber-500/90 bg-amber-500/10 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.25)]';
+                   colorClass = isLight
+                     ? 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm'
+                     : 'border-amber-500/90 bg-amber-500/10 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.25)]';
                 } else {
-                   colorClass = 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+                   colorClass = isLight
+                     ? 'border-purple-500 bg-purple-50 text-purple-800 shadow-sm'
+                     : 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
                 }
             }
 
@@ -1405,7 +1417,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               <button 
                 onClick={() => handleOpenLocker(arm)} 
                 key={arm.id} 
-                className={`w-full min-h-[148px] h-[155px] rounded-xl border-2 flex flex-col items-center justify-between py-2.5 px-2 transition-all bg-[#0a0a0a] ${colorClass} relative overflow-hidden group select-none`}
+                className={`w-full min-h-[148px] h-[155px] rounded-xl border-2 flex flex-col items-center justify-between py-2.5 px-2 transition-all ${isLight ? "bg-white" : "bg-[#0a0a0a]"} ${colorClass} relative overflow-hidden group select-none`}
               >
                 {/* Tag no canto superior direito */}
                 {tag && (
@@ -1427,7 +1439,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 <div className="flex flex-col items-center justify-center my-auto">
                    <span className={`font-oswald font-black text-3xl sm:text-4xl tracking-wider leading-none ${
                      arm.status === 'livre' 
-                       ? 'text-white' 
+                       ? (isLight ? 'text-slate-800' : 'text-white') 
                        : arm.status === 'ocupado' 
                          ? 'text-green-400' 
                          : isSemCaixa

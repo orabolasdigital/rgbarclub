@@ -1135,16 +1135,17 @@ export function PDVFechamento({
     return (
       <div className="flex flex-col gap-6 w-full h-full pb-20 overflow-y-auto">
         {/* Cabeçalho do Caixa Aberto */}
-        <div className="bg-black border border-white/10 rounded p-6 shadow-md">
-          <div className="flex flex-wrap justify-between items-center mb-4 pb-4 border-b border-white/10 gap-4">
+        <div className={`border rounded p-6 shadow-md transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800 shadow-sm" : "bg-black border-white/10 text-white"}`}>
+          <div className={`flex flex-wrap justify-between items-center mb-4 pb-4 border-b gap-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
             <div>
-              <h2 className="font-oswald md:font-alfa font-bold text-3xl text-white uppercase tracking-wider mb-2">
+              <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
                 Fechamento de Caixa
               </h2>
-              <p className="font-barlow text-gray-400 text-sm">
+              <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>
                 Gerencie o acerto das comandas e o fechamento do turno.
               </p>
             </div>
+          
             {caixaAberto ? (
               <div className="text-right">
                 <span
@@ -1314,7 +1315,7 @@ export function PDVFechamento({
             )}
 
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mt-2 mb-6 border-b border-white/10 pb-4">
-              <h3 className="font-oswald text-2xl uppercase tracking-widest text-white flex items-center gap-3">
+              <h3 className={`font-oswald text-2xl uppercase tracking-widest flex items-center gap-3 ${isLight ? "text-slate-900" : "text-white"}`}>
                 Comandas do Turno
               </h3>
               <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
@@ -1328,7 +1329,7 @@ export function PDVFechamento({
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Buscar Cliente ou Armário..."
-                    className="w-full bg-black border border-white/10 p-3 pl-12 text-white outline-none rounded focus:border-[#ff4d00] text-sm"
+                    className={`w-full p-3 pl-12 outline-none rounded text-sm transition-colors border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                   />
                 </div>
 
@@ -1408,10 +1409,11 @@ export function PDVFechamento({
                       <button
                         key={c.id}
                         onClick={() => setActiveComandaId(c.id)}
-                        className="bg-black border border-white/10 p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] hover:bg-[#ff4d00]/5 transition-all text-center aspect-square shadow-md group relative overflow-hidden"
+                        className={`border p-4 rounded-lg flex flex-col items-center justify-center gap-2 hover:border-[#ff4d00] transition-all text-center aspect-square shadow-md group relative overflow-hidden ${isLight ? "bg-white border-slate-200 hover:bg-orange-50/50 text-slate-800" : "bg-black border-white/10 hover:bg-[#ff4d00]/5 text-white"}`}
                       >
                         <Receipt size={24} className="text-[#ff4d00] opacity-80 group-hover:scale-110 transition-transform" />
-                        <h3 className="font-alfa font-bold text-3xl text-white leading-none">
+                        <h3 className={`font-alfa font-bold text-3xl leading-none ${isLight ? "text-slate-900" : "text-white"}`}>
+
                           {c.armarioNumero}
                         </h3>
                         <p className="font-barlow text-xs text-gray-300 font-bold uppercase truncate w-full px-1">
