@@ -24,7 +24,11 @@ import {
   Storefront,
   SquaresFour,
   ListDashes,
+  Cheers,
+  Coffee,
+  Fire,
 } from "@phosphor-icons/react";
+import { CupSoda } from "lucide-react";
 import {
   doc,
   getDoc,
@@ -47,16 +51,16 @@ const getCategoryIcon = (catName: string) => {
   const norm = (catName || "").trim().toLowerCase();
   if (norm === "todos") return SquaresFour;
   if (norm.includes("cerveja")) return BeerBottle;
-  if (norm.includes("refri")) return Drop;
+  if (norm.includes("refri")) return CupSoda;
   if (norm.includes("água") || norm.includes("agua")) return Drop;
   if (norm.includes("energ")) return Lightning;
   if (norm.includes("dose") || norm.includes("whisky") || norm.includes("whiskey") || norm.includes("cachaça") || norm.includes("shot")) return Brandy;
   if (norm.includes("drink")) return Wine;
   if (norm.includes("coquet")) return Martini;
   if (norm.includes("autor")) return Sparkle;
-  if (norm.includes("combo")) return Package;
-  if (norm.includes("servi")) return Tag;
-  if (norm.includes("toy")) return Smiley;
+  if (norm.includes("combo")) return Cheers;
+  if (norm.includes("servi")) return Coffee;
+  if (norm.includes("toy")) return Fire;
   if (norm.includes("loja")) return Storefront;
   return Tag;
 };
