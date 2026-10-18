@@ -962,16 +962,16 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Nome do Produto (Datacaixa: texto grande e bem visível) */}
+                  {/* Nome do Produto (+30% tamanho de fonte, grande leitura) */}
                   <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-1">
-                    <h4 className={`font-oswald md:font-barlow font-black text-base sm:text-lg md:text-[18px] uppercase leading-snug line-clamp-2 text-center tracking-wide ${
+                    <h4 className={`font-oswald font-black text-lg sm:text-xl md:text-[21px] lg:text-[23px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
                       isLight ? "text-slate-900" : "text-white"
                     }`}>
                       {p.name}
                     </h4>
 
-                    {/* Preço Imediatamente Abaixo com Mínimo Espaçamento */}
-                    <div className="font-oswald font-black text-lg sm:text-xl md:text-2xl text-[#ff4d00] leading-tight mt-1">
+                    {/* Preço Menor (-40% tamanho de fonte, secundário e discreto) */}
+                    <div className="font-barlow font-bold text-xs sm:text-[13px] md:text-sm text-[#ff4d00] leading-none mt-1">
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
                   </div>
@@ -1226,7 +1226,7 @@ export function PDVConsumo({
           </div>
 
           {/* Cabeçalho de Colunas dos Itens (Sem quantidade nem valor unitário, apenas Produto e Valor Total) */}
-          <div className={`flex justify-between items-center text-xs font-oswald uppercase tracking-wider px-3 py-2 border-b font-bold shrink-0 ${
+          <div className={`flex justify-between items-center text-sm font-oswald uppercase tracking-wider px-3 py-2.5 border-b font-bold shrink-0 ${
             isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-white/5 text-gray-300 border-white/10"
           }`}>
             <span>Item / Produto</span>
@@ -1259,16 +1259,16 @@ export function PDVConsumo({
                   >
                     <div className="flex items-center justify-between w-full gap-2">
                       <div className="min-w-0 flex-1 pr-1">
-                        <h4 className="font-barlow font-bold text-sm sm:text-base uppercase leading-tight truncate">
+                        <h4 className="font-barlow font-bold text-base sm:text-lg md:text-[17px] uppercase leading-snug truncate">
                           {item.nome}
                           {item.isCombo && (
-                            <span className="text-[#ff4d00] text-[10px] ml-1 uppercase font-bold">[Combo]</span>
+                            <span className="text-[#ff4d00] text-xs ml-1.5 uppercase font-bold">[Combo]</span>
                           )}
                         </h4>
                       </div>
 
-                      {/* Preço Total da Linha (Sem quantidade nem unitário, apenas valor somado) */}
-                      <div className="text-right font-mono font-bold text-sm sm:text-base text-[#ff4d00] shrink-0">
+                      {/* Preço Total da Linha com fonte ampliada */}
+                      <div className="text-right font-mono font-bold text-base sm:text-lg md:text-[17px] text-[#ff4d00] shrink-0">
                         R$ {itemTotal.toFixed(2).replace(".", ",")}
                       </div>
 
@@ -1278,10 +1278,10 @@ export function PDVConsumo({
                           e.stopPropagation();
                           handleRemoveItem(idx);
                         }}
-                        className="text-gray-400 hover:text-red-500 p-1 rounded transition-colors shrink-0 cursor-pointer"
+                        className="text-gray-400 hover:text-red-500 p-1.5 rounded transition-colors shrink-0 cursor-pointer"
                         title="Remover item da comanda"
                       >
-                        <Trash size={15} weight="bold" />
+                        <Trash size={17} weight="bold" />
                       </button>
                     </div>
 
