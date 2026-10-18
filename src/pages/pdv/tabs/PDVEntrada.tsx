@@ -1084,6 +1084,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
   const filteredArmarios = filtroCat === 'Todos' ? displayedArmarios : displayedArmarios.filter(a => a.categoria === filtroCat);
 
   const getIconColorForCat = (cat: string) => {
+     if (isLight) {
+       if (cat === 'Fumante') return 'text-cyan-800';
+       if (cat === 'Armário') return 'text-amber-800';
+       if (cat === 'Grande') return 'text-rose-800';
+       if (cat === 'Extra') return 'text-purple-900';
+       return 'text-slate-700';
+     }
      if (cat === 'Fumante') return 'text-cyan-500';
      if (cat === 'Armário') return 'text-yellow-600';
      if (cat === 'Grande') return 'text-rose-400';
@@ -1099,15 +1106,30 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     // 1. Overdue (+24h)
     if (arm.status === 'ocupado' && isOver24h(arm.horaEntrada)) {
-      return { label: '+24H', bgClass: 'bg-red-600 text-white font-black' };
+      return { 
+        label: '+24H', 
+        bgClass: isLight 
+          ? 'bg-rose-100 text-rose-900 border border-rose-400 font-black shadow-sm' 
+          : 'bg-red-600 text-white font-black' 
+      };
     }
 
     // 2. TAG antecipado enquanto NÃO ATIVADO (status === 'reservado')
     if (arm.status === 'reservado') {
       if (isEventPast(arm.eventDate)) {
-        return { label: 'SEM CAIXA', bgClass: 'bg-amber-600 text-white font-black' };
+        return { 
+          label: 'SEM CAIXA', 
+          bgClass: isLight 
+            ? 'bg-amber-100 text-amber-900 border border-amber-300 font-black shadow-sm' 
+            : 'bg-amber-600 text-white font-black' 
+        };
       }
-      return { label: 'ANTECIPADO', bgClass: 'bg-purple-600 text-white font-black' };
+      return { 
+        label: 'ANTECIPADO', 
+        bgClass: isLight 
+          ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+          : 'bg-purple-600 text-white font-black' 
+      };
     }
 
     const tipoIng = (comanda?.ingresso?.tipo || comanda?.tipoIngresso || arm.tipoIngresso || '').toLowerCase();
@@ -1121,7 +1143,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       tipoIng.includes('aniver')
     );
     if (isAniv) {
-      return { label: 'NIVER', bgClass: 'bg-pink-600 text-white font-black' };
+      return { 
+        label: 'NIVER', 
+        bgClass: isLight 
+          ? 'bg-pink-100 text-pink-900 border border-pink-300 font-black shadow-sm' 
+          : 'bg-pink-600 text-white font-black' 
+      };
     }
 
     const isVip = !!(
@@ -1136,7 +1163,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const isCortesia = tipoIng.includes('cortesia') || subTipoIng.includes('cortesia');
       return { 
         label: isCortesia ? 'CORTESIA' : 'VIP', 
-        bgClass: 'bg-amber-500 text-black font-black' 
+        bgClass: isLight 
+          ? 'bg-amber-100 text-amber-950 border border-amber-400 font-black shadow-sm' 
+          : 'bg-amber-500 text-black font-black' 
       };
     }
 
@@ -1153,7 +1182,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       subTipoIng.includes('1a')
     );
     if (isPromo) {
-      return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
+      return { 
+        label: 'PROMO', 
+        bgClass: isLight 
+          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-black shadow-sm' 
+          : 'bg-emerald-600 text-white font-black' 
+      };
     }
 
     // Identificação de Antecipado Ativado vs Balcão
@@ -1183,28 +1217,44 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       (clientKey && clientsWithStar[clientKey])
     );
 
-    // 5. TAG antecipado que foi ativado (vira novo ou cliente, mas mantem a cor de antecipado roxa bg-purple-600)
+    // 5. TAG antecipado que foi ativado (vira novo ou cliente, mas mantem a cor de antecipado roxa)
     if (isAntecipado) {
       if (isNovo) {
-        return { label: 'NOVO', bgClass: 'bg-purple-600 text-white font-black' };
+        return { 
+          label: 'NOVO', 
+          bgClass: isLight 
+            ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+            : 'bg-purple-600 text-white font-black' 
+        };
       }
       return { 
         label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', 
-        bgClass: 'bg-purple-600 text-white font-black' 
+        bgClass: isLight 
+          ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+          : 'bg-purple-600 text-white font-black' 
       };
     }
 
     // 6. Balcão normal:
     if (isNovo) {
-      return { label: 'NOVO', bgClass: 'bg-blue-600 text-white font-black' };
+      return { 
+        label: 'NOVO', 
+        bgClass: isLight 
+          ? 'bg-sky-100 text-sky-900 border border-sky-300 font-black shadow-sm' 
+          : 'bg-blue-600 text-white font-black' 
+      };
     }
 
     // TAG cliente: já tem cadastro no banco de dados. Mais de 15 visitas em 90 dias ganha estrela
     return {
       label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE',
       bgClass: temEstrela 
-        ? 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]' 
-        : 'bg-slate-700 text-white font-black border border-white/20'
+        ? (isLight 
+            ? 'bg-amber-100 text-amber-950 font-black border border-amber-400 shadow-sm' 
+            : 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]')
+        : (isLight 
+            ? 'bg-slate-200 text-slate-800 font-black border border-slate-300 shadow-sm' 
+            : 'bg-slate-700 text-white font-black border border-white/20')
     };
   };
 
@@ -1394,7 +1444,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             
             if (arm.status === 'ocupado') {
                 colorClass = isLight
-                  ? 'border-green-500 bg-green-50 text-green-800 shadow-sm'
+                  ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 shadow-sm'
                   : 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
                 if (isOver24h(arm.horaEntrada)) {
                    colorClass = isLight
@@ -1404,11 +1454,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             } else if (arm.status === 'reservado') {
                 if (isSemCaixa) {
                    colorClass = isLight
-                     ? 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm'
+                     ? 'border-amber-600 bg-amber-50/70 text-amber-950 shadow-sm'
                      : 'border-amber-500/90 bg-amber-500/10 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.25)]';
                 } else {
                    colorClass = isLight
-                     ? 'border-purple-500 bg-purple-50 text-purple-800 shadow-sm'
+                     ? 'border-purple-600 bg-purple-50/70 text-purple-950 shadow-sm'
                      : 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
                 }
             }
@@ -1443,12 +1493,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                      arm.status === 'livre' 
                        ? (isLight ? 'text-slate-800' : 'text-white') 
                        : arm.status === 'ocupado' 
-                         ? 'text-green-400' 
+                         ? (isLight ? 'text-emerald-800' : 'text-green-400') 
                          : isSemCaixa
-                           ? 'text-amber-400'
+                           ? (isLight ? 'text-amber-800' : 'text-amber-400')
                            : arm.status === 'reservado' 
-                             ? 'text-purple-300' 
-                             : 'text-red-400'
+                             ? (isLight ? 'text-purple-800' : 'text-purple-300') 
+                             : (isLight ? 'text-rose-800' : 'text-red-400')
                    }`}>
                       {arm.numero}
                    </span>
@@ -1479,11 +1529,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                       </div>
                    ) : arm.status === 'reservado' && !caixaAberto ? (
                       <div className="flex flex-col items-center justify-center w-full px-1">
-                        <span className="text-xs font-barlow font-bold uppercase tracking-normal text-white truncate max-w-full text-center leading-tight">
+                        <span className={`text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight ${isLight ? "text-slate-900" : "text-white"}`}>
                           {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'RESERVADO'}
                         </span>
                         {arm.eventoNome && (
-                          <span className="text-[9px] font-barlow text-purple-300 uppercase tracking-tight truncate max-w-full text-center leading-none mt-0.5" title={arm.eventoNome}>
+                          <span className={`text-[9px] font-barlow uppercase tracking-tight truncate max-w-full text-center leading-none mt-0.5 ${isLight ? "text-purple-800 font-medium" : "text-purple-300"}`} title={arm.eventoNome}>
                             {arm.eventoNome.replace(/^(Antecipado:\s*|Ingresso:\s*)/i, '')}
                           </span>
                         )}
@@ -1494,7 +1544,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                         {primeiroNome}
                       </span>
                     ) : arm.status === 'reservado' ? (
-                      <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-purple-300 truncate max-w-full px-1 text-center leading-tight">
+                      <span className={`text-[11px] font-barlow font-bold uppercase tracking-wider truncate max-w-full px-1 text-center leading-tight ${isLight ? "text-purple-900" : "text-purple-300"}`}>
                         RESERVADO
                       </span>
                     ) : (

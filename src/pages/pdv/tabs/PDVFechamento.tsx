@@ -1447,8 +1447,8 @@ export function PDVFechamento({
 
             {/* Comandas Fechadas / Pagas */}
             <div className="mt-10">
-              <h4 className="font-oswald text-xs uppercase tracking-widest text-green-500 mb-4 flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+              <h4 className={`font-oswald text-xs uppercase tracking-widest mb-4 flex items-center gap-2 font-bold ${isLight ? "text-emerald-900" : "text-green-500"}`}>
+                <span className={`w-2.5 h-2.5 rounded-full ${isLight ? "bg-emerald-600" : "bg-green-500"}`}></span>
                 Comandas Fechadas / Pagas ({comandasPagas.filter(c => c.clienteNome?.toLowerCase().includes(searchTerm.toLowerCase()) || String(c.armarioNumero).includes(searchTerm)).length})
               </h4>
 
@@ -1575,7 +1575,7 @@ export function PDVFechamento({
                         {f.evento || "Sem Evento"}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="text-green-500 font-bold block">
+                        <span className={`font-bold block ${isLight ? "text-emerald-900" : "text-green-500"}`}>
                           R${" "}
                           {Number(f.faturamentoTotal || 0)
                             .toFixed(2)

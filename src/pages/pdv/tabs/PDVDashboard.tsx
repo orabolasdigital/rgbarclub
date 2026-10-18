@@ -585,9 +585,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
     if (target === undefined || target === 0) return null;
     const superou = real >= target;
     return superou ? (
-      <CaretUp className="text-green-500 inline-block align-middle ml-1" size={14} weight="bold" />
+      <CaretUp className={`inline-block align-middle ml-1 ${isLight ? "text-emerald-800" : "text-green-500"}`} size={14} weight="bold" />
     ) : (
-      <CaretDown className="text-red-500 inline-block align-middle ml-1" size={14} weight="bold" />
+      <CaretDown className={`inline-block align-middle ml-1 ${isLight ? "text-rose-800" : "text-red-500"}`} size={14} weight="bold" />
     );
   };
 
@@ -751,7 +751,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      <div className="h-full transition-all duration-1000 bg-[#b33000]" title={`Antecipado: R$ ${(financeiro.receitaAntecipada || 0).toFixed(2).replace('.', ',')}`} style={{ width: `${financeiro.progressoAntecipado ?? 0}%` }}></div>
                      <div className="h-full transition-all duration-1000 bg-white/15 animate-pulse" style={{ width: `${financeiro.progressoAbertas}%` }}></div>
                   </div>
-                  <div className="flex justify-between font-barlow text-xs text-gray-500 font-bold mt-1">
+                  <div className={`flex justify-between font-barlow text-xs font-bold mt-1 ${isLight ? "text-slate-700" : "text-gray-500"}`}>
                      <div className="flex gap-4">
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#ff4d00]"></div> Confirmado</span>
                         <span className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#b33000]"></div> Antecipado (R$ {(financeiro.receitaAntecipada || 0).toFixed(2).replace('.', ',')})</span>
@@ -782,12 +782,12 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className={smallCardClass}>
                <Ticket size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">Ticket Médio Entrada</p>
+               <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>Ticket Médio Entrada</p>
                <h3 className={`font-oswald text-2xl ${isLight ? "text-slate-900" : "text-white"}`}>R$ {financeiro.ticketMedioEntrada.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className={smallCardClass}>
                <BeerBottle size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-gray-400">Ticket Médio Consumo</p>
+               <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>Ticket Médio Consumo</p>
                <h3 className={`font-oswald text-2xl ${isLight ? "text-slate-900" : "text-white"}`}>R$ {financeiro.ticketMedioConsumo.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className={isLight ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm" : "bg-white/5 border border-[#ff4d00]/30 rounded p-4 flex flex-col items-center text-center gap-2"}>

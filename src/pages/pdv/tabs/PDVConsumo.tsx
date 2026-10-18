@@ -287,7 +287,14 @@ export function PDVConsumo({
   };
 
   const getComandaClassificationTag = (cmd: any): { label: string; bgClass: string } => {
-    if (!cmd) return { label: 'CLIENTE', bgClass: 'bg-slate-700 text-white font-black border border-white/20' };
+    if (!cmd) {
+      return { 
+        label: 'CLIENTE', 
+        bgClass: isLight 
+          ? 'bg-slate-200 text-slate-800 font-black border border-slate-300 shadow-sm' 
+          : 'bg-slate-700 text-white font-black border border-white/20' 
+      };
+    }
 
     const tipoIng = (cmd.ingresso?.tipo || cmd.tipoIngresso || '').toLowerCase();
     const subTipoIng = (cmd.ingresso?.subTipo || cmd.subTipoIngresso || '').toLowerCase();
@@ -295,18 +302,33 @@ export function PDVConsumo({
     // 1. VIP / Cortesia / Niver
     const isAniv = !!(cmd.isAniversariante || subTipoIng.includes('aniver') || tipoIng.includes('aniver'));
     if (isAniv) {
-      return { label: 'NIVER', bgClass: 'bg-pink-600 text-white font-black' };
+      return { 
+        label: 'NIVER', 
+        bgClass: isLight 
+          ? 'bg-pink-100 text-pink-900 border border-pink-300 font-black shadow-sm' 
+          : 'bg-pink-600 text-white font-black' 
+      };
     }
     const isVip = !!(cmd.isVipCortesia || tipoIng.includes('vip') || tipoIng.includes('cortesia') || subTipoIng.includes('vip') || subTipoIng.includes('cortesia'));
     if (isVip) {
       const isCortesia = tipoIng.includes('cortesia') || subTipoIng.includes('cortesia');
-      return { label: isCortesia ? 'CORTESIA' : 'VIP', bgClass: 'bg-amber-500 text-black font-black' };
+      return { 
+        label: isCortesia ? 'CORTESIA' : 'VIP', 
+        bgClass: isLight 
+          ? 'bg-amber-100 text-amber-950 border border-amber-400 font-black shadow-sm' 
+          : 'bg-amber-500 text-black font-black' 
+      };
     }
 
     // 2. Promo
     const isPromo = !!(cmd.isPromo || tipoIng.includes('promo') || subTipoIng.includes('promo') || subTipoIng.includes('desafio') || subTipoIng.includes('fist') || subTipoIng.includes('leather') || subTipoIng.includes('1ª') || subTipoIng.includes('1a'));
     if (isPromo) {
-      return { label: 'PROMO', bgClass: 'bg-emerald-600 text-white font-black' };
+      return { 
+        label: 'PROMO', 
+        bgClass: isLight 
+          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-black shadow-sm' 
+          : 'bg-emerald-600 text-white font-black' 
+      };
     }
 
     // 3. Antecipado
@@ -316,20 +338,39 @@ export function PDVConsumo({
 
     if (isAntecipado) {
       if (isNovo) {
-        return { label: 'NOVO', bgClass: 'bg-purple-600 text-white font-black' };
+        return { 
+          label: 'NOVO', 
+          bgClass: isLight 
+            ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+            : 'bg-purple-600 text-white font-black' 
+        };
       }
-      return { label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', bgClass: 'bg-purple-600 text-white font-black' };
+      return { 
+        label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE', 
+        bgClass: isLight 
+          ? 'bg-purple-100 text-purple-900 border border-purple-300 font-black shadow-sm' 
+          : 'bg-purple-600 text-white font-black' 
+      };
     }
 
     // 4. Balcao Normal
     if (isNovo) {
-      return { label: 'NOVO', bgClass: 'bg-blue-600 text-white font-black' };
+      return { 
+        label: 'NOVO', 
+        bgClass: isLight 
+          ? 'bg-sky-100 text-sky-900 border border-sky-300 font-black shadow-sm' 
+          : 'bg-blue-600 text-white font-black' 
+      };
     }
     return {
       label: temEstrela ? '⭐ CLIENTE' : 'CLIENTE',
       bgClass: temEstrela 
-        ? 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]' 
-        : 'bg-slate-700 text-white font-black border border-white/20'
+        ? (isLight 
+            ? 'bg-amber-100 text-amber-950 font-black border border-amber-400 shadow-sm' 
+            : 'bg-amber-400 text-black font-black border border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.4)]')
+        : (isLight 
+            ? 'bg-slate-200 text-slate-800 font-black border border-slate-300 shadow-sm' 
+            : 'bg-slate-700 text-white font-black border border-white/20')
     };
   };
 
@@ -981,15 +1022,15 @@ export function PDVConsumo({
                   {/* Badges de Estoque no Rodapé do Card */}
                   <div className="flex items-center justify-center gap-1 mt-1 shrink-0">
                     {isEsgotado ? (
-                      <span className="text-[10px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/15 px-2 py-0.5 rounded border border-red-500/30">
+                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "text-rose-900 font-black bg-rose-100 border border-rose-300" : "text-red-500 font-bold bg-red-500/15 border-red-500/30"} px-2 py-0.5 rounded`}>
                         ESGOTADO
                       </span>
                     ) : isUltimaPeca ? (
-                      <span className="text-[10px] font-oswald uppercase tracking-widest text-amber-500 font-bold bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/30">
+                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "text-amber-950 font-black bg-amber-100 border border-amber-300" : "text-amber-500 font-bold bg-amber-500/15 border-amber-500/30"} px-2 py-0.5 rounded`}>
                         ÚLTIMA PEÇA
                       </span>
                     ) : isBaixoEstoque ? (
-                      <span className="text-[10px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/20 px-2 py-0.5 rounded border border-red-500/40">
+                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "text-rose-900 font-black bg-rose-100 border border-rose-300" : "text-red-500 font-bold bg-red-500/20 border-red-500/40"} px-2 py-0.5 rounded`}>
                         BAIXO: {p.estoqueAtual} UN
                       </span>
                     ) : null}

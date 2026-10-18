@@ -1294,11 +1294,17 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         
         <div>
           {caixaAberto ? (
-            <span className={`px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest flex items-center gap-2 ${bloqueado ? 'bg-orange-500/20 text-orange-500 border border-orange-500/50' : 'bg-green-500/20 text-green-500 border border-green-500/50'}`}>
+            <span className={`px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest flex items-center gap-2 ${
+              bloqueado 
+                ? (isLight ? 'bg-amber-100 text-amber-900 border border-amber-300 font-bold' : 'bg-orange-500/20 text-orange-500 border border-orange-500/50') 
+                : (isLight ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold' : 'bg-green-500/20 text-green-500 border border-green-500/50')
+            }`}>
                <LockKeyOpen size={18} /> {bloqueado ? 'Caixa Travado (>24h)' : 'Caixa Aberto'}
             </span>
           ) : (
-            <span className="bg-red-500/20 text-red-500 border border-red-500/50 px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest flex items-center gap-2">
+            <span className={`px-4 py-2 rounded font-oswald text-sm uppercase tracking-widest flex items-center gap-2 ${
+              isLight ? 'bg-rose-100 text-rose-900 border border-rose-300 font-bold' : 'bg-red-500/20 text-red-500 border border-red-500/50'
+            }`}>
                <LockKey size={18} /> Caixa Fechado
             </span>
           )}
@@ -2467,42 +2473,42 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
            <div className={`border rounded p-6 shadow-sm transition-colors ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-black border-white/10 text-white"}`}>
              <h3 className={`font-oswald text-xl uppercase tracking-widest mb-6 border-b pb-2 flex items-center justify-between ${isLight ? "text-slate-900 border-slate-200" : "text-white border-white/10"}`}>
                 Informações do Caixa Aberto
-                <span className={`text-xs ml-4 ${alertaEvento === 'passou' ? 'text-red-500' : alertaEvento === '1hora' ? 'text-orange-500' : 'text-green-500'}`}>{tempoFaltante}</span>
+                <span className={`text-xs ml-4 font-bold ${alertaEvento === 'passou' ? (isLight ? 'text-rose-700' : 'text-red-500') : alertaEvento === '1hora' ? (isLight ? 'text-amber-700' : 'text-orange-500') : (isLight ? 'text-emerald-800' : 'text-green-500')}`}>{tempoFaltante}</span>
              </h3>
              <div className={`space-y-4 font-barlow text-lg ${isLight ? "text-slate-700" : "text-gray-300"}`}>
                 <div className="flex flex-col border-b border-white/5 pb-2">
-                  <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Responsável</span>
+                  <span className={`font-oswald text-xs uppercase tracking-widest ${isLight ? "text-slate-700 font-bold" : "text-gray-500"}`}>Responsável</span>
                   <strong className={`text-xl uppercase font-oswald ${isLight ? "text-slate-900" : "text-white"}`}>{funcionarioAbertura}</strong>
                 </div>
                 <div className="flex flex-col border-b border-white/5 pb-2">
-                  <span className="text-gray-500 font-oswald text-xs uppercase tracking-widest">Evento Vinculado</span>
+                  <span className={`font-oswald text-xs uppercase tracking-widest ${isLight ? "text-slate-700 font-bold" : "text-gray-500"}`}>Evento Vinculado</span>
                   <div className="flex items-center gap-2 flex-wrap">
                     <strong className={`text-xl uppercase font-oswald ${isLight ? "text-slate-900" : "text-white"}`}>{eventoCaixa?.title}</strong>
                     {eventoCaixa?.edicaoTag && (
-                      <span className="bg-purple-600 text-white font-oswald uppercase text-xs px-2 py-0.5 rounded font-black tracking-wider shadow-sm">
+                      <span className={`font-oswald uppercase text-xs px-2 py-0.5 rounded font-black tracking-wider shadow-sm ${isLight ? "bg-purple-100 text-purple-900 border border-purple-300" : "bg-purple-600 text-white"}`}>
                         {eventoCaixa.edicaoTag}
                       </span>
                     )}
                   </div>
                   {eventoCaixa && (
                      <div className="flex flex-col gap-1 mt-2">
-                        {eventoCaixa.priceAdvance && <span className="text-sm font-barlow text-gray-400">Antecipado: <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
-                        {eventoCaixa.priceDoor && <span className="text-sm font-barlow text-gray-400">Portaria: <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {Number(eventoCaixa.priceDoor).toFixed(2).replace('.',',')}</strong></span>}
-                        {eventoCaixa.promo && <span className="text-sm font-barlow text-green-500 bg-green-500/10 px-2 py-1 rounded inline-block w-fit mt-1">{eventoCaixa.promo}</span>}
+                        {eventoCaixa.priceAdvance && <span className={`text-sm font-barlow ${isLight ? "text-slate-700 font-medium" : "text-gray-400"}`}>Antecipado: <strong className={isLight ? "text-slate-900 font-bold" : "text-white"}>R$ {Number(eventoCaixa.priceAdvance).toFixed(2).replace('.',',')}</strong></span>}
+                        {eventoCaixa.priceDoor && <span className={`text-sm font-barlow ${isLight ? "text-slate-700 font-medium" : "text-gray-400"}`}>Portaria: <strong className={isLight ? "text-slate-900 font-bold" : "text-white"}>R$ {Number(eventoCaixa.priceDoor).toFixed(2).replace('.',',')}</strong></span>}
+                        {eventoCaixa.promo && <span className={`text-sm font-barlow px-2 py-1 rounded inline-block w-fit mt-1 font-bold ${isLight ? "text-emerald-900 bg-emerald-100 border border-emerald-300" : "text-green-500 bg-green-500/10"}`}>{eventoCaixa.promo}</span>}
                      </div>
                   )}
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
-                  <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Data Abertura</span>
+                  <span className={`font-oswald text-sm uppercase tracking-widest ${isLight ? "text-slate-700 font-bold" : "text-gray-500"}`}>Data Abertura</span>
                   <strong className={`text-sm ${isLight ? "text-slate-900" : "text-white"}`}>{horaAbertura?.toLocaleString('pt-BR')}</strong>
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
-                  <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Tempo Aberto</span>
+                  <span className={`font-oswald text-sm uppercase tracking-widest ${isLight ? "text-slate-700 font-bold" : "text-gray-500"}`}>Tempo Aberto</span>
                   <strong className={`text-sm ${isLight ? "text-slate-900" : "text-white"}`}>{tempoDecorrido}</strong>
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-2">
-                  <span className="text-gray-500 font-oswald text-sm uppercase tracking-widest">Valor Inicial</span>
-                  <strong className="text-green-500 text-sm">R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
+                  <span className={`font-oswald text-sm uppercase tracking-widest ${isLight ? "text-slate-700 font-bold" : "text-gray-500"}`}>Valor Inicial</span>
+                  <strong className={`text-sm font-bold ${isLight ? "text-emerald-800" : "text-green-500"}`}>R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
                 </div>
              </div>
            </div>
@@ -2528,7 +2534,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                  const valorAtualEmCaixa = (valorInicialCaixa || 0) + dinheiro;
 
                  return (
-                  <div className="space-y-4 font-barlow text-lg text-gray-300">
+                  <div className={`space-y-4 font-barlow text-lg ${isLight ? "text-slate-700 font-medium" : "text-gray-300"}`}>
                     <div className="flex justify-between border-b border-white/5 pb-2">
                       <span>Troco Inicial:</span>
                       <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {valorInicialCaixa?.toFixed(2).replace('.', ',')}</strong>
@@ -2545,13 +2551,13 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                       <span>Total Cartões:</span>
                       <strong className={isLight ? "text-slate-900" : "text-white"}>R$ {cartao.toFixed(2).replace('.', ',')}</strong>
                     </div>
-                    <div className="flex justify-between border-b border-white/5 pb-2 text-green-400 font-bold">
+                    <div className={`flex justify-between border-b border-white/5 pb-2 font-bold ${isLight ? "text-emerald-800" : "text-green-400"}`}>
                       <span>Valor Atual na Gaveta:</span>
-                      <strong className="text-green-400">R$ {valorAtualEmCaixa.toFixed(2).replace('.', ',')}</strong>
+                      <strong className={isLight ? "text-emerald-800" : "text-green-400"}>R$ {valorAtualEmCaixa.toFixed(2).replace('.', ',')}</strong>
                     </div>
                     <div className="flex justify-between pt-2">
-                      <span className="text-[#ff4d00] font-bold font-oswald uppercase">Total Recebido (Pagas):</span>
-                      <strong className="text-[#ff4d00] font-oswald md:font-alfa font-bold text-2xl">R$ {recebido.toFixed(2).replace('.', ',')}</strong>
+                      <span className={`font-bold font-oswald uppercase ${isLight ? "text-[#b83200]" : "text-[#ff4d00]"}`}>Total Recebido (Pagas):</span>
+                      <strong className={`font-oswald md:font-alfa font-bold text-2xl ${isLight ? "text-[#b83200]" : "text-[#ff4d00]"}`}>R$ {recebido.toFixed(2).replace('.', ',')}</strong>
                     </div>
                   </div>
                  );

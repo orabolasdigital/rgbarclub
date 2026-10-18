@@ -939,23 +939,23 @@ export function PDV() {
               </h2>
               <p className={`font-barlow text-sm mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-gray-400'}`}>
                 {caixaAberto ? (
-                  <span className="text-rg-orange font-bold flex items-center gap-1.5 flex-wrap">
-                    <span>● CAIXA ABERTO</span>
+                  <span className="font-bold flex items-center gap-1.5 flex-wrap">
+                    <span className={theme === 'light' ? 'text-[#b83200] font-black' : 'text-rg-orange'}>● CAIXA ABERTO</span>
                     {eventoCaixa?.title && (
                       <span className={`font-oswald uppercase text-xs px-2 py-0.5 rounded tracking-wider ${
-                        theme === 'light' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-white/10 text-white'
+                        theme === 'light' ? 'bg-slate-200 text-slate-900 border border-slate-300 font-bold' : 'bg-white/10 text-white'
                       }`}>
                         {eventoCaixa.title}
                       </span>
                     )}
                     {eventoCaixa?.edicaoTag && (
-                      <span className="bg-purple-600 text-white font-oswald uppercase text-[10px] px-1.5 py-0.5 rounded font-black tracking-wider">
+                      <span className={`font-oswald uppercase text-[10px] px-1.5 py-0.5 rounded font-black tracking-wider ${theme === 'light' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-purple-600 text-white'}`}>
                         {eventoCaixa.edicaoTag}
                       </span>
                     )}
                   </span>
                 ) : (
-                  <span className="bg-red-600 text-white text-xs px-2.5 py-0.5 rounded font-bold uppercase inline-flex items-center gap-1 shadow-sm">
+                  <span className={`text-xs px-2.5 py-0.5 rounded font-black uppercase inline-flex items-center gap-1 shadow-sm ${theme === 'light' ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-red-600 text-white'}`}>
                     ● CAIXA FECHADO
                   </span>
                 )}
