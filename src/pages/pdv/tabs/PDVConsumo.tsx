@@ -837,8 +837,8 @@ export function PDVConsumo({
     <div className="flex h-full w-full gap-3 md:gap-4 overflow-hidden">
       {/* Lado Esquerdo: Produtos (Layout Datacaixa) */}
       <div className="flex-1 flex flex-col gap-2.5 min-w-0 h-full overflow-hidden">
-        {/* Grupos de Produtos (Categorias como Botões Quadrados Grandes com Ícone) */}
-        <div className="flex flex-wrap items-center gap-2 pb-1 shrink-0">
+        {/* Grupos de Produtos (Categorias como Botões Quadrados Grandes com Ícone Sem Texto) */}
+        <div className="flex flex-wrap items-center gap-2.5 pb-1 shrink-0">
           {categories.map((c) => {
             const isSelected = selectedCategory === c;
             const CatIcon = getCategoryIcon(c);
@@ -847,18 +847,18 @@ export function PDVConsumo({
                 key={c}
                 onClick={() => setSelectedCategory(c)}
                 title={`Categoria: ${c}`}
-                className={`w-12 h-12 md:w-14 md:h-14 rounded-lg border-2 flex flex-col items-center justify-center transition-all select-none cursor-pointer relative group ${
+                className={`w-14 h-14 sm:w-16 sm:h-16 md:w-[70px] md:h-[70px] rounded-xl border-2 flex flex-col items-center justify-center transition-all select-none cursor-pointer relative group ${
                   isSelected
-                    ? "bg-[#ff4d00] text-white border-[#ff4d00] shadow-md shadow-orange-500/20 active:scale-95 ring-2 ring-orange-400/40"
+                    ? "bg-[#ff4d00] text-white border-[#ff4d00] shadow-lg shadow-orange-500/30 ring-2 ring-orange-400/50 scale-105"
                     : isLight
-                      ? "bg-white text-slate-700 border-slate-300 hover:border-[#ff4d00] hover:text-[#ff4d00] shadow-sm hover:bg-orange-50/50"
-                      : "bg-[#141414] text-gray-300 border-white/10 hover:border-[#ff4d00] hover:text-white hover:bg-white/5"
+                      ? "bg-white text-slate-800 border-slate-300 hover:border-[#ff4d00] hover:text-[#ff4d00] shadow-sm hover:shadow hover:bg-orange-50/50"
+                      : "bg-[#141414] text-gray-200 border-white/10 hover:border-[#ff4d00] hover:text-white hover:bg-white/5 shadow-sm"
                 }`}
               >
                 <CatIcon
-                  size={26}
+                  size={32}
                   weight={isSelected ? "fill" : "bold"}
-                  className={`transition-transform group-hover:scale-110 ${
+                  className={`transition-transform group-hover:scale-110 shrink-0 ${
                     isSelected
                       ? "text-white"
                       : isLight
@@ -941,7 +941,7 @@ export function PDVConsumo({
                     handleAddItem(p);
                   }}
                   title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
-                  className={`w-full min-h-[105px] h-[110px] p-2.5 rounded-lg border-2 flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
+                  className={`w-full min-h-[125px] h-auto p-3 rounded-xl border-2 flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
                     isEsgotado
                       ? "opacity-40 cursor-not-allowed border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
                       : isBaixoEstoque
@@ -963,31 +963,31 @@ export function PDVConsumo({
                   </button>
 
                   {/* Nome do Produto (Datacaixa: texto grande e bem visível) */}
-                  <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0">
-                    <h4 className={`font-barlow font-extrabold text-sm sm:text-base md:text-[15px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
+                  <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-1">
+                    <h4 className={`font-oswald md:font-barlow font-black text-base sm:text-lg md:text-[18px] uppercase leading-snug line-clamp-2 text-center tracking-wide ${
                       isLight ? "text-slate-900" : "text-white"
                     }`}>
                       {p.name}
                     </h4>
 
                     {/* Preço Imediatamente Abaixo com Mínimo Espaçamento */}
-                    <div className="font-barlow font-black text-base sm:text-lg text-[#ff4d00] leading-none mt-1.5">
+                    <div className="font-oswald font-black text-lg sm:text-xl md:text-2xl text-[#ff4d00] leading-tight mt-1">
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
                   </div>
 
                   {/* Badges de Estoque no Rodapé do Card */}
-                  <div className="flex items-center justify-center gap-1 mt-0.5 shrink-0">
+                  <div className="flex items-center justify-center gap-1 mt-1 shrink-0">
                     {isEsgotado ? (
-                      <span className="text-[9px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/15 px-1.5 py-0.2 rounded border border-red-500/30">
+                      <span className="text-[10px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/15 px-2 py-0.5 rounded border border-red-500/30">
                         ESGOTADO
                       </span>
                     ) : isUltimaPeca ? (
-                      <span className="text-[9px] font-oswald uppercase tracking-widest text-amber-500 font-bold bg-amber-500/15 px-1.5 py-0.2 rounded border border-amber-500/30">
+                      <span className="text-[10px] font-oswald uppercase tracking-widest text-amber-500 font-bold bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/30">
                         ÚLTIMA PEÇA
                       </span>
                     ) : isBaixoEstoque ? (
-                      <span className="text-[9px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/20 px-1.5 py-0.2 rounded border border-red-500/40">
+                      <span className="text-[10px] font-oswald uppercase tracking-widest text-red-500 font-bold bg-red-500/20 px-2 py-0.5 rounded border border-red-500/40">
                         BAIXO: {p.estoqueAtual} UN
                       </span>
                     ) : null}
@@ -1123,9 +1123,9 @@ export function PDVConsumo({
               </div>
             </div>
 
-            {/* Linha 2: Nome do Cliente + Tag de Classificação + Tag de Pontuação na MESMA LINHA */}
+            {/* Linha 2: Nome do Cliente + Tag de Classificação (depois do nome) + Botão Editar */}
             <div className="flex justify-between items-center gap-2 mb-1.5 w-full">
-              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span className={`font-barlow font-bold uppercase text-base leading-tight truncate ${
                   isLight ? "text-slate-900" : "text-white"
                 }`}>
@@ -1133,21 +1133,21 @@ export function PDVConsumo({
                 </span>
                 {comanda?.clienteNome && (
                   <>
-                    <button
-                      onClick={openEditClientModal}
-                      className="text-gray-400 hover:text-[#ff4d00] transition p-0.5 rounded hover:bg-white/10"
-                      title="Editar dados do cliente"
-                    >
-                      <PencilSimple size={14} />
-                    </button>
                     {(() => {
                       const cTag = getComandaClassificationTag(comanda);
                       return (
-                        <span className={`text-[9px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm shrink-0 tracking-wider ${cTag.bgClass}`}>
+                        <span className={`text-[10px] md:text-xs uppercase font-black px-2 py-0.5 rounded shadow-sm shrink-0 tracking-wider inline-flex items-center gap-1 ${cTag.bgClass}`}>
                           {cTag.label}
                         </span>
                       );
                     })()}
+                    <button
+                      onClick={openEditClientModal}
+                      className="text-gray-400 hover:text-[#ff4d00] transition p-1 rounded hover:bg-white/10 shrink-0"
+                      title="Editar dados do cliente"
+                    >
+                      <PencilSimple size={14} />
+                    </button>
                   </>
                 )}
               </div>
@@ -1225,12 +1225,12 @@ export function PDVConsumo({
             })()}
           </div>
 
-          {/* Cabeçalho de Colunas dos Itens (Simplificado: Produto e Valor) */}
+          {/* Cabeçalho de Colunas dos Itens (Sem quantidade nem valor unitário, apenas Produto e Valor Total) */}
           <div className={`flex justify-between items-center text-xs font-oswald uppercase tracking-wider px-3 py-2 border-b font-bold shrink-0 ${
             isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-white/5 text-gray-300 border-white/10"
           }`}>
-            <span>Produto</span>
-            <span>Valor</span>
+            <span>Item / Produto</span>
+            <span className="text-right">Valor</span>
           </div>
 
           {/* Lista de Itens da Comanda */}
@@ -1259,7 +1259,7 @@ export function PDVConsumo({
                   >
                     <div className="flex items-center justify-between w-full gap-2">
                       <div className="min-w-0 flex-1 pr-1">
-                        <h4 className="font-barlow font-bold text-xs sm:text-sm uppercase leading-tight truncate">
+                        <h4 className="font-barlow font-bold text-sm sm:text-base uppercase leading-tight truncate">
                           {item.nome}
                           {item.isCombo && (
                             <span className="text-[#ff4d00] text-[10px] ml-1 uppercase font-bold">[Combo]</span>
@@ -1267,8 +1267,8 @@ export function PDVConsumo({
                         </h4>
                       </div>
 
-                      {/* Preço Total da Linha */}
-                      <div className="text-right font-mono font-bold text-sm text-[#ff4d00] shrink-0">
+                      {/* Preço Total da Linha (Sem quantidade nem unitário, apenas valor somado) */}
+                      <div className="text-right font-mono font-bold text-sm sm:text-base text-[#ff4d00] shrink-0">
                         R$ {itemTotal.toFixed(2).replace(".", ",")}
                       </div>
 
@@ -1281,7 +1281,7 @@ export function PDVConsumo({
                         className="text-gray-400 hover:text-red-500 p-1 rounded transition-colors shrink-0 cursor-pointer"
                         title="Remover item da comanda"
                       >
-                        <Trash size={14} weight="bold" />
+                        <Trash size={15} weight="bold" />
                       </button>
                     </div>
 
