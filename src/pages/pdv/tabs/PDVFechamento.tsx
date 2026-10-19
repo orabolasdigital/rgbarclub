@@ -3074,7 +3074,7 @@ export function PDVFechamento({
                   className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-xl uppercase py-5 rounded transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   disabled={loading || !formaPgto}
                 >
-                  {loading ? "Processando..." : "PAGAR E FINALIZAR"}
+                  {loading ? "Processando..." : "FECHAR COMANDA"}
                 </button>
               </div>
             </div>

@@ -1009,7 +1009,7 @@ export function PDVConsumo({
                     <h4 
                       style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
                       className={`font-black text-[13px] sm:text-[14px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
-                        isLight ? "text-slate-950 font-extrabold" : "text-white font-extrabold"
+                        isLight ? "text-black font-black" : "text-white font-black"
                       }`}
                     >
                       {p.name}
@@ -1018,7 +1018,7 @@ export function PDVConsumo({
                     {/* Preço do produto em laranja */}
                     <div 
                       style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                      className="font-black text-[14px] sm:text-[15px] leading-tight mt-2 tracking-tight text-[#ff4d00]"
+                      className="font-black text-[15px] sm:text-[16px] leading-tight mt-1.5 tracking-tight text-[#ff4d00]"
                     >
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
@@ -1110,25 +1110,19 @@ export function PDVConsumo({
             isLight ? "bg-slate-50 border-slate-200" : "bg-[#0e0e0e] border-white/10"
           }`}>
             {/* Linha 1: Armário, Tempo decorrido, Status e Ações Minimalistas */}
-            <div className="flex justify-between items-center gap-2 mb-1.5">
+            <div className="flex justify-between items-center gap-2 mb-2 p-2.5 rounded-lg bg-[#ff4d00] text-black shadow-sm">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none text-[#ff4d00]">
+                <span className="font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none text-black">
                   Armário {comanda?.armarioNumero || "..."}
                 </span>
-                <span className={`font-mono text-xs px-2 py-0.5 rounded font-bold inline-flex items-center gap-1 ${
-                  timeLeftWarning
-                    ? "bg-red-500/20 text-red-500 animate-pulse"
-                    : isLight
-                      ? "bg-slate-200 text-slate-700"
-                      : "bg-white/10 text-gray-300"
-                }`} title="Tempo decorrido">
-                  <Clock size={13} className="shrink-0" />
+                <span className="font-mono text-xs px-2 py-0.5 rounded font-bold inline-flex items-center gap-1 bg-black/20 text-black" title="Tempo decorrido">
+                  <Clock size={13} className="shrink-0 text-black" />
                   <span>{elapsed || "00:00"}</span>
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <span title="Comanda Aberta / Ativa" className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
+                <span title="Comanda Aberta / Ativa" className="w-2.5 h-2.5 rounded-full bg-emerald-950 shadow-sm"></span>
 
                 {/* Ícone Espelhar com Tooltip */}
                 <button
@@ -1145,10 +1139,8 @@ export function PDVConsumo({
                   }}
                   className={`p-1.5 rounded transition-colors border ${
                     localStorage.getItem("activeEspelhoId") === comanda?.id
-                      ? "bg-green-500/20 text-green-500 border-green-500/50"
-                      : isLight
-                        ? "bg-white text-slate-600 border-slate-300 hover:text-[#ff4d00] hover:border-[#ff4d00]"
-                        : "bg-black text-gray-400 border-white/20 hover:text-white"
+                      ? "bg-black text-emerald-400 border-black"
+                      : "bg-black/20 text-black border-black/30 hover:bg-black hover:text-white"
                   }`}
                 >
                   <MonitorPlay size={18} weight="bold" />
@@ -1158,11 +1150,7 @@ export function PDVConsumo({
                 <button
                   title="Ver todas as comandas abertas"
                   onClick={() => setShowComandasList(true)}
-                  className={`p-1.5 rounded transition-colors border ${
-                    isLight
-                      ? "bg-white text-slate-700 border-slate-300 hover:text-[#ff4d00] hover:border-[#ff4d00]"
-                      : "bg-[#ff4d00] text-black border-[#ff4d00] hover:bg-white"
-                  }`}
+                  className="p-1.5 rounded transition-colors bg-black text-white hover:bg-black/80"
                 >
                   <ListDashes size={18} weight="bold" />
                 </button>
@@ -1305,7 +1293,10 @@ export function PDVConsumo({
                   >
                     <div className="flex items-center justify-between w-full gap-2">
                       <div className="min-w-0 flex-1 pr-1">
-                        <h4 className="font-barlow font-bold text-base sm:text-lg md:text-[17px] uppercase leading-snug truncate">
+                        <h4 
+                          style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                          className="font-black text-sm sm:text-base uppercase leading-snug truncate"
+                        >
                           {item.nome}
                           {item.isCombo && (
                             <span className="text-[#ff4d00] text-xs ml-1.5 uppercase font-bold">[Combo]</span>
@@ -1313,8 +1304,11 @@ export function PDVConsumo({
                         </h4>
                       </div>
 
-                      {/* Preço Total da Linha com fonte ampliada */}
-                      <div className="text-right font-mono font-bold text-base sm:text-lg md:text-[17px] text-[#ff4d00] shrink-0">
+                      {/* Preço Total da Linha com fonte Tahoma e cor laranja */}
+                      <div 
+                        style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                        className="text-right font-black text-sm sm:text-base text-[#ff4d00] shrink-0"
+                      >
                         R$ {itemTotal.toFixed(2).replace(".", ",")}
                       </div>
 
@@ -1449,7 +1443,7 @@ export function PDVConsumo({
               onClick={() => setActiveTab("fechamento")}
               className="w-full bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-base md:text-lg uppercase py-3 rounded transition-colors tracking-wider shadow-lg shrink-0 cursor-pointer active:scale-[0.99]"
             >
-              Fechar Comanda
+              FECHAR COMANDA
             </button>
           </div>
         </div>
