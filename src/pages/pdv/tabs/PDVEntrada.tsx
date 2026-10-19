@@ -1260,19 +1260,18 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-20 relative">
-      <div className={`flex justify-between items-center p-6 rounded border shadow-md flex-wrap gap-4 transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800 shadow-sm" : "bg-black border-white/5 text-white"}`}>
+      <div className={`flex justify-between items-center p-6 rounded-xl border shadow-sm flex-wrap gap-4 transition-colors ${isLight ? "bg-white border border-[#ff4d00]/50 text-slate-800" : "bg-black border-white/5 text-white"}`}>
         <div>
           <h2 className={`font-oswald md:font-alfa font-bold text-3xl uppercase tracking-wider mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Armários</h2>
-          <p className={`font-barlow text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>Gerencie o fluxo de clientes e status das comandas.</p>
+          <p className={`font-barlow text-sm ${isLight ? "text-slate-600 font-medium" : "text-gray-400"}`}>Gerencie o fluxo de clientes e status das comandas.</p>
         </div>
         
-        
-        <div className={`flex gap-4 font-oswald text-xs uppercase tracking-widest p-3 rounded flex-wrap border ${isLight ? "bg-slate-100 text-slate-700 border-slate-200" : "bg-white/5 text-gray-300 border-white/10"}`}>
+        <div className={`flex gap-4 font-oswald text-xs uppercase tracking-widest p-3 rounded-xl flex-wrap border ${isLight ? "bg-slate-50 text-slate-800 border-[#ff4d00]/50 shadow-sm" : "bg-white/5 text-gray-300 border-white/10"}`}>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-blue-500"></div> Livre</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-green-500"></div> Ocupado</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-500"></div> Antecipado</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-500"></div> Sem Caixa</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-red-600"></div> +24h</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-emerald-600"></div> Ocupado</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-600"></div> Antecipado</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-600"></div> Sem Caixa</div>
+            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-rose-700"></div> +24h</div>
         </div>
       </div>
 
@@ -1408,8 +1407,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                    onClick={() => setFiltroCat(tab.id)}
                    className={`flex items-center gap-2 font-oswald text-sm md:text-base uppercase tracking-widest px-4 md:px-6 py-2 md:py-3 transition-colors ${
                      isActive 
-                       ? 'border-b-2 border-[#ff4d00] text-[#ff4d00] bg-white/5' 
-                       : 'text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent'
+                        ? 'border-b-2 border-[#ff4d00] text-[#ff4d00] font-bold bg-[#ff4d00]/10 rounded-t'
+                        : isLight ? 'text-slate-600 hover:text-black hover:bg-slate-100 border-b-2 border-transparent font-medium' : 'text-gray-400 hover:text-white hover:bg-white/5 border-b-2 border-transparent'
                    }`}
                 >
                    {tab.label} ({count})
@@ -1439,26 +1438,27 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             const isSemCaixa = arm.status === 'reservado' && isEventPast(arm.eventDate);
 
             let colorClass = isLight
-              ? 'border-2 border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-orange-50/30 text-slate-700 shadow-sm'
-              : 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 text-gray-300';
+              ? 'border border-[#ff4d00]/50 hover:border-[#ff4d00] hover:bg-orange-50/40 bg-white text-slate-700 shadow-sm'
+              : 'border-[#ff4d00]/40 hover:border-[#ff4d00] hover:bg-white/5 bg-[#0a0a0a] text-gray-300';
             
             if (arm.status === 'ocupado') {
-                colorClass = isLight
-                  ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 shadow-sm'
-                  : 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
                 if (isOver24h(arm.horaEntrada)) {
                    colorClass = isLight
-                     ? 'border-red-500 bg-red-50 text-red-800 shadow-sm'
+                     ? 'border border-rose-800 bg-rose-700 hover:bg-rose-800 text-white shadow-md'
                      : 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
+                } else {
+                   colorClass = isLight
+                     ? 'border border-emerald-700 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
+                     : 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
                 }
             } else if (arm.status === 'reservado') {
                 if (isSemCaixa) {
                    colorClass = isLight
-                     ? 'border-amber-600 bg-amber-50/70 text-amber-950 shadow-sm'
+                     ? 'border border-amber-700 bg-amber-600 hover:bg-amber-700 text-white shadow-md'
                      : 'border-amber-500/90 bg-amber-500/10 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.25)]';
                 } else {
                    colorClass = isLight
-                     ? 'border-purple-600 bg-purple-50/70 text-purple-950 shadow-sm'
+                     ? 'border border-purple-700 bg-purple-600 hover:bg-purple-700 text-white shadow-md'
                      : 'border-purple-500/80 bg-purple-500/10 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
                 }
             }
@@ -1469,17 +1469,17 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               <button 
                 onClick={() => handleOpenLocker(arm)} 
                 key={arm.id} 
-                className={`w-full min-h-[148px] h-[155px] rounded-xl border-2 flex flex-col items-center justify-between py-2.5 px-2 transition-all ${isLight ? "bg-white" : "bg-[#0a0a0a]"} ${colorClass} relative overflow-hidden group select-none`}
+                className={`w-full min-h-[148px] h-[155px] rounded-xl flex flex-col items-center justify-between py-2.5 px-2 transition-all ${colorClass} relative overflow-hidden group select-none`}
               >
                 {/* Tag no canto superior direito */}
                 {tag && (
-                  <div className={`absolute top-1.5 right-1.5 text-[9px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm z-10 max-w-[85%] truncate tracking-wider ${tag.bgClass}`}>
+                  <div className={`absolute top-1.5 right-1.5 text-[9px] uppercase font-black px-1.5 py-0.5 rounded shadow-sm z-10 max-w-[85%] truncate tracking-wider ${tag.bgClass} ${isLight && (arm.status === 'ocupado' || arm.status === 'reservado') ? 'border border-white/30' : ''}`}>
                     {tag.label}
                   </div>
                 )}
 
                 {/* Top: Ícone da categoria */}
-                <div className={`pt-0.5 ${getIconColorForCat(arm.categoria)}`}>
+                <div className={`pt-0.5 ${isLight ? (arm.status === 'ocupado' || arm.status === 'reservado' ? 'text-white' : getIconColorForCat(arm.categoria)) : getIconColorForCat(arm.categoria)}`}>
                   {React.createElement(getIconForCategory(arm.categoria), { 
                      size: 24, 
                      weight: arm.status === 'ocupado' ? 'fill' : 'duotone', 
@@ -1492,13 +1492,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                    <span className={`font-oswald font-black text-3xl sm:text-4xl tracking-wider leading-none ${
                      arm.status === 'livre' 
                        ? (isLight ? 'text-slate-800' : 'text-white') 
-                       : arm.status === 'ocupado' 
-                         ? (isLight ? 'text-emerald-800' : 'text-green-400') 
-                         : isSemCaixa
-                           ? (isLight ? 'text-amber-800' : 'text-amber-400')
-                           : arm.status === 'reservado' 
-                             ? (isLight ? 'text-purple-800' : 'text-purple-300') 
-                             : (isLight ? 'text-rose-800' : 'text-red-400')
+                       : (isLight ? 'text-white drop-shadow-sm' : arm.status === 'ocupado' ? 'text-green-400' : isSemCaixa ? 'text-amber-400' : arm.status === 'reservado' ? 'text-purple-300' : 'text-red-400')
                    }`}>
                       {arm.numero}
                    </span>
@@ -1508,8 +1502,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 <div className="w-full flex items-center justify-center min-h-[20px]">
                    {isSemCaixa ? (
                       <div className="flex flex-col items-center justify-center w-full px-1 gap-0.5">
-                        <span className={`text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight ${isLight ? "text-slate-900" : "text-white"}`}>
-
+                        <span className="text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight text-white">
                           {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'S/ CAIXA'}
                         </span>
                         <span className="text-[9px] font-barlow text-amber-300 uppercase tracking-tight truncate max-w-full text-center leading-none" title={`${formatDateDisplay(arm.eventDate)} - ${arm.eventoNome || ''}`}>
@@ -1529,7 +1522,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                       </div>
                    ) : arm.status === 'reservado' && !caixaAberto ? (
                       <div className="flex flex-col items-center justify-center w-full px-1">
-                        <span className={`text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight ${isLight ? "text-slate-900" : "text-white"}`}>
+                        <span className="text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight text-white">
                           {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'RESERVADO'}
                         </span>
                         {arm.eventoNome && (
@@ -1539,17 +1532,16 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                         )}
                       </div>
                     ) : primeiroNome ? (
-                      <span className={`text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal truncate max-w-full px-1 text-center leading-tight ${isLight ? "text-slate-900" : "text-white"}`}>
-
+                      <span className={`text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal truncate max-w-full px-1 text-center leading-tight ${isLight ? (arm.status === "ocupado" ? "text-white font-black" : "text-slate-900") : "text-white"}`}>
                         {primeiroNome}
                       </span>
                     ) : arm.status === 'reservado' ? (
-                      <span className={`text-[11px] font-barlow font-bold uppercase tracking-wider truncate max-w-full px-1 text-center leading-tight ${isLight ? "text-purple-900" : "text-purple-300"}`}>
+                      <span className={`text-[11px] font-barlow font-bold uppercase tracking-wider truncate max-w-full px-1 text-center leading-tight ${isLight ? "text-white font-bold" : "text-purple-300"}`}>
                         RESERVADO
                       </span>
                     ) : (
-                      <span className="text-[11px] font-barlow font-bold uppercase tracking-wider text-gray-500 truncate max-w-full px-1 text-center opacity-70">
-                        {arm.categoria}
+                      <span className={`text-[11px] font-barlow font-bold uppercase tracking-wider truncate max-w-full px-1 text-center ${isLight ? (arm.status === "ocupado" ? "text-white font-bold" : "text-slate-500 opacity-80") : "text-gray-500 opacity-70"}`}>
+                        {arm.status === "ocupado" ? "OCUPADO" : arm.categoria}
                       </span>
                     )}
                 </div>
@@ -1560,7 +1552,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           {(filtroCat === 'Extra' || filtroCat === 'Todos') && (
              <button 
                 onClick={addArmarioExtra}
-                className={`w-full min-h-[148px] h-[155px] rounded-xl border-2 flex flex-col items-center justify-center transition-all relative ${isLight ? "bg-white border-dashed border-[#ff4d00]/50 hover:bg-orange-50/50 shadow-sm text-slate-700" : "border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 bg-[#0a0a0a] text-gray-400 hover:text-[#ff4d00]"}`}
+                className={`w-full min-h-[148px] h-[155px] rounded-xl border flex flex-col items-center justify-center transition-all relative ${isLight ? "bg-white border-dashed border-[#ff4d00]/50 hover:bg-orange-50/50 shadow-sm text-slate-700" : "border-dashed border-[#ff4d00]/30 hover:border-[#ff4d00] hover:bg-white/5 bg-[#0a0a0a] text-gray-400 hover:text-[#ff4d00]"}`}
                 title="Adicionar Armário Extra"
              >
                 <Plus size={32} weight="bold" className="mb-1 text-[#ff4d00]" />
