@@ -991,7 +991,7 @@ export function PDVConsumo({
                           ? "bg-white border-[#ff4d00]/50 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
                           : "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]"
                   }`}
-                  style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+                  style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
                 >
                   {/* Botão de Edição Rápida */}
                   <button
@@ -1004,23 +1004,21 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Nome do Produto e Preço */}
+                  {/* Nome do Produto e Preço (Estilo Datacaixa: Tahoma, Título Grosso, Preço Laranja) */}
                   <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-2">
                     <h4 
-                      style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
-                      className={`font-bold text-[14px] sm:text-[15px] uppercase leading-snug line-clamp-2 text-center tracking-normal ${
-                        isLight ? "text-slate-900" : "text-white"
+                      style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                      className={`font-black text-[13px] sm:text-[14px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
+                        isLight ? "text-slate-950 font-extrabold" : "text-white font-extrabold"
                       }`}
                     >
                       {p.name}
                     </h4>
 
-                    {/* Preço do produto */}
+                    {/* Preço do produto em laranja */}
                     <div 
-                      style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
-                      className={`font-semibold text-[13px] sm:text-[14px] leading-tight mt-2 tracking-normal ${
-                        isLight ? "text-slate-800" : "text-gray-200"
-                      }`}
+                      style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                      className="font-black text-[14px] sm:text-[15px] leading-tight mt-2 tracking-tight text-[#ff4d00]"
                     >
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
@@ -1114,9 +1112,7 @@ export function PDVConsumo({
             {/* Linha 1: Armário, Tempo decorrido, Status e Ações Minimalistas */}
             <div className="flex justify-between items-center gap-2 mb-1.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className={`font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none ${
-                  isLight ? "text-slate-900" : "text-white"
-                }`}>
+                <span className="font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none text-[#ff4d00]">
                   Armário {comanda?.armarioNumero || "..."}
                 </span>
                 <span className={`font-mono text-xs px-2 py-0.5 rounded font-bold inline-flex items-center gap-1 ${
@@ -1453,7 +1449,7 @@ export function PDVConsumo({
               onClick={() => setActiveTab("fechamento")}
               className="w-full bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-base md:text-lg uppercase py-3 rounded transition-colors tracking-wider shadow-lg shrink-0 cursor-pointer active:scale-[0.99]"
             >
-              Receber e Finalizar
+              Fechar Comanda
             </button>
           </div>
         </div>

@@ -1268,7 +1268,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         
         <div className={`flex gap-4 font-oswald text-xs uppercase tracking-widest p-3 rounded-xl flex-wrap border ${isLight ? "bg-slate-50 text-slate-800 border-[#ff4d00]/50 shadow-sm" : "bg-white/5 text-gray-300 border-white/10"}`}>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-blue-500"></div> Livre</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-emerald-600"></div> Ocupado</div>
+            <div className="flex items-center gap-2"><div className={`w-3 h-3 rounded-full ${isLight ? "bg-[#ff4d00]" : "bg-emerald-600"}`}></div> Ocupado</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-purple-600"></div> Antecipado</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-amber-600"></div> Sem Caixa</div>
             <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-rose-700"></div> +24h</div>
@@ -1448,7 +1448,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                      : 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
                 } else {
                    colorClass = isLight
-                     ? 'border border-emerald-700 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
+                     ? 'border border-[#ff4d00] bg-[#ff4d00] hover:bg-[#e04400] text-white shadow-md'
                      : 'border-green-500/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.2)]';
                 }
             } else if (arm.status === 'reservado') {
