@@ -1110,19 +1110,25 @@ export function PDVConsumo({
             isLight ? "bg-slate-50 border-slate-200" : "bg-[#0e0e0e] border-white/10"
           }`}>
             {/* Linha 1: Armário, Tempo decorrido, Status e Ações Minimalistas */}
-            <div className="flex justify-between items-center gap-2 mb-2 p-2.5 rounded-lg bg-[#ff4d00] text-black shadow-sm">
+            <div className="flex justify-between items-center gap-2 mb-1.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none text-black">
+                <span className="font-oswald font-black text-xl md:text-2xl tracking-wide uppercase leading-none text-[#ff4d00]">
                   Armário {comanda?.armarioNumero || "..."}
                 </span>
-                <span className="font-mono text-xs px-2 py-0.5 rounded font-bold inline-flex items-center gap-1 bg-black/20 text-black" title="Tempo decorrido">
-                  <Clock size={13} className="shrink-0 text-black" />
+                <span className={`font-mono text-xs px-2 py-0.5 rounded font-bold inline-flex items-center gap-1 ${
+                  timeLeftWarning
+                    ? "bg-red-500/20 text-red-500 animate-pulse"
+                    : isLight
+                      ? "bg-slate-200 text-slate-700"
+                      : "bg-white/10 text-gray-300"
+                }`} title="Tempo decorrido">
+                  <Clock size={13} className="shrink-0" />
                   <span>{elapsed || "00:00"}</span>
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <span title="Comanda Aberta / Ativa" className="w-2.5 h-2.5 rounded-full bg-emerald-950 shadow-sm"></span>
+                <span title="Comanda Aberta / Ativa" className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
 
                 {/* Ícone Espelhar com Tooltip */}
                 <button
@@ -1139,8 +1145,10 @@ export function PDVConsumo({
                   }}
                   className={`p-1.5 rounded transition-colors border ${
                     localStorage.getItem("activeEspelhoId") === comanda?.id
-                      ? "bg-black text-emerald-400 border-black"
-                      : "bg-black/20 text-black border-black/30 hover:bg-black hover:text-white"
+                      ? "bg-green-500/20 text-green-500 border-green-500/50"
+                      : isLight
+                        ? "bg-white text-slate-600 border-slate-300 hover:text-[#ff4d00] hover:border-[#ff4d00]"
+                        : "bg-black text-gray-400 border-white/20 hover:text-white"
                   }`}
                 >
                   <MonitorPlay size={18} weight="bold" />
@@ -1150,7 +1158,11 @@ export function PDVConsumo({
                 <button
                   title="Ver todas as comandas abertas"
                   onClick={() => setShowComandasList(true)}
-                  className="p-1.5 rounded transition-colors bg-black text-white hover:bg-black/80"
+                  className={`p-1.5 rounded transition-colors border ${
+                    isLight
+                      ? "bg-white text-slate-700 border-slate-300 hover:text-[#ff4d00] hover:border-[#ff4d00]"
+                      : "bg-[#ff4d00] text-black border-[#ff4d00] hover:bg-white"
+                  }`}
                 >
                   <ListDashes size={18} weight="bold" />
                 </button>
