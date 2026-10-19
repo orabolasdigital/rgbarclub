@@ -15,6 +15,7 @@
   --font-barlow: var(--theme-font-body, 'Barlow Condensed', sans-serif);
   --font-roboto: 'Roboto', sans-serif;
   --font-archivo: 'Archivo Narrow', sans-serif;
+  --font-arial: Arial, Helvetica, sans-serif;
 }
 
 :root {

@@ -888,11 +888,11 @@ export function PDVConsumo({
                 key={c}
                 onClick={() => setSelectedCategory(c)}
                 title={`Categoria: ${c}`}
-                className={`w-14 h-14 sm:w-16 sm:h-16 md:w-[70px] md:h-[70px] rounded-xl border-2 flex flex-col items-center justify-center transition-all select-none cursor-pointer relative group ${
+                className={`w-14 h-14 sm:w-16 sm:h-16 md:w-[70px] md:h-[70px] rounded-xl border flex flex-col items-center justify-center transition-all select-none cursor-pointer relative group ${
                   isSelected
-                    ? "bg-[#ff4d00] text-white border-[#ff4d00] shadow-lg shadow-orange-500/30 ring-2 ring-orange-400/50 scale-105"
+                    ? "bg-[#ff4d00] text-black border-[#ff4d00] shadow-lg shadow-orange-500/30 scale-105"
                     : isLight
-                      ? "bg-white text-slate-800 border-slate-300 hover:border-[#ff4d00] hover:text-[#ff4d00] shadow-sm hover:shadow hover:bg-orange-50/50"
+                      ? "bg-white text-slate-800 border-[#ff4d00]/50 hover:bg-black hover:text-white shadow-sm"
                       : "bg-[#141414] text-gray-200 border-white/10 hover:border-[#ff4d00] hover:text-white hover:bg-white/5 shadow-sm"
                 }`}
               >
@@ -901,9 +901,9 @@ export function PDVConsumo({
                   weight={isSelected ? "fill" : "bold"}
                   className={`transition-transform group-hover:scale-110 shrink-0 ${
                     isSelected
-                      ? "text-white"
+                      ? "text-black"
                       : isLight
-                        ? "text-slate-800 group-hover:text-[#ff4d00]"
+                        ? "text-slate-800 group-hover:text-white"
                         : "text-gray-200 group-hover:text-[#ff4d00]"
                   }`}
                 />
@@ -917,8 +917,8 @@ export function PDVConsumo({
         </div>
 
         {/* Barra de Busca de Produtos */}
-        <div className={`p-2.5 rounded border flex gap-3 shrink-0 ${
-          isLight ? "bg-white border-slate-300 shadow-sm" : "bg-[#0c0c0c] border-white/10"
+        <div className={`p-2.5 rounded-xl border flex gap-3 shrink-0 ${
+          isLight ? "bg-white border-[#ff4d00]/50 shadow-sm" : "bg-[#0c0c0c] border-white/10"
         }`}>
           <div className="relative flex-1">
             <MagnifyingGlass
@@ -928,7 +928,7 @@ export function PDVConsumo({
             <input
               type="text"
               placeholder="Buscar produto por nome, marca ou código..."
-              className={`w-full p-2 pl-9 rounded outline-none font-barlow text-sm border transition-colors ${
+              className={`w-full p-2 pl-9 rounded-lg outline-none font-barlow text-sm border transition-colors ${
                 isLight
                   ? "bg-slate-50 border-slate-200 text-slate-900 focus:border-[#ff4d00] focus:bg-white"
                   : "bg-[#141414] border-white/10 text-white focus:border-[#ff4d00]"
@@ -941,7 +941,7 @@ export function PDVConsumo({
             <button
               onClick={() => setProductSearch("")}
               className={`px-3 py-1 text-xs uppercase font-oswald font-bold rounded border ${
-                isLight ? "bg-slate-100 text-slate-600 border-slate-300" : "bg-white/10 text-gray-300 border-white/10"
+                isLight ? "bg-slate-100 text-slate-700 border-slate-300 hover:bg-black hover:text-white" : "bg-white/10 text-gray-300 border-white/10 hover:bg-black hover:text-white"
               }`}
             >
               Limpar
@@ -982,39 +982,46 @@ export function PDVConsumo({
                     handleAddItem(p);
                   }}
                   title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
-                  className={`w-full min-h-[125px] h-auto p-3 rounded-xl border-2 flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
+                  className={`w-full min-h-[125px] h-auto p-3 rounded-xl border flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
                     isEsgotado
                       ? "opacity-40 cursor-not-allowed border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
                       : isBaixoEstoque
-                        ? "border-2 border-red-500 animate-pulse bg-red-500/10 cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.3)]"
+                        ? "border border-red-500 animate-pulse bg-red-500/10 cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.3)]"
                         : isLight
-                          ? "bg-white border-2 border-[#ff4d00]/40 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
+                          ? "bg-white border-[#ff4d00]/50 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
                           : "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]"
                   }`}
+                  style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
                 >
                   {/* Botão de Edição Rápida */}
                   <button
                     onClick={(e) => openEditProductModal(p, e)}
                     className={`absolute top-1 right-1 w-6 h-6 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 ${
-                      isLight ? "bg-slate-200 text-slate-700 hover:bg-[#ff4d00] hover:text-white" : "bg-black/70 text-gray-400 hover:text-white"
+                      isLight ? "bg-slate-200 text-slate-700 hover:bg-black hover:text-white" : "bg-black/70 text-gray-400 hover:text-white"
                     }`}
                     title="Editar Produto"
                   >
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Nome do Produto (+30% tamanho de fonte, grande leitura - Estilo Datacaixa: Arial, regular, sem negrito) */}
-                  <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-1">
-                    <h4 className={`font-['Arial',sans-serif] font-normal text-[15px] sm:text-[16px] uppercase leading-tight line-clamp-2 text-center tracking-normal ${
-                      isLight ? "text-slate-900" : "text-white"
-                    }`}>
+                  {/* Nome do Produto e Preço */}
+                  <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-2">
+                    <h4 
+                      style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+                      className={`font-bold text-[14px] sm:text-[15px] uppercase leading-snug line-clamp-2 text-center tracking-normal ${
+                        isLight ? "text-slate-900" : "text-white"
+                      }`}
+                    >
                       {p.name}
                     </h4>
 
-                    {/* Linha do Valor (pelo menos 50% menor que a descrição, sem negrito, estilo Datacaixa) */}
-                    <div className={`font-['Arial',sans-serif] font-normal text-[8px] sm:text-[8px] leading-none mt-1.5 tracking-normal ${
-                      isLight ? "text-slate-900" : "text-white"
-                    }`}>
+                    {/* Preço do produto */}
+                    <div 
+                      style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+                      className={`font-semibold text-[13px] sm:text-[14px] leading-tight mt-2 tracking-normal ${
+                        isLight ? "text-slate-800" : "text-gray-200"
+                      }`}
+                    >
                       R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                     </div>
                   </div>
@@ -1060,15 +1067,15 @@ export function PDVConsumo({
                 const CatIcon = getCategoryIcon(catName);
                 return (
                   <div key={catName} className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 border-b pb-1 border-slate-200 dark:border-white/10">
+                    <div className="flex items-center gap-2 border-b pb-1 border-[#ff4d00]/30">
                       <CatIcon size={18} weight="bold" className="text-[#ff4d00]" />
                       <h3 className={`font-oswald text-sm md:text-base font-bold uppercase tracking-wider ${
-                        isLight ? "text-slate-800" : "text-white"
+                        isLight ? "text-slate-900" : "text-white"
                       }`}>
                         {catName}
                       </h3>
                       <span className={`text-xs font-mono font-normal ml-auto ${
-                        isLight ? "text-slate-500" : "text-gray-400"
+                        isLight ? "text-slate-600 font-semibold" : "text-gray-400"
                       }`}>
                         ({catsProducts.length} itens)
                       </span>
@@ -1091,8 +1098,8 @@ export function PDVConsumo({
       </div>
 
       {/* Lado Direito: Comanda Lateral (Estilo Datacaixa / Venda) */}
-      <div className={`w-[440px] lg:w-[480px] xl:w-[500px] 2xl:w-[520px] h-full rounded-md border flex-shrink-0 relative overflow-hidden flex flex-col shadow-2xl transition-colors ${
-        isLight ? "bg-white border-2 border-[#ff4d00]/50 text-slate-900" : "bg-black border-white/10 text-white"
+      <div className={`w-[440px] lg:w-[480px] xl:w-[500px] 2xl:w-[520px] h-full rounded-xl border flex-shrink-0 relative overflow-hidden flex flex-col shadow-2xl transition-colors ${
+        isLight ? "bg-white border-[#ff4d00]/50 text-slate-900" : "bg-black border-white/10 text-white"
       }`}>
         {/* Painel da Comanda Ativa */}
         <div

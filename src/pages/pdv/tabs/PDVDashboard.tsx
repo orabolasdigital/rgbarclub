@@ -692,19 +692,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
 
   const sectionClass = isLight 
-    ? "bg-white p-6 rounded-xl border-2 border-[#ff4d00]/40 shadow-sm flex flex-col gap-6"
+    ? "bg-white p-6 rounded-xl border border-[#ff4d00]/50 shadow-sm flex flex-col gap-6"
     : "bg-black p-6 rounded border border-white/5 shadow-md flex flex-col gap-6";
 
   const cardContainerClass = isLight
-    ? "bg-slate-50 p-6 rounded-xl border-2 border-[#ff4d00]/40 flex flex-col gap-4 shadow-sm"
+    ? "bg-slate-50 p-6 rounded-xl border border-[#ff4d00]/50 flex flex-col gap-4 shadow-sm"
     : "bg-white/5 p-6 rounded border border-white/10 flex flex-col gap-4";
 
   const boxCardClass = isLight
-    ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col shadow-sm"
+    ? "bg-white border border-[#ff4d00]/50 rounded-xl p-4 flex flex-col shadow-sm"
     : "bg-white/5 border border-white/10 rounded p-4 flex flex-col";
 
   const smallCardClass = isLight
-    ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm"
+    ? "bg-white border border-[#ff4d00]/50 rounded-xl p-4 flex flex-col items-center text-center gap-2 shadow-sm"
     : "bg-white/5 border border-white/10 rounded p-4 flex flex-col items-center text-center gap-2";
 
   return (
@@ -721,7 +721,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
                      <Target size={24} /> {caixaAberto ? 'Meta do Dia (Real vs Estimado)' : 'Faturamento do Mês'}
                   </h3>
-                  <p className="font-barlow text-sm text-gray-400">
+                  <p className={`font-barlow text-sm ${isLight ? "text-slate-600 font-medium" : "text-gray-400"}`}>
                      {caixaAberto 
                        ? (financeiro.faturamentoTurno < financeiro.metaFinanceira 
                          ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta do dia.` 
@@ -736,7 +736,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
                      R$ {financeiro.faturamentoTurno.toFixed(2).replace('.', ',')}
                   </h2>
-                  <p className="font-barlow font-bold tracking-widest text-xs text-gray-500 uppercase mt-1">
+                  <p className={`font-barlow font-bold tracking-widest text-xs uppercase mt-1 ${isLight ? "text-slate-600" : "text-gray-500"}`}>
                      Meta: R$ {(caixaAberto ? financeiro.metaFinanceira : financeiro.metaMensal).toFixed(2).replace('.', ',')}
                   </p>
                </div>
@@ -790,7 +790,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>Ticket Médio Consumo</p>
                <h3 className={`font-oswald text-2xl ${isLight ? "text-slate-900" : "text-white"}`}>R$ {financeiro.ticketMedioConsumo.toFixed(2).replace('.', ',')}</h3>
             </div>
-            <div className={isLight ? "bg-white border-2 border-[#ff4d00]/40 rounded-lg p-4 flex flex-col items-center text-center gap-2 shadow-sm" : "bg-white/5 border border-[#ff4d00]/30 rounded p-4 flex flex-col items-center text-center gap-2"}>
+            <div className={smallCardClass}>
                <Money size={32} className="text-[#ff4d00]" weight="duotone" />
                <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">Ticket Médio Geral</p>
                <h3 className="font-oswald text-2xl text-[#ff4d00]">R$ {financeiro.ticketMedioGeral.toFixed(2).replace('.', ',')}</h3>
@@ -861,14 +861,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
          </div>
 
          {/* SELETOR DE PERÍODO & CALENDÁRIO PARA TIPOS DE CLIENTE E TIPOS DE ENTRADA */}
-         <div className={`p-3 rounded-lg border flex flex-wrap items-center justify-between gap-3 ${isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"}`}>
+         <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${isLight ? "bg-slate-50 border-[#ff4d00]/50 shadow-sm" : "bg-white/5 border-white/10"}`}>
             <div className="flex items-center gap-2">
                <Calendar className="text-[#ff4d00]" size={20} weight="duotone" />
                <span className={`font-barlow font-bold text-xs uppercase tracking-wider ${isLight ? "text-slate-700" : "text-gray-300"}`}>
-
                   Período da Análise:
                </span>
-               <span className="font-barlow text-xs text-[#ff4d00] font-semibold bg-[#ff4d00]/10 border border-[#ff4d00]/20 px-2 py-0.5 rounded">
+               <span className={`font-barlow text-xs font-semibold px-2 py-0.5 rounded uppercase shadow-sm ${isLight ? "bg-slate-700 text-white" : "text-[#ff4d00] bg-[#ff4d00]/10 border border-[#ff4d00]/20"}`}>
                   {movFiltradoDados.labelPeriodo}
                </span>
             </div>
@@ -880,8 +879,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   onClick={() => { setMovPeriodMode('geral'); setShowDatePicker(false); }}
                   className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
                      movPeriodMode === 'geral'
-                        ? 'bg-[#ff4d00] text-white shadow'
-                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        ? 'bg-[#ff4d00] text-black shadow'
+                        : isLight
+                           ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                   }`}
                >
                   Todo o Período
@@ -893,8 +894,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   onClick={() => { setMovPeriodMode('mes'); setShowDatePicker(false); }}
                   className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
                      movPeriodMode === 'mes'
-                        ? 'bg-[#ff4d00] text-white shadow'
-                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        ? 'bg-[#ff4d00] text-black shadow'
+                        : isLight
+                           ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                   }`}
                >
                   Mês Vigente
@@ -906,8 +909,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   onClick={() => setShowDatePicker(prev => !prev)}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
                      movPeriodMode === 'custom' || showDatePicker
-                        ? 'bg-[#ff4d00] text-white shadow'
-                        : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                        ? 'bg-[#ff4d00] text-black shadow'
+                        : isLight
+                           ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                   }`}
                   title="Selecionar período por calendário"
                >
@@ -920,7 +925,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             {showDatePicker && (
                <div className={`w-full pt-3 mt-1 border-t flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                   <div className="flex items-center gap-2">
-                     <label className="text-xs font-barlow text-gray-400">De:</label>
+                     <label className={`text-xs font-barlow ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>De:</label>
                      <input
                         type="date"
                         value={movDataInicio}
@@ -929,7 +934,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      />
                   </div>
                   <div className="flex items-center gap-2">
-                     <label className="text-xs font-barlow text-gray-400">Até:</label>
+                     <label className={`text-xs font-barlow ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>Até:</label>
                      <input
                         type="date"
                         value={movDataFim}
@@ -945,7 +950,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            setShowDatePicker(false);
                         }
                      }}
-                     className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-xs uppercase px-3 py-1 rounded transition-colors"
+                     className="bg-[#ff4d00] hover:bg-black hover:text-white text-black font-barlow font-bold text-xs uppercase px-3 py-1 rounded transition-colors"
                   >
                      Aplicar Filtro
                   </button>
@@ -957,7 +962,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         setMovPeriodMode('geral');
                         setShowDatePicker(false);
                      }}
-                     className="text-gray-400 hover:text-white text-xs underline ml-auto"
+                     className={`text-xs underline ml-auto ${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"}`}
                   >
                      Limpar datas
                   </button>
@@ -969,13 +974,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             
             {/* TABELA: TIPOS DE CLIENTES */}
-            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col justify-between">
+            <div className={`${boxCardClass} justify-between`}>
                <div>
-                  <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                  <div className={`flex justify-between items-center mb-4 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
+                     <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                         <Users size={18} className="text-[#ff4d00]" /> Tipos de Cliente ({movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : 'Todo o Período')})
                      </h4>
-                     <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
+                     <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-slate-700 text-white" : "bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20"}`}>
                         Meta: 500/mês
                      </span>
                   </div>
@@ -1010,7 +1015,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, metaDia)}
                                           </div>
-                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {metaDia}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {metaDia}</span>
                                        </div>
                                     </td>
                                  );
@@ -1019,7 +1024,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                  <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
                                     <div className="flex flex-col items-center font-bold text-[#ff4d00]">
                                        <span>{movimento.matrizSemana?.hoje?.novos || 0}</span>
-                                       <span className="text-[10px] text-gray-400 font-medium">Meta: {movimento.matrizSemana?.hoje?.meta?.novos || 5}</span>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>Meta: {movimento.matrizSemana?.hoje?.meta?.novos || 5}</span>
                                     </div>
                                  </td>
                               )}
@@ -1041,16 +1046,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, metaDia)}
                                           </div>
-                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {metaDia}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {metaDia}</span>
                                        </div>
                                     </td>
                                  );
                               })}
                               {caixaAberto && (
                                  <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
-                                    <div className="flex flex-col items-center font-bold text-white">
+                                    <div className={`flex flex-col items-center font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
                                        <span>{movimento.matrizSemana?.hoje?.membros || 0}</span>
-                                       <span className="text-[10px] text-gray-400 font-medium">Meta: {movimento.matrizSemana?.hoje?.meta?.membros || 20}</span>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>Meta: {movimento.matrizSemana?.hoje?.meta?.membros || 20}</span>
                                     </div>
                                  </td>
                               )}
@@ -1061,8 +1066,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                </div>
 
                {/* BARRA DE PROGRESSO DE CLIENTES (NOVOS X MEMBROS) */}
-               <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2">
-                  <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
+               <div className={`mt-4 pt-3 border-t flex flex-col gap-2 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                  <div className={`flex justify-between items-center text-xs font-barlow ${isLight ? "text-slate-700 font-medium" : "text-gray-400"}`}>
                      <span>
                         {movPeriodMode === 'mes'
                            ? 'Progresso da Meta Mensal de Clientes (Novos 100 / Membros 400):'
@@ -1073,7 +1078,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         {movPeriodMode === 'mes' ? ` de 500 (${movimento.progressoClientesMes.toFixed(1)}%)` : ' clientes'}
                      </span>
                   </div>
-                  <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden flex border border-white/10">
+                  <div className={`w-full h-2.5 rounded-full overflow-hidden flex border ${isLight ? "bg-slate-200 border-slate-300" : "bg-white/5 border-white/10"}`}>
                      <div
                         className="h-full bg-[#ff4d00]"
                         title={`Novos: ${movPeriodMode === 'mes' ? movimento.novosMesAtual : movFiltradoDados.totalGeralNovos}`}
@@ -1084,7 +1089,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         }}
                      ></div>
                      <div
-                        className="h-full bg-white/40"
+                        className={`h-full ${isLight ? "bg-slate-700" : "bg-white/40"}`}
                         title={`Membros: ${movPeriodMode === 'mes' ? movimento.membrosMesAtual : movFiltradoDados.totalGeralMembros}`}
                         style={{
                            width: movPeriodMode === 'mes'
@@ -1093,7 +1098,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         }}
                      ></div>
                   </div>
-                  <div className="flex justify-between text-[11px] text-gray-500">
+                  <div className={`flex justify-between text-[11px] ${isLight ? "text-slate-600 font-medium" : "text-gray-500"}`}>
                      <span>Novos: {movPeriodMode === 'mes' ? movimento.novosMesAtual : movFiltradoDados.totalGeralNovos} {movPeriodMode === 'mes' ? (movimento.novosMesAtual < 100 ? `(faltam ${100 - movimento.novosMesAtual})` : '✓ Concluído') : ''}</span>
                      <span>Membros: {movPeriodMode === 'mes' ? movimento.membrosMesAtual : movFiltradoDados.totalGeralMembros} {movPeriodMode === 'mes' ? (movimento.membrosMesAtual < 400 ? `(faltam ${400 - movimento.membrosMesAtual})` : '✓ Concluído') : ''}</span>
                   </div>
@@ -1101,20 +1106,20 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             </div>
 
             {/* TABELA: TIPOS DE ENTRADAS */}
-            <div className="bg-white/5 border border-white/10 rounded p-4 flex flex-col justify-between">
+            <div className={`${boxCardClass} justify-between`}>
                <div>
-                  <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                  <div className={`flex justify-between items-center mb-4 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
+                     <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                         <Ticket size={18} className="text-[#ff4d00]" /> Tipos de Entrada ({movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : 'Todo o Período')})
                      </h4>
-                     <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                     <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-green-500/10 text-green-400 border border-green-500/20"}`}>
                         {movPeriodMode === 'mes' ? 'Soma do Mês' : 'Soma do Período'}
                      </span>
                   </div>
                   <div className="overflow-x-auto">
                      <table className="w-full text-left border-collapse text-sm font-barlow">
                         <thead>
-                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                           <tr className={`border-b text-xs uppercase ${isLight ? "border-slate-200 text-slate-700 bg-slate-50" : "border-white/10 text-gray-500"}`}>
                               <th className="py-2">Tipo</th>
                               {diasSemanaNomes.map(d => (
                                  <th key={d.key} className="py-2 text-center">{d.label}</th>
@@ -1138,13 +1143,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
                                        </div>
                                     </td>
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-white">
+                                 <td className={`py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
                                     {movimento.matrizSemana?.hoje?.balcao || 0}
                                  </td>
                               )}
@@ -1163,13 +1168,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
                                        </div>
                                     </td>
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-white">
+                                 <td className={`py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
                                     {movimento.matrizSemana?.hoje?.promo || 0}
                                  </td>
                               )}
@@ -1188,13 +1193,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
                                        </div>
                                     </td>
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-white">
+                                 <td className={`py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
                                     {movimento.matrizSemana?.hoje?.vip || 0}
                                  </td>
                               )}
@@ -1213,7 +1218,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className="text-[10px] text-gray-500 font-medium">Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
                                        </div>
                                     </td>
                                  );
@@ -1230,8 +1235,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                </div>
 
                {/* BARRA DE PROGRESSO DE ENTRADAS */}
-               <div className="mt-4 pt-3 border-t border-white/10 flex flex-col gap-2">
-                  <div className="flex justify-between items-center text-xs font-barlow text-gray-400">
+               <div className={`mt-4 pt-3 border-t flex flex-col gap-2 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                  <div className={`flex justify-between items-center text-xs font-barlow ${isLight ? "text-slate-700 font-medium" : "text-gray-400"}`}>
                      <span>
                         {movPeriodMode === 'mes' ? 'Total de Entradas Computadas no Mês:' : `Total de Entradas (${movFiltradoDados.labelPeriodo}):`}
                      </span>
@@ -1240,7 +1245,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         {movPeriodMode === 'mes' ? ` de 500 (${movimento.progressoClientesMes.toFixed(1)}%)` : ' entradas'}
                      </span>
                   </div>
-                  <div className="w-full h-2.5 bg-white/5 rounded-full overflow-hidden flex border border-white/10">
+                  <div className={`w-full h-2.5 rounded-full overflow-hidden flex border ${isLight ? "bg-slate-200 border-slate-300" : "bg-white/5 border-white/10"}`}>
                      <div
                         className="h-full bg-gradient-to-r from-[#ff4d00] to-[#ff6a2a]"
                         style={{
@@ -1250,7 +1255,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         }}
                      ></div>
                   </div>
-                  <div className="flex justify-between text-[11px] text-gray-500">
+                  <div className={`flex justify-between text-[11px] ${isLight ? "text-slate-600 font-medium" : "text-gray-500"}`}>
                      <span>
                         {movPeriodMode === 'mes'
                            ? (movimento.clientesMesAtual < 500 ? `Faltam ${500 - movimento.clientesMesAtual} entradas para fechar a meta mensal.` : 'Meta mensal de 500 entradas superada!')
@@ -1268,13 +1273,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
          {/* ENTRADAS ANTECIPADAS */}
          <div className={boxCardClass}>
             {/* BARRA SUPERIOR: TÍTULO, SELETOR DE PERÍODO E CALENDÁRIO */}
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-white/10 pb-3">
+            <div className={`flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b pb-3 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                  <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                      <Ticket size={18} className="text-[#ff4d00]" />
                      Entradas Antecipadas
                   </h4>
-                  <span className="font-barlow text-xs text-[#ff4d00] font-semibold bg-[#ff4d00]/10 border border-[#ff4d00]/20 px-2.5 py-0.5 rounded">
+                  <span className={`font-barlow text-xs font-semibold px-2.5 py-0.5 rounded shadow-sm ${isLight ? "bg-slate-700 text-white" : "text-[#ff4d00] bg-[#ff4d00]/10 border border-[#ff4d00]/20"}`}>
                      {resumoEntradasFiltradas.labelPeriodo}
                   </span>
                </div>
@@ -1282,15 +1287,15 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                {/* CONTROLES: DATA ALVO (COMPRA X EVENTO) E BOTÕES DE PERÍODO */}
                <div className="flex items-center gap-2 flex-wrap">
                   {/* SELETOR DE CRITÉRIO DE DATA */}
-                  <div className={`flex items-center rounded p-0.5 text-xs font-barlow border ${isLight ? "bg-slate-100 border-slate-200" : "bg-black/60 border-white/15"}`}>
-                     <span className="text-[11px] text-gray-400 px-2 uppercase font-semibold">Filtrar por:</span>
+                  <div className={`flex items-center rounded p-0.5 text-xs font-barlow border ${isLight ? "bg-slate-100 border-slate-300" : "bg-black/60 border-white/15"}`}>
+                     <span className={`text-[11px] px-2 uppercase font-semibold ${isLight ? "text-slate-700" : "text-gray-400"}`}>Filtrar por:</span>
                      <button
                         type="button"
                         onClick={() => setEntradasDateTarget('dataCompra')}
                         className={`px-2.5 py-1 rounded transition-colors uppercase font-bold text-[11px] ${
                            entradasDateTarget === 'dataCompra'
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'text-gray-400 hover:text-white'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight ? 'text-slate-700 hover:bg-black hover:text-white' : 'text-gray-400 hover:text-white'
                         }`}
                         title="Filtrar com base na data em que o cliente comprou o ingresso"
                      >
@@ -1301,8 +1306,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => setEntradasDateTarget('dataEvento')}
                         className={`px-2.5 py-1 rounded transition-colors uppercase font-bold text-[11px] ${
                            entradasDateTarget === 'dataEvento'
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'text-gray-400 hover:text-white'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight ? 'text-slate-700 hover:bg-black hover:text-white' : 'text-gray-400 hover:text-white'
                         }`}
                         title="Filtrar com base na data em que ocorrerá o evento do ingresso"
                      >
@@ -1316,8 +1321,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      onClick={() => { setEntradasPeriodMode('mes'); setShowEntradasDatePicker(false); }}
                      className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
                         entradasPeriodMode === 'mes'
-                           ? 'bg-[#ff4d00] text-white shadow'
-                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                           ? 'bg-[#ff4d00] text-black shadow'
+                           : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                      }`}
                   >
                      Mês Vigente
@@ -1329,8 +1334,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      onClick={() => { setEntradasPeriodMode('geral'); setShowEntradasDatePicker(false); }}
                      className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
                         entradasPeriodMode === 'geral'
-                           ? 'bg-[#ff4d00] text-white shadow'
-                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                           ? 'bg-[#ff4d00] text-black shadow'
+                           : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                      }`}
                   >
                      Todo o Período
@@ -1342,8 +1347,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      onClick={() => setShowEntradasDatePicker(prev => !prev)}
                      className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
                         entradasPeriodMode === 'custom' || showEntradasDatePicker
-                           ? 'bg-[#ff4d00] text-white shadow'
-                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                           ? 'bg-[#ff4d00] text-black shadow'
+                           : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                      }`}
                      title="Selecionar período por calendário"
                   >
@@ -1358,7 +1363,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                <div className={`w-full p-3 rounded flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-top-1 border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/40 border-white/10"}`}>
 
                   <div className="flex items-center gap-2">
-                     <label className="text-xs font-barlow text-gray-400">De:</label>
+                     <label className={`text-xs font-barlow ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>De:</label>
                      <input
                         type="date"
                         value={entradasDataInicio}
@@ -1367,7 +1372,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      />
                   </div>
                   <div className="flex items-center gap-2">
-                     <label className="text-xs font-barlow text-gray-400">Até:</label>
+                     <label className={`text-xs font-barlow ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>Até:</label>
                      <input
                         type="date"
                         value={entradasDataFim}
@@ -1383,7 +1388,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            setShowEntradasDatePicker(false);
                         }
                      }}
-                     className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-xs uppercase px-3 py-1 rounded transition-colors"
+                     className="bg-[#ff4d00] hover:bg-black text-black hover:text-white font-barlow font-bold text-xs uppercase px-3 py-1 rounded transition-colors"
                   >
                      Aplicar Filtro
                   </button>
@@ -1395,7 +1400,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         setEntradasPeriodMode('mes');
                         setShowEntradasDatePicker(false);
                      }}
-                     className="text-gray-400 hover:text-white text-xs underline ml-auto"
+                     className={`${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"} text-xs underline ml-auto`}
                   >
                      Voltar ao mês vigente
                   </button>
@@ -1406,17 +1411,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                {/* CARDS DINÂMICOS CONFORME O PERÍODO */}
                <div className="flex items-center gap-2 flex-wrap text-xs font-oswald tracking-widest">
-                  <span className={`px-2.5 py-1 rounded font-bold border ${isLight ? "bg-slate-100 border-slate-200 text-slate-900" : "bg-white/10 border-white/20 text-white"}`}>
-
+                  <span className={`px-2.5 py-1 rounded font-bold shadow-sm ${isLight ? "bg-slate-800 text-white" : "bg-white/10 border border-white/20 text-white"}`}>
                      TOTAL NO PERÍODO: <span className="text-[#ff4d00] font-black">{resumoEntradasFiltradas.totalVendidos}</span>
                   </span>
-                  <span className="bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded text-emerald-400 font-bold">
-                     ATIVOS: <span className="text-emerald-400 font-black">{resumoEntradasFiltradas.totalAtivos}</span>
+                  <span className={`px-2.5 py-1 rounded font-bold shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400"}`}>
+                     ATIVOS: <span className={isLight ? "text-white font-black" : "text-emerald-400 font-black"}>{resumoEntradasFiltradas.totalAtivos}</span>
                   </span>
-                  <span className="bg-red-500/15 border border-red-500/30 px-2.5 py-1 rounded text-red-400 font-bold">
-                     USADOS: <span className="text-red-400 font-black">{resumoEntradasFiltradas.totalUsados}</span>
+                  <span className={`px-2.5 py-1 rounded font-bold shadow-sm ${isLight ? "bg-rose-800 text-white" : "bg-red-500/15 border border-red-500/30 text-red-400"}`}>
+                     USADOS: <span className={isLight ? "text-white font-black" : "text-red-400 font-black"}>{resumoEntradasFiltradas.totalUsados}</span>
                   </span>
-                  <span className="bg-[#ff4d00]/15 border border-[#ff4d00]/30 px-2.5 py-1 rounded text-[#ff4d00] font-bold">
+                  <span className={`px-2.5 py-1 rounded font-bold shadow-sm ${isLight ? "bg-amber-800 text-white" : "bg-[#ff4d00]/15 border border-[#ff4d00]/30 text-[#ff4d00]"}`}>
                      VALOR TOTAL: R$ {resumoEntradasFiltradas.valorTotal.toFixed(2).replace('.', ',')}
                   </span>
                </div>
@@ -1445,7 +1449,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   <button
                      onClick={handleBaixarExpirados7Dias}
                      disabled={processingBaixa}
-                     className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-widest transition-colors whitespace-nowrap border ${isLight ? "bg-slate-100 text-slate-700 hover:bg-[#ff4d00] hover:text-black border-slate-200" : "bg-white/10 hover:bg-[#ff4d00] hover:text-black text-gray-300 border-transparent"}`}
+                     className={`px-3 py-2 rounded text-xs font-oswald uppercase tracking-widest transition-colors whitespace-nowrap font-bold border ${isLight ? "bg-[#ff4d00] text-black hover:bg-black hover:text-white border-transparent" : "bg-white/10 hover:bg-[#ff4d00] hover:text-black text-gray-300 border-transparent"}`}
                      title="Dar baixa automática em entradas com mais de 7 dias de validade"
                   >
                      {processingBaixa ? 'Processando...' : 'Baixar +7 Dias'}
@@ -1456,14 +1460,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             <div className="overflow-x-auto">
                <div style={{ maxHeight: '380px', overflowY: 'auto' }}>
                <table className="w-full text-left border-collapse text-sm font-barlow">
-                  <thead className="sticky top-0 bg-black z-10">
-                     <tr className="border-b border-white/10 text-gray-400 uppercase text-xs tracking-wider select-none">
+                  <thead className={`sticky top-0 z-10 ${isLight ? "bg-slate-900 text-white" : "bg-black text-gray-400"}`}>
+                     <tr className={`border-b ${isLight ? "border-slate-700 text-slate-200" : "border-white/10 text-gray-400"} uppercase text-xs tracking-wider select-none font-bold`}>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataCompra')}>
                            <div className="flex items-center gap-1">
                               <span>Cadastro</span>
                               {entradasSortField === 'dataCompra' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('clienteNome')}>
@@ -1471,7 +1475,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span>Cliente</span>
                               {entradasSortField === 'clienteNome' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('dataEvento')}>
@@ -1479,7 +1483,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span>Data do Evento</span>
                               {entradasSortField === 'dataEvento' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('eventoNome')}>
@@ -1487,7 +1491,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span>Evento</span>
                               {entradasSortField === 'eventoNome' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('valor')}>
@@ -1495,7 +1499,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span>Valor</span>
                               {entradasSortField === 'valor' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('codigo')}>
@@ -1503,7 +1507,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span>Código</span>
                               {entradasSortField === 'codigo' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 cursor-pointer hover:text-[#ff4d00] transition-colors" onClick={() => handleEntradasSort('status')}>
@@ -1511,7 +1515,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span>Status</span>
                               {entradasSortField === 'status' ? (
                                  entradasSortDirection === 'asc' ? <CaretUp size={14} className="text-[#ff4d00]" weight="bold" /> : <CaretDown size={14} className="text-[#ff4d00]" weight="bold" />
-                              ) : <span className="text-gray-600 text-[10px]">↕</span>}
+                              ) : <span className={isLight ? "text-slate-400 text-[10px]" : "text-gray-600 text-[10px]"}>↕</span>}
                            </div>
                         </th>
                         <th className="py-2.5 px-2 text-center">Ações</th>
@@ -1521,39 +1525,39 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      {filteredAndSortedEntradas.map((ing: any) => {
                         const isUsado = ing.status === 'usado';
                         return (
-                           <tr key={ing.id} className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
+                           <tr key={ing.id} className={`border-b transition-colors ${isLight ? "border-slate-200 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
 
-                              <td className="py-2 px-2 text-gray-400 text-xs">
+                              <td className={`py-2 px-2 text-xs font-medium ${isLight ? "text-slate-700" : "text-gray-400"}`}>
                                  {ing.dataCompra ? new Date(ing.dataCompra).toLocaleString('pt-BR') : '-'}
                               </td>
-                              <td className={`py-2 px-2 font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
+                              <td className={`py-2 px-2 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
 
                                  {ing.clienteNome}
                               </td>
-                              <td className="py-2 px-2 text-gray-300 text-xs">
+                              <td className={`py-2 px-2 text-xs font-medium ${isLight ? "text-slate-700" : "text-gray-300"}`}>
                                  {ing.dataEvento || '-'}
                               </td>
-                              <td className={`py-2 px-2 ${isLight ? "text-slate-800" : "text-gray-200"}`}>
+                              <td className={`py-2 px-2 font-medium ${isLight ? "text-slate-900" : "text-gray-200"}`}>
 
                                  {ing.eventoNome?.replace(/^Antecipado:\s*/i, '') || 'Ingresso'}
                               </td>
                               <td className="py-2 px-2 font-oswald text-[#ff4d00] font-bold">
                                  R$ {Number(ing.valor || 0).toFixed(2).replace('.', ',')}
                               </td>
-                              <td className="py-2 px-2 font-mono text-xs text-gray-400">
+                              <td className={`py-2 px-2 font-mono text-xs font-medium ${isLight ? "text-slate-700" : "text-gray-400"}`}>
                                  {ing.codigo}
                               </td>
                               <td className="py-2 px-2">
                                  {isUsado ? (
-                                    <span className="px-2 py-0.5 rounded text-[11px] font-oswald uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20 font-bold">Usado</span>
+                                    <span className={`px-2 py-0.5 rounded text-[11px] font-oswald uppercase tracking-wider font-bold shadow-sm ${isLight ? "bg-rose-800 text-white" : "bg-red-500/10 text-red-400 border border-red-500/20"}`}>Usado</span>
                                  ) : (
-                                    <span className="px-2 py-0.5 rounded text-[11px] font-oswald uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">Ativo</span>
+                                    <span className={`px-2 py-0.5 rounded text-[11px] font-oswald uppercase tracking-wider font-bold shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"}`}>Ativo</span>
                                  )}
                               </td>
                               <td className="py-2 px-2 text-center">
                                  <button
                                     onClick={() => handleOpenContactProfile(ing)}
-                                    className="p-1 hover:text-[#ff4d00] text-gray-400 transition-colors"
+                                    className={`p-1 transition-colors ${isLight ? "text-slate-600 hover:text-black" : "text-gray-400 hover:text-[#ff4d00]"}`}
                                     title="Ver perfil completo do cliente"
                                  >
                                     <UserCircle size={20} />
@@ -1584,21 +1588,21 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             
             {/* BOX: PRODUTOS EM ESTOQUE CRÍTICO */}
             <div className={boxCardClass}>
-               <div className="flex justify-between items-center mb-4 border-b border-white/5 pb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+               <div className={`flex justify-between items-center mb-4 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
+                  <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                      <Warning className="text-[#ff4d00]" size={18} /> Produtos em Estoque Crítico
                   </h4>
-                  <span className="text-xs text-gray-400 font-oswald">
+                  <span className={`text-xs font-oswald font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
                      {localStock.length} produto(s)
                   </span>
                </div>
                {localStock.length === 0 ? (
-                  <p className="text-gray-500 text-sm py-4 text-center">Nenhum produto em nível crítico de estoque.</p>
+                  <p className={`text-sm py-4 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Nenhum produto em nível crítico de estoque.</p>
                ) : (
                   <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
                      <table className="w-full text-left border-collapse text-sm font-barlow">
                         <thead>
-                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                           <tr className={`border-b text-xs uppercase font-bold ${isLight ? "border-slate-200 text-slate-700" : "border-white/10 text-gray-500"}`}>
                               <th className="py-2">Produto</th>
                               <th className="py-2">Categoria</th>
                               <th className="py-2 text-center">Atual</th>
@@ -1609,11 +1613,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         </thead>
                         <tbody>
                            {localStock.map((p, idx) => (
-                              <tr key={p.id} className="border-b border-white/5 text-white">
-                                 <td className="py-2 font-medium">{p.nome}</td>
-                                 <td className="py-2 text-gray-400 text-xs">{p.categoria || 'Geral'}</td>
-                                 <td className="py-2 text-center text-red-400 font-bold">{p.estoqueAtual}</td>
-                                 <td className="py-2 text-center text-gray-500">{p.estoqueMinimo}</td>
+                              <tr key={p.id} className={`border-b transition-colors ${isLight ? "border-slate-200 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
+                                 <td className="py-2 font-bold">{p.nome}</td>
+                                 <td className={`py-2 text-xs font-medium ${isLight ? "text-slate-700" : "text-gray-400"}`}>{p.categoria || 'Geral'}</td>
+                                 <td className={`py-2 text-center font-bold ${isLight ? "text-red-700" : "text-red-400"}`}>{p.estoqueAtual}</td>
+                                 <td className={`py-2 text-center font-medium ${isLight ? "text-slate-700" : "text-gray-500"}`}>{p.estoqueMinimo}</td>
                                  <td className="py-2 text-center">
                                     <input
                                        type="number"
@@ -1630,7 +1634,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                     <button
                                        onClick={() => handleUpdateStock(idx)}
                                        disabled={updatingStock}
-                                       className="bg-[#ff4d00] text-black px-2.5 py-1 font-oswald text-xs uppercase rounded hover:bg-white transition-colors"
+                                       className="bg-[#ff4d00] text-black px-2.5 py-1 font-oswald text-xs uppercase font-bold rounded hover:bg-black hover:text-white transition-colors"
                                     >
                                        Salvar
                                     </button>
@@ -1643,15 +1647,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                )}
             </div>
 
-            {/* BOX: RESERVA DE PRODUTOS DA LOJA & TOYS/ACESSÓRIOS (NOVO REQUISITO) */}
-            <div className={`rounded-lg p-4 flex flex-col border shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
-
-               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-white/5 pb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+            {/* BOX: RESERVA DE PRODUTOS DA LOJA & TOYS/ACESSÓRIOS */}
+            <div className={boxCardClass}>
+               <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
+                  <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                      <Package className="text-[#ff4d00]" size={18} /> Reservas da Loja & Toys/Acessórios
                   </h4>
                   <div className="relative w-full sm:w-52">
-                     <MagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
+                     <MagnifyingGlass className={`absolute left-2.5 top-1/2 -translate-y-1/2 ${isLight ? "text-slate-500" : "text-gray-500"}`} size={14} />
                      <input
                         type="text"
                         placeholder="Buscar reserva..."
@@ -1663,14 +1666,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                </div>
 
                {filteredReservas.length === 0 ? (
-                  <p className="text-gray-500 text-sm py-8 text-center">
+                  <p className={`text-sm py-8 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
                      Nenhum produto da loja ou toy reservado no momento.
                   </p>
                ) : (
                   <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
                      <table className="w-full text-left border-collapse text-sm font-barlow">
                         <thead>
-                           <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                           <tr className={`border-b text-xs uppercase font-bold ${isLight ? "border-slate-200 text-slate-700" : "border-white/10 text-gray-500"}`}>
                               <th className="py-2">Cliente</th>
                               <th className="py-2">Itens</th>
                               <th className="py-2">Tipo</th>
@@ -1680,19 +1683,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         </thead>
                         <tbody>
                            {filteredReservas.map((r: any) => (
-                              <tr key={r.id} className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
+                              <tr key={r.id} className={`border-b transition-colors ${isLight ? "border-slate-200 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
 
                                  <td className="py-2">
                                     <div className="flex flex-col">
-                                       <span className={`font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{r.clienteNome}</span>
-                                       <span className="text-[10px] text-gray-500">{r.clienteTelefone || r.clienteEmail || r.codigo}</span>
+                                       <span className={`font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{r.clienteNome}</span>
+                                       <span className={`text-[10px] ${isLight ? "text-slate-600 font-medium" : "text-gray-500"}`}>{r.clienteTelefone || r.clienteEmail || r.codigo}</span>
                                     </div>
                                  </td>
-                                 <td className="py-2 text-gray-300 text-xs max-w-[160px] truncate" title={r.itens}>
+                                 <td className={`py-2 text-xs max-w-[160px] truncate ${isLight ? "text-slate-800 font-medium" : "text-gray-300"}`} title={r.itens}>
                                     {r.itens}
                                  </td>
                                  <td className="py-2">
-                                    <span className={`px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider font-bold ${r.categoria.includes('Toy') ? 'bg-purple-500/15 text-purple-400 border border-purple-500/20' : 'bg-blue-500/15 text-blue-400 border border-blue-500/20'}`}>
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider font-bold shadow-sm ${r.categoria.includes('Toy') ? (isLight ? 'bg-purple-800 text-white' : 'bg-purple-500/15 text-purple-400 border border-purple-500/20') : (isLight ? 'bg-blue-800 text-white' : 'bg-blue-500/15 text-blue-400 border border-blue-500/20')}`}>
                                        {r.categoria}
                                     </span>
                                  </td>
@@ -1700,7 +1703,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                     R$ {Number(r.valorTotal || 0).toFixed(2).replace('.', ',')}
                                  </td>
                                  <td className="py-2 text-center">
-                                    <span className={`px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider font-bold ${r.status === 'Entregue' ? 'bg-gray-500/20 text-gray-400' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}`}>
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider font-bold shadow-sm ${r.status === 'Entregue' ? (isLight ? 'bg-slate-700 text-white' : 'bg-gray-500/20 text-gray-400') : (isLight ? 'bg-emerald-800 text-white' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30')}`}>
                                        {r.status}
                                     </span>
                                  </td>
@@ -1715,19 +1718,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
          </div>
 
          {/* BOX: FECHAMENTOS (10 LINHAS COM PESQUISA POR DATA E PAGINAÇÃO) */}
-         <div className={`rounded-lg p-4 flex flex-col gap-3 border shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+         <div className={boxCardClass}>
 
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3">
+            <div className={`flex flex-col md:flex-row md:items-center justify-between gap-3 border-b pb-3 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                <div>
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                  <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                      <Receipt className="text-[#ff4d00]" size={18} /> Fechamentos de Caixa (Relatórios)
                   </h4>
-                  <p className="text-xs text-gray-500 font-barlow">
+                  <p className={`text-xs font-barlow ${isLight ? "text-slate-600 font-medium" : "text-gray-500"}`}>
                      Exibindo até 10 fechamentos por página. Utilize a pesquisa para buscar por data ou evento.
                   </p>
                </div>
                <div className="relative w-full md:w-80">
-                  <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                  <MagnifyingGlass className={`absolute left-3 top-1/2 -translate-y-1/2 ${isLight ? "text-slate-400" : "text-gray-400"}`} size={16} />
                   <input
                      type="text"
                      placeholder="Pesquisar por data (DD/MM/AAAA), evento ou operador..."
@@ -1744,7 +1747,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            setFechamentoSearch('');
                            setFechamentoPage(1);
                         }}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs px-1"
+                        className={`absolute right-2.5 top-1/2 -translate-y-1/2 text-xs px-1 ${isLight ? "text-slate-400 hover:text-black" : "text-gray-400 hover:text-white"}`}
                      >
                         ✕
                      </button>
@@ -1755,7 +1758,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             <div className="overflow-x-auto">
                <table className="w-full text-left border-collapse text-sm font-barlow">
                   <thead>
-                     <tr className="border-b border-white/10 text-gray-500 text-xs uppercase">
+                     <tr className={`border-b text-xs uppercase font-bold ${isLight ? "border-slate-200 text-slate-700" : "border-white/10 text-gray-500"}`}>
                         <th className="py-2.5 px-3">Data</th>
                         <th className="py-2.5 px-3">Evento</th>
                         <th className="py-2.5 px-3">Operador</th>
@@ -1775,30 +1778,30 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         if (f.status === 'nulo') status = 'nulo';
 
                         return (
-                           <tr key={f.id} className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
+                           <tr key={f.id} className={`border-b transition-colors ${isLight ? "border-slate-200 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
 
-                              <td className="py-2 px-3 text-gray-400 text-xs whitespace-nowrap">
+                              <td className={`py-2 px-3 text-xs whitespace-nowrap font-medium ${isLight ? "text-slate-700" : "text-gray-400"}`}>
                                  {new Date(f.dataFechamento || f.dataAbertura || new Date()).toLocaleString('pt-BR')}
                               </td>
-                              <td className={`py-2 px-3 font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{f.evento || 'Geral'}</td>
-                              <td className="py-2 px-3 text-gray-300 text-xs">{f.funcionarioFechamento || f.operadorResponsavel || f.usuarioNome || 'Operador'}</td>
+                              <td className={`py-2 px-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{f.evento || 'Geral'}</td>
+                              <td className={`py-2 px-3 text-xs font-medium ${isLight ? "text-slate-700" : "text-gray-300"}`}>{f.funcionarioFechamento || f.operadorResponsavel || f.usuarioNome || 'Operador'}</td>
                               <td className={`py-2 px-3 text-right font-oswald font-bold ${isLight ? "text-slate-900" : "text-white"}`}>R$ {sist.toFixed(2).replace('.', ',')}</td>
-                              <td className="py-2 px-3 text-right font-oswald text-gray-300">R$ {inf.toFixed(2).replace('.', ',')}</td>
-                              <td className={`py-2 px-3 text-right font-oswald font-bold ${diff < -1 ? 'text-red-400' : diff > 1 ? 'text-yellow-400' : 'text-green-400'}`}>
+                              <td className={`py-2 px-3 text-right font-oswald font-medium ${isLight ? "text-slate-700" : "text-gray-300"}`}>R$ {inf.toFixed(2).replace('.', ',')}</td>
+                              <td className={`py-2 px-3 text-right font-oswald font-bold ${diff < -1 ? (isLight ? 'text-rose-700' : 'text-red-400') : diff > 1 ? (isLight ? 'text-amber-700' : 'text-yellow-400') : (isLight ? 'text-emerald-700' : 'text-green-400')}`}>
                                  R$ {diff.toFixed(2).replace('.', ',')}
                               </td>
                               <td className="py-2 px-3 text-center">
-                                 {status === 'correto' && <span className="text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Correto</span>}
-                                 {status === 'pendente' && <span className="text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Pendente</span>}
-                                 {status === 'divergente' && <span className="text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Divergente</span>}
-                                 {status === 'nulo' && <span className="text-gray-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded text-[11px] font-oswald uppercase">Nulo</span>}
+                                 {status === 'correto' && <span className={`px-2 py-0.5 rounded text-[11px] font-oswald uppercase font-bold shadow-sm ${isLight ? "bg-emerald-800 text-white" : "text-green-400 bg-green-500/10 border border-green-500/20"}`}>Correto</span>}
+                                 {status === 'pendente' && <span className={`px-2 py-0.5 rounded text-[11px] font-oswald uppercase font-bold shadow-sm ${isLight ? "bg-amber-700 text-white" : "text-yellow-400 bg-yellow-500/10 border border-yellow-500/20"}`}>Pendente</span>}
+                                 {status === 'divergente' && <span className={`px-2 py-0.5 rounded text-[11px] font-oswald uppercase font-bold shadow-sm ${isLight ? "bg-rose-800 text-white" : "text-red-400 bg-red-500/10 border border-red-500/20"}`}>Divergente</span>}
+                                 {status === 'nulo' && <span className={`px-2 py-0.5 rounded text-[11px] font-oswald uppercase font-bold shadow-sm ${isLight ? "bg-slate-700 text-white" : "text-gray-400 bg-white/5 border border-white/10"}`}>Nulo</span>}
                               </td>
                            </tr>
                         );
                      })}
                      {paginatedFechamentos.length === 0 && (
                         <tr>
-                           <td colSpan={7} className="py-6 text-center text-gray-500">
+                           <td colSpan={7} className={`py-6 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
                               Nenhum fechamento registrado para o filtro pesquisado.
                            </td>
                         </tr>
@@ -1808,7 +1811,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             </div>
 
             {/* CONTROLES DE PAGINAÇÃO (EXATAMENTE 10 LINHAS) */}
-            <div className="flex justify-between items-center pt-3 border-t border-white/10 text-xs text-gray-400 font-barlow">
+            <div className={`flex justify-between items-center pt-3 border-t text-xs font-barlow ${isLight ? "border-slate-200 text-slate-700 font-medium" : "border-white/10 text-gray-400"}`}>
                <span>
                   Mostrando {paginatedFechamentos.length} de {totalFechamentosCount} registros (Página {fechamentoPage} de {totalFechamentoPages})
                </span>
@@ -1816,14 +1819,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   <button
                      onClick={() => setFechamentoPage(prev => Math.max(1, prev - 1))}
                      disabled={fechamentoPage <= 1}
-                     className={`px-3 py-1 rounded font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors border disabled:opacity-30 ${isLight ? "bg-slate-100 text-slate-700 hover:bg-[#ff4d00] hover:text-black border-slate-200" : "bg-white/10 hover:bg-[#ff4d00] hover:text-black text-white border-transparent"}`}
+                     className={`px-3 py-1 rounded font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors border disabled:opacity-30 ${isLight ? "bg-slate-100 text-slate-800 hover:bg-black hover:text-white border-slate-300" : "bg-white/10 hover:bg-[#ff4d00] hover:text-black text-white border-transparent"}`}
                   >
                      <CaretLeft size={14} /> Anterior
                   </button>
                   <button
                      onClick={() => setFechamentoPage(prev => Math.min(totalFechamentoPages, prev + 1))}
                      disabled={fechamentoPage >= totalFechamentoPages}
-                     className={`px-3 py-1 rounded font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors border disabled:opacity-30 ${isLight ? "bg-slate-100 text-slate-700 hover:bg-[#ff4d00] hover:text-black border-slate-200" : "bg-white/10 hover:bg-[#ff4d00] hover:text-black text-white border-transparent"}`}
+                     className={`px-3 py-1 rounded font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors border disabled:opacity-30 ${isLight ? "bg-slate-100 text-slate-800 hover:bg-black hover:text-white border-slate-300" : "bg-white/10 hover:bg-[#ff4d00] hover:text-black text-white border-transparent"}`}
                   >
                      Próxima <CaretRight size={14} />
                   </button>
@@ -1840,12 +1843,12 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             
             {/* BOX 1: EVENTOS MAIS LUCRATIVOS (TOP 5) */}
             <div className={boxCardClass}>
-               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2">
+               <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                   <div className="flex items-center gap-2 flex-wrap">
-                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                         <Star size={18} className="text-[#ff4d00]" /> Top 5 Eventos Mais Lucrativos
                      </h4>
-                     <span className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase">
+                     <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-green-500/10 text-green-400 border border-green-500/20"}`}>
                         {top5EventosFiltrados.labelPeriodo}
                      </span>
                   </div>
@@ -1857,8 +1860,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => { setEventosPeriodMode('geral'); setShowEventosDatePicker(false); }}
                         className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
                            eventosPeriodMode === 'geral'
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                         }`}
                      >
                         Geral
@@ -1868,8 +1871,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => { setEventosPeriodMode('mes'); setShowEventosDatePicker(false); }}
                         className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
                            eventosPeriodMode === 'mes'
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                         }`}
                      >
                         Mês
@@ -1879,8 +1882,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => setShowEventosDatePicker(prev => !prev)}
                         className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
                            eventosPeriodMode === 'custom' || showEventosDatePicker
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                         }`}
                         title="Filtrar eventos por período no calendário"
                      >
@@ -1895,7 +1898,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   <div className={`w-full p-2.5 rounded flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1 text-xs border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/50 border-white/10"}`}>
 
                      <div className="flex items-center gap-1.5">
-                        <label className="font-barlow text-gray-400 text-[11px]">De:</label>
+                        <label className={`font-barlow text-[11px] ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>De:</label>
                         <input
                            type="date"
                            value={eventosDataInicio}
@@ -1904,7 +1907,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         />
                      </div>
                      <div className="flex items-center gap-1.5">
-                        <label className="font-barlow text-gray-400 text-[11px]">Até:</label>
+                        <label className={`font-barlow text-[11px] ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>Até:</label>
                         <input
                            type="date"
                            value={eventosDataFim}
@@ -1920,7 +1923,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               setShowEventosDatePicker(false);
                            }
                         }}
-                        className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
+                        className="bg-[#ff4d00] hover:bg-black text-black hover:text-white font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
                      >
                         Filtrar
                      </button>
@@ -1932,7 +1935,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            setEventosPeriodMode('geral');
                            setShowEventosDatePicker(false);
                         }}
-                        className="text-gray-400 hover:text-white text-[11px] underline ml-auto"
+                        className={`${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"} text-[11px] underline ml-auto`}
                      >
                         Limpar
                      </button>
@@ -1941,7 +1944,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
                <table className="w-full text-left text-sm font-barlow">
                   <thead>
-                     <tr className="text-gray-500 border-b border-white/10 text-xs uppercase">
+                     <tr className={`border-b text-xs uppercase font-bold ${isLight ? "border-slate-200 text-slate-700" : "border-white/10 text-gray-500"}`}>
                         <th className="py-2">Evento</th>
                         <th className="py-2 text-center">Média Clientes</th>
                         <th className="py-2 text-right">Média Faturamento</th>
@@ -1950,38 +1953,38 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   </thead>
                   <tbody>
                      {top5EventosFiltrados.top5.map((e: any, i: number) => (
-                        <tr key={i} className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
+                        <tr key={i} className={`border-b transition-colors ${isLight ? "border-slate-200 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
 
-                           <td className="py-2 font-semibold">
+                           <td className="py-2 font-bold">
                               <span className="text-[#ff4d00] mr-1">{i + 1}.</span> {e.name}
                            </td>
-                           <td className="py-2 text-center text-gray-300 font-oswald">
+                           <td className={`py-2 text-center font-oswald font-medium ${isLight ? "text-slate-700" : "text-gray-300"}`}>
                               {e.mediaClientes || e.clientes}
                            </td>
-                           <td className="py-2 text-right text-gray-200 font-oswald">
+                           <td className={`py-2 text-right font-oswald font-medium ${isLight ? "text-slate-700" : "text-gray-200"}`}>
                               R$ {Number(e.mediaTotal || e.total).toFixed(2).replace('.', ',')}
                            </td>
-                           <td className="py-2 text-right text-green-400 font-oswald font-bold">
+                           <td className={`py-2 text-right font-oswald font-bold ${isLight ? "text-emerald-700" : "text-green-400"}`}>
                               R$ {Number(e.total).toFixed(2).replace('.', ',')}
                            </td>
                         </tr>
                      ))}
                      {top5EventosFiltrados.top5.length === 0 && (
-                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum evento registrado no período selecionado.</td></tr>
+                        <tr><td colSpan={4} className={`py-4 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Nenhum evento registrado no período selecionado.</td></tr>
                      )}
                   </tbody>
                </table>
             </div>
             
             {/* BOX 2: TOP 5 CLIENTES COM MAIOR FATURAMENTO (SEM ANDERSON - PROPRIETÁRIO) */}
-            <div className={`rounded-lg p-4 flex flex-col gap-3 border shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+            <div className={boxCardClass}>
 
-               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2">
+               <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                   <div className="flex items-center gap-2 flex-wrap">
-                     <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                     <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                         <Users size={18} className="text-[#ff4d00]" /> Top 5 Clientes (Maior Faturamento)
                      </h4>
-                     <span className="text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20 px-2 py-0.5 rounded font-bold uppercase">
+                     <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-slate-700 text-white" : "bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20"}`}>
                         {top5ClientesFiltrados.labelPeriodo}
                      </span>
                   </div>
@@ -1993,8 +1996,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => { setClientesPeriodMode('geral'); setShowClientesDatePicker(false); }}
                         className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
                            clientesPeriodMode === 'geral'
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight
+                                 ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                                 : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                         }`}
                      >
                         Geral
@@ -2004,8 +2009,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => { setClientesPeriodMode('mes'); setShowClientesDatePicker(false); }}
                         className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
                            clientesPeriodMode === 'mes'
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight
+                                 ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                                 : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                         }`}
                      >
                         Mês
@@ -2015,8 +2022,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         onClick={() => setShowClientesDatePicker(prev => !prev)}
                         className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
                            clientesPeriodMode === 'custom' || showClientesDatePicker
-                              ? 'bg-[#ff4d00] text-white shadow'
-                              : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                              ? 'bg-[#ff4d00] text-black shadow'
+                              : isLight
+                                 ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                                 : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
                         }`}
                         title="Filtrar clientes por período no calendário"
                      >
@@ -2031,7 +2040,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   <div className={`w-full p-2.5 rounded flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1 text-xs border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/50 border-white/10"}`}>
 
                      <div className="flex items-center gap-1.5">
-                        <label className="font-barlow text-gray-400 text-[11px]">De:</label>
+                        <label className={`font-barlow text-[11px] ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>De:</label>
                         <input
                            type="date"
                            value={clientesDataInicio}
@@ -2040,7 +2049,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                         />
                      </div>
                      <div className="flex items-center gap-1.5">
-                        <label className="font-barlow text-gray-400 text-[11px]">Até:</label>
+                        <label className={`font-barlow text-[11px] ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>Até:</label>
                         <input
                            type="date"
                            value={clientesDataFim}
@@ -2056,7 +2065,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               setShowClientesDatePicker(false);
                            }
                         }}
-                        className="bg-[#ff4d00] hover:bg-[#ff6a2a] text-white font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
+                        className="bg-[#ff4d00] hover:bg-black hover:text-white text-black font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
                      >
                         Filtrar
                      </button>
@@ -2068,7 +2077,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            setClientesPeriodMode('geral');
                            setShowClientesDatePicker(false);
                         }}
-                        className="text-gray-400 hover:text-white text-[11px] underline ml-auto"
+                        className={`text-[11px] underline ml-auto ${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"}`}
                      >
                         Limpar
                      </button>
@@ -2077,7 +2086,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
                <table className="w-full text-left text-sm font-barlow">
                   <thead>
-                     <tr className="text-gray-500 border-b border-white/10 text-xs uppercase">
+                     <tr className={`border-b text-xs uppercase ${isLight ? "text-slate-700 border-slate-200 bg-slate-100" : "text-gray-500 border-white/10"}`}>
                         <th className="py-2">Cliente</th>
                         <th className="py-2 text-center">Eventos / Visitas</th>
                         <th className="py-2 text-right">T.M. / Visita</th>
@@ -2092,19 +2101,19 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               <span className="text-[#ff4d00] font-bold mr-1">{i + 1}.</span> 
                               <span className={`font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{c.nome}</span>
                            </td>
-                           <td className="py-2 text-center text-gray-300 font-oswald">
+                           <td className={`py-2 text-center font-oswald ${isLight ? "text-slate-700 font-semibold" : "text-gray-300"}`}>
                               {c.eventosCount} evento(s)
                            </td>
-                           <td className="py-2 text-right text-gray-300 font-oswald">
+                           <td className={`py-2 text-right font-oswald ${isLight ? "text-slate-700 font-semibold" : "text-gray-300"}`}>
                               R$ {Number(c.ticketMedio || 0).toFixed(2).replace('.', ',')}
                            </td>
-                           <td className="py-2 text-right text-[#ff4d00] font-oswald font-bold">
+                           <td className={`py-2 text-right font-oswald font-bold ${isLight ? "text-orange-700" : "text-[#ff4d00]"}`}>
                               R$ {Number(c.totalGasto || 0).toFixed(2).replace('.', ',')}
                            </td>
                         </tr>
                      ))}
                      {(!top5ClientesFiltrados.top5 || top5ClientesFiltrados.top5.length === 0) && (
-                        <tr><td colSpan={4} className="py-4 text-center text-gray-500">Nenhum cliente registrado no período selecionado.</td></tr>
+                        <tr><td colSpan={4} className={`py-4 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Nenhum cliente registrado no período selecionado.</td></tr>
                      )}
                   </tbody>
                </table>
@@ -2113,47 +2122,47 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
          {/* GRÁFICOS MANTIDOS: MESES, DIAS E HORÁRIOS */}
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className={`border rounded-lg p-4 h-64 flex flex-col shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Receita por Mês</h4>
+            <div className={`p-4 h-64 flex flex-col shadow-sm ${boxCardClass}`}>
+               <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest mb-4 text-center ${isLight ? "text-slate-900" : "text-gray-400"}`}>Receita por Mês</h4>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartMeses}>
-                     <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                     <XAxis dataKey="mes" stroke="#666" tick={{fill: '#666', fontSize: 10}} />
-                     <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: '#111', borderColor: '#333'}} />
+                     <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#333"} vertical={false} />
+                     <XAxis dataKey="mes" stroke={isLight ? "#64748b" : "#666"} tick={{fill: isLight ? '#475569' : '#666', fontSize: 10}} />
+                     <Tooltip cursor={{fill: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: isLight ? '#ffffff' : '#111', borderColor: isLight ? '#cbd5e1' : '#333', color: isLight ? '#0f172a' : '#ffffff'}} />
                      <Bar dataKey="receita" fill="#ff4d00" radius={[4,4,0,0]} />
                   </BarChart>
                </ResponsiveContainer>
             </div>
-            <div className={`border rounded-lg p-4 h-64 flex flex-col shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
-               <h4 className="font-barlow font-bold text-sm text-gray-400 uppercase tracking-widest mb-4 text-center">Dias (Faturamento)</h4>
+            <div className={`p-4 h-64 flex flex-col shadow-sm ${boxCardClass}`}>
+               <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest mb-4 text-center ${isLight ? "text-slate-900" : "text-gray-400"}`}>Dias (Faturamento)</h4>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartDias}>
-                     <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                     <XAxis dataKey="dia" stroke="#666" tick={{fill: '#666', fontSize: 10}} />
-                     <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: '#111', borderColor: '#333'}} />
+                     <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#333"} vertical={false} />
+                     <XAxis dataKey="dia" stroke={isLight ? "#64748b" : "#666"} tick={{fill: isLight ? '#475569' : '#666', fontSize: 10}} />
+                     <Tooltip cursor={{fill: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: isLight ? '#ffffff' : '#111', borderColor: isLight ? '#cbd5e1' : '#333', color: isLight ? '#0f172a' : '#ffffff'}} />
                      <Bar dataKey="faturamento" fill="#ff4d00" radius={[4,4,0,0]} />
                   </BarChart>
                </ResponsiveContainer>
             </div>
-            <div className={`border rounded-lg p-4 h-64 flex flex-col shadow-sm ${isLight ? "bg-white border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+            <div className={`p-4 h-64 flex flex-col shadow-sm ${boxCardClass}`}>
                <div className="flex justify-between items-center mb-2">
-                  <h4 className="font-barlow font-bold text-sm text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                  <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
                      <Clock size={16} className="text-[#ff4d00]" /> Horários (Clientes)
                   </h4>
-                  <span className="text-[10px] bg-[#ff4d00]/15 text-[#ff4d00] border border-[#ff4d00]/30 px-2 py-0.5 rounded font-bold uppercase" title="Alimenta proporcionalmente o gráfico de horários de pico da página inicial">
+                  <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-slate-700 text-white" : "bg-[#ff4d00]/15 text-[#ff4d00] border border-[#ff4d00]/30"}`} title="Alimenta proporcionalmente o gráfico de horários de pico da página inicial">
                      Radar da Home
                   </span>
                </div>
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={eventos.chartHorarios}>
-                     <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                     <XAxis dataKey="hora" stroke="#666" tick={{fill: '#666', fontSize: 10}} />
-                     <Tooltip cursor={{fill: 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: '#111', borderColor: '#333'}} />
+                     <CartesianGrid strokeDasharray="3 3" stroke={isLight ? "#e2e8f0" : "#333"} vertical={false} />
+                     <XAxis dataKey="hora" stroke={isLight ? "#64748b" : "#666"} tick={{fill: isLight ? '#475569' : '#666', fontSize: 10}} />
+                     <Tooltip cursor={{fill: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'}} contentStyle={{backgroundColor: isLight ? '#ffffff' : '#111', borderColor: isLight ? '#cbd5e1' : '#333', color: isLight ? '#0f172a' : '#ffffff'}} />
                      <Bar dataKey="clientes" fill="#ff4d00" radius={[4,4,0,0]} />
                   </BarChart>
                </ResponsiveContainer>
             </div>
-          </div>
+         </div>
        </section>
 
       {/* POPUP / SIDEBAR DO PERFIL COMPLETO DO CONTATO (CRM) */}
@@ -2166,7 +2175,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
                  <UserCircle className="text-[#ff4d00]" size={28} /> Perfil Completo do Cliente
               </h3>
-              <button onClick={() => setSelectedContact(null)} className="text-gray-400 hover:text-white p-1 transition-colors">
+              <button onClick={() => setSelectedContact(null)} className={`${isLight ? "text-slate-600 hover:text-black" : "text-gray-400 hover:text-white"} p-1 transition-colors`}>
                 <X size={24} />
               </button>
             </div>
@@ -2174,32 +2183,32 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-6 custom-scrollbar">
                {/* Status & Gasto */}
                <div className="flex gap-2 items-center shrink-0">
-                 <span className="px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold flex items-center gap-1.5">
-                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                 <span className={`px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded font-bold flex items-center gap-1.5 shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"}`}>
+                   <span className={`w-2 h-2 rounded-full ${isLight ? "bg-emerald-300" : "bg-emerald-400"} animate-pulse`}></span>
                    {selectedContact.status || 'ATIVO'}
                  </span>
-                 <span className="px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30 font-bold">
+                 <span className={`px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded font-bold shadow-sm ${isLight ? "bg-amber-800 text-white" : "bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30"}`}>
                    Gasto Total: R$ {Number(selectedContact.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
                  </span>
                 </div>
 
                 {/* Grid de Informações Rápidas */}
-                <div className={`grid grid-cols-2 gap-4 p-4 rounded border ${isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+                <div className={`grid grid-cols-2 gap-4 p-4 rounded-xl border ${isLight ? "bg-slate-50 border-[#ff4d00]/50 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
 
                    <div>
-                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">Nome</label>
+                     <label className={`block text-[11px] font-oswald uppercase mb-1 ${isLight ? "text-slate-700 font-bold" : "text-gray-400"}`}>Nome</label>
                      <div className={`w-full px-3 py-2 font-barlow rounded text-sm font-semibold border ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
                        {selectedContact.nome || '-'} {selectedContact.sobrenome || ''}
                      </div>
                    </div>
                    <div>
-                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">CPF / Documento</label>
+                     <label className={`block text-[11px] font-oswald uppercase mb-1 ${isLight ? "text-slate-700 font-bold" : "text-gray-400"}`}>CPF / Documento</label>
                      <div className={`w-full px-3 py-2 font-barlow rounded text-sm border ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
                        {selectedContact.documento || '-'}
                      </div>
                    </div>
                    <div className="col-span-2">
-                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">WhatsApp</label>
+                     <label className={`block text-[11px] font-oswald uppercase mb-1 ${isLight ? "text-slate-700 font-bold" : "text-gray-400"}`}>WhatsApp</label>
                      <div className={`w-full px-3 py-2 font-barlow rounded text-sm flex justify-between items-center border ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
                        <span>{selectedContact.whatsapp || '-'}</span>
                        {selectedContact.whatsapp && (
@@ -2207,7 +2216,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                              href={`https://wa.me/55${selectedContact.whatsapp.replace(/\D/g, '')}`}
                              target="_blank"
                              rel="noopener noreferrer"
-                             className="text-emerald-400 hover:text-emerald-300 flex items-center gap-1 text-xs font-bold"
+                             className={`flex items-center gap-1 text-xs font-bold ${isLight ? "text-emerald-700 hover:text-emerald-800" : "text-emerald-400 hover:text-emerald-300"}`}
                           >
                              <WhatsappLogo size={16} /> Abrir Chat
                           </a>
@@ -2215,7 +2224,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                      </div>
                    </div>
                    <div className="col-span-2">
-                     <label className="block text-[11px] font-oswald text-gray-400 uppercase mb-1">E-mail</label>
+                     <label className={`block text-[11px] font-oswald uppercase mb-1 ${isLight ? "text-slate-700 font-bold" : "text-gray-400"}`}>E-mail</label>
                      <div className={`w-full px-3 py-2 font-barlow rounded text-sm truncate border ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
                        {selectedContact.email || '-'}
                      </div>
@@ -2224,12 +2233,12 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
 
                 {/* Histórico Recente */}
                 <div>
-                   <h4 className="font-oswald text-sm text-gray-400 uppercase tracking-widest mb-2">Histórico Registrado</h4>
+                   <h4 className={`font-oswald text-sm uppercase tracking-widest mb-2 ${isLight ? "text-slate-900 font-bold" : "text-gray-400"}`}>Histórico Registrado</h4>
                    <div className="flex flex-col gap-2">
                       {selectedContact.historico?.map((h: any, i: number) => (
                          <div key={i} className={`p-2.5 rounded text-xs border ${isLight ? "bg-slate-50 border-slate-200 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
 
-                            <div className="flex justify-between text-gray-400 mb-1">
+                            <div className={`flex justify-between mb-1 ${isLight ? "text-slate-600 font-medium" : "text-gray-400"}`}>
                                <span>{h.date ? new Date(h.date).toLocaleString('pt-BR') : '-'}</span>
                                <span className="text-[#ff4d00] font-bold">{h.canal || 'Geral'}</span>
                             </div>
@@ -2237,7 +2246,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                          </div>
                       ))}
                       {(!selectedContact.historico || selectedContact.historico.length === 0) && (
-                         <p className="text-gray-500 text-xs">Nenhum evento histórico detalhado.</p>
+                         <p className={`text-xs ${isLight ? "text-slate-500 font-medium" : "text-gray-500"}`}>Nenhum evento histórico detalhado.</p>
                       )}
                    </div>
                 </div>
