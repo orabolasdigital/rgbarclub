@@ -328,6 +328,30 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     // extrair categorias unicas
     const cats = configsArm.map((c: any) => c.nome);
     setCategorias(cats);
+
+    // Quando o caixa está fechado, NENHUM armário pode permanecer ocupado (shifts encerrados)
+    if (!caixaAberto) {
+      data.forEach((a: any) => {
+        if (a.status === 'ocupado') {
+          updateDoc(doc(db, 'pdv_armarios', a.id), {
+            status: 'livre',
+            clienteNome: '',
+            clienteEmail: '',
+            clienteWhatsapp: '',
+            clienteCpf: '',
+            codigoSite: '',
+            comandaAtualId: '',
+            horaEntrada: null,
+            eventDate: null,
+            reservadoEm: null
+          }).catch((err) => console.error(`[PDVEntrada] Erro ao liberar armário órfão #${a.numero}:`, err));
+          a.status = 'livre';
+          a.clienteNome = '';
+          a.comandaAtualId = '';
+          a.horaEntrada = null;
+        }
+      });
+    }
     
     // Normalize reservations so that only reservations matching the active date are displayed
     const getActiveDate = () => {

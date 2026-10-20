@@ -2788,10 +2788,63 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            return;
                         }
                         try {
-                           const { doc, setDoc } = await import('firebase/firestore');
+                           const { doc, setDoc, getDocs, collection, query, where, updateDoc } = await import('firebase/firestore');
+                           const dataFechamentoIso = new Date().toISOString();
+
+                           // 1. Fechar todas as comandas pendentes como Crédito
+                           try {
+                              const snapP = await getDocs(query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado", "reserva"])));
+                              for (const cDoc of snapP.docs) {
+                                 const cData = cDoc.data() as any;
+                                 const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
+                                 const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+                                 const descSafe = Number(cData?.desconto || 0);
+                                 const creditoVoucher = Number(cData?.creditoVoucher || 0);
+                                 const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+                                 await updateDoc(cDoc.ref, {
+                                    status: "paga",
+                                    formaPagamento: "Crédito",
+                                    desconto: descSafe,
+                                    totalPago: totalLiquido,
+                                    horaSaida: dataFechamentoIso,
+                                    observacaoFechamento: "Fechada automaticamente no encerramento do caixa como Crédito"
+                                 });
+                              }
+                           } catch (eComs) {
+                              console.error('Erro ao fechar comandas pendentes no encerramento:', eComs);
+                           }
+
+                           // 2. Liberar armários do turno
+                           try {
+                              const snapA = await getDocs(collection(db, "pdv_armarios"));
+                              const todayISO = new Date().toISOString().split('T')[0];
+                              for (const aDoc of snapA.docs) {
+                                 const aData = aDoc.data();
+                                 if (aData.status !== 'livre') {
+                                    if (aData.status === 'reservado' && aData.eventDate && aData.eventDate > todayISO) {
+                                       continue;
+                                    }
+                                    await updateDoc(aDoc.ref, {
+                                       status: 'livre',
+                                       clienteNome: '',
+                                       clienteEmail: '',
+                                       clienteWhatsapp: '',
+                                       clienteCpf: '',
+                                       codigoSite: '',
+                                       comandaAtualId: '',
+                                       horaEntrada: null,
+                                       eventDate: null,
+                                       reservadoEm: null
+                                    });
+                                 }
+                              }
+                           } catch (eArms) {
+                              console.error('Erro ao liberar armários no encerramento:', eArms);
+                           }
+
                            await setDoc(doc(db, 'admin_config', 'pdv_caixa_atual'), {
                               aberto: false,
-                              dataFechamento: new Date().toISOString(),
+                              dataFechamento: dataFechamentoIso,
                               funcionarioFechamento: funcionarioAbertura || 'Operador Atual'
                            }, { merge: true });
                         } catch (errClose) {

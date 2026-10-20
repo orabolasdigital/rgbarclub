@@ -256,6 +256,48 @@ export function PDV() {
               setFuncionarioCaixa((prev: string) => prev === "" ? prev : "");
               setEventoCaixa((prev: any) => prev === null ? prev : null);
               setValorInicialCaixa((prev: number) => prev === 0 ? prev : 0);
+
+              // Conciliação de segurança: com o caixa fechado, nenhuma comanda pode ficar aberta e nenhum armário pode ficar ocupado
+              import("firebase/firestore").then(async ({ collection, query, where, getDocs, updateDoc }) => {
+                try {
+                  const qOpen = query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado", "reserva"]));
+                  const snapOpen = await getDocs(qOpen);
+                  for (const cDoc of snapOpen.docs) {
+                    const cData = cDoc.data() as any;
+                    const vEntrada = Number(cData?.ingresso?.tipo === "site" ? 0 : cData?.ingresso?.valor || 0) || 0;
+                    const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+                    const descSafe = Number(cData?.desconto || 0);
+                    const creditoVoucher = Number(cData?.creditoVoucher || 0);
+                    const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+                    await updateDoc(cDoc.ref, {
+                      status: "paga",
+                      formaPagamento: "Crédito",
+                      desconto: descSafe,
+                      totalPago: totalLiquido,
+                      horaSaida: new Date().toISOString(),
+                      observacaoFechamento: "Fechada automaticamente - Caixa Fechado (SISTEMA) como Crédito"
+                    });
+                  }
+                  const qArmOcupado = query(collection(db, "pdv_armarios"), where("status", "==", "ocupado"));
+                  const snapArm = await getDocs(qArmOcupado);
+                  for (const aDoc of snapArm.docs) {
+                    await updateDoc(aDoc.ref, {
+                      status: "livre",
+                      clienteNome: "",
+                      clienteEmail: "",
+                      clienteWhatsapp: "",
+                      clienteCpf: "",
+                      codigoSite: "",
+                      comandaAtualId: "",
+                      horaEntrada: null,
+                      eventDate: null,
+                      reservadoEm: null
+                    });
+                  }
+                } catch (eClean) {
+                  console.error("Erro na conciliação de caixa fechado:", eClean);
+                }
+              });
             }
           } else {
             setCaixaAberto((prev: boolean) => prev === false ? prev : false);
@@ -263,6 +305,28 @@ export function PDV() {
             setFuncionarioCaixa((prev: string) => prev === "" ? prev : "");
             setEventoCaixa((prev: any) => prev === null ? prev : null);
             setValorInicialCaixa((prev: number) => prev === 0 ? prev : 0);
+
+            // Conciliação de segurança caso o doc não exista
+            import("firebase/firestore").then(async ({ collection, query, where, getDocs, updateDoc }) => {
+              try {
+                const qArmOcupado = query(collection(db, "pdv_armarios"), where("status", "==", "ocupado"));
+                const snapArm = await getDocs(qArmOcupado);
+                for (const aDoc of snapArm.docs) {
+                  await updateDoc(aDoc.ref, {
+                    status: "livre",
+                    clienteNome: "",
+                    clienteEmail: "",
+                    clienteWhatsapp: "",
+                    clienteCpf: "",
+                    codigoSite: "",
+                    comandaAtualId: "",
+                    horaEntrada: null,
+                    eventDate: null,
+                    reservadoEm: null
+                  });
+                }
+              } catch (_) {}
+            });
           }
         });
       } catch (e) {
@@ -308,8 +372,143 @@ export function PDV() {
       const deterministicCaixaId = `cx_${horaAberturaIso.replace(/[^0-9]/g, '').slice(0, 14)}`;
       const reportDocRef = doc(db, "caixas_fechados", deterministicCaixaId);
       const reportSnap = await getDoc(reportDocRef);
+
+      const getShiftDateISO = () => {
+        if (eventoCaixa?.date) {
+          const d = String(eventoCaixa.date).trim();
+          if (d.includes('/')) {
+            const parts = d.split('/');
+            if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+          }
+          return d.split('T')[0];
+        }
+        return new Date().toISOString().split('T')[0];
+      };
+      const shiftDate = getShiftDateISO();
+
+      // Função central para fechar comandas pendentes como Crédito e liberar armários
+      const fecharComandasELiberarArmariosTurno = async (motivo: string) => {
+        // 1. Fechar todas as comandas pendentes como Crédito
+        const qPendentes = query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado", "reserva"]));
+        const snapPendentes = await getDocs(qPendentes);
+        let countFechadas = 0;
+        let totCredito = 0;
+
+        for (const cDoc of snapPendentes.docs) {
+          try {
+            const cData = cDoc.data() as any;
+            const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
+            const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
+            const descSafe = Number(cData?.desconto || 0);
+            const creditoVoucher = Number(cData?.creditoVoucher || 0);
+            const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
+
+            await updateDoc(cDoc.ref, {
+              status: "paga",
+              formaPagamento: "Crédito",
+              desconto: descSafe,
+              totalPago: totalLiquido,
+              horaSaida: dataFechamentoIso,
+              observacaoFechamento: motivo
+            });
+
+            totCredito += totalLiquido;
+            countFechadas++;
+          } catch (errCmd) {
+            console.error(`[AUTO-FECHAMENTO] Erro ao fechar comanda ${cDoc.id}:`, errCmd);
+          }
+        }
+
+        // 2. Liberar armários do turno (preservando reservas de eventos futuros)
+        const isFutureLockerReservation = (evDateStr?: string | null) => {
+          if (!evDateStr) return false;
+          let clean = String(evDateStr).split('T')[0].trim();
+          if (clean.includes('/')) {
+            const parts = clean.split('/');
+            if (parts.length === 3) clean = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+          }
+          return clean > shiftDate;
+        };
+
+        const snapArmarios = await getDocs(collection(db, 'pdv_armarios'));
+        let liberadosCount = 0;
+        for (const d of snapArmarios.docs) {
+          try {
+            const armData = d.data();
+            if (armData.status !== 'livre') {
+              if (armData.status === 'reservado' && isFutureLockerReservation(armData.eventDate)) {
+                console.log(`[AUTO-FECHAMENTO PDV] Preservando armário #${armData.numero} reservado para evento futuro (${armData.eventDate}).`);
+                continue;
+              }
+              if (armData.codigoSite) {
+                try {
+                  const compDocRef = doc(db, 'compras', armData.codigoSite);
+                  const compSnap = await getDoc(compDocRef);
+                  let targetRef = null;
+                  if (compSnap.exists()) {
+                    targetRef = compDocRef;
+                  } else {
+                    const qVoucher = query(collection(db, 'compras'), where('codigoIngresso', '==', armData.codigoSite));
+                    const snapVoucher = await getDocs(qVoucher);
+                    if (!snapVoucher.empty) {
+                      targetRef = snapVoucher.docs[0].ref;
+                    }
+                  }
+
+                  if (targetRef) {
+                    const targetSnap = await getDoc(targetRef);
+                    const targetData = targetSnap.data() as any;
+                    await updateDoc(targetRef, {
+                      usado: true,
+                      status: 'usado',
+                      validadoNoPDV: true,
+                      dataUso: dataFechamentoIso,
+                      dataUtilizacao: dataFechamentoIso,
+                      motivoBaixa: "Baixa automática no fechamento do caixa (SISTEMA) - no-show considerado utilizado",
+                      armarioAlocado: null
+                    });
+
+                    if (targetData?.orderId) {
+                      try {
+                        await updateDoc(doc(db, 'orders', targetData.orderId), {
+                          usado: true,
+                          status: 'usado',
+                          dataUso: dataFechamentoIso
+                        });
+                      } catch (errOrd) {}
+                    }
+                    console.log(`[AUTO-FECHAMENTO PDV] Compra ${armData.codigoSite} baixada automaticamente.`);
+                  }
+                } catch (errCompra) {
+                  console.error(`[AUTO-FECHAMENTO PDV] Erro ao dar baixa na compra ${armData.codigoSite}:`, errCompra);
+                }
+              }
+
+              await updateDoc(d.ref, {
+                status: 'livre',
+                clienteNome: '',
+                clienteEmail: '',
+                clienteWhatsapp: '',
+                clienteCpf: '',
+                codigoSite: '',
+                comandaAtualId: '',
+                horaEntrada: null,
+                eventDate: null,
+                reservadoEm: null
+              });
+              liberadosCount++;
+            }
+          } catch (errArm) {
+            console.error(`[AUTO-FECHAMENTO PDV] Erro ao liberar armário ${d.id}:`, errArm);
+          }
+        }
+
+        return { countFechadas, totCredito, liberadosCount };
+      };
+
       if (reportSnap.exists()) {
-        console.log(`[AUTO-FECHAMENTO PDV] Relatório determinístico ${deterministicCaixaId} já existe. Finalizando caixa sem duplicar.`);
+        console.log(`[AUTO-FECHAMENTO PDV] Relatório determinístico ${deterministicCaixaId} já existe. Finalizando caixa e garantindo limpeza de comandas e armários.`);
+        await fecharComandasELiberarArmariosTurno("Fechada automaticamente no encerramento do caixa (SISTEMA) como Crédito");
         await setDoc(caixaAtualRef, {
           aberto: false,
           dataFechamento: dataFechamentoIso,
@@ -325,37 +524,13 @@ export function PDV() {
         return;
       }
 
-      // 1. Carregar TODAS as comandas pendentes (aberta, reservado, reserva) e fechá-las como Débito
-      const qPendentes = query(collection(db, "comandas"), where("status", "in", ["aberta", "reservado", "reserva"]));
-      const snapPendentes = await getDocs(qPendentes);
-      let autoFechadasDebito = 0;
-      let totDebitoAuto = 0;
-
-      for (const cDoc of snapPendentes.docs) {
-        const cData = cDoc.data() as any;
-        const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
-        const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
-        const descSafe = Number(cData?.desconto || 0);
-        const creditoVoucher = Number(cData?.creditoVoucher || 0);
-        const totalLiquido = Math.max(0, cSubtotal + vEntrada - descSafe - creditoVoucher);
-
-        await updateDoc(cDoc.ref, {
-          status: "paga",
-          formaPagamento: "Débito",
-          desconto: descSafe,
-          totalPago: totalLiquido,
-          horaSaida: dataFechamentoIso,
-          observacaoFechamento: "Fechada automaticamente no encerramento do caixa (SISTEMA) como Débito"
-        });
-
-        totDebitoAuto += totalLiquido;
-        autoFechadasDebito++;
-      }
+      // 1. Fechar todas as comandas pendentes como Crédito e liberar armários
+      const { countFechadas: autoFechadasCredito, totCredito: totCreditoAuto, liberadosCount } = await fecharComandasELiberarArmariosTurno("Fechada automaticamente no encerramento do caixa (SISTEMA) como Crédito");
 
       // 2. Carregar comandas pagas do turno para apuração financeira do relatório
       let totDinheiro = 0;
-      let totMaquininha = totDebitoAuto;
-      let countComandas = autoFechadasDebito;
+      let totMaquininha = totCreditoAuto;
+      let countComandas = autoFechadasCredito;
       try {
         const qPagas = query(collection(db, "comandas"), where("status", "==", "paga"));
         const snapComandas = await getDocs(qPagas);
@@ -363,7 +538,7 @@ export function PDV() {
         snapComandas.docs.forEach(d => {
           const c = d.data() as any;
           const hSaida = c.horaSaida ? new Date(c.horaSaida) : new Date(0);
-          if (hSaida >= refDate && c.observacaoFechamento !== "Fechada automaticamente no encerramento do caixa (SISTEMA) como Débito") {
+          if (hSaida >= refDate && c.observacaoFechamento !== "Fechada automaticamente no encerramento do caixa (SISTEMA) como Crédito") {
             countComandas++;
             if (c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento)) {
               c.divisaoPagamento.forEach((dp: any) => {
@@ -507,7 +682,7 @@ export function PDV() {
         diffMaquininha: 0,
         observacao: obsTexto,
         justificativaDivergencia: obsTexto,
-        motivoFechamento: `Auto-fechado pelo SISTEMA após expiração do prazo de ${limiteHorasVal}h após o término do evento.`,
+        motivoFechamento: `Auto-fechado pelo SISTEMA após expiração do prazo de ${limiteHorasVal}h após o término do evento. Comandas em aberto fechadas em Crédito.`,
         autoFechado: true,
         comandas: countComandas,
         hasDivergence: false,
@@ -523,105 +698,11 @@ export function PDV() {
         funcionarioFechamento: "SISTEMA",
         autoFechado: true,
         fechamentoEmAndamento: false,
-        motivoFechamento: `Auto-fechado pelo SISTEMA por ultrapassar o limite de ${limiteHorasVal}h após o término do evento.`,
+        motivoFechamento: `Auto-fechado pelo SISTEMA por ultrapassar o limite de ${limiteHorasVal}h após o término do evento. Comandas em aberto fechadas em Crédito.`,
         observacao: obsTexto
       }, { merge: true });
 
-      // 5. Dar baixa nas compras online associadas e liberar armários do turno (preservando eventos futuros)
-      const getShiftDateISO = () => {
-        if (eventoCaixa?.date) {
-          const d = String(eventoCaixa.date).trim();
-          if (d.includes('/')) {
-            const parts = d.split('/');
-            if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-          }
-          return d.split('T')[0];
-        }
-        return new Date().toISOString().split('T')[0];
-      };
-      const shiftDate = getShiftDateISO();
-
-      const isFutureLockerReservation = (evDateStr?: string | null) => {
-        if (!evDateStr) return false;
-        let clean = String(evDateStr).split('T')[0].trim();
-        if (clean.includes('/')) {
-          const parts = clean.split('/');
-          if (parts.length === 3) clean = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-        }
-        return clean > shiftDate;
-      };
-
-      const snapArmarios = await getDocs(collection(db, 'pdv_armarios'));
-      let liberadosCount = 0;
-      for (const d of snapArmarios.docs) {
-        const armData = d.data();
-        if (armData.status !== 'livre') {
-          // NUNCA liberar ou dar baixa em reservas de eventos futuros
-          if (armData.status === 'reservado' && isFutureLockerReservation(armData.eventDate)) {
-            console.log(`[AUTO-FECHAMENTO PDV] Preservando armário #${armData.numero} reservado para evento futuro (${armData.eventDate}).`);
-            continue;
-          }
-          if (armData.codigoSite) {
-            try {
-              const compDocRef = doc(db, 'compras', armData.codigoSite);
-              const compSnap = await getDoc(compDocRef);
-              let targetRef = null;
-              if (compSnap.exists()) {
-                targetRef = compDocRef;
-              } else {
-                const qVoucher = query(collection(db, 'compras'), where('codigoIngresso', '==', armData.codigoSite));
-                const snapVoucher = await getDocs(qVoucher);
-                if (!snapVoucher.empty) {
-                  targetRef = snapVoucher.docs[0].ref;
-                }
-              }
-
-              if (targetRef) {
-                const targetSnap = await getDoc(targetRef);
-                const targetData = targetSnap.data() as any;
-                await updateDoc(targetRef, {
-                  usado: true,
-                  status: 'usado',
-                  validadoNoPDV: true,
-                  dataUso: dataFechamentoIso,
-                  dataUtilizacao: dataFechamentoIso,
-                  motivoBaixa: "Baixa automática no fechamento do caixa (SISTEMA) - no-show considerado utilizado",
-                  armarioAlocado: null
-                });
-
-                if (targetData?.orderId) {
-                  try {
-                    await updateDoc(doc(db, 'orders', targetData.orderId), {
-                      usado: true,
-                      status: 'usado',
-                      dataUso: dataFechamentoIso
-                    });
-                  } catch (errOrd) {}
-                }
-                console.log(`[AUTO-FECHAMENTO PDV] Compra ${armData.codigoSite} baixada automaticamente.`);
-              }
-            } catch (errCompra) {
-              console.error(`[AUTO-FECHAMENTO PDV] Erro ao dar baixa na compra ${armData.codigoSite}:`, errCompra);
-            }
-          }
-
-          await updateDoc(d.ref, {
-            status: 'livre',
-            clienteNome: '',
-            clienteEmail: '',
-            clienteWhatsapp: '',
-            clienteCpf: '',
-            codigoSite: '',
-            comandaAtualId: '',
-            horaEntrada: null,
-            eventDate: null,
-            reservadoEm: null
-          });
-          liberadosCount++;
-        }
-      }
-
-      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${autoFechadasDebito} comandas baixadas como Débito e ${liberadosCount} armários liberados.`);
+      console.log(`[AUTO-FECHAMENTO PDV] Caixa fechado automaticamente pelo SISTEMA. ${autoFechadasCredito} comandas baixadas como Crédito e ${liberadosCount} armários liberados.`);
 
       // 6. Enviar relatório completo por e-mail para o clube
       try {
