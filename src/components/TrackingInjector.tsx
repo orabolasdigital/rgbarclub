@@ -1,11 +1,32 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { db } from '../lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { Helmet } from 'react-helmet-async';
+import { useLocation } from 'react-router-dom';
+
+// Rotas institucionais neutras autorizadas para o Meta Pixel
+// Blindagem contra bloqueio por conteúdo adulto (Toys, BDSM, Sex Parties, etc.)
+const ALLOWED_META_PIXEL_ROUTES = [
+  '/',
+  '/inicio',
+  '/cardapio',
+  '/sobre',
+  '/regras',
+  '/politicas',
+  '/privacidade',
+  '/termos'
+];
+
+const isNeutralInstitutionalRoute = (pathname: string): boolean => {
+  const clean = pathname.toLowerCase().replace(/\/$/, '') || '/';
+  return ALLOWED_META_PIXEL_ROUTES.includes(clean);
+};
 
 export function TrackingInjector() {
+  const location = useLocation();
   const [tracking, setTracking] = useState<any>(null);
   const [shouldRenderPixels, setShouldRenderPixels] = useState(false);
+  const metaPixelInitializedRef = useRef(false);
 
   useEffect(() => {
     const fetchTracking = async () => {
@@ -43,6 +64,65 @@ export function TrackingInjector() {
     }
   }, [tracking, shouldRenderPixels]);
 
+  // Controle Seletivo e Blindagem do Meta Pixel (apenas rotas institucionais neutras)
+  useEffect(() => {
+    if (!shouldRenderPixels) return;
+
+    const pixelId = tracking?.metaPixel || '1398750418829354';
+    if (!pixelId) return;
+
+    const isAllowed = isNeutralInstitutionalRoute(location.pathname);
+
+    // Se estiver em rota adulta/pesada/restrita (ex: /toys, /loja, /evento/*, /agenda, /galeria, /guias, /pdv, /admin), não inicializar nem rastrear
+    if (!isAllowed) {
+      return;
+    }
+
+    // Inicialização do Meta Pixel sob demanda apenas em rota permitida
+    if (typeof window !== 'undefined') {
+      const w = window as any;
+      if (!w.fbq) {
+        (function(f: any, b: any, e: any, v: any, n?: any, t?: any, s?: any) {
+          if (f.fbq) return;
+          n = f.fbq = function() {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          };
+          if (!f._fbq) f._fbq = n;
+          n.push = n;
+          n.loaded = !0;
+          n.version = '2.0';
+          n.queue = [];
+          t = b.createElement(e);
+          t.async = !0;
+          t.src = v;
+          s = b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t, s);
+        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+      }
+
+      if (w.fbq) {
+        if (!metaPixelInitializedRef.current) {
+          // autoConfig: false desliga o crawler e scraping automático de campos de formulário pela Meta
+          w.fbq('init', pixelId, {}, { autoConfig: false });
+          metaPixelInitializedRef.current = true;
+        }
+
+        // Higienização de Metadados: envia apenas título e rota institucionais limpos
+        const cleanPath = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
+        let cleanTitle = 'RG Bar Club - Bar e Espaço Cultural';
+        if (cleanPath === '/cardapio') cleanTitle = 'Cardápio de Bebidas e Bar | RG Bar Club';
+        else if (cleanPath === '/sobre') cleanTitle = 'Sobre o Espaço | RG Bar Club';
+        else if (cleanPath === '/regras' || cleanPath === '/politicas') cleanTitle = 'Regras e Políticas | RG Bar Club';
+        else if (cleanPath === '/privacidade' || cleanPath === '/termos') cleanTitle = 'Privacidade e Termos | RG Bar Club';
+
+        w.fbq('track', 'PageView', {
+          page_title: cleanTitle,
+          page_location: window.location.origin + cleanPath
+        });
+      }
+    }
+  }, [location.pathname, tracking, shouldRenderPixels]);
+
   if (!tracking || !shouldRenderPixels) return null;
 
   return (
@@ -78,23 +158,7 @@ export function TrackingInjector() {
          </script>
       )}
 
-      {/* Meta Pixel */}
-      {tracking.metaPixel && (
-        <script>
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${tracking.metaPixel}');
-            fbq('track', 'PageView');
-          `}
-        </script>
-      )}
+      {/* Meta Pixel removido do Helmet global para controle condicional via useEffect nas rotas neutras */}
 
       {/* TikTok Pixel */}
       {tracking.tiktokPixel && (

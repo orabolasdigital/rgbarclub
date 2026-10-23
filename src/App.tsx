@@ -145,8 +145,8 @@ export default function App() {
 
   return (
     <HelmetProvider>
-      <TrackingInjector />
       <BrowserRouter>
+        <TrackingInjector />
         <ScrollToTop />
         <SubdomainHandler />
         <AgeGate />
