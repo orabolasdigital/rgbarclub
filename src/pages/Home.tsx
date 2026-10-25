@@ -89,11 +89,14 @@ export function Home() {
     }
 
     return {
+      theme: mCfg.theme || 'amber',
       badgeDate: mCfg.badgeDate || `COMUNICADO • ${spDay}`,
       badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'AVISO ESPECIAL',
       title: mCfg.title || 'COMUNICADO',
-      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : 'ESPECIAL',
-      message: mCfg.message || 'Informamos que o evento programado para hoje foi adiado ou suspenso. Acompanhe a agenda oficial para as próximas datas.',
+      subtitle: mCfg.subtitle || '',
+      highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : '',
+      showStarOutline: mCfg.showStarOutline ?? false,
+      message: mCfg.message || '',
       returnBadge: mCfg.returnBadge || 'RETORNO EM BREVE',
       agendaButtonText: mCfg.agendaButtonText || 'VER AGENDA DA SEMANA →',
       whatsappButtonText: mCfg.whatsappButtonText || 'DÚVIDAS NO WHATSAPP',
@@ -640,7 +643,9 @@ export function Home() {
             <div 
                 className={`w-full max-w-[1400px] rounded-none overflow-hidden relative ${
                     isMaintenanceDay 
-                        ? 'bg-gradient-to-b from-[#140e06] via-[#0d0904] to-[#080808] border-2 border-amber-500/80 shadow-[0_0_50px_rgba(245,158,11,0.25)] flex flex-col items-center text-center p-8 sm:p-12 md:p-16 min-h-[420px] md:min-h-[460px] justify-center' 
+                        ? (maintenanceProps.theme === 'red'
+                            ? 'bg-gradient-to-b from-[#180505] via-[#0d0404] to-[#080808] border-2 border-red-600/80 shadow-[0_0_50px_rgba(239,68,68,0.3)] flex flex-col items-center text-center p-8 sm:p-12 md:p-16 min-h-[420px] md:min-h-[460px] justify-center'
+                            : 'bg-gradient-to-b from-[#140e06] via-[#0d0904] to-[#080808] border-2 border-amber-500/80 shadow-[0_0_50px_rgba(245,158,11,0.25)] flex flex-col items-center text-center p-8 sm:p-12 md:p-16 min-h-[420px] md:min-h-[460px] justify-center')
                         : 'flex flex-col md:flex-row bg-[#080808] border border-transparent group evento-pulse-anim'
                 }`} 
                 id="eventoPrincipal"

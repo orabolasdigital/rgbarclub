@@ -29,6 +29,9 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     // MOCKUP DE MANUTENÇÃO (EVENTO DO DIA)
     maintenanceNotice: {
       enabled: true,
+      theme: 'amber',
+      subtitle: '',
+      showStarOutline: false,
       mode: 'days_of_week',
       dates: '',
       daysOfWeek: [1, 2],
@@ -847,9 +850,42 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                          </div>
                       </div>
 
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Tema / Cor do Banner</label>
+                            <select 
+                               value={formData.maintenanceNotice?.theme || 'amber'} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, theme: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500 font-oswald"
+                            >
+                               <option value="amber">Âmbar / Dourado Padrão</option>
+                               <option value="red">🔴 Vermelho Vibrante</option>
+                            </select>
+                         </div>
+                         <div className="sm:col-span-2 flex items-end pb-2">
+                            <label className="flex items-center gap-2 cursor-pointer">
+                               <input 
+                                  type="checkbox"
+                                  checked={!!formData.maintenanceNotice?.showStarOutline}
+                                  onChange={e => setFormData({
+                                     ...formData,
+                                     maintenanceNotice: { ...formData.maintenanceNotice, showStarOutline: e.target.checked }
+                                  })}
+                                  className="accent-red-500 w-4 h-4 cursor-pointer"
+                               />
+                               <span className="font-oswald text-xs uppercase tracking-wider text-gray-300">
+                                  ⭐ Exibir Estrela em Outline Pulsante
+                               </span>
+                            </label>
+                         </div>
+                      </div>
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                          <div>
-                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Título (Antes do Destaque)</label>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Título Principal</label>
                             <input 
                                type="text" 
                                value={formData.maintenanceNotice?.title || ''} 
@@ -858,9 +894,25 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                   maintenanceNotice: { ...formData.maintenanceNotice, title: e.target.value }
                                })}
                                className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
-                               placeholder="COMUNICADO:" 
+                               placeholder="Hoje estamos fechados" 
                             />
                          </div>
+                         <div>
+                            <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Subtítulo (Mesma Fonte Principal)</label>
+                            <input 
+                               type="text" 
+                               value={formData.maintenanceNotice?.subtitle || ''} 
+                               onChange={e => setFormData({
+                                  ...formData,
+                                  maintenanceNotice: { ...formData.maintenanceNotice, subtitle: e.target.value }
+                               })}
+                               className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500" 
+                               placeholder="Vote consciente" 
+                            />
+                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                          <div>
                             <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Palavra em Destaque (Dourado)</label>
                             <input 
@@ -894,6 +946,40 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                          <span className="block font-oswald uppercase text-xs text-gray-400 mb-2">Modelos Prontos (Clique para Carregar):</span>
                          <div className="flex flex-wrap items-center gap-3">
                             <button 
+                                type="button"
+                                onClick={() => {
+                                   const nowD = new Date();
+                                   const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                                   setFormData({
+                                      ...formData,
+                                      maintenanceNotice: {
+                                         enabled: true,
+                                         mode: 'always',
+                                         theme: 'red',
+                                         dates: tStr,
+                                         badgeDate: `COMUNICADO • ${tStr}`,
+                                         badgeStatus: 'CLUBE FECHADO HOJE',
+                                         title: 'Hoje estamos fechados',
+                                         subtitle: 'Vote consciente',
+                                         highlightWord: '',
+                                         showStarOutline: true,
+                                         message: 'Em respeito ao dia de votação e exercício da cidadania, hoje o clube estará fechado.',
+                                         returnBadge: 'RETORNO QUARTA-FEIRA',
+                                         agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                         whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                         whatsappNumber: '+5511926596659',
+                                         agendaUrl: '/agenda',
+                                         footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                         footerLine2: 'EXERÇA SEU VOTO COM CONSCIÊNCIA!'
+                                       }
+                                   });
+                                }}
+                                className="font-oswald text-xs uppercase tracking-wider text-white bg-red-600 hover:bg-red-500 px-3.5 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
+                             >
+                                🗳️ Eleições / Vote Consciente (Tema Vermelho)
+                             </button>
+
+                             <button 
                                type="button"
                                onClick={() => {
                                   const nowD = new Date();
