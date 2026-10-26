@@ -16,7 +16,13 @@ import {
   Wine,
   Percent,
   CheckCircle,
-  WarningCircle
+  WarningCircle,
+  Users,
+  Target,
+  Flame,
+  ShieldStar,
+  Sliders,
+  CalendarCheck
 } from '@phosphor-icons/react';
 import { 
   BarChart, 
@@ -36,6 +42,14 @@ import {
   COMPOSICAO_ANUAL,
   HISTORICO_CATEGORIAS_MES,
   BALCAO_PDV_2026_DETALHE,
+  HISTORICO_DIAS_SEMANA,
+  HISTORICO_DIAS_ENTRADAS_BAR,
+  CORRELACOES_TEMAS,
+  MEDIAS_NOITE_2026,
+  calcularMetaInteligenteMes,
+  getChartDataFaturamentoDias,
+  getChartDataPublicoDias,
+  getChartDataEntradasBarDia,
   METADADOS_HISTORICO, 
   formatarBRL, 
   formatarNumeroBRL,
@@ -51,18 +65,35 @@ interface PDVHistoricoMetricasProps {
 
 export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasProps) {
   const isLight = theme === 'light';
-  const [subTab, setSubTab] = useState<'tabela' | 'grafico_linhas' | 'grafico_anos' | 'entradas_bar' | 'regras'>('tabela');
+  const [subTab, setSubTab] = useState<'tabela' | 'entradas_bar' | 'dias_semana' | 'grafico_linhas' | 'grafico_anos' | 'regras'>('tabela');
   const [isExpanded, setIsExpanded] = useState(true);
   const [anoSelecionadoMix, setAnoSelecionadoMix] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
+  
+  // Estado para análise de dias da semana
+  const [graficoDiasModo, setGraficoDiasModo] = useState<'faturamento' | 'publico'>('faturamento');
+  const [anoDiasMix, setAnoDiasMix] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
+  const [mesSimulador, setMesSimulador] = useState<number>(new Date().getMonth() + 1);
 
   const chartDataMeses = getChartDataMesAMes();
   const chartDataAnos = getChartDataCrescimentoAnual();
   const chartDataEntradasBar = getChartDataEntradasVsBar();
   const chartDataMixMeses = getChartDataMesAMesEntradasBar(anoSelecionadoMix);
+  
+  const chartDataFaturamentoDias = getChartDataFaturamentoDias();
+  const chartDataPublicoDias = getChartDataPublicoDias();
+  const chartDataEntradasBarDias = getChartDataEntradasBarDia(anoDiasMix);
+
+  // Projeção Inteligente de Meta para o Mês Selecionado
+  const metaInteligente = calcularMetaInteligenteMes(mesSimulador, 2026);
 
   const cardBg = isLight ? 'bg-white border-slate-200 text-slate-900 shadow-sm' : 'bg-[#111] border-white/10 text-white shadow-md';
   const headerBg = isLight ? 'bg-slate-100 text-slate-800' : 'bg-white/5 text-gray-200';
   const borderLight = isLight ? 'border-slate-200' : 'border-white/10';
+
+  const nomesMeses = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
 
   return (
     <div className={`w-full rounded-2xl border transition-all ${cardBg} mb-8 overflow-hidden`}>
@@ -82,7 +113,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
               </span>
             </div>
             <p className={`text-xs font-barlow mt-0.5 ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
-              Inteligência financeira multianual: comparativo mensal, evolução de caixa e divisão entre Ingressos e Bar.
+              Inteligência financeira multianual: comparativo mensal, evolução de caixa, dias da semana e metas dinâmicas.
             </p>
           </div>
         </div>
@@ -98,7 +129,17 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
               }`}
             >
-              <Table size={14} /> Tabela
+              <Table size={14} /> Mês a Mês
+            </button>
+            <button
+              onClick={() => setSubTab('dias_semana')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                subTab === 'dias_semana'
+                  ? 'bg-[#ff4d00] text-white font-bold shadow-sm'
+                  : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <CalendarCheck size={14} weight="bold" /> Dias & Metas
             </button>
             <button
               onClick={() => setSubTab('entradas_bar')}
@@ -274,7 +315,408 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 2: MIX DE FATURAMENTO (ENTRADAS VS BAR & CONSUMAÇÃO) */}
+          {/* ABA 2: DIAS DA SEMANA, MÉDIAS POR NOITE & METAS INTELIGENTES */}
+          {subTab === 'dias_semana' && (
+            <div className="space-y-6">
+              {/* CARDS DAS MÉDIAS REAIS POR DIA DA SEMANA (2026) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {/* QUARTA */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase font-bold text-[#ff4d00] flex items-center gap-1">
+                      <Flame size={14} weight="fill" /> Quarta-feira
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400">
+                      Hot Men
+                    </span>
+                  </div>
+                  <div className="font-oswald text-lg font-bold text-[#ff4d00] mt-2">
+                    {formatarBRL(MEDIAS_NOITE_2026.quarta.mediaPorNoite)} <span className="text-xs text-gray-400 font-normal">/noite</span>
+                  </div>
+                  <div className="text-[11px] font-barlow text-gray-400 mt-1 space-y-0.5">
+                    <div>Público Médio: <strong className="text-white font-medium">~7,3 pessoas</strong></div>
+                    <div>Ticket Médio: <strong className="text-white font-medium">R$ 77,84</strong></div>
+                    <div className="text-[10px] text-gray-500 italic mt-1">Herda o público da antiga segunda-feira</div>
+                  </div>
+                </div>
+
+                {/* QUINTA */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase font-bold text-amber-500 flex items-center gap-1">
+                      <ShieldStar size={14} weight="fill" /> Quinta-feira
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">
+                      Stank Gear
+                    </span>
+                  </div>
+                  <div className="font-oswald text-lg font-bold text-amber-500 mt-2">
+                    {formatarBRL(MEDIAS_NOITE_2026.quinta.mediaPorNoite)} <span className="text-xs text-gray-400 font-normal">/noite</span>
+                  </div>
+                  <div className="text-[11px] font-barlow text-gray-400 mt-1 space-y-0.5">
+                    <div>Público Médio: <strong className="text-white font-medium">~14,2 pessoas</strong></div>
+                    <div>Ticket Médio: <strong className="text-white font-medium">R$ 83,77</strong></div>
+                    <div className="text-[10px] text-emerald-400 font-medium mt-1">+212% de alta vs 2022</div>
+                  </div>
+                </div>
+
+                {/* SEXTA */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase font-bold text-purple-400 flex items-center gap-1">
+                      <Wine size={14} weight="fill" /> Sexta-feira
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400">
+                      Temáticas
+                    </span>
+                  </div>
+                  <div className="font-oswald text-lg font-bold text-purple-400 mt-2">
+                    {formatarBRL(MEDIAS_NOITE_2026.sexta.mediaPorNoite)} <span className="text-xs text-gray-400 font-normal">/noite</span>
+                  </div>
+                  <div className="text-[11px] font-barlow text-gray-400 mt-1 space-y-0.5">
+                    <div>Público Médio: <strong className="text-white font-medium">~16,7 pessoas</strong></div>
+                    <div>Ticket Médio: <strong className="text-white font-medium">R$ 89,57</strong></div>
+                    <div className="text-[10px] text-gray-500 italic mt-1">Abertura do fim de semana</div>
+                  </div>
+                </div>
+
+                {/* SÁBADO (DESTAQUE) */}
+                <div className={`p-4 rounded-xl border border-[#ff4d00]/50 bg-gradient-to-br from-[#ff4d00]/20 via-transparent to-transparent shadow-md`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase font-bold text-[#ff4d00] flex items-center gap-1">
+                      <Sparkle size={14} weight="fill" /> Sábado (Pico)
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#ff4d00] text-white">
+                      O Gigante
+                    </span>
+                  </div>
+                  <div className="font-oswald text-lg font-bold text-[#ff4d00] mt-2">
+                    {formatarBRL(MEDIAS_NOITE_2026.sabado.mediaPorNoite)} <span className="text-xs text-gray-400 font-normal">/noite</span>
+                  </div>
+                  <div className="text-[11px] font-barlow text-gray-300 mt-1 space-y-0.5">
+                    <div>Público Médio: <strong className="text-[#ff4d00] font-bold">~36,7 pessoas</strong></div>
+                    <div>Ticket Médio: <strong className="text-emerald-400 font-bold">R$ 97,20</strong></div>
+                    <div className="text-[10px] text-gray-300 font-bold mt-1">46,8% do faturamento da casa</div>
+                  </div>
+                </div>
+
+                {/* DOMINGO */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase font-bold text-blue-400 flex items-center gap-1">
+                      <Calendar size={14} weight="fill" /> Domingo
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">
+                      Matinê / Day
+                    </span>
+                  </div>
+                  <div className="font-oswald text-lg font-bold text-blue-400 mt-2">
+                    {formatarBRL(MEDIAS_NOITE_2026.domingo.mediaPorNoite)} <span className="text-xs text-gray-400 font-normal">/noite</span>
+                  </div>
+                  <div className="text-[11px] font-barlow text-gray-400 mt-1 space-y-0.5">
+                    <div>Público Médio: <strong className="text-white font-medium">~20,4 pessoas</strong></div>
+                    <div>Ticket Médio: <strong className="text-white font-medium">R$ 82,73</strong></div>
+                    <div className="text-[10px] text-blue-400 font-medium mt-1">R$ 33,7k em 2026 (Nova Linha)</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* SIMULADOR DE METAS INTELIGENTES DINÂMICAS */}
+              <div className={`p-5 rounded-2xl border ${borderLight} ${isLight ? 'bg-gradient-to-r from-orange-50/50 via-slate-50 to-white' : 'bg-gradient-to-r from-white/[0.03] via-black/40 to-white/[0.02]'} space-y-4`}>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Target size={20} className="text-[#ff4d00]" weight="bold" />
+                      <h4 className="font-oswald text-base uppercase tracking-wider font-bold">
+                        Simulador & Algoritmo de Meta Mensal Dinâmica
+                      </h4>
+                      <span className="text-[9px] font-oswald uppercase tracking-widest px-2 py-0.5 rounded bg-emerald-500 text-black font-bold">
+                        IA PREDITIVA
+                      </span>
+                    </div>
+                    <p className="text-xs font-barlow text-gray-400 mt-0.5">
+                      Substitui metas estáticas manuais calculando o potencial exato a partir dos dias do calendário e da sazonalidade histórica.
+                    </p>
+                  </div>
+
+                  {/* SELETOR DE MÊS */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-barlow text-gray-400">Mês Selecionado:</span>
+                    <select
+                      value={mesSimulador}
+                      onChange={(e) => setMesSimulador(Number(e.target.value))}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-oswald uppercase font-bold cursor-pointer ${
+                        isLight ? 'bg-white border-slate-300 text-slate-800' : 'bg-black/60 border-white/20 text-white'
+                      }`}
+                    >
+                      {nomesMeses.map((nome, idx) => (
+                        <option key={idx + 1} value={idx + 1}>
+                          {nome}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* RESULTADO DA PROJEÇÃO INTELIGENTE */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+                  <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-white shadow-sm' : 'bg-black/40'}`}>
+                    <div className="text-[11px] font-oswald uppercase tracking-wider text-gray-400">
+                      Meta de Faturamento Sugerida
+                    </div>
+                    <div className="font-oswald text-2xl font-bold text-[#ff4d00] mt-1">
+                      {formatarBRL(metaInteligente.metaSugeridaFaturamento)}
+                    </div>
+                    <div className="text-[10px] font-barlow text-gray-400 mt-1">
+                      Fator Sazonal: <strong className={metaInteligente.sazonalidadeFator >= 1 ? 'text-emerald-400' : 'text-amber-400'}>
+                        {((metaInteligente.sazonalidadeFator - 1) * 100).toFixed(0)}%
+                      </strong> ({metaInteligente.sazonalidadeDescricao})
+                    </div>
+                  </div>
+
+                  <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-white shadow-sm' : 'bg-black/40'}`}>
+                    <div className="text-[11px] font-oswald uppercase tracking-wider text-gray-400">
+                      Meta de Clientes / Entradas
+                    </div>
+                    <div className="font-oswald text-2xl font-bold text-white mt-1">
+                      {metaInteligente.metaSugeridaClientes} <span className="text-xs text-gray-400 font-normal">clientes</span>
+                    </div>
+                    <div className="text-[10px] font-barlow text-gray-400 mt-1">
+                      Ticket Médio Esperado: <strong className="text-emerald-400 font-medium">{formatarBRL(metaInteligente.ticketMedioEsperado)}</strong>
+                    </div>
+                  </div>
+
+                  <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-white shadow-sm' : 'bg-black/40'}`}>
+                    <div className="text-[11px] font-oswald uppercase tracking-wider text-gray-400">
+                      Mix Previsto na Meta
+                    </div>
+                    <div className="space-y-1 mt-1 text-xs font-barlow">
+                      <div className="flex justify-between">
+                        <span className="text-[#ff4d00] font-semibold">🎟️ Ingressos (66%):</span>
+                        <strong className="font-oswald text-[#ff4d00]">{formatarBRL(metaInteligente.participacaoEsperada.entradasValor)}</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-amber-400 font-semibold">🍺 Bar (34%):</span>
+                        <strong className="font-oswald text-amber-400">{formatarBRL(metaInteligente.participacaoEsperada.barValor)}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-white shadow-sm' : 'bg-black/40'}`}>
+                    <div className="text-[11px] font-oswald uppercase tracking-wider text-gray-400">
+                      Distribuição Diária Recomendada
+                    </div>
+                    <div className="space-y-0.5 mt-1 text-[11px] font-barlow text-gray-300">
+                      <div className="flex justify-between"><span>Quarta:</span> <strong className="font-oswald text-[#ff4d00]">{formatarBRL(metaInteligente.metaDiariaSugerida.quarta)}</strong></div>
+                      <div className="flex justify-between"><span>Quinta:</span> <strong className="font-oswald text-amber-400">{formatarBRL(metaInteligente.metaDiariaSugerida.quinta)}</strong></div>
+                      <div className="flex justify-between"><span>Sexta:</span> <strong className="font-oswald text-purple-400">{formatarBRL(metaInteligente.metaDiariaSugerida.sexta)}</strong></div>
+                      <div className="flex justify-between"><span>Sábado:</span> <strong className="font-oswald text-emerald-400 font-bold">{formatarBRL(metaInteligente.metaDiariaSugerida.sabado)}</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* GRÁFICO COMPARATIVO POR DIA DA SEMANA (FATURAMENTO VS PÚBLICO) */}
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-oswald text-sm uppercase tracking-wider font-bold">
+                      {graficoDiasModo === 'faturamento' ? 'Faturamento por Dia da Semana (2022 a 2026)' : 'Evolução do Público por Dia da Semana (2022 a 2026)'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className={`flex p-1 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-100' : 'bg-black/40'}`}>
+                      <button
+                        onClick={() => setGraficoDiasModo('faturamento')}
+                        className={`px-3 py-1 rounded-lg text-xs font-oswald uppercase transition-all cursor-pointer ${
+                          graficoDiasModo === 'faturamento'
+                            ? 'bg-[#ff4d00] text-white font-bold'
+                            : isLight ? 'text-slate-600' : 'text-gray-400'
+                        }`}
+                      >
+                        Faturamento (R$)
+                      </button>
+                      <button
+                        onClick={() => setGraficoDiasModo('publico')}
+                        className={`px-3 py-1 rounded-lg text-xs font-oswald uppercase transition-all cursor-pointer ${
+                          graficoDiasModo === 'publico'
+                            ? 'bg-[#ff4d00] text-white font-bold'
+                            : isLight ? 'text-slate-600' : 'text-gray-400'
+                        }`}
+                      >
+                        Público (Clientes)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`p-4 rounded-xl border ${borderLight} h-80 w-full`}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart 
+                      data={graficoDiasModo === 'faturamento' ? chartDataFaturamentoDias : chartDataPublicoDias} 
+                      margin={{ top: 15, right: 20, left: 15, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#e2e8f0' : '#222'} vertical={false} />
+                      <XAxis dataKey="dia" stroke={isLight ? '#64748b' : '#666'} tick={{ fill: isLight ? '#475569' : '#888', fontSize: 12, fontWeight: 'bold' }} />
+                      <YAxis 
+                        stroke={isLight ? '#64748b' : '#666'} 
+                        tick={{ fill: isLight ? '#475569' : '#888', fontSize: 10 }}
+                        tickFormatter={(val) => graficoDiasModo === 'faturamento' ? `R$ ${(val / 1000).toFixed(0)}k` : `${val}`}
+                      />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: isLight ? '#ffffff' : '#0d0d0d', 
+                          borderColor: isLight ? '#cbd5e1' : '#333', 
+                          color: isLight ? '#0f172a' : '#ffffff',
+                          fontSize: '12px',
+                          borderRadius: '8px'
+                        }}
+                        formatter={(val: any) => [
+                          graficoDiasModo === 'faturamento' ? formatarBRL(Number(val)) : `${Number(val)} clientes`,
+                          ''
+                        ]}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                      <Bar dataKey="2022" fill="#94a3b8" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="2023" fill="#3b82f6" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="2024" fill="#a855f7" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="2025" fill="#10b981" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="2026*" fill="#ff4d00" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* TABELA DE FATURAMENTO POR DIA DA SEMANA */}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-barlow border-collapse">
+                  <thead>
+                    <tr className={`border-b ${borderLight} ${headerBg} font-oswald uppercase text-[11px] tracking-wider`}>
+                      <th className="py-2.5 px-3">Dia da Semana</th>
+                      <th className="py-2.5 px-3">Evento / Correlação</th>
+                      <th className="py-2.5 px-3 text-right">2022</th>
+                      <th className="py-2.5 px-3 text-right">2023</th>
+                      <th className="py-2.5 px-3 text-right">2024</th>
+                      <th className="py-2.5 px-3 text-right">2025</th>
+                      <th className="py-2.5 px-3 text-right text-[#ff4d00]">2026* (Parcial)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {HISTORICO_DIAS_SEMANA.map((d) => (
+                      <tr key={d.diaId} className="hover:bg-white/[0.03] transition-colors">
+                        <td className="py-2.5 px-3 font-semibold font-oswald text-sm">
+                          {d.diaNome}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            d.diaId === 'sab' 
+                              ? 'bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30' 
+                              : d.diaId === 'qui' || d.diaId === 'ter'
+                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              : d.diaId === 'qua' || d.diaId === 'seg'
+                              ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                              : 'bg-white/10 text-gray-300'
+                          }`}>
+                            {d.correlacaoTema}
+                          </span>
+                        </td>
+                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
+                          {formatarBRL(d.f2022)}
+                        </td>
+                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
+                          {formatarBRL(d.f2023)}
+                        </td>
+                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
+                          {formatarBRL(d.f2024)}
+                        </td>
+                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
+                          {formatarBRL(d.f2025)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-bold text-[#ff4d00] font-oswald text-sm">
+                          {formatarBRL(d.f2026)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className={`border-t-2 ${borderLight} font-oswald uppercase text-xs font-bold ${isLight ? 'bg-slate-100' : 'bg-white/5'}`}>
+                      <td className="py-3 px-3" colSpan={2}>Total dos Produtos Classificados</td>
+                      <td className="py-3 px-3 text-right">{formatarBRL(172196.75)}</td>
+                      <td className="py-3 px-3 text-right">{formatarBRL(244662.68)}</td>
+                      <td className="py-3 px-3 text-right">{formatarBRL(279968.76)}</td>
+                      <td className="py-3 px-3 text-right">{formatarBRL(324587.58)}</td>
+                      <td className="py-3 px-3 text-right text-[#ff4d00] text-sm">
+                        {formatarBRL(327134.11)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              {/* SEÇÃO INGRESSOS VS BAR POR DIA DA SEMANA */}
+              <div className={`p-4 md:p-5 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'} space-y-4`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-oswald text-sm uppercase tracking-wider font-bold flex items-center gap-2">
+                      <Ticket size={18} className="text-[#ff4d00]" />
+                      Divisão Entradas vs Bar por Dia da Semana
+                    </h4>
+                    <p className="text-xs font-barlow text-gray-400">
+                      Veja a proporção de bilheteria e consumo de bar em cada dia da semana ao longo dos anos.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
+                    {(['2026', '2025', '2024', '2023', '2022'] as const).map((ano) => (
+                      <button
+                        key={ano}
+                        onClick={() => setAnoDiasMix(ano)}
+                        className={`px-3 py-1 rounded-lg text-xs font-oswald font-bold transition-all cursor-pointer ${
+                          anoDiasMix === ano
+                            ? 'bg-[#ff4d00] text-white shadow-sm'
+                            : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        {ano}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-barlow border-collapse">
+                    <thead>
+                      <tr className={`border-b ${borderLight} font-oswald uppercase text-[10px] text-gray-400`}>
+                        <th className="py-2 px-3">Dia</th>
+                        <th className="py-2 px-3 text-right text-[#ff4d00]">Entradas (R$)</th>
+                        <th className="py-2 px-3 text-right text-amber-500">Bar (R$)</th>
+                        {anoDiasMix === '2026' && (
+                          <th className="py-2 px-3 text-right text-blue-400">Balcão PDV (30%)</th>
+                        )}
+                        <th className="py-2 px-3 text-right">Total (R$)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {chartDataEntradasBarDias.map((item) => (
+                        <tr key={item.dia} className="hover:bg-white/[0.02]">
+                          <td className="py-2 px-3 font-semibold">{item.dia}</td>
+                          <td className="py-2 px-3 text-right font-medium text-[#ff4d00]">{formatarBRL(item.entradas)}</td>
+                          <td className="py-2 px-3 text-right font-medium text-amber-500">{formatarBRL(item.bar)}</td>
+                          {anoDiasMix === '2026' && (
+                            <td className="py-2 px-3 text-right font-medium text-blue-400">{formatarBRL(item.pdv)}</td>
+                          )}
+                          <td className="py-2 px-3 text-right font-bold">{formatarBRL(item.total)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ABA 3: MIX DE FATURAMENTO (ENTRADAS VS BAR & CONSUMAÇÃO) */}
           {subTab === 'entradas_bar' && (
             <div className="space-y-6">
               {/* CARDS DE DESTAQUE DO MIX */}
@@ -553,7 +995,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 3: GRÁFICO DE CURVAS MENSAIS MULTIANUAIS */}
+          {/* ABA 4: GRÁFICO DE CURVAS MENSAIS MULTIANUAIS */}
           {subTab === 'grafico_linhas' && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs font-barlow text-gray-500">
@@ -596,7 +1038,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 4: GRÁFICO DE CRESCIMENTO ANUAL */}
+          {/* ABA 5: GRÁFICO DE CRESCIMENTO ANUAL */}
           {subTab === 'grafico_anos' && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs font-barlow text-gray-500">
@@ -638,7 +1080,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 5: NOTAS METODOLÓGICAS E REGRAS */}
+          {/* ABA 6: NOTAS METODOLÓGICAS E REGRAS */}
           {subTab === 'regras' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className={`p-4 rounded-xl border ${borderLight} flex flex-col gap-2.5 ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
@@ -650,7 +1092,13 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   <li><strong>Complemento PDV:</strong> Adicionados 30% do faturamento registrado no Balcão PDV exclusivamente nos meses de Junho, Julho, Agosto, Setembro e Outubro de 2026 (R$ 20.520,30 adicionados).</li>
                   <li><strong>Projeção de Fim de Ano:</strong> Novembro e Dezembro de 2026 mantidos como projeções estimadas com base no histórico do DataCaixa.</li>
                   <li><strong>Ajuste Operacional:</strong> R$ 219,00 avulso na segunda-feira reservado para conciliação contábil geral.</li>
-                  <li><strong>Divisão Ingressos vs Bar:</strong> Entradas apuradas exclusivamente no grupo ENTRADAS (~66%), enquanto Bar e consumo apurados nos demais grupos de produtos (~34%).</li>
+                  <li><strong>Correlações de Temas:</strong>
+                    <ul className="list-circle pl-4 mt-1 space-y-0.5">
+                      <li>Segunda-feira ➔ Correlacionada com <strong>Hot Men</strong> (Quarta-feira).</li>
+                      <li>Terça-feira ➔ Correlacionada com <strong>Stank Gear</strong> (Quinta-feira).</li>
+                      <li>Sábado ➔ Eventos de maior rentabilidade e ticket médio recorde (R$ 97,20).</li>
+                    </ul>
+                  </li>
                 </ul>
               </div>
 
