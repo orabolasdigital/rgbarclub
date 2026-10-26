@@ -907,3 +907,182 @@ export function getChartDataPublicoDias() {
 export function getChartDataEntradasBarDia(ano: '2022' | '2023' | '2024' | '2025' | '2026') {
   return HISTORICO_DIAS_ENTRADAS_BAR[ano] || [];
 }
+
+
+// ==========================================
+// ANÁLISE DOS TIPOS DE INGRESSO (2022 - 2026)
+// ==========================================
+
+export interface TipoIngressoDiaItem {
+  dia: string;
+  balcao: number;
+  promo: number;
+  vip: number;
+  site: number;
+  aConferir: number;
+  pdv30?: number;
+  total: number;
+}
+
+export interface ResumoTipoIngressoAno {
+  ano: string;
+  balcao: number;
+  promo: number;
+  vip: number;
+  site: number;
+  aConferir: number;
+  total: number;
+  balcaoPct?: number;
+  sitePct?: number;
+  vipPct?: number;
+  promoPct?: number;
+}
+
+export const HISTORICO_TIPOS_INGRESSO_POR_ANO: Record<'2022' | '2023' | '2024' | '2025' | '2026', TipoIngressoDiaItem[]> = {
+  '2022': [
+    { dia: 'Seg', balcao: 334, promo: 0, vip: 90, site: 1, aConferir: 0, total: 425 },
+    { dia: 'Ter', balcao: 275, promo: 0, vip: 26, site: 0, aConferir: 0, total: 301 },
+    { dia: 'Qua', balcao: 425, promo: 0, vip: 94, site: 5, aConferir: 0, total: 524 },
+    { dia: 'Qui', balcao: 231, promo: 0, vip: 29, site: 82, aConferir: 0, total: 342 },
+    { dia: 'Sex', balcao: 648, promo: 0, vip: 73, site: 2, aConferir: 0, total: 723 },
+    { dia: 'Sáb', balcao: 563, promo: 0, vip: 57, site: 0, aConferir: 0, total: 620 },
+    { dia: 'Dom', balcao: 3, promo: 0, vip: 2, site: 0, aConferir: 0, total: 5 }
+  ],
+  '2023': [
+    { dia: 'Seg', balcao: 182, promo: 0, vip: 46, site: 0, aConferir: 0, total: 228 },
+    { dia: 'Ter', balcao: 286, promo: 0, vip: 17, site: 34, aConferir: 0, total: 337 },
+    { dia: 'Qua', balcao: 542, promo: 0, vip: 68, site: 19, aConferir: 0, total: 629 },
+    { dia: 'Qui', balcao: 216, promo: 0, vip: 38, site: 298, aConferir: 0, total: 552 },
+    { dia: 'Sex', balcao: 865, promo: 1, vip: 52, site: 0, aConferir: 13, total: 931 },
+    { dia: 'Sáb', balcao: 957, promo: 11, vip: 66, site: 0, aConferir: 0, total: 1034 },
+    { dia: 'Dom', balcao: 14, promo: 0, vip: 0, site: 0, aConferir: 0, total: 14 }
+  ],
+  '2024': [
+    { dia: 'Seg', balcao: 14, promo: 9, vip: 7, site: 0, aConferir: 0, total: 30 },
+    { dia: 'Ter', balcao: 118, promo: 7, vip: 19, site: 28, aConferir: 131, total: 303 },
+    { dia: 'Qua', balcao: 204, promo: 21, vip: 41, site: 27, aConferir: 221, total: 514 },
+    { dia: 'Qui', balcao: 332, promo: 23, vip: 49, site: 43, aConferir: 369, total: 816 },
+    { dia: 'Sex', balcao: 339, promo: 189, vip: 68, site: 70, aConferir: 359, total: 1025 },
+    { dia: 'Sáb', balcao: 545, promo: 314, vip: 88, site: 149, aConferir: 261, total: 1357 },
+    { dia: 'Dom', balcao: 0, promo: 0, vip: 8, site: 0, aConferir: 0, total: 8 }
+  ],
+  '2025': [
+    { dia: 'Seg', balcao: 6, promo: 0, vip: 1, site: 0, aConferir: 1, total: 8 },
+    { dia: 'Ter', balcao: 196, promo: 0, vip: 6, site: 34, aConferir: 0, total: 236 },
+    { dia: 'Qua', balcao: 305, promo: 4, vip: 22, site: 58, aConferir: 5, total: 394 },
+    { dia: 'Qui', balcao: 544, promo: 3, vip: 32, site: 95, aConferir: 35, total: 709 },
+    { dia: 'Sex', balcao: 762, promo: 17, vip: 54, site: 142, aConferir: 26, total: 1001 },
+    { dia: 'Sáb', balcao: 1074, promo: 28, vip: 68, site: 481, aConferir: 90, total: 1741 },
+    { dia: 'Dom', balcao: 0, promo: 0, vip: 0, site: 0, aConferir: 0, total: 0 }
+  ],
+  '2026': [
+    { dia: 'Seg', balcao: 2, promo: 0, vip: 0, site: 0, aConferir: 0, pdv30: 0, total: 2 },
+    { dia: 'Ter', balcao: 0, promo: 0, vip: 0, site: 0, aConferir: 0, pdv30: 0, total: 0 },
+    { dia: 'Qua', balcao: 169, promo: 75, vip: 9, site: 24, aConferir: 18, pdv30: 17.4, total: 312.4 },
+    { dia: 'Qui', balcao: 417, promo: 0, vip: 22, site: 92, aConferir: 63, pdv30: 17.7, total: 611.7 },
+    { dia: 'Sex', balcao: 500, promo: 0, vip: 23, site: 113, aConferir: 42, pdv30: 41.1, total: 719.1 },
+    { dia: 'Sáb', balcao: 985, promo: 0, vip: 61, site: 394, aConferir: 49, pdv30: 87.9, total: 1576.9 },
+    { dia: 'Dom', balcao: 279, promo: 4, vip: 21, site: 42, aConferir: 31, pdv30: 30.9, total: 407.9 }
+  ]
+};
+
+export const RESUMO_ANUAL_TIPOS_INGRESSO: ResumoTipoIngressoAno[] = [
+  {
+    ano: '2022',
+    balcao: 2479,
+    promo: 0,
+    vip: 371,
+    site: 90,
+    aConferir: 0,
+    total: 2940,
+    balcaoPct: 84.32,
+    sitePct: 3.06,
+    vipPct: 12.62,
+    promoPct: 0.00
+  },
+  {
+    ano: '2023',
+    balcao: 3062,
+    promo: 12,
+    vip: 287,
+    site: 351,
+    aConferir: 13,
+    total: 3725,
+    balcaoPct: 82.20,
+    sitePct: 9.42,
+    vipPct: 7.70,
+    promoPct: 0.32
+  },
+  {
+    ano: '2024*',
+    balcao: 1552,
+    promo: 563,
+    vip: 280,
+    site: 317,
+    aConferir: 1341,
+    total: 4053,
+    balcaoPct: 38.29,
+    sitePct: 7.82,
+    vipPct: 6.91,
+    promoPct: 13.89
+  },
+  {
+    ano: '2025*',
+    balcao: 2887,
+    promo: 52,
+    vip: 183,
+    site: 810,
+    aConferir: 157,
+    total: 4089,
+    balcaoPct: 70.60,
+    sitePct: 19.81,
+    vipPct: 4.48,
+    promoPct: 1.27
+  },
+  {
+    ano: '2026',
+    balcao: 2352,
+    promo: 79,
+    vip: 136,
+    site: 665,
+    aConferir: 203,
+    total: 3435,
+    balcaoPct: 68.47,
+    sitePct: 19.36,
+    vipPct: 3.96,
+    promoPct: 2.30
+  }
+];
+
+export const PARTICIPACAO_CANAIS_2026 = {
+  balcao: { total: 2352, percentual: 68.47, descricao: 'Portaria & Balcão Físico' },
+  site: { total: 665, percentual: 19.36, descricao: 'Site & Vendas Antecipadas (+800% vs 2022)' },
+  vip: { total: 136, percentual: 3.96, descricao: 'VIP & Convidados / Cortesias' },
+  promo: { total: 79, percentual: 2.30, descricao: 'Promocional & Listas de Desconto' },
+  aConferir: { total: 203, percentual: 5.91, descricao: 'Fidelidade, Grupos e Condições Especiais' },
+  complementoPDV: { total: 195, descricao: '30% das 650 entradas do Balcão PDV' },
+  totalGeral: 3630
+};
+
+export const METAS_PROPORCIONAIS_TIPOS_2026 = {
+  quarta: { balcao: 5, promo: 2, vip: 1, site: 1, total: 9 },
+  quinta: { balcao: 10, promo: 0, vip: 1, site: 3, total: 14 },
+  sexta: { balcao: 12, promo: 1, vip: 1, site: 3, total: 17 },
+  sabado: { balcao: 23, promo: 1, vip: 2, site: 11, total: 37 },
+  domingo: { balcao: 14, promo: 1, vip: 1, site: 4, total: 20 }
+};
+
+export function getChartDataTiposIngressosAnual() {
+  return RESUMO_ANUAL_TIPOS_INGRESSO.map(r => ({
+    ano: r.ano,
+    'Balcão': r.balcao,
+    'Site / Online': r.site,
+    'VIP / Cortesia': r.vip,
+    'Promocional': r.promo,
+    'A Conferir': r.aConferir
+  }));
+}
+
+export function getChartDataTiposIngressosDia(ano: '2022' | '2023' | '2024' | '2025' | '2026') {
+  return HISTORICO_TIPOS_INGRESSO_POR_ANO[ano] || [];
+}

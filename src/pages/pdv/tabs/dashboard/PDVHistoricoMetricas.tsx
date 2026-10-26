@@ -22,7 +22,10 @@ import {
   Flame,
   ShieldStar,
   Sliders,
-  CalendarCheck
+  CalendarCheck,
+  Globe,
+  Tag,
+  Crown
 } from '@phosphor-icons/react';
 import { 
   BarChart, 
@@ -50,6 +53,12 @@ import {
   getChartDataFaturamentoDias,
   getChartDataPublicoDias,
   getChartDataEntradasBarDia,
+  HISTORICO_TIPOS_INGRESSO_POR_ANO,
+  RESUMO_ANUAL_TIPOS_INGRESSO,
+  PARTICIPACAO_CANAIS_2026,
+  METAS_PROPORCIONAIS_TIPOS_2026,
+  getChartDataTiposIngressosAnual,
+  getChartDataTiposIngressosDia,
   METADADOS_HISTORICO, 
   formatarBRL, 
   formatarNumeroBRL,
@@ -65,7 +74,7 @@ interface PDVHistoricoMetricasProps {
 
 export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasProps) {
   const isLight = theme === 'light';
-  const [subTab, setSubTab] = useState<'tabela' | 'entradas_bar' | 'dias_semana' | 'grafico_linhas' | 'grafico_anos' | 'regras'>('tabela');
+  const [subTab, setSubTab] = useState<'tabela' | 'dias_semana' | 'tipos_ingresso' | 'entradas_bar' | 'grafico_linhas' | 'grafico_anos' | 'regras'>('tabela');
   const [isExpanded, setIsExpanded] = useState(true);
   const [anoSelecionadoMix, setAnoSelecionadoMix] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
   
@@ -73,6 +82,9 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
   const [graficoDiasModo, setGraficoDiasModo] = useState<'faturamento' | 'publico'>('faturamento');
   const [anoDiasMix, setAnoDiasMix] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
   const [mesSimulador, setMesSimulador] = useState<number>(new Date().getMonth() + 1);
+
+  // Estado para tipos de ingressos
+  const [anoTiposIngresso, setAnoTiposIngresso] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
 
   const chartDataMeses = getChartDataMesAMes();
   const chartDataAnos = getChartDataCrescimentoAnual();
@@ -82,6 +94,9 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
   const chartDataFaturamentoDias = getChartDataFaturamentoDias();
   const chartDataPublicoDias = getChartDataPublicoDias();
   const chartDataEntradasBarDias = getChartDataEntradasBarDia(anoDiasMix);
+
+  const chartDataTiposAnual = getChartDataTiposIngressosAnual();
+  const chartDataTiposDia = getChartDataTiposIngressosDia(anoTiposIngresso);
 
   // Projeção Inteligente de Meta para o Mês Selecionado
   const metaInteligente = calcularMetaInteligenteMes(mesSimulador, 2026);
@@ -113,7 +128,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
               </span>
             </div>
             <p className={`text-xs font-barlow mt-0.5 ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
-              Inteligência financeira multianual: comparativo mensal, evolução de caixa, dias da semana e metas dinâmicas.
+              Inteligência financeira multianual: comparativo mensal, evolução de caixa, dias da semana, canais de ingresso e metas dinâmicas.
             </p>
           </div>
         </div>
@@ -142,6 +157,16 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
               <CalendarCheck size={14} weight="bold" /> Dias & Metas
             </button>
             <button
+              onClick={() => setSubTab('tipos_ingresso')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                subTab === 'tipos_ingresso'
+                  ? 'bg-[#ff4d00] text-white font-bold shadow-sm'
+                  : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <Ticket size={14} weight="bold" /> Tipos de Ingresso
+            </button>
+            <button
               onClick={() => setSubTab('entradas_bar')}
               className={`px-3 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                 subTab === 'entradas_bar'
@@ -149,7 +174,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
               }`}
             >
-              <Ticket size={14} weight="bold" /> Entradas vs Bar
+              <BeerBottle size={14} weight="bold" /> Entradas vs Bar
             </button>
             <button
               onClick={() => setSubTab('grafico_linhas')}
@@ -716,7 +741,282 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 3: MIX DE FATURAMENTO (ENTRADAS VS BAR & CONSUMAÇÃO) */}
+          {/* ABA 3: TIPOS DE INGRESSO (CANAIS DE VENDA) */}
+          {subTab === 'tipos_ingresso' && (
+            <div className="space-y-6">
+              {/* CARDS DOS 4 CANAIS OFICIAIS + COMPLEMENTO PDV (2026) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {/* BALCÃO */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-orange-50/60' : 'bg-[#ff4d00]/10 border-[#ff4d00]/30'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase text-[#ff4d00] font-bold flex items-center gap-1.5">
+                      <Ticket size={16} weight="bold" /> Balcão / Portaria
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#ff4d00] text-white">
+                      {PARTICIPACAO_CANAIS_2026.balcao.percentual.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="font-oswald text-2xl font-bold text-[#ff4d00] mt-2">
+                    {PARTICIPACAO_CANAIS_2026.balcao.total.toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                  </div>
+                  <p className="text-[11px] font-barlow text-gray-400 mt-1">
+                    Entrada comum na portaria física. Continua sendo o maior canal da casa.
+                  </p>
+                </div>
+
+                {/* SITE / ONLINE */}
+                <div className={`p-4 rounded-xl border border-blue-500/40 ${isLight ? 'bg-blue-50/60' : 'bg-blue-500/10'} shadow-sm`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase text-blue-400 font-bold flex items-center gap-1.5">
+                      <Globe size={16} weight="bold" /> Site / Antecipado
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500 text-white">
+                      {PARTICIPACAO_CANAIS_2026.site.percentual.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="font-oswald text-2xl font-bold text-blue-400 mt-2">
+                    {PARTICIPACAO_CANAIS_2026.site.total.toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                  </div>
+                  <p className="text-[11px] font-barlow text-blue-300/80 mt-1">
+                    Alta de <strong>+638%</strong> vs 2022 (de 90 para 665 online em 2026).
+                  </p>
+                </div>
+
+                {/* VIP / CORTESIA */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-purple-50/60' : 'bg-purple-500/10 border-purple-500/30'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase text-purple-400 font-bold flex items-center gap-1.5">
+                      <Crown size={16} weight="bold" /> VIP / Cortesia
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-400">
+                      {PARTICIPACAO_CANAIS_2026.vip.percentual.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="font-oswald text-2xl font-bold text-purple-400 mt-2">
+                    {PARTICIPACAO_CANAIS_2026.vip.total} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                  </div>
+                  <p className="text-[11px] font-barlow text-gray-400 mt-1">
+                    Convidados, aniversariantes e cortesias estratégicas do clube.
+                  </p>
+                </div>
+
+                {/* PROMO / LISTAS */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-amber-50/60' : 'bg-amber-500/10 border-amber-500/30'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase text-amber-500 font-bold flex items-center gap-1.5">
+                      <Tag size={16} weight="bold" /> Promocional / Lista
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">
+                      {PARTICIPACAO_CANAIS_2026.promo.percentual.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="font-oswald text-2xl font-bold text-amber-500 mt-2">
+                    {PARTICIPACAO_CANAIS_2026.promo.total} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                  </div>
+                  <p className="text-[11px] font-barlow text-gray-400 mt-1">
+                    Listas com desconto e ações promocionais de portaria.
+                  </p>
+                </div>
+
+                {/* A CONFERIR & PDV 30% */}
+                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-100' : 'bg-white/[0.03]'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-oswald text-xs uppercase text-gray-300 font-bold flex items-center gap-1.5">
+                      <Info size={16} /> A Conferir + PDV
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-gray-400">
+                      398 un.
+                    </span>
+                  </div>
+                  <div className="font-oswald text-2xl font-bold text-gray-200 mt-2">
+                    {PARTICIPACAO_CANAIS_2026.aConferir.total + PARTICIPACAO_CANAIS_2026.complementoPDV.total}
+                  </div>
+                  <p className="text-[11px] font-barlow text-gray-400 mt-1">
+                    203 fidelidade/duplas DataCaixa + 195 equivalentes do Balcão PDV.
+                  </p>
+                </div>
+              </div>
+
+              {/* GRÁFICO 1: EVOLUÇÃO MULTIANUAL DOS TIPOS DE INGRESSO */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-barlow text-gray-400">
+                  <span className="font-semibold uppercase tracking-wider text-gray-300">
+                    Evolução das Modalidades de Entrada (2022 a 2026)
+                  </span>
+                  <span className="text-emerald-400 font-bold">Salto do Canal Online: de 90 un. (2022) para 665 un. (2026)</span>
+                </div>
+                <div className={`p-4 rounded-xl border ${borderLight} h-80 w-full`}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartDataTiposAnual} margin={{ top: 15, right: 20, left: 15, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#e2e8f0' : '#222'} vertical={false} />
+                      <XAxis dataKey="ano" stroke={isLight ? '#64748b' : '#666'} tick={{ fill: isLight ? '#475569' : '#888', fontSize: 12, fontWeight: 'bold' }} />
+                      <YAxis stroke={isLight ? '#64748b' : '#666'} tick={{ fill: isLight ? '#475569' : '#888', fontSize: 10 }} />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: isLight ? '#ffffff' : '#0d0d0d', 
+                          borderColor: isLight ? '#cbd5e1' : '#333', 
+                          color: isLight ? '#0f172a' : '#ffffff',
+                          fontSize: '12px',
+                          borderRadius: '8px'
+                        }}
+                        formatter={(val: any) => [`${Number(val)} ingressos`, '']}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                      <Bar dataKey="Balcão" fill="#ff4d00" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="Site / Online" fill="#3b82f6" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="VIP / Cortesia" fill="#a855f7" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="Promocional" fill="#eab308" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="A Conferir" fill="#64748b" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* SEÇÃO INTERATIVA: ANÁLISE POR DIA DA SEMANA DO ANO SELECIONADO */}
+              <div className={`p-4 md:p-5 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'} space-y-4`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-oswald text-sm uppercase tracking-wider font-bold flex items-center gap-2">
+                      <Calendar size={18} className="text-[#ff4d00]" />
+                      Distribuição por Dia da Semana ({anoTiposIngresso})
+                    </h4>
+                    <p className="text-xs font-barlow text-gray-400">
+                      Veja quais dias da semana mais vendem online, no balcão ou concentram cortesias.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
+                    {(['2026', '2025', '2024', '2023', '2022'] as const).map((ano) => (
+                      <button
+                        key={ano}
+                        onClick={() => setAnoTiposIngresso(ano)}
+                        className={`px-3 py-1 rounded-lg text-xs font-oswald font-bold transition-all cursor-pointer ${
+                          anoTiposIngresso === ano
+                            ? 'bg-[#ff4d00] text-white shadow-sm'
+                            : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        {ano}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartDataTiposDia} margin={{ top: 10, right: 15, left: 10, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#e2e8f0' : '#222'} vertical={false} />
+                      <XAxis dataKey="dia" stroke={isLight ? '#64748b' : '#666'} tick={{ fill: isLight ? '#475569' : '#888', fontSize: 11 }} />
+                      <YAxis stroke={isLight ? '#64748b' : '#666'} tick={{ fill: isLight ? '#475569' : '#888', fontSize: 10 }} />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: isLight ? '#ffffff' : '#0d0d0d', 
+                          borderColor: isLight ? '#cbd5e1' : '#333', 
+                          color: isLight ? '#0f172a' : '#ffffff',
+                          fontSize: '12px',
+                          borderRadius: '8px'
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
+                      <Bar dataKey="balcao" name="Balcão" fill="#ff4d00" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="site" name="Site / Online" fill="#3b82f6" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="vip" name="VIP" fill="#a855f7" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="promo" name="Promo" fill="#eab308" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* METAS PROPORCIONAIS SUGERIDAS PARA O PDV (CALCULADAS EM 2026) */}
+              <div className={`p-5 rounded-2xl border ${borderLight} ${isLight ? 'bg-white shadow-sm' : 'bg-black/30'} space-y-3`}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-oswald text-sm uppercase tracking-wider text-[#ff4d00] font-bold flex items-center gap-1.5">
+                      <Target size={18} weight="bold" /> Metas Diárias Proporcionais por Tipo de Ingresso
+                    </h4>
+                    <p className="text-xs font-barlow text-gray-400">
+                      Calculadas com base na frequência real comprovada de 2026 para calibrar o indicador de metas da tabela do PDV.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-oswald uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
+                    CALIBRAGEM 2026
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-barlow border-collapse">
+                    <thead>
+                      <tr className={`border-b ${borderLight} font-oswald uppercase text-[10px] ${headerBg}`}>
+                        <th className="py-2 px-3">Dia da Semana</th>
+                        <th className="py-2 px-3 text-center text-[#ff4d00]">Meta Balcão</th>
+                        <th className="py-2 px-3 text-center text-blue-400">Meta Site</th>
+                        <th className="py-2 px-3 text-center text-amber-500">Meta Promo</th>
+                        <th className="py-2 px-3 text-center text-purple-400">Meta VIP</th>
+                        <th className="py-2 px-3 text-center font-bold">Meta Total Clientes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 font-oswald text-sm">
+                      <tr className="hover:bg-white/[0.02]">
+                        <td className="py-2 px-3 font-semibold font-barlow">Quarta-feira (Hot Men)</td>
+                        <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">5</td>
+                        <td className="py-2 px-3 text-center text-blue-400">1</td>
+                        <td className="py-2 px-3 text-center text-amber-500">2</td>
+                        <td className="py-2 px-3 text-center text-purple-400">1</td>
+                        <td className="py-2 px-3 text-center font-bold">9 clientes</td>
+                      </tr>
+                      <tr className="hover:bg-white/[0.02]">
+                        <td className="py-2 px-3 font-semibold font-barlow">Quinta-feira (Stank Gear)</td>
+                        <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">10</td>
+                        <td className="py-2 px-3 text-center text-blue-400">3</td>
+                        <td className="py-2 px-3 text-center text-amber-500">0</td>
+                        <td className="py-2 px-3 text-center text-purple-400">1</td>
+                        <td className="py-2 px-3 text-center font-bold">14 clientes</td>
+                      </tr>
+                      <tr className="hover:bg-white/[0.02]">
+                        <td className="py-2 px-3 font-semibold font-barlow">Sexta-feira (Temáticas)</td>
+                        <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">12</td>
+                        <td className="py-2 px-3 text-center text-blue-400">3</td>
+                        <td className="py-2 px-3 text-center text-amber-500">1</td>
+                        <td className="py-2 px-3 text-center text-purple-400">1</td>
+                        <td className="py-2 px-3 text-center font-bold">17 clientes</td>
+                      </tr>
+                      <tr className="hover:bg-white/[0.02] bg-[#ff4d00]/5 font-bold">
+                        <td className="py-2 px-3 font-semibold font-barlow text-[#ff4d00]">Sábado (Mega Eventos)</td>
+                        <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">23</td>
+                        <td className="py-2 px-3 text-center text-blue-400">11</td>
+                        <td className="py-2 px-3 text-center text-amber-500">1</td>
+                        <td className="py-2 px-3 text-center text-purple-400">2</td>
+                        <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">37 clientes</td>
+                      </tr>
+                      <tr className="hover:bg-white/[0.02]">
+                        <td className="py-2 px-3 font-semibold font-barlow">Domingo (Matinê/Day)</td>
+                        <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">14</td>
+                        <td className="py-2 px-3 text-center text-blue-400">4</td>
+                        <td className="py-2 px-3 text-center text-amber-500">1</td>
+                        <td className="py-2 px-3 text-center text-purple-400">1</td>
+                        <td className="py-2 px-3 text-center font-bold">20 clientes</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* NOTA DE AUDITORIA FINANCEIRA */}
+              <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-start gap-3">
+                <Info size={20} className="text-blue-400 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs font-barlow text-gray-300">
+                  <div className="font-oswald text-xs uppercase tracking-wider text-blue-400 font-bold">
+                    Auditoria & Conciliação em Andamento
+                  </div>
+                  <p className="leading-relaxed">
+                    Identificadas 145 unidades de bebidas capturadas indevidamente na quebra de página de 2024 e uma unidade em 2025. O total de 2026 conta com as 3.435 entradas oficiais do DataCaixa somadas às 195 entradas equivalentes (30% do Balcão PDV) totalizando <strong>3.630 ingressos</strong> apurados até outubro.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ABA 4: MIX DE FATURAMENTO (ENTRADAS VS BAR & CONSUMAÇÃO) */}
           {subTab === 'entradas_bar' && (
             <div className="space-y-6">
               {/* CARDS DE DESTAQUE DO MIX */}
@@ -995,7 +1295,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 4: GRÁFICO DE CURVAS MENSAIS MULTIANUAIS */}
+          {/* ABA 5: GRÁFICO DE CURVAS MENSAIS MULTIANUAIS */}
           {subTab === 'grafico_linhas' && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs font-barlow text-gray-500">
@@ -1038,7 +1338,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 5: GRÁFICO DE CRESCIMENTO ANUAL */}
+          {/* ABA 6: GRÁFICO DE CRESCIMENTO ANUAL */}
           {subTab === 'grafico_anos' && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between text-xs font-barlow text-gray-500">
@@ -1080,7 +1380,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 6: NOTAS METODOLÓGICAS E REGRAS */}
+          {/* ABA 7: NOTAS METODOLÓGICAS E REGRAS */}
           {subTab === 'regras' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className={`p-4 rounded-xl border ${borderLight} flex flex-col gap-2.5 ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
@@ -1089,14 +1389,15 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                 </h4>
                 <ul className="text-xs font-barlow text-gray-400 space-y-1.5 list-disc pl-4">
                   <li><strong>Base Principal:</strong> DataCaixa / Relatórios em PDF da operação.</li>
-                  <li><strong>Complemento PDV:</strong> Adicionados 30% do faturamento registrado no Balcão PDV exclusivamente nos meses de Junho, Julho, Agosto, Setembro e Outubro de 2026 (R$ 20.520,30 adicionados).</li>
+                  <li><strong>Complemento PDV:</strong> Adicionados 30% do faturamento registrado no Balcão PDV exclusivamente nos meses de Junho, Julho, Agosto, Setembro e Outubro de 2026 (R$ 20.520,30 adicionados e 195 entradas equivalentes).</li>
                   <li><strong>Projeção de Fim de Ano:</strong> Novembro e Dezembro de 2026 mantidos como projeções estimadas com base no histórico do DataCaixa.</li>
                   <li><strong>Ajuste Operacional:</strong> R$ 219,00 avulso na segunda-feira reservado para conciliação contábil geral.</li>
-                  <li><strong>Correlações de Temas:</strong>
+                  <li><strong>Tipos de Ingresso:</strong> 
                     <ul className="list-circle pl-4 mt-1 space-y-0.5">
-                      <li>Segunda-feira ➔ Correlacionada com <strong>Hot Men</strong> (Quarta-feira).</li>
-                      <li>Terça-feira ➔ Correlacionada com <strong>Stank Gear</strong> (Quinta-feira).</li>
-                      <li>Sábado ➔ Eventos de maior rentabilidade e ticket médio recorde (R$ 97,20).</li>
+                      <li>Balcão: 68,5% do público total.</li>
+                      <li>Site / Online: 19,4% do público (+638% de crescimento desde 2022).</li>
+                      <li>VIP / Cortesias: 4,0% do público.</li>
+                      <li>Promocional / Descontos: 2,3% do público.</li>
                     </ul>
                   </li>
                 </ul>
