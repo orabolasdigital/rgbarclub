@@ -27,6 +27,15 @@ export function Home() {
       return false;
     }
 
+    // Regra: comunicado permanece ativo por 24 horas a partir da ativação
+    if (mCfg.activatedAt) {
+      const actTime = new Date(mCfg.activatedAt).getTime();
+      const durationMs = (Number(mCfg.durationHours) || 24) * 60 * 60 * 1000;
+      if (!isNaN(actTime) && Date.now() - actTime > durationMs) {
+        return false;
+      }
+    }
+
     if (mCfg.mode === 'always') return true;
 
     const now = new Date();
@@ -90,13 +99,14 @@ export function Home() {
 
     return {
       theme: mCfg.theme || 'amber',
-      badgeDate: mCfg.badgeDate || `COMUNICADO • ${spDay}`,
+      badgeDate: `COMUNICADO • ${spDay}`,
       badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'AVISO ESPECIAL',
       title: mCfg.title || 'COMUNICADO',
       subtitle: mCfg.subtitle || '',
       highlightWord: mCfg.highlightWord !== undefined ? mCfg.highlightWord : '',
       showStarOutline: mCfg.showStarOutline ?? false,
       message: mCfg.message || '',
+      bgImage: mCfg.bgImage || '',
       returnBadge: mCfg.returnBadge || 'RETORNO EM BREVE',
       agendaButtonText: mCfg.agendaButtonText || 'VER AGENDA DA SEMANA →',
       whatsappButtonText: mCfg.whatsappButtonText || 'DÚVIDAS NO WHATSAPP',
@@ -617,7 +627,8 @@ export function Home() {
             </div>
         )}
 
-        {/* RADAR DE LOTAÇÃO */}
+        {/* RADAR DE LOTAÇÃO - Oculto quando houver comunicado no evento do dia */}
+        {!isMaintenanceDay && (
         <div className="w-full pt-32 pb-16 flex flex-col items-center bg-transparent relative z-10 text-center px-4">
             <div className="flex flex-col md:flex-row items-center justify-center text-rg-orange" style={{fontFamily: 'var(--font-alfa)'}}>
                 <div className="flex items-center">
@@ -637,9 +648,10 @@ export function Home() {
                 {/* INJETADO VIA JS */}
             </div>
         </div>
+        )}
 
         {/* EVENTO DO DIA BANNER */}
-        <div className="w-full flex justify-center py-10 px-4 md:px-8 relative z-20" style={{ background: 'transparent' }}>
+        <div className={`w-full flex justify-center px-4 md:px-8 relative z-20 ${isMaintenanceDay ? 'pt-32 pb-16' : 'py-10'}`} style={{ background: 'transparent' }}>
             <div 
                 className={`w-full max-w-[1400px] rounded-none overflow-hidden relative ${
                     isMaintenanceDay 

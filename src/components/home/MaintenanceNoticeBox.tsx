@@ -10,6 +10,7 @@ export interface MaintenanceNoticeBoxProps {
   highlightWord?: string;
   showStarOutline?: boolean;
   message?: string;
+  bgImage?: string;
   returnBadge?: string;
   agendaButtonText?: string;
   whatsappButtonText?: string;
@@ -28,6 +29,7 @@ export function MaintenanceNoticeBox({
   highlightWord,
   showStarOutline = false,
   message = 'Hoje o clube estará fechado e retornaremos a todo vapor a partir de quarta-feira com os horários normais.',
+  bgImage,
   returnBadge = 'RETORNO QUARTA-FEIRA',
   agendaButtonText = 'VER AGENDA DA SEMANA →',
   whatsappButtonText = 'DÚVIDAS NO WHATSAPP',
@@ -41,28 +43,47 @@ export function MaintenanceNoticeBox({
 
   return (
     <div className="w-full max-w-3xl flex flex-col items-center justify-center my-auto relative z-10 py-4 sm:py-6">
+      {/* Imagem de Fundo do Box Opcional com Filtro */}
+      {bgImage && (
+        <div className="absolute -inset-10 sm:-inset-16 md:-inset-24 z-0 overflow-hidden pointer-events-none rounded-none">
+          <img 
+            src={bgImage} 
+            alt="" 
+            className="w-full h-full object-cover opacity-25 filter contrast-125 brightness-90" 
+          />
+          <div 
+            className={`absolute inset-0 ${
+              isRed 
+                ? 'bg-gradient-to-b from-red-950/85 via-black/85 to-[#080808]/95' 
+                : 'bg-gradient-to-b from-amber-950/85 via-black/85 to-[#080808]/95'
+            }`} 
+          />
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-[0.5px]" />
+        </div>
+      )}
+
       {/* Linha decorativa no topo */}
       <div 
-        className={`absolute -top-8 sm:-top-12 md:-top-16 left-0 right-0 h-1.5 animate-pulse ${
+        className={`absolute -top-8 sm:-top-12 md:-top-16 left-0 right-0 h-1.5 animate-pulse z-10 ${
           isRed 
             ? 'bg-gradient-to-r from-red-700 via-red-500 to-red-700' 
             : 'bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600'
         }`}
       />
       
-      {/* Ícone de Alerta */}
+      {/* Ícone de Alerta Estático em Cor Viva */}
       <div 
-        className={`w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-3xl md:text-4xl animate-pulse mb-6 ${
+        className={`w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-3xl md:text-4xl mb-6 relative z-10 transition-all ${
           isRed
-            ? 'bg-red-500/20 border-2 border-red-500/70 text-red-500 shadow-[0_0_25px_rgba(239,68,68,0.4)]'
-            : 'bg-amber-500/20 border-2 border-amber-500/70 text-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.35)]'
+            ? 'bg-red-500/20 border-2 border-red-500 text-red-500 shadow-[0_0_25px_rgba(239,68,68,0.55)]'
+            : 'bg-amber-500/20 border-2 border-amber-500 text-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.55)]'
         }`}
       >
         <i className="ph ph-warning"></i>
       </div>
 
       {/* Badges */}
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-4 relative z-10">
         {badgeDate && (
           <span 
             className={`font-oswald text-xs md:text-sm uppercase font-bold px-3.5 py-1 tracking-wider ${
@@ -86,7 +107,7 @@ export function MaintenanceNoticeBox({
       </div>
 
       {/* Título Principal */}
-      <div className="flex flex-col items-center justify-center gap-2 mb-2 text-center">
+      <div className="flex flex-col items-center justify-center gap-2 mb-2 text-center relative z-10">
         <h2 className="font-alfa text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-white uppercase leading-[0.95] tracking-tight drop-shadow-md">
           {title} {highlightWord && (
             <span className={isRed ? 'text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.6)]' : 'text-amber-400'}>
@@ -107,7 +128,7 @@ export function MaintenanceNoticeBox({
 
       {/* Estrela em outline vermelho pulsante */}
       {showStarOutline && (
-        <div className="flex items-center justify-center my-3 sm:my-4">
+        <div className="flex items-center justify-center my-3 sm:my-4 relative z-10">
           <svg 
             className="w-12 h-12 md:w-16 md:h-16 text-red-500 drop-shadow-[0_0_25px_rgba(239,68,68,0.85)] animate-pulse" 
             viewBox="0 0 24 24" 
@@ -124,13 +145,13 @@ export function MaintenanceNoticeBox({
 
       {/* Mensagem Principal */}
       {message && (
-        <p className="font-barlow text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed max-w-2xl mb-8 mt-2 text-center">
+        <p className="font-barlow text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed max-w-2xl mb-8 mt-2 text-center relative z-10">
           {message}
         </p>
       )}
 
       {/* Botões de Ação */}
-      <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto relative z-10">
         <Link 
           to={agendaUrl} 
           className={`w-full sm:w-auto font-oswald font-bold text-base md:text-lg uppercase tracking-widest px-8 py-4 transition-all flex items-center justify-center gap-2 cursor-pointer ${
@@ -155,7 +176,7 @@ export function MaintenanceNoticeBox({
 
       {/* Rodapé institucional */}
       {(footerLine1 || footerLine2) && (
-        <div className="mt-8 pt-6 border-t border-white/10 w-full flex flex-col sm:flex-row items-center justify-center gap-3 font-oswald text-[10px] md:text-xs text-gray-400 uppercase tracking-widest">
+        <div className="mt-8 pt-6 border-t border-white/10 w-full flex flex-col sm:flex-row items-center justify-center gap-3 font-oswald text-[10px] md:text-xs text-gray-400 uppercase tracking-widest relative z-10">
           {footerLine1 && <span>{footerLine1}</span>}
           {footerLine1 && footerLine2 && <span className="hidden sm:inline">•</span>}
           {footerLine2 && <span>{footerLine2}</span>}

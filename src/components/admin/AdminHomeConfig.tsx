@@ -32,6 +32,9 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
       theme: 'amber',
       subtitle: '',
       showStarOutline: false,
+      bgImage: '',
+      activatedAt: '',
+      durationHours: 24,
       mode: 'days_of_week',
       dates: '',
       daysOfWeek: [1, 2],
@@ -929,6 +932,20 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                       </div>
 
                       <div className="mb-4">
+                         <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Imagem de Fundo do Box (URL Opcional com Filtro e Transparência)</label>
+                         <input 
+                            type="text" 
+                            value={formData.maintenanceNotice?.bgImage || ''} 
+                            onChange={e => setFormData({
+                               ...formData,
+                               maintenanceNotice: { ...formData.maintenanceNotice, bgImage: e.target.value }
+                            })}
+                            className="w-full bg-black border border-white/20 p-2 text-white text-sm outline-none focus:border-amber-500 font-barlow" 
+                            placeholder="https://exemplo.com/imagem.jpg" 
+                         />
+                      </div>
+
+                      <div className="mb-4">
                          <label className="block font-oswald text-gray-400 uppercase text-[11px] mb-1">Mensagem Completa Exibida no Banner</label>
                          <textarea 
                             rows={3}
@@ -956,14 +973,17 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                          enabled: true,
                                          mode: 'always',
                                          theme: 'red',
+                                         activatedAt: new Date().toISOString(),
+                                         durationHours: 24,
                                          dates: tStr,
                                          badgeDate: `COMUNICADO • ${tStr}`,
                                          badgeStatus: 'CLUBE FECHADO HOJE',
                                          title: 'Hoje estamos fechados',
-                                         subtitle: 'Vote consciente',
+                                         subtitle: 'A democracia venceu',
                                          highlightWord: '',
                                          showStarOutline: true,
-                                         message: 'Em respeito ao dia de votação e exercício da cidadania, hoje o clube estará fechado.',
+                                         bgImage: 'https://imagens.ebc.com.br/SVelJ3U6maA2Bb1Rg_ieGkXiI2Y=/1170x700/smart/https://agenciabrasil.ebc.com.br/sites/default/files/thumbnails/image/2026/10/24/_int7543.jpg?itok=TvCWu-qS',
+                                         message: 'Agradecemos a todos que foram à urna, a democracia venceu!',
                                          returnBadge: 'RETORNO QUARTA-FEIRA',
                                          agendaButtonText: 'VER AGENDA DA SEMANA →',
                                          whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
@@ -976,7 +996,44 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
                                 }}
                                 className="font-oswald text-xs uppercase tracking-wider text-white bg-red-600 hover:bg-red-500 px-3.5 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
                              >
-                                🗳️ Eleições / Vote Consciente (Tema Vermelho)
+                                🔴 Comunicado Vermelho (Hoje estamos fechados / A democracia venceu)
+                             </button>
+
+                             <button 
+                                type="button"
+                                onClick={() => {
+                                   const nowD = new Date();
+                                   const tStr = `${String(nowD.getDate()).padStart(2, '0')}/${String(nowD.getMonth() + 1).padStart(2, '0')}`;
+                                   setFormData({
+                                      ...formData,
+                                      maintenanceNotice: {
+                                         enabled: true,
+                                         mode: 'always',
+                                         theme: 'amber',
+                                         activatedAt: new Date().toISOString(),
+                                         durationHours: 24,
+                                         dates: tStr,
+                                         badgeDate: `COMUNICADO • ${tStr}`,
+                                         badgeStatus: 'CLUBE FECHADO HOJE',
+                                         title: 'FECHADO PARA',
+                                         subtitle: 'VOLTAMOS EM BREVE!',
+                                         highlightWord: 'DESCANSO',
+                                         showStarOutline: false,
+                                         bgImage: '',
+                                         message: 'Fechado para descanso, abrimos a partir de quarta-feira.',
+                                         returnBadge: 'RETORNO QUARTA-FEIRA',
+                                         agendaButtonText: 'VER AGENDA DA SEMANA →',
+                                         whatsappButtonText: 'DÚVIDAS NO WHATSAPP',
+                                         whatsappNumber: '+5511926596659',
+                                         agendaUrl: '/agenda',
+                                         footerLine1: 'PROGRAMAÇÃO NORMAL RETORNA QUARTA-FEIRA',
+                                         footerLine2: 'AGUARDAMOS VOCÊ A TODO VAPOR!'
+                                       }
+                                   });
+                                }}
+                                className="font-oswald text-xs uppercase tracking-wider text-black bg-amber-500 hover:bg-amber-400 px-3.5 py-2 font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.4)]"
+                             >
+                                🟧 Comunicado Laranja (Clube Fechado / Descanso)
                              </button>
 
                              <button 
