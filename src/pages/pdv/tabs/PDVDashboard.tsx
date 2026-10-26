@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { useDashboardData } from './dashboard/useDashboardData';
+import { PDVHistoricoMetricas } from './dashboard/PDVHistoricoMetricas';
 import { isAndersonProprietario } from '../../../utils/crm';
 
 export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = "light" }: any) {
@@ -2121,6 +2122,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
          </div>
 
          {/* GRÁFICOS MANTIDOS: MESES, DIAS E HORÁRIOS */}
+         {/* MÓDULO DE INTELIGÊNCIA & HISTÓRICO DE FATURAMENTO (2022-2026) */}
+         <PDVHistoricoMetricas theme={theme} />
+
          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className={`p-4 h-64 flex flex-col shadow-sm ${boxCardClass}`}>
                <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest mb-4 text-center ${isLight ? "text-slate-900" : "text-gray-400"}`}>Receita por Mês</h4>
