@@ -62,24 +62,26 @@ export function MaintenanceNoticeBox({
         </div>
       )}
 
-      {/* Linha decorativa no topo */}
+      {/* Linha decorativa no topo - Estática com Cor Fixa */}
       <div 
-        className={`absolute -top-8 sm:-top-12 md:-top-16 left-0 right-0 h-1.5 animate-pulse z-10 ${
+        className={`absolute -top-8 sm:-top-12 md:-top-16 left-0 right-0 h-1.5 z-10 ${
           isRed 
-            ? 'bg-gradient-to-r from-red-700 via-red-500 to-red-700' 
-            : 'bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600'
+            ? 'bg-gradient-to-r from-red-700 via-red-500 to-red-700 shadow-[0_0_15px_rgba(239,68,68,0.5)]' 
+            : 'bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 shadow-[0_0_15px_rgba(245,158,11,0.5)]'
         }`}
+        style={{ animation: 'none' }}
       />
       
-      {/* Ícone de Alerta Estático em Cor Viva */}
+      {/* Ícone de Atenção/Alerta Estático com Cor Fixa (Sem Pulsar) */}
       <div 
-        className={`w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-3xl md:text-4xl mb-6 relative z-10 transition-all ${
+        className={`w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-3xl md:text-4xl mb-6 relative z-10 ${
           isRed
-            ? 'bg-red-500/20 border-2 border-red-500 text-red-500 shadow-[0_0_25px_rgba(239,68,68,0.55)]'
-            : 'bg-amber-500/20 border-2 border-amber-500 text-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.55)]'
+            ? 'bg-red-600/20 border-2 border-red-600 text-red-500 shadow-[0_0_20px_rgba(220,38,38,0.4)]'
+            : 'bg-amber-500/20 border-2 border-amber-500 text-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.4)]'
         }`}
+        style={{ animation: 'none' }}
       >
-        <i className="ph ph-warning"></i>
+        <i className="ph ph-warning" style={{ animation: 'none' }}></i>
       </div>
 
       {/* Badges */}

@@ -180,6 +180,15 @@ export function initHomeLogic() {
   };
 
   w.updateRadarUI = function() {
+      // REGRA: Quando houver comunicado especial na seção Evento do Dia, o radar fica 100% oculto e nenhuma mensagem é exibida
+      if (w.HOME_CONFIG?.maintenanceNotice?.enabled) {
+          const radarSec = document.getElementById('radar-section');
+          if (radarSec) radarSec.style.display = 'none';
+          const main = document.getElementById('main-content-radar');
+          if (main) main.innerHTML = '';
+          return;
+      }
+
       const now = new Date();
       let day = now.getDay();
       let decimalTime = now.getHours() + (now.getMinutes() / 60);

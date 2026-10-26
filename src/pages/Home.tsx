@@ -627,9 +627,13 @@ export function Home() {
             </div>
         )}
 
-        {/* RADAR DE LOTAÇÃO - Oculto quando houver comunicado no evento do dia */}
-        {!isMaintenanceDay && (
-        <div className="w-full pt-32 pb-16 flex flex-col items-center bg-transparent relative z-10 text-center px-4">
+        {/* RADAR DE LOTAÇÃO - 100% oculto quando houver comunicado no evento do dia ou em loading */}
+        {!isMaintenanceDay && !loading && (
+        <div 
+            id="radar-section" 
+            className="w-full pt-32 pb-16 flex flex-col items-center bg-transparent relative z-10 text-center px-4"
+            style={isMaintenanceDay || loading ? { display: 'none' } : {}}
+        >
             <div className="flex flex-col md:flex-row items-center justify-center text-rg-orange" style={{fontFamily: 'var(--font-alfa)'}}>
                 <div className="flex items-center">
                     <span id="time-display" className="text-5xl md:text-[5.5rem] tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,77,0,0.5)]">00:00</span> 
