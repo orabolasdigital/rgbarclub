@@ -536,6 +536,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <div className="flex justify-between"><span>Quinta:</span> <strong className="font-oswald text-amber-400">{formatarBRL(metaInteligente.metaDiariaSugerida.quinta)}</strong></div>
                       <div className="flex justify-between"><span>Sexta:</span> <strong className="font-oswald text-purple-400">{formatarBRL(metaInteligente.metaDiariaSugerida.sexta)}</strong></div>
                       <div className="flex justify-between"><span>Sábado:</span> <strong className="font-oswald text-emerald-400 font-bold">{formatarBRL(metaInteligente.metaDiariaSugerida.sabado)}</strong></div>
+                      <div className="flex justify-between"><span>Domingo:</span> <strong className="font-oswald text-blue-400 font-bold">{formatarBRL(metaInteligente.metaDiariaSugerida.domingo)}</strong></div>
                     </div>
                   </div>
                 </div>

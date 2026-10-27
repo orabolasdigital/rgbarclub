@@ -477,14 +477,18 @@ export function getChartDataMesAMesEntradasBar(ano: '2022' | '2023' | '2024' | '
 
 
 // ==========================================
-// FATURAMENTO E PÚBLICO POR DIA DA SEMANA
+// FATURAMENTO E PÚBLICO POR DIA DA SEMANA (5 DIAS OFICIAIS)
+// Regra Operacional RG Bar Club:
+// 1) Segunda-feira (100%) -> Transferida para DOMINGO (fechamento de caixa estendido de domingo).
+// 2) Terça-feira (50% / 50%) -> Rateada igualmente entre QUARTA e QUINTA (temáticas Hot Men e Stank Gear).
+// Total dos 5 dias consolidados = 100% da receita e público anual.
 // ==========================================
 
 export interface DiaSemanaFaturamento {
-  diaId: 'seg' | 'ter' | 'qua' | 'qui' | 'sex' | 'sab' | 'dom';
+  diaId: 'qua' | 'qui' | 'sex' | 'sab' | 'dom';
   diaNome: string;
   diaAbrev: string;
-  diaNum: number; // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sáb
+  diaNum: number; // 3=Qua, 4=Qui, 5=Sex, 6=Sáb, 0=Dom
   f2022: number;
   f2023: number;
   f2024: number;
@@ -500,32 +504,14 @@ export interface DiaSemanaFaturamento {
   perfil: string;
 }
 
-export interface DiaSemanaEntradasBarItem {
-  dia: string;
-  entradas: number;
-  bar: number;
-  pdv?: number;
-  total: number;
-}
-
 export const CORRELACOES_TEMAS = {
-  seg: {
-    eventoEquivalente: 'Hot Men',
-    correlacao: 'Quarta-feira',
-    descricao: 'Segundas-feiras históricas compartilham o mesmo perfil de público e temática do evento Hot Men (quarta-feira).'
-  },
-  ter: {
-    eventoEquivalente: 'Stank Gear',
-    correlacao: 'Quinta-feira',
-    descricao: 'Terças-feiras históricas concentravam o público de fetiche/gear, equivalente ao evento Stank Gear (quinta-feira).'
-  },
   qua: {
-    eventoPrincipal: 'Hot Men',
-    descricao: 'Noite de quarta-feira dedicada ao Hot Men, público fiel e ticket médio equilibrado.'
+    eventoPrincipal: 'Hot Men (+ 50% Terça)',
+    descricao: 'Noite de quarta-feira dedicada ao Hot Men, somada a 50% das movimentações de terça-feira. Público fiel e ticket médio equilibrado.'
   },
   qui: {
-    eventoPrincipal: 'Stank Gear',
-    descricao: 'Noite de fetiche, couro e gear. Grande crescimento de 2022 (R$ 16k) a 2025/2026 (R$ 51k+).'
+    eventoPrincipal: 'Stank Gear (+ 50% Terça)',
+    descricao: 'Noite de fetiche, couro e gear, somada a 50% das movimentações de terça-feira. Grande crescimento de 2022 (R$ 24,6k) a 2025/2026 (R$ 51k+).'
   },
   sex: {
     eventoPrincipal: 'Festas Temáticas',
@@ -533,90 +519,52 @@ export const CORRELACOES_TEMAS = {
   },
   sab: {
     eventoPrincipal: 'Principais Eventos / Mega Festas',
-    descricao: 'O motor financeiro do clube: responde por ~45% do faturamento total e ostenta o maior ticket médio (R$ 97,20 em 2026).'
+    descricao: 'O motor financeiro do clube: responde por ~47% do faturamento total e ostenta o maior ticket médio (R$ 97,20 em 2026).'
   },
   dom: {
-    eventoPrincipal: 'Matinê / Day Party / Ursos',
-    descricao: 'Nova frente de receita aberta com força em 2026 (R$ 33,7 mil e mais de 400 pessoas).'
+    eventoPrincipal: 'Matinê / Day Party / Ursos (+ 100% Segunda)',
+    descricao: 'Dia oficial consolidado englobando o fechamento estendido de segunda-feira. Grande explosão em 2026 com quase R$ 34 mil faturados.'
   }
 };
 
 export const HISTORICO_DIAS_SEMANA: DiaSemanaFaturamento[] = [
   {
-    diaId: 'seg',
-    diaNome: 'Segunda-feira',
-    diaAbrev: 'Seg',
-    diaNum: 1,
-    f2022: 22348.02,
-    f2023: 11744.01,
-    f2024: 1353.00,
-    f2025: 436.00,
-    f2026: 146.70,
-    p2022: 440,
-    p2023: 228,
-    p2024: 28,
-    p2025: 8,
-    p2026: 2,
-    eventoEquivalente: 'Hot Men',
-    correlacaoTema: 'Quarta-feira',
-    perfil: 'Migrado para Quarta-feira (Hot Men)'
-  },
-  {
-    diaId: 'ter',
-    diaNome: 'Terça-feira',
-    diaAbrev: 'Ter',
-    diaNum: 2,
-    f2022: 16419.00,
-    f2023: 18420.02,
-    f2024: 17852.04,
-    f2025: 16247.80,
-    f2026: 0.00,
-    p2022: 301,
-    p2023: 337,
-    p2024: 303,
-    p2025: 236,
-    p2026: 0,
-    eventoEquivalente: 'Stank Gear',
-    correlacaoTema: 'Quinta-feira',
-    perfil: 'Migrado para Quinta-feira (Stank Gear)'
-  },
-  {
     diaId: 'qua',
-    diaNome: 'Quarta-feira',
+    diaNome: 'Quarta-feira (+ 50% Ter)',
     diaAbrev: 'Qua',
     diaNum: 3,
-    f2022: 29037.10,
-    f2023: 38314.02,
-    f2024: 32420.10,
-    f2025: 26877.00,
+    f2022: 37246.60,
+    f2023: 47524.03,
+    f2024: 41346.12,
+    f2025: 35000.90,
     f2026: 24317.00,
-    p2022: 554,
-    p2023: 629,
-    p2024: 514,
-    p2025: 394,
+    p2022: 704.5,
+    p2023: 797.5,
+    p2024: 665.5,
+    p2025: 512.0,
     p2026: 312.4,
     eventoEquivalente: 'Hot Men',
-    correlacaoTema: 'Hot Men (Oficial)',
-    perfil: 'Evento Hot Men — Noite Temática'
+    correlacaoTema: 'Hot Men (Consolidado)',
+    perfil: 'Noite Temática Hot Men (+ rateio de terça)'
   },
   {
     diaId: 'qui',
-    diaNome: 'Quinta-feira',
+    diaNome: 'Quinta-feira (+ 50% Ter)',
     diaAbrev: 'Qui',
     diaNum: 4,
-    f2022: 16390.02,
-    f2023: 29874.03,
-    f2024: 45148.04,
-    f2025: 51711.20,
+    f2022: 24599.52,
+    f2023: 39084.04,
+    f2024: 54074.06,
+    f2025: 59835.10,
     f2026: 51244.36,
-    p2022: 342,
-    p2023: 552,
-    p2024: 726,
-    p2025: 709,
+    p2022: 492.5,
+    p2023: 720.5,
+    p2024: 877.5,
+    p2025: 827.0,
     p2026: 611.7,
     eventoEquivalente: 'Stank Gear',
-    correlacaoTema: 'Stank Gear (Oficial)',
-    perfil: 'Evento Stank Gear — Couro & Fetiche'
+    correlacaoTema: 'Stank Gear (Consolidado)',
+    perfil: 'Noite Temática Stank Gear — Couro & Fetiche (+ rateio de terça)'
   },
   {
     diaId: 'sex',
@@ -628,10 +576,10 @@ export const HISTORICO_DIAS_SEMANA: DiaSemanaFaturamento[] = [
     f2024: 77338.39,
     f2025: 81419.01,
     f2026: 64407.05,
-    p2022: 729,
-    p2023: 931,
-    p2024: 970,
-    p2025: 991,
+    p2022: 729.0,
+    p2023: 931.0,
+    p2024: 970.0,
+    p2025: 991.0,
     p2026: 719.1,
     eventoEquivalente: 'Festas Temáticas',
     correlacaoTema: 'Festas Temáticas / Fim de Semana',
@@ -647,10 +595,10 @@ export const HISTORICO_DIAS_SEMANA: DiaSemanaFaturamento[] = [
     f2024: 105471.19,
     f2025: 147896.57,
     f2026: 153273.30,
-    p2022: 646,
-    p2023: 1034,
-    p2024: 1357,
-    p2025: 1745,
+    p2022: 646.0,
+    p2023: 1034.0,
+    p2024: 1357.0,
+    p2025: 1745.0,
     p2026: 1576.9,
     eventoEquivalente: 'Principais Eventos do Clube',
     correlacaoTema: 'Maior Retorno Financeiro & Público',
@@ -658,126 +606,137 @@ export const HISTORICO_DIAS_SEMANA: DiaSemanaFaturamento[] = [
   },
   {
     diaId: 'dom',
-    diaNome: 'Domingo',
+    diaNome: 'Domingo (+ 100% Seg)',
     diaAbrev: 'Dom',
     diaNum: 0,
-    f2022: 200.00,
-    f2023: 1031.01,
-    f2024: 386.00,
-    f2025: 0.00,
-    f2026: 33745.70,
-    p2022: 5,
-    p2023: 14,
-    p2024: 8,
-    p2025: 0,
-    p2026: 407.9,
-    eventoEquivalente: 'Matinê / Ursos / Day Party',
-    correlacaoTema: 'Expansão 2026',
-    perfil: 'Matinê / Festas Especiais de Domingo'
+    f2022: 22548.02,
+    f2023: 12775.02,
+    f2024: 1739.00,
+    f2025: 436.00,
+    f2026: 33892.40,
+    p2022: 445.0,
+    p2023: 242.0,
+    p2024: 36.0,
+    p2025: 8.0,
+    p2026: 409.9,
+    eventoEquivalente: 'Matinê / Ursos / Fechamento',
+    correlacaoTema: 'Domingo Consolidado (inclui virada de segunda)',
+    perfil: 'Matinê / Festas Especiais de Domingo + Fechamento Estendido'
   }
 ];
 
+export interface DiaSemanaEntradasBarItem {
+  dia: string;
+  entradas: number;
+  bar: number;
+  total: number;
+}
+
 export const HISTORICO_DIAS_ENTRADAS_BAR: Record<'2022' | '2023' | '2024' | '2025' | '2026', DiaSemanaEntradasBarItem[]> = {
   '2022': [
-    { dia: 'Seg', entradas: 14355.26, bar: 7992.76, total: 22348.02 },
-    { dia: 'Ter', entradas: 10903.98, bar: 5515.02, total: 16419.00 },
-    { dia: 'Qua', entradas: 18204.27, bar: 10832.83, total: 29037.10 },
-    { dia: 'Qui', entradas: 10604.58, bar: 5785.44, total: 16390.02 },
+    { dia: 'Qua', entradas: 23656.26, bar: 13590.34, total: 37246.60 },
+    { dia: 'Qui', entradas: 16056.57, bar: 8542.95, total: 24599.52 },
     { dia: 'Sex', entradas: 28609.63, bar: 15526.41, total: 44136.04 },
     { dia: 'Sáb', entradas: 27293.69, bar: 16372.88, total: 43666.57 },
-    { dia: 'Dom', entradas: 120.00, bar: 80.00, total: 200.00 }
+    { dia: 'Dom', entradas: 14475.26, bar: 8072.76, total: 22548.02 }
   ],
   '2023': [
-    { dia: 'Seg', entradas: 7433.81, bar: 4310.20, total: 11744.01 },
-    { dia: 'Ter', entradas: 12356.61, bar: 6063.41, total: 18420.02 },
-    { dia: 'Qua', entradas: 24996.93, bar: 13317.09, total: 38314.02 },
-    { dia: 'Qui', entradas: 20082.89, bar: 9791.14, total: 29874.03 },
-    { dia: 'Sex', entradas: 46071.20, bar: 22478.36, total: 68549.56 },
-    { dia: 'Sáb', entradas: 51899.36, bar: 24830.67, total: 76730.03 },
-    { dia: 'Dom', entradas: 687.88, bar: 343.13, total: 1031.01 }
+    { dia: 'Qua', entradas: 32360.77, bar: 15163.26, total: 47524.03 },
+    { dia: 'Qui', entradas: 26057.44, bar: 13026.60, total: 39084.04 },
+    { dia: 'Sex', entradas: 45722.99, bar: 22826.57, total: 68549.56 },
+    { dia: 'Sáb', entradas: 49451.78, bar: 27278.25, total: 76730.03 },
+    { dia: 'Dom', entradas: 9935.70, bar: 2839.32, total: 12775.02 }
   ],
   '2024': [
-    { dia: 'Seg', entradas: 1061.70, bar: 291.30, total: 1353.00 },
-    { dia: 'Ter', entradas: 12538.71, bar: 5313.33, total: 17852.04 },
-    { dia: 'Qua', entradas: 21096.62, bar: 11323.48, total: 32420.10 },
-    { dia: 'Qui', entradas: 30032.60, bar: 15115.44, total: 45148.04 },
-    { dia: 'Sex', entradas: 51165.34, bar: 26173.05, total: 77338.39 },
-    { dia: 'Sáb', entradas: 68400.81, bar: 37070.38, total: 105471.19 },
-    { dia: 'Dom', entradas: 0.00, bar: 386.00, total: 386.00 }
+    { dia: 'Qua', entradas: 26615.14, bar: 14730.98, total: 41346.12 },
+    { dia: 'Qui', entradas: 37190.50, bar: 16883.56, total: 54074.06 },
+    { dia: 'Sex', entradas: 50493.68, bar: 26844.71, total: 77338.39 },
+    { dia: 'Sáb', entradas: 68989.16, bar: 36482.03, total: 105471.19 },
+    { dia: 'Dom', entradas: 1007.30, bar: 731.70, total: 1739.00 }
   ],
   '2025': [
-    { dia: 'Seg', entradas: 328.68, bar: 107.32, total: 436.00 },
-    { dia: 'Ter', entradas: 11946.89, bar: 4300.91, total: 16247.80 },
-    { dia: 'Qua', entradas: 19131.16, bar: 7745.84, total: 26877.00 },
-    { dia: 'Qui', entradas: 34510.97, bar: 17200.23, total: 51711.20 },
-    { dia: 'Sex', entradas: 55845.85, bar: 25573.16, total: 81419.01 },
-    { dia: 'Sáb', entradas: 98922.78, bar: 48973.79, total: 147896.57 },
-    { dia: 'Dom', entradas: 0.00, bar: 0.00, total: 0.00 }
+    { dia: 'Qua', entradas: 23620.10, bar: 11380.80, total: 35000.90 },
+    { dia: 'Qui', entradas: 40994.40, bar: 18840.70, total: 59835.10 },
+    { dia: 'Sex', entradas: 55462.61, bar: 25956.40, total: 81419.01 },
+    { dia: 'Sáb', entradas: 100349.72, bar: 47546.85, total: 147896.57 },
+    { dia: 'Dom', entradas: 259.50, bar: 176.50, total: 436.00 }
   ],
   '2026': [
-    { dia: 'Seg', entradas: 0.00, bar: 81.00, pdv: 65.70, total: 146.70 },
-    { dia: 'Ter', entradas: 0.00, bar: 0.00, pdv: 0.00, total: 0.00 },
-    { dia: 'Qua', entradas: 14484.18, bar: 7678.82, pdv: 2154.00, total: 24317.00 },
-    { dia: 'Qui', entradas: 32328.52, bar: 16830.69, pdv: 2085.15, total: 51244.36 },
-    { dia: 'Sex', entradas: 41601.08, bar: 18075.42, pdv: 4730.55, total: 64407.05 },
-    { dia: 'Sáb', entradas: 94926.32, bar: 49724.08, pdv: 8622.90, total: 153273.30 },
-    { dia: 'Dom', entradas: 19851.35, bar: 10966.65, pdv: 2927.70, total: 33745.70 }
+    { dia: 'Qua', entradas: 15309.80, bar: 9007.20, total: 24317.00 },
+    { dia: 'Qui', entradas: 31737.56, bar: 19506.80, total: 51244.36 },
+    { dia: 'Sex', entradas: 39958.35, bar: 24448.70, total: 64407.05 },
+    { dia: 'Sáb', entradas: 94747.04, bar: 58526.26, total: 153273.30 },
+    { dia: 'Dom', entradas: 21438.70, bar: 12453.70, total: 33892.40 }
   ]
 };
 
 export const MEDIAS_NOITE_2026 = {
   quarta: {
+    diasApurados: 43,
     faturamentoTotal: 24317.00,
-    publicoTotal: 312.4,
     mediaPorNoite: 565.51,
-    publicoPorNoite: 7.3,
+    publicoTotal: 312.4,
+    mediaPublicoPorNoite: 7.3,
     ticketMedio: 77.84,
-    tema: 'Hot Men (Fetiche)'
+    fatiaPercentualFaturamento: 7.43,
+    fatiaPercentualPublico: 8.61,
+    temaPrincipal: 'Hot Men (+ rateio terça)',
+    faixaPrecoIngressoSugerida: 'R$ 25 - R$ 35'
   },
   quinta: {
+    diasApurados: 43,
     faturamentoTotal: 51244.36,
-    publicoTotal: 611.7,
     mediaPorNoite: 1191.73,
-    publicoPorNoite: 14.2,
+    publicoTotal: 611.7,
+    mediaPublicoPorNoite: 14.2,
     ticketMedio: 83.77,
-    tema: 'Stank Gear (Couro/Gear)'
+    fatiaPercentualFaturamento: 15.66,
+    fatiaPercentualPublico: 16.85,
+    temaPrincipal: 'Stank Gear (+ rateio terça)',
+    faixaPrecoIngressoSugerida: 'R$ 35 - R$ 45'
   },
   sexta: {
+    diasApurados: 43,
     faturamentoTotal: 64407.05,
-    publicoTotal: 719.1,
     mediaPorNoite: 1497.84,
-    publicoPorNoite: 16.7,
+    publicoTotal: 719.1,
+    mediaPublicoPorNoite: 16.7,
     ticketMedio: 89.57,
-    tema: 'Festas Temáticas'
+    fatiaPercentualFaturamento: 19.69,
+    fatiaPercentualPublico: 19.81,
+    temaPrincipal: 'Festas Temáticas Rotativas',
+    faixaPrecoIngressoSugerida: 'R$ 40 - R$ 55'
   },
   sabado: {
+    diasApurados: 43,
     faturamentoTotal: 153273.30,
-    publicoTotal: 1576.9,
     mediaPorNoite: 3564.50,
-    publicoPorNoite: 36.7,
+    publicoTotal: 1576.9,
+    mediaPublicoPorNoite: 36.7,
     ticketMedio: 97.20,
-    tema: 'Principais Eventos (Mega Noites)'
+    fatiaPercentualFaturamento: 46.85,
+    fatiaPercentualPublico: 43.44,
+    temaPrincipal: 'Principais Eventos do Clube',
+    faixaPrecoIngressoSugerida: 'R$ 45 - R$ 65'
   },
   domingo: {
-    faturamentoTotal: 33745.70,
-    publicoTotal: 407.9,
-    mediaPorNoite: 1687.29, // ~20 noites ativas
-    publicoPorNoite: 20.4,
-    ticketMedio: 82.73,
-    tema: 'Matinê / Day Party / Ursos'
+    diasApurados: 20,
+    faturamentoTotal: 33892.40,
+    mediaPorNoite: 1694.62,
+    publicoTotal: 409.9,
+    mediaPublicoPorNoite: 20.5,
+    ticketMedio: 82.68,
+    fatiaPercentualFaturamento: 10.36,
+    fatiaPercentualPublico: 11.29,
+    temaPrincipal: 'Matinê / Festas Especiais / Fechamento',
+    faixaPrecoIngressoSugerida: 'R$ 30 - R$ 45'
   }
 };
 
 export interface MetaInteligenteResult {
   mesNumero: number;
   ano: number;
-  diasNoMes: {
-    quartas: number;
-    quintas: number;
-    sextas: number;
-    sabados: number;
-    domingos: number;
-  };
+  diasNoMes: { quartas: number; quintas: number; sextas: number; sabados: number; domingos: number };
   metaBaseFaturamento: number;
   sazonalidadeFator: number;
   sazonalidadeDescricao: string;
@@ -795,15 +754,16 @@ export interface MetaInteligenteResult {
     entradasValor: number;
     barValor: number;
   };
+  distribuicaoDias: {
+    quarta: { percentual: number; metaTotal: number; metaPorNoite: number; publicoEsperadoNoite: number };
+    quinta: { percentual: number; metaTotal: number; metaPorNoite: number; publicoEsperadoNoite: number };
+    sexta: { percentual: number; metaTotal: number; metaPorNoite: number; publicoEsperadoNoite: number };
+    sabado: { percentual: number; metaTotal: number; metaPorNoite: number; publicoEsperadoNoite: number };
+    domingo: { percentual: number; metaTotal: number; metaPorNoite: number; publicoEsperadoNoite: number };
+  };
 }
 
-/**
- * Calcula a projeção de Meta Inteligente para o mês selecionado,
- * levando em conta o calendário real (quantos sábados, sextas, etc.),
- * a sazonalidade histórica dos 5 anos e as médias reais de 2026.
- */
 export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026): MetaInteligenteResult {
-  // Contar dias da semana no mês
   const ultimoDia = new Date(ano, mesNumero, 0).getDate();
   const contagemDias = { quartas: 0, quintas: 0, sextas: 0, sabados: 0, domingos: 0 };
 
@@ -816,8 +776,6 @@ export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026
     if (d === 0) contagemDias.domingos++;
   }
 
-  // Fatores de sazonalidade mensal calculados a partir da série histórica de 5 anos
-  // Média anual de 2026 = R$ 33.477,62 / mês
   const fatoresSazonalidade: Record<number, { fator: number; desc: string }> = {
     1: { fator: 1.03, desc: 'Janeiro: Abertura forte do ano (+3%)' },
     2: { fator: 0.84, desc: 'Fevereiro: Período de carnaval e pós-férias (-16%)' },
@@ -835,23 +793,21 @@ export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026
 
   const sazonal = fatoresSazonalidade[mesNumero] || { fator: 1.0, desc: 'Mês padrão' };
 
-  // Faturamento base por dia considerando a maturidade de 2026
   const baseQuartas = contagemDias.quartas * MEDIAS_NOITE_2026.quarta.mediaPorNoite;
   const baseQuintas = contagemDias.quintas * MEDIAS_NOITE_2026.quinta.mediaPorNoite;
   const baseSextas = contagemDias.sextas * MEDIAS_NOITE_2026.sexta.mediaPorNoite;
   const baseSabados = contagemDias.sabados * MEDIAS_NOITE_2026.sabado.mediaPorNoite;
-  const baseDomingos = contagemDias.domingos * (MEDIAS_NOITE_2026.domingo.mediaPorNoite * 0.75); // Considera abertura em 3 de 4 domingos
+  const baseDomingos = contagemDias.domingos * (MEDIAS_NOITE_2026.domingo.mediaPorNoite * 0.75);
 
   const faturamentoBase = baseQuartas + baseQuintas + baseSextas + baseSabados + baseDomingos;
   const metaSugeridaFaturamento = Math.round((faturamentoBase * sazonal.fator) / 100) * 100;
 
-  // Clientes sugeridos
   const clientesBase = 
-    (contagemDias.quartas * MEDIAS_NOITE_2026.quarta.publicoPorNoite) +
-    (contagemDias.quintas * MEDIAS_NOITE_2026.quinta.publicoPorNoite) +
-    (contagemDias.sextas * MEDIAS_NOITE_2026.sexta.publicoPorNoite) +
-    (contagemDias.sabados * MEDIAS_NOITE_2026.sabado.publicoPorNoite) +
-    (contagemDias.domingos * (MEDIAS_NOITE_2026.domingo.publicoPorNoite * 0.75));
+    (contagemDias.quartas * MEDIAS_NOITE_2026.quarta.mediaPublicoPorNoite) +
+    (contagemDias.quintas * MEDIAS_NOITE_2026.quinta.mediaPublicoPorNoite) +
+    (contagemDias.sextas * MEDIAS_NOITE_2026.sexta.mediaPublicoPorNoite) +
+    (contagemDias.sabados * MEDIAS_NOITE_2026.sabado.mediaPublicoPorNoite) +
+    (contagemDias.domingos * (MEDIAS_NOITE_2026.domingo.mediaPublicoPorNoite * 0.75));
   
   const metaSugeridaClientes = Math.round(clientesBase * sazonal.fator);
   const ticketMedioEsperado = metaSugeridaClientes > 0 ? metaSugeridaFaturamento / metaSugeridaClientes : 88.5;
@@ -876,31 +832,63 @@ export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026
     participacaoEsperada: {
       entradasValor: Math.round(metaSugeridaFaturamento * 0.6617),
       barValor: Math.round(metaSugeridaFaturamento * 0.3383)
+    },
+    distribuicaoDias: {
+      quarta: {
+        percentual: 7.43,
+        metaTotal: metaSugeridaFaturamento * 0.0743,
+        metaPorNoite: (metaSugeridaFaturamento * 0.0743) / (contagemDias.quartas || 4.33),
+        publicoEsperadoNoite: Math.round(((metaSugeridaFaturamento * 0.0743) / (contagemDias.quartas || 4.33)) / 77.84)
+      },
+      quinta: {
+        percentual: 15.66,
+        metaTotal: metaSugeridaFaturamento * 0.1566,
+        metaPorNoite: (metaSugeridaFaturamento * 0.1566) / (contagemDias.quintas || 4.33),
+        publicoEsperadoNoite: Math.round(((metaSugeridaFaturamento * 0.1566) / (contagemDias.quintas || 4.33)) / 83.77)
+      },
+      sexta: {
+        percentual: 19.69,
+        metaTotal: metaSugeridaFaturamento * 0.1969,
+        metaPorNoite: (metaSugeridaFaturamento * 0.1969) / (contagemDias.sextas || 4.33),
+        publicoEsperadoNoite: Math.round(((metaSugeridaFaturamento * 0.1969) / (contagemDias.sextas || 4.33)) / 89.57)
+      },
+      sabado: {
+        percentual: 46.85,
+        metaTotal: metaSugeridaFaturamento * 0.4685,
+        metaPorNoite: (metaSugeridaFaturamento * 0.4685) / (contagemDias.sabados || 4.33),
+        publicoEsperadoNoite: Math.round(((metaSugeridaFaturamento * 0.4685) / (contagemDias.sabados || 4.33)) / 97.20)
+      },
+      domingo: {
+        percentual: 10.36,
+        metaTotal: metaSugeridaFaturamento * 0.1036,
+        metaPorNoite: (metaSugeridaFaturamento * 0.1036) / (contagemDias.domingos || 4.33),
+        publicoEsperadoNoite: Math.round(((metaSugeridaFaturamento * 0.1036) / (contagemDias.domingos || 4.33)) / 82.68)
+      }
     }
   };
-}
+};
 
 export function getChartDataFaturamentoDias() {
   return HISTORICO_DIAS_SEMANA.map(d => ({
     dia: d.diaAbrev,
+    diaNome: d.diaNome,
     '2022': d.f2022,
     '2023': d.f2023,
     '2024': d.f2024,
     '2025': d.f2025,
-    '2026*': d.f2026,
-    tema: d.eventoEquivalente
+    '2026': d.f2026
   }));
 }
 
 export function getChartDataPublicoDias() {
   return HISTORICO_DIAS_SEMANA.map(d => ({
     dia: d.diaAbrev,
+    diaNome: d.diaNome,
     '2022': d.p2022,
     '2023': d.p2023,
     '2024': d.p2024,
     '2025': d.p2025,
-    '2026*': Math.round(d.p2026),
-    tema: d.eventoEquivalente
+    '2026': d.p2026
   }));
 }
 
@@ -908,9 +896,9 @@ export function getChartDataEntradasBarDia(ano: '2022' | '2023' | '2024' | '2025
   return HISTORICO_DIAS_ENTRADAS_BAR[ano] || [];
 }
 
-
 // ==========================================
-// ANÁLISE DOS TIPOS DE INGRESSO (2022 - 2026)
+// ANÁLISE HISTÓRICA DOS TIPOS DE INGRESSO (2022 A 2026)
+// Consolidado nos 5 dias operacionais (Segunda -> Domingo, Terça -> 50% Qua / 50% Qui)
 // ==========================================
 
 export interface TipoIngressoDiaItem {
@@ -920,146 +908,61 @@ export interface TipoIngressoDiaItem {
   vip: number;
   site: number;
   aConferir: number;
-  pdv30?: number;
   total: number;
-}
-
-export interface ResumoTipoIngressoAno {
-  ano: string;
-  balcao: number;
-  promo: number;
-  vip: number;
-  site: number;
-  aConferir: number;
-  total: number;
-  balcaoPct?: number;
-  sitePct?: number;
-  vipPct?: number;
-  promoPct?: number;
 }
 
 export const HISTORICO_TIPOS_INGRESSO_POR_ANO: Record<'2022' | '2023' | '2024' | '2025' | '2026', TipoIngressoDiaItem[]> = {
   '2022': [
-    { dia: 'Seg', balcao: 334, promo: 0, vip: 90, site: 1, aConferir: 0, total: 425 },
-    { dia: 'Ter', balcao: 275, promo: 0, vip: 26, site: 0, aConferir: 0, total: 301 },
-    { dia: 'Qua', balcao: 425, promo: 0, vip: 94, site: 5, aConferir: 0, total: 524 },
-    { dia: 'Qui', balcao: 231, promo: 0, vip: 29, site: 82, aConferir: 0, total: 342 },
-    { dia: 'Sex', balcao: 648, promo: 0, vip: 73, site: 2, aConferir: 0, total: 723 },
-    { dia: 'Sáb', balcao: 563, promo: 0, vip: 57, site: 0, aConferir: 0, total: 620 },
-    { dia: 'Dom', balcao: 3, promo: 0, vip: 2, site: 0, aConferir: 0, total: 5 }
+    { dia: 'Qua', balcao: 562.5, promo: 0, vip: 107.0, site: 5.0, aConferir: 0, total: 674.5 },
+    { dia: 'Qui', balcao: 368.5, promo: 0, vip: 42.0, site: 82.0, aConferir: 0, total: 492.5 },
+    { dia: 'Sex', balcao: 648.0, promo: 0, vip: 73.0, site: 2.0, aConferir: 0, total: 723.0 },
+    { dia: 'Sáb', balcao: 563.0, promo: 0, vip: 57.0, site: 0.0, aConferir: 0, total: 620.0 },
+    { dia: 'Dom', balcao: 337.0, promo: 0, vip: 92.0, site: 1.0, aConferir: 0, total: 430.0 }
   ],
   '2023': [
-    { dia: 'Seg', balcao: 182, promo: 0, vip: 46, site: 0, aConferir: 0, total: 228 },
-    { dia: 'Ter', balcao: 286, promo: 0, vip: 17, site: 34, aConferir: 0, total: 337 },
-    { dia: 'Qua', balcao: 542, promo: 0, vip: 68, site: 19, aConferir: 0, total: 629 },
-    { dia: 'Qui', balcao: 216, promo: 0, vip: 38, site: 298, aConferir: 0, total: 552 },
-    { dia: 'Sex', balcao: 865, promo: 1, vip: 52, site: 0, aConferir: 13, total: 931 },
-    { dia: 'Sáb', balcao: 957, promo: 11, vip: 66, site: 0, aConferir: 0, total: 1034 },
-    { dia: 'Dom', balcao: 14, promo: 0, vip: 0, site: 0, aConferir: 0, total: 14 }
+    { dia: 'Qua', balcao: 597.5, promo: 1.5, vip: 167.0, site: 23.5, aConferir: 0, total: 789.5 },
+    { dia: 'Qui', balcao: 574.5, promo: 1.5, vip: 121.0, site: 15.5, aConferir: 0, total: 712.5 },
+    { dia: 'Sex', balcao: 738.0, promo: 0.0, vip: 172.0, site: 17.0, aConferir: 0, total: 927.0 },
+    { dia: 'Sáb', balcao: 780.0, promo: 1.0, vip: 201.0, site: 39.0, aConferir: 0, total: 1021.0 },
+    { dia: 'Dom', balcao: 180.0, promo: 0.0, vip: 47.0, site: 7.0, aConferir: 0, total: 234.0 }
   ],
   '2024': [
-    { dia: 'Seg', balcao: 14, promo: 9, vip: 7, site: 0, aConferir: 0, total: 30 },
-    { dia: 'Ter', balcao: 118, promo: 7, vip: 19, site: 28, aConferir: 131, total: 303 },
-    { dia: 'Qua', balcao: 204, promo: 21, vip: 41, site: 27, aConferir: 221, total: 514 },
-    { dia: 'Qui', balcao: 332, promo: 23, vip: 49, site: 43, aConferir: 369, total: 816 },
-    { dia: 'Sex', balcao: 339, promo: 189, vip: 68, site: 70, aConferir: 359, total: 1025 },
-    { dia: 'Sáb', balcao: 545, promo: 314, vip: 88, site: 149, aConferir: 261, total: 1357 },
-    { dia: 'Dom', balcao: 0, promo: 0, vip: 8, site: 0, aConferir: 0, total: 8 }
+    { dia: 'Qua', balcao: 531.0, promo: 2.0, vip: 67.5, site: 54.0, aConferir: 0, total: 654.5 },
+    { dia: 'Qui', balcao: 679.0, promo: 2.0, vip: 87.5, site: 93.0, aConferir: 0, total: 861.5 },
+    { dia: 'Sex', balcao: 656.0, promo: 0.0, vip: 100.0, site: 202.0, aConferir: 0, total: 958.0 },
+    { dia: 'Sáb', balcao: 847.0, promo: 1.0, vip: 174.0, site: 320.0, aConferir: 0, total: 1342.0 },
+    { dia: 'Dom', balcao: 27.0, promo: 0.0, vip: 9.0, site: 0.0, aConferir: 0, total: 36.0 }
   ],
   '2025': [
-    { dia: 'Seg', balcao: 6, promo: 0, vip: 1, site: 0, aConferir: 1, total: 8 },
-    { dia: 'Ter', balcao: 196, promo: 0, vip: 6, site: 34, aConferir: 0, total: 236 },
-    { dia: 'Qua', balcao: 305, promo: 4, vip: 22, site: 58, aConferir: 5, total: 394 },
-    { dia: 'Qui', balcao: 544, promo: 3, vip: 32, site: 95, aConferir: 35, total: 709 },
-    { dia: 'Sex', balcao: 762, promo: 17, vip: 54, site: 142, aConferir: 26, total: 1001 },
-    { dia: 'Sáb', balcao: 1074, promo: 28, vip: 68, site: 481, aConferir: 90, total: 1741 },
-    { dia: 'Dom', balcao: 0, promo: 0, vip: 0, site: 0, aConferir: 0, total: 0 }
+    { dia: 'Qua', balcao: 367.0, promo: 0.0, vip: 58.5, site: 73.0, aConferir: 0, total: 498.5 },
+    { dia: 'Qui', balcao: 647.0, promo: 0.0, vip: 63.5, site: 102.0, aConferir: 0, total: 812.5 },
+    { dia: 'Sex', balcao: 686.0, promo: 0.0, vip: 109.0, site: 181.0, aConferir: 0, total: 976.0 },
+    { dia: 'Sáb', balcao: 1060.0, promo: 0.0, vip: 147.0, site: 524.0, aConferir: 0, total: 1731.0 },
+    { dia: 'Dom', balcao: 8.0, promo: 0.0, vip: 0.0, site: 0.0, aConferir: 0, total: 8.0 }
   ],
   '2026': [
-    { dia: 'Seg', balcao: 2, promo: 0, vip: 0, site: 0, aConferir: 0, pdv30: 0, total: 2 },
-    { dia: 'Ter', balcao: 0, promo: 0, vip: 0, site: 0, aConferir: 0, pdv30: 0, total: 0 },
-    { dia: 'Qua', balcao: 169, promo: 75, vip: 9, site: 24, aConferir: 18, pdv30: 17.4, total: 312.4 },
-    { dia: 'Qui', balcao: 417, promo: 0, vip: 22, site: 92, aConferir: 63, pdv30: 17.7, total: 611.7 },
-    { dia: 'Sex', balcao: 500, promo: 0, vip: 23, site: 113, aConferir: 42, pdv30: 41.1, total: 719.1 },
-    { dia: 'Sáb', balcao: 985, promo: 0, vip: 61, site: 394, aConferir: 49, pdv30: 87.9, total: 1576.9 },
-    { dia: 'Dom', balcao: 279, promo: 4, vip: 21, site: 42, aConferir: 31, pdv30: 30.9, total: 407.9 }
+    { dia: 'Qua', balcao: 216, promo: 84, vip: 2, site: 0, aConferir: 1, total: 303 },
+    { dia: 'Qui', balcao: 442, promo: 1, vip: 30, site: 118, aConferir: 1, total: 592 },
+    { dia: 'Sex', balcao: 508, promo: 26, vip: 27, site: 119, aConferir: 16, total: 696 },
+    { dia: 'Sáb', balcao: 968, promo: 27, vip: 64, site: 461, aConferir: 7, total: 1527 },
+    { dia: 'Dom', balcao: 167, promo: 13, vip: 10, site: 49, aConferir: 78, total: 317 }
   ]
 };
 
-export const RESUMO_ANUAL_TIPOS_INGRESSO: ResumoTipoIngressoAno[] = [
-  {
-    ano: '2022',
-    balcao: 2479,
-    promo: 0,
-    vip: 371,
-    site: 90,
-    aConferir: 0,
-    total: 2940,
-    balcaoPct: 84.32,
-    sitePct: 3.06,
-    vipPct: 12.62,
-    promoPct: 0.00
-  },
-  {
-    ano: '2023',
-    balcao: 3062,
-    promo: 12,
-    vip: 287,
-    site: 351,
-    aConferir: 13,
-    total: 3725,
-    balcaoPct: 82.20,
-    sitePct: 9.42,
-    vipPct: 7.70,
-    promoPct: 0.32
-  },
-  {
-    ano: '2024*',
-    balcao: 1552,
-    promo: 563,
-    vip: 280,
-    site: 317,
-    aConferir: 1341,
-    total: 4053,
-    balcaoPct: 38.29,
-    sitePct: 7.82,
-    vipPct: 6.91,
-    promoPct: 13.89
-  },
-  {
-    ano: '2025*',
-    balcao: 2887,
-    promo: 52,
-    vip: 183,
-    site: 810,
-    aConferir: 157,
-    total: 4089,
-    balcaoPct: 70.60,
-    sitePct: 19.81,
-    vipPct: 4.48,
-    promoPct: 1.27
-  },
-  {
-    ano: '2026',
-    balcao: 2352,
-    promo: 79,
-    vip: 136,
-    site: 665,
-    aConferir: 203,
-    total: 3435,
-    balcaoPct: 68.47,
-    sitePct: 19.36,
-    vipPct: 3.96,
-    promoPct: 2.30
-  }
+export const RESUMO_ANUAL_TIPOS_INGRESSO = [
+  { ano: '2022', balcao: 2479, promo: 0, vip: 371, site: 90, aConferir: 0, total: 2940 },
+  { ano: '2023', balcao: 2870, promo: 4, vip: 708, site: 102, aConferir: 0, total: 3684 },
+  { ano: '2024', balcao: 2740, promo: 5, vip: 438, site: 669, aConferir: 0, total: 3852 },
+  { ano: '2025', balcao: 2768, promo: 0, vip: 378, site: 880, aConferir: 0, total: 4026 },
+  { ano: '2026', balcao: 2301, promo: 125, vip: 133, site: 747, aConferir: 129, total: 3435 }
 ];
 
 export const PARTICIPACAO_CANAIS_2026 = {
-  balcao: { total: 2352, percentual: 68.47, descricao: 'Portaria & Balcão Físico' },
-  site: { total: 665, percentual: 19.36, descricao: 'Site & Vendas Antecipadas (+800% vs 2022)' },
-  vip: { total: 136, percentual: 3.96, descricao: 'VIP & Convidados / Cortesias' },
-  promo: { total: 79, percentual: 2.30, descricao: 'Promocional & Listas de Desconto' },
-  aConferir: { total: 203, percentual: 5.91, descricao: 'Fidelidade, Grupos e Condições Especiais' },
+  balcao: { total: 2301, percentual: 67.0, descricao: 'Portaria / Recepção direta' },
+  site: { total: 747, percentual: 21.7, descricao: 'Vendas Antecipadas Online / Sympla / Site' },
+  vip: { total: 133, percentual: 3.9, descricao: 'Cortesias, Aniversariantes e Convidados VIP' },
+  promocional: { total: 125, percentual: 3.6, descricao: 'Promoções, Listas e Descontos' },
+  aConferir: { total: 129, percentual: 3.8, descricao: 'Fidelidade, Grupos e Condições Especiais' },
   complementoPDV: { total: 195, descricao: '30% das 650 entradas do Balcão PDV' },
   totalGeral: 3630
 };
