@@ -26,6 +26,7 @@ import {
   Warning,
   Sun,
   Moon,
+  Lock,
 } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
@@ -1110,7 +1111,7 @@ export function PDV() {
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               const IconComponent = tab.icon;
-              const isLockedTab = !caixaAberto && (tab.id === 'entrada' || tab.id === 'consumo');
+              const isLockedTab = !caixaAberto && (tab.id === 'caixa' || tab.id === 'entrada' || tab.id === 'consumo');
               
               return (
                 <button
@@ -1131,8 +1132,12 @@ export function PDV() {
                   />
                   <span>{tab.label}</span>
                   {isLockedTab && (
-                    <span className="text-[10px] bg-rose-800 text-white font-bold px-1.5 py-0.5 rounded flex items-center gap-1 ml-1 shadow-sm" title="Caixa Fechado">
-                       🔒 Fechado
+                    <span title="Caixa Fechado" className="inline-flex items-center shrink-0 ml-0.5">
+                      <Lock
+                        size={15}
+                        weight="bold"
+                        className={isActive ? 'text-rg-orange' : (theme === 'light' ? 'text-slate-500' : 'text-gray-400')}
+                      />
                     </span>
                   )}
                 </button>
@@ -1140,23 +1145,6 @@ export function PDV() {
             })}
           </div>
         </div>
-
-        {!caixaAberto && (activeTab === 'entrada' || activeTab === 'consumo') && (
-          <div className="bg-red-700 border border-red-600 text-white font-oswald tracking-widest text-xs md:text-sm text-center py-2.5 px-4 shadow-lg uppercase mt-3 rounded flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-white font-black text-base">⚠️ CAIXA FECHADO</span>
-              <span className="font-barlow text-white/90 normal-case text-xs md:text-sm">
-                As movimentações em armários e comandas estão bloqueadas até que o caixa seja aberto.
-              </span>
-            </div>
-            <button
-              onClick={() => setActiveTab('caixa')}
-              className="bg-[#ff4d00] hover:bg-black text-white px-4 py-1.5 rounded text-xs font-oswald uppercase tracking-widest transition-colors font-bold shrink-0 shadow"
-            >
-              Abrir Caixa Agora →
-            </button>
-          </div>
-        )}
 
         {avisoFechamento && (
           <div className="bg-red-700 border border-red-600 text-white font-barlow py-3 px-4 shadow-2xl mt-3 rounded flex items-center justify-between flex-wrap gap-3">
