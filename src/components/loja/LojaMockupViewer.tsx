@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RGPrintGraphic } from './RGPrintGraphic';
 
 interface MockupViewerProps {
   selectedItems: {
@@ -7,7 +8,7 @@ interface MockupViewerProps {
     pochete: boolean;
   };
   customization: {
-    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; estampaId?: string };
+    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; texto?: string; estampaId?: string };
     bone: { cor: 'Preto' | 'Laranja'; estampaId?: string };
     pochete: { cor: 'Preto' | 'Laranja'; estampaId?: string };
   };
@@ -75,6 +76,38 @@ export function LojaMockupViewer({ selectedItems, customization }: MockupViewerP
           alt={`Camiseta RG ${customization.camiseta.cor}`}
           className="absolute inset-0 w-full h-full object-cover object-center z-20 pointer-events-none transition-opacity duration-200"
         />
+      )}
+
+      {/* 2.1 CAMADA DINÂMICA DE ESTAMPA NA CAMISETA (quando diferente de MASTER) */}
+      {showCamiseta && customization.camiseta.texto && customization.camiseta.texto.toUpperCase() !== 'MASTER' && (
+        <div
+          className="absolute z-25 pointer-events-none flex items-center justify-center"
+          style={{
+            top: '51.8%',
+            left: '48.2%',
+            transform: 'translate(-50%, -50%) rotate(0.8deg)',
+            width: '31%',
+            maxWidth: '150px'
+          }}
+        >
+          {/* Patch de cobertura suave da estampa base */}
+          <div
+            className="absolute inset-0 rounded-lg blur-[2px]"
+            style={{
+              backgroundColor: customization.camiseta.cor === 'Laranja' ? '#d84e00' : '#141414',
+              opacity: 0.98
+            }}
+          />
+          {/* Nova estampa renderizada em alta definição */}
+          <div className="relative z-10 w-full drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+            <RGPrintGraphic
+              text={customization.camiseta.texto}
+              itemColor={customization.camiseta.cor}
+              className="w-full"
+              showSecondary={true}
+            />
+          </div>
+        </div>
       )}
 
       {/* 3ª CAMADA: Boné (Preto ou Laranja) */}

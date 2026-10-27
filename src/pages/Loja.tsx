@@ -5,8 +5,11 @@ import { StoreCheckoutModal } from '../components/StoreCheckoutModal';
 import { LojaMockupViewer } from '../components/loja/LojaMockupViewer';
 import {
   INITIAL_OFFICIAL_PRODUCTS,
-  StoreProduct
+  INITIAL_OFFICIAL_ESTAMPAS,
+  StoreProduct,
+  StoreEstampa
 } from '../components/loja/storeConstants';
+import { PrintZoomModal } from '../components/loja/PrintZoomModal';
 import { SEO } from '../components/seo/SEO';
 import {
   Check,
@@ -17,7 +20,9 @@ import {
   ArrowRight,
   TShirt,
   BaseballCap,
-  Bag
+  Bag,
+  MagnifyingGlass,
+  Eye
 } from '@phosphor-icons/react';
 
 export function Loja() {
@@ -41,13 +46,18 @@ export function Loja() {
   // Aba ativa de configuração quando mais de um item está selecionado
   const [activeConfigTab, setActiveConfigTab] = useState<'camiseta' | 'bone' | 'pochete'>('camiseta');
 
+  // Lista de Estampas Oficiais (com fallback de 30 palavras)
+  const [estampasList, setEstampasList] = useState<StoreEstampa[]>(INITIAL_OFFICIAL_ESTAMPAS);
+  const [buscaEstampa, setBuscaEstampa] = useState('');
+  const [zoomEstampa, setZoomEstampa] = useState<StoreEstampa | null>(null);
+
   // Estado de personalização independente de cada item
   const [customization, setCustomization] = useState<{
-    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string };
+    camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; texto: string; estampaId?: string };
     bone: { cor: 'Preto' | 'Laranja' };
-    pochete: { cor: 'Preto' | 'Laranja' };
+    pochete: { cor: 'Preto' };
   }>({
-    camiseta: { cor: 'Preto', tamanho: 'M' },
+    camiseta: { cor: 'Preto', tamanho: 'M', texto: 'MASTER', estampaId: 'est_master' },
     bone: { cor: 'Preto' },
     pochete: { cor: 'Preto' }
   });
@@ -91,6 +101,12 @@ export function Loja() {
         setStoreConfig(data);
         if (data.products && Array.isArray(data.products) && data.products.length > 0) {
           setProductsData(data.products);
+        }
+        if (data.estampas && Array.isArray(data.estampas) && data.estampas.length > 0) {
+          const ativas = data.estampas.filter((e: any) => e.ativo !== false);
+          if (ativas.length > 0) {
+            setEstampasList(ativas);
+          }
         }
       }
 
@@ -178,12 +194,14 @@ export function Loja() {
     if (selectedItems.camiseta) {
       itemsParaCheckout.push({
         id: 'camiseta',
-        name: `Camiseta RG (${customization.camiseta.cor}) - Tam. ${customization.camiseta.tamanho}`,
-        title: `Camiseta RG (${customization.camiseta.cor})`,
+        name: `Camiseta RG (${customization.camiseta.cor}) - ${customization.camiseta.texto} - Tam. ${customization.camiseta.tamanho}`,
+        title: `Camiseta RG (${customization.camiseta.cor}) - ${customization.camiseta.texto}`,
         price: priceCamiseta,
         quantity: 1,
         size: customization.camiseta.tamanho,
         color: customization.camiseta.cor,
+        estampa: customization.camiseta.texto,
+        estampaNome: customization.camiseta.texto,
         image: customization.camiseta.cor === 'Laranja' 
           ? 'https://static.wixstatic.com/media/02c8e0_7dadbbc3bed44ba1bfdaa352bc10918b~mv2.png' 
           : 'https://static.wixstatic.com/media/02c8e0_6632e5952dbe433e87766e7b19d6937b~mv2.png'
@@ -548,7 +566,7 @@ export function Loja() {
                   <div className="space-y-4">
                     <div className="border-b border-white/10 pb-2">
                       <span className="font-oswald text-xs uppercase tracking-widest text-[#ff4d00] font-bold block">
-                        Opções do Produto • Cor e Tamanho
+                        Opções do Produto • Cor, Tamanho e Estampa
                       </span>
                     </div>
 
@@ -703,6 +721,93 @@ export function Loja() {
                         </div>
                       </div>
                     )}
+
+                    {/* SELEÇÃO DO TEXTO DA CAMISETA (ESTAMPA OFICIAL) */}
+                    {activeConfigTab === 'camiseta' && (
+                      <div className="space-y-3 pt-3 border-t border-white/10">
+                        <div className="flex justify-between items-center">
+                          <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
+                            Texto da Camiseta: <strong className="text-[#ff4d00] font-black text-sm ml-1">{customization.camiseta.texto}</strong>
+                          </label>
+                          <span className="text-[10px] text-gray-500 font-oswald uppercase">
+                            {estampasList.length} Opções Oficiais
+                          </span>
+                        </div>
+
+                        {/* Campo de busca rápida de texto */}
+                        <div className="relative">
+                          <MagnifyingGlass size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <input
+                            type="text"
+                            value={buscaEstampa}
+                            onChange={e => setBuscaEstampa(e.target.value)}
+                            placeholder="Buscar texto (ex: MASTER, LEATHER, BEAR, DADDY, PIG...)"
+                            className="w-full bg-black/60 border border-white/15 focus:border-[#ff4d00] rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-gray-500 outline-none font-barlow transition-colors"
+                          />
+                          {buscaEstampa && (
+                            <button
+                              type="button"
+                              onClick={() => setBuscaEstampa('')}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs font-bold cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Grade de opções de texto */}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
+                          {estampasList
+                            .filter(est => {
+                              const w = (est.text || est.name || '').toUpperCase();
+                              return !buscaEstampa || w.includes(buscaEstampa.trim().toUpperCase());
+                            })
+                            .map(est => {
+                              const word = (est.text || est.name || '').toUpperCase();
+                              const isSelected = customization.camiseta.texto?.toUpperCase() === word;
+
+                              return (
+                                <button
+                                  key={est.id || word}
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomization(prev => ({
+                                      ...prev,
+                                      camiseta: { ...prev.camiseta, texto: word, estampaId: est.id }
+                                    }));
+                                  }}
+                                  className={`px-3 py-2.5 rounded-xl border font-oswald text-xs uppercase tracking-wider font-bold transition-all flex items-center justify-between gap-1 text-left cursor-pointer ${
+                                    isSelected
+                                      ? 'border-[#ff4d00] bg-[#ff4d00] text-black shadow-[0_0_15px_rgba(255,77,0,0.4)]'
+                                      : 'border-white/10 bg-black/60 text-gray-300 hover:border-white/30 hover:text-white'
+                                  }`}
+                                >
+                                  <span className="truncate">{word}</span>
+                                  {isSelected && <Check size={14} weight="bold" className="shrink-0" />}
+                                </button>
+                              );
+                            })}
+                        </div>
+
+                        {/* Botão de Inspeção em Alta Resolução */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const curEst = estampasList.find(e => (e.text || e.name || '').toUpperCase() === customization.camiseta.texto.toUpperCase()) || {
+                              id: 'current',
+                              name: customization.camiseta.texto,
+                              text: customization.camiseta.texto,
+                              ativo: true
+                            };
+                            setZoomEstampa(curEst);
+                          }}
+                          className="w-full mt-1 py-2 px-3 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl text-xs font-oswald uppercase tracking-wider text-gray-300 hover:text-white transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <Eye size={15} className="text-[#ff4d00]" />
+                          <span>Inspecionar estampa "{customization.camiseta.texto}" em alta resolução</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                 </div>
@@ -721,7 +826,7 @@ export function Loja() {
                     {selectedItems.camiseta && (
                       <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
                         <span className="text-gray-200">
-                          <strong>Camiseta RG ({customization.camiseta.cor})</strong> • Tamanho: <span className="text-[#ff4d00] font-bold uppercase">{customization.camiseta.tamanho}</span>
+                          <strong>Camiseta RG ({customization.camiseta.cor})</strong> • Estampa: <span className="text-[#ff4d00] font-black uppercase">{customization.camiseta.texto}</span> • Tam: <span className="text-white font-bold uppercase">{customization.camiseta.tamanho}</span>
                         </span>
                         <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(priceCamiseta).toFixed(2).replace('.', ',')}</span>
                       </div>
@@ -776,6 +881,24 @@ export function Loja() {
       </div>
 
       {/* MODAL DE ZOOM E INSPEÇÃO DA ESTAMPA EM ALTA RESOLUÇÃO */}
+      {zoomEstampa && (
+        <PrintZoomModal
+          isOpen={!!zoomEstampa}
+          onClose={() => setZoomEstampa(null)}
+          estampa={zoomEstampa}
+          itemColor={customization.camiseta.cor}
+          productName="Camiseta Oficial RG"
+          onSelect={() => {
+            const word = zoomEstampa.text || zoomEstampa.name;
+            setCustomization(prev => ({
+              ...prev,
+              camiseta: { ...prev.camiseta, texto: word, estampaId: zoomEstampa.id }
+            }));
+            setZoomEstampa(null);
+          }}
+          isSelected={customization.camiseta.texto === (zoomEstampa.text || zoomEstampa.name)}
+        />
+      )}
 
 
       {/* MODAL DE CHECKOUT COM RETIRADA NO RG BAR CLUB (3 DIAS ÚTEIS) OU FRETE */}
