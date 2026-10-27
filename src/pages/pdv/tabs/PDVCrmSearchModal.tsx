@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target, ArrowsLeftRight, CheckCircle } from '@phosphor-icons/react';
+import { X, MagnifyingGlass, User, WhatsappLogo, EnvelopeSimple, IdentificationCard, Ticket, Storefront, Globe, Star, Tag, Cake, Crown, Percent, Target, ArrowsLeftRight, CheckCircle, Warning, UserCheck } from '@phosphor-icons/react';
 import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addDoc, arrayUnion, writeBatch } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
@@ -104,6 +104,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     fetchDbPromos();
   }, []);
   
+  const [isCheckingDuplicates, setIsCheckingDuplicates] = useState(false);
   const [formErrors, setFormErrors] = useState<any>({});
   const [transferringField, setTransferringField] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
@@ -131,9 +132,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanE = emailVal ? emailVal.toLowerCase().trim() : '';
     const cleanP = phoneVal ? phoneVal.replace(/\D/g, '') : '';
     const cleanC = cpfVal ? cpfVal.replace(/\D/g, '') : '';
-    const cleanFullName = (nomeVal && sobrenomeVal) 
-      ? `${nomeVal.trim()} ${sobrenomeVal.trim()}`.toLowerCase() 
-      : '';
+    
+    // Regra do usuário: "É importante também que nome e sobrenome não tenha essa trava. Eu posso ter pessoas com nomes iguais e sobrenome diferente. Caso bata exatamente nome e sobrenome igual, aí ele também vai ser exibido para mim essa informação que já existe uma pessoa com aquele nome e sobrenome."
+    const cleanFirst = (nomeVal || '').trim().toLowerCase();
+    const cleanLast = (sobrenomeVal || '').trim().toLowerCase();
+    const hasFullBoth = cleanFirst.length >= 2 && cleanLast.length >= 2;
+    const cleanFullName = hasFullBoth ? `${cleanFirst} ${cleanLast}` : '';
 
     if (!cleanE && !cleanP && !cleanC && !cleanFullName) return null;
 
@@ -146,8 +150,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         const cEmail = (data.email || '').toLowerCase().trim();
         const cPhone = (data.whatsapp || data.telefone || '').replace(/\D/g, '');
         const cCpf = (data.documento || data.cpf || '').replace(/\D/g, '');
-        const cFullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim().toLowerCase();
+        const cFirst = (data.nome || '').trim().toLowerCase();
+        const cLast = (data.sobrenome || '').trim().toLowerCase();
+        const cFullName = `${cFirst} ${cLast}`.trim();
 
+        // 1º: Validação dos 3 campos de autenticação principais
         if (cleanP && cPhone && arePhonesEquivalent(cleanP, cPhone)) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim() || cleanP, ...data, source: 'crm_contatos' },
@@ -172,7 +179,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
             conflictingValue: cpfVal
           };
         }
-        if (cleanFullName && cFullName && cleanFullName === cFullName && cleanFullName.split(' ').length >= 2) {
+
+        // 2º: Apenas acusa se e somente se Nome e Sobrenome baterem EXATAMENTE iguais
+        if (hasFullBoth && (cleanFullName === cFullName || (cleanFirst === cFirst && cleanLast === cLast))) {
           return {
             client: { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim(), ...data, source: 'crm_contatos' },
             field: 'nome' as const,
@@ -216,7 +225,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
             conflictingValue: cpfVal
           };
         }
-        if (cleanFullName && lFullName && cleanFullName === lFullName && cleanFullName.split(' ').length >= 2) {
+        if (hasFullBoth && cleanFullName === lFullName) {
           return {
             client: { id: d.id, name: data.name, ...data, source: 'leads' },
             field: 'nome' as const,
@@ -234,28 +243,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   useEffect(() => {
     if (view !== 'new' && view !== 'confirm_client') {
       setDuplicateClientMatch(null);
-      return;
+      setConflictModalMatch(null);
     }
+  }, [view]);
 
-    const cleanE = email.trim();
-    const cleanW = whatsapp.trim();
-    const cleanC = cpf.trim();
-
-    if (!cleanE && !cleanW && !cleanC) {
-      setDuplicateClientMatch(null);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      const match = await findExistingClient(cleanE, cleanW, cleanC, nome, sobrenome, view === 'confirm_client' ? selectedClient?.id : undefined);
-      setDuplicateClientMatch(match);
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [email, whatsapp, cpf, nome, sobrenome, view, selectedClient?.id]);
-
-  const handleTransferDuplicateField = async (match?: any) => {
-    const targetMatch = match || duplicateClientMatch;
+  const handleTransferAndCreateNewClient = async (match?: any) => {
+    const targetMatch = match || conflictModalMatch || duplicateClientMatch;
     if (!targetMatch || !targetMatch.client) return;
 
     setTransferringField(true);
@@ -288,7 +281,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         if (field === 'whatsapp' && rawPhone) {
           const snapL = await getDocs(collection(db, 'leads'));
           for (const d of snapL.docs) {
-            if (d.id === (selectedClient?.id || '')) continue;
+            if (d.id === client.id) continue;
             const lPhone = (d.data().whatsapp || d.data().phone || '').replace(/\D/g, '');
             if (lPhone && arePhonesEquivalent(rawPhone, lPhone)) {
               await updateDoc(doc(db, 'leads', d.id), { whatsapp: '', phone: '', updatedAt: new Date().toISOString() });
@@ -296,7 +289,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           }
           const snapC = await getDocs(collection(db, 'crm_contatos'));
           for (const d of snapC.docs) {
-            if (d.id === (selectedClient?.id || '')) continue;
+            if (d.id === client.id) continue;
             const cPhone = (d.data().whatsapp || d.data().telefone || '').replace(/\D/g, '');
             if (cPhone && arePhonesEquivalent(rawPhone, cPhone)) {
               await updateDoc(doc(db, 'crm_contatos', d.id), { whatsapp: '', telefone: '', updatedAt: new Date().toISOString() });
@@ -305,7 +298,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         } else if (field === 'email' && rawEmail) {
           const snapL = await getDocs(collection(db, 'leads'));
           for (const d of snapL.docs) {
-            if (d.id === (selectedClient?.id || '')) continue;
+            if (d.id === client.id) continue;
             const lEmail = (d.data().email || '').toLowerCase().trim();
             if (lEmail && areEmailsEquivalent(rawEmail, lEmail)) {
               await updateDoc(doc(db, 'leads', d.id), { email: '', updatedAt: new Date().toISOString() });
@@ -313,7 +306,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           }
           const snapC = await getDocs(collection(db, 'crm_contatos'));
           for (const d of snapC.docs) {
-            if (d.id === (selectedClient?.id || '')) continue;
+            if (d.id === client.id) continue;
             const cEmail = (d.data().email || '').toLowerCase().trim();
             if (cEmail && areEmailsEquivalent(rawEmail, cEmail)) {
               await updateDoc(doc(db, 'crm_contatos', d.id), { email: '', updatedAt: new Date().toISOString() });
@@ -322,7 +315,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         } else if (field === 'cpf' && rawCpf) {
           const snapL = await getDocs(collection(db, 'leads'));
           for (const d of snapL.docs) {
-            if (d.id === (selectedClient?.id || '')) continue;
+            if (d.id === client.id) continue;
             const lCpf = (d.data().cpf || d.data().documento || '').replace(/\D/g, '');
             if (lCpf && areCpfsEquivalent(rawCpf, lCpf)) {
               await updateDoc(doc(db, 'leads', d.id), { cpf: '', documento: '', updatedAt: new Date().toISOString() });
@@ -330,7 +323,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           }
           const snapC = await getDocs(collection(db, 'crm_contatos'));
           for (const d of snapC.docs) {
-            if (d.id === (selectedClient?.id || '')) continue;
+            if (d.id === client.id) continue;
             const cCpf = (d.data().documento || d.data().cpf || '').replace(/\D/g, '');
             if (cCpf && areCpfsEquivalent(rawCpf, cCpf)) {
               await updateDoc(doc(db, 'crm_contatos', d.id), { cpf: '', documento: '', updatedAt: new Date().toISOString() });
@@ -342,15 +335,25 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       }
 
       setDuplicateClientMatch(null);
-      setFormErrors((prev: any) => ({ ...prev, [field]: '', general: '' }));
-      setSuccessNotice(`✓ ${fieldLabel} transferido com sucesso! O dado foi removido do cadastro de "${otherName}" e liberado para este cliente.`);
-      setTimeout(() => setSuccessNotice(null), 6000);
+      setConflictModalMatch(null);
+      setFormErrors({});
+
+      // 3. Cadastrar o novo cliente com o dado desvinculado e avançar automaticamente
+      if (view === 'confirm_client' && selectedClient) {
+        await executeUpdateConfirmedClient();
+      } else {
+        await executeCreateClient();
+      }
     } catch (err: any) {
-      console.error("Erro ao transferir dado de cliente:", err);
+      console.error("Erro ao transferir dado e cadastrar cliente:", err);
       alert("Erro ao transferir informação: " + (err.message || 'Tente novamente'));
     } finally {
       setTransferringField(false);
     }
+  };
+
+  const handleTransferDuplicateField = async (match?: any) => {
+    await handleTransferAndCreateNewClient(match);
   };
   
   const [reservaInfo, setReservaInfo] = useState<{
@@ -941,15 +944,20 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanPhoneDigits = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : whatsapp.replace(/\D/g, '');
     const cleanCpfDigits = cpf.replace(/\D/g, '');
 
-    // Check strict duplicate in database
-    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, nome, sobrenome);
-    if (existingMatch) {
-      setDuplicateClientMatch(existingMatch);
-      setConflictModalMatch(existingMatch);
-      return;
-    }
+    setIsCheckingDuplicates(true);
+    try {
+      // Check strict duplicate in database
+      const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, nome, sobrenome);
+      if (existingMatch) {
+        setDuplicateClientMatch(existingMatch);
+        setConflictModalMatch(existingMatch);
+        return;
+      }
 
-    await executeCreateClient();
+      await executeCreateClient();
+    } finally {
+      setIsCheckingDuplicates(false);
+    }
   };
 
   const executeCreateClient = async () => {
@@ -1095,13 +1103,30 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanPhoneDigits = formattedPhone.replace(/\D/g, '');
     const cleanCpfDigits = formattedCpf.replace(/\D/g, '');
 
-    // Verificar se não está colidindo com o contato de OUTRO cliente diferente
-    const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, nome, sobrenome, selectedClient?.id);
-    if (existingMatch) {
-      setDuplicateClientMatch(existingMatch);
-      setConflictModalMatch(existingMatch);
-      return;
+    setIsCheckingDuplicates(true);
+    try {
+      // Verificar se não está colidindo com o contato de OUTRO cliente diferente
+      const existingMatch = await findExistingClient(cleanEmail, cleanPhoneDigits, cleanCpfDigits, nome, sobrenome, selectedClient?.id);
+      if (existingMatch) {
+        setDuplicateClientMatch(existingMatch);
+        setConflictModalMatch(existingMatch);
+        return;
+      }
+
+      await executeUpdateConfirmedClient();
+    } finally {
+      setIsCheckingDuplicates(false);
     }
+  };
+
+  const executeUpdateConfirmedClient = async () => {
+    const trimmedNome = nome.trim();
+    const formattedNome = formatName(trimmedNome);
+    const formattedSobrenome = formatName(sobrenome.trim());
+    const fullName = `${formattedNome} ${formattedSobrenome}`.trim();
+    const formattedPhone = whatsapp.trim() ? formatPhone(whatsapp.trim()) : '';
+    const formattedEmail = email.trim().toLowerCase();
+    const formattedCpf = cpf.trim() ? (docType === 'cpf' ? formatCPF(cpf.trim()) : cpf.trim()) : '';
 
     try {
       if (selectedClient.source === 'crm_contatos') {
@@ -1133,6 +1158,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       });
       setFormErrors({});
       setDuplicateClientMatch(null);
+      setConflictModalMatch(null);
       setView('ingresso');
     } catch (err) {
       console.error("Erro ao atualizar dados:", err);
@@ -1951,14 +1977,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button 
                     type="submit" 
-                    disabled={!nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
-                    className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all ${
+                    disabled={isCheckingDuplicates || !nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
+                    className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all flex items-center justify-center gap-2 ${
                       nome.trim() && (whatsapp.trim() || email.trim() || cpf.trim())
                         ? 'bg-[#ff4d00] text-black hover:bg-white cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.4)]'
                         : 'bg-white/10 text-gray-500 cursor-not-allowed opacity-50'
                     }`}
                   >
-                    Avançar
+                    {isCheckingDuplicates ? 'Verificando cadastro...' : 'Avançar'}
                   </button>
                </div>
                <p className="text-[11px] text-gray-400 font-barlow italic text-center mt-2">
@@ -2096,14 +2122,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button 
                     type="submit" 
-                    disabled={!nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
-                    className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all ${
+                    disabled={isCheckingDuplicates || !nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
+                    className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all flex items-center justify-center gap-2 ${
                       nome.trim() && (whatsapp.trim() || email.trim() || cpf.trim())
                         ? 'bg-[#ff4d00] text-black hover:bg-white cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.4)]'
                         : 'bg-white/10 text-gray-500 cursor-not-allowed opacity-50'
                     }`}
                   >
-                    Confirmar & Avançar
+                    {isCheckingDuplicates ? 'Verificando cadastro...' : 'Confirmar & Avançar'}
                   </button>
                </div>
                <p className="text-[11px] text-gray-400 font-barlow italic text-center mt-2">
@@ -2554,6 +2580,124 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           )}
 
        </div>
+
+      {/* MODAL DE CONFLITO / DADO DUPLICADO */}
+      {conflictModalMatch && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-[#141414] border-2 border-amber-500/70 rounded-2xl w-full max-w-lg shadow-[0_0_35px_rgba(245,158,11,0.25)] p-6 flex flex-col gap-4 text-white">
+            <div className="flex items-start gap-3.5 pb-3 border-b border-white/10">
+              <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400 shrink-0">
+                <Warning size={28} weight="bold" />
+              </div>
+              <div className="flex-1">
+                <span className="text-[11px] font-oswald uppercase tracking-widest bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-bold border border-amber-500/30">
+                  {conflictModalMatch.field === 'nome' ? 'CLIENTE COM O MESMO NOME' : 'DADO JÁ CADASTRADO'}
+                </span>
+                <h3 className="font-oswald font-bold text-xl uppercase tracking-wider text-white mt-1">
+                  {conflictModalMatch.field === 'nome' 
+                    ? 'Já existe cliente com este nome e sobrenome'
+                    : `${conflictModalMatch.fieldLabel} já está em outro cadastro`}
+                </h3>
+              </div>
+            </div>
+
+            <div className="bg-black/60 border border-white/10 rounded-xl p-4 flex flex-col gap-2 font-barlow text-sm">
+              <div className="text-gray-300">
+                {conflictModalMatch.field === 'nome' ? (
+                  <p>
+                    Já existe um cadastro no sistema com o mesmo nome e sobrenome exato: <strong className="text-amber-400">{cleanClientName(conflictModalMatch.client.name)}</strong>.
+                  </p>
+                ) : (
+                  <p>
+                    O {conflictModalMatch.fieldLabel} <strong className="text-amber-400">{conflictModalMatch.conflictingValue}</strong> já está cadastrado para:
+                  </p>
+                )}
+              </div>
+              <div className="bg-white/5 rounded-lg p-3 border border-white/10 flex flex-col gap-1 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-400">Cliente existente:</span>
+                  <strong className="text-white font-oswald text-sm uppercase">{cleanClientName(conflictModalMatch.client.name)}</strong>
+                </div>
+                {(conflictModalMatch.client.whatsapp || conflictModalMatch.client.telefone || conflictModalMatch.client.phone) && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-400">WhatsApp:</span>
+                    <span className="text-gray-200">{formatPhone(conflictModalMatch.client.whatsapp || conflictModalMatch.client.telefone || conflictModalMatch.client.phone)}</span>
+                  </div>
+                )}
+                {conflictModalMatch.client.email && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-400">E-mail:</span>
+                    <span className="text-gray-200">{conflictModalMatch.client.email}</span>
+                  </div>
+                )}
+                {(conflictModalMatch.client.cpf || conflictModalMatch.client.documento) && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-400">CPF:</span>
+                    <span className="text-gray-200">{formatCPF(conflictModalMatch.client.cpf || conflictModalMatch.client.documento)}</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-gray-400 text-xs italic mt-1">
+                {conflictModalMatch.field === 'nome'
+                  ? 'Você pode ir para o cadastro existente ou prosseguir criando um novo cliente com este mesmo nome.'
+                  : `Deseja ir para o cadastro de "${cleanClientName(conflictModalMatch.client.name)}" ou cadastrar um novo cliente com este ${conflictModalMatch.fieldLabel}? (Ao cadastrar o novo, o ${conflictModalMatch.fieldLabel} será removido do cadastro anterior automaticamente).`}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const targetClient = conflictModalMatch.client;
+                  setConflictModalMatch(null);
+                  setDuplicateClientMatch(null);
+                  handleSelectClient(targetClient);
+                }}
+                className="w-full bg-white/10 hover:bg-white/20 active:bg-white/5 text-white font-oswald font-bold uppercase text-sm tracking-wider py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-white/20"
+              >
+                <UserCheck size={18} weight="bold" className="text-emerald-400" />
+                <span>Ir para este cadastro ({cleanClientName(conflictModalMatch.client.name)})</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={transferringField}
+                onClick={async () => {
+                  if (conflictModalMatch.field === 'nome') {
+                    // Mesmos nomes podem existir (homônimos). Apenas cria o novo cliente.
+                    setConflictModalMatch(null);
+                    setDuplicateClientMatch(null);
+                    await executeCreateClient();
+                  } else {
+                    // Transfere o dado (remove do anterior) e cria o novo cliente
+                    await handleTransferAndCreateNewClient(conflictModalMatch);
+                  }
+                }}
+                className="w-full bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-sm tracking-wider py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
+              >
+                <ArrowsLeftRight size={18} weight="bold" />
+                <span>
+                  {transferringField
+                    ? "Atualizando e cadastrando..."
+                    : (conflictModalMatch.field === 'nome'
+                        ? "Cadastrar novo cliente com este mesmo nome"
+                        : `Cadastrar novo com este ${conflictModalMatch.fieldLabel} (remover do anterior)`)
+                  }
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={transferringField}
+                onClick={() => setConflictModalMatch(null)}
+                className="w-full bg-transparent hover:bg-white/5 text-gray-400 hover:text-white font-oswald uppercase text-xs tracking-wider py-2 transition-colors text-center"
+              >
+                Voltar e corrigir dados
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
