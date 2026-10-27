@@ -1,31 +1,39 @@
 import { initializeApp } from 'firebase/app';
-import { initializeFirestore, collection, getDocs, doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
+import { getFirestore, collection, getDocs, doc, getDoc, updateDoc } from 'firebase/firestore';
 
 const firebaseConfig = {
-  projectId: 'rgbarclub',
-  appId: '1:dummy:web:dummy'
+  apiKey: "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI",
+  authDomain: "rgbarclub.firebaseapp.com",
+  projectId: "rgbarclub",
+  storageBucket: "rgbarclub.firebasestorage.app",
+  messagingSenderId: "714023951034",
+  appId: "1:714023951034:web:90fd7f32d3fc148f0dc083",
+  measurementId: "G-5MN6Q706MV"
 };
+
 const app = initializeApp(firebaseConfig);
-const db = initializeFirestore(app, { experimentalForceLongPolling: true }, 'rgbarclub');
+const db = getFirestore(app, "rgbarclub");
 
-// Importar as novas regras
-export const DOW_HORARIOS_PADRAO = {
-  0: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Domingo: 16h às 00h
-  1: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Segunda: 16h às 00h
-  2: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Terça: 16h às 00h
-  3: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quarta: 16h às 00h
-  4: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quinta: 16h às 00h
-  5: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Sexta: 16h às 00h
-  6: { start: 16, end: 28, aberturaOficial: 18, encerramentoOficial: 26 }, // Sábado: 16h às 04h (28 = 04:00)
+// Regra do gráfico interativo atualizada:
+// - Abre às 18h e vai até 23h (domingo a sexta) -> gráfico começa às 17h e vai até 24h (00h)
+// - Aos sábados vai até 02h -> gráfico começa às 17h e vai até as 03h (slot 27)
+const DOW_HORARIOS_PADRAO = {
+  0: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Domingo: 17h às 00h
+  1: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Segunda: 17h às 00h
+  2: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Terça: 17h às 00h
+  3: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quarta: 17h às 00h
+  4: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quinta: 17h às 00h
+  5: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Sexta: 17h às 00h
+  6: { start: 17, end: 27, aberturaOficial: 18, encerramentoOficial: 26 }, // Sábado: 17h às 03h (27 = 03:00)
 };
 
-export function redistribuirHorariosClientes(rawCounts) {
+function redistribuirHorariosClientes(rawCounts) {
   const result = {};
   for (let h = 0; h < 24; h++) {
     result[h] = Math.round(rawCounts[h] || 0);
   }
 
-  // 1. Horários das 04h até as 10h (horas 4, 5, 6, 7, 8, 9)
+  // 1. Horários das 04h até as 10h (horas 4..9) -> dividir entre 02h e 04h (horas 2 e 3)
   let totalMadrugada = 0;
   for (let h = 4; h < 10; h++) {
     totalMadrugada += result[h] || 0;
@@ -36,7 +44,7 @@ export function redistribuirHorariosClientes(rawCounts) {
   result[2] = Math.round((result[2] || 0) + partMadrugada1);
   result[3] = Math.round((result[3] || 0) + partMadrugada2);
 
-  // 2. Horários das 10h até as 16h (horas 10, 11, 12, 13, 14, 15)
+  // 2. Horários das 10h até as 16h (horas 10..15) -> dividir entre 16h e 18h (horas 16 e 17)
   let totalDia = 0;
   for (let h = 10; h < 16; h++) {
     totalDia += result[h] || 0;
@@ -50,9 +58,9 @@ export function redistribuirHorariosClientes(rawCounts) {
   return result;
 }
 
-export function atribuirVibeDinamica(pct, isFirst, isLast, isAscending, rawH) {
-  if (rawH !== undefined && (rawH === 16 || rawH === 17)) {
-    return pct > 40 ? '🔥 Começou a animação' : '✨ Aquecimento & Preparação';
+function atribuirVibeDinamica(pct, isFirst, isLast, isAscending, rawH) {
+  if (rawH === 17) {
+    return '✨ Aquecimento & Preparação';
   }
   if (isLast && pct <= 45) return '👋 Despedidas';
   if (isFirst && pct <= 35) return '🔥 Começou a animação';
@@ -63,8 +71,8 @@ export function atribuirVibeDinamica(pct, isFirst, isLast, isAscending, rawH) {
   return '🔥 Começou a animação';
 }
 
-export function calcularGradeHorariaRadar(hourlyCounts, dow, fallbackCounts) {
-  const config = DOW_HORARIOS_PADRAO[dow] || { start: 16, end: 24 };
+function calcularGradeHoraria(hourlyCounts, dow, fallbackCounts) {
+  const config = DOW_HORARIOS_PADRAO[dow] || { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 };
   const bars = [];
 
   const redistributedHourly = redistribuirHorariosClientes(hourlyCounts);
@@ -131,10 +139,23 @@ export function calcularGradeHorariaRadar(hourlyCounts, dow, fallbackCounts) {
   return bars;
 }
 
-async function recalcular() {
-  console.log('Lendo comandas do Firestore...');
+async function run() {
+  console.log("Iniciando recalculo do Radar e liberacao do banner no Firestore...");
+
+  // 1. Obter config atual de settings/home_config
+  const homeRef = doc(db, 'settings', 'home_config');
+  const homeSnap = await getDoc(homeRef);
+  if (!homeSnap.exists()) {
+    console.error("settings/home_config nao encontrado!");
+    return;
+  }
+  const homeData = homeSnap.data();
+  console.log("Estado atual de maintenanceNotice:", homeData.maintenanceNotice);
+
+  // 2. Coletar comandas para recalcular horários
+  console.log("Buscando comandas no Firestore...");
   const comandasSnap = await getDocs(collection(db, 'comandas'));
-  console.log(`Total de comandas lidas: ${comandasSnap.size}`);
+  console.log(`Total de comandas encontradas: ${comandasSnap.size}`);
 
   const byMonthAndDow = {};
   const byDowAllTime = {};
@@ -183,7 +204,7 @@ async function recalcular() {
     for (let dow = 0; dow <= 6; dow++) {
       const hourlyCounts = byMonthAndDow[mKey]?.[dow] || {};
       const fallbackCounts = byDowAllTime[dow] || {};
-      radarMonthlySchedule[mKey][dow.toString()] = calcularGradeHorariaRadar(
+      radarMonthlySchedule[mKey][dow.toString()] = calcularGradeHoraria(
         hourlyCounts,
         dow,
         fallbackCounts
@@ -193,25 +214,27 @@ async function recalcular() {
 
   const currentMonthSchedule = radarMonthlySchedule[currentMonthKey] || {};
 
-  console.log('--- AMOSTRA RECÁLCULO ATUAL ---');
-  console.log('Quarta (DOW 3):', JSON.stringify(currentMonthSchedule['3']?.map(b => `${b.time}(${b.pct}%)`)));
-  console.log('Sexta (DOW 5):', JSON.stringify(currentMonthSchedule['5']?.map(b => `${b.time}(${b.pct}%)`)));
-  console.log('Sábado (DOW 6):', JSON.stringify(currentMonthSchedule['6']?.map(b => `${b.time}(${b.pct}%)`)));
-  console.log('Domingo (DOW 0):', JSON.stringify(currentMonthSchedule['0']?.map(b => `${b.time}(${b.pct}%)`)));
+  // Atualizar maintenanceNotice para disabled e gravar as novas grades de radar
+  const maintenanceUpdate = {
+    ...(homeData.maintenanceNotice || {}),
+    enabled: false,
+    mode: 'off',
+    updatedAt: new Date().toISOString()
+  };
 
-  const homeConfigRef = doc(db, 'settings', 'home_config');
   const updatePayload = {
+    maintenanceNotice: maintenanceUpdate,
     radarMonthlySchedule,
     radarWeeklySchedule: currentMonthSchedule,
+    radarScheduleData: currentMonthSchedule["3"] || [], // fallback padrão: quarta-feira
     radarUltimaAtualizacao: new Date().toISOString()
   };
 
-  await updateDoc(homeConfigRef, updatePayload);
-  console.log('settings/home_config atualizado com sucesso no Firestore!');
-  process.exit(0);
+  await updateDoc(homeRef, updatePayload);
+  console.log("settings/home_config atualizado com sucesso!");
+  console.log("maintenanceNotice agora esta:", maintenanceUpdate);
+  console.log("Exemplo de grade calculada para Quarta-feira (dow 3):", currentMonthSchedule["3"]?.map(b => `${b.time} (${b.pct}%) - ${b.vibe}`));
+  console.log("Exemplo de grade calculada para Sabado (dow 6):", currentMonthSchedule["6"]?.map(b => `${b.time} (${b.pct}%) - ${b.vibe}`));
 }
 
-recalcular().catch(err => {
-  console.error('Erro no recálculo:', err);
-  process.exit(1);
-});
+run().then(() => process.exit(0)).catch(e => { console.error(e); process.exit(1); });

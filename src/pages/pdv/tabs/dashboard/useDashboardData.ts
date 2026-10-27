@@ -902,12 +902,15 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const redistributedHours = redistribuirHorariosClientes(rawHourlyCounts);
 
       const isSabadoHoje = now.getDay() === 6;
-      // Se caixa aberto hoje: dias comuns vão de 16h até 24h (slot 24 = 00h); aos sábados vão até 04h (slot 28).
-      // Se caixa fechado (visão consolidada histórica de 12 meses): exibe de 16h até 04h (slot 28) abrangendo sábados.
-      const endSlot = (caixaAberto && !isSabadoHoje) ? 24 : 28;
+      // Regra de horários:
+      // - Eventos começam às 18h -> gráfico começa às 17h.
+      // - Dias comuns terminam às 23h -> gráfico vai até as 24h (00h, slot 24).
+      // - Sábados vão até as 02h -> gráfico vai até as 03h (slot 27 = 03:00).
+      // - Se caixa fechado (visão consolidada histórica): exibe de 17h até 03h (slot 27) abrangendo sábados.
+      const endSlot = (caixaAberto && !isSabadoHoje) ? 24 : 27;
 
       const chartHorarios: { hora: string; clientes: number }[] = [];
-      for (let slot = 16; slot <= endSlot; slot++) {
+      for (let slot = 17; slot <= endSlot; slot++) {
          const rawH = slot % 24;
          const hourKey = rawH === 0 ? '00h' : `${rawH.toString().padStart(2, '0')}h`;
          const qtd = Math.round(redistributedHours[rawH] || 0);

@@ -14,15 +14,15 @@ export interface RadarBarItem {
 // 0=Domingo, 1=Segunda, 2=Terça, 3=Quarta, 4=Quinta, 5=Sexta, 6=Sábado
 // Regra RG Bar Club:
 // - Abre das 18h às 23h (domingo a sexta), e aos sábados das 18h às 02h.
-// - Janela considerada: sempre a partir das 16h; final 24h (00h) nos dias comuns e aos sábados 04h (28 = 04:00).
+// - Gráfico interativo começa às 17h (aquecimento) e termina às 24h (00h) nos dias comuns e aos sábados às 03h (slot 27 = 03:00).
 export const DOW_HORARIOS_PADRAO: Record<number, { start: number; end: number; aberturaOficial: number; encerramentoOficial: number }> = {
-  0: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Domingo: 16h às 00h (abre 18h-23h)
-  1: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Segunda: 16h às 00h
-  2: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Terça: 16h às 00h
-  3: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quarta: 16h às 00h
-  4: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quinta: 16h às 00h
-  5: { start: 16, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Sexta: 16h às 00h (abre 18h-23h)
-  6: { start: 16, end: 28, aberturaOficial: 18, encerramentoOficial: 26 }, // Sábado: 16h às 04h (abre 18h às 02h)
+  0: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Domingo: 17h às 00h (abre 18h-23h)
+  1: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Segunda: 17h às 00h
+  2: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Terça: 17h às 00h
+  3: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quarta: 17h às 00h
+  4: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quinta: 17h às 00h
+  5: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Sexta: 17h às 00h (abre 18h-23h)
+  6: { start: 17, end: 27, aberturaOficial: 18, encerramentoOficial: 26 }, // Sábado: 17h às 03h (abre 18h às 02h)
 };
 
 /**

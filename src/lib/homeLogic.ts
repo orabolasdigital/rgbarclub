@@ -211,29 +211,26 @@ export function initHomeLogic() {
       const radarTextCfg = w.HOME_CONFIG?.radarText || 'ESTAMOS NOS PREPARANDO';
       const maintenanceTextCfg = w.HOME_CONFIG?.maintenanceText || 'FECHADOS PARA MANUTENÇÃO';
 
-      const restingTextCfg = w.HOME_CONFIG?.radarResting?.text || 'ESTAMOS DESCANSANDO';
-      const restingIconCfg = w.HOME_CONFIG?.radarResting?.icon || 'battery';
-
-      const radarStates = {
-          MAINTENANCE: { icon: 'gear', title: maintenanceTextCfg, sub: 'VOLTAMOS EM BREVE!', color: '#666' },
-          PREPARING: { icon: 'gear', title: radarTextCfg, sub: 'ORGANIZANDO O CLUBE PARA MAIS TARDE', color: '#ff4d00' },
-          OPENING: { icon: 'gear', title: 'DAQUI A POUCO ABRIMOS!', sub: 'QUASE TUDO PRONTO PARA RECEBER VOCÊ', color: '#ff9b0d' },
-          OPERATING: { icon: 'graph', title: 'CLUBE EM OPERAÇÃO', sub: 'O CLIMA ESTÁ PEGANDO FOGO', color: '#ff4d00' },
-          CLOSING: { icon: 'sleep', title: 'ORGANIZANDO PARA AMANHÃ', sub: 'ATÉ BREVE! ESTAMOS ORGANIZANDO A CASA', color: '#e67e22' },
-          RESTING: { icon: restingIconCfg, title: restingTextCfg, sub: 'RECARREGANDO AS ENERGIAS', color: '#333' }
-      };
+      // Definição do dia da programação do radar:
+      // Se hoje for segunda (1) ou terça (2), o radar exibe o gráfico oficial do próximo evento: quarta-feira (3)
+      const targetDow = (day === 1 || day === 2) ? 3 : day;
+      const isTargetDayToday = (day === targetDow);
 
       const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      let customRadarParamsRaw = (w.HOME_CONFIG?.radarMonthlySchedule && w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey] && w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey][day]) ||
-          (w.HOME_CONFIG?.radarWeeklySchedule && w.HOME_CONFIG.radarWeeklySchedule[day]) || 
+      const targetDowStr = targetDow.toString();
+      let customRadarParamsRaw = (w.HOME_CONFIG?.radarMonthlySchedule && w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey] && (w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey][targetDowStr] || w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey][targetDow])) ||
+          (w.HOME_CONFIG?.radarWeeklySchedule && (w.HOME_CONFIG.radarWeeklySchedule[targetDowStr] || w.HOME_CONFIG.radarWeeklySchedule[targetDow])) || 
           (w.HOME_CONFIG?.radarScheduleData) || 
           [
-           { time: "18h", val: 18.0, pct: 15, vibe: "🔥 Começou a animação" }, { time: "19h", val: 19.0, pct: 30, vibe: "🌡️ Temperatura aumentou" },
-           { time: "20h", val: 20.0, pct: 55, vibe: "🥵 Tá quente o negócio" }, { time: "21h", val: 21.0, pct: 85, vibe: "💥 Pegando fogo" },
-           { time: "22h", val: 22.0, pct: 95, vibe: "🌋 Tá fervendo" }, { time: "23h", val: 23.0, pct: 40, vibe: "👋 Despedidas" }
+           { time: "17h", val: 17.0, pct: 15, vibe: "✨ Aquecimento & Preparação" },
+           { time: "18h", val: 18.0, pct: 20, vibe: "🔥 Começou a animação" },
+           { time: "19h", val: 19.0, pct: 60, vibe: "🥵 Tá quente o negócio" },
+           { time: "20h", val: 20.0, pct: 95, vibe: "🌋 Tá fervendo" },
+           { time: "21h", val: 21.0, pct: 85, vibe: "💥 Pegando fogo" },
+           { time: "22h", val: 22.0, pct: 50, vibe: "🌡️ Clima segue quente" },
+           { time: "23h", val: 23.0, pct: 30, vibe: "✨ Movimento constante" },
+           { time: "00h", val: 0.0, pct: 15, vibe: "👋 Despedidas" }
           ];
-
-      const todayEvent = w.getEventForDate && w.getEventForDate(now.getDate(), now.getMonth(), now.getFullYear());
 
       const customRadarParams = customRadarParamsRaw.map((p: any) => {
           let val = p.val;
@@ -246,139 +243,77 @@ export function initHomeLogic() {
           return { ...p, val, time, sortVal };
       }).sort((a: any, b: any) => a.sortVal - b.sortVal);
 
-      let currentState = radarStates.RESTING;
-      let showGraph = false;
-      let showBar = false;
-      let barConfig: any = {};
+      // Regra de horário operacional e exibição do gráfico interativo:
+      // - Começa sempre às 17h (aquecimento)
+      // - Vai até as 24h (00h) nos dias comuns e aos sábados até as 03h (slot 27 = 03:00)
+      const startT = 17;
+      const endT = (targetDow === 6) ? 27 : 24;
+      const effectiveDecimal = decimalTime < 6 ? decimalTime + 24 : decimalTime;
 
-      const isClosed = w.HOME_CONFIG?.radarClosedDays ? w.HOME_CONFIG.radarClosedDays[day] : (day === 1 || day === 2);
-
-      const parseTimeString = (tString: string) => {
-          if (!tString) return 0;
-          const parts = tString.split(':');
-          return parseInt(parts[0], 10) + parseInt(parts[1]||'0', 10)/60;
-      };
-
-      if (isClosed) {
-          currentState = radarStates.MAINTENANCE;
-      } else {
-          const startT = customRadarParams.length > 0 ? customRadarParams[0].val : 18;
-          let endT = 23;
-          if (customRadarParams.length > 0) {
-             const lastP = customRadarParams[customRadarParams.length-1];
-             if (lastP.end_time) {
-                 endT = parseTimeString(lastP.end_time);
-                 if (endT === 0 && startT >= 12) endT = 24;
-             } else {
-                 endT = lastP.val + 1; // fallback
-             }
-          }
-
-          let isOperating = false;
-          if (startT <= endT) {
-             isOperating = decimalTime >= startT && decimalTime < endT;
-          } else {
-             isOperating = decimalTime >= startT || decimalTime < endT;
-          }
-
-          if (isOperating) {
-              currentState = radarStates.OPERATING;
-              showGraph = true;
-          } else {
-              showGraph = false;
-              
-              // Validate timeframe for Preparing (Before Open)
-              let isPreparing = false;
-              const preCfg = w.HOME_CONFIG?.radarBeforeOpen;
-              if (preCfg && preCfg.startTime && preCfg.endTime) {
-                  const s = parseTimeString(preCfg.startTime);
-                  const e = parseTimeString(preCfg.endTime);
-                  if (s <= e) {
-                      isPreparing = decimalTime >= s && decimalTime < e;
-                  } else {
-                      isPreparing = decimalTime >= s || decimalTime < e;
-                  }
-                  radarStates.PREPARING.title = preCfg.text || radarStates.PREPARING.title;
-                  radarStates.PREPARING.icon = preCfg.icon || radarStates.PREPARING.icon;
-              }
-
-              // Validate timeframe for Closing (After Close)
-              let isClosing = false;
-              const postCfg = w.HOME_CONFIG?.radarAfterClose;
-              if (postCfg && postCfg.startTime && postCfg.endTime) {
-                  const s = parseTimeString(postCfg.startTime);
-                  const e = parseTimeString(postCfg.endTime);
-                  if (s <= e) {
-                      isClosing = decimalTime >= s && decimalTime < e;
-                  } else {
-                      isClosing = decimalTime >= s || decimalTime < e;
-                  }
-                  radarStates.CLOSING.title = postCfg.text || radarStates.CLOSING.title;
-                  radarStates.CLOSING.icon = postCfg.icon || radarStates.CLOSING.icon;
-              }
-
-              if (isPreparing) {
-                  currentState = radarStates.PREPARING;
-              } else if (isClosing) {
-                  currentState = radarStates.CLOSING;
-              } else {
-                  currentState = radarStates.RESTING;
-                  showBar = true;
-                  barConfig = { start: endT, end: startT, emoji: '😴', gradient: 'linear-gradient(90deg, #ff0000, #800080)' };
-              }
-          }
-      }
+      const isOperating = isTargetDayToday && (effectiveDecimal >= startT && effectiveDecimal < endT);
 
       if (!main) return;
 
-      // Ensure we re-render the graph if data changed dynamically or on load
-      if (showGraph) {
-          if(tag) tag.classList.remove('static-radar'); 
-          if(dot) dot.style.display = 'block';
-          
-          if (!document.getElementById('chart-bars-radar')) {
-              main.innerHTML = `<div class="radar-chart-area w-full" id="chart-bars-radar"><div class="radar-inner" id="radar-inner-container" style="position: relative; display: flex; align-items: stretch; gap: inherit; height: 100%; width: max-content; margin: 0 auto; min-width: 100%;"><div class="timeline-container" style="bottom: 0px;"><div class="timeline-fill" id="timeline-fill-radar"><span class="timeline-fire">🔥</span></div></div></div></div>`;
-              const area = document.getElementById('radar-inner-container');
-              if (area) {
-                  customRadarParams.forEach((p: any, index: number) => {
-                      const web = document.createElement('div');
-                      web.className = 'radar-bar-wrapper'; web.id = `radar-wrap-${index}`;
-                      web.innerHTML = `<div class="radar-bar-group" style="height:${parseFloat(p.pct) || 20}%"><div class="radar-tooltip"><div class="tooltip-text">${p.vibe || 'Sem info'}</div></div><div class="radar-bar" style="min-height: 10px;"></div></div><div class="radar-time-label">${p.time}</div>`;
-                      area.appendChild(web);
-                  });
-              }
-              w._lastRadarActiveIndex = -1;
+      // O gráfico interativo de barras permanece SEMPRE visível conforme solicitado pelo usuário
+      if (tag) tag.classList.remove('static-radar');
+
+      // Se a estrutura de barras ainda não existir ou a quantidade/chaves de horas mudaram, re-renderiza
+      const existingContainer = document.getElementById('radar-inner-container');
+      const existingBarsCount = existingContainer ? existingContainer.querySelectorAll('.radar-bar-wrapper').length : 0;
+      if (!existingContainer || existingBarsCount !== customRadarParams.length) {
+          main.innerHTML = `<div class="radar-chart-area w-full" id="chart-bars-radar"><div class="radar-inner" id="radar-inner-container" style="position: relative; display: flex; align-items: stretch; gap: inherit; height: 100%; width: max-content; margin: 0 auto; min-width: 100%;"><div class="timeline-container" style="bottom: 0px;"><div class="timeline-fill" id="timeline-fill-radar" style="width: 0%;"><span class="timeline-fire">🔥</span></div></div></div></div>`;
+          const area = document.getElementById('radar-inner-container');
+          if (area) {
+              customRadarParams.forEach((p: any, index: number) => {
+                  const web = document.createElement('div');
+                  web.className = 'radar-bar-wrapper'; web.id = `radar-wrap-${index}`;
+                  web.innerHTML = `<div class="radar-bar-group" style="height:${parseFloat(p.pct) || 20}%"><div class="radar-tooltip"><div class="tooltip-text">${p.vibe || 'Sem info'}</div></div><div class="radar-bar" style="min-height: 10px;"></div></div><div class="radar-time-label">${p.time}</div>`;
+                  area.appendChild(web);
+              });
           }
-          
-          let activeIndex = -1;
+          w._lastRadarActiveIndex = -1;
+      }
+
+      let activeIndex = -1;
+      if (isOperating) {
+          if (dot) dot.style.display = 'block';
           for (let i = 0; i < customRadarParams.length; i++) {
-              if (decimalTime >= customRadarParams[i].val && (i === customRadarParams.length - 1 || decimalTime < customRadarParams[i+1].val)) {
-                  activeIndex = i; 
+              const currentSort = customRadarParams[i].sortVal;
+              const nextSort = (i + 1 < customRadarParams.length) ? customRadarParams[i+1].sortVal : endT;
+              if (effectiveDecimal >= currentSort && effectiveDecimal < nextSort) {
+                  activeIndex = i;
                   break;
               }
           }
+          if (activeIndex === -1 && effectiveDecimal >= customRadarParams[customRadarParams.length - 1].sortVal) {
+              activeIndex = customRadarParams.length - 1;
+          }
+      } else {
+          if (dot) dot.style.display = 'none';
+      }
 
-          document.querySelectorAll('.radar-bar-wrapper').forEach((el, index) => {
-              if (index === activeIndex) {
-                 el.classList.add('current-time');
-                 // Smoothly scroll the active item into the center of the mobile chart area
-                 if (w._lastRadarActiveIndex !== activeIndex) {
-                     w._lastRadarActiveIndex = activeIndex;
-                     setTimeout(() => {
-                        const areaInner = document.getElementById('chart-bars-radar');
-                        if (areaInner && window.innerWidth <= 768) {
-                            const offsetLeft = (el as HTMLElement).offsetLeft;
-                            areaInner.scrollTo({ left: offsetLeft - (areaInner.clientWidth / 2) + (el.clientWidth / 2), behavior: 'smooth' });
-                        }
-                     }, 300); // Wait for DOM layout
-                 }
-              } else {
-                 el.classList.remove('current-time');
-              }
-          });
+      document.querySelectorAll('.radar-bar-wrapper').forEach((el, index) => {
+          if (index === activeIndex) {
+             el.classList.add('current-time');
+             if (w._lastRadarActiveIndex !== activeIndex) {
+                 w._lastRadarActiveIndex = activeIndex;
+                 setTimeout(() => {
+                    const areaInner = document.getElementById('chart-bars-radar');
+                    if (areaInner && window.innerWidth <= 768) {
+                        const offsetLeft = (el as HTMLElement).offsetLeft;
+                        areaInner.scrollTo({ left: offsetLeft - (areaInner.clientWidth / 2) + (el.clientWidth / 2), behavior: 'smooth' });
+                    }
+                 }, 300);
+             }
+          } else {
+             el.classList.remove('current-time');
+          }
+      });
 
-          const timelineFill = document.getElementById('timeline-fill-radar');
-          if (timelineFill && activeIndex !== -1) {
+      const timelineFill = document.getElementById('timeline-fill-radar');
+      if (timelineFill) {
+          if (activeIndex !== -1) {
+              timelineFill.style.display = 'block';
               const bars = document.querySelectorAll('.radar-bar-wrapper');
               if (bars.length > 0 && activeIndex < bars.length) {
                   const currentBar = bars[activeIndex] as HTMLElement;
@@ -387,23 +322,12 @@ export function initHomeLogic() {
                       const containerWidth = container.clientWidth;
                       let targetPx = 0;
                       
-                      const val1 = customRadarParams[activeIndex].val;
-                      let val2 = val1 + 1; // default 1 hr
-                      let nextBar = null;
+                      const val1 = customRadarParams[activeIndex].sortVal;
+                      let val2 = (activeIndex + 1 < customRadarParams.length) ? customRadarParams[activeIndex + 1].sortVal : (val1 + 1);
+                      let nextBar = (activeIndex + 1 < customRadarParams.length) ? (bars[activeIndex + 1] as HTMLElement) : null;
                       
-                      if (activeIndex + 1 < customRadarParams.length) {
-                          val2 = customRadarParams[activeIndex + 1].val;
-                          nextBar = bars[activeIndex + 1] as HTMLElement;
-                      } else if (customRadarParams[activeIndex].end_time) {
-                          const parts = customRadarParams[activeIndex].end_time.split(':');
-                          val2 = parseInt(parts[0], 10) + parseInt(parts[1]||'0', 10)/60;
-                      }
-                      
-                      let duration = val2 - val1;
-                      if (duration < 0) duration += 24;
-                      let elapsed = decimalTime - val1;
-                      if (elapsed < 0) elapsed += 24;
-                      
+                      let duration = Math.max(0.1, val2 - val1);
+                      let elapsed = effectiveDecimal - val1;
                       let fraction = Math.max(0, Math.min(1, elapsed / duration));
                       
                       const center1 = currentBar.offsetLeft + currentBar.clientWidth / 2;
@@ -411,7 +335,6 @@ export function initHomeLogic() {
                           const center2 = nextBar.offsetLeft + nextBar.clientWidth / 2;
                           targetPx = center1 + fraction * (center2 - center1);
                       } else {
-                          // Last bar
                           targetPx = center1 + fraction * (currentBar.clientWidth / 2);
                       }
                       
@@ -419,42 +342,32 @@ export function initHomeLogic() {
                       timelineFill.style.width = `${Math.max(0, Math.min(1, progress)) * 100}%`;
                   }
               }
-          }
-          if(tag) tag.innerText = activeIndex !== -1 ? customRadarParams[activeIndex].vibe : currentState.title;
-          w.currentRadarVibeText = activeIndex !== -1 ? customRadarParams[activeIndex].vibe : currentState.title;
-      } else {
-          if(tag) { tag.classList.add('static-radar'); tag.innerText = currentState.title; }
-          w.currentRadarVibeText = currentState.title;
-          let emojiLine = radarSvgs.gear;
-          if (currentState.icon === 'battery') emojiLine = radarSvgs.battery;
-          else if (currentState.icon === 'sleep') emojiLine = radarSvgs.sleep;
-          else if (currentState.icon === 'graph') emojiLine = radarSvgs.graph;
-          let timelineHtml = '';
-          if (showBar) {
-              let adjustedTime = decimalTime; if (adjustedTime > 18) adjustedTime -= 24;
-              let adjustedStart = barConfig.start; if (adjustedStart > 18) adjustedStart -= 24;
-              const progress = Math.max(0, Math.min(1, (adjustedTime - adjustedStart) / (barConfig.end - adjustedStart)));
-              timelineHtml = `<div style="width: 100%; max-width: 400px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 8px; position: relative; margin-top: 15px; margin-bottom: 15px;"><div style="height: 100%; background: ${barConfig.gradient}; border-radius: 8px; width: ${(progress * 100).toFixed(1)}%; position: absolute; left: 0; box-shadow: 0 0 15px rgba(255, 77, 0, ${Math.max(0.4, progress)}); transition: width 1s ease;"><span style="position: absolute; right: -12px; top: -15px; font-size: 1.6rem; animation: pulseIcon 1.5s infinite alternate; filter: drop-shadow(0 0 5px rgba(255,155,13,0.8)); text-shadow: 0 0 10px rgba(0,0,0,0.8);">${barConfig.emoji}</span></div></div>`;
-          }
-
-          if (currentState === radarStates.MAINTENANCE) {
-              main.innerHTML = `<div class="state-content flex flex-col items-center justify-center w-full max-w-lg mx-auto"><div style="font-size: 3.5rem; margin-bottom: 20px;">🛠️</div><div class="font-alfa text-2xl md:text-3xl text-[#ff4d00]" style="line-height: 1.1;">${currentState.title}</div><div><span class="font-barlow text-[#ff9b0d] uppercase tracking-[0.15em] text-sm md:text-lg mt-3 block">${currentState.sub}</span></div></div>`;
           } else {
-              const titleHtml = showBar ? '' : `<div class="font-alfa text-2xl md:text-3xl mt-4" style="color: ${currentState.color};">${currentState.title}</div>`;
-              main.innerHTML = `<div class="state-content flex flex-col items-center justify-center w-full max-w-lg mx-auto py-4">
-                  <div style="transform: scale(1.3); margin-bottom: 25px; filter: drop-shadow(0 0 10px ${currentState.color}40);">
-                      ${emojiLine}
-                  </div>
-                  ${timelineHtml}
-                  ${titleHtml}
-                  <div class="font-oswald uppercase text-sm md:text-lg mt-6" style="color: ${currentState.color}; opacity: 0.9; letter-spacing: 2px; font-weight: 300;">
-                      ${currentState.sub}
-                  </div>
-              </div>`;
+              timelineFill.style.width = '0%';
+              timelineFill.style.display = 'none';
           }
       }
-      if(tag) tag.style.setProperty('--status-color', currentState.color);
-      if(dot) dot.style.backgroundColor = currentState.color;
+
+      // Definir texto dinâmico da tag de status do Radar
+      let displayTagText = '';
+      if (activeIndex !== -1) {
+          displayTagText = customRadarParams[activeIndex].vibe || '🔥 Começou a animação';
+      } else if (day === 1 || day === 2) {
+          displayTagText = 'QUARTA-FEIRA • ABERTURA ÀS 18H';
+      } else if (isTargetDayToday && effectiveDecimal < startT) {
+          displayTagText = 'ESTAMOS NOS PREPARANDO • ABRE ÀS 18H';
+      } else if (isTargetDayToday && effectiveDecimal >= endT) {
+          displayTagText = 'ENCERRADO POR HOJE • ATÉ AMANHÃ';
+      } else {
+          displayTagText = radarTextCfg;
+      }
+
+      if (tag) {
+          tag.innerText = displayTagText;
+          tag.style.setProperty('--status-color', '#ff4d00');
+      }
+      if (dot) dot.style.backgroundColor = '#ff4d00';
+      w.currentRadarVibeText = displayTagText;
   };
 
   w.loadBannerData = function() {
