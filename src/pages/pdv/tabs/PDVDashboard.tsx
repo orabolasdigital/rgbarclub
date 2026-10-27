@@ -1148,11 +1148,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className="flex items-center justify-center font-bold text-[#ff4d00]">
-                                             <span>{val}</span>
+                                             <span>{Math.round(Number(val) || 0)}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
                                           <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
-                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                             Meta: {Math.round(Number(target) || 0)}{isMedia ? '/noite' : ''}
                                           </span>
                                        </div>
                                     </td>
@@ -1192,11 +1192,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>
-                                             <span>{val}</span>
+                                             <span>{Math.round(Number(val) || 0)}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
                                           <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
-                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                             Meta: {Math.round(Number(target) || 0)}{isMedia ? '/noite' : ''}
                                           </span>
                                        </div>
                                     </td>
@@ -1303,11 +1303,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>
-                                             <span>{val}</span>
+                                             <span>{Math.round(Number(val) || 0)}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
                                           <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
-                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                             Meta: {Math.round(Number(target) || 0)}{isMedia ? '/noite' : ''}
                                           </span>
                                        </div>
                                     </td>
@@ -1345,11 +1345,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>
-                                             <span>{val}</span>
+                                             <span>{Math.round(Number(val) || 0)}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
                                           <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
-                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                             Meta: {Math.round(Number(target) || 0)}{isMedia ? '/noite' : ''}
                                           </span>
                                        </div>
                                     </td>
@@ -1387,11 +1387,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>
-                                             <span>{val}</span>
+                                             <span>{Math.round(Number(val) || 0)}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
                                           <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
-                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                             Meta: {Math.round(Number(target) || 0)}{isMedia ? '/noite' : ''}
                                           </span>
                                        </div>
                                     </td>
@@ -1429,11 +1429,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className="flex items-center justify-center font-bold text-[#ff4d00]">
-                                             <span>{val}</span>
+                                             <span>{Math.round(Number(val) || 0)}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
                                           <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
-                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                             Meta: {Math.round(Number(target) || 0)}{isMedia ? '/noite' : ''}
                                           </span>
                                        </div>
                                     </td>
