@@ -443,8 +443,17 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
     // Se o filtro for 'geral' e existirem os dados agregados prontos no backend, podemos mesclar ou recalcular
     const agregados: Record<string, { name: string; total: number; clientes: number; edicoes: Set<string> }> = {};
     list.forEach(item => {
-      const name = (item.eventoNome || 'Sem Evento').trim();
-      if (!name || name === 'Sem Evento') return;
+      let name = (item.eventoNome || 'Sem Evento').trim();
+      const nLower = name.toLowerCase();
+      if (!name || nLower === 'evento' || nLower === 'sem evento' || nLower.startsWith('default-')) return;
+      
+      // Padronizar nomes
+      if (nLower.includes('piss party')) name = 'Piss Party';
+      else if (nLower.includes('stank gear')) name = 'Stank Gear';
+      else if (nLower.includes('hot men')) name = 'Hot Men';
+      else if (nLower.includes('fisting') || nLower.includes('fisters')) name = 'Fisting Night / Full Fisters';
+      else if (nLower.includes('matinê') || nLower.includes('ursos') || nLower.includes('day party')) name = 'Matinê Ursos (Day Party)';
+
       if (!agregados[name]) {
         agregados[name] = { name, total: 0, clientes: 0, edicoes: new Set() };
       }
@@ -461,7 +470,11 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
       };
     }
 
-    const sorted = Object.values(agregados)
+    let sorted = Object.values(agregados)
+      .filter(e => {
+        const n = (e.name || '').toLowerCase().trim();
+        return n && n !== 'evento' && n !== 'sem evento' && !n.startsWith('default-');
+      })
       .map(e => {
         const edicoesCount = e.edicoes.size > 0 ? e.edicoes.size : 1;
         return {
@@ -475,6 +488,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
       })
       .sort((a, b) => b.total - a.total)
       .slice(0, 5);
+
+    if (sorted.length === 0 && Array.isArray(eventos?.top5Mais)) {
+      sorted = eventos.top5Mais.filter((e: any) => {
+        const n = (e.name || '').toLowerCase().trim();
+        return n && n !== 'evento' && n !== 'sem evento' && !n.startsWith('default-');
+      });
+    }
 
     return {
       top5: sorted,

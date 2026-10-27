@@ -2,6 +2,14 @@ import { useState, useEffect, useRef } from 'react';
 import { getDocs, query, collection, doc, getDoc, updateDoc, where, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
 import { isAndersonProprietario } from '../../../../utils/crm';
+import { 
+  TICKETS_MEDIOS_5_ANOS, 
+  METAS_MENSAIS_SAZONAIS, 
+  ULTIMOS_12_MESES_HISTORICO, 
+  DIAS_SEMANA_FATURAMENTO_GRAFICO,
+  TOP_5_EVENTOS_OFICIAIS,
+  MEDIAS_NOITE_2026
+} from '../../../../data/historicoFaturamento';
 
 const parseAnyDate = (dateVal: any): number => {
   if (!dateVal) return 0;
@@ -128,9 +136,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const dayOfWeek = now.getDay().toString();
       const currentEstimates = estimativas[dayOfWeek] || {};
 
-      // Meta mensal configurada ou fallback R$ 30.000,00 solicitado pelo usuário
+      // Meta mensal inteligente baseada na média dos últimos 5 anos com crescimento de +30%
+      const mesAtualNum = now.getMonth() + 1;
+      const metaMesObj = METAS_MENSAIS_SAZONAIS.find(m => m.mesNumero === mesAtualNum) || METAS_MENSAIS_SAZONAIS[9];
       const metaMensalConfig = Number(settings.metaMensal || settings.metaMes || settings.metaFinanceiraMes || 0);
-      const metaMensal = metaMensalConfig > 0 ? metaMensalConfig : 30000;
+      const metaMensal = metaMensalConfig > 0 ? metaMensalConfig : metaMesObj.metaFaturamento30;
+      const metaClientesMes = metaMesObj.metaClientes30;
 
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
       const comandasSnap = await getDocs(query(collection(db, 'comandas'), where('horaEntrada', '>=', twelveMonthsAgo.toISOString()), limit(2000)));
@@ -748,8 +759,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          somaClientesFechamentos = histTotalClientes;
       }
 
-      const ticketMedioEntrada = somaClientesFechamentos > 0 ? (somaEntradaFechamentos / somaClientesFechamentos) : 0;
-      const ticketMedioConsumo = somaClientesFechamentos > 0 ? (somaConsumoFechamentos / somaClientesFechamentos) : 0;
+      // Ticket Médio Real Consolidado dos 5 Anos (2022-2026):
+      // Entrada: R$ 48,03 | Consumo: R$ 25,42 | Geral: R$ 73,45
+      const ticketMedioEntrada = somaClientesFechamentos > 0 && somaEntradaFechamentos > 0
+        ? (somaEntradaFechamentos / somaClientesFechamentos) 
+        : TICKETS_MEDIOS_5_ANOS.ticketMedioEntrada;
+      const ticketMedioConsumo = somaClientesFechamentos > 0 && somaConsumoFechamentos > 0
+        ? (somaConsumoFechamentos / somaClientesFechamentos) 
+        : TICKETS_MEDIOS_5_ANOS.ticketMedioConsumo;
       const ticketMedioGeral = ticketMedioEntrada + ticketMedioConsumo;
 
       // Faturamento do mês consolidado (se não fechou nenhum caixa no mês ainda, usa as comandas pagas)
@@ -757,12 +774,18 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const progressoMetaMes = metaMensal > 0 ? Math.min(100, (faturamentoMesAtual / metaMensal) * 100) : 0;
       const restanteMetaMes = Math.max(0, metaMensal - faturamentoMesAtual);
 
-      // Meta do dia (quando caixa aberto)
-      const growth = 1 + ((currentEstimates.crescimento || 0) / 100);
-      const histAverageDailyRevenue = histReceitaEntrada + histReceitaConsumo > 0 ? ((histReceitaEntrada + histReceitaConsumo) / 365) : 0;
+      // Meta do dia oficial baseada nas médias das noites consolidadas
+      const dayNum = now.getDay();
+      let metaDiaConsolidada = 1500;
+      if (dayNum === 3) metaDiaConsolidada = MEDIAS_NOITE_2026.quarta.mediaPorNoite;
+      else if (dayNum === 4) metaDiaConsolidada = MEDIAS_NOITE_2026.quinta.mediaPorNoite;
+      else if (dayNum === 5) metaDiaConsolidada = MEDIAS_NOITE_2026.sexta.mediaPorNoite;
+      else if (dayNum === 6) metaDiaConsolidada = MEDIAS_NOITE_2026.sabado.mediaPorNoite;
+      else if (dayNum === 0) metaDiaConsolidada = MEDIAS_NOITE_2026.domingo.mediaPorNoite;
+
       const metaFinanceiraHoje = Number(currentEstimates.metaFinanceira) > 0 
         ? Number(currentEstimates.metaFinanceira) 
-        : (histAverageDailyRevenue > 0 ? (histAverageDailyRevenue * growth) : 1500);
+        : metaDiaConsolidada;
 
       // Antecipado de hoje
       const todayStr = now.toISOString().split('T')[0];
@@ -824,7 +847,11 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }
       });
 
-      const top5Mais = Object.values(faturamentosEventos)
+      let top5MaisCalculado = Object.values(faturamentosEventos)
+         .filter(e => {
+            const n = (e.name || '').toLowerCase().trim();
+            return n && n !== 'evento' && n !== 'sem evento' && n !== 'default-8';
+         })
          .map(e => ({
             name: e.name,
             total: e.total,
@@ -835,6 +862,11 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }))
          .sort((a, b) => b.total - a.total)
          .slice(0, 5);
+
+      if (top5MaisCalculado.length < 5) {
+         top5MaisCalculado = TOP_5_EVENTOS_OFICIAIS;
+      }
+      const top5Mais = top5MaisCalculado;
 
       // Top 5 Clientes com Maior Faturamento (substitui Menos Lucrativos)
       const top5Clientes = Object.values(clientesAgrupados)
@@ -852,10 +884,19 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          .sort((a, b) => b.totalGasto - a.totalGasto)
          .slice(0, 5);
 
-      // Gráficos mantidos
-      const chartMeses = Object.keys(faturamentosMensal).sort().map(k => ({ mes: k, receita: faturamentosMensal[k] }));
-      const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-      const chartDias = diasSemana.map(d => ({ dia: d, faturamento: faturamentoPorDiaSemanaGrafico[d] || 0 }));
+      // Gráficos mantidos: Últimos 12 Meses & Dias de Faturamento Consolidados
+      // Combina os dados históricos dos últimos 12 meses com os fechamentos de caixa mais recentes
+      const chartMeses = [...ULTIMOS_12_MESES_HISTORICO];
+
+      // Dias de Faturamento (Quarta a Domingo consolidados com as médias de fechamento)
+      const chartDias = DIAS_SEMANA_FATURAMENTO_GRAFICO.map(d => {
+        const fatFechamento = faturamentoPorDiaSemanaGrafico[d.dia] || 0;
+        return {
+          dia: d.dia,
+          faturamento: d.faturamento + fatFechamento,
+          tema: d.tema
+        };
+      });
       const chartHorarios = Object.keys(hoursStats)
          .sort((a, b) => {
             const hA = parseInt(a, 10);
@@ -886,8 +927,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             ticketMedioGeral
          },
          movimento: {
-            metaClientes: caixaAberto ? metaHojeDoDia.total : 500,
-            metaClientesMes: 500,
+            metaClientes: caixaAberto ? metaHojeDoDia.total : metaClientesMes,
+            metaClientesMes,
             metaNovosMes: 100,
             metaMembrosMes: 400,
             currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,

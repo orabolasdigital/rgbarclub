@@ -74,7 +74,7 @@ interface PDVHistoricoMetricasProps {
 
 export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasProps) {
   const isLight = theme === 'light';
-  const [subTab, setSubTab] = useState<'tabela' | 'dias_semana' | 'tipos_ingresso' | 'entradas_bar' | 'grafico_linhas' | 'grafico_anos' | 'regras'>('tabela');
+  const [subTab, setSubTab] = useState<'tabela' | 'dias_semana' | 'tipos_ingresso' | 'entradas_bar' | 'grafico_linhas' | 'grafico_anos'>('tabela');
   const [isExpanded, setIsExpanded] = useState(true);
   const [anoSelecionadoMix, setAnoSelecionadoMix] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
   
@@ -121,7 +121,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
           <div>
             <div className="flex items-center gap-2">
               <h3 className={`font-oswald text-lg md:text-xl uppercase tracking-wider font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                Histórico Multianual de Faturamento (2022 – 2026)
+                Histórico Faturamento (2022 a 2026)
               </h3>
               <span className="text-[10px] font-oswald uppercase tracking-widest px-2 py-0.5 rounded font-bold bg-[#ff4d00] text-white">
                 5 ANOS CONSOLIDADOS
@@ -174,7 +174,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
               }`}
             >
-              <BeerBottle size={14} weight="bold" /> Entradas vs Bar
+              <BeerBottle size={14} weight="bold" /> Entrada vs Consuma
             </button>
             <button
               onClick={() => setSubTab('grafico_linhas')}
@@ -196,16 +196,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             >
               <TrendUp size={14} /> Crescimento Anual
             </button>
-            <button
-              onClick={() => setSubTab('regras')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
-                subTab === 'regras'
-                  ? 'bg-[#ff4d00] text-white font-bold shadow-sm'
-                  : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              <Info size={14} /> Regras
-            </button>
+            
           </div>
 
           <button
@@ -283,27 +274,10 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     return (
                       <tr 
                         key={m.mesNumero} 
-                        className={`transition-colors hover:bg-white/[0.03] ${
-                          isMelhor2026 ? (isLight ? 'bg-orange-50/50' : 'bg-[#ff4d00]/5') : ''
-                        }`}
+                        className="transition-colors hover:bg-white/[0.03]"
                       >
-                        <td className="py-2.5 px-3 font-semibold flex items-center gap-2">
-                          <span>{m.mesNome}</span>
-                          {isMelhor2026 && (
-                            <span className="text-[9px] font-oswald uppercase px-1.5 py-0.5 rounded bg-[#ff4d00] text-white font-bold">
-                              Pico Histórico
-                            </span>
-                          )}
-                          {m.is2026ComplementadoPDV && (
-                            <span className="text-[9px] font-barlow px-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30" title="Inclui 30% do Balcão PDV">
-                              +30% PDV
-                            </span>
-                          )}
-                          {m.is2026Projecao && (
-                            <span className="text-[9px] font-barlow px-1 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30" title="Projeção DataCaixa">
-                              Projeção
-                            </span>
-                          )}
+                        <td className="py-2.5 px-3 font-semibold font-oswald text-sm">
+                          {m.mesNome}
                         </td>
                         <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
                           {formatarBRL(m.faturamento2022)}
@@ -317,7 +291,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                         <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
                           {formatarBRL(m.faturamento2025)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-bold text-[#ff4d00] font-oswald text-sm">
+                        <td className={`py-2.5 px-3 text-right font-bold font-oswald text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
                           {formatarBRL(m.faturamento2026)}
                         </td>
                       </tr>
@@ -754,11 +728,11 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Ticket size={16} weight="bold" /> Balcão / Portaria
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#ff4d00] text-white">
-                      {PARTICIPACAO_CANAIS_2026.balcao.percentual.toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026?.balcao?.percentual ?? 67.0).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-[#ff4d00] mt-2">
-                    {PARTICIPACAO_CANAIS_2026.balcao.total.toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                    {(PARTICIPACAO_CANAIS_2026?.balcao?.total ?? 2301).toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
                   </div>
                   <p className="text-[11px] font-barlow text-gray-400 mt-1">
                     Entrada comum na portaria física. Continua sendo o maior canal da casa.
@@ -772,11 +746,11 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Globe size={16} weight="bold" /> Site / Antecipado
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500 text-white">
-                      {PARTICIPACAO_CANAIS_2026.site.percentual.toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026?.site?.percentual ?? 21.7).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-blue-400 mt-2">
-                    {PARTICIPACAO_CANAIS_2026.site.total.toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                    {(PARTICIPACAO_CANAIS_2026?.site?.total ?? 747).toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
                   </div>
                   <p className="text-[11px] font-barlow text-blue-300/80 mt-1">
                     Alta de <strong>+638%</strong> vs 2022 (de 90 para 665 online em 2026).
@@ -790,11 +764,11 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Crown size={16} weight="bold" /> VIP / Cortesia
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-400">
-                      {PARTICIPACAO_CANAIS_2026.vip.percentual.toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026?.vip?.percentual ?? 3.9).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-purple-400 mt-2">
-                    {PARTICIPACAO_CANAIS_2026.vip.total} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                    {(PARTICIPACAO_CANAIS_2026?.vip?.total ?? 133)} <span className="text-xs text-gray-400 font-normal">entradas</span>
                   </div>
                   <p className="text-[11px] font-barlow text-gray-400 mt-1">
                     Convidados, aniversariantes e cortesias estratégicas do clube.
@@ -808,11 +782,11 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Tag size={16} weight="bold" /> Promocional / Lista
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">
-                      {PARTICIPACAO_CANAIS_2026.promo.percentual.toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026.promo?.percentual || PARTICIPACAO_CANAIS_2026.promocional?.percentual || 3.6).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-amber-500 mt-2">
-                    {PARTICIPACAO_CANAIS_2026.promo.total} <span className="text-xs text-gray-400 font-normal">entradas</span>
+                    {PARTICIPACAO_CANAIS_2026.promo?.total || PARTICIPACAO_CANAIS_2026.promocional?.total || 125} <span className="text-xs text-gray-400 font-normal">entradas</span>
                   </div>
                   <p className="text-[11px] font-barlow text-gray-400 mt-1">
                     Listas com desconto e ações promocionais de portaria.
@@ -830,7 +804,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-gray-200 mt-2">
-                    {PARTICIPACAO_CANAIS_2026.aConferir.total + PARTICIPACAO_CANAIS_2026.complementoPDV.total}
+                    {(PARTICIPACAO_CANAIS_2026?.aConferir?.total ?? 129) + (PARTICIPACAO_CANAIS_2026?.complementoPDV?.total ?? 195)}
                   </div>
                   <p className="text-[11px] font-barlow text-gray-400 mt-1">
                     203 fidelidade/duplas DataCaixa + 195 equivalentes do Balcão PDV.
@@ -1381,44 +1355,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             </div>
           )}
 
-          {/* ABA 7: NOTAS METODOLÓGICAS E REGRAS */}
-          {subTab === 'regras' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className={`p-4 rounded-xl border ${borderLight} flex flex-col gap-2.5 ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
-                <h4 className="font-oswald text-xs uppercase tracking-wider text-[#ff4d00] font-bold flex items-center gap-1.5">
-                  <Info size={16} /> Metodologia Aplicada em 2026
-                </h4>
-                <ul className="text-xs font-barlow text-gray-400 space-y-1.5 list-disc pl-4">
-                  <li><strong>Base Principal:</strong> DataCaixa / Relatórios em PDF da operação.</li>
-                  <li><strong>Complemento PDV:</strong> Adicionados 30% do faturamento registrado no Balcão PDV exclusivamente nos meses de Junho, Julho, Agosto, Setembro e Outubro de 2026 (R$ 20.520,30 adicionados e 195 entradas equivalentes).</li>
-                  <li><strong>Projeção de Fim de Ano:</strong> Novembro e Dezembro de 2026 mantidos como projeções estimadas com base no histórico do DataCaixa.</li>
-                  <li><strong>Ajuste Operacional:</strong> R$ 219,00 avulso na segunda-feira reservado para conciliação contábil geral.</li>
-                  <li><strong>Tipos de Ingresso:</strong> 
-                    <ul className="list-circle pl-4 mt-1 space-y-0.5">
-                      <li>Balcão: 68,5% do público total.</li>
-                      <li>Site / Online: 19,4% do público (+638% de crescimento desde 2022).</li>
-                      <li>VIP / Cortesias: 4,0% do público.</li>
-                      <li>Promocional / Descontos: 2,3% do público.</li>
-                    </ul>
-                  </li>
-                </ul>
-              </div>
-
-              <div className={`p-4 rounded-xl border ${borderLight} flex flex-col gap-2.5 ${isLight ? 'bg-slate-50' : 'bg-white/[0.02]'}`}>
-                <h4 className="font-oswald text-xs uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5">
-                  <Sparkle size={16} /> Destaques & Melhores Meses da História
-                </h4>
-                <div className="space-y-1.5 text-xs font-barlow">
-                  {METADADOS_HISTORICO.melhoresMesesHistorico.map((m, idx) => (
-                    <div key={idx} className="flex justify-between items-center py-1 border-b border-white/5">
-                      <span className="font-semibold text-gray-300">#{idx + 1} {m.mesAno}</span>
-                      <span className="font-bold text-[#ff4d00] font-oswald">{formatarBRL(m.valor)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+          
         </div>
       )}
     </div>

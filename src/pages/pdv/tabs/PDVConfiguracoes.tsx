@@ -672,13 +672,13 @@ Ingressos Especiais</h3>
          case 'estimativas':
             const diasSemana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
             const METAS_PADRAO_CONF: Record<string, any> = {
-               '1': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
-               '2': { novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
-               '3': { novos: 3, cadastrados: 7, balcao: 4, promo: 3, vip: 1, site: 3 }, // Quarta
-               '4': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Quinta
-               '5': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }, // Sexta
-               '6': { novos: 3, cadastrados: 22, balcao: 14, promo: 5, vip: 3, site: 3 }, // Sábado
-               '0': { novos: 3, cadastrados: 12, balcao: 7, promo: 3, vip: 2, site: 3 }  // Domingo
+               '1': { metaFinanceira: 0, metaClientes: 0, novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
+               '2': { metaFinanceira: 0, metaClientes: 0, novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
+               '3': { metaFinanceira: 565.51, metaClientes: 9, novos: 2, cadastrados: 7, balcao: 5, promo: 2, vip: 1, site: 1 }, // Quarta (Hot Men)
+               '4': { metaFinanceira: 1191.73, metaClientes: 14, novos: 3, cadastrados: 11, balcao: 10, promo: 0, vip: 1, site: 3 }, // Quinta (Stank Gear)
+               '5': { metaFinanceira: 1497.84, metaClientes: 17, novos: 4, cadastrados: 13, balcao: 12, promo: 1, vip: 1, site: 3 }, // Sexta (Temáticas)
+               '6': { metaFinanceira: 3564.50, metaClientes: 37, novos: 8, cadastrados: 29, balcao: 23, promo: 1, vip: 2, site: 11 }, // Sábado (Mega Noites)
+               '0': { metaFinanceira: 1694.62, metaClientes: 20, novos: 4, cadastrados: 16, balcao: 14, promo: 1, vip: 1, site: 4 }  // Domingo (Matinê/Day)
             };
 
             return (
@@ -706,11 +706,11 @@ Ingressos Especiais</h3>
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta Financeira (R$)</label>
-                                     <input type="number" value={est.metaFinanceira || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaFinanceira: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
+                                     <input type="number" value={est.metaFinanceira !== undefined ? est.metaFinanceira : (padrao.metaFinanceira || '')} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaFinanceira: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder={String(padrao.metaFinanceira || '0')} />
                                  </div>
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Meta de Clientes</label>
-                                     <input type="number" value={est.metaClientes || ''} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientes: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder="0" />
+                                     <input type="number" value={est.metaClientes !== undefined ? est.metaClientes : (padrao.metaClientes || '')} onChange={e => setEstimativas({...estimativas, [idx.toString()]: {...est, metaClientes: Number(e.target.value)}})} className={`w-full p-2 text-sm rounded outline-none border ${isLight ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]" : "bg-[#111] border-white/20 text-white focus:border-[#ff4d00]"}`} placeholder={String(padrao.metaClientes || '0')} />
                                  </div>
                                  <div>
                                      <label className="font-oswald text-[10px] uppercase tracking-widest text-gray-500 mb-1 block">Ticket Méd. Entrada (R$)</label>

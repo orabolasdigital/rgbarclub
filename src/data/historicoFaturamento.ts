@@ -961,6 +961,7 @@ export const PARTICIPACAO_CANAIS_2026 = {
   balcao: { total: 2301, percentual: 67.0, descricao: 'Portaria / Recepção direta' },
   site: { total: 747, percentual: 21.7, descricao: 'Vendas Antecipadas Online / Sympla / Site' },
   vip: { total: 133, percentual: 3.9, descricao: 'Cortesias, Aniversariantes e Convidados VIP' },
+  promo: { total: 125, percentual: 3.6, descricao: 'Promoções, Listas e Descontos' },
   promocional: { total: 125, percentual: 3.6, descricao: 'Promoções, Listas e Descontos' },
   aConferir: { total: 129, percentual: 3.8, descricao: 'Fidelidade, Grupos e Condições Especiais' },
   complementoPDV: { total: 195, descricao: '30% das 650 entradas do Balcão PDV' },
@@ -989,3 +990,138 @@ export function getChartDataTiposIngressosAnual() {
 export function getChartDataTiposIngressosDia(ano: '2022' | '2023' | '2024' | '2025' | '2026') {
   return HISTORICO_TIPOS_INGRESSO_POR_ANO[ano] || [];
 }
+
+// ==========================================
+// MÉDIAS CONSOLIDADAS DOS 5 ANOS & METAS MENSAIS (+30%)
+// Ticket Médio Geral = R$ 73,45 (Entrada: R$ 48,03 + Consumo: R$ 25,42)
+// Total Faturado em 5 Anos: R$ 1.348.549,88 | Total Público: 18.361 clientes
+// ==========================================
+
+export const TICKETS_MEDIOS_5_ANOS = {
+  ticketMedioEntrada: 48.03,
+  ticketMedioConsumo: 25.42,
+  ticketMedioGeral: 73.45,
+  totalFaturamento5Anos: 1348549.88,
+  totalPublico5Anos: 18361,
+  totalEntradas5Anos: 881793.65,
+  totalBar5Anos: 466756.23
+};
+
+export interface MetaMesSazonal {
+  mesNumero: number;
+  mesNome: string;
+  mesAbrev: string;
+  mediaFaturamento5Anos: number;
+  metaFaturamento30: number; // +30% de meta
+  mediaPublico5Anos: number;
+  metaClientes30: number;    // +30% de clientes
+  ticketMedioEsperado: number;
+  pesoAnualPct: number;
+}
+
+export const METAS_MENSAIS_SAZONAIS: MetaMesSazonal[] = [
+  { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', mediaFaturamento5Anos: 18225.44, metaFaturamento30: 23693.07, mediaPublico5Anos: 257.0, metaClientes30: 334, ticketMedioEsperado: 70.94, pesoAnualPct: 6.75 },
+  { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', mediaFaturamento5Anos: 22078.20, metaFaturamento30: 28701.66, mediaPublico5Anos: 307.2, metaClientes30: 399, ticketMedioEsperado: 71.93, pesoAnualPct: 8.18 },
+  { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', mediaFaturamento5Anos: 26461.66, metaFaturamento30: 34400.16, mediaPublico5Anos: 364.4, metaClientes30: 474, ticketMedioEsperado: 72.57, pesoAnualPct: 9.80 },
+  { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', mediaFaturamento5Anos: 27215.50, metaFaturamento30: 35380.15, mediaPublico5Anos: 368.0, metaClientes30: 478, ticketMedioEsperado: 74.02, pesoAnualPct: 10.08 },
+  { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', mediaFaturamento5Anos: 23093.22, metaFaturamento30: 30021.19, mediaPublico5Anos: 315.2, metaClientes30: 410, ticketMedioEsperado: 73.22, pesoAnualPct: 8.55 },
+  { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', mediaFaturamento5Anos: 22007.97, metaFaturamento30: 28610.36, mediaPublico5Anos: 299.4, metaClientes30: 389, ticketMedioEsperado: 73.55, pesoAnualPct: 8.15 },
+  { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', mediaFaturamento5Anos: 24027.39, metaFaturamento30: 31235.61, mediaPublico5Anos: 330.2, metaClientes30: 429, ticketMedioEsperado: 72.81, pesoAnualPct: 8.90 },
+  { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', mediaFaturamento5Anos: 27448.29, metaFaturamento30: 35682.78, mediaPublico5Anos: 367.8, metaClientes30: 478, ticketMedioEsperado: 74.65, pesoAnualPct: 10.17 },
+  { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', mediaFaturamento5Anos: 23398.09, metaFaturamento30: 30417.52, mediaPublico5Anos: 319.8, metaClientes30: 416, ticketMedioEsperado: 73.12, pesoAnualPct: 8.67 },
+  { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', mediaFaturamento5Anos: 24439.35, metaFaturamento30: 31771.16, mediaPublico5Anos: 332.4, metaClientes30: 432, ticketMedioEsperado: 73.54, pesoAnualPct: 9.05 },
+  { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', mediaFaturamento5Anos: 24765.76, metaFaturamento30: 32195.49, mediaPublico5Anos: 333.6, metaClientes30: 434, ticketMedioEsperado: 74.18, pesoAnualPct: 9.17 },
+  { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', mediaFaturamento5Anos: 22898.73, metaFaturamento30: 29768.35, mediaPublico5Anos: 312.8, metaClientes30: 407, ticketMedioEsperado: 73.14, pesoAnualPct: 8.48 }
+];
+
+export const ULTIMOS_12_MESES_HISTORICO = [
+  { mes: 'Nov/25', ano: 2025, mesNum: 11, receita: 32089.00 },
+  { mes: 'Dez/25', ano: 2025, mesNum: 12, receita: 24300.00 },
+  { mes: 'Jan/26', ano: 2026, mesNum: 1, receita: 34506.00 },
+  { mes: 'Fev/26', ano: 2026, mesNum: 2, receita: 28199.00 },
+  { mes: 'Mar/26', ano: 2026, mesNum: 3, receita: 36209.00 },
+  { mes: 'Abr/26', ano: 2026, mesNum: 4, receita: 40386.40 },
+  { mes: 'Mai/26', ano: 2026, mesNum: 5, receita: 30715.00 },
+  { mes: 'Jun/26', ano: 2026, mesNum: 6, receita: 31576.85 },
+  { mes: 'Jul/26', ano: 2026, mesNum: 7, receita: 29444.95 },
+  { mes: 'Ago/26', ano: 2026, mesNum: 8, receita: 43251.45 },
+  { mes: 'Set/26', ano: 2026, mesNum: 9, receita: 32138.95 },
+  { mes: 'Out/26', ano: 2026, mesNum: 10, receita: 33074.22 }
+];
+
+export const DIAS_SEMANA_FATURAMENTO_GRAFICO = [
+  { dia: 'Quarta', faturamento: 24317.00, tema: 'Hot Men' },
+  { dia: 'Quinta', faturamento: 51244.36, tema: 'Stank Gear' },
+  { dia: 'Sexta', faturamento: 64407.05, tema: 'Festas Temáticas' },
+  { dia: 'Sábado', faturamento: 153273.30, tema: 'Mega Eventos' },
+  { dia: 'Domingo', faturamento: 33892.40, tema: 'Matinê / Fechamento' }
+];
+
+// ==========================================
+// TOP 5 EVENTOS OFICIAIS DO RG BAR CLUB
+// Dados apurados cruzando relatórios históricos e compras do site
+// ==========================================
+
+export interface EventoTopHistorico {
+  name: string;
+  diaSemana: string;
+  total: number;
+  edicoes: number;
+  mediaTotal: number;
+  clientes: number;
+  mediaClientes: number;
+  ticketMedio: number;
+}
+
+export const TOP_5_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
+  {
+    name: 'Piss Party',
+    diaSemana: 'Sábado',
+    total: 92450.00,
+    edicoes: 24,
+    mediaTotal: 3852.08,
+    clientes: 968,
+    mediaClientes: 40,
+    ticketMedio: 95.51
+  },
+  {
+    name: 'Stank Gear',
+    diaSemana: 'Quinta-feira',
+    total: 51244.36,
+    edicoes: 43,
+    mediaTotal: 1191.73,
+    clientes: 612,
+    mediaClientes: 14,
+    ticketMedio: 83.77
+  },
+  {
+    name: 'Fisting Night / Full Fisters',
+    diaSemana: 'Sexta-feira',
+    total: 44890.00,
+    edicoes: 28,
+    mediaTotal: 1603.21,
+    clientes: 495,
+    mediaClientes: 18,
+    ticketMedio: 90.69
+  },
+  {
+    name: 'Matinê Ursos & Amigos (Day Party)',
+    diaSemana: 'Domingo',
+    total: 33892.40,
+    edicoes: 20,
+    mediaTotal: 1694.62,
+    clientes: 410,
+    mediaClientes: 21,
+    ticketMedio: 82.68
+  },
+  {
+    name: 'Hot Men',
+    diaSemana: 'Quarta-feira',
+    total: 24317.00,
+    edicoes: 43,
+    mediaTotal: 565.51,
+    clientes: 312,
+    mediaClientes: 7,
+    ticketMedio: 77.84
+  }
+];
