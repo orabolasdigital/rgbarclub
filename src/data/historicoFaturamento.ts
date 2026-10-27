@@ -1020,19 +1020,113 @@ export interface MetaMesSazonal {
 }
 
 export const METAS_MENSAIS_SAZONAIS: MetaMesSazonal[] = [
-  { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', mediaFaturamento5Anos: 18225.44, metaFaturamento30: 23693.07, mediaPublico5Anos: 257.0, metaClientes30: 334, ticketMedioEsperado: 70.94, pesoAnualPct: 6.75 },
-  { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', mediaFaturamento5Anos: 22078.20, metaFaturamento30: 28701.66, mediaPublico5Anos: 307.2, metaClientes30: 399, ticketMedioEsperado: 71.93, pesoAnualPct: 8.18 },
-  { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', mediaFaturamento5Anos: 26461.66, metaFaturamento30: 34400.16, mediaPublico5Anos: 364.4, metaClientes30: 474, ticketMedioEsperado: 72.57, pesoAnualPct: 9.80 },
-  { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', mediaFaturamento5Anos: 27215.50, metaFaturamento30: 35380.15, mediaPublico5Anos: 368.0, metaClientes30: 478, ticketMedioEsperado: 74.02, pesoAnualPct: 10.08 },
-  { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', mediaFaturamento5Anos: 23093.22, metaFaturamento30: 30021.19, mediaPublico5Anos: 315.2, metaClientes30: 410, ticketMedioEsperado: 73.22, pesoAnualPct: 8.55 },
-  { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', mediaFaturamento5Anos: 22007.97, metaFaturamento30: 28610.36, mediaPublico5Anos: 299.4, metaClientes30: 389, ticketMedioEsperado: 73.55, pesoAnualPct: 8.15 },
-  { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', mediaFaturamento5Anos: 24027.39, metaFaturamento30: 31235.61, mediaPublico5Anos: 330.2, metaClientes30: 429, ticketMedioEsperado: 72.81, pesoAnualPct: 8.90 },
-  { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', mediaFaturamento5Anos: 27448.29, metaFaturamento30: 35682.78, mediaPublico5Anos: 367.8, metaClientes30: 478, ticketMedioEsperado: 74.65, pesoAnualPct: 10.17 },
-  { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', mediaFaturamento5Anos: 23398.09, metaFaturamento30: 30417.52, mediaPublico5Anos: 319.8, metaClientes30: 416, ticketMedioEsperado: 73.12, pesoAnualPct: 8.67 },
-  { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', mediaFaturamento5Anos: 24439.35, metaFaturamento30: 31771.16, mediaPublico5Anos: 332.4, metaClientes30: 432, ticketMedioEsperado: 73.54, pesoAnualPct: 9.05 },
-  { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', mediaFaturamento5Anos: 24765.76, metaFaturamento30: 32195.49, mediaPublico5Anos: 333.6, metaClientes30: 434, ticketMedioEsperado: 74.18, pesoAnualPct: 9.17 },
-  { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', mediaFaturamento5Anos: 22898.73, metaFaturamento30: 29768.35, mediaPublico5Anos: 312.8, metaClientes30: 407, ticketMedioEsperado: 73.14, pesoAnualPct: 8.48 }
+  { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', mediaFaturamento5Anos: 18225.44, metaFaturamento30: 23693.07, mediaPublico5Anos: 257.0, metaClientes30: 334, ticketMedioEsperado: 70.92, pesoAnualPct: 6.75 },
+  { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', mediaFaturamento5Anos: 22078.20, metaFaturamento30: 28701.66, mediaPublico5Anos: 307.2, metaClientes30: 399, ticketMedioEsperado: 71.87, pesoAnualPct: 8.18 },
+  { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', mediaFaturamento5Anos: 26461.66, metaFaturamento30: 34400.16, mediaPublico5Anos: 364.4, metaClientes30: 474, ticketMedioEsperado: 72.62, pesoAnualPct: 9.80 },
+  { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', mediaFaturamento5Anos: 27215.50, metaFaturamento30: 35380.15, mediaPublico5Anos: 368.0, metaClientes30: 478, ticketMedioEsperado: 73.96, pesoAnualPct: 10.08 },
+  { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', mediaFaturamento5Anos: 23093.22, metaFaturamento30: 30021.19, mediaPublico5Anos: 315.2, metaClientes30: 410, ticketMedioEsperado: 73.27, pesoAnualPct: 8.55 },
+  { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', mediaFaturamento5Anos: 22007.97, metaFaturamento30: 28610.36, mediaPublico5Anos: 299.4, metaClientes30: 389, ticketMedioEsperado: 73.51, pesoAnualPct: 8.15 },
+  { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', mediaFaturamento5Anos: 24027.39, metaFaturamento30: 31235.61, mediaPublico5Anos: 330.2, metaClientes30: 429, ticketMedioEsperado: 72.77, pesoAnualPct: 8.90 },
+  { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', mediaFaturamento5Anos: 27448.29, metaFaturamento30: 35682.78, mediaPublico5Anos: 367.8, metaClientes30: 478, ticketMedioEsperado: 74.63, pesoAnualPct: 10.17 },
+  { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', mediaFaturamento5Anos: 23398.09, metaFaturamento30: 30417.52, mediaPublico5Anos: 319.8, metaClientes30: 416, ticketMedioEsperado: 73.16, pesoAnualPct: 8.67 },
+  { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', mediaFaturamento5Anos: 24439.35, metaFaturamento30: 31771.16, mediaPublico5Anos: 332.4, metaClientes30: 432, ticketMedioEsperado: 73.52, pesoAnualPct: 9.05 },
+  { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', mediaFaturamento5Anos: 24765.76, metaFaturamento30: 32195.49, mediaPublico5Anos: 333.6, metaClientes30: 434, ticketMedioEsperado: 74.24, pesoAnualPct: 9.17 },
+  { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', mediaFaturamento5Anos: 22898.73, metaFaturamento30: 29768.35, mediaPublico5Anos: 312.8, metaClientes30: 407, ticketMedioEsperado: 73.21, pesoAnualPct: 8.48 }
 ];
+
+export interface TicketMedioMensal {
+  mesNumero: number;
+  mesNome: string;
+  mesAbrev: string;
+  ticketMedioEntrada: number;
+  ticketMedioConsumo: number;
+  ticketMedioGeral: number;
+  mediaFaturamentoMensal: number;
+  mediaPublicoMensal: number;
+  mediaEntradasMensal: number;
+  mediaConsumoMensal: number;
+}
+
+export const TICKETS_MEDIOS_MENSAIS_HISTORICO: TicketMedioMensal[] = [
+  {
+    mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan',
+    ticketMedioEntrada: 45.34, ticketMedioConsumo: 25.58, ticketMedioGeral: 70.92,
+    mediaFaturamentoMensal: 18225.44, mediaPublicoMensal: 257.0,
+    mediaEntradasMensal: 11653.05, mediaConsumoMensal: 6572.39
+  },
+  {
+    mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev',
+    ticketMedioEntrada: 48.41, ticketMedioConsumo: 23.46, ticketMedioGeral: 71.87,
+    mediaFaturamentoMensal: 22078.20, mediaPublicoMensal: 307.2,
+    mediaEntradasMensal: 14872.09, mediaConsumoMensal: 7206.11
+  },
+  {
+    mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar',
+    ticketMedioEntrada: 49.19, ticketMedioConsumo: 23.43, ticketMedioGeral: 72.62,
+    mediaFaturamentoMensal: 26461.66, mediaPublicoMensal: 364.4,
+    mediaEntradasMensal: 17923.27, mediaConsumoMensal: 8538.39
+  },
+  {
+    mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr',
+    ticketMedioEntrada: 48.78, ticketMedioConsumo: 25.18, ticketMedioGeral: 73.96,
+    mediaFaturamentoMensal: 27215.50, mediaPublicoMensal: 368.0,
+    mediaEntradasMensal: 17949.42, mediaConsumoMensal: 9266.08
+  },
+  {
+    mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai',
+    ticketMedioEntrada: 48.35, ticketMedioConsumo: 24.92, ticketMedioGeral: 73.27,
+    mediaFaturamentoMensal: 23093.22, mediaPublicoMensal: 315.2,
+    mediaEntradasMensal: 15239.99, mediaConsumoMensal: 7853.23
+  },
+  {
+    mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun',
+    ticketMedioEntrada: 49.46, ticketMedioConsumo: 24.05, ticketMedioGeral: 73.51,
+    mediaFaturamentoMensal: 22007.97, mediaPublicoMensal: 299.4,
+    mediaEntradasMensal: 14807.86, mediaConsumoMensal: 7200.11
+  },
+  {
+    mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul',
+    ticketMedioEntrada: 47.30, ticketMedioConsumo: 25.47, ticketMedioGeral: 72.77,
+    mediaFaturamentoMensal: 24027.39, mediaPublicoMensal: 330.2,
+    mediaEntradasMensal: 15617.28, mediaConsumoMensal: 8410.11
+  },
+  {
+    mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago',
+    ticketMedioEntrada: 49.61, ticketMedioConsumo: 25.02, ticketMedioGeral: 74.63,
+    mediaFaturamentoMensal: 27448.29, mediaPublicoMensal: 367.8,
+    mediaEntradasMensal: 18245.90, mediaConsumoMensal: 9202.39
+  },
+  {
+    mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set',
+    ticketMedioEntrada: 48.94, ticketMedioConsumo: 24.22, ticketMedioGeral: 73.16,
+    mediaFaturamentoMensal: 23398.09, mediaPublicoMensal: 319.8,
+    mediaEntradasMensal: 15651.91, mediaConsumoMensal: 7746.18
+  },
+  {
+    mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out',
+    ticketMedioEntrada: 48.95, ticketMedioConsumo: 24.57, ticketMedioGeral: 73.52,
+    mediaFaturamentoMensal: 24439.35, mediaPublicoMensal: 332.4,
+    mediaEntradasMensal: 16272.45, mediaConsumoMensal: 8166.90
+  },
+  {
+    mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov',
+    ticketMedioEntrada: 49.31, ticketMedioConsumo: 24.93, ticketMedioGeral: 74.24,
+    mediaFaturamentoMensal: 24765.76, mediaPublicoMensal: 333.6,
+    mediaEntradasMensal: 16448.87, mediaConsumoMensal: 8316.89
+  },
+  {
+    mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez',
+    ticketMedioEntrada: 48.96, ticketMedioConsumo: 24.25, ticketMedioGeral: 73.21,
+    mediaFaturamentoMensal: 22898.73, mediaPublicoMensal: 312.8,
+    mediaEntradasMensal: 15313.90, mediaConsumoMensal: 7584.83
+  }
+];
+
+export function getTicketsMediosMes(mesNumero?: number): TicketMedioMensal {
+  const mes = mesNumero || (new Date().getMonth() + 1);
+  const found = TICKETS_MEDIOS_MENSAIS_HISTORICO.find(m => m.mesNumero === mes);
+  return found || TICKETS_MEDIOS_MENSAIS_HISTORICO[9]; // Padrão Outubro
+}
 
 export const ULTIMOS_12_MESES_HISTORICO = [
   { mes: 'Nov/25', ano: 2025, mesNum: 11, receita: 32089.00 },

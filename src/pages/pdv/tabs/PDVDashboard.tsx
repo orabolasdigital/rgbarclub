@@ -799,21 +799,27 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             )}
          </div>
 
-         {/* TICKETS MÉDIOS (BASEADOS NOS FECHAMENTOS DE CAIXA) */}
+         {/* TICKETS MÉDIOS (BASEADOS NA MÉDIA HISTÓRICA DO MÊS VIGENTE) */}
          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className={smallCardClass}>
                <Ticket size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>Ticket Médio Entrada</p>
+               <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>
+                  Ticket Médio Entrada {financeiro.nomeMesVigente && <span className="text-[10px] text-gray-500 font-normal lowercase">({financeiro.nomeMesVigente})</span>}
+               </p>
                <h3 className={`font-oswald text-2xl ${isLight ? "text-slate-900" : "text-white"}`}>R$ {financeiro.ticketMedioEntrada.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className={smallCardClass}>
                <BeerBottle size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>Ticket Médio Consumo</p>
+               <p className={`font-barlow font-bold text-xs uppercase tracking-widest ${isLight ? "text-slate-700" : "text-gray-400"}`}>
+                  Ticket Médio Consumo {financeiro.nomeMesVigente && <span className="text-[10px] text-gray-500 font-normal lowercase">({financeiro.nomeMesVigente})</span>}
+               </p>
                <h3 className={`font-oswald text-2xl ${isLight ? "text-slate-900" : "text-white"}`}>R$ {financeiro.ticketMedioConsumo.toFixed(2).replace('.', ',')}</h3>
             </div>
             <div className={smallCardClass}>
                <Money size={32} className="text-[#ff4d00]" weight="duotone" />
-               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">Ticket Médio Geral</p>
+               <p className="font-barlow font-bold text-xs uppercase tracking-widest text-[#ff4d00]">
+                  Ticket Médio Geral {financeiro.nomeMesVigente && <span className="text-[10px] text-[#ff6a2a] font-normal lowercase">({financeiro.nomeMesVigente})</span>}
+               </p>
                <h3 className="font-oswald text-2xl text-[#ff4d00]">R$ {financeiro.ticketMedioGeral.toFixed(2).replace('.', ',')}</h3>
             </div>
          </div>

@@ -8,7 +8,9 @@ import {
   ULTIMOS_12_MESES_HISTORICO, 
   DIAS_SEMANA_FATURAMENTO_GRAFICO,
   TOP_5_EVENTOS_OFICIAIS,
-  MEDIAS_NOITE_2026
+  MEDIAS_NOITE_2026,
+  TICKETS_MEDIOS_MENSAIS_HISTORICO,
+  getTicketsMediosMes
 } from '../../../../data/historicoFaturamento';
 
 const parseAnyDate = (dateVal: any): number => {
@@ -752,22 +754,13 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          }
       });
 
-      // Se não há dados nos fechamentos para tickets médios desmembrados, usa histórico consolidado
-      if (somaEntradaFechamentos === 0 && histTotalClientes > 0) {
-         somaEntradaFechamentos = histReceitaEntrada;
-         somaConsumoFechamentos = histReceitaConsumo;
-         somaClientesFechamentos = histTotalClientes;
-      }
-
-      // Ticket Médio Real Consolidado dos 5 Anos (2022-2026):
-      // Entrada: R$ 48,03 | Consumo: R$ 25,42 | Geral: R$ 73,45
-      const ticketMedioEntrada = somaClientesFechamentos > 0 && somaEntradaFechamentos > 0
-        ? (somaEntradaFechamentos / somaClientesFechamentos) 
-        : TICKETS_MEDIOS_5_ANOS.ticketMedioEntrada;
-      const ticketMedioConsumo = somaClientesFechamentos > 0 && somaConsumoFechamentos > 0
-        ? (somaConsumoFechamentos / somaClientesFechamentos) 
-        : TICKETS_MEDIOS_5_ANOS.ticketMedioConsumo;
-      const ticketMedioGeral = ticketMedioEntrada + ticketMedioConsumo;
+      // Ticket Médio Real Sazonal dos 5 Anos (2022-2026) apurado mês a mês
+      // Para Outubro (mês vigente): Entrada: R$ 48,95 | Consumo: R$ 24,57 | Geral: R$ 73,52
+      // Atualiza automaticamente para o próximo mês (Novembro, Dezembro, etc.) de acordo com a série histórica
+      const ticketsMesVigente = getTicketsMediosMes(mesAtualNum);
+      const ticketMedioEntrada = ticketsMesVigente.ticketMedioEntrada;
+      const ticketMedioConsumo = ticketsMesVigente.ticketMedioConsumo;
+      const ticketMedioGeral = ticketsMesVigente.ticketMedioGeral;
 
       // Faturamento do mês consolidado (se não fechou nenhum caixa no mês ainda, usa as comandas pagas)
       const faturamentoMesAtual = faturamentoFechamentosMes > 0 ? faturamentoFechamentosMes : faturamentoComandasPagasMes;
@@ -922,6 +915,8 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             progressoMeta: caixaAberto ? (metaFinanceiraHoje > 0 ? Math.min(100, (totalComAntecipado / metaFinanceiraHoje) * 100) : 0) : progressoMetaMes,
             progressoMetaMes,
             restanteMetaMes,
+            nomeMesVigente: ticketsMesVigente.mesNome,
+            mesVigenteNum: mesAtualNum,
             ticketMedioEntrada,
             ticketMedioConsumo,
             ticketMedioGeral

@@ -50,6 +50,7 @@ import {
   CORRELACOES_TEMAS,
   MEDIAS_NOITE_2026,
   calcularMetaInteligenteMes,
+  getTicketsMediosMes,
   getChartDataFaturamentoDias,
   getChartDataPublicoDias,
   getChartDataEntradasBarDia,
@@ -100,6 +101,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
 
   // Projeção Inteligente de Meta para o Mês Selecionado
   const metaInteligente = calcularMetaInteligenteMes(mesSimulador, 2026);
+  const ticketMesSimulado = getTicketsMediosMes(mesSimulador);
 
   const cardBg = isLight ? 'bg-white border-slate-200 text-slate-900 shadow-sm' : 'bg-[#111] border-white/10 text-white shadow-md';
   const headerBg = isLight ? 'bg-slate-100 text-slate-800' : 'bg-white/5 text-gray-200';
@@ -481,7 +483,8 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       {metaInteligente.metaSugeridaClientes} <span className="text-xs text-gray-400 font-normal">clientes</span>
                     </div>
                     <div className="text-[10px] font-barlow text-gray-400 mt-1">
-                      Ticket Médio Esperado: <strong className="text-emerald-400 font-medium">{formatarBRL(metaInteligente.ticketMedioEsperado)}</strong>
+                      Ticket Médio Geral: <strong className="text-emerald-400 font-medium">{formatarBRL(ticketMesSimulado.ticketMedioGeral)}</strong>
+                      <span className="text-gray-500 block text-[9px]">Entrada: {formatarBRL(ticketMesSimulado.ticketMedioEntrada)} • Consumo: {formatarBRL(ticketMesSimulado.ticketMedioConsumo)}</span>
                     </div>
                   </div>
 
