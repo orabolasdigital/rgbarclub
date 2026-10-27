@@ -30,8 +30,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
   const FECHAMENTOS_PER_PAGE = 10;
 
   // State for Filtro de Período dos Tipos de Cliente e Tipos de Entrada
-  // 'geral' (todo o período), 'mes' (mês vigente) ou 'custom' (datas selecionadas)
-  const [movPeriodMode, setMovPeriodMode] = useState<'geral' | 'mes' | 'custom'>('geral');
+  // 'geral' (todo o período), 'mes' (mês vigente), 'custom' (datas selecionadas) ou 'relatorios' (dados históricos DataCaixa 2026)
+  const [movPeriodMode, setMovPeriodMode] = useState<'geral' | 'mes' | 'custom' | 'relatorios'>('geral');
+  const [movViewMode, setMovViewMode] = useState<'media' | 'soma'>('media');
   const [movDataInicio, setMovDataInicio] = useState('');
   const [movDataFim, setMovDataFim] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -621,8 +622,43 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
   ];
 
   // Cálculo de dados para a Matriz de Tipos de Cliente e Tipos de Entrada
-  // Permite alternar entre "Todo o Período" (média somatória geral), "Mês Vigente" e "Período Personalizado"
+  // Permite alternar entre "Todo o Período", "Mês Vigente", "Relatórios Oficiais (2026)" e "Período Personalizado"
   const movFiltradoDados = React.useMemo(() => {
+    // 1. MODO RELATÓRIOS OFICIAIS DO DATACAIXA (BASE CONSOLIDADA DE 2026)
+    if (movPeriodMode === 'relatorios') {
+      const relatorios2026: Record<string, any> = {
+        quarta: { 
+          novos: 61, membros: 242, balcao: 216, promo: 84, vip: 2, site: 0, total: 303, noites: 43,
+          mediaNovos: 1.4, mediaMembros: 5.6, mediaBalcao: 5.0, mediaPromo: 2.0, mediaVip: 0.1, mediaSite: 0.0, mediaTotal: 7.0
+        },
+        quinta: { 
+          novos: 124, membros: 468, balcao: 442, promo: 1, vip: 30, site: 118, total: 592, noites: 43,
+          mediaNovos: 2.9, mediaMembros: 10.9, mediaBalcao: 10.3, mediaPromo: 0.0, mediaVip: 0.7, mediaSite: 2.7, mediaTotal: 13.8
+        },
+        sexta: { 
+          novos: 167, membros: 529, balcao: 508, promo: 26, vip: 27, site: 119, total: 696, noites: 43,
+          mediaNovos: 3.9, mediaMembros: 12.3, mediaBalcao: 11.8, mediaPromo: 0.6, mediaVip: 0.6, mediaSite: 2.8, mediaTotal: 16.2
+        },
+        sabado: { 
+          novos: 351, membros: 1176, balcao: 968, promo: 27, vip: 64, site: 461, total: 1527, noites: 43,
+          mediaNovos: 8.2, mediaMembros: 27.3, mediaBalcao: 22.5, mediaPromo: 0.6, mediaVip: 1.5, mediaSite: 10.7, mediaTotal: 35.5
+        },
+        domingo: { 
+          novos: 70, membros: 247, balcao: 167, promo: 13, vip: 10, site: 49, total: 317, noites: 20,
+          mediaNovos: 3.5, mediaMembros: 12.4, mediaBalcao: 8.4, mediaPromo: 0.7, mediaVip: 0.5, mediaSite: 2.5, mediaTotal: 15.9
+        },
+        hoje: movimento?.matrizSemana?.hoje
+      };
+      return {
+        matriz: relatorios2026,
+        labelPeriodo: 'Relatórios Oficiais DataCaixa (2026)',
+        totalGeralNovos: 773,
+        totalGeralMembros: 2662,
+        totalGeralEntradas: 3435,
+        recordsCount: 3435
+      };
+    }
+
     const records: any[] = movimento?.movRecords || [];
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -631,7 +667,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
     const curMonthEndStr = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
 
     let filteredRecords = records;
-    let labelPeriodo = 'Média Somatória (Todo o Período)';
+    let labelPeriodo = 'Todo o Período (PDV)';
 
     if (movPeriodMode === 'mes') {
       filteredRecords = records.filter(r => r.data >= curMonthStartStr && r.data <= curMonthEndStr);
@@ -655,7 +691,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
     }
 
     // Agrupamento por dia da semana (0=Dom, 3=Qua, 4=Qui, 5=Sex, 6=Sáb)
-    const dowStats: Record<number, { novos: number; membros: number; balcao: number; promo: number; vip: number; site: number; total: number; diasDistintos: Set<string> }> = {
+    const dowStats: Record<number, any> = {
       3: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
       4: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
       5: { novos: 0, membros: 0, balcao: 0, promo: 0, vip: 0, site: 0, total: 0, diasDistintos: new Set() },
@@ -686,6 +722,20 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
         else if (r.tipo === 'vip') d.vip++;
         else if (r.tipo === 'site') d.site++;
       }
+    });
+
+    // Calcular as médias por noite com base nos dias operados reais do período
+    [3, 4, 5, 6, 0].forEach(dow => {
+      const d = dowStats[dow];
+      const noites = Math.max(1, d.diasDistintos.size);
+      d.noites = noites;
+      d.mediaBalcao = Number((d.balcao / noites).toFixed(1));
+      d.mediaPromo = Number((d.promo / noites).toFixed(1));
+      d.mediaVip = Number((d.vip / noites).toFixed(1));
+      d.mediaSite = Number((d.site / noites).toFixed(1));
+      d.mediaNovos = Number((d.novos / noites).toFixed(1));
+      d.mediaMembros = Number((d.membros / noites).toFixed(1));
+      d.mediaTotal = Number((d.total / noites).toFixed(1));
     });
 
     const matrizResult: Record<string, any> = {
@@ -930,6 +980,22 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   Mês Vigente
                </button>
 
+               {/* BOTÃO RELATÓRIOS OFICIAIS */}
+               <button
+                  type="button"
+                  onClick={() => { setMovPeriodMode('relatorios'); setShowDatePicker(false); }}
+                  className={`px-3 py-1 rounded text-xs font-barlow font-bold uppercase tracking-wider transition-colors ${
+                     movPeriodMode === 'relatorios'
+                        ? 'bg-[#ff4d00] text-black shadow'
+                        : isLight
+                           ? 'bg-white text-slate-700 hover:bg-black hover:text-white border border-slate-300'
+                           : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
+                  }`}
+                  title="Base Histórica Oficial dos Relatórios (DataCaixa 2026)"
+               >
+                  Relatórios (2026)
+               </button>
+
                {/* BOTÃO CALENDÁRIO (SELECIONAR PERÍODO) */}
                <button
                   type="button"
@@ -946,6 +1012,36 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                   <CalendarBlank size={16} weight="bold" />
                   <span>Selecionar Período</span>
                </button>
+
+               <span className={`text-xs ${isLight ? "text-slate-400" : "text-gray-600"}`}>|</span>
+
+               {/* TOGGLE: MÉDIA POR NOITE vs SOMA DO PERÍODO */}
+               <div className={`flex items-center rounded p-0.5 border ${isLight ? "bg-slate-200/60 border-slate-300" : "bg-black/60 border-white/10"}`}>
+                  <button
+                     type="button"
+                     onClick={() => setMovViewMode('media')}
+                     className={`px-2.5 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        movViewMode === 'media'
+                           ? 'bg-[#ff4d00] text-black shadow-sm'
+                           : isLight ? 'text-slate-700 hover:text-black' : 'text-gray-400 hover:text-white'
+                     }`}
+                     title="Exibir média de clientes por noite/evento"
+                  >
+                     Média / Noite
+                  </button>
+                  <button
+                     type="button"
+                     onClick={() => setMovViewMode('soma')}
+                     className={`px-2.5 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        movViewMode === 'soma'
+                           ? 'bg-[#ff4d00] text-black shadow-sm'
+                           : isLight ? 'text-slate-700 hover:text-black' : 'text-gray-400 hover:text-white'
+                     }`}
+                     title="Exibir soma acumulada no período selecionado"
+                  >
+                     Soma Período
+                  </button>
+               </div>
             </div>
 
             {/* PAINEL DE DATAS PERSONALIZADAS (EXPANSÍVEL) */}
@@ -1005,17 +1101,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                <div>
                   <div className={`flex justify-between items-center mb-4 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                      <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
-                        <Users size={18} className="text-[#ff4d00]" /> Tipos de Cliente ({movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : 'Todo o Período')})
+                        <Users size={18} className="text-[#ff4d00]" /> Tipos de Cliente ({movViewMode === 'media' ? 'Média por Noite' : 'Soma'} - {movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : (movPeriodMode === 'relatorios' ? 'Relatórios 2026' : 'Todo o Período'))})
                      </h4>
                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-slate-700 text-white" : "bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20"}`}>
-                        Meta: 500/mês
+                        {movViewMode === 'media' ? 'Média por Noite' : (movPeriodMode === 'mes' ? 'Meta: 500/mês' : 'Soma Período')}
                      </span>
                   </div>
                   <div className="overflow-x-auto">
                      <table className="w-full text-left border-collapse text-sm font-barlow">
                         <thead>
                            <tr className={`border-b text-xs uppercase ${isLight ? "border-slate-200 text-slate-700 bg-slate-50" : "border-white/10 text-gray-500"}`}>
-
                               <th className="py-2">Perfil</th>
                               {diasSemanaNomes.map(d => (
                                  <th key={d.key} className="py-2 text-center">{d.label}</th>
@@ -1033,16 +1128,23 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               </td>
                               {diasSemanaNomes.map(d => {
                                  const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
-                                 const metaDia = movimento.metasProporcionais?.[d.diaNum]?.novos || 0;
-                                 const val = dadosDia.novos || 0;
+                                 const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.novos || 0;
+                                 const noites = dadosDia.noites || 1;
+                                 const isMedia = movViewMode === 'media';
+                                 const val = isMedia
+                                    ? (dadosDia.mediaNovos !== undefined ? dadosDia.mediaNovos : (noites > 0 ? Number((dadosDia.novos / noites).toFixed(1)) : dadosDia.novos || 0))
+                                    : (dadosDia.novos || 0);
+                                 const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className="flex items-center justify-center font-bold text-[#ff4d00]">
                                              <span>{val}</span>
-                                             {getMetaIndicator(val, metaDia)}
+                                             {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {metaDia}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
+                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                          </span>
                                        </div>
                                     </td>
                                  );
@@ -1064,16 +1166,23 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               </td>
                               {diasSemanaNomes.map(d => {
                                  const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
-                                 const metaDia = movimento.metasProporcionais?.[d.diaNum]?.membros || 0;
-                                 const val = dadosDia.membros || 0;
+                                 const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.membros || 0;
+                                 const noites = dadosDia.noites || 1;
+                                 const isMedia = movViewMode === 'media';
+                                 const val = isMedia
+                                    ? (dadosDia.mediaMembros !== undefined ? dadosDia.mediaMembros : (noites > 0 ? Number((dadosDia.membros / noites).toFixed(1)) : dadosDia.membros || 0))
+                                    : (dadosDia.membros || 0);
+                                 const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
                                           <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-700" : "text-gray-300"}`}>
                                              <span>{val}</span>
-                                             {getMetaIndicator(val, metaDia)}
+                                             {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {metaDia}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
+                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                          </span>
                                        </div>
                                     </td>
                                  );
@@ -1137,10 +1246,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                <div>
                   <div className={`flex justify-between items-center mb-4 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                      <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
-                        <Ticket size={18} className="text-[#ff4d00]" /> Tipos de Entrada ({movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : 'Todo o Período')})
+                        <Ticket size={18} className="text-[#ff4d00]" /> Tipos de Entrada ({movViewMode === 'media' ? 'Média por Noite' : 'Soma'} - {movPeriodMode === 'mes' ? 'Mês Vigente' : (movPeriodMode === 'custom' ? 'Período' : (movPeriodMode === 'relatorios' ? 'Relatórios 2026' : 'Todo o Período'))})
                      </h4>
                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-green-500/10 text-green-400 border border-green-500/20"}`}>
-                        {movPeriodMode === 'mes' ? 'Soma do Mês' : 'Soma do Período'}
+                        {movViewMode === 'media' ? 'Média por Noite' : (movPeriodMode === 'mes' ? 'Soma do Mês' : 'Soma do Período')}
                      </span>
                   </div>
                   <div className="overflow-x-auto">
@@ -1161,8 +1270,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            <tr className={`border-b ${isLight ? "border-slate-100 text-slate-900" : "border-white/5 text-white"}`}>
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Ticket className="text-[#ff4d00]" size={16} /> Balcão</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movFiltradoDados.matriz?.[d.key]?.balcao || 0;
-                                 const target = movimento.metasProporcionais?.[d.diaNum]?.balcao || 0;
+                                 const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
+                                 const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.balcao || 0;
+                                 const noites = dadosDia.noites || 1;
+                                 const isMedia = movViewMode === 'media';
+                                 const val = isMedia
+                                    ? (dadosDia.mediaBalcao !== undefined ? dadosDia.mediaBalcao : (noites > 0 ? Number((dadosDia.balcao / noites).toFixed(1)) : dadosDia.balcao || 0))
+                                    : (dadosDia.balcao || 0);
+                                 const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
@@ -1170,7 +1285,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
+                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                          </span>
                                        </div>
                                     </td>
                                  );
@@ -1186,8 +1303,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            <tr className={`border-b ${isLight ? "border-slate-100 text-slate-900" : "border-white/5 text-white"}`}>
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Tag className="text-[#ff4d00]" size={16} /> Promo</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movFiltradoDados.matriz?.[d.key]?.promo || 0;
-                                 const target = movimento.metasProporcionais?.[d.diaNum]?.promo || 0;
+                                 const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
+                                 const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.promo || 0;
+                                 const noites = dadosDia.noites || 1;
+                                 const isMedia = movViewMode === 'media';
+                                 const val = isMedia
+                                    ? (dadosDia.mediaPromo !== undefined ? dadosDia.mediaPromo : (noites > 0 ? Number((dadosDia.promo / noites).toFixed(1)) : dadosDia.promo || 0))
+                                    : (dadosDia.promo || 0);
+                                 const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
@@ -1195,7 +1318,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
+                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                          </span>
                                        </div>
                                     </td>
                                  );
@@ -1211,8 +1336,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            <tr className={`border-b ${isLight ? "border-slate-100 text-slate-900" : "border-white/5 text-white"}`}>
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Star className="text-[#ff4d00]" size={16} /> VIP</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movFiltradoDados.matriz?.[d.key]?.vip || 0;
-                                 const target = movimento.metasProporcionais?.[d.diaNum]?.vip || 0;
+                                 const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
+                                 const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.vip || 0;
+                                 const noites = dadosDia.noites || 1;
+                                 const isMedia = movViewMode === 'media';
+                                 const val = isMedia
+                                    ? (dadosDia.mediaVip !== undefined ? dadosDia.mediaVip : (noites > 0 ? Number((dadosDia.vip / noites).toFixed(1)) : dadosDia.vip || 0))
+                                    : (dadosDia.vip || 0);
+                                 const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
@@ -1220,7 +1351,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
+                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                          </span>
                                        </div>
                                     </td>
                                  );
@@ -1236,8 +1369,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                            <tr className={`border-b ${isLight ? "border-slate-100 text-slate-900" : "border-white/5 text-white"}`}>
                               <td className="py-2 flex items-center gap-2 whitespace-nowrap"><Monitor className="text-[#ff4d00]" size={16} /> Site</td>
                               {diasSemanaNomes.map(d => {
-                                 const val = movFiltradoDados.matriz?.[d.key]?.site || 0;
-                                 const target = movimento.metasProporcionais?.[d.diaNum]?.site || 0;
+                                 const dadosDia = movFiltradoDados.matriz?.[d.key] || {};
+                                 const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.site || 0;
+                                 const noites = dadosDia.noites || 1;
+                                 const isMedia = movViewMode === 'media';
+                                 const val = isMedia
+                                    ? (dadosDia.mediaSite !== undefined ? dadosDia.mediaSite : (noites > 0 ? Number((dadosDia.site / noites).toFixed(1)) : dadosDia.site || 0))
+                                    : (dadosDia.site || 0);
+                                 const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
                                        <div className="flex flex-col items-center">
@@ -1245,7 +1384,9 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                              <span>{val}</span>
                                              {getMetaIndicator(val, target)}
                                           </div>
-                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Meta: {target}</span>
+                                          <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>
+                                             Meta: {target}{isMedia ? '/noite' : ''}
+                                          </span>
                                        </div>
                                     </td>
                                  );

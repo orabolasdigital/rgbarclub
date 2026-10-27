@@ -799,14 +799,14 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       // --- METAS PONDERADAS E PROPORCIONAIS DE MOVIMENTO (500 CLIENTES/MÊS) ---
       // METAS PROPORCIONAIS POR DIA DA SEMANA CALIBRADAS COM A BASE HISTÓRICA REAL DE 2026:
       // Quarta:  9  (2 novos, 7 membros)   | Balcão: 5,  Promo: 2, VIP: 1, Site: 1 (Hot Men)
-      // Quinta:  14 (3 novos, 11 membros)  | Balcão: 10, Promo: 1, VIP: 1, Site: 2 (Stank Gear)
+      // Quinta:  14 (3 novos, 11 membros)  | Balcão: 10, Promo: 0, VIP: 1, Site: 3 (Stank Gear)
       // Sexta:   17 (4 novos, 13 membros)  | Balcão: 12, Promo: 1, VIP: 1, Site: 3 (Temáticas)
       // Sábado:  37 (8 novos, 29 membros)  | Balcão: 23, Promo: 1, VIP: 2, Site: 11 (Mega Noites)
       // Domingo: 20 (4 novos, 16 membros)  | Balcão: 14, Promo: 1, VIP: 1, Site: 4 (Matinê / Day Party)
       // Total semanal ~ 97 clientes (~400 clientes/mês realistas com a média de 2026)
       const metasProporcionais: Record<number, { novos: number; membros: number; total: number; balcao: number; promo: number; vip: number; site: number }> = {
         3: { novos: 2, membros: 7, total: 9, balcao: 5, promo: 2, vip: 1, site: 1 },
-        4: { novos: 3, membros: 11, total: 14, balcao: 10, promo: 1, vip: 1, site: 2 },
+        4: { novos: 3, membros: 11, total: 14, balcao: 10, promo: 0, vip: 1, site: 3 },
         5: { novos: 4, membros: 13, total: 17, balcao: 12, promo: 1, vip: 1, site: 3 },
         6: { novos: 8, membros: 29, total: 37, balcao: 23, promo: 1, vip: 2, site: 11 },
         0: { novos: 4, membros: 16, total: 20, balcao: 14, promo: 1, vip: 1, site: 4 }
