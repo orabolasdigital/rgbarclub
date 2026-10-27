@@ -819,6 +819,7 @@ export function PDVFechamento({
   }, [caixaAberto]);
 
   const [desconto, setDesconto] = useState<number>(0);
+  const [inputDesconto, setInputDesconto] = useState<string>("");
   const [formaPgto, setFormaPgto] = useState<string>("");
   const [isDividido, setIsDividido] = useState<boolean>(false);
   const [splitForma1, setSplitForma1] = useState<string>("Dinheiro");
@@ -951,11 +952,20 @@ export function PDVFechamento({
       setSplitValor2(0);
       setAskDiscount(false);
       setDesconto(0);
+      setInputDesconto("");
       setCheckedItems({});
     } else {
       loadComandasShift(true);
     }
   }, [activeComandaId, caixaAberto, horaAbertura ? horaAbertura.getTime() : null]);
+
+  useEffect(() => {
+    if (desconto > 0) {
+      setInputDesconto(desconto.toFixed(2).replace(".", ","));
+    } else {
+      setInputDesconto("");
+    }
+  }, [desconto]);
 
   const loadComanda = async (id: string) => {
     if (!comanda) setLoading(true);
@@ -1872,6 +1882,54 @@ export function PDVFechamento({
     ? Number(comanda.creditoVoucher)
     : 0;
   const totalLiquido = Math.max(0, totalBruto - desconto - creditoVoucher);
+
+  const handleAplicarDesconto = () => {
+    const raw = String(inputDesconto || "").trim();
+    if (!raw) {
+      setDesconto(0);
+      setInputDesconto("");
+      if (isDividido || formaPgto === "Dividido") {
+        const novoTotal = Math.max(0, totalBruto - creditoVoucher);
+        setSplitValor2(Math.max(0, Number((novoTotal - splitValor1).toFixed(2))));
+      }
+      return;
+    }
+    const clean = raw.replace("R$", "").trim().replace(/\./g, "").replace(",", ".");
+    const val = parseFloat(clean);
+    if (isNaN(val) || val <= 0) {
+      setDesconto(0);
+      setInputDesconto("");
+      if (isDividido || formaPgto === "Dividido") {
+        const novoTotal = Math.max(0, totalBruto - creditoVoucher);
+        setSplitValor2(Math.max(0, Number((novoTotal - splitValor1).toFixed(2))));
+      }
+      return;
+    }
+
+    const maxDesconto = Math.max(0, totalBruto - creditoVoucher);
+    const finalDesc = Math.min(val, maxDesconto);
+    setDesconto(finalDesc);
+    setInputDesconto(finalDesc.toFixed(2).replace(".", ","));
+
+    if (isDividido || formaPgto === "Dividido") {
+      const novoTotal = Math.max(0, totalBruto - finalDesc - creditoVoucher);
+      if (splitValor1 >= novoTotal) {
+        setSplitValor1(novoTotal);
+        setSplitValor2(0);
+      } else {
+        setSplitValor2(Math.max(0, Number((novoTotal - splitValor1).toFixed(2))));
+      }
+    }
+  };
+
+  const handleLimparDesconto = () => {
+    setDesconto(0);
+    setInputDesconto("");
+    if (isDividido || formaPgto === "Dividido") {
+      const novoTotal = Math.max(0, totalBruto - creditoVoucher);
+      setSplitValor2(Math.max(0, Number((novoTotal - splitValor1).toFixed(2))));
+    }
+  };
 
   return (
     <div className={`relative flex h-full w-full gap-6 pb-20 justify-center ${isLight ? "text-slate-800" : "text-white"}`}>
@@ -3009,18 +3067,6 @@ export function PDVFechamento({
                     R$ {totalBruto.toFixed(2).replace(".", ",")}
                   </span>
                 </div>
-                {desconto > 0 && (
-                  <div className={`flex justify-between items-center mb-4 pb-4 border-b ${
-                    isLight ? "border-slate-200" : "border-white/10"
-                  }`}>
-                    <span className="font-barlow text-[#ff4d00]">
-                      Desconto Aplicado:
-                    </span>
-                    <span className="font-barlow text-[#ff4d00]">
-                      - R$ {desconto.toFixed(2).replace(".", ",")}
-                    </span>
-                  </div>
-                )}
                 <div className={`mb-4 pb-4 border-b ${isLight ? "border-slate-200" : "border-white/10"}`}>
                   <div className="flex justify-between items-center">
                     <span className={`font-barlow ${isLight ? "text-slate-500" : "text-gray-400"}`}>
@@ -3048,6 +3094,71 @@ export function PDVFechamento({
                           R$ {Number(splitValor2 || 0).toFixed(2).replace(".", ",")}
                         </strong>
                       </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Linha Desconto */}
+                <div className={`mb-4 pb-4 border-b ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                  <div className="flex justify-between items-center gap-3">
+                    <span className={`font-barlow font-medium ${isLight ? "text-slate-600" : "text-gray-300"}`}>
+                      Desconto:
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex items-center">
+                        <span className={`absolute left-3 text-xs font-bold pointer-events-none ${
+                          isLight ? "text-slate-400" : "text-gray-500"
+                        }`}>
+                          R$
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0,00"
+                          value={inputDesconto}
+                          onChange={(e) => setInputDesconto(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAplicarDesconto();
+                            }
+                          }}
+                          className={`w-32 pl-9 pr-3 py-2 text-right font-oswald font-bold text-base rounded border outline-none transition-colors ${
+                            isLight
+                              ? "bg-white border-slate-300 text-slate-900 focus:border-[#ff4d00]"
+                              : "bg-black border-white/20 text-white focus:border-[#ff4d00]"
+                          }`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAplicarDesconto}
+                        className="bg-[#ff4d00] hover:bg-black text-white font-oswald uppercase text-sm font-bold px-4 py-2 rounded transition-colors shadow cursor-pointer active:scale-95"
+                      >
+                        OK
+                      </button>
+                      {desconto > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleLimparDesconto}
+                          title="Remover desconto"
+                          className={`text-xs px-2.5 py-2 rounded border font-barlow transition-colors cursor-pointer ${
+                            isLight
+                              ? "border-slate-300 text-slate-500 hover:text-red-500 hover:border-red-300 bg-white"
+                              : "border-white/20 text-gray-400 hover:text-red-400 hover:border-red-400 bg-white/5"
+                          }`}
+                        >
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {desconto > 0 && (
+                    <div className="flex justify-between items-center mt-2.5 pt-2 border-t border-dashed border-[#ff4d00]/30 text-xs font-barlow text-[#ff4d00]">
+                      <span>Desconto Aplicado:</span>
+                      <span className="font-bold font-oswald text-base">
+                        - R$ {desconto.toFixed(2).replace(".", ",")}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -3082,7 +3193,7 @@ export function PDVFechamento({
                   className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-xl uppercase py-5 rounded transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   disabled={loading || !formaPgto}
                 >
-                  {loading ? "Processando..." : "FECHAR COMANDA"}
+                  {loading ? "Processando..." : (desconto > 0 ? `FECHAR COMANDA (R$ ${totalLiquido.toFixed(2).replace(".", ",")})` : "FECHAR COMANDA")}
                 </button>
               </div>
             </div>
