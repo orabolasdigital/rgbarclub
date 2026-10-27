@@ -54,11 +54,11 @@ export function Loja() {
   // Estado de personalização independente de cada item
   const [customization, setCustomization] = useState<{
     camiseta: { cor: 'Preto' | 'Laranja'; tamanho: string; texto: string; estampaId?: string };
-    bone: { cor: 'Preto' | 'Laranja' };
+    bone: { cor: 'Preto' | 'Laranja'; texto: string; estampaId?: string };
     pochete: { cor: 'Preto' };
   }>({
     camiseta: { cor: 'Preto', tamanho: 'M', texto: 'MASTER', estampaId: 'est_master' },
-    bone: { cor: 'Preto' },
+    bone: { cor: 'Preto', texto: 'MASTER', estampaId: 'est_master' },
     pochete: { cor: 'Preto' }
   });
 
@@ -209,14 +209,17 @@ export function Loja() {
     }
 
     if (selectedItems.bone) {
+      const textoBone = customization.bone.texto || 'MASTER';
       itemsParaCheckout.push({
         id: 'bone',
-        name: `Boné RG (${customization.bone.cor})`,
-        title: `Boné RG (${customization.bone.cor})`,
+        name: `Boné RG (${customization.bone.cor}) - ${textoBone}`,
+        title: `Boné RG (${customization.bone.cor}) - ${textoBone}`,
         price: priceBone,
         quantity: 1,
         size: 'Único',
         color: customization.bone.cor,
+        estampa: textoBone,
+        estampaNome: textoBone,
         image: customization.bone.cor === 'Laranja' 
           ? 'https://static.wixstatic.com/media/02c8e0_34f8be684f56453a8aafaad80183a294~mv2.png' 
           : 'https://static.wixstatic.com/media/02c8e0_f5b6340412c149fe8b078ed957819022~mv2.png'
@@ -722,12 +725,12 @@ export function Loja() {
                       </div>
                     )}
 
-                    {/* SELEÇÃO DO TEXTO DA CAMISETA (ESTAMPA OFICIAL) */}
-                    {activeConfigTab === 'camiseta' && (
+                    {/* SELEÇÃO DO TEXTO / ESTAMPA OFICIAL (CAMISETA OU BONÉ) */}
+                    {(activeConfigTab === 'camiseta' || activeConfigTab === 'bone') && (
                       <div className="space-y-3 pt-3 border-t border-white/10">
                         <div className="flex justify-between items-center">
                           <label className="font-oswald text-xs uppercase tracking-wider text-gray-400">
-                            Texto da Camiseta: <strong className="text-[#ff4d00] font-black text-sm ml-1">{customization.camiseta.texto}</strong>
+                            Texto {activeConfigTab === 'camiseta' ? 'da Camiseta' : 'do Boné'}: <strong className="text-[#ff4d00] font-black text-sm ml-1">{customization[activeConfigTab].texto}</strong>
                           </label>
                           <span className="text-[10px] text-gray-500 font-oswald uppercase">
                             {estampasList.length} Opções Oficiais
@@ -764,7 +767,7 @@ export function Loja() {
                             })
                             .map(est => {
                               const word = (est.text || est.name || '').toUpperCase();
-                              const isSelected = customization.camiseta.texto?.toUpperCase() === word;
+                              const isSelected = customization[activeConfigTab].texto?.toUpperCase() === word;
 
                               return (
                                 <button
@@ -773,7 +776,7 @@ export function Loja() {
                                   onClick={() => {
                                     setCustomization(prev => ({
                                       ...prev,
-                                      camiseta: { ...prev.camiseta, texto: word, estampaId: est.id }
+                                      [activeConfigTab]: { ...prev[activeConfigTab], texto: word, estampaId: est.id }
                                     }));
                                   }}
                                   className={`px-3 py-2.5 rounded-xl border font-oswald text-xs uppercase tracking-wider font-bold transition-all flex items-center justify-between gap-1 text-left cursor-pointer ${
@@ -793,10 +796,11 @@ export function Loja() {
                         <button
                           type="button"
                           onClick={() => {
-                            const curEst = estampasList.find(e => (e.text || e.name || '').toUpperCase() === customization.camiseta.texto.toUpperCase()) || {
+                            const currentTexto = customization[activeConfigTab].texto;
+                            const curEst = estampasList.find(e => (e.text || e.name || '').toUpperCase() === currentTexto.toUpperCase()) || {
                               id: 'current',
-                              name: customization.camiseta.texto,
-                              text: customization.camiseta.texto,
+                              name: currentTexto,
+                              text: currentTexto,
                               ativo: true
                             };
                             setZoomEstampa(curEst);
@@ -804,7 +808,7 @@ export function Loja() {
                           className="w-full mt-1 py-2 px-3 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl text-xs font-oswald uppercase tracking-wider text-gray-300 hover:text-white transition-all flex items-center justify-center gap-2 cursor-pointer"
                         >
                           <Eye size={15} className="text-[#ff4d00]" />
-                          <span>Inspecionar estampa "{customization.camiseta.texto}" em alta resolução</span>
+                          <span>Inspecionar estampa "{customization[activeConfigTab].texto}" em alta resolução</span>
                         </button>
                       </div>
                     )}
@@ -834,7 +838,7 @@ export function Loja() {
                     {selectedItems.bone && (
                       <div className="flex justify-between items-center bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
                         <span className="text-gray-200">
-                          <strong>Boné RG ({customization.bone.cor})</strong> • Tamanho Único
+                          <strong>Boné RG ({customization.bone.cor})</strong> • Estampa: <span className="text-[#ff4d00] font-black uppercase">{customization.bone.texto || 'MASTER'}</span> • Tamanho Único
                         </span>
                         <span className="font-oswald text-[#ff4d00] font-bold">R$ {Number(priceBone).toFixed(2).replace('.', ',')}</span>
                       </div>
@@ -886,17 +890,18 @@ export function Loja() {
           isOpen={!!zoomEstampa}
           onClose={() => setZoomEstampa(null)}
           estampa={zoomEstampa}
-          itemColor={customization.camiseta.cor}
-          productName="Camiseta Oficial RG"
+          itemColor={customization[activeConfigTab === 'bone' ? 'bone' : 'camiseta'].cor}
+          productName={activeConfigTab === 'bone' ? 'Boné Oficial RG' : 'Camiseta Oficial RG'}
           onSelect={() => {
             const word = zoomEstampa.text || zoomEstampa.name;
+            const targetKey = activeConfigTab === 'bone' ? 'bone' : 'camiseta';
             setCustomization(prev => ({
               ...prev,
-              camiseta: { ...prev.camiseta, texto: word, estampaId: zoomEstampa.id }
+              [targetKey]: { ...prev[targetKey], texto: word, estampaId: zoomEstampa.id }
             }));
             setZoomEstampa(null);
           }}
-          isSelected={customization.camiseta.texto === (zoomEstampa.text || zoomEstampa.name)}
+          isSelected={(customization[activeConfigTab === 'bone' ? 'bone' : 'camiseta'].texto || '') === (zoomEstampa.text || zoomEstampa.name)}
         />
       )}
 
