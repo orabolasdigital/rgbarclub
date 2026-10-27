@@ -743,8 +743,8 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
           {/* ABA 3: TIPOS DE INGRESSO (CANAIS DE VENDA) */}
           {subTab === 'tipos_ingresso' && (
             <div className="space-y-6">
-              {/* CARDS DOS 4 CANAIS OFICIAIS + COMPLEMENTO PDV (2026) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {/* CARDS DOS 4 CANAIS OFICIAIS (2026 CONSOLIDADO - 100% CLASSIFICADO) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* BALCÃO */}
                 <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-orange-50/60' : 'bg-[#ff4d00]/10 border-[#ff4d00]/30'}`}>
                   <div className="flex items-center justify-between">
@@ -752,7 +752,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Ticket size={16} weight="bold" /> Balcão / Portaria
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#ff4d00] text-white">
-                      {(PARTICIPACAO_CANAIS_2026?.balcao?.percentual ?? 67.0).toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026?.balcao?.percentual ?? 69.6).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-[#ff4d00] mt-2">
@@ -770,14 +770,14 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Globe size={16} weight="bold" /> Site / Antecipado
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500 text-white">
-                      {(PARTICIPACAO_CANAIS_2026?.site?.percentual ?? 21.7).toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026?.site?.percentual ?? 22.6).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-blue-400 mt-2">
                     {(PARTICIPACAO_CANAIS_2026?.site?.total ?? 747).toLocaleString('pt-BR')} <span className="text-xs text-gray-400 font-normal">entradas</span>
                   </div>
                   <p className="text-[11px] font-barlow text-blue-300/80 mt-1">
-                    Alta de <strong>+638%</strong> vs 2022 (de 90 para 665 online em 2026).
+                    Alta de <strong>+638%</strong> vs 2022 (de 90 para 747 online em 2026).
                   </p>
                 </div>
 
@@ -788,7 +788,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Crown size={16} weight="bold" /> VIP / Cortesia
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-400">
-                      {(PARTICIPACAO_CANAIS_2026?.vip?.percentual ?? 3.9).toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026?.vip?.percentual ?? 4.0).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-purple-400 mt-2">
@@ -806,7 +806,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Tag size={16} weight="bold" /> Promocional / Lista
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">
-                      {(PARTICIPACAO_CANAIS_2026.promo?.percentual || PARTICIPACAO_CANAIS_2026.promocional?.percentual || 3.6).toFixed(1)}%
+                      {(PARTICIPACAO_CANAIS_2026.promo?.percentual || PARTICIPACAO_CANAIS_2026.promocional?.percentual || 3.8).toFixed(1)}%
                     </span>
                   </div>
                   <div className="font-oswald text-2xl font-bold text-amber-500 mt-2">
@@ -817,22 +817,15 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   </p>
                 </div>
 
-                {/* A CONFERIR & PDV 30% */}
-                <div className={`p-4 rounded-xl border ${borderLight} ${isLight ? 'bg-slate-100' : 'bg-white/[0.03]'}`}>
-                  <div className="flex items-center justify-between">
-                    <span className="font-oswald text-xs uppercase text-gray-300 font-bold flex items-center gap-1.5">
-                      <Info size={16} /> A Conferir + PDV
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-gray-400">
-                      398 un.
-                    </span>
-                  </div>
-                  <div className="font-oswald text-2xl font-bold text-gray-200 mt-2">
-                    {(PARTICIPACAO_CANAIS_2026?.aConferir?.total ?? 129) + (PARTICIPACAO_CANAIS_2026?.complementoPDV?.total ?? 195)}
-                  </div>
-                  <p className="text-[11px] font-barlow text-gray-400 mt-1">
-                    203 fidelidade/duplas DataCaixa + 195 equivalentes do Balcão PDV.
-                  </p>
+                {/* BANNER INFORMATIVO: 100% CLASSIFICADO & ITENS ANULADOS */}
+                <div className={`col-span-full p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-barlow ${isLight ? 'bg-slate-100/70 border-slate-200 text-slate-700' : 'bg-white/[0.02] border-white/5 text-gray-400'}`}>
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Info size={16} className="text-[#ff4d00]" />
+                    <strong>Base 100% Classificada:</strong> 3.306 entradas oficiais apuradas nos 4 canais de venda.
+                  </span>
+                  <span className="text-[11px] text-gray-400">
+                    Itens sem classificação ou dados incompletos nos relatórios do DataCaixa foram <strong>anulados</strong>.
+                  </span>
                 </div>
               </div>
 
@@ -842,7 +835,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   <span className="font-semibold uppercase tracking-wider text-gray-300">
                     Evolução das Modalidades de Entrada (2022 a 2026)
                   </span>
-                  <span className="text-emerald-400 font-bold">Salto do Canal Online: de 90 un. (2022) para 665 un. (2026)</span>
+                  <span className="text-emerald-400 font-bold">Salto do Canal Online: de 90 un. (2022) para 747 un. (2026)</span>
                 </div>
                 <div className={`p-4 rounded-xl border ${borderLight} h-80 w-full`}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -865,7 +858,6 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Bar dataKey="Site / Online" fill="#3b82f6" radius={[3, 3, 0, 0]} />
                       <Bar dataKey="VIP / Cortesia" fill="#a855f7" radius={[3, 3, 0, 0]} />
                       <Bar dataKey="Promocional" fill="#eab308" radius={[3, 3, 0, 0]} />
-                      <Bar dataKey="A Conferir" fill="#64748b" radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

@@ -1043,11 +1043,11 @@ export const HISTORICO_TIPOS_INGRESSO_POR_ANO: Record<'2022' | '2023' | '2024' |
     { dia: 'Dom', balcao: 8.0, promo: 0.0, vip: 0.0, site: 0.0, aConferir: 0, total: 8.0 }
   ],
   '2026': [
-    { dia: 'Qua', balcao: 216, promo: 84, vip: 2, site: 0, aConferir: 1, total: 303 },
-    { dia: 'Qui', balcao: 442, promo: 1, vip: 30, site: 118, aConferir: 1, total: 592 },
-    { dia: 'Sex', balcao: 508, promo: 26, vip: 27, site: 119, aConferir: 16, total: 696 },
-    { dia: 'Sáb', balcao: 968, promo: 27, vip: 64, site: 461, aConferir: 7, total: 1527 },
-    { dia: 'Dom', balcao: 167, promo: 13, vip: 10, site: 49, aConferir: 78, total: 317 }
+    { dia: 'Qua', balcao: 216, promo: 84, vip: 2, site: 0, aConferir: 0, total: 302 },
+    { dia: 'Qui', balcao: 442, promo: 1, vip: 30, site: 118, aConferir: 0, total: 591 },
+    { dia: 'Sex', balcao: 508, promo: 26, vip: 27, site: 119, aConferir: 0, total: 680 },
+    { dia: 'Sáb', balcao: 968, promo: 27, vip: 64, site: 461, aConferir: 0, total: 1520 },
+    { dia: 'Dom', balcao: 167, promo: 13, vip: 10, site: 49, aConferir: 0, total: 239 }
   ]
 };
 
@@ -1056,18 +1056,17 @@ export const RESUMO_ANUAL_TIPOS_INGRESSO = [
   { ano: '2023', balcao: 2870, promo: 4, vip: 708, site: 102, aConferir: 0, total: 3684 },
   { ano: '2024', balcao: 2740, promo: 5, vip: 438, site: 669, aConferir: 0, total: 3852 },
   { ano: '2025', balcao: 2768, promo: 0, vip: 378, site: 880, aConferir: 0, total: 4026 },
-  { ano: '2026', balcao: 2301, promo: 125, vip: 133, site: 747, aConferir: 129, total: 3435 }
+  { ano: '2026', balcao: 2301, promo: 125, vip: 133, site: 747, aConferir: 0, total: 3306 }
 ];
 
 export const PARTICIPACAO_CANAIS_2026 = {
-  balcao: { total: 2301, percentual: 67.0, descricao: 'Portaria / Recepção direta' },
-  site: { total: 747, percentual: 21.7, descricao: 'Vendas Antecipadas Online / Sympla / Site' },
-  vip: { total: 133, percentual: 3.9, descricao: 'Cortesias, Aniversariantes e Convidados VIP' },
-  promo: { total: 125, percentual: 3.6, descricao: 'Promoções, Listas e Descontos' },
-  promocional: { total: 125, percentual: 3.6, descricao: 'Promoções, Listas e Descontos' },
-  aConferir: { total: 129, percentual: 3.8, descricao: 'Fidelidade, Grupos e Condições Especiais' },
-  complementoPDV: { total: 195, descricao: '30% das 650 entradas do Balcão PDV' },
-  totalGeral: 3630
+  balcao: { total: 2301, percentual: 69.6, descricao: 'Portaria / Recepção direta' },
+  site: { total: 747, percentual: 22.6, descricao: 'Vendas Antecipadas Online / Sympla / Site' },
+  vip: { total: 133, percentual: 4.0, descricao: 'Cortesias, Aniversariantes e Convidados VIP' },
+  promo: { total: 125, percentual: 3.8, descricao: 'Promoções, Listas e Descontos' },
+  promocional: { total: 125, percentual: 3.8, descricao: 'Promoções, Listas e Descontos' },
+  anulados: { total: 129, descricao: '129 registros sem classificação no DataCaixa (anulados)' },
+  totalGeral: 3306
 };
 
 export const METAS_PROPORCIONAIS_TIPOS_2026 = {
@@ -1084,8 +1083,7 @@ export function getChartDataTiposIngressosAnual() {
     'Balcão': r.balcao,
     'Site / Online': r.site,
     'VIP / Cortesia': r.vip,
-    'Promocional': r.promo,
-    'A Conferir': r.aConferir
+    'Promocional': r.promo
   }));
 }
 

@@ -628,34 +628,34 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
     if (movPeriodMode === 'relatorios') {
       const relatorios2026: Record<string, any> = {
         quarta: { 
-          novos: 61, membros: 242, balcao: 216, promo: 84, vip: 2, site: 0, total: 303, noites: 43,
+          novos: 61, membros: 241, balcao: 216, promo: 84, vip: 2, site: 0, total: 302, noites: 43,
           mediaNovos: 1.4, mediaMembros: 5.6, mediaBalcao: 5.0, mediaPromo: 2.0, mediaVip: 0.1, mediaSite: 0.0, mediaTotal: 7.0
         },
         quinta: { 
-          novos: 124, membros: 468, balcao: 442, promo: 1, vip: 30, site: 118, total: 592, noites: 43,
-          mediaNovos: 2.9, mediaMembros: 10.9, mediaBalcao: 10.3, mediaPromo: 0.0, mediaVip: 0.7, mediaSite: 2.7, mediaTotal: 13.8
+          novos: 124, membros: 467, balcao: 442, promo: 1, vip: 30, site: 118, total: 591, noites: 43,
+          mediaNovos: 2.9, mediaMembros: 10.9, mediaBalcao: 10.3, mediaPromo: 0.0, mediaVip: 0.7, mediaSite: 2.7, mediaTotal: 13.7
         },
         sexta: { 
-          novos: 167, membros: 529, balcao: 508, promo: 26, vip: 27, site: 119, total: 696, noites: 43,
-          mediaNovos: 3.9, mediaMembros: 12.3, mediaBalcao: 11.8, mediaPromo: 0.6, mediaVip: 0.6, mediaSite: 2.8, mediaTotal: 16.2
+          novos: 163, membros: 517, balcao: 508, promo: 26, vip: 27, site: 119, total: 680, noites: 43,
+          mediaNovos: 3.8, mediaMembros: 12.0, mediaBalcao: 11.8, mediaPromo: 0.6, mediaVip: 0.6, mediaSite: 2.8, mediaTotal: 15.8
         },
         sabado: { 
-          novos: 351, membros: 1176, balcao: 968, promo: 27, vip: 64, site: 461, total: 1527, noites: 43,
-          mediaNovos: 8.2, mediaMembros: 27.3, mediaBalcao: 22.5, mediaPromo: 0.6, mediaVip: 1.5, mediaSite: 10.7, mediaTotal: 35.5
+          novos: 350, membros: 1170, balcao: 968, promo: 27, vip: 64, site: 461, total: 1520, noites: 43,
+          mediaNovos: 8.1, mediaMembros: 27.2, mediaBalcao: 22.5, mediaPromo: 0.6, mediaVip: 1.5, mediaSite: 10.7, mediaTotal: 35.3
         },
         domingo: { 
-          novos: 70, membros: 247, balcao: 167, promo: 13, vip: 10, site: 49, total: 317, noites: 20,
-          mediaNovos: 3.5, mediaMembros: 12.4, mediaBalcao: 8.4, mediaPromo: 0.7, mediaVip: 0.5, mediaSite: 2.5, mediaTotal: 15.9
+          novos: 53, membros: 186, balcao: 167, promo: 13, vip: 10, site: 49, total: 239, noites: 20,
+          mediaNovos: 2.7, mediaMembros: 9.3, mediaBalcao: 8.4, mediaPromo: 0.7, mediaVip: 0.5, mediaSite: 2.5, mediaTotal: 12.0
         },
         hoje: movimento?.matrizSemana?.hoje
       };
       return {
         matriz: relatorios2026,
-        labelPeriodo: 'Relatórios Oficiais DataCaixa (2026)',
-        totalGeralNovos: 773,
-        totalGeralMembros: 2662,
-        totalGeralEntradas: 3435,
-        recordsCount: 3435
+        labelPeriodo: 'Relatórios Oficiais DataCaixa (2026 - Classificados)',
+        totalGeralNovos: 751,
+        totalGeralMembros: 2581,
+        totalGeralEntradas: 3332,
+        recordsCount: 3332
       };
     }
 
