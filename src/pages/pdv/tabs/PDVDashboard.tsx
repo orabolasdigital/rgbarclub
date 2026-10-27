@@ -7,9 +7,9 @@ import { useDashboardData } from './dashboard/useDashboardData';
 import { PDVHistoricoMetricas } from './dashboard/PDVHistoricoMetricas';
 import { isAndersonProprietario } from '../../../utils/crm';
 
-export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = "light" }: any) {
+export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActiveTab, theme = "light" }: any) {
   const isLight = theme === "light";
-  const { loading, data, refreshData } = useDashboardData(caixaAberto, horaAbertura);
+  const { loading, data, refreshData } = useDashboardData(caixaAberto, horaAbertura, eventoCaixa);
   const [updatingStock, setUpdatingStock] = useState(false);
   const [localStock, setLocalStock] = useState<any[]>([]);
 
@@ -790,13 +790,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Target size={24} /> {caixaAberto ? 'Meta do Dia (Real vs Estimado)' : 'Faturamento do Mês'}
+                     <Target size={24} /> {caixaAberto ? `Meta do Dia: ${financeiro.diaSemanaNome || 'Hoje'} (+30% Crescimento)` : 'Faturamento do Mês'}
                   </h3>
                   <p className={`font-barlow text-sm ${isLight ? "text-slate-600 font-medium" : "text-gray-400"}`}>
                      {caixaAberto 
                        ? (financeiro.faturamentoTurno < financeiro.metaFinanceira 
-                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta do dia.` 
-                         : `Meta do dia atingida! Parabéns!`)
+                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta de hoje (${financeiro.eventoNome ? financeiro.eventoNome + ' • ' : ''}média histórica: R$ ${(financeiro.faturamentoBaseDia || 0).toFixed(2).replace('.', ',')} + 30%).` 
+                         : `Meta do dia atingida com ${((financeiro.faturamentoTurno / financeiro.metaFinanceira) * 100).toFixed(0)}%! Parabéns!`)
                        : (financeiro.restanteMetaMes > 0 
                          ? `Faltam R$ ${financeiro.restanteMetaMes.toFixed(2).replace('.', ',')} para atingir a meta do mês.`
                          : `Meta do mês atingida! Parabéns!`)}
@@ -804,12 +804,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                </div>
                <div className="text-right">
                   <h2 className={`font-oswald md:font-alfa font-bold text-3xl ${isLight ? "text-slate-900" : "text-white"}`}>
-
                      R$ {financeiro.faturamentoTurno.toFixed(2).replace('.', ',')}
                   </h2>
                   <p className={`font-barlow font-bold tracking-widest text-xs uppercase mt-1 ${isLight ? "text-slate-600" : "text-gray-500"}`}>
                      Meta: R$ {(caixaAberto ? financeiro.metaFinanceira : financeiro.metaMensal).toFixed(2).replace('.', ',')}
                   </p>
+                  {caixaAberto && financeiro.faturamentoBaseDia && (
+                     <span className="text-[10px] text-gray-500 font-medium block">
+                        (Média Histórica: R$ {financeiro.faturamentoBaseDia.toFixed(2).replace('.', ',')})
+                     </span>
+                  )}
                </div>
             </div>
 
@@ -884,12 +888,12 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Users size={24} /> {caixaAberto ? 'Meta de Clientes (Hoje)' : 'Meta de Clientes no Mês'}
+                     <Users size={24} /> {caixaAberto ? `Meta de Clientes: ${financeiro.diaSemanaNome || 'Hoje'} (+30% Crescimento)` : 'Meta de Clientes no Mês'}
                   </h3>
                   <p className="font-barlow text-sm text-gray-400">
                      {caixaAberto
                        ? (movimento.currentTotalClientes < movimento.metaClientes 
-                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje.` 
+                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje (média histórica: ~${movimento.publicoBaseDia || 0} pessoas + 30%).` 
                          : `Meta de clientes de hoje atingida!`)
                        : (movimento.clientesMesAtual < 500 
                          ? `Faltam ${500 - movimento.clientesMesAtual} clientes para atingir a meta mensal de 500 clientes.` 
@@ -898,10 +902,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                </div>
                <div className="text-right">
                   <h2 className={`font-oswald font-bold text-3xl ${isLight ? "text-slate-900" : "text-white"}`}>
-
                      {caixaAberto ? movimento.currentTotalClientes : movimento.clientesMesAtual} 
                      <span className="text-sm text-gray-500"> / {caixaAberto ? Math.round(movimento.metaClientes) : 500}</span>
                   </h2>
+                  {caixaAberto && movimento.publicoBaseDia && (
+                     <span className="text-[10px] text-gray-500 font-medium block">
+                        (Média Histórica: ~{movimento.publicoBaseDia} pessoas)
+                     </span>
+                  )}
                </div>
             </div>
 
@@ -1151,9 +1159,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               })}
                               {caixaAberto && (
                                  <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
-                                    <div className="flex flex-col items-center font-bold text-[#ff4d00]">
-                                       <span>{movimento.matrizSemana?.hoje?.novos || 0}</span>
-                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>Meta: {movimento.matrizSemana?.hoje?.meta?.novos || 5}</span>
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center font-bold text-[#ff4d00]">
+                                          <span>{movimento.matrizSemana?.hoje?.novos || 0}</span>
+                                          {getMetaIndicator(movimento.matrizSemana?.hoje?.novos || 0, movimento.matrizSemana?.hoje?.meta?.novos || 0)}
+                                       </div>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                          Meta: {movimento.matrizSemana?.hoje?.meta?.novos || 0}
+                                       </span>
                                     </div>
                                  </td>
                               )}
@@ -1189,9 +1202,14 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                               })}
                               {caixaAberto && (
                                  <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
-                                    <div className={`flex flex-col items-center font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
-                                       <span>{movimento.matrizSemana?.hoje?.membros || 0}</span>
-                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>Meta: {movimento.matrizSemana?.hoje?.meta?.membros || 20}</span>
+                                    <div className="flex flex-col items-center">
+                                       <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+                                          <span>{movimento.matrizSemana?.hoje?.membros || 0}</span>
+                                          {getMetaIndicator(movimento.matrizSemana?.hoje?.membros || 0, movimento.matrizSemana?.hoje?.meta?.membros || 0)}
+                                       </div>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                          Meta: {movimento.matrizSemana?.hoje?.meta?.membros || 0}
+                                       </span>
                                     </div>
                                  </td>
                               )}
@@ -1293,8 +1311,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className={`py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
-                                    {movimento.matrizSemana?.hoje?.balcao || 0}
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
+                                    <div className="flex flex-col items-center">
+                                       <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+                                          <span>{movimento.matrizSemana?.hoje?.balcao || 0}</span>
+                                          {getMetaIndicator(movimento.matrizSemana?.hoje?.balcao || 0, movimento.matrizSemana?.hoje?.meta?.balcao || 0)}
+                                       </div>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                          Meta: {movimento.matrizSemana?.hoje?.meta?.balcao || 0}
+                                       </span>
+                                    </div>
                                  </td>
                               )}
                            </tr>
@@ -1326,8 +1352,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className={`py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
-                                    {movimento.matrizSemana?.hoje?.promo || 0}
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
+                                    <div className="flex flex-col items-center">
+                                       <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+                                          <span>{movimento.matrizSemana?.hoje?.promo || 0}</span>
+                                          {getMetaIndicator(movimento.matrizSemana?.hoje?.promo || 0, movimento.matrizSemana?.hoje?.meta?.promo || 0)}
+                                       </div>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                          Meta: {movimento.matrizSemana?.hoje?.meta?.promo || 0}
+                                       </span>
+                                    </div>
                                  </td>
                               )}
                            </tr>
@@ -1359,8 +1393,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className={`py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
-                                    {movimento.matrizSemana?.hoje?.vip || 0}
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
+                                    <div className="flex flex-col items-center">
+                                       <div className={`flex items-center justify-center font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
+                                          <span>{movimento.matrizSemana?.hoje?.vip || 0}</span>
+                                          {getMetaIndicator(movimento.matrizSemana?.hoje?.vip || 0, movimento.matrizSemana?.hoje?.meta?.vip || 0)}
+                                       </div>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                          Meta: {movimento.matrizSemana?.hoje?.meta?.vip || 0}
+                                       </span>
+                                    </div>
                                  </td>
                               )}
                            </tr>
@@ -1392,8 +1434,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, setActiveTab, theme = 
                                  );
                               })}
                               {caixaAberto && (
-                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5 font-bold text-[#ff4d00]">
-                                    {movimento.matrizSemana?.hoje?.site || 0}
+                                 <td className="py-2 text-center font-oswald text-base bg-[#ff4d00]/5">
+                                    <div className="flex flex-col items-center">
+                                       <div className="flex items-center justify-center font-bold text-[#ff4d00]">
+                                          <span>{movimento.matrizSemana?.hoje?.site || 0}</span>
+                                          {getMetaIndicator(movimento.matrizSemana?.hoje?.site || 0, movimento.matrizSemana?.hoje?.meta?.site || 0)}
+                                       </div>
+                                       <span className={`text-[10px] font-medium ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                          Meta: {movimento.matrizSemana?.hoje?.meta?.site || 0}
+                                       </span>
+                                    </div>
                                  </td>
                               )}
                            </tr>

@@ -9,6 +9,8 @@ import {
   DIAS_SEMANA_FATURAMENTO_GRAFICO,
   TOP_5_EVENTOS_OFICIAIS,
   MEDIAS_NOITE_2026,
+  METAS_DIARIAS_CRESCIMENTO_30,
+  METAS_PROPORCIONAIS_TIPOS_2026,
   TICKETS_MEDIOS_MENSAIS_HISTORICO,
   getTicketsMediosMes
 } from '../../../../data/historicoFaturamento';
@@ -102,7 +104,7 @@ const parseAnyDate = (dateVal: any): number => {
   return 0;
 };
 
-export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null) {
+export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null, eventoCaixa?: any) {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const hasLoadedRef = useRef(false);
@@ -767,14 +769,17 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const progressoMetaMes = metaMensal > 0 ? Math.min(100, (faturamentoMesAtual / metaMensal) * 100) : 0;
       const restanteMetaMes = Math.max(0, metaMensal - faturamentoMesAtual);
 
-      // Meta do dia oficial baseada nas médias das noites consolidadas
-      const dayNum = now.getDay();
-      let metaDiaConsolidada = 1500;
-      if (dayNum === 3) metaDiaConsolidada = MEDIAS_NOITE_2026.quarta.mediaPorNoite;
-      else if (dayNum === 4) metaDiaConsolidada = MEDIAS_NOITE_2026.quinta.mediaPorNoite;
-      else if (dayNum === 5) metaDiaConsolidada = MEDIAS_NOITE_2026.sexta.mediaPorNoite;
-      else if (dayNum === 6) metaDiaConsolidada = MEDIAS_NOITE_2026.sabado.mediaPorNoite;
-      else if (dayNum === 0) metaDiaConsolidada = MEDIAS_NOITE_2026.domingo.mediaPorNoite;
+      // Meta do dia oficial baseada nas médias das noites consolidadas COM +30% DE CRESCIMENTO
+      // Determinação precisa do dia do turno (preserva o dia de abertura se o evento cruzar a meia-noite):
+      const eventDayNum = (caixaAberto && horaAbertura) 
+        ? new Date(horaAbertura).getDay() 
+        : (eventoCaixa?.date ? new Date(eventoCaixa.date).getDay() : now.getDay());
+
+      const metaCrescimentoDia = METAS_DIARIAS_CRESCIMENTO_30[eventDayNum] || METAS_DIARIAS_CRESCIMENTO_30[3];
+      const diaSemanaNome = metaCrescimentoDia.diaNome;
+      const faturamentoBaseDia = metaCrescimentoDia.faturamentoBase;
+      const publicoBaseDia = metaCrescimentoDia.publicoBase;
+      const metaDiaConsolidada = metaCrescimentoDia.metaFinanceira; // Já com +30% de crescimento
 
       const metaFinanceiraHoje = Number(currentEstimates.metaFinanceira) > 0 
         ? Number(currentEstimates.metaFinanceira) 
@@ -796,23 +801,22 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const progressoAntecipado = metaFinanceiraHoje > 0 ? Math.min(100, (receitaAntecipada / metaFinanceiraHoje) * 100) : 0;
       const progressoFechadasSemAntec = metaFinanceiraHoje > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceiraHoje) * 100) : 0;
 
-      // --- METAS PONDERADAS E PROPORCIONAIS DE MOVIMENTO (500 CLIENTES/MÊS) ---
-      // METAS PROPORCIONAIS POR DIA DA SEMANA CALIBRADAS COM A BASE HISTÓRICA REAL DE 2026:
-      // Quarta:  9  (2 novos, 7 membros)   | Balcão: 5,  Promo: 2, VIP: 1, Site: 1 (Hot Men)
-      // Quinta:  14 (3 novos, 11 membros)  | Balcão: 10, Promo: 0, VIP: 1, Site: 3 (Stank Gear)
-      // Sexta:   17 (4 novos, 13 membros)  | Balcão: 12, Promo: 1, VIP: 1, Site: 3 (Temáticas)
-      // Sábado:  37 (8 novos, 29 membros)  | Balcão: 23, Promo: 1, VIP: 2, Site: 11 (Mega Noites)
-      // Domingo: 20 (4 novos, 16 membros)  | Balcão: 14, Promo: 1, VIP: 1, Site: 4 (Matinê / Day Party)
-      // Total semanal ~ 97 clientes (~400 clientes/mês realistas com a média de 2026)
+      // --- METAS PONDERADAS E PROPORCIONAIS DE MOVIMENTO (+30% DE CRESCIMENTO) ---
+      // Quarta:  10 (2 novos, 8 membros)   | Balcão: 7,  Promo: 2, VIP: 1, Site: 0 (Hot Men)
+      // Quinta:  19 (4 novos, 15 membros)  | Balcão: 14, Promo: 0, VIP: 1, Site: 4 (Stank Gear)
+      // Sexta:   22 (5 novos, 17 membros)  | Balcão: 16, Promo: 1, VIP: 1, Site: 4 (Temáticas)
+      // Sábado:  48 (11 novos, 37 membros) | Balcão: 30, Promo: 1, VIP: 2, Site: 15 (Mega Noites)
+      // Domingo: 27 (5 novos, 22 membros)  | Balcão: 18, Promo: 1, VIP: 1, Site: 7 (Matinê / Day Party)
+      // Total semanal ~ 126 clientes (~545 clientes/mês alinhado à meta mensal com +30%)
       const metasProporcionais: Record<number, { novos: number; membros: number; total: number; balcao: number; promo: number; vip: number; site: number }> = {
-        3: { novos: 2, membros: 7, total: 9, balcao: 5, promo: 2, vip: 1, site: 1 },
-        4: { novos: 3, membros: 11, total: 14, balcao: 10, promo: 0, vip: 1, site: 3 },
-        5: { novos: 4, membros: 13, total: 17, balcao: 12, promo: 1, vip: 1, site: 3 },
-        6: { novos: 8, membros: 29, total: 37, balcao: 23, promo: 1, vip: 2, site: 11 },
-        0: { novos: 4, membros: 16, total: 20, balcao: 14, promo: 1, vip: 1, site: 4 }
+        3: { novos: 2, membros: 8, total: 10, balcao: 7, promo: 2, vip: 1, site: 0 },
+        4: { novos: 4, membros: 15, total: 19, balcao: 14, promo: 0, vip: 1, site: 4 },
+        5: { novos: 5, membros: 17, total: 22, balcao: 16, promo: 1, vip: 1, site: 4 },
+        6: { novos: 11, membros: 37, total: 48, balcao: 30, promo: 1, vip: 2, site: 15 },
+        0: { novos: 5, membros: 22, total: 27, balcao: 18, promo: 1, vip: 1, site: 7 }
       };
 
-      const metaHojeDoDia = metasProporcionais[now.getDay()] || { novos: 4, membros: 15, total: 19, balcao: 12, promo: 1, vip: 1, site: 5 };
+      const metaHojeDoDia = metasProporcionais[eventDayNum] || { novos: 4, membros: 15, total: 19, balcao: 14, promo: 1, vip: 1, site: 4 };
 
       // Dados para o dia "Hoje" (computado em tempo real com comandas abertas e pagas do turno)
       const dadosHoje = {
@@ -919,11 +923,15 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             mesVigenteNum: mesAtualNum,
             ticketMedioEntrada,
             ticketMedioConsumo,
-            ticketMedioGeral
+            ticketMedioGeral,
+            diaSemanaNome,
+            faturamentoBaseDia,
+            eventoNome: eventoCaixa?.title || eventoCaixa?.titulo || ''
          },
          movimento: {
             metaClientes: caixaAberto ? metaHojeDoDia.total : metaClientesMes,
             metaClientesMes,
+            publicoBaseDia,
             metaNovosMes: 100,
             metaMembrosMes: 400,
             currentTotalClientes: caixaAberto ? currentTotalClientes : clientesMesAtual,
@@ -993,7 +1001,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       refreshData(true);
     }, 30 * 1000);
     return () => clearInterval(t);
-  }, [caixaAberto, horaAbertura ? horaAbertura.getTime() : null]);
+  }, [caixaAberto, horaAbertura ? horaAbertura.getTime() : null, eventoCaixa?.id || eventoCaixa?.title || null]);
 
   return { loading, data, refreshData };
 }

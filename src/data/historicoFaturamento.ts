@@ -733,6 +733,106 @@ export const MEDIAS_NOITE_2026 = {
   }
 };
 
+// Metas diárias individuais com crescimento de +30% sobre a média histórica das noites (2022-2026)
+// Ativadas no Painel / Dashboard quando o caixa está aberto:
+export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
+  diaNome: string;
+  diaKey: string;
+  tema: string;
+  faturamentoBase: number;
+  metaFinanceira: number; // +30%
+  publicoBase: number;
+  metaClientes: number;   // +30%
+  novos: number;
+  membros: number;
+  balcao: number;
+  promo: number;
+  vip: number;
+  site: number;
+  ticketMedioEsperado: number;
+}> = {
+  3: {
+    diaNome: 'Quarta-feira',
+    diaKey: 'quarta',
+    tema: 'Hot Men',
+    faturamentoBase: 565.51,
+    metaFinanceira: 735.00,
+    publicoBase: 7.3,
+    metaClientes: 10,
+    novos: 2,
+    membros: 8,
+    balcao: 7,
+    promo: 2,
+    vip: 1,
+    site: 0,
+    ticketMedioEsperado: 77.84
+  },
+  4: {
+    diaNome: 'Quinta-feira',
+    diaKey: 'quinta',
+    tema: 'Stank Gear',
+    faturamentoBase: 1191.73,
+    metaFinanceira: 1550.00,
+    publicoBase: 14.2,
+    metaClientes: 19,
+    novos: 4,
+    membros: 15,
+    balcao: 14,
+    promo: 0,
+    vip: 1,
+    site: 4,
+    ticketMedioEsperado: 83.77
+  },
+  5: {
+    diaNome: 'Sexta-feira',
+    diaKey: 'sexta',
+    tema: 'Festas Temáticas Rotativas',
+    faturamentoBase: 1497.84,
+    metaFinanceira: 1950.00,
+    publicoBase: 16.7,
+    metaClientes: 22,
+    novos: 5,
+    membros: 17,
+    balcao: 16,
+    promo: 1,
+    vip: 1,
+    site: 4,
+    ticketMedioEsperado: 89.57
+  },
+  6: {
+    diaNome: 'Sábado (Pico)',
+    diaKey: 'sabado',
+    tema: 'Principais Eventos do Clube',
+    faturamentoBase: 3564.50,
+    metaFinanceira: 4635.00,
+    publicoBase: 36.7,
+    metaClientes: 48,
+    novos: 11,
+    membros: 37,
+    balcao: 30,
+    promo: 1,
+    vip: 2,
+    site: 15,
+    ticketMedioEsperado: 97.20
+  },
+  0: {
+    diaNome: 'Domingo',
+    diaKey: 'domingo',
+    tema: 'Matinê / Day Party',
+    faturamentoBase: 1694.62,
+    metaFinanceira: 2200.00,
+    publicoBase: 20.4,
+    metaClientes: 27,
+    novos: 5,
+    membros: 22,
+    balcao: 18,
+    promo: 1,
+    vip: 1,
+    site: 7,
+    ticketMedioEsperado: 82.73
+  }
+};
+
 export interface MetaInteligenteResult {
   mesNumero: number;
   ano: number;
@@ -800,7 +900,8 @@ export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026
   const baseDomingos = contagemDias.domingos * (MEDIAS_NOITE_2026.domingo.mediaPorNoite * 0.75);
 
   const faturamentoBase = baseQuartas + baseQuintas + baseSextas + baseSabados + baseDomingos;
-  const metaSugeridaFaturamento = Math.round((faturamentoBase * sazonal.fator) / 100) * 100;
+  // Meta sugerida com crescimento de +30% sobre a base histórica
+  const metaSugeridaFaturamento = Math.round((faturamentoBase * sazonal.fator * 1.30) / 100) * 100;
 
   const clientesBase = 
     (contagemDias.quartas * MEDIAS_NOITE_2026.quarta.mediaPublicoPorNoite) +
@@ -809,7 +910,8 @@ export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026
     (contagemDias.sabados * MEDIAS_NOITE_2026.sabado.mediaPublicoPorNoite) +
     (contagemDias.domingos * (MEDIAS_NOITE_2026.domingo.mediaPublicoPorNoite * 0.75));
   
-  const metaSugeridaClientes = Math.round(clientesBase * sazonal.fator);
+  // Meta de clientes com crescimento de +30%
+  const metaSugeridaClientes = Math.round(clientesBase * sazonal.fator * 1.30);
   const ticketMedioEsperado = metaSugeridaClientes > 0 ? metaSugeridaFaturamento / metaSugeridaClientes : 88.5;
 
   return {
@@ -823,11 +925,11 @@ export function calcularMetaInteligenteMes(mesNumero: number, ano: number = 2026
     metaSugeridaClientes,
     ticketMedioEsperado,
     metaDiariaSugerida: {
-      quarta: Math.round(MEDIAS_NOITE_2026.quarta.mediaPorNoite * sazonal.fator),
-      quinta: Math.round(MEDIAS_NOITE_2026.quinta.mediaPorNoite * sazonal.fator),
-      sexta: Math.round(MEDIAS_NOITE_2026.sexta.mediaPorNoite * sazonal.fator),
-      sabado: Math.round(MEDIAS_NOITE_2026.sabado.mediaPorNoite * sazonal.fator),
-      domingo: Math.round(MEDIAS_NOITE_2026.domingo.mediaPorNoite * sazonal.fator)
+      quarta: Math.round(METAS_DIARIAS_CRESCIMENTO_30[3].metaFinanceira * sazonal.fator),
+      quinta: Math.round(METAS_DIARIAS_CRESCIMENTO_30[4].metaFinanceira * sazonal.fator),
+      sexta: Math.round(METAS_DIARIAS_CRESCIMENTO_30[5].metaFinanceira * sazonal.fator),
+      sabado: Math.round(METAS_DIARIAS_CRESCIMENTO_30[6].metaFinanceira * sazonal.fator),
+      domingo: Math.round(METAS_DIARIAS_CRESCIMENTO_30[0].metaFinanceira * sazonal.fator)
     },
     participacaoEsperada: {
       entradasValor: Math.round(metaSugeridaFaturamento * 0.6617),
@@ -969,11 +1071,11 @@ export const PARTICIPACAO_CANAIS_2026 = {
 };
 
 export const METAS_PROPORCIONAIS_TIPOS_2026 = {
-  quarta: { balcao: 5, promo: 2, vip: 1, site: 1, total: 9 },
-  quinta: { balcao: 10, promo: 0, vip: 1, site: 3, total: 14 },
-  sexta: { balcao: 12, promo: 1, vip: 1, site: 3, total: 17 },
-  sabado: { balcao: 23, promo: 1, vip: 2, site: 11, total: 37 },
-  domingo: { balcao: 14, promo: 1, vip: 1, site: 4, total: 20 }
+  quarta: { balcao: 7, promo: 2, vip: 1, site: 0, novos: 2, membros: 8, total: 10, metaFinanceira: 735.00 },
+  quinta: { balcao: 14, promo: 0, vip: 1, site: 4, novos: 4, membros: 15, total: 19, metaFinanceira: 1550.00 },
+  sexta: { balcao: 16, promo: 1, vip: 1, site: 4, novos: 5, membros: 17, total: 22, metaFinanceira: 1950.00 },
+  sabado: { balcao: 30, promo: 1, vip: 2, site: 15, novos: 11, membros: 37, total: 48, metaFinanceira: 4635.00 },
+  domingo: { balcao: 18, promo: 1, vip: 1, site: 7, novos: 5, membros: 22, total: 27, metaFinanceira: 2200.00 }
 };
 
 export function getChartDataTiposIngressosAnual() {

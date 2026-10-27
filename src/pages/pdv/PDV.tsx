@@ -877,6 +877,7 @@ export function PDV() {
           <PDVDashboard
             caixaAberto={caixaAberto}
             horaAbertura={horaAbertura}
+            eventoCaixa={eventoCaixa}
             setActiveTab={setActiveTab}
             theme={theme}
           />
@@ -950,6 +951,7 @@ export function PDV() {
           <PDVDashboard
             caixaAberto={caixaAberto}
             horaAbertura={horaAbertura}
+            eventoCaixa={eventoCaixa}
             setActiveTab={setActiveTab}
             theme={theme}
           />
