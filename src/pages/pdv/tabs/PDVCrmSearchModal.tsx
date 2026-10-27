@@ -115,8 +115,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   } | null>(null);
   const [duplicateClientMatch, setDuplicateClientMatch] = useState<{
     client: any;
-    field: 'email' | 'whatsapp' | 'cpf';
+    field: 'email' | 'whatsapp' | 'cpf' | 'nome';
     fieldLabel: string;
+    conflictingValue?: string;
   } | null>(null);
 
   const findExistingClient = async (

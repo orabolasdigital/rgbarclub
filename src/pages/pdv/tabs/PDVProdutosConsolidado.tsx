@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } f
 import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle, Pencil, Copy } from '@phosphor-icons/react';
 import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
+import { getMetricasEstoqueSazonal, MESES_NOMES } from '../../../data/historicoProdutosBar';
 
 const GRUPOS_MAP: Record<string, string> = {
   'cervejas': '/cardápio',
@@ -1595,7 +1596,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                   {editingItem.tipo_produto !== 'Retornável' ? (
                     <>
                       <div>
-                        <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Mínimo</label>
+                        <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Mínimo (Semana)</label>
                         <input 
                           type="number" 
                           value={editingItem.estoqueMinimo ?? 0} 
@@ -1609,7 +1610,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Máximo</label>
+                        <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Máximo (Mês)</label>
                         <input 
                           type="number" 
                           value={editingItem.estoqueMaximo ?? 0} 
@@ -1622,6 +1623,45 @@ export const PDVProdutosConsolidado = forwardRef(({
                           className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
                         />
                       </div>
+
+                      {/* Card de Inteligência Sazonal 5 Anos */}
+                      {(() => {
+                        const mesAtual = new Date().getMonth() + 1;
+                        const saz = getMetricasEstoqueSazonal(editingItem.nome, mesAtual, editingItem.estoqueMinimo, editingItem.estoqueMaximo);
+                        if (!saz || saz.totalHistorico5Anos === 0) return null;
+                        return (
+                          <div className="col-span-2 bg-[#ff4d00]/10 border border-[#ff4d00]/30 rounded-lg p-3 text-xs mt-1">
+                            <div className="flex justify-between items-center mb-1.5">
+                              <span className="font-oswald text-[#ff4d00] uppercase font-bold flex items-center gap-1">
+                                ⚡ Meta Sazonal ({saz.mesNome}) - 5 Anos
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingItem((prev: any) => ({
+                                    ...prev,
+                                    estoqueMinimo: saz.estoqueMinimoSemanal,
+                                    estoqueMaximo: saz.estoqueMaximoMensal
+                                  }));
+                                  handleChangeRow(editingItem.id, 'estoqueMinimo', saz.estoqueMinimoSemanal);
+                                  handleChangeRow(editingItem.id, 'estoqueMaximo', saz.estoqueMaximoMensal);
+                                  setIsSaved(false);
+                                }}
+                                className="bg-[#ff4d00] hover:bg-white text-black font-oswald text-[10px] font-bold px-2 py-0.5 rounded uppercase transition-colors"
+                              >
+                                Aplicar Sugestão
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-[11px] font-barlow text-gray-300">
+                              <div>Mín. Semanal: <strong className="text-white font-mono">{saz.estoqueMinimoSemanal} un.</strong></div>
+                              <div>Máx. Mensal: <strong className="text-white font-mono">{saz.estoqueMaximoMensal} un.</strong></div>
+                            </div>
+                            <p className="text-[10px] text-gray-400 mt-1">
+                              Acumulado 5 anos em {saz.mesNome}: <strong className="text-gray-300">{saz.totalHistorico5Anos} un.</strong> (média {saz.mediaMensal}/mês).
+                            </p>
+                          </div>
+                        );
+                      })()}
                     </>
                   ) : (
                     <div className="col-span-2 bg-[#111] border border-white/5 rounded px-3 py-2 flex items-center justify-center text-[10px] text-gray-500 font-oswald uppercase text-center font-bold text-gray-400">

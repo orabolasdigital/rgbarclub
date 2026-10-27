@@ -636,9 +636,9 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             d.diaId === 'sab' 
                               ? 'bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30' 
-                              : d.diaId === 'qui' || d.diaId === 'ter'
+                              : d.diaId === 'qui'
                               ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                              : d.diaId === 'qua' || d.diaId === 'seg'
+                              : d.diaId === 'qua'
                               ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
                               : 'bg-white/10 text-gray-300'
                           }`}>
@@ -728,7 +728,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                           <td className="py-2 px-3 text-right font-medium text-[#ff4d00]">{formatarBRL(item.entradas)}</td>
                           <td className="py-2 px-3 text-right font-medium text-amber-500">{formatarBRL(item.bar)}</td>
                           {anoDiasMix === '2026' && (
-                            <td className="py-2 px-3 text-right font-medium text-blue-400">{formatarBRL(item.pdv)}</td>
+                            <td className="py-2 px-3 text-right font-medium text-blue-400">{formatarBRL((item as any).pdv || 0)}</td>
                           )}
                           <td className="py-2 px-3 text-right font-bold">{formatarBRL(item.total)}</td>
                         </tr>
