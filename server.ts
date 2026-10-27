@@ -3997,6 +3997,24 @@ app.post("/api/resend-ticket-email", async (req, res) => {
            <p style="margin: 0 0 10px 0;"><strong>Valor Pago:</strong> R$ ${totalAmount.toFixed(2).replace('.', ',')}</p>
            <p style="margin: 0;"><strong>Data:</strong> ${orderData?.eventDate || 'Consulte a programação no site'}</p>
         </div>
+        ${(orderData?.voucherConsumacao > 0 || orderData?.primeiroCadastro) ? `
+        <div style="background-color: #1a1600; border: 2px solid #eab308; border-radius: 8px; padding: 18px; margin: 20px 0; color: #fff;">
+           <h3 style="color: #eab308; margin-top: 0; font-size: 16px; text-transform: uppercase;">
+             🎉 BÔNUS DE 1º CADASTRO: R$ 30,00 DE CONSUMAÇÃO!
+           </h3>
+           <p style="margin: 0 0 10px 0; font-size: 13px; color: #e5e5e5;">
+             Identificamos o seu benefício de boas-vindas: <strong>R$ 30,00 de consumação</strong> no bar durante o evento!
+           </p>
+           <p style="margin: 0 0 6px 0; font-size: 14px;">
+             <strong>Código do seu Voucher de Consumo:</strong> 
+             <span style="color: #22c55e; font-weight: bold; font-family: monospace; font-size: 16px; background-color: #000; padding: 4px 10px; border-radius: 4px; border: 1px solid #22c55e;">
+               ${orderData.codigoConsumacao || `CONSUMA30-${code}`}
+             </span>
+           </p>
+           <p style="margin: 0; font-size: 11px; color: #a3a3a3;">
+             * Apresente este código no bar do clube para liberar seu consumo no evento.
+           </p>
+        </div>` : ''}
         <p style="color: #25D366; font-weight: bold;">Orientações para o cliente:</p>
         <ul style="color: #cccccc; font-size: 13px; padding-left: 20px;">
           <li>Apresente este código na portaria para validação do seu ingresso.</li>
@@ -6520,6 +6538,10 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                 const title = singleItem?.title || "Ingresso";
                 const totalAmount = Number(oData.total || 0);
                 
+                const isFirstPurchaseWebhook = !!oData.primeiroCadastro;
+                const bonusConsumacaoAmountWebhook = Number(oData.voucherConsumacao || 0);
+                const codigoConsumacaoWebhook = oData.codigoConsumacao || (isFirstPurchaseWebhook ? `CONSUMA30-${oData.voucherCode}` : null);
+
                 await syncPurchaseToCRM(
                   db,
                   {
@@ -6533,7 +6555,8 @@ app.post("/api/mercadopago/webhook", async (req, res) => {
                   title,
                   totalAmount,
                   status,
-                  oData.voucherCode
+                  oData.voucherCode,
+                  { isFirstPurchase: isFirstPurchaseWebhook, codigoConsumacao: codigoConsumacaoWebhook, voucherConsumacao: bonusConsumacaoAmountWebhook }
                 );
 
                 if (status === 'approved') {
@@ -7787,7 +7810,8 @@ async function processEmailAutomations(
   itemTitle: string,
   totalAmount: number,
   status: string,
-  codigoVoucher: string
+  codigoVoucher: string,
+  bonusConsumacao?: { isFirstPurchase?: boolean; codigoConsumacao?: string | null; voucherConsumacao?: number }
 ) {
   try {
     const configSnap = await db.collection("crm_config").doc("settings").get();
@@ -7857,7 +7881,10 @@ async function processEmailAutomations(
        return;
     }
 
-    const emailDataPayload = {
+    const bonusAmountNum = bonusConsumacao?.voucherConsumacao || (bonusConsumacao?.isFirstPurchase ? 30 : 0);
+    const bonusCodeStr = bonusConsumacao?.codigoConsumacao || (bonusConsumacao?.isFirstPurchase ? `CONSUMA30-${codigoVoucher}` : "");
+
+    const emailDataPayload: any = {
       evento: itemTitle,
       produto: itemTitle,
       itemTitle,
@@ -7871,7 +7898,9 @@ async function processEmailAutomations(
       totalAmount,
       valor: `R$ ${totalAmount.toFixed(2).replace('.', ',')}`,
       voucher: codigoVoucher,
-      codigo: codigoVoucher
+      codigo: codigoVoucher,
+      voucherConsumacao: bonusAmountNum > 0 ? `R$ ${bonusAmountNum.toFixed(2).replace('.', ',')}` : "",
+      codigoConsumacao: bonusCodeStr
     };
 
     const finalSubject = replaceTemplateVariables(subjectTemplate, emailDataPayload);
@@ -7886,6 +7915,24 @@ async function processEmailAutomations(
            <p style="margin: 0 0 10px 0;"><strong>Valor Total:</strong> R$ ${totalAmount.toFixed(2).replace('.', ',')}</p>
            ${codigoVoucher ? `<p style="margin: 0;"><strong>Referência/Voucher:</strong> ${codigoVoucher}</p>` : ''}
         </div>
+        ${bonusAmountNum > 0 ? `
+        <div style="background-color: #1a1600; border: 2px solid #eab308; border-radius: 8px; padding: 16px; margin: 20px 0; color: #fff;">
+           <h3 style="color: #eab308; margin-top: 0; font-size: 16px; text-transform: uppercase;">
+             🎉 PARABÉNS! VOCÊ GANHOU R$ 30,00 DE CONSUMAÇÃO!
+           </h3>
+           <p style="margin: 0 0 10px 0; font-size: 13px; color: #e5e5e5;">
+             Por ser o seu 1º cadastro no RG Bar Club, você ganhou um voucher exclusivo de <strong>R$ 30,00 de consumação</strong> no bar durante o evento!
+           </p>
+           <p style="margin: 0 0 6px 0; font-size: 14px;">
+             <strong>Código do seu Voucher de Consumo:</strong> 
+             <span style="color: #22c55e; font-weight: bold; font-family: monospace; font-size: 16px; background-color: #000; padding: 4px 10px; border-radius: 4px; border: 1px solid #22c55e;">
+               ${bonusCodeStr}
+             </span>
+           </p>
+           <p style="margin: 0; font-size: 11px; color: #a3a3a3;">
+             * Apresente este código no bar do clube para liberar seu consumo no evento.
+           </p>
+        </div>` : ''}
         ${status === 'pending' ? `<p>Seu pagamento está pendente. Por favor, conclua o pagamento Pix para garantir sua compra/reserva.</p>` : ''}
         ${status === 'approved' ? `<p>Sua compra foi aprovada! O comprovante ou voucher está garantido. Em breve entraremos em contato com mais detalhes ou basta apresentar a referência na portaria.</p>` : ''}
         ${status === 'rejected' || status === 'cancelled' ? `<p>Infelizmente não foi possível concluir sua compra. Por favor, tente novamente utilizando outra forma de pagamento.</p>` : ''}
@@ -8282,7 +8329,8 @@ async function syncPurchaseToCRM(
   itemTitle: string,
   totalAmount: number,
   status: string,
-  codigoVoucher?: string
+  codigoVoucher?: string,
+  bonusConsumacao?: { isFirstPurchase?: boolean; codigoConsumacao?: string | null; voucherConsumacao?: number }
 ) {
   try {
     let emailLower = String(payer.email || "").toLowerCase().trim();
@@ -8301,7 +8349,7 @@ async function syncPurchaseToCRM(
     console.log(`[CRM SERVER SYNC] Sincronizando compra para: ${emailLower || 'sem-email'}, tipo: ${type}, status: ${status}`);
 
     // Fire Email Automations right away
-    await processEmailAutomations(db, payer, type, itemTitle, totalAmount, status, codigoVoucher || "");
+    await processEmailAutomations(db, payer, type, itemTitle, totalAmount, status, codigoVoucher || "", bonusConsumacao);
 
     // Procurar contato por e-mail, whatsapp ou documento
     let contactDoc: any = null;
@@ -8370,13 +8418,21 @@ async function syncPurchaseToCRM(
         finalTotalGasto += totalAmount;
       }
 
+      if (bonusConsumacao?.isFirstPurchase) {
+        updatedTags.push("PRIMEIRO_CADASTRO", "VOUCHER_30");
+      }
       const updates: any = {
         updatedAt: agoraStr,
         canais: updatedCanais,
-        tags: updatedTags,
+        tags: Array.from(new Set(updatedTags)),
         valorTotalGasto: finalTotalGasto,
         status: "Ativo"
       };
+      if (bonusConsumacao?.isFirstPurchase) {
+        updates.voucherConsumacao = bonusConsumacao.voucherConsumacao || 30;
+        updates.codigoConsumacao = bonusConsumacao.codigoConsumacao || `CONSUMA30-${codigoVoucher}`;
+        updates.creditoVoucher = bonusConsumacao.voucherConsumacao || 30;
+      }
 
       if (!alreadyLogged) {
         updates.historico = [historicoEntry, ...(existing.historico || [])];
@@ -8400,6 +8456,10 @@ async function syncPurchaseToCRM(
       await contactRef.update(updates);
       console.log(`[CRM SERVER SYNC] Contato existente '${contactDoc.id}' atualizado com sucesso!`);
     } else {
+      const finalImplicitTags = [...implicitTags];
+      if (bonusConsumacao?.isFirstPurchase) {
+        finalImplicitTags.push("PRIMEIRO_CADASTRO", "VOUCHER_30");
+      }
       const newContact: any = {
         createdAt: agoraStr,
         updatedAt: agoraStr,
@@ -8408,7 +8468,7 @@ async function syncPurchaseToCRM(
         whatsapp: phoneClean || "",
         email: emailLower || "",
         documento: documentClean || "",
-        tags: implicitTags,
+        tags: Array.from(new Set(finalImplicitTags)),
         canais: [originCanal],
         valorTotalGasto: isApproved ? totalAmount : 0,
         historico: [historicoEntry],
@@ -8424,6 +8484,17 @@ async function syncPurchaseToCRM(
         newContact.produtoComprado = itemTitle;
       }
 
+      if (bonusConsumacao?.isFirstPurchase) {
+        newContact.voucherConsumacao = bonusConsumacao.voucherConsumacao || 30;
+        newContact.codigoConsumacao = bonusConsumacao.codigoConsumacao || `CONSUMA30-${codigoVoucher}`;
+        newContact.creditoVoucher = bonusConsumacao.voucherConsumacao || 30;
+        newContact.voucherConsumacaoUsado = false;
+        newContact.historico.push({
+          date: agoraStr,
+          description: `Ganhou Voucher Boas-Vindas R$ 30,00 de consumação (1º cadastro) - Código: ${newContact.codigoConsumacao}`,
+          canal: originCanal
+        });
+      }
       const resDoc = await db.collection("crm_contatos").add(newContact);
       console.log(`[CRM SERVER SYNC] Novo contato criado no CRM: ${resDoc.id}`);
     }
@@ -9040,6 +9111,62 @@ async function checkDuplicateTicketBuyer(db: any, params: {
   }
 }
 
+async function checkIfFirstTimeBuyer(
+  db: any,
+  params: { email?: string; phone?: string; document?: string; firstName?: string; lastName?: string }
+): Promise<boolean> {
+  try {
+    const cleanEmail = (params.email || "").trim().toLowerCase();
+    const cleanPhone = (params.phone || "").replace(/\D/g, "");
+    const cleanDoc = (params.document || "").replace(/\D/g, "");
+
+    // 1. Checar compras anteriores
+    if (cleanEmail) {
+      const snap1 = await db.collection("compras").where("email", "==", cleanEmail).limit(1).get();
+      if (!snap1.empty) return false;
+      const snap2 = await db.collection("compras").where("clienteEmail", "==", cleanEmail).limit(1).get();
+      if (!snap2.empty) return false;
+    }
+    if (cleanDoc && cleanDoc.length === 11) {
+      const snap = await db.collection("compras").where("clienteCpf", "==", cleanDoc).limit(1).get();
+      if (!snap.empty) return false;
+    }
+    if (cleanPhone && cleanPhone.length >= 8) {
+      const snap1 = await db.collection("compras").where("whatsapp", "==", cleanPhone).limit(1).get();
+      if (!snap1.empty) return false;
+      const snap2 = await db.collection("compras").where("clienteWhatsapp", "==", cleanPhone).limit(1).get();
+      if (!snap2.empty) return false;
+    }
+
+    // 2. Checar crm_contatos
+    if (cleanEmail) {
+      const snap = await db.collection("crm_contatos").where("email", "==", cleanEmail).limit(1).get();
+      if (!snap.empty) return false;
+    }
+    if (cleanDoc && cleanDoc.length === 11) {
+      const snap = await db.collection("crm_contatos").where("documento", "==", cleanDoc).limit(1).get();
+      if (!snap.empty) return false;
+    }
+    if (cleanPhone && cleanPhone.length >= 8) {
+      const snap = await db.collection("crm_contatos").where("whatsapp", "==", cleanPhone).limit(1).get();
+      if (!snap.empty) return false;
+    }
+
+    // 3. Checar orders
+    if (cleanEmail) {
+      const snap = await db.collection("orders").where("email", "==", cleanEmail).limit(1).get();
+      if (!snap.empty) return false;
+      const snapCust = await db.collection("orders").where("customerDetails.email", "==", cleanEmail).limit(1).get();
+      if (!snapCust.empty) return false;
+    }
+
+    return true;
+  } catch (err) {
+    console.error("[CHECK IF FIRST TIME BUYER ERROR]", err);
+    return false;
+  }
+}
+
 // Endpoint para validação prévia em tempo real no frontend
 app.post("/api/tickets/validate-buyer", async (req, res) => {
   try {
@@ -9087,7 +9214,15 @@ app.post("/api/tickets/validate-buyer", async (req, res) => {
       });
     }
 
-    return res.json({ valid: true });
+    const isFirstPurchase = await checkIfFirstTimeBuyer(db, {
+      email,
+      phone,
+      document,
+      firstName,
+      lastName
+    });
+
+    return res.json({ valid: true, isFirstPurchase });
   } catch (err: any) {
     console.error("[VALIDATE BUYER ENDPOINT ERROR]", err);
     return res.status(500).json({ error: "Erro ao validar dados do comprador.", details: err?.message });
@@ -9113,6 +9248,9 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
     }
 
     const { firstName, lastName, email, phone, document } = customerDetails;
+    let isFirstPurchase = false;
+    let bonusConsumacaoAmount = 0;
+    let codigoConsumacao: string | null = null;
 
     // 0. Bloqueio de Lista Negra
     const blockCheck = isBlockedCustomer({ firstName, lastName, email, phone, document });
@@ -9281,6 +9419,10 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         const orderRef = db.collection("orders").doc();
         external_reference = orderRef.id;
 
+        isFirstPurchase = payerConfig.firstPurchaseBonus === true || (await checkIfFirstTimeBuyer(db, { email, phone: cleanPhone, document: documentStr }));
+        bonusConsumacaoAmount = isFirstPurchase ? 30 : 0;
+        codigoConsumacao = isFirstPurchase ? `CONSUMA30-${generatedVoucherCode}` : null;
+
         console.log(`[${step}] orderRef.set()...`);
         await orderRef.set({
           customerDetails: { firstName, lastName, email, phone: cleanPhone, docType: customerDetails.docType || "CPF", document: documentStr },
@@ -9290,7 +9432,11 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           voucherCode: generatedVoucherCode,
           paymentId: null,
           total: Number(totalAmount),
-          eventDate: eventDate || null
+          eventDate: eventDate || null,
+          primeiroCadastro: isFirstPurchase,
+          voucherConsumacao: bonusConsumacaoAmount,
+          codigoConsumacao: codigoConsumacao,
+          voucherConsumacaoUsado: false
         });
         const compraRef = db.collection("compras").doc();
         await compraRef.set({
@@ -9315,7 +9461,12 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           },
           eventoId: singleItem?.title || "Ingresso",
           eventDate: eventDate || null,
-          dateStr: eventDate ? eventDate.split('-').reverse().join('/') : null
+          dateStr: eventDate ? eventDate.split('-').reverse().join('/') : null,
+          primeiroCadastro: isFirstPurchase,
+          voucherConsumacao: bonusConsumacaoAmount,
+          codigoConsumacao: codigoConsumacao,
+          creditoVoucher: bonusConsumacaoAmount,
+          voucherConsumacaoUsado: false
         });
 
         // Sincronizar dados do cliente e compra pendente no CRM imediatamente
@@ -9326,7 +9477,8 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
           singleItem?.title || "Ingresso",
           Number(totalAmount),
           "pending",
-          generatedVoucherCode
+          generatedVoucherCode,
+          { isFirstPurchase, codigoConsumacao, voucherConsumacao: bonusConsumacaoAmount }
         ).catch(e => console.error("[CREATE PAYMENT EARLY CRM SYNC ERROR]", e));
       } else {
         console.log(`[${step}] Criando referencia de documents 'orders_store' (loja)...`);
@@ -9425,7 +9577,16 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         // Sincronizar ao CRM
         const singleItem = Array.isArray(items) ? items[0] : items;
         const itemTitle = singleItem?.title || "Ingresso";
-        await syncPurchaseToCRM(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, "evento", itemTitle, Number(totalAmount), createdPayment.status, generatedVoucherCode);
+        await syncPurchaseToCRM(
+          db,
+          { firstName, lastName, email, phone: cleanPhone, document: documentStr },
+          "evento",
+          itemTitle,
+          Number(totalAmount),
+          createdPayment.status,
+          generatedVoucherCode,
+          { isFirstPurchase, codigoConsumacao, voucherConsumacao: bonusConsumacaoAmount }
+        );
 
         // Se for aprovado, reservar armário
         if (createdPayment.status === 'approved') {
@@ -9455,7 +9616,10 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       rawMercadoPagoStatus: createdPayment?.status,
       rawMercadoPagoStatusDetail: createdPayment?.status_detail,
       rawMercadoPagoPaymentType: createdPayment?.payment_type_id,
-      rawMercadoPagoMethod: createdPayment?.payment_method_id
+      rawMercadoPagoMethod: createdPayment?.payment_method_id,
+      isFirstPurchase: isFirstPurchase,
+      voucherConsumacao: bonusConsumacaoAmount,
+      codigoConsumacao: codigoConsumacao
     };
     console.log("[FINAL RESPONSE TO FRONTEND]", JSON.stringify(responseObject, null, 2));
     res.status(200).json(responseObject);

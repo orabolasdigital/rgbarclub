@@ -33,6 +33,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const [step, setStep] = useState(1); // 1: Info, 2: Terms, 3: Payment
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [mpPublicKey, setMpPublicKey] = useState('');
+  const [isFirstPurchase, setIsFirstPurchase] = useState(false);
+  const [bonusEnabled, setBonusEnabled] = useState(false);
 
   // Form states
   const [firstName, setFirstName] = useState('');
@@ -145,10 +147,21 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
             setValidatingBuyer(false);
             return;
           }
+
+          const isFirst = !!data.isFirstPurchase;
+          setIsFirstPurchase(isFirst);
+          if (isFirst) {
+            setBonusEnabled(true);
+          }
         } catch (e: any) {
           console.warn('[VALIDATE BUYER ERROR]', e);
         } finally {
           setValidatingBuyer(false);
+        }
+
+        const tagsContato = ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'];
+        if (bonusEnabled || isFirstPurchase) {
+          tagsContato.push('PRIMEIRO_CADASTRO', 'VOUCHER_30');
         }
 
         addOrUpdateCRMContact(
@@ -158,7 +171,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
             email: email.toLowerCase().trim(),
             whatsapp: phone.replace(/\D/g, ''),
             documento: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
-            tags: ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'],
+            tags: tagsContato,
             status: 'Ativo'
           },
           'Ingressos',
@@ -172,7 +185,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
         return;
       }
       setErrorMsg('');
-      setStep(3);
+      if (isFirstPurchase) {
+        setStep(2.5);
+      } else {
+        setStep(3);
+      }
     }
   };
 
@@ -224,7 +241,9 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
             document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
           },
           totalAmount: amount,
-          eventDate: itemData.eventDate || null
+          eventDate: itemData.eventDate || null,
+          firstPurchaseBonus: bonusEnabled,
+          voucherConsumacao: bonusEnabled ? 30 : 0
         }
       };
 
@@ -280,6 +299,12 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
                   }
 
+                  const consumoCode = data.codigoConsumacao || (bonusEnabled ? `CONSUMA30-${data.id}` : null);
+
+                  if (bonusEnabled && consumoCode) {
+                    whatsappMsg += `\n\n🎁 *BÔNUS DE 1º CADASTRO (CONSUMAÇÃO):*\n- Benefício: *R$ 30,00 de consumação no bar*\n- Código do Voucher de Consumo: *${consumoCode}*\n- Regra: Apresente este código no bar/caixa para utilizar seu saldo de R$ 30 no evento!`;
+                  }
+
                   whatsappMsg = whatsappMsg.replace(/{nome}/gi, `${firstName} ${lastName}`)
                     .replace(/{whatsapp}/gi, phone)
                     .replace(/{email}/gi, email)
@@ -299,7 +324,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     customerPhone: phone,
                     paymentId: String(data.id),
                     totalPaid: amount.toFixed(2).replace('.', ','),
-                    instructions: "Apresente este código (ou e-mail recebido) na recepção do clube, junto de um documento oficial com foto. Chegue cedo e respeite as regras da casa!"
+                    instructions: "Apresente este código (ou e-mail recebido) na recepção do clube, junto de um documento oficial com foto. Chegue cedo e respeite as regras da casa!",
+                    firstPurchaseVoucher: bonusEnabled ? {
+                      amount: 30,
+                      code: consumoCode || `CONSUMA30-${data.id}`
+                    } : undefined
                   });
                   setShowSuccessModal(true);
                 } else if (data.status === 'rejected') {
@@ -362,6 +391,15 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                 <span className={`w-5.5 h-5.5 border rounded-full flex items-center justify-center text-xs font-bold ${step >= 2 ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-current'}`}>2</span>
                 <span>Confirmação</span>
               </div>
+              {isFirstPurchase && (
+                <>
+                  <div className="h-[1px] flex-1 bg-white/5 mx-3"></div>
+                  <div className={`flex items-center gap-2 ${step === 2.5 ? 'text-amber-400 font-bold' : ''}`}>
+                    <span className={`w-5.5 h-5.5 border rounded-full flex items-center justify-center text-xs font-bold ${step === 2.5 ? 'border-amber-400 bg-amber-400/20 text-amber-400' : 'border-current'}`}>🎁</span>
+                    <span>Bônus R$30</span>
+                  </div>
+                </>
+              )}
               <div className="h-[1px] flex-1 bg-white/5 mx-3"></div>
               <div className={`flex items-center gap-2 ${step === 3 ? 'text-[#ff4d00] font-bold' : ''}`}>
                 <span className={`w-5.5 h-5.5 border rounded-full flex items-center justify-center text-xs font-bold ${step === 3 ? 'border-[#ff4d00] bg-[#ff4d00]/10' : 'border-current'}`}>3</span>
@@ -531,8 +569,84 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     className="shadow-[0_4px_25px_rgba(255,77,0,0.35)]"
                     icon={<i className="ph ph-arrow-right"></i>}
                   >
-                    IR PARA PAGAMENTO
+                    {isFirstPurchase ? 'AVANÇAR PARA BÔNUS DE BOAS-VINDAS' : 'IR PARA PAGAMENTO'}
                   </Button>
+                </div>
+              </div>
+            )}
+
+            {step === 2.5 && (
+              <div className="space-y-5 animate-fadeIn text-center py-2">
+                <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-tr from-amber-500/20 to-orange-500/20 border-2 border-amber-400 flex items-center justify-center shadow-[0_0_25px_rgba(245,158,11,0.35)] animate-bounce">
+                  <span className="text-3xl">🎁</span>
+                </div>
+
+                <div>
+                  <span className="inline-block px-3.5 py-1 bg-amber-400/10 border border-amber-400/30 text-amber-400 text-xs font-oswald font-bold uppercase tracking-widest rounded-full mb-2">
+                    🎉 PRESENTE DE BOAS-VINDAS • 1º CADASTRO
+                  </span>
+                  <h3 className="font-oswald font-black text-2xl sm:text-3xl uppercase tracking-wider text-white">
+                    VOCÊ GANHOU UM VOUCHER DE <span className="text-[#39b54a]">R$ 30,00</span>!
+                  </h3>
+                  <p className="font-barlow text-xs sm:text-sm text-gray-300 max-w-md mx-auto mt-2 leading-relaxed">
+                    Identificamos que este é o seu <strong>primeiro cadastro no RG Bar Club</strong>. Como presente de boas-vindas, liberamos um crédito exclusivo de <strong>R$ 30,00 de consumação</strong> no bar para você aproveitar durante o evento!
+                  </p>
+                </div>
+
+                {/* Card do Voucher */}
+                <div className="bg-[#121218] border-2 border-dashed border-amber-400/60 rounded-2xl p-5 max-w-md mx-auto relative overflow-hidden text-left shadow-xl">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">🍸</span>
+                      <span className="font-oswald text-xs uppercase tracking-widest text-gray-400 font-bold">VOUCHER DE CONSUMAÇÃO</span>
+                    </div>
+                    <span className="font-oswald font-extrabold text-2xl text-[#39b54a] tracking-tight">R$ 30,00</span>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs font-barlow text-gray-300">
+                    <p className="flex items-center gap-2">
+                      <span className="text-gray-500 font-oswald uppercase text-[10px]">Titular:</span>
+                      <strong className="text-white uppercase">{firstName} {lastName}</strong>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <span className="text-gray-500 font-oswald uppercase text-[10px]">WhatsApp:</span>
+                      <strong className="text-white">{phone}</strong>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <span className="text-gray-500 font-oswald uppercase text-[10px]">Utilização:</span>
+                      <span className="text-amber-400 font-medium">Válido no bar durante o evento</span>
+                    </p>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] font-barlow text-gray-400">
+                    <span>Status do Benefício:</span>
+                    <span className="text-[#39b54a] font-bold font-oswald uppercase tracking-wider flex items-center gap-1">
+                      ✅ Liberado no 1º Cadastro
+                    </span>
+                  </div>
+                </div>
+
+                {/* Botão de Habilitar e Continuar */}
+                <div className="pt-2 max-w-md mx-auto">
+                  <Button
+                    onClick={() => {
+                      setBonusEnabled(true);
+                      setStep(3);
+                    }}
+                    variant="primary"
+                    fullWidth
+                    size="lg"
+                    className="bg-gradient-to-r from-amber-500 via-orange-500 to-[#ff4d00] hover:from-amber-600 hover:to-orange-600 text-black font-black shadow-[0_4px_30px_rgba(245,158,11,0.4)] border border-amber-300 cursor-pointer min-h-[52px]"
+                  >
+                    HABILITAR MEU VOUCHER DE R$ 30 E IR PARA O PAGAMENTO
+                  </Button>
+
+                  <button
+                    onClick={() => setStep(2)}
+                    className="mt-3 text-gray-400 hover:text-white text-xs font-oswald uppercase tracking-widest cursor-pointer block mx-auto"
+                  >
+                    ← Voltar aos Termos
+                  </button>
                 </div>
               </div>
             )}
@@ -540,7 +654,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
             {step === 3 && (
               <div className="space-y-4 animate-fadeIn text-left">
                 <div className="mb-4">
-                  <button onClick={() => setStep(2)} className="text-[#ff4d00] text-xs font-oswald font-bold uppercase tracking-wider hover:text-white flex items-center gap-1 cursor-pointer">
+                  <button onClick={() => setStep(isFirstPurchase ? 2.5 : 2)} className="text-[#ff4d00] text-xs font-oswald font-bold uppercase tracking-wider hover:text-white flex items-center gap-1 cursor-pointer">
                     ← VOLTAR
                   </button>
                 </div>
@@ -599,6 +713,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
           paymentId={successData.paymentId}
           totalPaid={successData.totalPaid}
           instructions={successData.instructions}
+          firstPurchaseVoucher={successData.firstPurchaseVoucher}
         />
       )}
     </div>

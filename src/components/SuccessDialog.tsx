@@ -24,6 +24,10 @@ interface SuccessDialogProps {
   creationDate?: string;
   validityDate?: string;
   isVoucherSuccess?: boolean;
+  firstPurchaseVoucher?: {
+    amount: number;
+    code?: string;
+  };
 }
 
 export function SuccessDialog({ 
@@ -44,7 +48,8 @@ export function SuccessDialog({
   instructions,
   creationDate,
   validityDate,
-  isVoucherSuccess
+  isVoucherSuccess,
+  firstPurchaseVoucher
 }: SuccessDialogProps) {
   const { config: wppConfig } = useWhatsApp();
   const [sendingEmail, setSendingEmail] = React.useState(false);
@@ -220,6 +225,29 @@ export function SuccessDialog({
               <p className="font-barlow text-xs text-gray-400 leading-relaxed italic mb-6">
                 {instructions}
               </p>
+            )}
+
+            {firstPurchaseVoucher && Number(firstPurchaseVoucher.amount) > 0 && (
+              <div className="w-full bg-[#181404] border-2 border-amber-400/80 rounded-xl p-4 mb-6 text-center shadow-[0_0_30px_rgba(245,158,11,0.25)] relative overflow-hidden">
+                <div className="flex items-center justify-center gap-2 text-amber-400 font-oswald font-black text-xs sm:text-sm uppercase tracking-wider mb-1">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                  <span>🎁 BÔNUS DE 1º CADASTRO GARANTIDO!</span>
+                </div>
+                <div className="font-oswald text-2xl sm:text-3xl font-black text-[#25D366] tracking-wider my-1">
+                  R$ {Number(firstPurchaseVoucher.amount).toFixed(2).replace('.', ',')} DE CONSUMAÇÃO
+                </div>
+                <p className="font-barlow text-xs text-gray-200 mt-1 leading-snug">
+                  Você tem <strong>R$ 30,00 de consumação</strong> garantidos no bar do clube para aproveitar no evento!
+                </p>
+                {firstPurchaseVoucher.code && (
+                  <div className="mt-3 pt-2.5 border-t border-amber-400/20 flex flex-col items-center">
+                    <span className="font-oswald text-[10px] text-amber-300 uppercase tracking-widest">CÓDIGO DO VOUCHER DE CONSUMO</span>
+                    <span className="font-mono font-bold text-sm text-white bg-black/80 px-3 py-1 rounded border border-amber-400/50 mt-1 tracking-wider">
+                      {firstPurchaseVoucher.code}
+                    </span>
+                  </div>
+                )}
+              </div>
             )}
 
             {/* DASHED LINE */}
