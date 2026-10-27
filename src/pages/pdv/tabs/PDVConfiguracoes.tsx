@@ -99,7 +99,7 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
         dbTrib = docRefCheck.data().tributacao || {};
       }
       
-      const predefinedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"];
+      const predefinedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Sucos e Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"];
       const combinedCats = Array.from(new Set([...allCats, ...dbCats, ...predefinedCats])).filter(c => c && c.trim() !== '');
       setCategoriasMenu(combinedCats);
       

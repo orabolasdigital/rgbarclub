@@ -19,7 +19,7 @@ export function Cardapio() {
         
         // Filter out those not meant to be in cardapio
         // Only keep items matching the allowed categories or having the group /cardápio
-        const allowedCats = ["Cervejas", "Refrigerantes", "Coquetéis", "Drinks", "Doses", "Águas", "Energéticos", "Serviços"];
+        const allowedCats = ["Cervejas", "Refrigerantes", "Coquetéis", "Drinks", "Doses", "Sucos e Águas", "Águas", "Energéticos", "Serviços"];
         
         let menuProds = allProds.filter(p => {
            if (p.hideFromSite) return false;
@@ -57,6 +57,7 @@ export function Cardapio() {
                "Coquetéis": 3,
                "Drinks": 4,
                "Doses": 5,
+               "Sucos e Águas": 6,
                "Águas": 6,
                "Energéticos": 7,
                "Serviços": 8
@@ -81,7 +82,7 @@ export function Cardapio() {
      const c = catStr.toLowerCase();
      if (c.includes('cerveja')) return 'BeerBottle';
      if (c.includes('vinho')) return 'Wine';
-     if (c.includes('água') || c.includes('agua')) return 'Drop';
+     if (c.includes('água') || c.includes('agua') || c.includes('suco')) return 'Drop';
      if (c.includes('energético') || c.includes('energetico')) return 'Lightning';
      if (c.includes('refri')) return 'Drop';
      if (c.includes('dose') || c.includes('shot')) return 'Brandy';
