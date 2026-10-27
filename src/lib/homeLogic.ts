@@ -268,6 +268,7 @@ export function initHomeLogic() {
              const lastP = customRadarParams[customRadarParams.length-1];
              if (lastP.end_time) {
                  endT = parseTimeString(lastP.end_time);
+                 if (endT === 0 && startT >= 12) endT = 24;
              } else {
                  endT = lastP.val + 1; // fallback
              }

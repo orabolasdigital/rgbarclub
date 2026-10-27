@@ -53,7 +53,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     },
     
     // GRAFICO INTERATIVO
-    radarBeforeOpen: { startTime: '17:00', endTime: '18:00', text: 'ESTAMOS NOS PREPARANDO', icon: 'gear' },
+    radarBeforeOpen: { startTime: '16:00', endTime: '18:00', text: 'ESTAMOS NOS PREPARANDO', icon: 'gear' },
     radarAfterClose: { startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' },
     radarResting: { text: 'ESTAMOS DESCANSANDO', icon: 'battery' },
     maintenanceText: 'SEGUNDA E TERÇA FECHADOS PARA DESCANSO',
@@ -234,7 +234,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
               data.radarClosedDays = { 0: false, 1: true, 2: true, 3: false, 4: false, 5: false, 6: false };
           }
           if (!data.radarBeforeOpen) {
-              data.radarBeforeOpen = { enabled: true, startTime: '17:00', endTime: '18:00', text: data.radarText || 'ESTAMOS NOS PREPARANDO', icon: 'gear' };
+              data.radarBeforeOpen = { enabled: true, startTime: '16:00', endTime: '18:00', text: data.radarText || 'ESTAMOS NOS PREPARANDO', icon: 'gear' };
           }
           if (!data.radarAfterClose) {
               data.radarAfterClose = { enabled: true, startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' };

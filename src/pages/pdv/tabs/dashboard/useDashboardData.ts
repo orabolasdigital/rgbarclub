@@ -14,6 +14,7 @@ import {
   TICKETS_MEDIOS_MENSAIS_HISTORICO,
   getTicketsMediosMes
 } from '../../../../data/historicoFaturamento';
+import { redistribuirHorariosClientes } from '../../../../lib/radarMovementService';
 
 const parseAnyDate = (dateVal: any): number => {
   if (!dateVal) return 0;
@@ -170,7 +171,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentEntradasSite = 0;
 
       const eventsStats: Record<string, any> = {};
-      const hoursStats: Record<string, number> = {};
+      const rawHourlyCounts: Record<number, number> = {};
 
       const [crmSnap, allEventsSnap] = await Promise.all([
         getDocs(query(collection(db, 'crm_contatos'), where('createdAt', '>=', twelveMonthsAgo.toISOString()), limit(2000))),
@@ -369,8 +370,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             const slots = Math.min(Math.ceil(durHours), 8);
             for (let h = 0; h <= slots; h++) {
                const slotH = (startH + h) % 24;
-               const hourKey = `${slotH.toString().padStart(2, '0')}h`;
-               hoursStats[hourKey] = (hoursStats[hourKey] || 0) + 1;
+               rawHourlyCounts[slotH] = (rawHourlyCounts[slotH] || 0) + 1;
             }
 
             // Ranking de Clientes (EXCLUINDO ANDERSON ALBERTO GOMES - PROPRIETÁRIO)
@@ -893,15 +893,29 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
           tema: d.tema
         };
       });
-      const chartHorarios = Object.keys(hoursStats)
-         .sort((a, b) => {
-            const hA = parseInt(a, 10);
-            const hB = parseInt(b, 10);
-            const sA = hA < 6 ? hA + 24 : hA;
-            const sB = hB < 6 ? hB + 24 : hB;
-            return sA - sB;
-         })
-         .map(k => ({ hora: k, clientes: hoursStats[k] }));
+      // Gráfico de Horários (Clientes) - Conforme regras operacionais do RG Bar Club:
+      // - Abre das 18h às 23h (domingo a sexta) e aos sábados até as 02h.
+      // - Considerar horário sempre a partir das 16h; final 24h (00h) e aos sábados as 04h.
+      // - 04h às 10h: juntar tudo e dividir entre as 02h e 04h (horas 2 e 3).
+      // - 10h às 16h: juntar tudo e dividir entre as 16h e 18h (horas 16 e 17).
+      // - Números de clientes sempre inteiros.
+      const redistributedHours = redistribuirHorariosClientes(rawHourlyCounts);
+
+      const isSabadoHoje = now.getDay() === 6;
+      // Se caixa aberto hoje: dias comuns vão de 16h até 24h (slot 24 = 00h); aos sábados vão até 04h (slot 28).
+      // Se caixa fechado (visão consolidada histórica de 12 meses): exibe de 16h até 04h (slot 28) abrangendo sábados.
+      const endSlot = (caixaAberto && !isSabadoHoje) ? 24 : 28;
+
+      const chartHorarios: { hora: string; clientes: number }[] = [];
+      for (let slot = 16; slot <= endSlot; slot++) {
+         const rawH = slot % 24;
+         const hourKey = rawH === 0 ? '00h' : `${rawH.toString().padStart(2, '0')}h`;
+         const qtd = Math.round(redistributedHours[rawH] || 0);
+         chartHorarios.push({
+            hora: hourKey,
+            clientes: qtd
+         });
+      }
 
       setData({
          financeiro: {
