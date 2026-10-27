@@ -94,12 +94,14 @@ export function PDVConsumo({
   const [editProductName, setEditProductName] = useState("");
   const [editProductPrice, setEditProductPrice] = useState("");
   const [editProductStock, setEditProductStock] = useState("");
+  const [editProductMinStock, setEditProductMinStock] = useState("");
 
   const openEditProductModal = (product: any, e: React.MouseEvent) => {
      e.stopPropagation();
      setEditProductName(product.name || "");
      setEditProductPrice(String(product.price || 0));
-     setEditProductStock(String(product.estoqueAtual || 0));
+     setEditProductStock(String(product.estoqueAtual !== undefined ? product.estoqueAtual : 0));
+     setEditProductMinStock(String(product.estoqueMinimo !== undefined ? product.estoqueMinimo : 1));
      setShowEditProductModal(product);
   };
 
@@ -110,11 +112,26 @@ export function PDVConsumo({
         setLoading(true);
         const ref = doc(db, showEditProductModal.origin || "pdv_produtos", showEditProductModal.id);
         const updatedPrice = Number(editProductPrice.replace(',', '.')) || 0;
-        const updatedStock = Number(editProductStock) || 0;
+        const updatedStock = Math.max(0, Number(editProductStock) || 0);
+        let updatedMinStock = Number(editProductMinStock);
+        if (isNaN(updatedMinStock) || updatedMinStock < 0) {
+           updatedMinStock = 1;
+        }
+
+        // Se o operador está salvando o produto com estoque > 0 e o estoque mínimo ainda estava
+        // igual ou maior que o estoque estabelecido (ex: Budweiser com 8 un e min 15),
+        // calibra o estoque mínimo para abaixo do atual, garantindo que pare imediatamente de pulsar
+        // e refletindo que o estoque foi restabelecido pelo operador.
+        if (updatedStock > 0 && updatedMinStock >= updatedStock) {
+           updatedMinStock = Math.max(1, Math.min(2, updatedStock - 1));
+        }
+
         await updateDoc(ref, {
            nome: editProductName.trim(),
            venda: updatedPrice,
-           estoqueAtual: updatedStock
+           estoqueAtual: updatedStock,
+           estoqueMinimo: updatedMinStock,
+           estoqueRevisadoEm: new Date().toISOString()
         });
         
         // Update local state
@@ -124,7 +141,9 @@ export function PDVConsumo({
                  ...p,
                  name: editProductName.trim(),
                  price: updatedPrice,
-                 estoqueAtual: updatedStock
+                 estoqueAtual: updatedStock,
+                 estoqueMinimo: updatedMinStock,
+                 estoqueRevisadoEm: new Date().toISOString()
               };
            }
            return p;
@@ -969,7 +988,8 @@ export function PDVConsumo({
 
             const renderProductCard = (p: any) => {
               const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
-              const isBaixoEstoque = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= Number(p.estoqueMinimo || 1);
+              const minEstoque = p.estoqueMinimo !== undefined ? Number(p.estoqueMinimo) : 1;
+              const isBaixoEstoque = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= minEstoque && minEstoque > 0;
               const isUltimaPeca = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
 
               return (
@@ -1616,21 +1636,28 @@ export function PDVConsumo({
                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome *</label>
                     <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
                  </div>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor Venda (R$) *</label>
                        <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
                     </div>
                     <div>
-                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque</label>
-                       <input type="number" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
+                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Atual</label>
+                       <input type="number" min="0" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
+                    </div>
+                    <div>
+                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Alerta Mínimo</label>
+                       <input type="number" min="0" value={editProductMinStock} onChange={e=>setEditProductMinStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
                     </div>
                  </div>
+                 <p className={`text-[11px] font-barlow leading-relaxed ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                   O item pulsa em vermelho quando atingir o alerta mínimo. Ao definir o estoque atual e clicar <strong>OK</strong>, ele é estabelecido e para de pulsar imediatamente.
+                 </p>
                  
                  <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                     <button type="button" onClick={() => setShowEditProductModal(null)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>
-                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] text-white font-oswald font-bold text-lg uppercase py-3 rounded hover:bg-[#e04500] transition-colors disabled:opacity-50 shadow-md">
-                       {loading ? 'Salvando...' : 'Salvar Alterações'}
+                    <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-lg uppercase py-3 rounded transition-colors disabled:opacity-50 shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                       {loading ? 'Salvando...' : 'OK'}
                     </button>
                  </div>
               </form>
