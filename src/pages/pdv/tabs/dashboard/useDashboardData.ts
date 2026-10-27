@@ -801,22 +801,21 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const progressoAntecipado = metaFinanceiraHoje > 0 ? Math.min(100, (receitaAntecipada / metaFinanceiraHoje) * 100) : 0;
       const progressoFechadasSemAntec = metaFinanceiraHoje > 0 ? Math.min(100, (faturamentoFechadas / metaFinanceiraHoje) * 100) : 0;
 
-      // --- METAS PONDERADAS E PROPORCIONAIS DE MOVIMENTO (+30% DE CRESCIMENTO) ---
-      // Quarta:  10 (2 novos, 8 membros)   | Balcão: 7,  Promo: 2, VIP: 1, Site: 0 (Hot Men)
-      // Quinta:  19 (4 novos, 15 membros)  | Balcão: 14, Promo: 0, VIP: 1, Site: 4 (Stank Gear)
-      // Sexta:   22 (5 novos, 17 membros)  | Balcão: 16, Promo: 1, VIP: 1, Site: 4 (Temáticas)
-      // Sábado:  48 (11 novos, 37 membros) | Balcão: 30, Promo: 1, VIP: 2, Site: 15 (Mega Noites)
-      // Domingo: 27 (5 novos, 22 membros)  | Balcão: 18, Promo: 1, VIP: 1, Site: 7 (Matinê / Day Party)
-      // Total semanal ~ 126 clientes (~545 clientes/mês alinhado à meta mensal com +30%)
+      // --- METAS PROPORCIONAIS DE MOVIMENTO (CALIBRAGEM 2026 - ATIVAS NO CAIXA ABERTO) ---
+      // Quarta:  9  (2 novos, 7 membros)   | Balcão: 5,  Site: 1,  Promo: 2, VIP: 1 (Hot Men)
+      // Quinta:  14 (3 novos, 11 membros)  | Balcão: 10, Site: 3,  Promo: 0, VIP: 1 (Stank Gear)
+      // Sexta:   17 (4 novos, 13 membros)  | Balcão: 12, Site: 3,  Promo: 1, VIP: 1 (Temáticas)
+      // Sábado:  37 (8 novos, 29 membros)  | Balcão: 23, Site: 11, Promo: 1, VIP: 2 (Mega Eventos)
+      // Domingo: 20 (4 novos, 16 membros)  | Balcão: 14, Site: 4,  Promo: 1, VIP: 1 (Matinê / Day Party)
       const metasProporcionais: Record<number, { novos: number; membros: number; total: number; balcao: number; promo: number; vip: number; site: number }> = {
-        3: { novos: 2, membros: 8, total: 10, balcao: 7, promo: 2, vip: 1, site: 0 },
-        4: { novos: 4, membros: 15, total: 19, balcao: 14, promo: 0, vip: 1, site: 4 },
-        5: { novos: 5, membros: 17, total: 22, balcao: 16, promo: 1, vip: 1, site: 4 },
-        6: { novos: 11, membros: 37, total: 48, balcao: 30, promo: 1, vip: 2, site: 15 },
-        0: { novos: 5, membros: 22, total: 27, balcao: 18, promo: 1, vip: 1, site: 7 }
+        3: { novos: 2, membros: 7, total: 9, balcao: 5, promo: 2, vip: 1, site: 1 },
+        4: { novos: 3, membros: 11, total: 14, balcao: 10, promo: 0, vip: 1, site: 3 },
+        5: { novos: 4, membros: 13, total: 17, balcao: 12, promo: 1, vip: 1, site: 3 },
+        6: { novos: 8, membros: 29, total: 37, balcao: 23, promo: 1, vip: 2, site: 11 },
+        0: { novos: 4, membros: 16, total: 20, balcao: 14, promo: 1, vip: 1, site: 4 }
       };
 
-      const metaHojeDoDia = metasProporcionais[eventDayNum] || { novos: 4, membros: 15, total: 19, balcao: 14, promo: 1, vip: 1, site: 4 };
+      const metaHojeDoDia = metasProporcionais[eventDayNum] || { novos: 4, membros: 13, total: 17, balcao: 12, promo: 1, vip: 1, site: 3 };
 
       // Dados para o dia "Hoje" (computado em tempo real com comandas abertas e pagas do turno)
       const dadosHoje = {

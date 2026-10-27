@@ -997,10 +997,10 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                 <Info size={20} className="text-blue-400 shrink-0 mt-0.5" />
                 <div className="space-y-1 text-xs font-barlow text-gray-300">
                   <div className="font-oswald text-xs uppercase tracking-wider text-blue-400 font-bold">
-                    Auditoria & Conciliação em Andamento
+                    Conciliação de Metas & Canais Oficiais
                   </div>
                   <p className="leading-relaxed">
-                    Identificadas 145 unidades de bebidas capturadas indevidamente na quebra de página de 2024 e uma unidade em 2025. O total de 2026 conta com as 3.435 entradas oficiais do DataCaixa somadas às 195 entradas equivalentes (30% do Balcão PDV) totalizando <strong>3.630 ingressos</strong> apurados até outubro.
+                    As metas diárias acima calibram automaticamente o painel do PDV quando o caixa está aberto para cada dia da semana. A base oficial conta com <strong>3.306 entradas 100% classificadas</strong> entre Balcão, Site, VIP e Promo, com itens sem classificação prévia devidamente anulados.
                   </p>
                 </div>
               </div>
