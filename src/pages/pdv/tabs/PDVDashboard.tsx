@@ -629,23 +629,23 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       const relatorios2026: Record<string, any> = {
         quarta: { 
           novos: 61, membros: 241, balcao: 216, promo: 84, vip: 2, site: 0, total: 302, noites: 43,
-          mediaNovos: 1.4, mediaMembros: 5.6, mediaBalcao: 5.0, mediaPromo: 2.0, mediaVip: 0.1, mediaSite: 0.0, mediaTotal: 7.0
+          mediaNovos: 1, mediaMembros: 6, mediaBalcao: 5, mediaPromo: 2, mediaVip: 0, mediaSite: 0, mediaTotal: 7
         },
         quinta: { 
           novos: 124, membros: 467, balcao: 442, promo: 1, vip: 30, site: 118, total: 591, noites: 43,
-          mediaNovos: 2.9, mediaMembros: 10.9, mediaBalcao: 10.3, mediaPromo: 0.0, mediaVip: 0.7, mediaSite: 2.7, mediaTotal: 13.7
+          mediaNovos: 3, mediaMembros: 11, mediaBalcao: 10, mediaPromo: 0, mediaVip: 1, mediaSite: 3, mediaTotal: 14
         },
         sexta: { 
           novos: 163, membros: 517, balcao: 508, promo: 26, vip: 27, site: 119, total: 680, noites: 43,
-          mediaNovos: 3.8, mediaMembros: 12.0, mediaBalcao: 11.8, mediaPromo: 0.6, mediaVip: 0.6, mediaSite: 2.8, mediaTotal: 15.8
+          mediaNovos: 4, mediaMembros: 12, mediaBalcao: 12, mediaPromo: 1, mediaVip: 1, mediaSite: 3, mediaTotal: 16
         },
         sabado: { 
           novos: 350, membros: 1170, balcao: 968, promo: 27, vip: 64, site: 461, total: 1520, noites: 43,
-          mediaNovos: 8.1, mediaMembros: 27.2, mediaBalcao: 22.5, mediaPromo: 0.6, mediaVip: 1.5, mediaSite: 10.7, mediaTotal: 35.3
+          mediaNovos: 8, mediaMembros: 27, mediaBalcao: 23, mediaPromo: 1, mediaVip: 2, mediaSite: 11, mediaTotal: 35
         },
         domingo: { 
           novos: 53, membros: 186, balcao: 167, promo: 13, vip: 10, site: 49, total: 239, noites: 20,
-          mediaNovos: 2.7, mediaMembros: 9.3, mediaBalcao: 8.4, mediaPromo: 0.7, mediaVip: 0.5, mediaSite: 2.5, mediaTotal: 12.0
+          mediaNovos: 3, mediaMembros: 9, mediaBalcao: 8, mediaPromo: 1, mediaVip: 1, mediaSite: 3, mediaTotal: 12
         },
         hoje: movimento?.matrizSemana?.hoje
       };
@@ -729,13 +729,13 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       const d = dowStats[dow];
       const noites = Math.max(1, d.diasDistintos.size);
       d.noites = noites;
-      d.mediaBalcao = Number((d.balcao / noites).toFixed(1));
-      d.mediaPromo = Number((d.promo / noites).toFixed(1));
-      d.mediaVip = Number((d.vip / noites).toFixed(1));
-      d.mediaSite = Number((d.site / noites).toFixed(1));
-      d.mediaNovos = Number((d.novos / noites).toFixed(1));
-      d.mediaMembros = Number((d.membros / noites).toFixed(1));
-      d.mediaTotal = Number((d.total / noites).toFixed(1));
+      d.mediaBalcao = Math.round(d.balcao / noites);
+      d.mediaPromo = Math.round(d.promo / noites);
+      d.mediaVip = Math.round(d.vip / noites);
+      d.mediaSite = Math.round(d.site / noites);
+      d.mediaNovos = Math.round(d.novos / noites);
+      d.mediaMembros = Math.round(d.membros / noites);
+      d.mediaTotal = Math.round(d.total / noites);
     });
 
     const matrizResult: Record<string, any> = {
@@ -1139,9 +1139,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                  const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.novos || 0;
                                  const noites = dadosDia.noites || 1;
                                  const isMedia = movViewMode === 'media';
-                                 const val = isMedia
-                                    ? (dadosDia.mediaNovos !== undefined ? dadosDia.mediaNovos : (noites > 0 ? Number((dadosDia.novos / noites).toFixed(1)) : dadosDia.novos || 0))
-                                    : (dadosDia.novos || 0);
+                                  const rawVal = isMedia
+                                     ? (dadosDia.mediaNovos !== undefined ? dadosDia.mediaNovos : (noites > 0 ? (dadosDia.novos / noites) : dadosDia.novos || 0))
+                                     : (dadosDia.novos || 0);
+                                  const val = Math.round(Number(rawVal) || 0);
                                  const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -1182,9 +1183,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                  const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.membros || 0;
                                  const noites = dadosDia.noites || 1;
                                  const isMedia = movViewMode === 'media';
-                                 const val = isMedia
-                                    ? (dadosDia.mediaMembros !== undefined ? dadosDia.mediaMembros : (noites > 0 ? Number((dadosDia.membros / noites).toFixed(1)) : dadosDia.membros || 0))
-                                    : (dadosDia.membros || 0);
+                                  const rawVal = isMedia
+                                     ? (dadosDia.mediaMembros !== undefined ? dadosDia.mediaMembros : (noites > 0 ? (dadosDia.membros / noites) : dadosDia.membros || 0))
+                                     : (dadosDia.membros || 0);
+                                  const val = Math.round(Number(rawVal) || 0);
                                  const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -1292,9 +1294,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                  const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.balcao || 0;
                                  const noites = dadosDia.noites || 1;
                                  const isMedia = movViewMode === 'media';
-                                 const val = isMedia
-                                    ? (dadosDia.mediaBalcao !== undefined ? dadosDia.mediaBalcao : (noites > 0 ? Number((dadosDia.balcao / noites).toFixed(1)) : dadosDia.balcao || 0))
-                                    : (dadosDia.balcao || 0);
+                                  const rawVal = isMedia
+                                     ? (dadosDia.mediaBalcao !== undefined ? dadosDia.mediaBalcao : (noites > 0 ? (dadosDia.balcao / noites) : dadosDia.balcao || 0))
+                                     : (dadosDia.balcao || 0);
+                                  const val = Math.round(Number(rawVal) || 0);
                                  const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -1333,9 +1336,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                  const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.promo || 0;
                                  const noites = dadosDia.noites || 1;
                                  const isMedia = movViewMode === 'media';
-                                 const val = isMedia
-                                    ? (dadosDia.mediaPromo !== undefined ? dadosDia.mediaPromo : (noites > 0 ? Number((dadosDia.promo / noites).toFixed(1)) : dadosDia.promo || 0))
-                                    : (dadosDia.promo || 0);
+                                  const rawVal = isMedia
+                                     ? (dadosDia.mediaPromo !== undefined ? dadosDia.mediaPromo : (noites > 0 ? (dadosDia.promo / noites) : dadosDia.promo || 0))
+                                     : (dadosDia.promo || 0);
+                                  const val = Math.round(Number(rawVal) || 0);
                                  const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -1374,9 +1378,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                  const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.vip || 0;
                                  const noites = dadosDia.noites || 1;
                                  const isMedia = movViewMode === 'media';
-                                 const val = isMedia
-                                    ? (dadosDia.mediaVip !== undefined ? dadosDia.mediaVip : (noites > 0 ? Number((dadosDia.vip / noites).toFixed(1)) : dadosDia.vip || 0))
-                                    : (dadosDia.vip || 0);
+                                  const rawVal = isMedia
+                                     ? (dadosDia.mediaVip !== undefined ? dadosDia.mediaVip : (noites > 0 ? (dadosDia.vip / noites) : dadosDia.vip || 0))
+                                     : (dadosDia.vip || 0);
+                                  const val = Math.round(Number(rawVal) || 0);
                                  const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
@@ -1415,9 +1420,10 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                                  const metaDiaria = movimento.metasProporcionais?.[d.diaNum]?.site || 0;
                                  const noites = dadosDia.noites || 1;
                                  const isMedia = movViewMode === 'media';
-                                 const val = isMedia
-                                    ? (dadosDia.mediaSite !== undefined ? dadosDia.mediaSite : (noites > 0 ? Number((dadosDia.site / noites).toFixed(1)) : dadosDia.site || 0))
-                                    : (dadosDia.site || 0);
+                                  const rawVal = isMedia
+                                     ? (dadosDia.mediaSite !== undefined ? dadosDia.mediaSite : (noites > 0 ? (dadosDia.site / noites) : dadosDia.site || 0))
+                                     : (dadosDia.site || 0);
+                                  const val = Math.round(Number(rawVal) || 0);
                                  const target = isMedia ? metaDiaria : (metaDiaria * noites);
                                  return (
                                     <td key={d.key} className="py-2 text-center font-oswald text-base">
