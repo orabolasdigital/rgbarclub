@@ -364,6 +364,8 @@ export const PDVProdutosConsolidado = forwardRef(({
       id: `prod_${Date.now()}`,
       codigo: codigoHex,
       nome: '',
+      embalagem: '',
+      especificacao: '',
       descricao: '',
       categoria: defaultCat,
       grupo: resolvedGroup ? `${resolvedGroup}, PDV` : '/cardápio, PDV',
@@ -481,7 +483,7 @@ export const PDVProdutosConsolidado = forwardRef(({
   };
 
   const exportCSV = () => {
-    const headers = ["codigo", "nome", "descricao", "imagem", "categoria", "grupo", "tipo_produto", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao", "hideFromPDV", "showOnSite"];
+    const headers = ["codigo", "nome", "embalagem", "descricao", "imagem", "categoria", "grupo", "tipo_produto", "custo", "venda", "estoqueAtual", "estoqueMinimo", "estoqueMaximo", "tributacao", "hideFromPDV", "showOnSite"];
     const csvContent = [
       headers.join(';'),
       ...produtos.map(p => 
@@ -804,6 +806,9 @@ export const PDVProdutosConsolidado = forwardRef(({
                       <th className="p-2 min-w-[140px] max-w-[200px] cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>
                          Produto <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
+                      <th className="p-2 w-28 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('embalagem')}>
+                         Embalagem <span className={sortConfig?.key === 'embalagem' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'embalagem' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
                       <th className="p-2 w-16 text-center sticky top-0 bg-[#111] z-10">
                          Imagem (URL)
                       </th>
@@ -884,6 +889,13 @@ export const PDVProdutosConsolidado = forwardRef(({
                             <td className="p-2 font-semibold text-white max-w-[200px] truncate" title={p.nome}>
                                {p.nome || <span className="italic text-gray-600">Sem nome</span>}
                             </td>
+
+                             {/* 4.1 Embalagem */}
+                             <td className="p-2 font-barlow text-gray-300">
+                                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-white/5 border border-white/10 uppercase tracking-wide inline-block">
+                                   {p.embalagem || p.especificacao || '-'}
+                                </span>
+                             </td>
 
                             {/* 5. Imagem (URL) */}
                             <td className="p-2 text-center">
@@ -1038,6 +1050,11 @@ export const PDVProdutosConsolidado = forwardRef(({
                          {/* 4. Produto */}
                          <td className="p-2">
                             <input type="text" value={p.nome || ''} onChange={e => handleChangeRow(p.id, 'nome', e.target.value)} className="w-full min-w-[130px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs font-semibold text-white" placeholder="Nome..." />
+                         </td>
+
+                         {/* 4.1 Embalagem */}
+                         <td className="p-2">
+                            <input type="text" value={p.embalagem || p.especificacao || ''} onChange={e => { handleChangeRow(p.id, 'embalagem', e.target.value); handleChangeRow(p.id, 'especificacao', e.target.value); }} className="w-24 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs font-semibold text-gray-200" placeholder="Embalagem..." />
                          </td>
 
                          {/* 5. Imagem (URL) */}

@@ -96,6 +96,7 @@ export function PDVConsumo({
   const [editProductStock, setEditProductStock] = useState("");
   const [editProductMinStock, setEditProductMinStock] = useState("");
   const [editProductImage, setEditProductImage] = useState("");
+  const [editProductEmbalagem, setEditProductEmbalagem] = useState("");
 
   const openEditProductModal = (product: any, e: React.MouseEvent) => {
      e.stopPropagation();
@@ -104,6 +105,7 @@ export function PDVConsumo({
      setEditProductStock(String(product.estoqueAtual !== undefined ? product.estoqueAtual : 0));
      setEditProductMinStock(String(product.estoqueMinimo !== undefined ? product.estoqueMinimo : 1));
      setEditProductImage(product.image || product.imagem || "");
+     setEditProductEmbalagem(product.embalagem || product.especificacao || "");
      setShowEditProductModal(product);
   };
 
@@ -136,6 +138,8 @@ export function PDVConsumo({
            estoqueMinimo: updatedMinStock,
            image: updatedImage,
            imagem: updatedImage,
+           embalagem: editProductEmbalagem.trim(),
+           especificacao: editProductEmbalagem.trim(),
            estoqueRevisadoEm: new Date().toISOString()
         });
         
@@ -150,6 +154,8 @@ export function PDVConsumo({
                  estoqueMinimo: updatedMinStock,
                  image: updatedImage,
                  imagem: updatedImage,
+                 embalagem: editProductEmbalagem.trim(),
+                 especificacao: editProductEmbalagem.trim(),
                  estoqueRevisadoEm: new Date().toISOString()
               };
            }
@@ -575,6 +581,7 @@ export function PDVConsumo({
               category: data.categoria || data.category || "Geral",
               origin: data.sourceCollection || "pdv_produtos",
               description: data.descricao || data.description || "",
+              embalagem: data.embalagem || data.especificacao || "",
               image: data.imagem || data.image || data.imagemPDV || "",
               comboItems: data.comboItems || undefined,
               estoqueAtual: Number(data.estoqueAtual) || 0,
@@ -1067,12 +1074,24 @@ export function PDVConsumo({
                         {p.name}
                       </h4>
 
-                      {/* Preço do produto em laranja (-5% de tamanho) alinhado à esquerda */}
-                      <div
-                        style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                        className="font-black text-[13.3px] sm:text-[14.2px] leading-tight mt-1 tracking-tight text-[#ff4d00] text-left"
-                      >
-                        R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
+                      {/* Segunda linha: especificação/embalagem do lado esquerdo e valor do lado direito, na mesma linha */}
+                      <div className="flex items-center justify-between w-full mt-1 gap-1">
+                        {p.embalagem ? (
+                          <span className={`text-[10.5px] sm:text-[11.5px] font-barlow font-bold uppercase truncate max-w-[100px] sm:max-w-[125px] ${
+                            isLight ? "text-slate-600" : "text-gray-300"
+                          }`} title={p.embalagem}>
+                            {p.embalagem}
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+
+                        <div
+                          style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                          className="font-black text-[13.3px] sm:text-[14.2px] leading-tight tracking-tight text-[#ff4d00] shrink-0 text-right"
+                        >
+                          R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1667,6 +1686,11 @@ export function PDVConsumo({
                   <div>
                      <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome do Produto *</label>
                      <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
+                  </div>
+
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Embalagem (Especificação)</label>
+                     <input type="text" value={editProductEmbalagem} onChange={e=>setEditProductEmbalagem(e.target.value)} placeholder="Ex: Lata 350ml, Long Neck 330ml, Dose 50ml, Pet 500ml..." className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
                   </div>
 
                   <div>
