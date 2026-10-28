@@ -69,37 +69,50 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
   const cat = (categoryContext || product.category || product.categoria || '').toUpperCase().trim();
   const rawName = (product.name || product.nome || '').toUpperCase().trim();
   const embalagem = (product.embalagem || product.especificacao || '').toUpperCase().trim();
-  const isLongNeck = rawName.includes('LONG NECK') || embalagem.includes('LONG NECK') || embalagem.includes('330ML') || embalagem.includes('333ML') || embalagem.includes('275ML') || (rawName.includes('HEINEKEN ZERO') && embalagem.includes('330'));
+  
+  // Deteccao robusta de Long Neck vs Lata
+  const isLongNeck = rawName.includes('LONG NECK') || 
+                     embalagem.includes('LONG NECK') || 
+                     embalagem.includes('330') || 
+                     embalagem.includes('333') || 
+                     embalagem.includes('275') || 
+                     rawName.includes('HEINEKEN ZERO');
 
   // 1. Cervejas
+  // Regra: Primeiro todas as latas em ordem alfabetica:
+  // Budweiser, Budweiser Zero, Heineken, Original, Skol Puro Malte, Stella Artois, Stella Artois Gold (e Brahma se houver)
+  // Depois as Long Necks na ordem solicitada:
+  // Budweiser Long Neck, Heineken Long Neck, Heineken Zero Long Neck
   if (cat.includes('CERVEJA')) {
-    // Latas em ordem alfabética solicitada
-    if (rawName.includes('BUDWEISER') && !rawName.includes('ZERO') && !rawName.includes('LONG NECK')) return 101;
-    if (rawName.includes('BUDWEISER') && rawName.includes('ZERO') && !rawName.includes('LONG NECK')) return 102;
-    if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO') && !rawName.includes('LONG NECK')) return 103;
-    if (rawName.includes('ORIGINAL')) return 104;
-    if (rawName.includes('SKOL')) return 105;
-    if (rawName.includes('STELLA') && !rawName.includes('GOLD')) return 106;
-    if (rawName.includes('STELLA') && rawName.includes('GOLD')) return 107;
-    if (rawName.includes('BRAHMA')) return 108;
-
-    // Long Necks na ordem solicitada
-    if (rawName.includes('BUDWEISER') && (rawName.includes('LONG NECK') || isLongNeck)) return 201;
-    if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO') && (rawName.includes('LONG NECK') || isLongNeck)) return 202;
-    if (rawName.includes('HEINEKEN') && rawName.includes('ZERO')) return 203;
-
-    return 299;
+    if (!isLongNeck) {
+      if (rawName.includes('BUDWEISER') && !rawName.includes('ZERO')) return 101;
+      if (rawName.includes('BUDWEISER') && rawName.includes('ZERO')) return 102;
+      if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO')) return 103;
+      if (rawName.includes('ORIGINAL')) return 104;
+      if (rawName.includes('SKOL')) return 105;
+      if (rawName.includes('STELLA') && !rawName.includes('GOLD')) return 106;
+      if (rawName.includes('STELLA') && rawName.includes('GOLD')) return 107;
+      if (rawName.includes('BRAHMA')) return 108;
+      return 150;
+    } else {
+      if (rawName.includes('BUDWEISER')) return 201;
+      if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO')) return 202;
+      if (rawName.includes('HEINEKEN') && rawName.includes('ZERO')) return 203;
+      return 250;
+    }
   }
 
   // 2. Refrigerantes
+  // Regra: H2O / H2OH primeiro (Pet), depois latas em ordem:
+  // Agua Tonica, Agua Tonica Zero, Coca-Cola, Coca-Cola Zero, Fanta Laranja, Fanta Uva, Guarana, Guarana Zero, Schweppes, Sprite
   if (cat.includes('REFRIGERANTE')) {
     if (rawName.includes('H2O') || rawName.includes('H2OH')) return 1;
-    if ((rawName.includes('ÁGUA TÔNICA') || rawName.includes('AGUA TONICA')) && !rawName.includes('ZERO')) return 2;
-    if ((rawName.includes('ÁGUA TÔNICA') || rawName.includes('AGUA TONICA')) && rawName.includes('ZERO')) return 3;
-    if (rawName.includes('COCA-COLA') && !rawName.includes('ZERO')) return 4;
-    if (rawName.includes('COCA-COLA') && rawName.includes('ZERO')) return 5;
-    if (rawName.includes('FANTA LARANJA')) return 6;
-    if (rawName.includes('FANTA UVA')) return 7;
+    if ((rawName.includes('ÁGUA TÔNICA') || rawName.includes('AGUA TONICA') || rawName.includes('TONICA')) && !rawName.includes('ZERO')) return 2;
+    if ((rawName.includes('ÁGUA TÔNICA') || rawName.includes('AGUA TONICA') || rawName.includes('TONICA')) && rawName.includes('ZERO')) return 3;
+    if (rawName.includes('COCA') && !rawName.includes('ZERO')) return 4;
+    if (rawName.includes('COCA') && rawName.includes('ZERO')) return 5;
+    if (rawName.includes('FANTA') && rawName.includes('LARANJA')) return 6;
+    if (rawName.includes('FANTA') && (rawName.includes('UVA') || !rawName.includes('LARANJA'))) return 7;
     if ((rawName.includes('GUARANÁ') || rawName.includes('GUARANA')) && !rawName.includes('ZERO')) return 8;
     if ((rawName.includes('GUARANÁ') || rawName.includes('GUARANA')) && rawName.includes('ZERO')) return 9;
     if (rawName.includes('SCHWEPPES')) return 10;
@@ -110,7 +123,8 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
   }
 
   // 3. Drinks
-  if (cat === 'DRINKS' || cat === 'DRINK') {
+  // Regra: Smirnoff Ice primeiro (Long Neck), depois: Lambe Lambe, Xeque Mate, Ousadia, Catuaba, Vinho
+  if (cat.includes('DRINK')) {
     if (rawName.includes('SMIRNOFF')) return 1;
     if (rawName.includes('LAMBE')) return 2;
     if (rawName.includes('XEQUE')) return 3;
@@ -120,7 +134,8 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
     return 50;
   }
 
-  // 4. Sucos e Águas
+  // 4. Sucos e Aguas
+  // Regra: Agua com Gas primeiro, depois Agua sem Gas, Agua de Coco, Suco Laranja, Suco Maracuja, Suco Uva
   if (cat.includes('SUCO') || cat.includes('ÁGUA') || cat.includes('AGUA')) {
     if (rawName.includes('COM GÁS') || rawName.includes('COM GAS')) return 1;
     if (rawName.includes('SEM GÁS') || rawName.includes('SEM GAS')) return 2;
@@ -131,8 +146,9 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
     return 50;
   }
 
-  // 5. Energéticos
-  if (cat.includes('ENERGÉTICO') || cat.includes('ENERGETICO')) {
+  // 5. Energeticos
+  // Regra: Gatorade primeiro, depois Guaraviton, Red Bull, Red Bull Zero, Monster, Fusion
+  if (cat.includes('ENERG')) {
     if (rawName.includes('GATORADE')) return 1;
     if (rawName.includes('GUARAVITON')) return 2;
     if (rawName.includes('RED BULL') && !rawName.includes('ZERO')) return 3;
@@ -142,8 +158,9 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
     return 50;
   }
 
-  // 6. Serviços
-  if (cat.includes('SERVIÇO') || cat.includes('SERVICO')) {
+  // 6. Servicos
+  // Regra: Snacks primeiro, depois Cafe Expresso, Chinelo, Toalha
+  if (cat.includes('SERVI')) {
     if (rawName.includes('SNACK')) return 1;
     if (rawName.includes('CAFÉ') || rawName.includes('CAFE')) return 2;
     if (rawName.includes('CHINELO')) return 3;
@@ -152,25 +169,29 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
   }
 
   // 7. Toys
+  // Regra: Chicotes, depois bones e mascaras (quepes/luvas/mascaras), dildos M, dildos G, harness e jocks, jaquetas de couro, calca de couro, botas
   if (cat.includes('TOY')) {
     if (rawName.includes('CHICOTE') || rawName.includes('FLOGGER')) return 1;
-    if (rawName.includes('QUEPE') || rawName.includes('BONÉ') || rawName.includes('BONE') || rawName.includes('MÁSCARA') || rawName.includes('MASCARA') || rawName.includes('LUVA')) return 2;
-    if (rawName.includes('DILDO') && (rawName.includes(' M') || rawName.endsWith('M') || rawName.includes('MÉDIO') || rawName.includes('MEDIO'))) return 3;
-    if (rawName.includes('DILDO') && (rawName.includes(' G') || rawName.endsWith('G') || rawName.includes('GRANDE'))) return 4;
+    if (rawName.includes('QUEPE') || rawName.includes('BONÉ') || rawName.includes('BONE') || rawName.includes('MÁSCARA') || rawName.includes('MASCARA') || rawName.includes('LUVA') || rawName.includes('KEPE') || rawName.includes('MASK')) return 2;
+    if ((rawName.includes('DILDO') || rawName.includes('PLUG')) && (rawName.includes(' M') || rawName.endsWith('M') || rawName.includes('MÉDIO') || rawName.includes('MEDIO'))) return 3;
+    if ((rawName.includes('DILDO') || rawName.includes('PLUG')) && (rawName.includes(' G') || rawName.endsWith('G') || rawName.includes('GRANDE'))) return 4;
     if (rawName.includes('HARNESS') || rawName.includes('JOCK')) return 5;
     if (rawName.includes('JAQUETA')) return 6;
+    if (rawName.includes('COLETE')) return 6.5;
     if (rawName.includes('CALÇA') || rawName.includes('CALCA')) return 7;
     if (rawName.includes('BOTA')) return 8;
     return 50;
   }
 
-  // Demais categorias (Doses, Coquetéis, Autorais, Combos, Loja) ordenam por padrão alfabético
+  // Demais categorias (Doses, Coqueteis, Autorais, Combos, Loja) ordenam por padrao alfabetico
   return 999;
 }
 
 function compareProductsCustom(a: any, b: any, categoryContext?: string): number {
-  const oA = getProductCustomSortIndex(a, categoryContext || a.category);
-  const oB = getProductCustomSortIndex(b, categoryContext || b.category);
+  const catA = categoryContext || a.category || a.categoria;
+  const catB = categoryContext || b.category || b.categoria;
+  const oA = getProductCustomSortIndex(a, catA);
+  const oB = getProductCustomSortIndex(b, catB);
   if (oA !== oB) return oA - oB;
   return (a.name || a.nome || '').localeCompare(b.name || b.nome || '', 'pt-BR', { sensitivity: 'base' });
 }
@@ -702,7 +723,7 @@ export function PDVConsumo({
           });
         }
 
-        list.sort((a, b) => compareProductsCustom(a, b, a.category));
+        list.sort((a, b) => compareProductsCustom(a, b));
         setProducts(list);
         const originalCats = Array.from(new Set(list.map((x) => x.category))).filter(Boolean) as string[];
 
@@ -1114,7 +1135,7 @@ export function PDVConsumo({
                   return false;
                 return true;
               })
-              .sort((a, b) => compareProductsCustom(a, b, selectedCategory !== "Todos" ? selectedCategory : a.category));
+              .sort((a, b) => compareProductsCustom(a, b, selectedCategory !== "Todos" ? selectedCategory : undefined));
 
             const renderProductCard = (p: any) => {
               const estAtual = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 0;
