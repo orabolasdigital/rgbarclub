@@ -591,6 +591,7 @@ export function PDVConsumo({
           });
         }
 
+        list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR", { sensitivity: "base" }));
         setProducts(list);
         const originalCats = Array.from(new Set(list.map((x) => x.category))).filter(Boolean) as string[];
 
@@ -988,19 +989,23 @@ export function PDVConsumo({
         {/* Grade de Produtos (Datacaixa Dense Grid) */}
         <div className="overflow-y-auto pr-1 pb-4 w-full flex-1 min-h-0 flex flex-col gap-4 custom-scrollbar">
           {(() => {
-            const filtered = products.filter((p) => {
-              if (
-                selectedCategory !== "Todos" &&
-                p.category !== selectedCategory
-              )
-                return false;
-              if (
-                productSearch &&
-                !p.name?.toLowerCase().includes(productSearch.toLowerCase())
-              )
-                return false;
-              return true;
-            });
+            const filtered = products
+              .filter((p) => {
+                if (
+                  selectedCategory !== "Todos" &&
+                  p.category !== selectedCategory
+                )
+                  return false;
+                if (
+                  productSearch &&
+                  !p.name?.toLowerCase().includes(productSearch.toLowerCase())
+                )
+                  return false;
+                return true;
+              })
+              .sort((a, b) =>
+                (a.name || "").localeCompare(b.name || "", "pt-BR", { sensitivity: "base" })
+              );
 
             const renderProductCard = (p: any) => {
               const estAtual = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 0;
@@ -1159,6 +1164,9 @@ export function PDVConsumo({
               });
 
               return sortedEntries.map(([catName, catsProducts]) => {
+                const sortedCatsProducts = [...catsProducts].sort((a, b) =>
+                  (a.name || "").localeCompare(b.name || "", "pt-BR", { sensitivity: "base" })
+                );
                 const CatIcon = getCategoryIcon(catName);
                 return (
                   <div key={catName} className="flex flex-col gap-2">
@@ -1172,11 +1180,11 @@ export function PDVConsumo({
                       <span className={`text-xs font-mono font-normal ml-auto ${
                         isLight ? "text-slate-600 font-semibold" : "text-gray-400"
                       }`}>
-                        ({catsProducts.length} itens)
+                        ({sortedCatsProducts.length} itens)
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
-                      {catsProducts.map(renderProductCard)}
+                      {sortedCatsProducts.map(renderProductCard)}
                     </div>
                   </div>
                 );
