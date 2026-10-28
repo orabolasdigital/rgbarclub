@@ -6,6 +6,8 @@ import { db } from '../../../lib/firebase';
 import { useDashboardData } from './dashboard/useDashboardData';
 import { PDVHistoricoMetricas } from './dashboard/PDVHistoricoMetricas';
 import { isAndersonProprietario } from '../../../utils/crm';
+import { TOP_10_EVENTOS_OFICIAIS } from '../../../data/historicoFaturamento';
+import { TOP_10_CLIENTES_OFICIAIS } from '../../../data/historicoClientesConsolidado';
 
 export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActiveTab, theme = "light" }: any) {
   const isLight = theme === "light";
