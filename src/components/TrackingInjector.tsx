@@ -29,12 +29,36 @@ export function TrackingInjector() {
   const metaPixelInitializedRef = useRef(false);
 
   useEffect(() => {
+    // 1. Tentar ler do cache local para resposta imediata
+    try {
+      const cached = localStorage.getItem('VINCULACOES_CONFIG');
+      if (cached) {
+        setTracking(JSON.parse(cached));
+      }
+    } catch (e) {}
+
     const fetchTracking = async () => {
       try {
-        const docRef = doc(db, 'settings', 'tracking');
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          setTracking(snap.data());
+        let docData: any = null;
+        try {
+          const vincSnap = await getDoc(doc(db, 'vinculacoes', 'config'));
+          if (vincSnap.exists()) {
+            docData = vincSnap.data();
+          }
+        } catch (err) {}
+
+        if (!docData) {
+          const snap = await getDoc(doc(db, 'settings', 'tracking'));
+          if (snap.exists()) {
+            docData = snap.data();
+          }
+        }
+
+        if (docData) {
+          setTracking(docData);
+          try {
+            localStorage.setItem('VINCULACOES_CONFIG', JSON.stringify(docData));
+          } catch (e) {}
         }
       } catch (e) {
         console.error('Failed to load tracking settings', e);
