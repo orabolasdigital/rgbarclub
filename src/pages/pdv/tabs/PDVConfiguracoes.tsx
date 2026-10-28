@@ -674,11 +674,11 @@ Ingressos Especiais</h3>
             const METAS_PADRAO_CONF: Record<string, any> = {
                '1': { metaFinanceira: 0, metaClientes: 0, novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
                '2': { metaFinanceira: 0, metaClientes: 0, novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
-               '3': { metaFinanceira: 880.00, metaClientes: 15, novos: 3, cadastrados: 12, balcao: 10, promo: 1, vip: 1, site: 3 }, // Quarta (15 clis - R$ 880)
+               '3': { metaFinanceira: 800.00, metaClientes: 15, novos: 3, cadastrados: 12, balcao: 10, promo: 1, vip: 1, site: 3 }, // Quarta (15 clis - R$ 800)
                '4': { metaFinanceira: 1000.00, metaClientes: 20, novos: 4, cadastrados: 16, balcao: 14, promo: 1, vip: 1, site: 4 }, // Quinta (20 clis - R$ 1.000)
                '5': { metaFinanceira: 1500.00, metaClientes: 25, novos: 5, cadastrados: 20, balcao: 18, promo: 1, vip: 1, site: 5 }, // Sexta (25 clis - R$ 1.500)
-               '6': { metaFinanceira: 3000.00, metaClientes: 45, novos: 9, cadastrados: 36, balcao: 32, promo: 2, vip: 2, site: 9 }, // Sábado (45 clis - R$ 3.000)
-               '0': { metaFinanceira: 1000.00, metaClientes: 15, novos: 3, cadastrados: 12, balcao: 10, promo: 1, vip: 1, site: 3 }  // Domingo (15 clis - R$ 1.000)
+               '6': { metaFinanceira: 3000.00, metaClientes: 50, novos: 10, cadastrados: 40, balcao: 35, promo: 3, vip: 2, site: 10 }, // Sábado (50 clis - R$ 3.000)
+               '0': { metaFinanceira: 1000.00, metaClientes: 20, novos: 4, cadastrados: 16, balcao: 14, promo: 1, vip: 1, site: 4 }  // Domingo (20 clis - R$ 1.000)
             };
 
             return (

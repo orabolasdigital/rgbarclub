@@ -756,7 +756,7 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     diaKey: 'quarta',
     tema: 'Hot Men',
     faturamentoBase: 565.51,
-    metaFinanceira: 880.00,
+    metaFinanceira: 800.00,
     publicoBase: 7.3,
     metaClientes: 15,
     novos: 3,
@@ -765,7 +765,7 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 1,
     vip: 1,
     site: 3,
-    ticketMedioEsperado: 58.67
+    ticketMedioEsperado: 53.33
   },
   4: {
     diaNome: 'Quinta-feira',
@@ -806,14 +806,14 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     faturamentoBase: 3564.50,
     metaFinanceira: 3000.00,
     publicoBase: 36.7,
-    metaClientes: 45,
-    novos: 9,
-    membros: 36,
-    balcao: 32,
-    promo: 2,
+    metaClientes: 50,
+    novos: 10,
+    membros: 40,
+    balcao: 35,
+    promo: 3,
     vip: 2,
-    site: 9,
-    ticketMedioEsperado: 66.67
+    site: 10,
+    ticketMedioEsperado: 60.00
   },
   0: {
     diaNome: 'Domingo',
@@ -822,14 +822,14 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     faturamentoBase: 1694.62,
     metaFinanceira: 1000.00,
     publicoBase: 20.4,
-    metaClientes: 15,
-    novos: 3,
-    membros: 12,
-    balcao: 10,
+    metaClientes: 20,
+    novos: 4,
+    membros: 16,
+    balcao: 14,
     promo: 1,
     vip: 1,
-    site: 3,
-    ticketMedioEsperado: 66.67
+    site: 4,
+    ticketMedioEsperado: 50.00
   }
 };
 
@@ -1070,11 +1070,11 @@ export const PARTICIPACAO_CANAIS_2026 = {
 };
 
 export const METAS_PROPORCIONAIS_TIPOS_2026 = {
-  quarta: { balcao: 10, promo: 1, vip: 1, site: 3, novos: 3, membros: 12, total: 15, metaFinanceira: 880.00 },
+  quarta: { balcao: 10, promo: 1, vip: 1, site: 3, novos: 3, membros: 12, total: 15, metaFinanceira: 800.00 },
   quinta: { balcao: 14, promo: 1, vip: 1, site: 4, novos: 4, membros: 16, total: 20, metaFinanceira: 1000.00 },
   sexta: { balcao: 18, promo: 1, vip: 1, site: 5, novos: 5, membros: 20, total: 25, metaFinanceira: 1500.00 },
-  sabado: { balcao: 32, promo: 2, vip: 2, site: 9, novos: 9, membros: 36, total: 45, metaFinanceira: 3000.00 },
-  domingo: { balcao: 10, promo: 1, vip: 1, site: 3, novos: 3, membros: 12, total: 15, metaFinanceira: 1000.00 }
+  sabado: { balcao: 35, promo: 3, vip: 2, site: 10, novos: 10, membros: 40, total: 50, metaFinanceira: 3000.00 },
+  domingo: { balcao: 14, promo: 1, vip: 1, site: 4, novos: 4, membros: 16, total: 20, metaFinanceira: 1000.00 }
 };
 
 export function getChartDataTiposIngressosAnual() {
