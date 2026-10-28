@@ -78,6 +78,7 @@ export function PDVFechamento({
     useState(false);
   const [valorEspecieModal, setValorEspecieModal] = useState("");
 
+  const [tributacaoSettings, setTributacaoSettings] = useState<Record<string, any>>({});
   const [tempoLimiteHoras, setTempoLimiteHoras] = useState<number>(6);
   const [horariosFechamentoSemana, setHorariosFechamentoSemana] = useState<Record<string, string>>({});
   const [horarioFechamentoPadrao, setHorarioFechamentoPadrao] = useState<string>("00:00");
@@ -287,6 +288,44 @@ export function PDVFechamento({
     };
     fetchHistorico();
   }, [caixaAberto]);
+
+  const tributosTurnoEstimados = useMemo(() => {
+    let totImposto = 0;
+    let totProdutos = 0;
+    let totServicos = 0;
+    let impostoProdutos = 0;
+    let impostoServicos = 0;
+
+    comandasPagas.forEach((c) => {
+      if (c.itens && Array.isArray(c.itens)) {
+        c.itens.forEach((it: any) => {
+          const cat = it.categoria || "Outros";
+          const catTrib = tributacaoSettings?.[cat] || tributacaoSettings?.[cat.trim()] || {};
+          const isService = catTrib.tipo === 'servico' || ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+          const alq = Number(catTrib.aliquota !== undefined && catTrib.aliquota !== null && catTrib.aliquota !== '' ? catTrib.aliquota : (isService ? 6.0 : 4.0));
+          const v = Number(it.preco || 0) * Number(it.qtd || 1);
+          const imp = v * (alq / 100);
+
+          totImposto += imp;
+          if (isService) {
+            totServicos += v;
+            impostoServicos += imp;
+          } else {
+            totProdutos += v;
+            impostoProdutos += imp;
+          }
+        });
+      }
+    });
+
+    return {
+      totImposto,
+      totProdutos,
+      totServicos,
+      impostoProdutos,
+      impostoServicos
+    };
+  }, [comandasPagas, tributacaoSettings]);
 
   const totaisCaixa = useMemo(() => {
     let totDinheiro = Number(editableValorInicialCaixa || 0);
@@ -535,6 +574,11 @@ export function PDVFechamento({
         qtdIngressosAntecipados: antecipadosTurno.count || 0,
         totalDinheiroSistema: totDinheiroFinal,
         totalMaquininhaSistema: totMaquininhaFinal,
+        tributosEstimados: tributosTurnoEstimados.totImposto,
+        receitaProdutos: tributosTurnoEstimados.totProdutos,
+        tributosProdutos: tributosTurnoEstimados.impostoProdutos,
+        receitaServicos: tributosTurnoEstimados.totServicos,
+        tributosServicos: tributosTurnoEstimados.impostoServicos,
         valorInformadoDinheiro: Number(valorEspecieModal),
         valorInformadoMaquininha: Number(valorMaquininhaModal),
         diffDinheiro,
@@ -921,6 +965,9 @@ export function PDVFechamento({
       const docRef = await getDoc(doc(db, "system_settings", "pdv"));
       if (docRef.exists()) {
         const d = docRef.data();
+        if (d.tributacao) {
+          setTributacaoSettings(d.tributacao);
+        }
         if (d.pagamentos) {
           setPagamentosAceitos(
             d.pagamentos.map((p: any) => (typeof p === "string" ? p : p?.categoria || "")),
@@ -1799,6 +1846,26 @@ export function PDVFechamento({
                        </span>
                      </div>
                    </div>
+
+                    {/* Previsão de Tributos do Turno por Grupo de Produtos */}
+                    <div className={`mt-3 pt-3 border-t flex flex-col gap-1.5 p-2.5 rounded ${isLight ? "bg-amber-50 border-amber-200 text-amber-900" : "border-amber-500/20 bg-amber-950/20 text-amber-200"}`}>
+                      <div className="flex justify-between items-center">
+                        <span className="font-oswald text-xs uppercase tracking-widest flex items-center gap-1.5 font-bold">
+                          ⚖️ Tributação Estimada a Pagar (Simples Nacional):
+                        </span>
+                        <span className="font-barlow text-base font-bold text-amber-400">
+                          R$ {tributosTurnoEstimados.totImposto.toFixed(2).replace(".", ",")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-[10px] text-gray-400 font-barlow">
+                        <span>
+                          Produtos (4,0%): R$ {tributosTurnoEstimados.impostoProdutos.toFixed(2).replace(".", ",")} | Serviços (6,0%): R$ {tributosTurnoEstimados.impostoServicos.toFixed(2).replace(".", ",")}
+                        </span>
+                        <span className="font-oswald uppercase text-gray-500">
+                          Apuração por Grupo
+                        </span>
+                      </div>
+                    </div>
                 </div>
               </div>
 

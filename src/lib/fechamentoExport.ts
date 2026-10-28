@@ -33,8 +33,12 @@ async function getReportData(relatorio: any, isFinalizing = false) {
   const dataAbertura = parseDate(relatorio.dataAbertura);
   const dataFechamento = relatorio.dataFechamento ? parseDate(relatorio.dataFechamento) : new Date();
 
-  // 1. Fetch all products to have cost and tax info
-  const prodsSnap = await getDocs(collection(db, "pdv_produtos"));
+  // 1. Fetch all products and PDV category taxation settings
+  const [pdvSettingsSnap, prodsSnap] = await Promise.all([
+    getDoc(doc(db, "system_settings", "pdv")),
+    getDocs(collection(db, "pdv_produtos"))
+  ]);
+  const tributacaoConfig: Record<string, any> = pdvSettingsSnap.exists() ? (pdvSettingsSnap.data().tributacao || {}) : {};
   const catMap = new Map();
   const prodMap = new Map();
   prodsSnap.forEach((d) => {
@@ -309,15 +313,26 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     // Process Products
     if (c.itens && Array.isArray(c.itens)) {
       c.itens.forEach((item: any) => {
-        const prodData = prodMap.get(item.nome) || {};
-        const cat = item.categoria || prodData.categoria || "Outros";
+        const prodData = prodMap.get(item.nome) || prodMap.get(item.id) || {};
+        const cat = item.categoria || prodData.categoria || prodData.category || "Outros";
         const qty = Number(item.qtd || 1);
         const precoUn = Number(item.preco || 0);
         const faturamento = qty * precoUn;
         const custoUn = Number(prodData.precoCusto || prodData.custo || item.precoCusto || 0);
         const custoTotal = qty * custoUn;
         const lucroBruto = faturamento - custoTotal;
-        const impostoAlq = Number(prodData.aliquota || 0);
+
+        // Herança da tributação diretamente da categoria / grupo de produtos
+        const catTrib = tributacaoConfig[cat] || tributacaoConfig[cat.trim()] || {};
+        const isService = catTrib.tipo === 'servico' || ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+        const impostoAlq = Number(
+          catTrib.aliquota !== undefined && catTrib.aliquota !== null && catTrib.aliquota !== ''
+            ? catTrib.aliquota
+            : (prodData.aliquota !== undefined && prodData.aliquota !== null && prodData.aliquota !== '' ? prodData.aliquota : (isService ? 6.0 : 4.0))
+        );
+        const codTributario = catTrib.cfop
+          ? `${catTrib.cfop} (CSOSN ${catTrib.csosn || (isService ? '0400' : '0500')})`
+          : (catTrib.ncm || prodData.tributacao || (isService ? "5933 (ISS)" : "5405 (ICMS-ST)"));
 
         if (!produtosVendidos[cat]) {
           produtosVendidos[cat] = {};
@@ -333,7 +348,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
              faturamento: 0,
              custoTotal: 0,
              lucroBruto: 0,
-             codTributario: prodData.tributacao || "-",
+             codTributario: codTributario,
              aliquota: impostoAlq
           };
         }
@@ -392,11 +407,15 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      tempoTotalCaixa = `${hh}h ${mm}m`;
   }
   
-  // Categorias Totals & Taxation
+  // Categorias Totals & Taxation (Segregação de Produtos e Serviços)
   const resCategorias: any[] = [];
   const taxSimul: any[] = [];
   let totalCustoGlobal = 0;
   let totalLucroGlobal = 0;
+  let receitaProdutos = 0;
+  let tributosProdutos = 0;
+  let receitaServicos = 0;
+  let tributosServicos = 0;
 
   Object.keys(produtosVendidos).forEach(cat => {
      let catVendido = 0;
@@ -406,14 +425,19 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      let catTaxCode = "-";
      let catAliquota = 0;
 
+     const catTrib = tributacaoConfig[cat] || tributacaoConfig[cat.trim()] || {};
+     const isService = catTrib.tipo === 'servico' || ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+     const alqDefinida = Number(catTrib.aliquota !== undefined && catTrib.aliquota !== null && catTrib.aliquota !== '' ? catTrib.aliquota : (isService ? 6.0 : 4.0));
+     const codDefinido = catTrib.cfop ? `${catTrib.cfop} / CSOSN ${catTrib.csosn || (isService ? '0400' : '0500')}` : (isService ? "5933 (ISS)" : "5405 (ICMS-ST)");
+
      const prods = Object.values(produtosVendidos[cat]);
      prods.forEach((p: any) => {
         catVendido += p.faturamento;
         catCusto += p.custoTotal;
         catLucro += p.lucroBruto;
         catImposto += p.faturamento * (p.aliquota / 100);
-        if (p.codTributario !== "-") catTaxCode = p.codTributario;
-        if (p.aliquota > catAliquota) catAliquota = p.aliquota;
+        catTaxCode = p.codTributario || codDefinido;
+        catAliquota = p.aliquota || alqDefinida;
      });
 
      resCategorias.push({
@@ -431,10 +455,23 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      if (catVendido > 0) {
        receitaTributavel += catVendido;
        tributosEstimados += catImposto;
+
+       if (isService) {
+         receitaServicos += catVendido;
+         tributosServicos += catImposto;
+       } else {
+         receitaProdutos += catVendido;
+         tributosProdutos += catImposto;
+       }
+
        taxSimul.push({
          categoria: cat,
+         tipo: isService ? "Serviço" : "Produto",
          receita: catVendido,
          codTributario: catTaxCode,
+         cfop: catTrib.cfop || (isService ? "5933" : "5405"),
+         csosn: catTrib.csosn || (isService ? "0400" : "0500"),
+         ncm: catTrib.ncm || (isService ? "0000.00.00" : "2203.00.00"),
          aliquota: catAliquota,
          impostoEstimado: catImposto
        });
@@ -578,6 +615,10 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     taxSimul,
     receitaTributavel,
     tributosEstimados,
+    receitaProdutos,
+    tributosProdutos,
+    receitaServicos,
+    tributosServicos,
     indicadores,
     financeiro,
     acmData,
@@ -814,27 +855,40 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
     addResumoItemRight("Diferença encontrada:", formatMoney(data.financeiro.diferenca));
     y += 10;
 
-    // TRIBUTAÇÃO
+    // TRIBUTAÇÃO POR GRUPO DE PRODUTOS
     if (y > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); y = 45; }
-    addSubTitle("TRIBUTAÇÃO");
+    addSubTitle("TRIBUTAÇÃO POR GRUPO DE PRODUTOS");
     
     autoTable(doc, {
         margin: { top: 45 },
         startY: y,
-        head: [['CATEGORIA', 'RECEITA', 'CÓDIGO TRIBUTÁRIO', 'ALÍQUOTA CADASTRADA', 'VALOR ESTIMADO']],
-        body: data.taxSimul.map(t => [t.categoria, formatMoney(t.receita), t.codTributario, `${t.aliquota.toFixed(1)}%`, formatMoney(t.impostoEstimado)]),
+        head: [['CATEGORIA / GRUPO', 'TIPO', 'RECEITA', 'CÓD. FISCAL / CFOP', 'ALÍQUOTA', 'TRIBUTO ESTIMADO']],
+        body: data.taxSimul.map(t => [
+          t.categoria,
+          t.tipo,
+          formatMoney(t.receita),
+          t.codTributario,
+          `${t.aliquota.toFixed(1)}%`,
+          formatMoney(t.impostoEstimado)
+        ]),
         theme: 'grid',
         styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
         headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
         columnStyles: { 
-           1: { halign: 'right' }, 4: { halign: 'right' }
+           0: { halign: 'left' },
+           2: { halign: 'right' }, 
+           5: { halign: 'right' }
         }
     });
     y = (doc as any).lastAutoTable.finalY + 5;
 
     doc.setFontSize(7);
-    addResumoItemRight("Receita tributável:", formatMoney(data.receitaTributavel));
-    addResumoItemRight("Tributos estimados:", formatMoney(data.tributosEstimados));
+    addResumoItemRight("Venda de Produtos (Simples Anexo I):", formatMoney(data.receitaProdutos || 0));
+    addResumoItemRight("Tributos sobre Produtos:", formatMoney(data.tributosProdutos || 0));
+    addResumoItemRight("Prestação de Serviços (Anexo III - ISS):", formatMoney(data.receitaServicos || 0));
+    addResumoItemRight("Tributos sobre Serviços:", formatMoney(data.tributosServicos || 0));
+    addResumoItemRight("Receita tributável total:", formatMoney(data.receitaTributavel));
+    addResumoItemRight("Total de tributos a pagar (estimado):", formatMoney(data.tributosEstimados));
     addResumoItemRight("Receita líquida estimada:", formatMoney(data.receitaTributavel - data.tributosEstimados));
     y += 4;
     
@@ -961,13 +1015,17 @@ export async function generateFechamentoExcel(relatorio: any, isFinalizing = fal
     csv += `Diferenca encontrada;${data.financeiro.diferenca.toFixed(2)}\n\n`;
 
     // BLOCO 4 - TRIBUTAÇÃO
-    csv += `BLOCO 4 - TRIBUTACAO\n\n`;
-    csv += `Categoria;Receita;Cod Tributario;Aliquota cadastrada;Valor estimado de imposto\n`;
+    csv += `BLOCO 4 - TRIBUTACAO POR GRUPO DE PRODUTOS\n\n`;
+    csv += `Categoria;Tipo;Receita;Cod Tributario;Aliquota cadastrada;Valor estimado de imposto\n`;
     data.taxSimul.forEach(t => {
-       csv += `${t.categoria};${t.receita.toFixed(2)};${t.codTributario};${t.aliquota.toFixed(1)}%;${t.impostoEstimado.toFixed(2)}\n`;
+       csv += `${t.categoria};${t.tipo};${t.receita.toFixed(2)};${t.codTributario};${t.aliquota.toFixed(1)}%;${t.impostoEstimado.toFixed(2)}\n`;
     });
-    csv += `Receita tributavel;${data.receitaTributavel.toFixed(2)}\n`;
-    csv += `Tributos estimados;${data.tributosEstimados.toFixed(2)}\n`;
+    csv += `Receita de Produtos;${(data.receitaProdutos || 0).toFixed(2)}\n`;
+    csv += `Tributos sobre Produtos;${(data.tributosProdutos || 0).toFixed(2)}\n`;
+    csv += `Receita de Servicos;${(data.receitaServicos || 0).toFixed(2)}\n`;
+    csv += `Tributos sobre Servicos;${(data.tributosServicos || 0).toFixed(2)}\n`;
+    csv += `Receita tributavel total;${data.receitaTributavel.toFixed(2)}\n`;
+    csv += `Total de tributos a pagar (estimado);${data.tributosEstimados.toFixed(2)}\n`;
     csv += `Receita liquida estimada;${(data.receitaTributavel - data.tributosEstimados).toFixed(2)}\n`;
     csv += `Esta área é apenas uma simulação para apoio contábil.\n\n`;
 
@@ -1293,29 +1351,31 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
           </div>
 
           <!-- BLOCO 4 - TRIBUTAÇÃO -->
-          <div class="section-title">BLOCO 4 — TRIBUTAÇÃO ESTIMADA</div>
+          <div class="section-title">BLOCO 4 — TRIBUTAÇÃO ESTIMADA POR GRUPO DE PRODUTOS</div>
           <table>
             <thead>
               <tr>
-                <th style="text-align: left;">CATEGORIA</th>
+                <th style="text-align: left;">CATEGORIA / GRUPO</th>
+                <th>TIPO</th>
                 <th style="text-align: right;">RECEITA</th>
-                <th>CÓD. TRIBUTÁRIO</th>
+                <th>CÓD. FISCAL / CFOP</th>
                 <th>ALÍQUOTA</th>
-                <th style="text-align: right;">VALOR ESTIMADO</th>
+                <th style="text-align: right;">TRIBUTO ESTIMADO</th>
               </tr>
             </thead>
             <tbody>
               ${data.taxSimul.map((t: any) => `
               <tr>
-                <td class="text-left">${t.categoria}</td>
+                <td class="text-left font-bold">${t.categoria}</td>
+                <td><span style="font-size: 9px; font-weight: bold; padding: 2px 6px; border-radius: 4px; background: ${t.tipo === 'Serviço' ? '#f3e8ff; color: #7e22ce' : '#fef3c7; color: #b45309'}">${t.tipo.toUpperCase()}</span></td>
                 <td class="text-right">${formatMoney(t.receita)}</td>
                 <td>${t.codTributario}</td>
                 <td>${t.aliquota.toFixed(1)}%</td>
-                <td class="text-right">${formatMoney(t.impostoEstimado)}</td>
+                <td class="text-right font-bold">${formatMoney(t.impostoEstimado)}</td>
               </tr>
               `).join('')}
               <tr class="total-row">
-                <td class="text-left">RECEITA TRIBUTÁVEL TOTAL</td>
+                <td class="text-left" colspan="2">RECEITA TRIBUTÁVEL TOTAL</td>
                 <td class="text-right">${formatMoney(data.receitaTributavel)}</td>
                 <td></td>
                 <td></td>
@@ -1323,7 +1383,18 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
               </tr>
             </tbody>
           </table>
-          <p style="font-size: 10px; color: #888; margin-top: -6px; margin-bottom: 16px; font-style: italic;">* Esta área é uma simulação gerencial para apoio contábil.</p>
+          
+          <div class="summary-card" style="margin-top: 10px;">
+            <div class="summary-grid">
+              <div class="summary-row"><span>Venda de Produtos (Anexo I):</span><span class="meta-val">${formatMoney(data.receitaProdutos || 0)}</span></div>
+              <div class="summary-row"><span>Tributos s/ Produtos:</span><span class="meta-val">${formatMoney(data.tributosProdutos || 0)}</span></div>
+              <div class="summary-row"><span>Prestação de Serviços (Anexo III - ISS):</span><span class="meta-val">${formatMoney(data.receitaServicos || 0)}</span></div>
+              <div class="summary-row"><span>Tributos s/ Serviços:</span><span class="meta-val">${formatMoney(data.tributosServicos || 0)}</span></div>
+              <div class="summary-row"><span>Total de Tributos a Pagar:</span><span class="meta-val" style="color: #ff4d00; font-weight: bold;">${formatMoney(data.tributosEstimados)}</span></div>
+              <div class="summary-row"><span>Receita Líquida Estimada:</span><span class="meta-val" style="color: #16a34a; font-weight: bold;">${formatMoney(data.receitaTributavel - data.tributosEstimados)}</span></div>
+            </div>
+          </div>
+          <p style="font-size: 10px; color: #888; margin-top: 4px; margin-bottom: 16px; font-style: italic;">* Esta área é uma apuração gerencial para apoio contábil e fiscal do Simples Nacional.</p>
 
           <!-- BLOCO 5 - ACUMULADO DO MÊS -->
           <div class="section-title">BLOCO 5 — ACUMULADO DO MÊS ATUAL</div>

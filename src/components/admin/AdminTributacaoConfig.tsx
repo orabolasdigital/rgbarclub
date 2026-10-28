@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Plus, Trash, CheckCircle, FloppyDisk, Pencil, Copy } from '@phosphor-icons/react';
+import { ArrowLeft, Plus, Trash, CheckCircle, FloppyDisk, Pencil, Copy, Tag, Percent } from '@phosphor-icons/react';
 import { doc, getDoc, setDoc, getDocs, query, collection } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
@@ -41,24 +41,36 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
       const prodSnap = await getDocs(query(collection(db, 'pdv_produtos')));
       const allCats = Array.from(new Set(prodSnap.docs.map(d => d.data().categoria || d.data().category).filter(Boolean))) as string[];
       
-      const predefinedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais", "Loja", "Locação", "Barbearia", "Massagem"];
+      const predefinedCats = [
+        "Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Sucos e Águas", 
+        "Energéticos", "Serviços", "Toys", "Combos", "Autorais", "Loja", "Locação", 
+        "Barbearia", "Massagem"
+      ];
       const combinedCats = Array.from(new Set([...allCats, ...dbCats, ...predefinedCats])).filter(c => c && c.trim() !== '');
       setCategoriasMenu(combinedCats);
       
       const mergedTrib: Record<string, any> = {};
       let needsSave = false;
       for (const cat of combinedCats) {
+         const isServiceDefault = ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
          if (dbTrib[cat] && dbTrib[cat].ncm !== undefined) {
-            mergedTrib[cat] = dbTrib[cat];
+            mergedTrib[cat] = {
+               ...dbTrib[cat],
+               tipo: dbTrib[cat].tipo || (isServiceDefault ? 'servico' : 'produto'),
+               aliquota: dbTrib[cat].aliquota !== undefined ? Number(dbTrib[cat].aliquota) : (isServiceDefault ? 6.0 : 4.0)
+            };
          } else {
             mergedTrib[cat] = {
-               ncm: "0000.00.00", 
-               cest: "00.000.00", 
-               cfop: "5102", 
-               cstIcms: "102", 
-               csosn: "102", 
-               cstPis: "49", 
-               cstCofins: "49", 
+               tipo: isServiceDefault ? 'servico' : 'produto',
+               aliquota: isServiceDefault ? 6.0 : 4.0,
+               descricao: isServiceDefault ? "Simples Nacional - Serviços (ISSQN)" : "Simples Nacional - Comércio (Anexo I)",
+               ncm: isServiceDefault ? "0000.00.00" : "2203.00.00", 
+               cest: isServiceDefault ? "00.000.00" : "03.021.00", 
+               cfop: isServiceDefault ? "5933" : "5405", 
+               cstIcms: isServiceDefault ? "041" : "060", 
+               csosn: isServiceDefault ? "0400" : "0500", 
+               cstPis: isServiceDefault ? "49" : "04", 
+               cstCofins: isServiceDefault ? "49" : "04", 
                cstIpi: "99",
                exibirNaComanda: "true"
             };
@@ -107,13 +119,16 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
     setTributacao(prev => ({
       ...prev,
       [cat]: {
-         ncm: "0000.00.00", 
-         cest: "00.000.00", 
-         cfop: "5102", 
-         cstIcms: "102", 
-         csosn: "102", 
-         cstPis: "49", 
-         cstCofins: "49", 
+         tipo: "produto",
+         aliquota: 4.0,
+         descricao: "Simples Nacional - Comércio (Anexo I)",
+         ncm: "2203.00.00", 
+         cest: "03.021.00", 
+         cfop: "5405", 
+         cstIcms: "060", 
+         csosn: "0500", 
+         cstPis: "04", 
+         cstCofins: "04", 
          cstIpi: "99",
          exibirNaComanda: "true"
       }
@@ -146,24 +161,74 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const handleTipoChange = (cat: string, newTipo: 'produto' | 'servico') => {
+    setTributacao(prev => {
+      const current = prev[cat] || {};
+      if (newTipo === 'servico') {
+        return {
+          ...prev,
+          [cat]: {
+            ...current,
+            tipo: 'servico',
+            aliquota: current.aliquota !== undefined && current.aliquota !== 4.0 ? current.aliquota : 6.0,
+            cfop: current.cfop === '5405' || current.cfop === '5102' ? '5933' : current.cfop,
+            csosn: current.csosn === '0500' || current.csosn === '102' ? '0400' : current.csosn,
+            cstIcms: '041',
+            cstPis: '49',
+            cstCofins: '49',
+            ncm: current.ncm && current.ncm !== '2203.00.00' ? current.ncm : '0000.00.00',
+            cest: '00.000.00',
+            descricao: 'Simples Nacional Anexo III - Prestação de Serviços (ISSQN)'
+          }
+        };
+      } else {
+        return {
+          ...prev,
+          [cat]: {
+            ...current,
+            tipo: 'produto',
+            aliquota: current.aliquota !== undefined && current.aliquota !== 6.0 ? current.aliquota : 4.0,
+            cfop: current.cfop === '5933' ? '5405' : current.cfop,
+            csosn: current.csosn === '0400' ? '0500' : current.csosn,
+            cstIcms: '060',
+            cstPis: '04',
+            cstCofins: '04',
+            descricao: 'Simples Nacional Anexo I - Venda de Mercadorias'
+          }
+        };
+      }
+    });
+  };
+
   if (loading) return <div className="p-10 text-white font-barlow">Carregando tributação...</div>;
 
   return (
     <div className="flex flex-col h-full w-full bg-[#050505] min-h-screen">
-      <AdminHeader title="Tributação" onBack={onBack} onSave={saveConfig} saving={loading} />
+      <AdminHeader title="Tributação por Grupo de Produtos" onBack={onBack} onSave={saveConfig} saving={loading} />
 
-      {/* ACTION BAR */}
-      <div className="mx-2 md:mx-6 mb-2 mt-4 shrink-0 bg-white/5 p-4 rounded border border-white/10 flex justify-between items-center">
-         <div className="text-gray-400 font-barlow text-sm">
-            {categoriasMenu.length} categorias de tributação
+      {/* ACTION BAR & RESUMO */}
+      <div className="mx-2 md:mx-6 mb-2 mt-4 shrink-0 bg-white/5 p-4 rounded border border-white/10 flex flex-wrap gap-4 justify-between items-center">
+         <div>
+            <div className="text-white font-oswald text-base tracking-wider uppercase flex items-center gap-2">
+              <Tag size={18} className="text-rg-orange" />
+              Tributação Fiscal Aplicada por Grupo (Simples Nacional)
+            </div>
+            <p className="text-gray-400 font-barlow text-xs mt-0.5">
+              Todos os produtos cadastrados herdam automaticamente a tributação e alíquota de sua respectiva categoria.
+            </p>
          </div>
-         <button 
-            type="button"
-            onClick={handleAddCat} 
-            className="flex items-center gap-2 bg-black text-rg-orange hover:bg-rg-orange hover:text-black border border-rg-orange px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold"
-         >
-            <Plus size={16} /> Adicionar Categoria
-         </button>
+         <div className="flex items-center gap-3">
+            <span className="text-gray-400 font-barlow text-xs hidden md:inline">
+              {categoriasMenu.length} grupos configurados
+            </span>
+            <button 
+                type="button"
+                onClick={handleAddCat} 
+                className="flex items-center gap-2 bg-black text-rg-orange hover:bg-rg-orange hover:text-black border border-rg-orange px-4 py-2 font-oswald uppercase text-xs transition-colors tracking-widest cursor-pointer font-bold rounded"
+            >
+                <Plus size={16} /> Adicionar Categoria
+            </button>
+         </div>
       </div>
 
       <div className="-mx-2 md:mx-6 bg-black/40 border border-white/5 rounded-xl p-4 md:p-6 mt-2 flex-grow custom-scrollbar overflow-x-auto overflow-y-auto max-h-[70vh]">
@@ -171,16 +236,16 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
            <Table className="min-w-[1240px]">
               <Thead className="sticky top-0 z-20 shadow-md">
                   <Tr className="font-oswald text-[10px] text-gray-400 tracking-widest text-center">
-                      <Th className="w-[15%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cat')}>Categoria <span className={sortConfig?.key === 'cat' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cat' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                      <Th className="w-[14%] text-left cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cat')}>Grupo / Categoria <span className={sortConfig?.key === 'cat' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cat' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                      <Th className="w-[100px] text-center cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tipo')}>Tipo <span className={sortConfig?.key === 'tipo' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'tipo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
+                      <Th className="w-[90px] text-center cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('aliquota')}>Alíquota <span className={sortConfig?.key === 'aliquota' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'aliquota' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="w-[60px] text-center cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('exibir')}>Comanda <span className={sortConfig?.key === 'exibir' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'exibir' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('ncm')}>NCM <span className={sortConfig?.key === 'ncm' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'ncm' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cest')}>CEST <span className={sortConfig?.key === 'cest' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cest' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cfop')}>CFOP <span className={sortConfig?.key === 'cfop' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cfop' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstIcms')}>CST ICMS <span className={sortConfig?.key === 'cstIcms' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cstIcms' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('csosn')}>CSOSN <span className={sortConfig?.key === 'csosn' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'csosn' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstPis')}>CST PIS <span className={sortConfig?.key === 'cstPis' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cstPis' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstCofins')}>CST COFINS <span className={sortConfig?.key === 'cstCofins' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cstCofins' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
-                      <Th className="cursor-pointer select-none hover:text-white sticky top-0 bg-[#111] z-10" onClick={() => requestSort('cstIpi')}>CST IPI <span className={sortConfig?.key === 'cstIpi' ? "text-rg-orange ml-1" : "text-rg-orange/30 ml-1"}>{sortConfig?.key === 'cstIpi' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span></Th>
                       <Th className="sticky top-0 bg-[#111] z-10 w-[120px] text-right">Ações</Th>
                   </Tr>
               </Thead>
@@ -189,20 +254,26 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                     const sortedLayout = [...categoriasMenu].sort((a,b) => {
                         if (!sortConfig) return 0;
                         const { key, direction } = sortConfig;
-                        let aVal = '', bVal = '';
+                        let aVal: any = '', bVal: any = '';
+                        const trbA = tributacao[a] || {};
+                        const trbB = tributacao[b] || {};
+
                         if (key === 'cat') {
                             aVal = a.toLowerCase();
                             bVal = b.toLowerCase();
+                        } else if (key === 'aliquota') {
+                            aVal = Number(trbA.aliquota || 0);
+                            bVal = Number(trbB.aliquota || 0);
+                            return direction === 'asc' ? aVal - bVal : bVal - aVal;
+                        } else if (key === 'tipo') {
+                            aVal = (trbA.tipo || 'produto').toLowerCase();
+                            bVal = (trbB.tipo || 'produto').toLowerCase();
+                        } else if (key === 'exibir') {
+                            aVal = trbA.exibirNaComanda !== 'false' ? '1' : '0';
+                            bVal = trbB.exibirNaComanda !== 'false' ? '1' : '0';
                         } else {
-                            const trbA = tributacao[a] || {};
-                            const trbB = tributacao[b] || {};
-                            if (key === 'exibir') {
-                                aVal = trbA.exibirNaComanda !== 'false' ? '1' : '0';
-                                bVal = trbB.exibirNaComanda !== 'false' ? '1' : '0';
-                            } else {
-                                aVal = (trbA[key] || '').toLowerCase();
-                                bVal = (trbB[key] || '').toLowerCase();
-                            }
+                            aVal = (trbA[key] || '').toLowerCase();
+                            bVal = (trbB[key] || '').toLowerCase();
                         }
                         if (aVal < bVal) return direction === 'asc' ? -1 : 1;
                         if (aVal > bVal) return direction === 'asc' ? 1 : -1;
@@ -210,12 +281,31 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                     });
                     return sortedLayout.map((cat, idx) => {
                     const trb = tributacao[cat] || {};
+                    const isService = trb.tipo === 'servico' || ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+                    const alqNum = Number(trb.aliquota !== undefined ? trb.aliquota : (isService ? 6.0 : 4.0));
+
                     return (
                     <Tr key={idx} onClick={() => setEditingCat(cat)} className="cursor-pointer hover:bg-white/5 transition-colors">
                         <Td className="p-2 text-[11px] text-left">
-                           <div className="w-full bg-[#111] border border-white/10 p-2 text-[11px] font-bold text-rg-orange uppercase rounded">
-                             {cat}
+                           <div className="w-full bg-[#111] border border-white/10 p-2 text-[11px] font-bold text-rg-orange uppercase rounded flex items-center justify-between">
+                             <span>{cat}</span>
                            </div>
+                        </Td>
+                        <Td className="p-1 text-center font-oswald text-[10px]">
+                            {isService ? (
+                              <span className="text-purple-300 bg-purple-900/30 border border-purple-500/30 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+                                SERVIÇO
+                              </span>
+                            ) : (
+                              <span className="text-amber-300 bg-amber-900/30 border border-amber-500/30 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+                                PRODUTO
+                              </span>
+                            )}
+                        </Td>
+                        <Td className="p-1 text-center font-oswald text-[12px] font-bold text-white">
+                            <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
+                              {alqNum.toFixed(1)}%
+                            </span>
                         </Td>
                         <Td className="p-1 text-center font-oswald text-[11px] text-gray-400">
                             {trb.exibirNaComanda !== 'false' ? (
@@ -223,16 +313,14 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                             ) : (
                                <span className="text-red-400 bg-red-400/10 px-2 py-1 rounded">NÃO</span>
                             )}
-                         </Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.ncm || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cest || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cfop || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstIcms || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.csosn || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstPis || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstCofins || 'N/A'}</Td>
-                         <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstIpi || 'N/A'}</Td>
-                         <Td className="p-2 text-right">
+                        </Td>
+                        <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.ncm || 'N/A'}</Td>
+                        <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cest || 'N/A'}</Td>
+                        <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cfop || 'N/A'}</Td>
+                        <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.csosn || 'N/A'}</Td>
+                        <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstPis || 'N/A'}</Td>
+                        <Td className="p-2 text-center text-[11px] text-gray-300 font-mono">{trb.cstCofins || 'N/A'}</Td>
+                        <Td className="p-2 text-right">
                             <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               <button 
                                 type="button"
@@ -259,11 +347,11 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                                 <Trash size={14} />
                               </button>
                             </div>
-                         </Td>
+                        </Td>
                     </Tr>
-                 );
-                 });
-                 })()}
+                    );
+                    });
+                    })()}
               </Tbody>
            </Table>
         </div>
@@ -275,7 +363,7 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity" 
             onClick={() => setEditingCat(null)}
           ></div>
-          <div className="fixed top-0 right-0 h-full w-[500px] z-[150] bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 flex flex-col gap-6 animate-[slideInRight_0.3s_ease-out]">
+          <div className="fixed top-0 right-0 h-full w-[540px] max-w-[95vw] z-[150] bg-[#0A0A0A] border-l border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] p-6 flex flex-col gap-5 animate-[slideInRight_0.3s_ease-out]">
             <div className="flex justify-between items-center border-b border-white/10 pb-4">
                <div>
                   <h2 className="font-oswald text-2xl text-white uppercase">Editar Tributação</h2>
@@ -300,57 +388,137 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                </div>
             </div>
             
-            <div className="flex-1 flex flex-col gap-6 font-barlow overflow-y-auto">
-               <div className="bg-[#111] p-4 border border-white/10 rounded flex items-center gap-3">
-                  <input 
-                     type="checkbox" 
-                     checked={tributacao[editingCat]?.exibirNaComanda !== 'false'} 
-                     onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), exibirNaComanda: e.target.checked ? 'true' : 'false'}}))} 
-                     className="w-5 h-5 accent-[#ff4d00] cursor-pointer shrink-0" 
-                  />
-                  <div>
-                     <p className="font-oswald uppercase text-white tracking-widest text-sm">Exibir na Comanda Web?</p>
-                     <p className="text-gray-500 text-xs">Se inativo, essa categoria não vai aparecer no cardápio online do cliente.</p>
+            <div className="flex-1 flex flex-col gap-4 font-barlow overflow-y-auto pr-1">
+               {/* TIPO DE TRIBUTAÇÃO */}
+               <div className="bg-[#111] p-4 border border-white/10 rounded flex flex-col gap-2">
+                  <label className="text-xs uppercase font-oswald text-gray-300 tracking-widest font-bold">
+                    Natureza da Operação (Tipo de Tributação)
+                  </label>
+                  <div className="grid grid-cols-2 gap-3 mt-1">
+                     <button
+                        type="button"
+                        onClick={() => handleTipoChange(editingCat, 'produto')}
+                        className={`p-3 rounded border text-left transition-all ${
+                          (tributacao[editingCat]?.tipo || 'produto') === 'produto'
+                            ? 'bg-amber-950/40 border-amber-500 text-amber-300 font-bold'
+                            : 'bg-black/40 border-white/10 text-gray-400 hover:border-white/20'
+                        }`}
+                     >
+                        <div className="font-oswald text-xs uppercase tracking-wider">📦 Venda de Produtos</div>
+                        <div className="text-[11px] font-barlow text-gray-400 mt-0.5">Bebidas, Doses, Alimentos, Artigos (Simples Anexo I - 4,0%)</div>
+                     </button>
+                     <button
+                        type="button"
+                        onClick={() => handleTipoChange(editingCat, 'servico')}
+                        className={`p-3 rounded border text-left transition-all ${
+                          tributacao[editingCat]?.tipo === 'servico'
+                            ? 'bg-purple-950/40 border-purple-500 text-purple-300 font-bold'
+                            : 'bg-black/40 border-white/10 text-gray-400 hover:border-white/20'
+                        }`}
+                     >
+                        <div className="font-oswald text-xs uppercase tracking-wider">✂️ Prestação de Serviços</div>
+                        <div className="text-[11px] font-barlow text-gray-400 mt-0.5">Locação, Barbearia, Massagem, etc. (Simples Anexo III - ISSQN 6,0%)</div>
+                     </button>
                   </div>
                </div>
-               
+
+               {/* ALÍQUOTA E EXIBIÇÃO */}
                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">NCM</label>
-                     <input type="text" value={tributacao[editingCat]?.ncm || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), ncm: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
+                  <div className="bg-[#111] p-3.5 border border-white/10 rounded flex flex-col gap-1.5">
+                     <label className="text-xs uppercase font-oswald text-gray-300 tracking-widest font-bold flex items-center gap-1">
+                       <Percent size={14} className="text-rg-orange" /> Alíquota de Tributação (%)
+                     </label>
+                     <div className="relative">
+                        <input 
+                          type="number" 
+                          step="0.1"
+                          min="0"
+                          max="100"
+                          value={tributacao[editingCat]?.aliquota !== undefined ? tributacao[editingCat]?.aliquota : (tributacao[editingCat]?.tipo === 'servico' ? 6.0 : 4.0)} 
+                          onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), aliquota: parseFloat(e.target.value) || 0}}))} 
+                          className="w-full bg-black border border-white/20 p-2.5 pr-8 text-white rounded outline-none focus:border-rg-orange font-bold text-base font-barlow" 
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">%</span>
+                     </div>
+                     <p className="text-[10px] text-gray-500 font-barlow">
+                       Percentual que incidirá sobre o faturamento do grupo no fechamento do caixa.
+                     </p>
                   </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CEST</label>
-                     <input type="text" value={tributacao[editingCat]?.cest || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cest: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
+
+                  <div className="bg-[#111] p-3.5 border border-white/10 rounded flex flex-col justify-between">
+                     <div className="flex items-center gap-2">
+                        <input 
+                           type="checkbox" 
+                           id="checkExibirComanda"
+                           checked={tributacao[editingCat]?.exibirNaComanda !== 'false'} 
+                           onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), exibirNaComanda: e.target.checked ? 'true' : 'false'}}))} 
+                           className="w-4 h-4 accent-rg-orange cursor-pointer shrink-0" 
+                        />
+                        <label htmlFor="checkExibirComanda" className="font-oswald uppercase text-white tracking-widest text-xs cursor-pointer">
+                          Exibir na Comanda Web
+                        </label>
+                     </div>
+                     <p className="text-gray-500 text-[10px] mt-1">
+                       Se inativo, essa categoria não aparece no cardápio online direto do cliente.
+                     </p>
                   </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CFOP</label>
-                     <input type="text" value={tributacao[editingCat]?.cfop || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cfop: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CST ICMS</label>
-                     <input type="text" value={tributacao[editingCat]?.cstIcms || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstIcms: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CSOSN</label>
-                     <input type="text" value={tributacao[editingCat]?.csosn || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), csosn: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CST PIS</label>
-                     <input type="text" value={tributacao[editingCat]?.cstPis || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstPis: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CST COFINS</label>
-                     <input type="text" value={tributacao[editingCat]?.cstCofins || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstCofins: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                     <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">CST IPI</label>
-                     <input type="text" value={tributacao[editingCat]?.cstIpi || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstIpi: e.target.value}}))} className="bg-black border border-white/20 p-3 text-white rounded outline-none focus:border-rg-orange" />
+               </div>
+
+               {/* DESCRIÇÃO DO ENQUADRAMENTO */}
+               <div className="flex flex-col gap-1.5">
+                  <label className="text-xs uppercase font-oswald text-gray-400 tracking-widest">Enquadramento / Descrição Fiscal</label>
+                  <input 
+                    type="text" 
+                    value={tributacao[editingCat]?.descricao || ''} 
+                    onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), descricao: e.target.value}}))} 
+                    placeholder="Ex: Simples Nacional - Bebidas Frias com ICMS-ST"
+                    className="bg-black border border-white/20 p-2.5 text-white rounded outline-none focus:border-rg-orange text-xs" 
+                  />
+               </div>
+               
+               {/* CAMPOS FISCAIS DE NOTA / SPED */}
+               <div className="border-t border-white/10 pt-3">
+                  <h3 className="font-oswald uppercase text-xs tracking-widest text-gray-400 mb-3">
+                    Parâmetros Fiscais (NFC-e / NF-e / SPED)
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3">
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CFOP</label>
+                        <input type="text" value={tributacao[editingCat]?.cfop || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cfop: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CSOSN (Simples)</label>
+                        <input type="text" value={tributacao[editingCat]?.csosn || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), csosn: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">NCM</label>
+                        <input type="text" value={tributacao[editingCat]?.ncm || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), ncm: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CEST</label>
+                        <input type="text" value={tributacao[editingCat]?.cest || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cest: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CST ICMS</label>
+                        <input type="text" value={tributacao[editingCat]?.cstIcms || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstIcms: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CST PIS</label>
+                        <input type="text" value={tributacao[editingCat]?.cstPis || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstPis: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CST COFINS</label>
+                        <input type="text" value={tributacao[editingCat]?.cstCofins || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstCofins: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
+                     <div className="flex flex-col gap-1">
+                        <label className="text-[11px] uppercase font-oswald text-gray-400 tracking-wider">CST IPI</label>
+                        <input type="text" value={tributacao[editingCat]?.cstIpi || ''} onChange={e => setTributacao(prev => ({...prev, [editingCat]: {...(prev[editingCat]||{}), cstIpi: e.target.value}}))} className="bg-black border border-white/20 p-2 text-white rounded outline-none focus:border-rg-orange text-xs font-mono" />
+                     </div>
                   </div>
                </div>
             </div>
             
-            <div className="pt-4 border-t border-white/10 flex gap-4 mt-auto">
+            <div className="pt-4 border-t border-white/10 flex gap-4 mt-auto shrink-0">
                <button 
                  type="button" 
                  onClick={() => setEditingCat(null)} 
@@ -366,7 +534,7 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
                  }} 
                  className="flex-1 bg-rg-orange hover:bg-rg-orange/80 text-black font-bold font-oswald uppercase py-3 rounded transition-colors text-sm shadow-[0_0_15px_rgba(255,77,0,0.3)]"
                >
-                  Salvar
+                  Salvar Tributação
                </button>
             </div>
           </div>

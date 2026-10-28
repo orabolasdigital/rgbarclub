@@ -89,17 +89,27 @@ const defaultPdvConfig = {
   estimativas: {
      tempoMedioConsumo: 45
   },
-  categorias: ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"],
+  categorias: [
+    "Cervejas", "Refrigerantes", "Sucos e Águas", "Energéticos", "Doses", "Drinks", 
+    "Coquetéis", "Autorais", "Combos", "Loja", "Toys", "Serviços", "Locação", 
+    "Barbearia", "Massagem"
+  ],
   tributacao: {
-      "Cervejas": {ncm: "22030000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#ca8a04"},
-      "Refrigerantes": {ncm: "22021000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#16a34a"},
-      "Doses": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#ea580c"},
-      "Drinques": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#db2777"},
-      "Águas Energéticos": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#2563eb"},
-      "Serviços": {ncm: "00000000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#9333ea"},
-      "Coquetéis": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#d97706"},
-      "Combos": {ncm: "22089000", cest: "0", cfop: "5405", csosn: "500", cstPis: "0", cstCofins: "0", cor: "#4f46e5"},
-      "Toys": {ncm: "00000000", cest: "0", cfop: "5102", csosn: "102", cstPis: "0", cstCofins: "0", cor: "#e11d48"}
+    "Cervejas": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Bebidas Frias (ICMS-ST / PIS-COFINS Monofásico)", ncm: "2203.00.00", cest: "03.021.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#ca8a04", exibirNaComanda: "true" },
+    "Refrigerantes": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Bebidas Frias (ICMS-ST / PIS-COFINS Monofásico)", ncm: "2202.10.00", cest: "03.011.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#16a34a", exibirNaComanda: "true" },
+    "Sucos e Águas": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Bebidas Não Alcoólicas (ICMS-ST)", ncm: "2201.10.00", cest: "03.001.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#3b82f6", exibirNaComanda: "true" },
+    "Energéticos": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Bebidas Energéticas (ICMS-ST)", ncm: "2202.99.00", cest: "03.007.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#2563eb", exibirNaComanda: "true" },
+    "Doses": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Bebidas Destiladas (ICMS-ST)", ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#ea580c", exibirNaComanda: "true" },
+    "Drinks": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Coquetéis e Drinques", ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#ec4899", exibirNaComanda: "true" },
+    "Coquetéis": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Coquetéis Especiais", ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#d97706", exibirNaComanda: "true" },
+    "Autorais": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Drinques da Casa", ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#7c3aed", exibirNaComanda: "true" },
+    "Combos": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Combos de Bebidas", ncm: "2208.90.00", cest: "02.024.00", cfop: "5405", csosn: "0500", cstIcms: "060", cstPis: "04", cstCofins: "04", cstIpi: "99", cor: "#4f46e5", exibirNaComanda: "true" },
+    "Loja": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Vestuário e Acessórios", ncm: "6109.10.00", cest: "28.038.00", cfop: "5102", csosn: "102", cstIcms: "000", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#f22288", exibirNaComanda: "true" },
+    "Toys": { tipo: "produto", aliquota: 4.0, descricao: "Simples Nacional - Artigos Gerais", ncm: "9503.00.99", cest: "28.038.00", cfop: "5102", csosn: "102", cstIcms: "000", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#e11d48", exibirNaComanda: "true" },
+    "Serviços": { tipo: "servico", aliquota: 6.0, descricao: "Simples Nacional Anexo III - Prestação de Serviços (ISSQN)", ncm: "0000.00.00", cest: "00.000.00", cfop: "5933", csosn: "0400", cstIcms: "041", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#9333ea", exibirNaComanda: "true" },
+    "Locação": { tipo: "servico", aliquota: 6.0, descricao: "Simples Nacional Anexo III - Locação de Espaço (ISSQN)", ncm: "0000.00.00", cest: "00.000.00", cfop: "5933", csosn: "0400", cstIcms: "041", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#333333", exibirNaComanda: "false" },
+    "Barbearia": { tipo: "servico", aliquota: 6.0, descricao: "Simples Nacional Anexo III - Barbearia e Estética (ISSQN)", ncm: "0000.00.00", cest: "00.000.00", cfop: "5933", csosn: "0400", cstIcms: "041", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#475569", exibirNaComanda: "false" },
+    "Massagem": { tipo: "servico", aliquota: 6.0, descricao: "Simples Nacional Anexo III - Massoterapia (ISSQN)", ncm: "0000.00.00", cest: "00.000.00", cfop: "5933", csosn: "0400", cstIcms: "041", cstPis: "49", cstCofins: "49", cstIpi: "99", cor: "#0d9488", exibirNaComanda: "false" }
   }
 };
 
