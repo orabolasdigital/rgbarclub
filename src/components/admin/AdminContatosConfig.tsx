@@ -7,7 +7,7 @@ import { Tabs } from '../ui/Tabs';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
 import { Badge } from '../ui/Badge';
 import { CRMContact, addOrUpdateCRMContact, findContactDuplicate, checkStrictContactDuplicate } from '../../utils/crm';
-import { validateName, validateSobrenome, formatName } from '../../utils/formValidation';
+import { validateName, validateSobrenome, formatName, formatPhone } from '../../utils/formValidation';
 import { validatePhone, validateEmail, validateCPF } from '../../lib/validations';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
@@ -970,7 +970,7 @@ export function AdminContatosConfig({ onBack }: { onBack: () => void }) {
             'whatsapp', 'whatsapp_number', 'celular', 'telefone celular', 
             'telefone_celular', 'telefone', 'phone', 'fone', 'cellphone', 'mobile'
           ]);
-          const wppSanitized = sanitizePhone(rawWpp);
+          const wppSanitized = rawWpp ? formatPhone(rawWpp) : '';
 
           const contactData: Partial<CRMContact> = {
              nome: getRowValue(row, ['nome', 'name', 'primeiro nome', 'first name', 'nome completo', 'customer name', 'nome_completo']),
