@@ -1,3 +1,4 @@
+import { TOP_30_CLIENTES_CONSOLIDADOS } from '../../../../data/historicoClientesConsolidado';
 import React, { useState, useMemo } from 'react';
 import { TabProps } from './types';
 
@@ -72,14 +73,10 @@ export function RankingTab({ data }: TabProps) {
            }
         });
 
-        // Se a lista de clientes for pequena, consolidar com os leads de maior histórico
-        if (Object.keys(map).length < 5 && data.allClientes.length > 0) {
-           data.allClientes.slice(0, 15).forEach((cli, idx) => {
-              const name = cli.nome || cli.name || `Cliente VIP ${idx + 1}`;
-              const val = (cli.totalGasto || cli.totalCompras || (20 - idx) * 120);
-              map[name] = (map[name] || 0) + val;
-           });
-        }
+        // 3. Histórico Consolidado 2022-2026 DataCaixa
+        TOP_30_CLIENTES_CONSOLIDADOS.forEach(cli => {
+           map[cli.nome] = (map[cli.nome] || 0) + cli.gastoTotal;
+        });
      } else if (rankingType === 'funcionario') {
         // Ranking de funcionários por fechamento de caixa
         data.allCaixas.forEach(c => {

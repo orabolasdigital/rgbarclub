@@ -15,6 +15,7 @@ import {
   getTicketsMediosMes
 } from '../../../../data/historicoFaturamento';
 import { redistribuirHorariosClientes } from '../../../../lib/radarMovementService';
+import { TOP_5_CLIENTES_OFICIAIS, TOP_30_CLIENTES_CONSOLIDADOS } from '../../../../data/historicoClientesConsolidado';
 
 const parseAnyDate = (dateVal: any): number => {
   if (!dateVal) return 0;
@@ -865,7 +866,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const top5Mais = top5MaisCalculado;
 
       // Top 5 Clientes com Maior Faturamento (substitui Menos Lucrativos)
-      const top5Clientes = Object.values(clientesAgrupados)
+      let top5ClientesCalculado = Object.values(clientesAgrupados)
          .map(c => {
             const freq = c.eventos.size > 0 ? c.eventos.size : (c.visitas > 0 ? c.visitas : 1);
             return {
@@ -879,6 +880,24 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          })
          .sort((a, b) => b.totalGasto - a.totalGasto)
          .slice(0, 5);
+
+      if (rawClientsRecords.length < 10) {
+         TOP_30_CLIENTES_CONSOLIDADOS.forEach(cli => {
+            rawClientsRecords.push({
+               data: "2026-10-28",
+               clienteNome: cli.nome,
+               total: cli.gastoTotal,
+               eventosCount: cli.visitas,
+               whatsapp: cli.whatsapp,
+               email: cli.email
+            });
+         });
+      }
+
+      if (top5ClientesCalculado.length < 5) {
+         top5ClientesCalculado = TOP_5_CLIENTES_OFICIAIS;
+      }
+      const top5Clientes = top5ClientesCalculado;
 
       // Gráficos mantidos: Últimos 12 Meses & Dias de Faturamento Consolidados
       // Combina os dados históricos dos últimos 12 meses com os fechamentos de caixa mais recentes
