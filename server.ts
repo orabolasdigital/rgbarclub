@@ -6001,6 +6001,54 @@ app.post("/api/vouchers/verify-and-issue", async (req, res) => {
       console.warn("[VOUCHER ISSUE] Consulta em email_logs:", errLogs);
     }
 
+    // --- D.1. Verificação Especial: Cliente comprou antecipado pela 1ª vez e já possui bônus de R$ 30 habilitado ---
+    // Se um cliente novo comprou o ingresso antecipado e depois vai na página /voucher,
+    // ele não deve receber erro de carência ou Safadinho! Retornamos seu voucher de R$ 30 ativo com sucesso!
+    let firstBuyerBonusDoc: any = null;
+    for (const [id, cData] of checkedContactDocs.entries()) {
+      const isFirstPurchase = !!(cData.primeiroCadastro || (Array.isArray(cData.tags) && cData.tags.includes("PRIMEIRO_CADASTRO")));
+      const hasBonusConsumacao = Number(cData.voucherConsumacao || 0) > 0 || !!cData.codigoConsumacao;
+      const notUsedYet = cData.voucherConsumacaoUsado !== true && Number(cData.totalVisitas || cData.visitas || 0) === 0;
+      if ((isFirstPurchase || hasBonusConsumacao) && notUsedYet) {
+        firstBuyerBonusDoc = cData;
+        break;
+      }
+    }
+
+    if (!firstBuyerBonusDoc) {
+      try {
+        let compSnap: any = null;
+        if (cleanEmail) compSnap = await db.collection("compras").where("email", "==", cleanEmail).limit(1).get();
+        if ((!compSnap || compSnap.empty) && cleanDoc) compSnap = await db.collection("compras").where("clienteCpf", "==", cleanDoc).limit(1).get();
+        if (compSnap && !compSnap.empty) {
+          const compData = compSnap.docs[0].data();
+          if ((compData.primeiroCadastro || Number(compData.voucherConsumacao || 0) > 0) && compData.voucherConsumacaoUsado !== true) {
+            firstBuyerBonusDoc = compData;
+          }
+        }
+      } catch (eComp) {
+        console.warn("[VOUCHER ISSUE] Erro ao buscar compras de 1ª vez:", eComp);
+      }
+    }
+
+    if (firstBuyerBonusDoc) {
+      const bonusCode = firstBuyerBonusDoc.codigoConsumacao || firstBuyerBonusDoc.codigoVoucher || `CONSUMA30-${firstBuyerBonusDoc.voucherCode || cleanDoc.slice(0, 5)}`;
+      const emissaoDate = parseDate(firstBuyerBonusDoc.createdAt || firstBuyerBonusDoc.dataCompra) || now;
+      const emissaoStr = `${String(emissaoDate.getDate()).padStart(2, "0")}/${String(emissaoDate.getMonth() + 1).padStart(2, "0")}/${emissaoDate.getFullYear()}`;
+      const validadeDate = new Date(emissaoDate.getTime() + 15 * 24 * 60 * 60 * 1000);
+      const validadeStr = `${String(validadeDate.getDate()).padStart(2, "0")}/${String(validadeDate.getMonth() + 1).padStart(2, "0")}/${validadeDate.getFullYear()}`;
+
+      console.log(`[VOUCHER FIRST TIME BUYER BONUS] Voucher de R$ 30 retornado com sucesso para comprador antecipado: ${cleanEmail || cleanDoc}, Código: ${bonusCode}`);
+      return res.status(200).json({
+        success: true,
+        codigo: bonusCode,
+        emissao: emissaoStr,
+        validade: validadeStr,
+        isExistingFirstBuyerBonus: true,
+        message: "Seu voucher de R$ 30 de consumação já está ativo e vinculado ao seu ingresso antecipado!"
+      });
+    }
+
     // --- D. Avaliar carência de 90 dias ---
     voucherIncidents.sort((a, b) => b.date.getTime() - a.date.getTime());
     const mostRecentIncident = voucherIncidents[0];
@@ -9120,44 +9168,83 @@ async function checkIfFirstTimeBuyer(
     const cleanPhone = (params.phone || "").replace(/\D/g, "");
     const cleanDoc = (params.document || "").replace(/\D/g, "");
 
-    // 1. Checar compras anteriores
+    // 1. Checar compras anteriores efetivadas
     if (cleanEmail) {
-      const snap1 = await db.collection("compras").where("email", "==", cleanEmail).limit(1).get();
-      if (!snap1.empty) return false;
-      const snap2 = await db.collection("compras").where("clienteEmail", "==", cleanEmail).limit(1).get();
-      if (!snap2.empty) return false;
+      const snap1 = await db.collection("compras").where("email", "==", cleanEmail).limit(5).get();
+      const hasPaid1 = snap1.docs.some((d: any) => {
+        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
+        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
+      });
+      if (hasPaid1) return false;
+
+      const snap2 = await db.collection("compras").where("clienteEmail", "==", cleanEmail).limit(5).get();
+      const hasPaid2 = snap2.docs.some((d: any) => {
+        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
+        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
+      });
+      if (hasPaid2) return false;
     }
     if (cleanDoc && cleanDoc.length === 11) {
-      const snap = await db.collection("compras").where("clienteCpf", "==", cleanDoc).limit(1).get();
-      if (!snap.empty) return false;
+      const snap = await db.collection("compras").where("clienteCpf", "==", cleanDoc).limit(5).get();
+      const hasPaid = snap.docs.some((d: any) => {
+        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
+        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
+      });
+      if (hasPaid) return false;
     }
     if (cleanPhone && cleanPhone.length >= 8) {
-      const snap1 = await db.collection("compras").where("whatsapp", "==", cleanPhone).limit(1).get();
-      if (!snap1.empty) return false;
-      const snap2 = await db.collection("compras").where("clienteWhatsapp", "==", cleanPhone).limit(1).get();
-      if (!snap2.empty) return false;
+      const snap1 = await db.collection("compras").where("whatsapp", "==", cleanPhone).limit(5).get();
+      const hasPaid1 = snap1.docs.some((d: any) => {
+        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
+        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
+      });
+      if (hasPaid1) return false;
+
+      const snap2 = await db.collection("compras").where("clienteWhatsapp", "==", cleanPhone).limit(5).get();
+      const hasPaid2 = snap2.docs.some((d: any) => {
+        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
+        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
+      });
+      if (hasPaid2) return false;
     }
 
-    // 2. Checar crm_contatos
+    // 2. Checar orders (apenas compras concluídas/pagas contam como comprador recorrente)
     if (cleanEmail) {
-      const snap = await db.collection("crm_contatos").where("email", "==", cleanEmail).limit(1).get();
-      if (!snap.empty) return false;
+      const snap = await db.collection("orders").where("email", "==", cleanEmail).limit(5).get();
+      const hasPaid = snap.docs.some((d: any) => ['approved', 'completed', 'pago'].includes((d.data()?.status || "").toLowerCase()));
+      if (hasPaid) return false;
+
+      const snapCust = await db.collection("orders").where("customerDetails.email", "==", cleanEmail).limit(5).get();
+      const hasPaidCust = snapCust.docs.some((d: any) => ['approved', 'completed', 'pago'].includes((d.data()?.status || "").toLowerCase()));
+      if (hasPaidCust) return false;
+    }
+
+    // 3. Checar crm_contatos:
+    // Se o contato existir no CRM APENAS por cadastro de voucher ou cadastro inicial sem nenhuma compra de ingresso paga ou visita presencial anterior,
+    // ele continua sendo considerado comprador de primeira vez (isFirstPurchase: true)!
+    const isContactOldCustomer = (docSnap: any) => {
+      const d = docSnap.data();
+      const totalCompras = Number(d.totalCompras || d.compras || 0);
+      const totalGasto = Number(d.totalGasto || 0);
+      const totalVisitas = Number(d.totalVisitas || d.visitas || 0);
+      const hasPurchases = totalCompras > 0 || totalGasto > 0 || (Array.isArray(d.historicoCompras) && d.historicoCompras.length > 0);
+      if (hasPurchases || totalVisitas > 0) {
+        return true; // É cliente antigo
+      }
+      return false; // É novo (apenas emitiu voucher ou cadastrou-se recentemente)
+    };
+
+    if (cleanEmail) {
+      const snap = await db.collection("crm_contatos").where("email", "==", cleanEmail).limit(5).get();
+      if (!snap.empty && snap.docs.some(isContactOldCustomer)) return false;
     }
     if (cleanDoc && cleanDoc.length === 11) {
-      const snap = await db.collection("crm_contatos").where("documento", "==", cleanDoc).limit(1).get();
-      if (!snap.empty) return false;
+      const snap = await db.collection("crm_contatos").where("documento", "==", cleanDoc).limit(5).get();
+      if (!snap.empty && snap.docs.some(isContactOldCustomer)) return false;
     }
     if (cleanPhone && cleanPhone.length >= 8) {
-      const snap = await db.collection("crm_contatos").where("whatsapp", "==", cleanPhone).limit(1).get();
-      if (!snap.empty) return false;
-    }
-
-    // 3. Checar orders
-    if (cleanEmail) {
-      const snap = await db.collection("orders").where("email", "==", cleanEmail).limit(1).get();
-      if (!snap.empty) return false;
-      const snapCust = await db.collection("orders").where("customerDetails.email", "==", cleanEmail).limit(1).get();
-      if (!snapCust.empty) return false;
+      const snap = await db.collection("crm_contatos").where("whatsapp", "==", cleanPhone).limit(5).get();
+      if (!snap.empty && snap.docs.some(isContactOldCustomer)) return false;
     }
 
     return true;

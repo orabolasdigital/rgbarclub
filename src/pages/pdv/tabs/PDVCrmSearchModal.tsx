@@ -2460,8 +2460,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                               id: 'promo_all_leather',
                               nome: 'ALL LEATHER',
                               valor: 50,
-                              desc: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters',
-                              isAvailable: eventTitle.includes('LEATHER') || eventTitle.includes('HUNTERS')
+                              desc: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters (válido até 31/12/2026)',
+                              isAvailable: new Date().getFullYear() < 2027 && (eventTitle.includes('LEATHER') || eventTitle.includes('HUNTERS'))
                             }
                           ];
 

@@ -34,23 +34,23 @@ export function PDVPromocoesManager() {
       };
       const defaultPrimeiraHora = {
         nome: '1ª HORA',
-        descricao: 'Entrada especial por R$ 40,00 válida até as 19:00 nas quartas e domingos.',
+        descricao: 'Entrada especial por R$ 40,00 válida até as 19:00 nas quartas, sextas e domingos.',
         status: 'Ativa',
         tipo: 'Balcao',
         valor: 40,
         creditoConcedido: 0,
-        diasDisponiveis: ['Quarta', 'Domingo'],
+        diasDisponiveis: ['Quarta', 'Sexta', 'Domingo'],
         eventosDisponiveis: [],
         horarioInicio: '00:00',
         horarioFim: '19:00',
         itensAutomaticos: [],
         tipoDesconto: 'ValorFixo',
-        observacoes: 'Desabilita automaticamente após 19:00.',
+        observacoes: 'Válida nas quartas, sextas e domingos. Desabilita automaticamente após 19:00.',
         updatedAt: new Date().toISOString()
       };
       const defaultClubFist = {
         nome: 'CLUB FIST',
-        descricao: 'Entrada por R$ 50,00 nos eventos Fisting Night e Full Fisters.',
+        descricao: 'Entrada por R$ 50,00 nos eventos Fisting Night e Full Fisters (válido até 31/12/2026, encerra em 2027).',
         status: 'Ativa',
         tipo: 'Balcao',
         valor: 50,
@@ -66,7 +66,7 @@ export function PDVPromocoesManager() {
       };
       const defaultAllLeather = {
         nome: 'ALL LEATHER',
-        descricao: 'Entrada promocional de R$ 50 nos eventos All Letter e The Hunters.',
+        descricao: 'Entrada promocional de R$ 50 nos eventos All Letter e The Hunters (válido até 31/12/2026, encerra em 2027).',
         status: 'Ativa',
         tipo: 'Balcao',
         valor: 50,

@@ -62,6 +62,13 @@ export function Promocoes() {
         dbDocsMap.set(nomeUpper, data);
       });
 
+      // Cálculo dinâmico da contagem regressiva para encerramento das promoções Clube Fisting e All Leather em 2027
+      const target2027 = new Date('2027-01-01T00:00:00');
+      const daysRemaining2027 = Math.max(0, Math.ceil((target2027.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+      const tag2027 = daysRemaining2027 > 0
+        ? `⏳ ENCERRA EM 2027 • RESTAM ${daysRemaining2027} DIAS`
+        : '❌ ENCERRADA EM 2027';
+
       // Definição dos 9 cards padronizados em laranja oficial e ordenados:
       // Linha 1: 1. Primeira Vez | 2. Primeira Hora | 3. Aniversariante
       // Linha 2: 4. Clube Fisting | 5. All Leather | 6. Bazar Leather
@@ -86,7 +93,7 @@ export function Promocoes() {
           key: 'primeira_hora',
           nome: 'Primeira Hora',
           tag: '🔥 1ª HORA',
-          descricao: 'Entrada promocional de R$ 40, das 18h às 19h, às quartas-feiras e domingos.',
+          descricao: 'Entrada promocional de R$ 40, das 18h às 19h, às quartas-feiras, sextas-feiras e domingos.',
           icon: 'lightning',
           color: '#ff4d00',
           buttonText: 'Consultar promoção',
@@ -111,8 +118,14 @@ export function Promocoes() {
           id: 'promo_clube_fisting',
           key: 'clube_fisting',
           nome: 'Clube Fisting',
-          tag: '👊 CLUBE FISTING',
+          tag: tag2027,
           descricao: 'Participa do grupo oficial Clube Fisting? Apresente sua participação na recepção e pague apenas R$ 50 nos eventos Fisting Night e Fisters.',
+          destaqueHtml: `
+            <div class="mt-3 p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-barlow">
+              <span class="font-bold uppercase tracking-wider block mb-0.5">⚠️ Válida até 31/12/2026</span>
+              A partir de 1º de janeiro de 2027 esta promoção deixará de existir.
+            </div>
+          `,
           icon: 'fist',
           color: '#ff4d00',
           buttonText: 'Participar do grupo',
@@ -124,8 +137,14 @@ export function Promocoes() {
           id: 'promo_all_leather',
           key: 'all_leather',
           nome: 'All Leather',
-          tag: '🖤 DRESS CODE',
+          tag: tag2027,
           descricao: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters.',
+          destaqueHtml: `
+            <div class="mt-3 p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-barlow">
+              <span class="font-bold uppercase tracking-wider block mb-0.5">⚠️ Válida até 31/12/2026</span>
+              A partir de 1º de janeiro de 2027 esta promoção deixará de existir.
+            </div>
+          `,
           icon: 't-shirt',
           color: '#ff4d00',
           buttonText: 'Consultar no WhatsApp',
