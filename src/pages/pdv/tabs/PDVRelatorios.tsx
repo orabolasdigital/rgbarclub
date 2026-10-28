@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  FilePdf,
   ChartBar,
   Money,
   ChartLineUp,
@@ -24,6 +25,7 @@ import { FechamentoTab } from "./relatorios/FechamentoTab";
 import { FaturamentoTab } from "./relatorios/FaturamentoTab";
 import { DivergenciasTab } from "./relatorios/DivergenciasTab";
 import { EstoqueTab } from "./relatorios/EstoqueTab";
+import { DREExportModal } from "../../../components/admin/relatorios/DREExportModal";
 
 export function PDVRelatorios({ 
   onBack, 
@@ -33,6 +35,7 @@ export function PDVRelatorios({
   onNavigateToBar?: () => void; 
 }) {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [showDreModal, setShowDreModal] = useState(false);
 
   const {
     loading,
@@ -109,7 +112,8 @@ export function PDVRelatorios({
       </div>
 
       {/* Date Filter Bar */}
-      <div className="flex flex-wrap items-center gap-4 bg-[#111] p-4 rounded border border-white/10 shadow-lg">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#111] p-4 rounded border border-white/10 shadow-lg">
+        <div className="flex items-center gap-4 flex-wrap">
         <label className="text-xs font-oswald uppercase tracking-widest text-[#ff4d00] font-bold">
           Período Selecionado:
         </label>
@@ -147,6 +151,17 @@ export function PDVRelatorios({
             />
           </div>
         )}
+        </div>
+
+        {activeTab === "dashboard" && (
+          <button
+            type="button"
+            onClick={() => setShowDreModal(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald uppercase text-xs tracking-wider font-bold transition-all shadow-[0_0_12px_rgba(255,77,0,0.3)] cursor-pointer shrink-0"
+          >
+            <FilePdf size={18} weight="bold" /> Baixar PDF DRE
+          </button>
+        )}
       </div>
 
       {/* Tab Content */}
@@ -164,6 +179,14 @@ export function PDVRelatorios({
           <EstoqueTab data={data} onNavigateToBar={onNavigateToBar} />
         )}
       </div>
+      <DREExportModal
+        isOpen={showDreModal}
+        onClose={() => setShowDreModal(false)}
+        data={data}
+        currentPeriodName={dateFilter === "este_mes" ? "Este Mês" : "Período Selecionado"}
+        currentStart={data.start}
+        currentEnd={data.end}
+      />
     </div>
   );
 }

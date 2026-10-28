@@ -1,9 +1,24 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { FilePdf } from '@phosphor-icons/react';
+import { DREExportModal } from '../../../../components/admin/relatorios/DREExportModal';
 import { TabProps } from './types';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid, Legend } from 'recharts';
 import { parseDateAny } from '../../../../utils/dateUtils';
 
 export function DashboardTab({ data, setTab }: TabProps) {
+  const [showDreModal, setShowDreModal] = useState(false);
+
+  const periodoDescricao = useMemo(() => {
+    const s = data.start;
+    const e = data.end;
+    const sStr = s.toLocaleDateString('pt-BR');
+    const eStr = e.toLocaleDateString('pt-BR');
+    if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear() && s.getDate() === 1 && e.getDate() >= 28) {
+      const nomeMes = s.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      return nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1);
+    }
+    return `${sStr} a ${eStr}`;
+  }, [data.start, data.end]);
   
   const handleDrillDown = (tab: string) => {
     if (setTab) setTab(tab);
@@ -259,6 +274,34 @@ export function DashboardTab({ data, setTab }: TabProps) {
 
   return (
     <div className="flex flex-col gap-6 font-barlow animate-in fade-in">
+       {/* Banner de Ação Rápida para DRE */}
+       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-gradient-to-r from-[#ff4d00]/10 via-[#111] to-black border border-[#ff4d00]/30 shadow-lg">
+          <div className="flex items-center gap-3">
+             <div className="w-10 h-10 rounded-xl bg-[#ff4d00]/20 border border-[#ff4d00]/40 flex items-center justify-center text-[#ff4d00] shrink-0">
+                <FilePdf size={22} weight="fill" />
+             </div>
+             <div>
+                <h4 className="font-oswald text-sm md:text-base uppercase tracking-wider text-white font-bold flex items-center gap-2">
+                   Demonstração do Resultado do Exercício (DRE)
+                   <span className="text-[10px] font-oswald uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                      Custos Mensais Contabilizados
+                   </span>
+                </h4>
+                <p className="text-xs text-gray-400 font-barlow">
+                   Baixe o relatório detalhado em PDF para o mês vigente, múltiplos meses ou o ano completo com CMV e custos fixos ativos.
+                </p>
+             </div>
+          </div>
+          <button
+             type="button"
+             onClick={() => setShowDreModal(true)}
+             className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-xs tracking-wider transition-all shadow-[0_0_15px_rgba(255,77,0,0.3)] cursor-pointer shrink-0 active:scale-95"
+          >
+             <FilePdf size={18} weight="bold" />
+             <span>Baixar DRE em PDF</span>
+          </button>
+       </div>
+
        {/* Meta Mensal, Custos Fixos & Lucro */}
        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl flex flex-col justify-between">
@@ -323,7 +366,17 @@ export function DashboardTab({ data, setTab }: TabProps) {
        {/* DRE & Fluxo */}
        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
            <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl">
-               <h3 className="font-barlow font-bold uppercase text-white tracking-widest mb-4">DRE Resumido (Caixa)</h3>
+               <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-barlow font-bold uppercase text-white tracking-widest">DRE Resumido (Caixa)</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowDreModal(true)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#ff4d00]/15 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-black border border-[#ff4d00]/40 text-xs font-oswald uppercase tracking-wider transition-all cursor-pointer font-bold shadow-sm"
+                    title="Baixar Demonstrativo DRE em PDF"
+                  >
+                    <FilePdf size={16} weight="bold" /> Baixar PDF DRE
+                  </button>
+               </div>
                <div className="flex flex-col gap-2">
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">Receita Bruta Total</span><span className="text-[#ff4d00] font-bold">R$ {metrics.receitaTotal.toFixed(2).replace('.',',')}</span></div>
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">(-) Custos CMV (Produtos)</span><span className="text-red-400">R$ {metrics.custosBar.toFixed(2).replace('.',',')}</span></div>
@@ -428,6 +481,15 @@ export function DashboardTab({ data, setTab }: TabProps) {
               </div>
            </div>
        </div>
+       {/* Modal Exportador de DRE */}
+       <DREExportModal
+          isOpen={showDreModal}
+          onClose={() => setShowDreModal(false)}
+          data={data}
+          currentPeriodName={periodoDescricao}
+          currentStart={data.start}
+          currentEnd={data.end}
+       />
     </div>
   );
 }
