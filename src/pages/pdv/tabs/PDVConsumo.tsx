@@ -568,6 +568,7 @@ export function PDVConsumo({
               category: data.categoria || data.category || "Geral",
               origin: data.sourceCollection || "pdv_produtos",
               description: data.descricao || data.description || "",
+              image: data.imagem || data.image || data.imagemPDV || "",
               comboItems: data.comboItems || undefined,
               estoqueAtual: Number(data.estoqueAtual) || 0,
               estoqueMinimo: Number(data.estoqueMinimo) || 0,
@@ -1003,7 +1004,7 @@ export function PDVConsumo({
                     handleAddItem(p);
                   }}
                   title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
-                  className={`w-full min-h-[125px] h-auto p-3 rounded-xl border flex flex-col justify-between text-center transition-all group relative overflow-hidden select-none ${
+                  className={`w-full min-h-[96px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${
                     isEsgotado
                       ? "opacity-40 cursor-not-allowed border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
                       : isBaixoEstoque
@@ -1025,28 +1026,52 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Nome do Produto e Preço (Estilo Datacaixa: Tahoma, Título Grosso, Preço Laranja) */}
-                  <div className="flex flex-col items-center justify-center flex-1 px-1 min-h-0 py-2">
-                    <h4 
-                      style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                      className={`font-black text-[13px] sm:text-[14px] uppercase leading-tight line-clamp-2 text-center tracking-tight ${
-                        isLight ? "text-black font-black" : "text-white font-black"
-                      }`}
-                    >
-                      {p.name}
-                    </h4>
+                  {/* Conteúdo: Imagem à esquerda + Título e Preço alinhados à esquerda */}
+                  <div className="flex items-center gap-2.5 flex-1 min-h-0 w-full pr-4 py-1">
+                    {p.image ? (
+                      <div className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-lg flex items-center justify-center p-0.5 border overflow-hidden ${
+                        isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"
+                      }`}>
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-200 group-hover:scale-105"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-lg flex items-center justify-center border ${
+                        isLight ? "bg-slate-100 border-slate-200 text-slate-400" : "bg-white/5 border-white/10 text-gray-500"
+                      }`}>
+                        <Package size={20} weight="duotone" />
+                      </div>
+                    )}
 
-                    {/* Preço do produto em laranja */}
-                    <div 
-                      style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                      className="font-black text-[15px] sm:text-[16px] leading-tight mt-1.5 tracking-tight text-[#ff4d00]"
-                    >
-                      R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
+                    <div className="flex flex-col items-start justify-center flex-1 min-w-0 text-left">
+                      <h4
+                        style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                        className={`font-black text-[12px] sm:text-[13px] uppercase leading-tight line-clamp-2 text-left tracking-tight ${
+                          isLight ? "text-black font-black" : "text-white font-black"
+                        }`}
+                      >
+                        {p.name}
+                      </h4>
+
+                      {/* Preço do produto em laranja alinhado à esquerda */}
+                      <div
+                        style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
+                        className="font-black text-[14px] sm:text-[15px] leading-tight mt-1 tracking-tight text-[#ff4d00] text-left"
+                      >
+                        R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
+                      </div>
                     </div>
                   </div>
 
                   {/* Badges de Estoque no Rodapé do Card */}
-                  <div className="flex items-center justify-center gap-1 mt-1 shrink-0">
+                  <div className="flex items-center justify-start gap-1 mt-1 shrink-0">
                     {isEsgotado ? (
                       <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-rose-800 text-white font-bold shadow-sm" : "text-red-500 font-bold bg-red-500/15 border-red-500/30"} px-2 py-0.5 rounded`}>
                         ESGOTADO

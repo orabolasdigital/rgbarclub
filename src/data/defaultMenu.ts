@@ -3,7 +3,6 @@ export const DEFAULT_MENU_DATA = [
     title: 'Cervejas',
     icon: 'BeerBottle',
     items: [
-      { name: 'Brahma Duplo Malte 350ml', price: 15 },
       { name: 'Budweiser 350ml', price: 15 },
       { name: 'Budweiser Zero 350ml', price: 15 },
       { name: 'Heineken 350ml', price: 15 },
