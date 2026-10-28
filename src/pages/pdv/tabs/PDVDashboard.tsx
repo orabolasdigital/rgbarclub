@@ -893,7 +893,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Target size={24} /> {caixaAberto ? `Meta do Dia: ${financeiro.diaSemanaNome || 'Hoje'}` : 'Faturamento do Mês'}
+                     <Target size={24} /> {caixaAberto ? `Meta do Dia: ${financeiro.diaSemanaNome || 'Hoje'}` : `Faturamento do Mês (${financeiro.nomeMesVigente || 'Mês Atual'})`}
                   </h3>
                   <p className={`font-barlow text-sm ${isLight ? "text-slate-600 font-medium" : "text-gray-400"}`}>
                      {caixaAberto 

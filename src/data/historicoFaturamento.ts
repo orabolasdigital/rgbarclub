@@ -1119,19 +1119,38 @@ export interface MetaMesSazonal {
   pesoAnualPct: number;
 }
 
+export const METAS_FIXAS_MENSAIS: Record<number, number> = {
+  1: 25000.00,  // Janeiro: R$ 25.000
+  2: 30000.00,  // Fevereiro: R$ 30.000
+  3: 35000.00,  // Março: R$ 35.000
+  4: 35000.00,  // Abril: R$ 35.000
+  5: 25000.00,  // Maio: R$ 25.000
+  6: 25000.00,  // Junho: R$ 25.000
+  7: 25000.00,  // Julho: R$ 25.000
+  8: 35000.00,  // Agosto: R$ 35.000
+  9: 25000.00,  // Setembro: R$ 25.000
+  10: 30000.00, // Outubro: R$ 30.000
+  11: 30000.00, // Novembro: R$ 30.000
+  12: 25000.00  // Dezembro: R$ 25.000
+};
+
+export function getMetaFixaMes(mesNumero: number): number {
+  return METAS_FIXAS_MENSAIS[mesNumero] ?? 30000.00;
+}
+
 export const METAS_MENSAIS_SAZONAIS: MetaMesSazonal[] = [
-  { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', mediaFaturamento5Anos: 18225.44, metaFaturamento30: 23693.07, mediaPublico5Anos: 257.0, metaClientes30: 334, ticketMedioEsperado: 70.92, pesoAnualPct: 6.75 },
-  { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', mediaFaturamento5Anos: 22078.20, metaFaturamento30: 28701.66, mediaPublico5Anos: 307.2, metaClientes30: 399, ticketMedioEsperado: 71.87, pesoAnualPct: 8.18 },
-  { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', mediaFaturamento5Anos: 26461.66, metaFaturamento30: 34400.16, mediaPublico5Anos: 364.4, metaClientes30: 474, ticketMedioEsperado: 72.62, pesoAnualPct: 9.80 },
-  { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', mediaFaturamento5Anos: 27215.50, metaFaturamento30: 35380.15, mediaPublico5Anos: 368.0, metaClientes30: 478, ticketMedioEsperado: 73.96, pesoAnualPct: 10.08 },
-  { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', mediaFaturamento5Anos: 23093.22, metaFaturamento30: 30021.19, mediaPublico5Anos: 315.2, metaClientes30: 410, ticketMedioEsperado: 73.27, pesoAnualPct: 8.55 },
-  { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', mediaFaturamento5Anos: 22007.97, metaFaturamento30: 28610.36, mediaPublico5Anos: 299.4, metaClientes30: 389, ticketMedioEsperado: 73.51, pesoAnualPct: 8.15 },
-  { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', mediaFaturamento5Anos: 24027.39, metaFaturamento30: 31235.61, mediaPublico5Anos: 330.2, metaClientes30: 429, ticketMedioEsperado: 72.77, pesoAnualPct: 8.90 },
-  { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', mediaFaturamento5Anos: 27448.29, metaFaturamento30: 35682.78, mediaPublico5Anos: 367.8, metaClientes30: 478, ticketMedioEsperado: 74.63, pesoAnualPct: 10.17 },
-  { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', mediaFaturamento5Anos: 23398.09, metaFaturamento30: 30417.52, mediaPublico5Anos: 319.8, metaClientes30: 416, ticketMedioEsperado: 73.16, pesoAnualPct: 8.67 },
-  { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', mediaFaturamento5Anos: 24439.35, metaFaturamento30: 31771.16, mediaPublico5Anos: 332.4, metaClientes30: 432, ticketMedioEsperado: 73.52, pesoAnualPct: 9.05 },
-  { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', mediaFaturamento5Anos: 24765.76, metaFaturamento30: 32195.49, mediaPublico5Anos: 333.6, metaClientes30: 434, ticketMedioEsperado: 74.24, pesoAnualPct: 9.17 },
-  { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', mediaFaturamento5Anos: 22898.73, metaFaturamento30: 29768.35, mediaPublico5Anos: 312.8, metaClientes30: 407, ticketMedioEsperado: 73.21, pesoAnualPct: 8.48 }
+  { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', mediaFaturamento5Anos: 18225.44, metaFaturamento30: 25000.00, mediaPublico5Anos: 257.0, metaClientes30: 334, ticketMedioEsperado: 70.92, pesoAnualPct: 6.75 },
+  { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', mediaFaturamento5Anos: 22078.20, metaFaturamento30: 30000.00, mediaPublico5Anos: 307.2, metaClientes30: 399, ticketMedioEsperado: 71.87, pesoAnualPct: 8.18 },
+  { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', mediaFaturamento5Anos: 26461.66, metaFaturamento30: 35000.00, mediaPublico5Anos: 364.4, metaClientes30: 474, ticketMedioEsperado: 72.62, pesoAnualPct: 9.80 },
+  { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', mediaFaturamento5Anos: 27215.50, metaFaturamento30: 35000.00, mediaPublico5Anos: 368.0, metaClientes30: 478, ticketMedioEsperado: 73.96, pesoAnualPct: 10.08 },
+  { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', mediaFaturamento5Anos: 23093.22, metaFaturamento30: 25000.00, mediaPublico5Anos: 315.2, metaClientes30: 410, ticketMedioEsperado: 73.27, pesoAnualPct: 8.55 },
+  { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', mediaFaturamento5Anos: 22007.97, metaFaturamento30: 25000.00, mediaPublico5Anos: 299.4, metaClientes30: 389, ticketMedioEsperado: 73.51, pesoAnualPct: 8.15 },
+  { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', mediaFaturamento5Anos: 24027.39, metaFaturamento30: 25000.00, mediaPublico5Anos: 330.2, metaClientes30: 429, ticketMedioEsperado: 72.77, pesoAnualPct: 8.90 },
+  { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', mediaFaturamento5Anos: 27448.29, metaFaturamento30: 35000.00, mediaPublico5Anos: 367.8, metaClientes30: 478, ticketMedioEsperado: 74.63, pesoAnualPct: 10.17 },
+  { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', mediaFaturamento5Anos: 23398.09, metaFaturamento30: 25000.00, mediaPublico5Anos: 319.8, metaClientes30: 416, ticketMedioEsperado: 73.16, pesoAnualPct: 8.67 },
+  { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', mediaFaturamento5Anos: 24439.35, metaFaturamento30: 30000.00, mediaPublico5Anos: 332.4, metaClientes30: 432, ticketMedioEsperado: 73.52, pesoAnualPct: 9.05 },
+  { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', mediaFaturamento5Anos: 24765.76, metaFaturamento30: 30000.00, mediaPublico5Anos: 333.6, metaClientes30: 434, ticketMedioEsperado: 74.24, pesoAnualPct: 9.17 },
+  { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', mediaFaturamento5Anos: 22898.73, metaFaturamento30: 25000.00, mediaPublico5Anos: 312.8, metaClientes30: 407, ticketMedioEsperado: 73.21, pesoAnualPct: 8.48 }
 ];
 
 export interface TicketMedioMensal {

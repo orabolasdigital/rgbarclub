@@ -4,7 +4,8 @@ import { db } from '../../../../lib/firebase';
 import { isAndersonProprietario } from '../../../../utils/crm';
 import { 
   TICKETS_MEDIOS_5_ANOS, 
-  METAS_MENSAIS_SAZONAIS, 
+  METAS_MENSAIS_SAZONAIS,
+  METAS_FIXAS_MENSAIS, 
   ULTIMOS_12_MESES_HISTORICO, 
   DIAS_SEMANA_FATURAMENTO_GRAFICO,
   TOP_5_EVENTOS_OFICIAIS,
@@ -143,11 +144,11 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const dayOfWeek = now.getDay().toString();
       const currentEstimates = estimativas[dayOfWeek] || {};
 
-      // Meta mensal inteligente baseada na média dos últimos 5 anos com crescimento de +30%
+      // Meta mensal oficial fixa para cada mês vigente (Jan 25k, Fev 30k, Mar 35k, Abr 35k, Mai 25k, Jun 25k, Jul 25k, Ago 35k, Set 25k, Out 30k, Nov 30k, Dez 25k)
       const mesAtualNum = now.getMonth() + 1;
       const metaMesObj = METAS_MENSAIS_SAZONAIS.find(m => m.mesNumero === mesAtualNum) || METAS_MENSAIS_SAZONAIS[9];
-      const metaMensalConfig = Number(settings.metaMensal || settings.metaMes || settings.metaFinanceiraMes || 0);
-      const metaMensal = metaMensalConfig > 0 ? metaMensalConfig : metaMesObj.metaFaturamento30;
+      const metaFixaMesVigente = METAS_FIXAS_MENSAIS[mesAtualNum] ?? metaMesObj.metaFaturamento30;
+      const metaMensal = metaFixaMesVigente;
       const metaClientesMes = metaMesObj.metaClientes30;
 
       // --- FETCH COMANDAS (HISTORY & CURRENT) ---
