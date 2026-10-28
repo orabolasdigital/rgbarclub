@@ -280,9 +280,12 @@ export const PDVProdutosConsolidado = forwardRef(({
 
   useEffect(() => {
     if (onStateChange) {
-      onStateChange({ saving, isSaved, categoriasMenu });
+      const totalCount = produtos.length;
+      const activeCount = produtos.filter(p => p.ativo !== false && !p.oculto && p.status !== 'inativo').length;
+      const inactiveCount = totalCount - activeCount;
+      onStateChange({ saving, isSaved, categoriasMenu, totalCount, activeCount, inactiveCount });
     }
-  }, [saving, isSaved, categoriasMenu, onStateChange]);
+  }, [saving, isSaved, categoriasMenu, produtos, onStateChange]);
 
   useEffect(() => {
     fetchProdutos();
@@ -367,10 +370,12 @@ export const PDVProdutosConsolidado = forwardRef(({
       tipo_produto: isToyProduct ? 'Retornável' : 'Consumível',
       custo: 0,
       venda: 0,
-      estoqueAtual: isToyProduct ? 5 : 0,
+      estoqueAtual: isToyProduct ? 5 : 10,
+      tributacao: defaultCat,
+      ativo: true,
+      status: 'ativo',
       estoqueMinimo: 0,
       estoqueMaximo: 0,
-      tributacao: '',
       imagem: '',
       image: '',
       images: [],
@@ -583,8 +588,12 @@ export const PDVProdutosConsolidado = forwardRef(({
   const finalBusca = externalBusca !== undefined ? externalBusca : busca;
   const finalFilterTag = externalFilterTag !== undefined ? externalFilterTag : '';
 
+  const finalStatusFilter = externalStatusFilter || statusFilter || 'todos';
   const searchWords = finalBusca.toLowerCase().split(' ').filter(v => v);
   let filteredProd = produtos.filter(p => {
+    const isAct = p.ativo !== false && !p.oculto && p.status !== 'inativo';
+    if (finalStatusFilter === 'ativos' && !isAct) return false;
+    if (finalStatusFilter === 'inativos' && isAct) return false;
     if (resolvedGroup) {
       const assignedGroups = (p.grupo || '').split(',').map((g: string) => g.trim().toLowerCase());
       if (!assignedGroups.includes(resolvedGroup.toLowerCase())) {
@@ -770,9 +779,9 @@ export const PDVProdutosConsolidado = forwardRef(({
        ) : (
           <div className="overflow-x-auto overflow-y-auto max-h-[70vh] border border-white/10 rounded pb-4">
              <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-[#111] uppercase font-oswald text-xs tracking-widest text-[#ff4d00] border-b border-white/10 sticky top-0 z-10 shadow-md">
+                <thead className="bg-[#111] uppercase font-oswald text-xs tracking-wider text-[#ff4d00] border-b border-white/10 sticky top-0 z-10 shadow-md">
                    <tr>
-                      <th className="p-3 w-10 text-center sticky top-0 bg-[#111] z-10">
+                      <th className="p-2 w-8 text-center sticky top-0 bg-[#111] z-10">
                          <input 
                             type="checkbox" 
                             className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
@@ -786,64 +795,69 @@ export const PDVProdutosConsolidado = forwardRef(({
                             }}
                          />
                       </th>
-                      {!useSidePanelEdit && !readOnlyAddDelete && <th className="p-3 w-20 sticky top-0 bg-[#111] z-10">Ações</th>}
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigo')}>
-                         Código <span className={sortConfig?.key === 'codigo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'codigo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-14 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('codigo')}>
+                         Código <span className={sortConfig?.key === 'codigo' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'codigo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 w-48 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>
-                         Produto <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-28 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('categoria')}>
+                         Categoria <span className={sortConfig?.key === 'categoria' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'categoria' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 w-48 sticky top-0 bg-[#111] z-10">Imagem (URL/Emoji)</th>
-                      <th className="p-3 w-48 sticky top-0 bg-[#111] z-10">Imagem PDV (URL)</th>
-                      <th className="p-3 w-48 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('descricao')}>
-                         Descrição <span className={sortConfig?.key === 'descricao' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'descricao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 min-w-[140px] max-w-[200px] cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('nome')}>
+                         Produto <span className={sortConfig?.key === 'nome' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'nome' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('categoria')}>
-                         Categoria <span className={sortConfig?.key === 'categoria' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'categoria' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-16 text-center sticky top-0 bg-[#111] z-10">
+                         Imagem (URL)
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('grupo')}>
-                         Exibição <span className={sortConfig?.key === 'grupo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'grupo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 min-w-[130px] max-w-[180px] cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('descricao')}>
+                         Descrição <span className={sortConfig?.key === 'descricao' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'descricao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tipo_produto')}>
-                         Tipo <span className={sortConfig?.key === 'tipo_produto' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'tipo_produto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-24 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('grupo')}>
+                         Exibição <span className={sortConfig?.key === 'grupo' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'grupo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('custo')}>
-                         Custo (R$) <span className={sortConfig?.key === 'custo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'custo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-20 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tipo_produto')}>
+                         Tipo <span className={sortConfig?.key === 'tipo_produto' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'tipo_produto' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('venda')}>
-                         Venda (R$) <span className={sortConfig?.key === 'venda' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'venda' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-20 text-right cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('custo')}>
+                         Custo (R$) <span className={sortConfig?.key === 'custo' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'custo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('lucro')}>
-                         % Lucro <span className={sortConfig?.key === 'lucro' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'lucro' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-20 text-right cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('venda')}>
+                         Venda (R$) <span className={sortConfig?.key === 'venda' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'venda' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueAtual')}>
-                         E. Atual <span className={sortConfig?.key === 'estoqueAtual' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'estoqueAtual' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-16 text-center cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('lucro')}>
+                         % Lucro <span className={sortConfig?.key === 'lucro' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'lucro' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueMinimo')}>
-                         E. Min <span className={sortConfig?.key === 'estoqueMinimo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'estoqueMinimo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-14 text-center cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueAtual')}>
+                         E. Atual <span className={sortConfig?.key === 'estoqueAtual' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'estoqueAtual' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueMaximo')}>
-                         E. Max <span className={sortConfig?.key === 'estoqueMaximo' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'estoqueMaximo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-14 text-center cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueMinimo')}>
+                         E. Min <span className={sortConfig?.key === 'estoqueMinimo' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'estoqueMinimo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      <th className="p-3 cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tributacao')}>
-                         Tributação <span className={sortConfig?.key === 'tributacao' ? "text-[#ff4d00] ml-1" : "text-[#ff4d00]/30 ml-1"}>{sortConfig?.key === 'tributacao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      <th className="p-2 w-14 text-center cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('estoqueMaximo')}>
+                         E. Max <span className={sortConfig?.key === 'estoqueMaximo' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'estoqueMaximo' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
                       </th>
-                      {useSidePanelEdit && <th className="p-3 w-28 sticky top-0 bg-[#111] z-10 text-right pr-6">Ações</th>}
+                      <th className="p-2 w-28 text-center cursor-pointer select-none hover:text-white transition-colors sticky top-0 bg-[#111] z-10" onClick={() => requestSort('tributacao')}>
+                         Tributação <span className={sortConfig?.key === 'tributacao' ? "text-[#ff4d00] ml-0.5" : "text-[#ff4d00]/30 ml-0.5"}>{sortConfig?.key === 'tributacao' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
+                      </th>
+                      <th className="p-2 w-36 sticky top-0 bg-[#111] z-10 text-right pr-3">
+                         Ações
+                      </th>
                    </tr>
                 </thead>
                 <tbody className="bg-black divide-y divide-white/5">
                    {filteredProd.map(p => {
                       const lucro = calculateLucro(p.venda || 0, p.custo || 0);
-                      const isLowStock = p.tipo_produto !== 'Retornável' && p.estoqueAtual <= p.estoqueMinimo;
+                      const isLowStock = p.tipo_produto !== 'Retornável' && (p.estoqueAtual ?? 0) <= (p.estoqueMinimo ?? 0);
+                      const isActive = p.ativo !== false && !p.oculto && p.status !== 'inativo';
+                      const imgUrl = p.imagem || p.image || p.imagemPDV || '';
 
                       if (useSidePanelEdit) {
                          return (
                          <tr 
                             key={p.id} 
                             onClick={() => setEditingItem(p)} 
-                            className="hover:bg-white/5 transition-colors cursor-pointer border-b border-white/5"
+                            className="hover:bg-white/5 transition-colors cursor-pointer border-b border-white/5 text-xs"
                          >
-                            <td className="p-3 text-center" onClick={e => e.stopPropagation()}>
+                            {/* 1. Checkbox */}
+                            <td className="p-2 text-center" onClick={e => e.stopPropagation()}>
                                <input 
                                   type="checkbox" 
                                   checked={selectedIds.includes(p.id)}
@@ -854,94 +868,132 @@ export const PDVProdutosConsolidado = forwardRef(({
                                         setSelectedIds(prev => prev.filter(id => id !== p.id));
                                      }
                                   }}
-                                  className="w-4 h-4 accent-[#ff4d00]"
+                                  className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
                                />
                             </td>
-                            <td className="p-3 text-gray-400 font-mono text-sm">{p.codigo || 'N/A'}</td>
-                            <td className="p-3 font-semibold text-white text-sm max-w-[200px] truncate" title={p.nome}>{p.nome || <span className="italic text-gray-600">Sem nome</span>}</td>
-                            <td className="p-3">
-                               <div className="flex items-center gap-2">
-                                 {(p.imagem || p.image) ? (
+
+                            {/* 2. Código */}
+                            <td className="p-2 text-gray-400 font-mono">{p.codigo || 'N/A'}</td>
+
+                            {/* 3. Categoria */}
+                            <td className="p-2 uppercase font-bold text-gray-300 font-oswald truncate max-w-[110px]" title={p.categoria}>
+                               {p.categoria || 'N/A'}
+                            </td>
+
+                            {/* 4. Produto */}
+                            <td className="p-2 font-semibold text-white max-w-[200px] truncate" title={p.nome}>
+                               {p.nome || <span className="italic text-gray-600">Sem nome</span>}
+                            </td>
+
+                            {/* 5. Imagem (URL) */}
+                            <td className="p-2 text-center">
+                               <div className="flex items-center justify-center">
+                                 {imgUrl ? (
                                    <img 
-                                     src={p.imagem || p.image} 
-                                     alt="" 
-                                     className="w-10 h-10 object-cover rounded border border-white/10 bg-zinc-900" 
+                                     src={imgUrl} 
+                                     alt={p.nome || ''} 
+                                     className="w-8 h-8 object-cover rounded border border-white/10 bg-zinc-900" 
                                      referrerPolicy="no-referrer"
                                      onError={(e) => { (e.target as any).style.display = 'none'; }} 
                                    />
-                                 ) : p.emoji ? (
-                                   <span className="text-xl w-10 h-10 flex items-center justify-center bg-white/5 border border-white/10 rounded">{p.emoji}</span>
                                  ) : (
-                                   <span className="text-xs text-gray-500 italic">Sem imagem</span>
+                                   <span className="text-[10px] text-gray-500 italic">Sem foto</span>
                                  )}
                                </div>
                             </td>
-                            <td className="p-3">
-                              {p.imagemPDV ? (
-                                <img 
-                                  src={p.imagemPDV} 
-                                  alt="" 
-                                  className="w-10 h-10 object-contain rounded border border-white/10 bg-zinc-900" 
-                                  referrerPolicy="no-referrer"
-                                  onError={(e) => { (e.target as any).style.display = 'none'; }} 
-                                />
-                              ) : (
-                                <span className="text-xs text-gray-500 italic">Default</span>
-                              )}
+
+                            {/* 6. Descrição */}
+                            <td className="p-2 text-gray-400 max-w-[180px] truncate" title={p.descricao}>
+                               {p.descricao || <span className="italic text-gray-600">Sem descrição</span>}
                             </td>
-                            <td className="p-3 text-gray-400 text-xs max-w-[200px] truncate" title={p.descricao}>{p.descricao || <span className="italic text-gray-600">Sem descrição</span>}</td>
-                            <td className="p-3 uppercase font-bold text-gray-300 font-oswald text-xs">{p.categoria || 'N/A'}</td>
-                            <td className="p-3 text-xs text-gray-400 font-barlow max-w-[150px] truncate" title={p.grupo}>{p.grupo || 'N/A'}</td>
-                            <td className="p-3 text-xs text-gray-400 font-barlow">
+
+                            {/* 7. Exibição */}
+                            <td className="p-2 text-gray-400 font-barlow max-w-[110px] truncate" title={p.grupo}>
+                               {p.grupo || 'N/A'}
+                            </td>
+
+                            {/* 8. Tipo */}
+                            <td className="p-2 font-barlow">
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${p.tipo_produto === 'Retornável' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-green-500/10 text-green-400 border border-green-500/20'}`}>
                                 {p.tipo_produto || 'Consumível'}
                               </span>
                             </td>
-                            <td className="p-3 text-right text-sm text-gray-300 font-mono">R$ {Number(p.custo || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td className="p-3 text-right text-sm text-[#ff4d00] font-mono font-bold">R$ {Number(p.venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td className="p-3 text-center">
+
+                            {/* 9. Custo */}
+                            <td className="p-2 text-right text-gray-300 font-mono">
+                               R$ {Number(p.custo || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+
+                            {/* 10. Venda */}
+                            <td className="p-2 text-right text-[#ff4d00] font-mono font-bold">
+                               R$ {Number(p.venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+
+                            {/* 11. % Lucro */}
+                            <td className="p-2 text-center">
                                {Number(lucro) > 0 ? (
-                                  <span className="text-green-500 font-bold font-mono text-xs bg-green-500/10 px-2 py-1 rounded">{lucro}%</span>
+                                  <span className="text-green-500 font-bold font-mono text-xs bg-green-500/10 px-1.5 py-0.5 rounded">{lucro}%</span>
                                ) : Number(lucro) < 0 ? (
-                                  <span className="text-red-500 font-mono text-xs bg-red-500/10 px-2 py-1 rounded">{lucro}%</span>
+                                  <span className="text-red-500 font-mono text-xs bg-red-500/10 px-1.5 py-0.5 rounded">{lucro}%</span>
                                ) : (
                                   <span className="text-gray-500 font-mono text-xs">0%</span>
                                )}
                             </td>
-                            <td className={`p-3 text-center text-sm font-mono ${isLowStock ? 'text-red-400 font-bold bg-red-400/5' : 'text-gray-300'}`}>
-                               {p.estoqueAtual || 0}
+
+                            {/* 12. Estoque Atual */}
+                            <td className={`p-2 text-center font-mono ${isLowStock ? 'text-red-400 font-bold bg-red-400/5' : 'text-gray-300'}`}>
+                               {p.estoqueAtual ?? 0}
                             </td>
-                            <td className="p-3 text-center text-sm font-mono text-gray-500">
-                               {p.tipo_produto !== 'Retornável' ? (p.estoqueMinimo || 0) : '-'}
+
+                            {/* 13. Estoque Mínimo */}
+                            <td className="p-2 text-center font-mono text-gray-400">
+                               {p.tipo_produto !== 'Retornável' ? (p.estoqueMinimo ?? 0) : '-'}
                             </td>
-                            <td className="p-3 text-center text-sm font-mono text-gray-500">
-                               {p.tipo_produto !== 'Retornável' ? (p.estoqueMaximo || 0) : '-'}
+
+                            {/* 14. Estoque Máximo */}
+                            <td className="p-2 text-center font-mono text-gray-400">
+                               {p.tipo_produto !== 'Retornável' ? (p.estoqueMaximo ?? 0) : '-'}
                             </td>
-                            <td className="p-3">
-                               <div className="flex flex-col gap-1 items-center">
-                                  {p.tributacao ? (
-                                     <span className="text-blue-500 font-oswald text-[10px] uppercase flex items-center gap-1 bg-blue-500/10 px-2 py-0.5 rounded"><LockKeyOpen size={12} /> Custom</span>
-                                  ) : p.categoria ? (
-                                     <span className="text-green-500 font-oswald text-[10px] uppercase flex items-center gap-1 bg-green-500/10 px-2 py-0.5 rounded"><LockKeyOpen size={12} /> Categoria</span>
-                                  ) : (
-                                     <span className="text-red-500 font-oswald text-[10px] uppercase flex items-center gap-1 bg-red-500/10 px-2 py-0.5 rounded"><Warning size={12} /> Pendente</span>
-                                  )}
-                               </div>
+
+                            {/* 15. Tributação */}
+                            <td className="p-2 text-center">
+                               <span className="text-zinc-300 font-barlow text-xs px-2 py-0.5 rounded bg-white/5 border border-white/10 uppercase tracking-wide truncate max-w-[120px] inline-block" title={p.tributacao || p.categoria || 'Geral'}>
+                                  {p.tributacao || p.categoria || 'Geral'}
+                               </span>
                             </td>
-                            <td className="p-3 text-right" onClick={e => e.stopPropagation()}>
-                               <div className="flex items-center justify-end gap-3 pr-3 text-nowrap flex-nowrap">
-                                  <button onClick={() => setEditingItem(p)} className="text-blue-500 hover:text-white p-1 rounded transition-colors" title="Editar"><Pencil size={18} /></button>
-                                  <button onClick={(e) => duplicateProduct(e, p)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={18} /></button>
-                                  <button onClick={() => handleDelete(p.id)} className="text-rose-500 hover:text-red-400 p-1 rounded transition-colors" title="Excluir"><Trash size={18} /></button>
+
+                            {/* 16. Ações */}
+                            <td className="p-2 text-right" onClick={e => e.stopPropagation()}>
+                               <div className="flex items-center justify-end gap-1.5 pr-2 text-nowrap flex-nowrap">
+                                  {/* Toggle Ativar / Inativar */}
+                                  <button 
+                                     type="button" 
+                                     onClick={(e) => toggleProductStatus(e, p)} 
+                                     title={isActive ? "Produto Ativo (clique para inativar)" : "Produto Inativo (clique para ativar)"} 
+                                     className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-oswald uppercase tracking-wider transition-all cursor-pointer ${
+                                        isActive 
+                                           ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 shadow-[0_0_8px_rgba(16,185,129,0.2)]' 
+                                           : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:bg-zinc-700 hover:text-zinc-200'
+                                     }`}
+                                  >
+                                     <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
+                                     {isActive ? 'Ativo' : 'Inativo'}
+                                  </button>
+                                  
+                                  <button type="button" onClick={() => setEditingItem(p)} className="text-blue-400 hover:text-white p-1 rounded hover:bg-white/5 transition-colors cursor-pointer" title="Editar"><Pencil size={16} /></button>
+                                  <button type="button" onClick={(e) => duplicateProduct(e, p)} className="text-gray-400 hover:text-white p-1 rounded hover:bg-white/5 transition-colors cursor-pointer" title="Duplicar"><Copy size={16} /></button>
+                                  <button type="button" onClick={() => handleDelete(p.id)} className="text-rose-400 hover:text-rose-300 p-1 rounded hover:bg-white/5 transition-colors cursor-pointer" title="Excluir"><Trash size={16} /></button>
                                </div>
                             </td>
                          </tr>
                          );
                       }
 
+                      {/* Modo Inline (quando !useSidePanelEdit) */}
                       return (
-                      <tr key={p.id} className="hover:bg-white/5 transition-colors">
-                         <td className="p-3 text-center">
+                      <tr key={p.id} className="hover:bg-white/5 transition-colors text-xs">
+                         {/* 1. Checkbox */}
+                         <td className="p-2 text-center">
                             <input 
                                type="checkbox" 
                                checked={selectedIds.includes(p.id)}
@@ -955,105 +1007,86 @@ export const PDVProdutosConsolidado = forwardRef(({
                                className="w-4 h-4 accent-[#ff4d00] cursor-pointer"
                             />
                          </td>
-                         {!readOnlyAddDelete && (
-                           <td className="p-3">
-                              <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400"><Trash size={18} /></button>
-                           </td>
-                         )}
-                         <td className="p-3">
-                            <input type="text" value={p.codigo || ''} readOnly className="w-16 bg-transparent border-none outline-none text-gray-500 font-mono" />
+
+                         {/* 2. Código */}
+                         <td className="p-2">
+                            <input type="text" value={p.codigo || ''} readOnly className="w-14 bg-transparent border-none outline-none text-gray-500 font-mono text-xs" />
                          </td>
-                         <td className="p-3">
-                            <input type="text" value={p.nome || ''} onChange={e => handleChangeRow(p.id, 'nome', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Nome..." />
-                          </td>
-                          <td className="p-3">
-                             <div className="flex items-center gap-2">
-                               {(p.imagem || p.image) && (
-                                 <img 
-                                   src={p.imagem || p.image} 
-                                   alt="" 
-                                   className="w-8 h-8 object-cover rounded border border-white/20 bg-zinc-900" 
-                                   onError={(e) => { (e.target as any).style.display = 'none'; }} 
-                                 />
-                               )}
-                               <input 
-                                 type="text" 
-                                 value={p.imagem || p.image || ''} 
-                                 onChange={e => {
-                                   const val = e.target.value;
-                                   handleChangeRow(p.id, 'imagem', val);
-                                   handleChangeRow(p.id, 'image', val);
-                                   handleChangeRow(p.id, 'images', val ? [val] : []);
-                                 }} 
-                                 className="w-full min-w-[100px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
-                                 placeholder="URL..." 
-                               />
-                               <input 
-                                 type="text" 
-                                 value={p.emoji || ''} 
-                                 onChange={e => handleChangeRow(p.id, 'emoji', e.target.value)} 
-                                 className="w-10 text-center bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-lg" 
-                                 placeholder="😊" 
-                                 title="Emoji"
-                               />
-                             </div>
-                         </td>
-                         <td className="p-3">
-                              <div className="flex items-center gap-2">
-                                {p.imagemPDV && (
-                                  <img 
-                                    src={p.imagemPDV} 
-                                    alt="" 
-                                    className="w-8 h-8 object-contain rounded border border-white/20 bg-zinc-900" 
-                                    onError={(e) => { (e.target as any).style.display = 'none'; }} 
-                                  />
-                                )}
-                                <input 
-                                  type="text" 
-                                  value={p.imagemPDV || ''} 
-                                  onChange={e => handleChangeRow(p.id, 'imagemPDV', e.target.value)} 
-                                  className="w-full bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
-                                  placeholder="URL Imagem PDV..." 
-                                />
-                              </div>
-                         </td>
-                         <td className="p-3">
-                            <input type="text" value={p.descricao || ''} onChange={e => handleChangeRow(p.id, 'descricao', e.target.value)} className="w-full min-w-[150px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" placeholder="Descrição..." />
-                         </td>
-                         <td className="p-3">
-                            <div className="flex items-center gap-2">
+
+                         {/* 3. Categoria */}
+                         <td className="p-2">
+                            <div className="flex items-center gap-1">
                                <input 
                                  type="text" 
                                  value={p.categoria || ''} 
                                  onChange={e => handleChangeRow(p.id, 'categoria', e.target.value)} 
                                  list={`cats_${p.id}`}
-                                 className="w-32 bg-transparent text-gray-400 border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] uppercase font-bold"
+                                 className="w-24 bg-transparent text-gray-300 border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] uppercase font-bold text-xs" 
                                  placeholder="Categoria..."
                               />
                               <datalist id={`cats_${p.id}`}>
                                   {categoriasMenu.map(c => <option key={c} value={c} />)}
                               </datalist>
                                {p.categoria?.toLowerCase() === 'combos' && (
-                                   <button onClick={() => setConfigComboId(p.id)} className="bg-[#ff4d00]/20 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00]/50 px-2 py-1 rounded text-[10px] uppercase font-bold transition-colors">
-                                       Configurar
+                                   <button onClick={() => setConfigComboId(p.id)} className="bg-[#ff4d00]/20 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black border border-[#ff4d00]/50 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold transition-colors">
+                                       Config
                                    </button>
                                )}
                             </div>
                          </td>
-                         <td className="p-3 relative">
+
+                         {/* 4. Produto */}
+                         <td className="p-2">
+                            <input type="text" value={p.nome || ''} onChange={e => handleChangeRow(p.id, 'nome', e.target.value)} className="w-full min-w-[130px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs font-semibold text-white" placeholder="Nome..." />
+                         </td>
+
+                         {/* 5. Imagem (URL) */}
+                         <td className="p-2">
+                            <div className="flex items-center gap-1.5">
+                              {imgUrl && (
+                                <img 
+                                  src={imgUrl} 
+                                  alt="" 
+                                  className="w-7 h-7 object-cover rounded border border-white/20 bg-zinc-900 shrink-0" 
+                                  onError={(e) => { (e.target as any).style.display = 'none'; }} 
+                                />
+                              )}
+                              <input 
+                                type="text" 
+                                value={imgUrl} 
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  handleChangeRow(p.id, 'imagem', val);
+                                  handleChangeRow(p.id, 'image', val);
+                                  handleChangeRow(p.id, 'imagemPDV', val);
+                                  handleChangeRow(p.id, 'images', val ? [val] : []);
+                                }} 
+                                className="w-full min-w-[90px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
+                                placeholder="URL Imagem..." 
+                              />
+                            </div>
+                         </td>
+
+                         {/* 6. Descrição */}
+                         <td className="p-2">
+                            <input type="text" value={p.descricao || ''} onChange={e => handleChangeRow(p.id, 'descricao', e.target.value)} className="w-full min-w-[120px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs text-gray-400" placeholder="Descrição..." />
+                         </td>
+
+                         {/* 7. Exibição */}
+                         <td className="p-2 relative">
                             <div 
-                                className="w-40 bg-[#111] border border-white/10 p-1 text-sm rounded cursor-pointer truncate hover:border-[#ff4d00] transition-colors"
+                                className="w-28 bg-[#111] border border-white/10 p-1 text-xs rounded cursor-pointer truncate hover:border-[#ff4d00] transition-colors"
                                 onClick={() => setOpenGroupDropdownId(openGroupDropdownId === p.id ? null : p.id)}
                             >
                                 {p.grupo || 'Selecione...'}
                             </div>
                             {openGroupDropdownId === p.id && (
-                                <div className="absolute top-10 left-3 z-50 w-48 bg-[#111] border border-white/20 rounded shadow-xl p-2 flex flex-col gap-2">
+                                <div className="absolute top-8 left-2 z-50 w-44 bg-[#111] border border-white/20 rounded shadow-xl p-2 flex flex-col gap-1.5 text-xs">
                                     {['/cardápio', '/combos', '/toys', '/loja'].map(opt => {
                                         const currentGroups = (p.grupo || '').split(',').map((g: string) => g.trim()).filter((g: string) => g && g !== 'PDV');
                                         const isChecked = currentGroups.includes(opt);
                                         return (
-                                            <label key={opt} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white/5 p-1 rounded">
+                                            <label key={opt} className="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
                                                 <input 
                                                     type="checkbox" 
                                                     checked={isChecked}
@@ -1073,15 +1106,12 @@ export const PDVProdutosConsolidado = forwardRef(({
                                         );
                                     })}
                                     <hr className="border-white/10 my-1" />
-                                    <label className="flex items-center gap-2 text-sm cursor-pointer hover:bg-white/5 p-1 rounded">
+                                    <label className="flex items-center gap-2 cursor-pointer hover:bg-white/5 p-1 rounded">
                                         <input 
                                             type="checkbox" 
-                                            // Provide backward compatibility: assume checked if missing 'hideFromPDV'
-                                            // Also respect if the user DID write 'PDV' 
                                             checked={!p.hideFromPDV}
                                             onChange={(e) => {
                                                 handleChangeRow(p.id, 'hideFromPDV', !e.target.checked);
-                                                // If they uncheck, also remove PDV from string if it existed
                                                 if (!e.target.checked) {
                                                     const cur = (p.grupo || '').split(',').map((g: string) => g.trim()).filter((g: string) => g !== 'PDV');
                                                     handleChangeRow(p.id, 'grupo', cur.join(', '));
@@ -1093,14 +1123,16 @@ export const PDVProdutosConsolidado = forwardRef(({
                                     </label>
                                     <button 
                                         onClick={() => setOpenGroupDropdownId(null)}
-                                        className="mt-2 text-xs bg-[#ff4d00]/10 text-[#ff4d00] py-1 rounded hover:bg-[#ff4d00]/20"
+                                        className="mt-1 text-[10px] bg-[#ff4d00]/10 text-[#ff4d00] py-0.5 rounded hover:bg-[#ff4d00]/20"
                                     >
                                         Fechar
                                     </button>
                                 </div>
                             )}
                          </td>
-                         <td className="p-3">
+
+                         {/* 8. Tipo */}
+                         <td className="p-2">
                             <select
                               value={p.tipo_produto || 'Consumível'}
                               onChange={e => handleChangeRow(p.id, 'tipo_produto', e.target.value)}
@@ -1110,61 +1142,81 @@ export const PDVProdutosConsolidado = forwardRef(({
                               <option value="Retornável" className="bg-[#111] text-white">Retornável</option>
                             </select>
                          </td>
-                         <td className="p-3">
-                            <input type="number" step="0.01" value={p.custo || 0} onChange={e => handleChangeRow(p.id, 'custo', Number(e.target.value))} className="w-20 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00]" />
+
+                         {/* 9. Custo */}
+                         <td className="p-2">
+                            <input type="number" step="0.01" value={p.custo || 0} onChange={e => handleChangeRow(p.id, 'custo', Number(e.target.value))} className="w-18 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00] font-mono text-xs" />
                          </td>
-                         <td className="p-3">
-                            <input type="number" step="0.01" value={p.venda || 0} onChange={e => handleChangeRow(p.id, 'venda', Number(e.target.value))} className="w-20 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00]" />
+
+                         {/* 10. Venda */}
+                         <td className="p-2">
+                            <input type="number" step="0.01" value={p.venda || 0} onChange={e => handleChangeRow(p.id, 'venda', Number(e.target.value))} className="w-18 bg-transparent border-b border-white/10 p-1 outline-none text-right focus:border-[#ff4d00] text-[#ff4d00] font-bold font-mono text-xs" />
                          </td>
-                         <td className="p-3">
+
+                         {/* 11. % Lucro */}
+                         <td className="p-2 text-center">
                             {Number(lucro) > 0 ? (
-                               <span className="text-green-500 font-bold">{lucro}%</span>
+                               <span className="text-green-500 font-bold font-mono text-xs">{lucro}%</span>
                             ) : Number(lucro) < 0 ? (
-                               <span className="text-red-500">{lucro}%</span>
+                               <span className="text-red-500 font-mono text-xs">{lucro}%</span>
                             ) : (
-                               <span className="text-gray-500">0%</span>
+                               <span className="text-gray-500 font-mono text-xs">0%</span>
                             )}
                          </td>
-                         <td className="p-3 relative">
-                            {isLowStock && <span title="Estoque Mínimo Alcançado"><Warning size={14} className="text-red-500 absolute left-0 top-3" /></span>}
-                            <input type="number" value={p.estoqueAtual || 0} onChange={e => handleChangeRow(p.id, 'estoqueAtual', Number(e.target.value))} className={`w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] ml-2 ${isLowStock ? 'text-red-500 font-bold' : ''}`} />
+
+                         {/* 12. Estoque Atual */}
+                         <td className="p-2 relative text-center">
+                            {isLowStock && <span title="Estoque Mínimo Alcançado"><Warning size={12} className="text-red-500 absolute left-1 top-2.5" /></span>}
+                            <input type="number" value={p.estoqueAtual ?? 0} onChange={e => handleChangeRow(p.id, 'estoqueAtual', Number(e.target.value))} className={`w-14 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-center font-mono text-xs ${isLowStock ? 'text-red-500 font-bold' : ''}`} />
                          </td>
-                         <td className="p-3">
+
+                         {/* 13. Estoque Mínimo */}
+                         <td className="p-2 text-center">
                             {p.tipo_produto !== 'Retornável' ? (
-                               <input type="number" value={p.estoqueMinimo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMinimo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                               <input type="number" value={p.estoqueMinimo ?? 0} onChange={e => handleChangeRow(p.id, 'estoqueMinimo', Number(e.target.value))} className="w-14 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-center font-mono text-xs" />
                             ) : (
-                               <span className="text-gray-600 text-sm font-bold">-</span>
+                               <span className="text-gray-600 text-xs font-bold">-</span>
                             )}
                          </td>
-                         <td className="p-3">
+
+                         {/* 14. Estoque Máximo */}
+                         <td className="p-2 text-center">
                             {p.tipo_produto !== 'Retornável' ? (
-                               <input type="number" value={p.estoqueMaximo || 0} onChange={e => handleChangeRow(p.id, 'estoqueMaximo', Number(e.target.value))} className="w-16 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" />
+                               <input type="number" value={p.estoqueMaximo ?? 0} onChange={e => handleChangeRow(p.id, 'estoqueMaximo', Number(e.target.value))} className="w-14 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-center font-mono text-xs" />
                             ) : (
-                               <span className="text-gray-600 text-sm font-bold">-</span>
+                               <span className="text-gray-600 text-xs font-bold">-</span>
                             )}
                          </td>
-                         <td className="p-3">
-                            <div className="flex flex-col gap-1">
-                               <input 
-                                  type="text" 
-                                  placeholder="NCM Custom." 
-                                  value={p.tributacao || ''} 
-                                  onChange={e => handleChangeRow(p.id, 'tributacao', e.target.value)} 
-                                  className="w-24 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00]" 
-                               />
-                               {(() => {
-                                  if (p.tributacao) return <span className="text-blue-500 font-oswald text-[10px] uppercase flex items-center gap-1"><LockKeyOpen size={12} /> Customizado</span>;
-                                  if (!p.categoria) return <span className="text-red-500 font-oswald text-[10px] uppercase flex items-center gap-1"><Warning size={12} /> Pendente</span>;
-                                  const cat = p.categoria;
-                                  const hasDirect = tributacaoSettings[cat] && tributacaoSettings[cat].ncm;
-                                  const hasFuzzy = Object.keys(tributacaoSettings).find(k => k.toLowerCase() === cat.toLowerCase() || k.toLowerCase().replace(/s$/, '') === cat.toLowerCase().replace(/s$/, ''));
-                                  const isConfigured = hasDirect || (hasFuzzy && tributacaoSettings[hasFuzzy].ncm);
-                                  
-                                  if (isConfigured) {
-                                     return <span className="text-green-500 font-oswald text-[10px] uppercase flex items-center gap-1"><LockKeyOpen size={12} /> Categoria</span>;
-                                  }
-                                  return <span className="text-red-500 font-oswald text-[10px] uppercase flex items-center gap-1"><Warning size={12} /> Pendente</span>;
-                               })()}
+
+                         {/* 15. Tributação */}
+                         <td className="p-2 text-center">
+                            <input 
+                               type="text" 
+                               value={p.tributacao || p.categoria || ''} 
+                               onChange={e => handleChangeRow(p.id, 'tributacao', e.target.value)} 
+                               className="w-24 bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-center text-xs text-zinc-300 font-barlow" 
+                               placeholder="Categoria..."
+                            />
+                         </td>
+
+                         {/* 16. Ações */}
+                         <td className="p-2 text-right">
+                            <div className="flex items-center justify-end gap-1.5 pr-2">
+                               <button 
+                                  type="button" 
+                                  onClick={(e) => toggleProductStatus(e, p)} 
+                                  title={isActive ? "Produto Ativo (clique para inativar)" : "Produto Inativo (clique para ativar)"} 
+                                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider transition-all cursor-pointer ${
+                                     isActive 
+                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25' 
+                                        : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:bg-zinc-700 hover:text-zinc-200'
+                                  }`}
+                               >
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-zinc-500'}`} />
+                                  {isActive ? 'Ativo' : 'Inativo'}
+                               </button>
+                               <button onClick={(e) => duplicateProduct(e, p)} className="text-gray-400 hover:text-white p-1 rounded transition-colors" title="Duplicar"><Copy size={16} /></button>
+                               <button onClick={() => handleDelete(p.id)} className="text-red-500 hover:text-red-400 p-1 rounded transition-colors" title="Excluir"><Trash size={16} /></button>
                             </div>
                          </td>
                       </tr>
@@ -1392,6 +1444,28 @@ export const PDVProdutosConsolidado = forwardRef(({
 
               {/* Form Grid */}
               <div className="space-y-4 flex-1 overflow-y-auto pr-1">
+                {/* STATUS TOGGLE NO SIDE PANEL */}
+                <div className="flex items-center justify-between p-3 rounded bg-white/5 border border-white/10">
+                  <div>
+                    <span className="block text-xs font-oswald text-white uppercase tracking-wider">Status do Produto</span>
+                    <span className="text-[11px] text-gray-400 font-barlow">
+                      {editingItem.ativo !== false && !editingItem.oculto && editingItem.status !== 'inativo' ? 'Produto ATIVO nas operações' : 'Produto INATIVO / Oculto'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => toggleProductStatus(e, editingItem)}
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-oswald uppercase tracking-wider transition-all cursor-pointer ${
+                      editingItem.ativo !== false && !editingItem.oculto && editingItem.status !== 'inativo'
+                        ? 'bg-emerald-500 text-black font-bold shadow-[0_0_10px_rgba(16,185,129,0.4)]'
+                        : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${editingItem.ativo !== false && !editingItem.oculto && editingItem.status !== 'inativo' ? 'bg-black' : 'bg-zinc-500'}`} />
+                    {editingItem.ativo !== false && !editingItem.oculto && editingItem.status !== 'inativo' ? 'Ativo' : 'Inativo'}
+                  </button>
+                </div>
+
                 <div>
                   <label className="block text-xs font-oswald text-gray-500 uppercase mb-1">Código</label>
                   <input 
@@ -1580,54 +1654,37 @@ export const PDVProdutosConsolidado = forwardRef(({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Imagem URL</label>
+                <div>
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Imagem (URL)</label>
+                  <div className="flex items-center gap-3">
+                    {(editingItem.imagem || editingItem.image || editingItem.imagemPDV) ? (
+                      <img 
+                        src={editingItem.imagem || editingItem.image || editingItem.imagemPDV} 
+                        alt="" 
+                        className="w-12 h-12 object-cover rounded border border-white/10 bg-zinc-900 shrink-0" 
+                        referrerPolicy="no-referrer"
+                        onError={(e) => { (e.target as any).style.display = 'none'; }} 
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded border border-white/10 bg-zinc-900 shrink-0 flex items-center justify-center text-[10px] text-gray-500 italic text-center leading-tight">Sem foto</div>
+                    )}
                     <input 
                       type="text" 
-                      value={editingItem.imagem || editingItem.image || ''} 
+                      value={editingItem.imagem || editingItem.image || editingItem.imagemPDV || ''} 
                       onChange={(e) => {
                         const val = e.target.value;
-                        setEditingItem((prev: any) => ({ ...prev, imagem: val, image: val, images: val ? [val] : [] }));
+                        setEditingItem((prev: any) => ({ ...prev, imagem: val, image: val, imagemPDV: val, images: val ? [val] : [] }));
                         handleChangeRow(editingItem.id, 'imagem', val);
                         handleChangeRow(editingItem.id, 'image', val);
+                        handleChangeRow(editingItem.id, 'imagemPDV', val);
                         handleChangeRow(editingItem.id, 'images', val ? [val] : []);
                         setIsSaved(false);
                       }} 
                       className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs" 
+                      placeholder="https://..." 
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Emoji</label>
-                    <input 
-                      type="text" 
-                      value={editingItem.emoji || ''} 
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setEditingItem((prev: any) => ({ ...prev, emoji: val }));
-                        handleChangeRow(editingItem.id, 'emoji', val);
-                        setIsSaved(false);
-                      }} 
-                      className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-center text-lg" 
-                      placeholder="😊"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Imagem PDV URL</label>
-                  <input 
-                    type="text" 
-                    value={editingItem.imagemPDV || ''} 
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setEditingItem((prev: any) => ({ ...prev, imagemPDV: val }));
-                      handleChangeRow(editingItem.id, 'imagemPDV', val);
-                      setIsSaved(false);
-                    }} 
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs" 
-                    placeholder="URL para PDV..."
-                  />
+                  <p className="text-[10px] text-gray-500 mt-1">URL unificada para o site e o Balcão PDV.</p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">

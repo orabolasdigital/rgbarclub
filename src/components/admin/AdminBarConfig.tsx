@@ -183,7 +183,7 @@ export function AdminBarConfig({ onBack }: { onBack: () => void }) {
          />
       </div>
       
-      <div className="-mx-2 md:mx-0 overflow-x-auto flex-grow bg-black/40 border border-white/5 rounded-xl p-4 md:p-6 custom-scrollbar min-h-0">
+      <div className="-mx-2 md:mx-0 overflow-x-auto flex-grow bg-black/40 border border-white/5 rounded-xl p-2 md:p-4 custom-scrollbar min-h-0">
          <PDVProdutosConsolidado 
             ref={consolidadoRef}
             readOnlyAddDelete={false} 
