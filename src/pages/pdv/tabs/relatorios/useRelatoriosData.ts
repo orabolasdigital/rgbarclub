@@ -1,6 +1,17 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs, where, limit } from 'firebase/firestore';
+import { collection, query, getDocs, limit } from 'firebase/firestore';
 import { db } from '../../../../lib/firebase';
+import { parseDateAny } from '../../../../utils/dateUtils';
+import { 
+  HISTORICO_MESES, 
+  COMPOSICAO_ANUAL, 
+  TICKETS_MEDIOS_5_ANOS, 
+  METAS_MENSAIS_SAZONAIS, 
+  TOP_5_EVENTOS_OFICIAIS,
+  ULTIMOS_12_MESES_HISTORICO
+} from '../../../../data/historicoFaturamento';
+import { HISTORICO_PRODUTOS_BAR } from '../../../../data/historicoProdutosBar';
+import { RelatoriosData } from './types';
 
 export type DateFilterType = 
   | 'hoje'
@@ -11,9 +22,8 @@ export type DateFilterType =
   | 'ultimos_30'
   | 'ultimos_90'
   | 'ultimos_12m'
+  | 'todos'
   | 'personalizado';
-
-import { parseDateAny } from '../../../../utils/dateUtils';
 
 export function useRelatoriosData() {
   const [loading, setLoading] = useState(true);
@@ -21,13 +31,13 @@ export function useRelatoriosData() {
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
 
-  // All collections
+  // Collections do Firestore
   const [comandas, setComandas] = useState<any[]>([]);
   const [caixas, setCaixas] = useState<any[]>([]);
   const [produtos, setProdutos] = useState<any[]>([]);
   const [clientes, setClientes] = useState<any[]>([]);
   const [eventos, setEventos] = useState<any[]>([]);
-  const [compras, setCompras] = useState<any[]>([]); // Site ingressos
+  const [compras, setCompras] = useState<any[]>([]);
   const [contasPagar, setContasPagar] = useState<any[]>([]);
   const [contasReceber, setContasReceber] = useState<any[]>([]);
   const [custos, setCustos] = useState<any[]>([]);
@@ -52,7 +62,7 @@ export function useRelatoriosData() {
         start.setDate(start.getDate() - start.getDay());
         break;
       case 'ultimos_7':
-        start.setDate(start.getDate() - 6); // today + 6 prev = 7 days
+        start.setDate(start.getDate() - 6);
         break;
       case 'este_mes':
         start.setDate(1);
@@ -66,6 +76,10 @@ export function useRelatoriosData() {
       case 'ultimos_12m':
         start.setFullYear(start.getFullYear() - 1);
         break;
+      case 'todos':
+        start = new Date(2022, 0, 1);
+        end = new Date(2030, 11, 31, 23, 59, 59);
+        break;
       case 'personalizado':
         if (customStart) start = new Date(customStart + 'T00:00:00');
         if (customEnd) end = new Date(customEnd + 'T23:59:59');
@@ -77,23 +91,18 @@ export function useRelatoriosData() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const { start, end } = getDateRange();
-      // To compare with the previous period, we fetch starting from the start of the previous period.
-      const diffTime = end.getTime() - start.getTime();
-      const prevStart = new Date(start.getTime() - diffTime);
-      const startISO = prevStart.toISOString();
-
+      // Carregar documentos do Firestore sem WHERE restritivo de string para não perder dados com formatos variados de data
       const [sCom, sCx, sProd, sCli, sEvt, sComp, sConfig, sContasPagar, sContasReceber, sCustos] = await Promise.all([
-        getDocs(query(collection(db, 'comandas'), where('createdAt', '>=', startISO), limit(1000))),
-        getDocs(query(collection(db, 'caixas_fechados'), where('dataFechamento', '>=', startISO), limit(500))),
+        getDocs(query(collection(db, 'comandas'), limit(2000))),
+        getDocs(query(collection(db, 'caixas_fechados'), limit(1000))),
         getDocs(query(collection(db, 'pdv_produtos'), limit(1000))),
-        getDocs(query(collection(db, 'leads'), where('createdAt', '>=', startISO), limit(1000))),
+        getDocs(query(collection(db, 'leads'), limit(2000))),
         getDocs(query(collection(db, 'events'), limit(100))),
-        getDocs(query(collection(db, 'compras'), where('createdAt', '>=', startISO), limit(1000))),
+        getDocs(query(collection(db, 'compras'), limit(2000))),
         getDocs(collection(db, 'system_settings')),
-        getDocs(query(collection(db, 'contas_pagar'), where('createdAt', '>=', startISO), limit(500))).catch(() => ({ docs: [] })),
-        getDocs(query(collection(db, 'contas_receber'), where('createdAt', '>=', startISO), limit(500))).catch(() => ({ docs: [] })),
-        getDocs(query(collection(db, 'custos'), where('createdAt', '>=', startISO), limit(500))).catch(() => ({ docs: [] }))
+        getDocs(query(collection(db, 'contas_pagar'), limit(500))).catch(() => ({ docs: [] })),
+        getDocs(query(collection(db, 'contas_receber'), limit(500))).catch(() => ({ docs: [] })),
+        getDocs(query(collection(db, 'custos'), limit(500))).catch(() => ({ docs: [] }))
       ]);
 
       const rawComandas = sCom.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -124,6 +133,8 @@ export function useRelatoriosData() {
       const normalizedCompras = rawCompras.map((c: any) => {
         const val = c.ingresso?.valor ?? c.totalAmount ?? c.total ?? c.price ?? c.valor ?? 0;
         const dateVal = c.dataCompra ?? c.dataHora ?? c.createdAt ?? c.timestamp;
+        const eventName = c.event?.name || c.nomeEvento || c.title || c.items?.title || c.ingresso?.eventoNome || c.ingresso?.title || 'Ingresso Site';
+        const tipoIngresso = c.tipoIngresso || c.tipo || c.ingresso?.tipo || (c.title?.toLowerCase().includes('antecipado') ? 'Ingresso Antecipado Site' : 'Ingresso Balcão');
         return {
           ...c,
           totalAmount: val,
@@ -131,7 +142,9 @@ export function useRelatoriosData() {
           price: val,
           valor: val,
           dataCompra: dateVal,
-          dataHora: dateVal
+          dataHora: dateVal,
+          eventName,
+          tipoIngresso
         };
       });
 
@@ -149,41 +162,45 @@ export function useRelatoriosData() {
       setConfig(conf);
       
     } catch (e) {
-      console.error(e);
+      console.error('Erro ao buscar dados de relatórios:', e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
     fetchData();
   }, [dateFilter, customStart, customEnd]);
 
-  const isBetween = (dateStr: string, start: Date, end: Date) => {
-    if (!dateStr) return false;
-    const t = parseDateAny(dateStr).getTime();
-    if (isNaN(t)) return false;
+  const isBetween = (dateVal: any, start: Date, end: Date) => {
+    if (!dateVal) return false;
+    const t = parseDateAny(dateVal).getTime();
+    if (isNaN(t) || t === 0) return false;
     return t >= start.getTime() && t <= end.getTime();
   };
 
   const getComandaDate = (c: any) => c.dataPagamento || c.dataFechamento || c.dataHora || c.createdAt || c.updatedAt;
   const getCompraDate = (c: any) => c.dataHora || c.dataCompra || c.createdAt || c.timestamp;
+  const getCaixaDate = (cx: any) => cx.dataFechamento || cx.dataAbertura || cx.createdAt || cx.updatedAt;
 
-  const getPeriodData = () => {
+  const getPeriodData = (): RelatoriosData => {
     const { start, end } = getDateRange();
     
-    // Also calculate previous period for comparison
+    // Período anterior para comparação
     const diffTime = end.getTime() - start.getTime();
     const prevEnd = new Date(start.getTime() - 1);
     const prevStart = new Date(prevEnd.getTime() - diffTime);
 
     return {
-      start, end,
-      prevStart, prevEnd,
-      comandas: comandas.filter(c => getComandaDate(c) && isBetween(getComandaDate(c), start, end)),
-      prevComandas: comandas.filter(c => getComandaDate(c) && isBetween(getComandaDate(c), prevStart, prevEnd)),
-      caixas: caixas.filter(c => c.dataFechamento && isBetween(c.dataFechamento, start, end)),
-      compras: compras.filter(c => getCompraDate(c) && isBetween(getCompraDate(c), start, end)),
-      clientesCriados: clientes.filter(c => c.createdAt && isBetween(c.createdAt, start, end)),
+      start, 
+      end,
+      prevStart, 
+      prevEnd,
+      comandas: comandas.filter(c => isBetween(getComandaDate(c), start, end)),
+      prevComandas: comandas.filter(c => isBetween(getComandaDate(c), prevStart, prevEnd)),
+      caixas: caixas.filter(c => isBetween(getCaixaDate(c), start, end)),
+      compras: compras.filter(c => isBetween(getCompraDate(c), start, end)),
+      clientesCriados: clientes.filter(c => isBetween(c.createdAt, start, end)),
       
       allComandas: comandas,
       allCaixas: caixas,
@@ -194,7 +211,15 @@ export function useRelatoriosData() {
       allContasPagar: contasPagar,
       allContasReceber: contasReceber,
       allCustos: custos,
-      config
+      config,
+
+      // Integração dos dados históricos consolidados (2022, 2023, 2024 e metas sazonais)
+      historicoMeses: HISTORICO_MESES,
+      composicaoAnual: COMPOSICAO_ANUAL,
+      ticketsMedios5Anos: TICKETS_MEDIOS_5_ANOS,
+      metasMensaisSazonais: METAS_MENSAIS_SAZONAIS,
+      top5EventosOficiais: TOP_5_EVENTOS_OFICIAIS,
+      historicoProdutosBar: HISTORICO_PRODUTOS_BAR
     };
   };
 
@@ -207,6 +232,6 @@ export function useRelatoriosData() {
     customEnd,
     setCustomEnd,
     getPeriodData,
-    refresh: fetchData
+    refetch: fetchData
   };
 }

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { TabProps } from './types';
-import { FileCsv, Calendar, Warning, CheckCircle, Package, ArrowClockwise, TrendUp, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
+import { FileCsv, Calendar, Warning, CheckCircle, Package, ArrowClockwise, TrendUp, Funnel, MagnifyingGlass, ArrowSquareOut } from '@phosphor-icons/react';
 import { 
   MESES_NOMES, 
   getMetricasEstoqueSazonal, 
@@ -9,7 +9,7 @@ import {
   HISTORICO_PRODUTOS_BAR
 } from '../../../../data/historicoProdutosBar';
 
-export function EstoqueTab({ data }: TabProps) {
+export function EstoqueTab({ data, onNavigateToBar }: TabProps & { onNavigateToBar?: () => void }) {
   // Mês selecionado para análise de estoque sazonal (padrão: mês vigente)
   const mesAtualHoje = new Date().getMonth() + 1;
   const [selectedMes, setSelectedMes] = useState<number>(mesAtualHoje);
@@ -219,6 +219,25 @@ export function EstoqueTab({ data }: TabProps) {
               })}
             </select>
           </div>
+
+          {/* Botão de Atalho para o Bar (onde os itens podem ser editados) */}
+          <button 
+            type="button"
+            onClick={() => {
+              if (onNavigateToBar) {
+                onNavigateToBar();
+              } else if (data.onNavigateToBar) {
+                data.onNavigateToBar();
+              } else if (typeof window !== 'undefined') {
+                const barBtn = document.querySelector('[data-tab="bar"]') as HTMLElement;
+                if (barBtn) barBtn.click();
+              }
+            }}
+            className="bg-transparent border border-[#ff4d00] hover:bg-[#ff4d00] hover:text-black text-[#ff4d00] font-oswald tracking-widest text-xs px-4 py-2 rounded-lg uppercase font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer shadow-lg shadow-[#ff4d00]/10"
+            title="Ir para a configuração do Bar para editar produtos, preços e estoque"
+          >
+            <ArrowSquareOut size={16} /> Editar Itens no Bar
+          </button>
 
           <button 
             onClick={handleExport} 

@@ -25,7 +25,13 @@ import { FaturamentoTab } from "./relatorios/FaturamentoTab";
 import { DivergenciasTab } from "./relatorios/DivergenciasTab";
 import { EstoqueTab } from "./relatorios/EstoqueTab";
 
-export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
+export function PDVRelatorios({ 
+  onBack, 
+  onNavigateToBar 
+}: { 
+  onBack?: () => void; 
+  onNavigateToBar?: () => void; 
+}) {
   const [activeTab, setActiveTab] = useState("dashboard");
 
   const {
@@ -53,9 +59,8 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
   if (loading) {
     return (
       <div className="p-10 text-white font-barlow text-center flex flex-col items-center justify-center gap-4">
-        <div className="w-8 h-8 border-4 border-[#ff4d00] border-t-transparent rounded-full animate-spin">
-        </div>
-        <span>Carregando centro de inteligência...</span>
+        <div className="w-8 h-8 border-4 border-[#ff4d00] border-t-transparent rounded-full animate-spin"></div>
+        <span className="font-oswald tracking-widest uppercase text-sm">Carregando centro de inteligência e histórico consolidado...</span>
       </div>
     );
   }
@@ -69,7 +74,7 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
         <div className="flex items-center gap-4 border-b border-white/10 pb-4">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 px-4 py-2 bg-transparent border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black font-oswald uppercase tracking-widest text-sm transition-colors rounded"
+            className="flex items-center gap-2 px-4 py-2 bg-transparent border border-[#ff4d00] text-[#ff4d00] hover:bg-[#ff4d00] hover:text-black font-oswald uppercase tracking-widest text-sm transition-colors rounded cursor-pointer"
           >
             <ArrowLeft size={20} /> Voltar
           </button>
@@ -87,9 +92,9 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-2 px-5 py-3 rounded font-oswald uppercase tracking-wider text-sm whitespace-nowrap transition-colors border ${
+              className={`flex items-center gap-2 px-5 py-3 rounded font-oswald uppercase tracking-wider text-sm whitespace-nowrap transition-colors border cursor-pointer ${
                 activeTab === t.id
-                  ? "bg-[#ff4d00] text-black border-[#ff4d00]"
+                  ? "bg-[#ff4d00] text-black border-[#ff4d00] font-bold shadow-[0_0_15px_rgba(255,77,0,0.3)]"
                   : "bg-[#111] text-gray-400 border-white/10 hover:bg-white/5 hover:text-white"
               }`}
             >
@@ -103,24 +108,23 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
         })}
       </div>
 
-      {/* Global Filter */}
-      <div className="bg-black border border-white/10 p-4 rounded-lg flex flex-wrap gap-4 items-center shadow-lg">
-        <div className="text-[#ff4d00] font-oswald tracking-widest uppercase text-sm mr-2">
+      {/* Date Filter Bar */}
+      <div className="flex flex-wrap items-center gap-4 bg-[#111] p-4 rounded border border-white/10 shadow-lg">
+        <label className="text-xs font-oswald uppercase tracking-widest text-[#ff4d00] font-bold">
           Período Selecionado:
-        </div>
+        </label>
         <select
-          className="bg-[#111] border border-white/20 p-2 rounded text-white font-barlow text-sm outline-none focus:border-[#ff4d00] transition-colors"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value as DateFilterType)}
+          className="bg-black border border-white/20 p-2 rounded text-white font-barlow text-sm outline-none focus:border-[#ff4d00] cursor-pointer"
         >
-          <option value="hoje">Hoje</option>
-          <option value="ontem">Ontem</option>
+          <option value="este_mes">Este Mês</option>
           <option value="esta_semana">Esta Semana</option>
           <option value="ultimos_7">Últimos 7 dias</option>
-          <option value="este_mes">Este Mês</option>
           <option value="ultimos_30">Últimos 30 dias</option>
           <option value="ultimos_90">Últimos 90 dias</option>
           <option value="ultimos_12m">Últimos 12 meses</option>
+          <option value="todos">Todo o Histórico Consolidado (2022 a 2026)</option>
           <option value="personalizado">Personalizado</option>
         </select>
 
@@ -156,7 +160,9 @@ export function PDVRelatorios({ onBack }: { onBack?: () => void }) {
         {activeTab === "fechamento" && <FechamentoTab data={data} />}
         {activeTab === "faturamento" && <FaturamentoTab data={data} />}
         {activeTab === "divergencias" && <DivergenciasTab data={data} />}
-        {activeTab === "estoque" && <EstoqueTab data={data} />}
+        {activeTab === "estoque" && (
+          <EstoqueTab data={data} onNavigateToBar={onNavigateToBar} />
+        )}
       </div>
     </div>
   );

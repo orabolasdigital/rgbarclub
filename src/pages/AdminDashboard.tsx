@@ -635,6 +635,7 @@ export function AdminDashboard() {
         ) : activeTab === "relatorios" ? (
           <PDVRelatorios
             onBack={() => setActiveTab(null)}
+            onNavigateToBar={() => setActiveTab("bar")}
           />
         ) : activeTab === "storeConfig" ? (
           <AdminToysConfig

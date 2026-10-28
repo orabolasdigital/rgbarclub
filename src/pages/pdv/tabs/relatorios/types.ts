@@ -18,9 +18,18 @@ export interface RelatoriosData {
   allContasReceber: any[];
   allCustos: any[];
   config: any;
+
+  // Dados consolidados históricos (2022, 2023, 2024 e projeções)
+  historicoMeses?: any[];
+  composicaoAnual?: any[];
+  ticketsMedios5Anos?: any[];
+  metasMensaisSazonais?: any;
+  top5EventosOficiais?: any[];
+  historicoProdutosBar?: any[];
 }
 
 export interface TabProps {
   data: RelatoriosData;
   setTab?: (tab: string) => void;
+  onNavigateToBar?: () => void;
 }
