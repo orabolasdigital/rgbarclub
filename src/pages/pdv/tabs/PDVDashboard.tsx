@@ -893,12 +893,12 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Target size={24} /> {caixaAberto ? `Meta do Dia: ${financeiro.diaSemanaNome || 'Hoje'} (+30% Crescimento)` : 'Faturamento do Mês'}
+                     <Target size={24} /> {caixaAberto ? `Meta do Dia: ${financeiro.diaSemanaNome || 'Hoje'}` : 'Faturamento do Mês'}
                   </h3>
                   <p className={`font-barlow text-sm ${isLight ? "text-slate-600 font-medium" : "text-gray-400"}`}>
                      {caixaAberto 
                        ? (financeiro.faturamentoTurno < financeiro.metaFinanceira 
-                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta de hoje (${financeiro.eventoNome ? financeiro.eventoNome + ' • ' : ''}média histórica: R$ ${(financeiro.faturamentoBaseDia || 0).toFixed(2).replace('.', ',')} + 30%).` 
+                         ? `Faltam R$ ${(financeiro.metaFinanceira - financeiro.faturamentoTurno).toFixed(2).replace('.', ',')} para atingir a meta de hoje.` 
                          : `Meta do dia atingida com ${((financeiro.faturamentoTurno / financeiro.metaFinanceira) * 100).toFixed(0)}%! Parabéns!`)
                        : (financeiro.restanteMetaMes > 0 
                          ? `Faltam R$ ${financeiro.restanteMetaMes.toFixed(2).replace('.', ',')} para atingir a meta do mês.`
@@ -912,11 +912,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                   <p className={`font-barlow font-bold tracking-widest text-xs uppercase mt-1 ${isLight ? "text-slate-600" : "text-gray-500"}`}>
                      Meta: R$ {(caixaAberto ? financeiro.metaFinanceira : financeiro.metaMensal).toFixed(2).replace('.', ',')}
                   </p>
-                  {caixaAberto && financeiro.faturamentoBaseDia && (
-                     <span className="text-[10px] text-gray-500 font-medium block">
-                        (Média Histórica: R$ {financeiro.faturamentoBaseDia.toFixed(2).replace('.', ',')})
-                     </span>
-                  )}
                </div>
             </div>
 
@@ -996,7 +991,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                   <p className="font-barlow text-sm text-gray-400">
                      {caixaAberto
                        ? (movimento.currentTotalClientes < movimento.metaClientes 
-                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje (meta fixa: ${movimento.metaClientes} pessoas).` 
+                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje.` 
                          : `Meta de clientes de hoje atingida!`)
                        : (movimento.clientesMesAtual < 500 
                          ? `Faltam ${500 - movimento.clientesMesAtual} clientes para atingir a meta mensal de 500 clientes.` 
@@ -1008,11 +1003,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      {caixaAberto ? movimento.currentTotalClientes : movimento.clientesMesAtual} 
                      <span className="text-sm text-gray-500"> / {caixaAberto ? Math.round(movimento.metaClientes) : 500}</span>
                   </h2>
-                  {caixaAberto && movimento.publicoBaseDia && (
-                     <span className="text-[10px] text-gray-500 font-medium block">
-                        (Média Histórica: ~{movimento.publicoBaseDia} pessoas)
-                     </span>
-                  )}
                </div>
             </div>
 

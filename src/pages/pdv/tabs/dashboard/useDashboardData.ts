@@ -875,11 +875,10 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       const diaSemanaNome = metaCrescimentoDia.diaNome;
       const faturamentoBaseDia = metaCrescimentoDia.faturamentoBase;
       const publicoBaseDia = metaCrescimentoDia.publicoBase;
-      const metaDiaConsolidada = metaCrescimentoDia.metaFinanceira; // Já com +30% de crescimento
+      // Metas fixas oficiais já com +30% de crescimento: Quarta R$ 880, Quinta R$ 1000, Sexta R$ 1500, Sábado R$ 3000, Domingo R$ 1000
+      const metaDiaConsolidada = metaCrescimentoDia.metaFinanceira; 
 
-      const metaFinanceiraHoje = Number(currentEstimates.metaFinanceira) > 0 
-        ? Number(currentEstimates.metaFinanceira) 
-        : metaDiaConsolidada;
+      const metaFinanceiraHoje = metaDiaConsolidada;
 
       // Antecipado de hoje
       const todayStr = now.toISOString().split('T')[0];

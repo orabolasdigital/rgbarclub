@@ -752,11 +752,11 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
   ticketMedioEsperado: number;
 }> = {
   3: {
-    diaNome: 'Quarta-feira (Hot Men)',
+    diaNome: 'Quarta-feira',
     diaKey: 'quarta',
     tema: 'Hot Men',
     faturamentoBase: 565.51,
-    metaFinanceira: 1167.60,
+    metaFinanceira: 880.00,
     publicoBase: 7.3,
     metaClientes: 15,
     novos: 3,
@@ -765,14 +765,14 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 1,
     vip: 1,
     site: 3,
-    ticketMedioEsperado: 77.84
+    ticketMedioEsperado: 58.67
   },
   4: {
-    diaNome: 'Quinta-feira (Stank Gear)',
+    diaNome: 'Quinta-feira',
     diaKey: 'quinta',
     tema: 'Stank Gear',
     faturamentoBase: 1191.73,
-    metaFinanceira: 1675.40,
+    metaFinanceira: 1000.00,
     publicoBase: 14.2,
     metaClientes: 20,
     novos: 4,
@@ -781,14 +781,14 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 1,
     vip: 1,
     site: 4,
-    ticketMedioEsperado: 83.77
+    ticketMedioEsperado: 50.00
   },
   5: {
-    diaNome: 'Sexta-feira (Temáticas)',
+    diaNome: 'Sexta-feira',
     diaKey: 'sexta',
     tema: 'Festas Temáticas Rotativas',
     faturamentoBase: 1497.84,
-    metaFinanceira: 2239.25,
+    metaFinanceira: 1500.00,
     publicoBase: 16.7,
     metaClientes: 25,
     novos: 5,
@@ -797,14 +797,14 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 1,
     vip: 1,
     site: 5,
-    ticketMedioEsperado: 89.57
+    ticketMedioEsperado: 60.00
   },
   6: {
-    diaNome: 'Sábado (Mega Eventos)',
+    diaNome: 'Sábado',
     diaKey: 'sabado',
     tema: 'Principais Eventos do Clube',
     faturamentoBase: 3564.50,
-    metaFinanceira: 4374.00,
+    metaFinanceira: 3000.00,
     publicoBase: 36.7,
     metaClientes: 45,
     novos: 9,
@@ -813,14 +813,14 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 2,
     vip: 2,
     site: 9,
-    ticketMedioEsperado: 97.20
+    ticketMedioEsperado: 66.67
   },
   0: {
-    diaNome: 'Domingo (Matinê/Day)',
+    diaNome: 'Domingo',
     diaKey: 'domingo',
     tema: 'Matinê / Day Party',
     faturamentoBase: 1694.62,
-    metaFinanceira: 1240.95,
+    metaFinanceira: 1000.00,
     publicoBase: 20.4,
     metaClientes: 15,
     novos: 3,
@@ -829,7 +829,7 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 1,
     vip: 1,
     site: 3,
-    ticketMedioEsperado: 82.73
+    ticketMedioEsperado: 66.67
   }
 };
 
@@ -1070,11 +1070,11 @@ export const PARTICIPACAO_CANAIS_2026 = {
 };
 
 export const METAS_PROPORCIONAIS_TIPOS_2026 = {
-  quarta: { balcao: 5, promo: 2, vip: 1, site: 1, novos: 2, membros: 7, total: 9, metaFinanceira: 735.00 },
-  quinta: { balcao: 10, promo: 0, vip: 1, site: 3, novos: 3, membros: 11, total: 14, metaFinanceira: 1550.00 },
-  sexta: { balcao: 12, promo: 1, vip: 1, site: 3, novos: 4, membros: 13, total: 17, metaFinanceira: 1950.00 },
-  sabado: { balcao: 23, promo: 1, vip: 2, site: 11, novos: 8, membros: 29, total: 37, metaFinanceira: 4635.00 },
-  domingo: { balcao: 14, promo: 1, vip: 1, site: 4, novos: 4, membros: 16, total: 20, metaFinanceira: 2200.00 }
+  quarta: { balcao: 10, promo: 1, vip: 1, site: 3, novos: 3, membros: 12, total: 15, metaFinanceira: 880.00 },
+  quinta: { balcao: 14, promo: 1, vip: 1, site: 4, novos: 4, membros: 16, total: 20, metaFinanceira: 1000.00 },
+  sexta: { balcao: 18, promo: 1, vip: 1, site: 5, novos: 5, membros: 20, total: 25, metaFinanceira: 1500.00 },
+  sabado: { balcao: 32, promo: 2, vip: 2, site: 9, novos: 9, membros: 36, total: 45, metaFinanceira: 3000.00 },
+  domingo: { balcao: 10, promo: 1, vip: 1, site: 3, novos: 3, membros: 12, total: 15, metaFinanceira: 1000.00 }
 };
 
 export function getChartDataTiposIngressosAnual() {
