@@ -257,27 +257,27 @@ export function runHomeLogic() {
             const dayOfWeek = targetDate.getDay();
             
             const maxAt = event.estimatedAudience ? Number(event.estimatedAudience) : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeek] ?? (dayOfWeek === 6 ? 60 : 30));
-            const startProof = targetTime - ((dayOfWeek === 6 ? 4 : 2) * 86400000);
+            const startProof = targetTime - (7 * 86400000);
             const endProof = targetTime + 7200000;
             
-            if (now.getTime() > startProof) {
-                const progress = (now.getTime() - startProof) / (endProof - startProof);
-                const at = now.getTime() >= endProof ? maxAt : Math.floor(maxAt * Math.pow(progress, 1.5));
-                
-                document.querySelectorAll(`[id="proof-tag-car-${event.id}"]`).forEach(proofTag => (proofTag as any).style.display = 'flex');
-                const prevAt = w.carouselCurrentAt[event.id] || -1;
-                
-                if (at > 0 && prevAt < at) {
-                    document.querySelectorAll(`[id="p-num-car-${event.id}"]`).forEach(n => {
-                        (n as any).style.transform = 'translateY(-10px)'; (n as any).style.opacity = '0';
-                        setTimeout(() => { 
-                            (n as any).innerText = at; (n as any).style.transform = 'translateY(10px)'; 
-                            void (n as any).offsetWidth; 
-                            (n as any).style.transform = 'translateY(0)'; (n as any).style.opacity = '1'; 
-                        }, 500);
-                    });
-                    w.carouselCurrentAt[event.id] = at;
-                }
+            const basePct = 0.60;
+            let at = Math.floor(maxAt * basePct);
+            if (now.getTime() >= endProof) {
+                at = maxAt;
+            } else if (now.getTime() > startProof) {
+                const progress = Math.min(1, Math.max(0, (now.getTime() - startProof) / (endProof - startProof)));
+                at = Math.floor(maxAt * (basePct + ((1 - basePct) * Math.pow(progress, 1.2))));
+            }
+            at = Math.max(at, Math.floor(maxAt * basePct));
+            
+            document.querySelectorAll(`[id="proof-tag-car-${event.id}"]`).forEach(proofTag => (proofTag as any).style.display = 'flex');
+            const prevAt = w.carouselCurrentAt[event.id] || -1;
+            
+            if (at > 0 && prevAt !== at) {
+                document.querySelectorAll(`[id="p-num-car-${event.id}"]`).forEach(n => {
+                    (n as any).innerText = at;
+                });
+                w.carouselCurrentAt[event.id] = at;
             }
         });
 
@@ -311,23 +311,25 @@ export function runHomeLogic() {
             const dayOfWeekB = targetDateBanner.getDay();
             
             const maxAtB = w.bannerEventData.estimatedAudience ? Number(w.bannerEventData.estimatedAudience) : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeekB] ?? (dayOfWeekB === 6 ? 60 : (dayOfWeekB === 3 || dayOfWeekB === 4 ? 20 : 30)));
-            const startProofB = targetDateBanner.getTime() - ((dayOfWeekB === 6 ? 4 : 2) * 86400000);
+            const startProofB = targetDateBanner.getTime() - (7 * 86400000);
             const endProofB = targetDateBanner.getTime() + 7200000;
-            if (now.getTime() > startProofB) {
-                let progressB = Math.min(1, Math.max(0, (now.getTime() - startProofB) / (endProofB - startProofB)));
-                let atB = now.getTime() >= endProofB ? maxAtB : Math.floor(maxAtB * Math.pow(progressB, 1.5));
-                if (atB > 0) {
-                    const pTag = document.getElementById('proofTagBannerWrapper');
-                    if(pTag) pTag.style.display = 'flex';
-                    if(!w.currentBannerAt) {
-                        const pText = document.getElementById('proofTextBanner');
-                        if(pText) pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
-                        w.currentBannerAt = atB;
-                    } else if(w.currentBannerAt < atB) {
-                        const n = document.getElementById('p-num-banner');
-                        if(n) { n.style.transform = 'translateY(-10px)'; n.style.opacity = '0'; setTimeout(() => { n.innerText = atB.toString(); n.style.transform = 'translateY(10px)'; void n.offsetWidth; n.style.transform = 'translateY(0)'; n.style.opacity = '1'; w.currentBannerAt = atB; }, 500); }
-                    }
-                }
+            
+            const basePctB = 0.65;
+            let atB = Math.floor(maxAtB * basePctB);
+            if (now.getTime() >= endProofB) {
+                atB = maxAtB;
+            } else if (now.getTime() > startProofB) {
+                const progressB = Math.min(1, Math.max(0, (now.getTime() - startProofB) / (endProofB - startProofB)));
+                atB = Math.floor(maxAtB * (basePctB + ((1 - basePctB) * Math.pow(progressB, 1.2))));
+            }
+            atB = Math.max(atB, Math.floor(maxAtB * basePctB));
+            
+            const pTag = document.getElementById('proofTagBannerWrapper');
+            if(pTag) pTag.style.display = 'flex';
+            if(!w.currentBannerAt || w.currentBannerAt !== atB) {
+                const pText = document.getElementById('proofTextBanner');
+                if(pText) pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
+                w.currentBannerAt = atB;
             }
         }
     };

@@ -131,6 +131,23 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       } else if (payload.imageUrl) {
         payload.socialShareImage = payload.imageUrl;
       }
+      // Auto-preenchimento obrigatório e inteligente de redes sociais / thumbnail
+      if (!payload.socialShareTitle && payload.title) {
+        const emojiStr = payload.emoji ? `${payload.emoji} ` : '';
+        payload.socialShareTitle = `${emojiStr}${payload.title} | RG Bar Club`;
+      }
+      if (!payload.socialShareDesc) {
+        const parts: string[] = [];
+        if (payload.description) parts.push(payload.description.trim());
+        if (payload.highlight && !payload.description?.includes(payload.highlight)) {
+          parts.push(`Destaque da noite: ${payload.highlight.trim()}`);
+        }
+        if (payload.hashtags || payload.tags) {
+          const tagsStr = (payload.hashtags || payload.tags || '').replace(/,/g, ' ').split(' ').filter(Boolean).map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
+          if (tagsStr) parts.push(tagsStr);
+        }
+        payload.socialShareDesc = parts.join('\n\n') || payload.description || `Confira ${payload.title} no RG Bar Club.`;
+      }
       if (payload.dateImages && typeof payload.dateImages === 'object') {
         const cleanedDateImages: Record<string, string> = {};
         for (const [k, v] of Object.entries(payload.dateImages)) {
@@ -880,11 +897,21 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                     <button
                       type="button"
                       onClick={() => {
-                        setFormData((prev: any) => ({ ...prev, socialShareDesc: prev.description || "" }));
+                        const parts: string[] = [];
+                        if (formData.description) parts.push(formData.description.trim());
+                        if (formData.highlight && !formData.description?.includes(formData.highlight)) {
+                          parts.push(`Destaque da noite: ${formData.highlight.trim()}`);
+                        }
+                        if (formData.hashtags || formData.tags) {
+                          const tagsStr = (formData.hashtags || formData.tags || '').replace(/,/g, ' ').split(' ').filter(Boolean).map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
+                          if (tagsStr) parts.push(tagsStr);
+                        }
+                        const combined = parts.join('\n\n') || formData.description || "";
+                        setFormData((prev: any) => ({ ...prev, socialShareDesc: combined }));
                       }}
                       className="text-[#ff4d00] hover:text-white font-oswald text-xs uppercase underline tracking-wider cursor-pointer"
                     >
-                      COPIAR NOVAMENTE A DESCRIÇÃO DA NOITE
+                      COMPOR DESCRIÇÃO COMPLETA (TEXTO + DESTAQUE + HASHTAGS)
                     </button>
                   </div>
                   <textarea

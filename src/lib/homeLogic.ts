@@ -402,7 +402,8 @@ export function initHomeLogic() {
       const tagHtml = special ? `<span class="px-2 py-0.5 border bg-black/60 font-oswald text-[10px] tracking-widest uppercase" style="border-color: ${ev.color}; color: white; border-width: 0.5px;">${special.text}</span>` : '';
       const proximoBadge = diasAvanco > 0 ? `<span class="px-2 py-0.5 border border-[#ff4d00]/60 bg-[#ff4d00]/15 text-[#ff4d00] font-oswald text-[11px] font-bold tracking-wider uppercase shadow-[0_0_10px_rgba(255,77,0,0.25)]">PRÓXIMO EVENTO</span>` : '';
       const txtDia = document.getElementById('txtDia'); if(txtDia) txtDia.innerHTML = `<div class="flex items-center flex-wrap gap-x-3 gap-y-1 w-full"><span class="bg-transparent text-[#ff4d00] text-[15px] md:text-[16px] font-bold tracking-wider shrink-0">${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}</span><span class="text-white tracking-widest text-[15px] md:text-[16px] shrink-0 uppercase">${textoDia}</span>${proximoBadge}${tagHtml}</div>`;
-      const txtTit = document.getElementById('txtTitulo'); if(txtTit) txtTit.innerText = ev.title;
+      const emojiStr = ev.emoji ? `${ev.emoji} ` : (ev.rawEvent?.emoji ? `${ev.rawEvent.emoji} ` : '');
+       const txtTit = document.getElementById('txtTitulo'); if(txtTit) txtTit.innerText = `${emojiStr}${ev.title}`;
       const txtDesc = document.getElementById('txtDescricao'); if(txtDesc) txtDesc.innerText = ev.desc;
       
       const txtHor = document.getElementById('txtHorario'); if(txtHor) {
@@ -421,23 +422,44 @@ export function initHomeLogic() {
           `;
       }
       
-      const prices = ev.price.split(' | ');
-      const txtVS = document.getElementById('txtValorSite'); if(txtVS) txtVS.innerText = `${prices[0]} - ANTECIPADO`;
-      const txtVB = document.getElementById('txtValorBalcao'); if(txtVB) txtVB.innerText = `${prices[1]} - NO BALCÃO`;
+      const pAdv = ev.priceAdvance || ev.rawEvent?.priceAdvance;
+      const pDoor = ev.priceDoor || ev.rawEvent?.priceDoor;
+      const txtVS = document.getElementById('txtValorSite'); 
+      if(txtVS) {
+          const valAdv = pAdv ? Number(pAdv) : 50;
+          txtVS.innerHTML = `R$ ${valAdv.toFixed(2).replace('.', ',')} <span class="text-[11px] font-bold uppercase tracking-widest text-[#39b54a] ml-1.5 drop-shadow-[0_0_8px_rgba(57,181,74,0.4)]">ANTECIPADO</span>`;
+      }
+      const txtVB = document.getElementById('txtValorBalcao'); 
+      if(txtVB) {
+          const valDoor = pDoor ? Number(pDoor) : 60;
+          txtVB.innerHTML = `R$ ${valDoor.toFixed(2).replace('.', ',')} <span class="text-[10px] uppercase tracking-widest text-gray-500 ml-1 font-normal">NO BALCÃO</span>`;
+      }
 
       const txtDest = document.getElementById('txtDestaque'); if(txtDest) txtDest.innerText = ev.highlight || '--';
       const txtPub = document.getElementById('txtPublico'); if(txtPub) txtPub.innerText = ev.audience || '--';
       
+      const desafioWrap = document.getElementById('desafio-info-wrapper');
       const txtDesafio = document.getElementById('txtDesafio');
-      if (txtDesafio) {
-          txtDesafio.innerText = ev.desafio || '--';
+      const desafioVal = ev.desafio || ev.rawEvent?.desafio || ev.rawEvent?.challenge;
+      if (txtDesafio && desafioWrap) {
+          if (desafioVal && desafioVal.trim() && desafioVal !== '--') {
+              desafioWrap.style.display = 'block';
+              txtDesafio.innerText = desafioVal;
+          } else {
+              desafioWrap.style.display = 'none';
+          }
       }
 
       const promoInfoWrap = document.getElementById('promo-info-wrapper');
       const txtPromo = document.getElementById('txtPromo');
+      const promoVal = ev.promo || ev.rawEvent?.promo;
       if (promoInfoWrap && txtPromo) {
-          promoInfoWrap.style.display = 'block';
-          txtPromo.innerText = ev.promo || '--';
+          if (promoVal && promoVal.trim() && promoVal !== '--') {
+              promoInfoWrap.style.display = 'block';
+              txtPromo.innerText = promoVal;
+          } else {
+              promoInfoWrap.style.display = 'none';
+          }
       }
       
       const promoWrapper = document.getElementById('containerPromoWrapper');
@@ -622,7 +644,7 @@ export function initHomeLogic() {
                       <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to bottom, ${event.color}20 0%, #000000 90%);"></div>
                       
                       <div class="absolute top-3 left-0 right-3 flex justify-between gap-2 z-20 pointer-events-none">
-                          <div id="proof-tag-car-${event.id}" class="bg-[#0c0c0c]/90 backdrop-blur-sm border border-white/5 px-2.5 py-1.5 flex items-center gap-2 shadow-xl ml-3" style="display: none">
+                          <div id="proof-tag-car-${event.id}" class="bg-[#0c0c0c]/90 backdrop-blur-sm border border-white/5 px-2.5 py-1.5 flex items-center gap-2 shadow-xl ml-3" style="display: flex">
                               <span class="w-1.5 h-1.5 rounded-full bg-[#39b54a] drop-shadow-[0_0_5px_rgba(57,181,74,0.8)] animate-pulse"></span>
                               <span class="font-oswald text-[9px] text-white tracking-wider uppercase mt-[1px]"><span id="p-num-car-${event.id}" class="carousel-num-roll" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">0</span> INTERESSADOS</span>
                           </div>

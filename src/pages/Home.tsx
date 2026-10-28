@@ -179,6 +179,12 @@ export function Home() {
                  time: `${selected.startTime || '18:00'} às ${selected.endTime || '23:00'}`,
                  startTime: selected.startTime || '18:00',
                  endTime: selected.endTime || '23:00',
+                  emoji: selected.emoji || '🔥',
+                  infoFrequencia: selected.infoFrequencia || '',
+                  priceAdvance: selected.priceAdvance || '50',
+                  priceDoor: selected.priceDoor || '60',
+                  estimatedAudience: selected.estimatedAudience || '',
+                  hashtags: selected.hashtags || '',
                  img: (() => {
                       const yearStr = year.toString();
                       const monthStr = String(month + 1).padStart(2, '0');

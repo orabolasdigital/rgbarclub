@@ -382,7 +382,7 @@ export function Agenda() {
         </div>
 
         <div className="relative z-10 flex flex-col items-center justify-end h-full p-2 md:p-3 pb-2 text-center w-full mt-auto bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-           <h4 className="font-oswald text-[22px] md:text-[16px] font-semibold uppercase leading-tight mb-2 max-w-[95%] truncate drop-shadow-sm whitespace-nowrap" style={{color: color}}>{ev.title}</h4>
+           <h4 className="font-oswald text-[22px] md:text-[16px] font-semibold uppercase leading-tight mb-2 max-w-[95%] truncate drop-shadow-sm whitespace-nowrap" style={{color: color}}>{ev.emoji ? `${ev.emoji} ` : ''}{ev.title}</h4>
            {!isPast && (
               <div className="w-full mt-1 py-1.5 md:py-1 font-oswald uppercase tracking-widest text-[11px] md:text-[10px] font-medium transition-all shadow-sm bg-black/40 backdrop-blur-md border border-[#ff4d00]/50 hover:bg-[#ff4d00] hover:border-[#ff4d00] group/btn">
                  <span className="text-[#ff4d00] group-hover/btn:text-black transition-colors pointer-events-none drop-shadow-sm">Saiba Mais</span>

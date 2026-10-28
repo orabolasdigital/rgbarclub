@@ -276,13 +276,16 @@ export function EventDetails() {
              const startProof = targetTime - ((dayOfWeek === 6 ? 4 : 2) * 86400000);
              const endProof = targetTime + 7200000;
 
-             if (now.getTime() > startProof) {
+             const basePct = 0.65;
+             let at = Math.floor(maxAt * basePct);
+             if (now.getTime() >= endProof) {
+                 at = maxAt;
+             } else if (now.getTime() > startProof) {
                  const progress = Math.min(1, Math.max(0, (now.getTime() - startProof) / (endProof - startProof)));
-                 const at = now.getTime() >= endProof ? maxAt : Math.floor(maxAt * Math.pow(progress, 1.5));
-                 if (at > 0) {
-                     setSocialProof(at);
-                 }
+                 at = Math.floor(maxAt * (basePct + ((1 - basePct) * Math.pow(progress, 1.2))));
              }
+             at = Math.max(at, Math.floor(maxAt * basePct));
+             setSocialProof(at);
           }
         }
       } catch (e: any) {
@@ -592,7 +595,7 @@ export function EventDetails() {
               }}
               title={event.title}
             >
-              {event.title}
+              {event.emoji ? `${event.emoji} ` : ''}{event.title}
             </h1>
           </div>
 
@@ -619,7 +622,109 @@ export function EventDetails() {
       {/* Main Content Sections */}
       <section className="w-full max-w-[1000px] mx-auto px-4 py-6 md:py-16 flex flex-col gap-6 md:gap-12 relative z-20 mt-6 md:mt-[-180px]">
         
-        {/* DETALHES DO EVENTO (Ficha Técnica & Conteúdo do Evento Cadastrado) - REMOVED AS REQUESTED * /}
+{/* DETALHES DO EVENTO (Ficha Técnica & Conteúdo do Evento Cadastrado) */}
+        {(event.description || event.highlight || event.challenge || event.promotion || (event as any).audience) && (
+          <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-rg-orange/30 transition-colors shadow-2xl">
+            <div className="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
+              <div className="flex items-center gap-3">
+                <i className="ph ph-sparkle text-2xl text-rg-orange"></i>
+                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">
+                  Informações da Noite
+                </h3>
+              </div>
+              {(event as any).audience && (
+                <div className="inline-flex items-center gap-2 bg-[#ff4d00]/10 border border-[#ff4d00]/30 px-3 py-1 text-xs font-oswald text-[#ff4d00] uppercase tracking-wider rounded">
+                  <i className="ph ph-users-three"></i>
+                  <span>Público: {(event as any).audience}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              {/* Valores Comparativos: Antecipado vs Portaria */}
+              <div className="bg-white/[0.02] border border-white/5 p-4 rounded-lg flex flex-col justify-center">
+                <span className="text-xs font-oswald uppercase tracking-widest text-white/50 mb-1">Entrada Antecipada (Online)</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-alfa text-white tracking-wider">
+                    R$ {Number(event.priceAdvance || 50).toFixed(2).replace('.', ',')}
+                  </span>
+                  {event.priceDoor && Number(event.priceDoor) > Number(event.priceAdvance || 50) && (
+                    <span className="text-xs font-oswald bg-[#39b54a]/20 border border-[#39b54a]/40 text-[#39b54a] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+                      Economize R$ {(Number(event.priceDoor) - Number(event.priceAdvance || 50)).toFixed(0)}
+                    </span>
+                  )}
+                </div>
+                {event.priceDoor && (
+                  <span className="text-xs font-oswald text-white/40 mt-1 uppercase tracking-wider">
+                    Na portaria: R$ {Number(event.priceDoor).toFixed(2).replace('.', ',')}
+                  </span>
+                )}
+              </div>
+
+              {/* Horários Oficiais */}
+              <div className="bg-white/[0.02] border border-white/5 p-4 rounded-lg flex flex-col justify-center">
+                <span className="text-xs font-oswald uppercase tracking-widest text-white/50 mb-1">Horário de Funcionamento</span>
+                <div className="flex items-center gap-2 text-white font-oswald text-lg">
+                  <i className="ph ph-clock text-rg-orange"></i>
+                  <span>{event.time || event.startTime || '18:00'} às {event.endTime || '23:00'}</span>
+                </div>
+                <span className="text-xs font-oswald text-white/40 mt-1 uppercase tracking-wider">
+                  Entrada permitida até {event.endTime ? parseInt(event.endTime.split(':')[0]) - 1 + ':00' : '22:00'}
+                </span>
+              </div>
+            </div>
+
+            {/* Destaque & Descrição */}
+            {event.highlight && (
+              <div className="mb-4 bg-[#ff4d00]/5 border-l-2 border-[#ff4d00] p-4">
+                <span className="text-xs font-oswald text-[#ff4d00] uppercase tracking-widest block mb-1">Destaque da Noite</span>
+                <p className="text-white/90 text-sm leading-relaxed font-sans">{event.highlight}</p>
+              </div>
+            )}
+
+            {event.description && (
+              <div className="mb-6">
+                <p className="text-white/80 text-sm md:text-base leading-relaxed font-sans whitespace-pre-line">
+                  {event.description}
+                </p>
+              </div>
+            )}
+
+            {/* Desafio da Noite & Promoção */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {event.challenge && (
+                <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
+                  <i className="ph ph-fire text-2xl text-rg-orange shrink-0 mt-0.5"></i>
+                  <div>
+                    <h4 className="text-xs font-oswald uppercase tracking-widest text-rg-orange mb-1">Desafio da Noite</h4>
+                    <p className="text-white/80 text-xs md:text-sm">{event.challenge}</p>
+                  </div>
+                </div>
+              )}
+
+              {event.promotion && (
+                <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
+                  <i className="ph ph-tag text-2xl text-[#39b54a] shrink-0 mt-0.5"></i>
+                  <div>
+                    <h4 className="text-xs font-oswald uppercase tracking-widest text-[#39b54a] mb-1">Promoção Especial</h4>
+                    <p className="text-white/80 text-xs md:text-sm">{event.promotion}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Hashtags */}
+            {(event as any).hashtags && (
+              <div className="mt-6 pt-4 border-t border-white/5 flex flex-wrap gap-2">
+                {String((event as any).hashtags).split(' ').filter(Boolean).map((ht, idx) => (
+                  <span key={idx} className="text-xs font-oswald text-white/40 hover:text-rg-orange transition-colors">
+                    {ht.startsWith('#') ? ht : '#' + ht}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Row 1: Included & Separated */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
