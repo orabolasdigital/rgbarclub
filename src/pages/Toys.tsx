@@ -139,7 +139,7 @@ export function Toys() {
            const filtered = docs.filter((p: any) => {
               const assigned = (p.grupo || '').split(',').map((g: string) => g.trim());
               const cat = (p.categoria || p.category || '').toLowerCase().trim();
-              return (assigned.includes('/toys') || cat === 'toys') && p.showOnSite !== false;
+              return (assigned.includes('/toys') || cat === 'toys') && p.showOnSite !== false && p.ativo !== false && !p.oculto && p.status !== 'inativo' && !p.hideFromSite;
            });
            
             if (filtered.length > 0) {

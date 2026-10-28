@@ -558,7 +558,7 @@ export function PDVConsumo({
         if (!sPdv.empty) {
           sPdv.docs.forEach((d) => {
             const data = d.data();
-            if (data.hideFromPDV === true) {
+            if (data.hideFromPDV === true || data.ativo === false || data.oculto === true || data.status === 'inativo') {
               return; 
             }
             list.push({

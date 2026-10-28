@@ -22,7 +22,7 @@ export function Cardapio() {
         const allowedCats = ["Cervejas", "Refrigerantes", "Coquetéis", "Drinks", "Doses", "Sucos e Águas", "Águas", "Energéticos", "Serviços"];
         
         let menuProds = allProds.filter(p => {
-           if (p.hideFromSite) return false;
+           if (p.hideFromSite || p.ativo === false || p.oculto === true || p.status === 'inativo' || p.showOnSite === false) return false;
            
            if (allowedCats.includes(p.categoria)) return true;
            // Fallback for group

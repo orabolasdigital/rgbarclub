@@ -8,6 +8,8 @@ export function AdminBarConfig({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<'todos' | 'cardapio' | 'combos' | 'toys'>('todos');
   const [busca, setBusca] = useState('');
   const [filterTag, setFilterTag] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'todos' | 'ativos' | 'inativos'>('todos');
+  const [counts, setCounts] = useState<{ total: number; active: number; inactive: number }>({ total: 0, active: 0, inactive: 0 });
   const [categorias, setCategorias] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -15,10 +17,24 @@ export function AdminBarConfig({ onBack }: { onBack: () => void }) {
 
   const consolidadoRef = useRef<any>(null);
 
-  const handleStateChange = (state: { saving: boolean; isSaved: boolean; categoriasMenu: string[] }) => {
+  const handleStateChange = (state: { 
+    saving: boolean; 
+    isSaved: boolean; 
+    categoriasMenu: string[];
+    totalCount?: number;
+    activeCount?: number;
+    inactiveCount?: number;
+  }) => {
     setSaving(state.saving);
     setIsSaved(state.isSaved);
     setCategorias(state.categoriasMenu || []);
+    if (state.totalCount !== undefined) {
+      setCounts({
+        total: state.totalCount,
+        active: state.activeCount || 0,
+        inactive: state.inactiveCount || 0
+      });
+    }
   };
 
   return (
@@ -110,6 +126,46 @@ export function AdminBarConfig({ onBack }: { onBack: () => void }) {
                </button>
             </div>
          </div>
+
+         {/* FILTRO DE STATUS (TODOS / ATIVOS / INATIVOS) */}
+         <div className="flex items-center gap-2 pt-3 border-t border-white/5 flex-wrap">
+            <span className="text-xs font-oswald text-gray-400 uppercase tracking-wider mr-2">Filtrar por Status:</span>
+            <button
+               type="button"
+               onClick={() => setStatusFilter('todos')}
+               className={`px-3 py-1 rounded text-xs font-oswald uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                  statusFilter === 'todos' 
+                     ? 'bg-white text-black font-bold shadow' 
+                     : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+               }`}
+            >
+               Todos <span className="text-[10px] opacity-75 font-mono">({counts.total})</span>
+            </button>
+            <button
+               type="button"
+               onClick={() => setStatusFilter('ativos')}
+               className={`px-3 py-1 rounded text-xs font-oswald uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                  statusFilter === 'ativos' 
+                     ? 'bg-emerald-500 text-black font-bold shadow-[0_0_10px_rgba(16,185,129,0.4)]' 
+                     : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+               }`}
+            >
+               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+               Ativos <span className="text-[10px] opacity-75 font-mono">({counts.active})</span>
+            </button>
+            <button
+               type="button"
+               onClick={() => setStatusFilter('inativos')}
+               className={`px-3 py-1 rounded text-xs font-oswald uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                  statusFilter === 'inativos' 
+                     ? 'bg-zinc-300 text-black font-bold shadow' 
+                     : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:bg-zinc-700 hover:text-zinc-200'
+               }`}
+            >
+               <span className="w-2 h-2 rounded-full bg-zinc-500" />
+               Inativos <span className="text-[10px] opacity-75 font-mono">({counts.inactive})</span>
+            </button>
+         </div>
       </div>
 
       <div className="mb-6 shrink-0 custom-scrollbar pb-2">
@@ -137,6 +193,7 @@ export function AdminBarConfig({ onBack }: { onBack: () => void }) {
             hideActionsInternal={true}
             externalBusca={busca}
             externalFilterTag={filterTag}
+            externalStatusFilter={statusFilter}
             onStateChange={handleStateChange}
             useSidePanelEdit={true}
          />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle, Pencil, Copy } from '@phosphor-icons/react';
-import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { getMetricasEstoqueSazonal, MESES_NOMES } from '../../../data/historicoProdutosBar';
 
@@ -171,6 +171,7 @@ export const PDVProdutosConsolidado = forwardRef(({
   hideActionsInternal = false,
   externalBusca,
   externalFilterTag,
+  externalStatusFilter,
   onStateChange,
   useSidePanelEdit = false
 }: { 
@@ -183,7 +184,8 @@ export const PDVProdutosConsolidado = forwardRef(({
   hideActionsInternal?: boolean,
   externalBusca?: string,
   externalFilterTag?: string,
-  onStateChange?: (state: { saving: boolean, isSaved: boolean, categoriasMenu: string[] }) => void,
+  externalStatusFilter?: 'todos' | 'ativos' | 'inativos',
+  onStateChange?: (state: { saving: boolean, isSaved: boolean, categoriasMenu: string[], totalCount?: number, activeCount?: number, inactiveCount?: number }) => void,
   useSidePanelEdit?: boolean
 }, ref) => {
   const resolvedGroup = fixedGroup || (groupScope === "bar" ? "/cardápio" : groupScope === "loja" ? "/loja" : groupScope);
@@ -196,6 +198,7 @@ export const PDVProdutosConsolidado = forwardRef(({
   const [isSaved, setIsSaved] = useState(false);
   const [configComboId, setConfigComboId] = useState<string | null>(null);
   const [openGroupDropdownId, setOpenGroupDropdownId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'todos' | 'ativos' | 'inativos'>('todos');
   const [buscaCombo, setBuscaCombo] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -204,6 +207,52 @@ export const PDVProdutosConsolidado = forwardRef(({
   const [categoriasMenu, setCategoriasMenu] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingItem, setEditingItem] = useState<any | null>(null);
+
+  const toggleProductStatus = async (e: React.MouseEvent, p: any) => {
+    e.stopPropagation();
+    const currentAtivo = p.ativo !== false && !p.oculto && p.status !== 'inativo';
+    const novoAtivo = !currentAtivo;
+
+    setProdutos(prev => prev.map(item => {
+      if (item.id === p.id) {
+        return {
+          ...item,
+          ativo: novoAtivo,
+          oculto: !novoAtivo,
+          status: novoAtivo ? 'ativo' : 'inativo',
+          hideFromPDV: !novoAtivo,
+          hideFromSite: !novoAtivo,
+          showOnSite: novoAtivo
+        };
+      }
+      return item;
+    }));
+
+    if (editingItem && editingItem.id === p.id) {
+      setEditingItem((prev: any) => ({
+        ...prev,
+        ativo: novoAtivo,
+        oculto: !novoAtivo,
+        status: novoAtivo ? 'ativo' : 'inativo',
+        hideFromPDV: !novoAtivo,
+        hideFromSite: !novoAtivo,
+        showOnSite: novoAtivo
+      }));
+    }
+
+    try {
+      await updateDoc(doc(db, 'pdv_produtos', p.id), {
+        ativo: novoAtivo,
+        oculto: !novoAtivo,
+        status: novoAtivo ? 'ativo' : 'inativo',
+        hideFromPDV: !novoAtivo,
+        hideFromSite: !novoAtivo,
+        showOnSite: novoAtivo
+      });
+    } catch (err) {
+      console.error('Erro ao atualizar status no Firestore:', err);
+    }
+  };
 
   const duplicateProduct = (e: React.MouseEvent, p: any) => {
     e.stopPropagation();
