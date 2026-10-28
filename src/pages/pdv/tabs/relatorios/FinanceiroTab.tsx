@@ -1,7 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { TabProps } from './types';
+import { 
+  RANKING_MEIOS_PAGAMENTO_5_ANOS, 
+  RESUMO_MEIOS_PAGAMENTO_5_ANOS,
+  HISTORICO_MEIOS_PAGAMENTO_POR_ANO,
+  formatarBRL 
+} from '../../../../data/historicoFaturamento';
+import { CreditCard, Coins, Calendar, CheckCircle } from '@phosphor-icons/react';
 
 export function FinanceiroTab({ data }: TabProps) {
+  const [meiosView, setMeiosView] = useState<'periodo' | 'historico_5anos'>('historico_5anos');
+  const [anoHistoricoMeios, setAnoHistoricoMeios] = useState<'2026' | '2025' | '2024' | '2023' | '2022' | 'todos'>('todos');
   const metrics = useMemo(() => {
     let total = 0;
     const paymentForms: Record<string, number> = {};
@@ -106,17 +115,63 @@ export function FinanceiroTab({ data }: TabProps) {
        </div>
 
        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl">
-             <h3 className="font-oswald uppercase text-white tracking-widest mb-4">Vendas por Forma de Pagamento</h3>
-             <div className="flex flex-col gap-2">
-                {metrics.paymentForms.map(([k, v]) => (
-                   <div key={k} className="flex justify-between border-b border-white/5 py-2">
-                      <span className="text-gray-300 text-sm">{k}</span>
-                      <span className="text-[#ff4d00] font-bold">R$ {v.toFixed(2).replace('.',',')}</span>
+          <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl flex flex-col justify-between">
+             <div>
+                <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+                   <h3 className="font-oswald uppercase text-white tracking-widest text-sm flex items-center gap-2">
+                      <CreditCard size={18} className="text-[#ff4d00]" /> Meios de Pagamento
+                   </h3>
+                   <div className="flex bg-black p-0.5 rounded border border-white/10 text-[10px] font-oswald uppercase">
+                      <button
+                         onClick={() => setMeiosView('historico_5anos')}
+                         className={`px-2 py-1 rounded ${meiosView === 'historico_5anos' ? 'bg-[#ff4d00] text-black font-bold' : 'text-gray-400 hover:text-white'}`}
+                      >
+                         5 Anos (Oficial)
+                      </button>
+                      <button
+                         onClick={() => setMeiosView('periodo')}
+                         className={`px-2 py-1 rounded ${meiosView === 'periodo' ? 'bg-[#ff4d00] text-black font-bold' : 'text-gray-400 hover:text-white'}`}
+                      >
+                         Período Filtro
+                      </button>
                    </div>
-                ))}
-                {metrics.paymentForms.length === 0 && (
-                   <p className="text-gray-500 text-sm italic py-4">Sem registros no período.</p>
+                </div>
+
+                {meiosView === 'historico_5anos' ? (
+                   <div className="flex flex-col gap-3">
+                      <div className="text-[11px] text-gray-400 font-barlow">
+                         Ranking histórico oficial (2022 a 2026) consolidado em 5 categorias:
+                      </div>
+                      {RANKING_MEIOS_PAGAMENTO_5_ANOS.map((rk) => (
+                         <div key={rk.nome} className="flex flex-col border-b border-white/5 pb-2">
+                            <div className="flex justify-between items-center text-xs">
+                               <span className="text-gray-200 font-medium flex items-center gap-1.5">
+                                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: rk.cor }}></span>
+                                  {rk.nome}
+                               </span>
+                               <span className="font-mono font-bold" style={{ color: rk.cor }}>
+                                  {formatarBRL(rk.total)}
+                               </span>
+                            </div>
+                            <div className="flex justify-between items-center text-[10px] text-gray-400 mt-1">
+                               <span>#{rk.posicao} mais utilizado</span>
+                               <span className="font-bold">{rk.percentual.toFixed(1)}% do total</span>
+                            </div>
+                         </div>
+                      ))}
+                   </div>
+                ) : (
+                   <div className="flex flex-col gap-2">
+                      {metrics.paymentForms.map(([k, v]) => (
+                         <div key={k} className="flex justify-between border-b border-white/5 py-2">
+                            <span className="text-gray-300 text-sm">{k}</span>
+                            <span className="text-[#ff4d00] font-bold">R$ {v.toFixed(2).replace('.',',')}</span>
+                         </div>
+                      ))}
+                      {metrics.paymentForms.length === 0 && (
+                         <p className="text-gray-500 text-sm italic py-4">Sem registros no período.</p>
+                      )}
+                   </div>
                 )}
              </div>
           </div>

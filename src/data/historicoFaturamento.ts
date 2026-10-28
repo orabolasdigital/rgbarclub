@@ -1319,3 +1319,261 @@ export const TOP_5_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
     ticketMedio: 77.84
   }
 ];
+
+
+// ==========================================
+// HISTÓRICO DE MEIOS DE PAGAMENTO (2022–2026)
+// Padrão consolidado em 5 categorias oficiais:
+// 1. Crédito (Cartões de crédito)
+// 2. Débito (Cartões de débito)
+// 3. PIX / Transferência (PIX e transferências bancárias)
+// 4. Dinheiro (Pagamentos em espécie)
+// 5. Site / Antecipado (Contas a receber, outros, adiantamentos e vendas online / antecipadas)
+// ==========================================
+
+export interface MesMeioPagamentoItem {
+  mesNumero: number;
+  mesNome: string;
+  mesAbrev: string;
+  credito: number;
+  debito: number;
+  pix: number;
+  dinheiro: number;
+  siteAntecipado: number;
+  totalMes: number;
+  isFuturo?: boolean;
+}
+
+export interface AnoMeiosPagamentoData {
+  ano: '2022' | '2023' | '2024' | '2025' | '2026';
+  meses: MesMeioPagamentoItem[];
+  totais: {
+    credito: number;
+    debito: number;
+    pix: number;
+    dinheiro: number;
+    siteAntecipado: number;
+    totalGeral: number;
+  };
+  participacaoPct: {
+    credito: number;
+    debito: number;
+    pix: number;
+    dinheiro: number;
+    siteAntecipado: number;
+  };
+  adiantamentosNaoDistribuidos?: number;
+  observacoes?: string;
+}
+
+export const HISTORICO_MEIOS_PAGAMENTO_POR_ANO: Record<'2022' | '2023' | '2024' | '2025' | '2026', AnoMeiosPagamentoData> = {
+  '2022': {
+    ano: '2022',
+    meses: [
+      { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', credito: 2485, debito: 2849, pix: 3076, dinheiro: 2745, siteAntecipado: 1191, totalMes: 12346 },
+      { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', credito: 3521, debito: 3563, pix: 4520, dinheiro: 2595, siteAntecipado: 871, totalMes: 15070 },
+      { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', credito: 4002, debito: 5839, pix: 2634, dinheiro: 2184, siteAntecipado: 865, totalMes: 15524 },
+      { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', credito: 4001, debito: 6009, pix: 3160, dinheiro: 1456, siteAntecipado: 558, totalMes: 15184 },
+      { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', credito: 4595, debito: 4657, pix: 1831, dinheiro: 2153, siteAntecipado: 912, totalMes: 14148 },
+      { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', credito: 5055, debito: 4921, pix: 2279, dinheiro: 1627, siteAntecipado: 1521, totalMes: 15403 },
+      { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', credito: 5055, debito: 4972, pix: 3171, dinheiro: 2934, siteAntecipado: 1394, totalMes: 17526 },
+      { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', credito: 3351, debito: 3462, pix: 2684, dinheiro: 1406, siteAntecipado: 1237, totalMes: 12140 },
+      { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', credito: 4992, debito: 4731, pix: 2094, dinheiro: 1233, siteAntecipado: 797, totalMes: 13847 },
+      { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', credito: 3648, debito: 4022, pix: 2513, dinheiro: 1093, siteAntecipado: 2034, totalMes: 13310 },
+      { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', credito: 6270, debito: 4126, pix: 1284, dinheiro: 2509, siteAntecipado: 875, totalMes: 15064 },
+      { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', credito: 3565, debito: 5164, pix: 1828, dinheiro: 1803, siteAntecipado: 275, totalMes: 12635 }
+    ],
+    totais: {
+      credito: 50540,
+      debito: 54315,
+      pix: 31074,
+      dinheiro: 23738,
+      siteAntecipado: 12530,
+      totalGeral: 172197
+    },
+    participacaoPct: {
+      credito: 29.35,
+      debito: 31.54,
+      pix: 18.05,
+      dinheiro: 13.79,
+      siteAntecipado: 7.27
+    },
+    observacoes: 'Ano base com liderança de Débito (31,5%) e forte uso de PIX (18,1%).'
+  },
+  '2023': {
+    ano: '2023',
+    meses: [
+      { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', credito: 4169, debito: 5573, pix: 1999, dinheiro: 2566, siteAntecipado: 896, totalMes: 15203 },
+      { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', credito: 7414, debito: 6227, pix: 1351, dinheiro: 2374, siteAntecipado: 840, totalMes: 18206 },
+      { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', credito: 8472, debito: 7533, pix: 1888, dinheiro: 2906, siteAntecipado: 811, totalMes: 21610 },
+      { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', credito: 8155, debito: 6989, pix: 1672, dinheiro: 1870, siteAntecipado: 1048, totalMes: 19734 },
+      { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', credito: 8353, debito: 7442, pix: 2199, dinheiro: 2574, siteAntecipado: 978, totalMes: 21546 },
+      { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', credito: 7321, debito: 6720, pix: 1309, dinheiro: 3114, siteAntecipado: 958, totalMes: 19422 },
+      { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', credito: 7381, debito: 5974, pix: 1597, dinheiro: 1959, siteAntecipado: 358, totalMes: 17269 },
+      { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', credito: 7266, debito: 8041, pix: 1948, dinheiro: 1767, siteAntecipado: 104, totalMes: 19126 },
+      { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', credito: 9618, debito: 9062, pix: 1730, dinheiro: 2196, siteAntecipado: 127, totalMes: 22733 },
+      { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', credito: 7730, debito: 5780, pix: 2702, dinheiro: 1681, siteAntecipado: 194, totalMes: 18087 },
+      { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', credito: 9966, debito: 8371, pix: 2533, dinheiro: 2354, siteAntecipado: 363, totalMes: 23587 },
+      { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', credito: 11070, debito: 9083, pix: 3067, dinheiro: 4514, siteAntecipado: 556, totalMes: 28290 }
+    ],
+    totais: {
+      credito: 96914,
+      debito: 86795,
+      pix: 23995,
+      dinheiro: 29875,
+      siteAntecipado: 7233,
+      totalGeral: 244812
+    },
+    participacaoPct: {
+      credito: 39.59,
+      debito: 35.45,
+      pix: 9.80,
+      dinheiro: 12.20,
+      siteAntecipado: 2.96
+    },
+    observacoes: 'Inversão histórica: Cartão de Crédito passa a ser o meio #1 mais utilizado (39,6%).'
+  },
+  '2024': {
+    ano: '2024',
+    meses: [
+      { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', credito: 8817, debito: 7138, pix: 1367, dinheiro: 3084, siteAntecipado: 255, totalMes: 20661 },
+      { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', credito: 11223, debito: 5827, pix: 2473, dinheiro: 2944, siteAntecipado: 166, totalMes: 22633 },
+      { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', credito: 15243, debito: 11560, pix: 2783, dinheiro: 2391, siteAntecipado: 178, totalMes: 32155 },
+      { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', credito: 18583, debito: 11282, pix: 3187, dinheiro: 3599, siteAntecipado: 244, totalMes: 36895 },
+      { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', credito: 10503, debito: 9471, pix: 2395, dinheiro: 3266, siteAntecipado: 181.10, totalMes: 25816.10 },
+      { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', credito: 7549, debito: 6410, pix: 1752, dinheiro: 1008, siteAntecipado: 143, totalMes: 16862 },
+      { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', credito: 12178, debito: 8239, pix: 2640, dinheiro: 1142, siteAntecipado: 414, totalMes: 24613 },
+      { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', credito: 14496, debito: 10934, pix: 2526, dinheiro: 1931, siteAntecipado: 342, totalMes: 30229 },
+      { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', credito: 10015, debito: 8275, pix: 1086, dinheiro: 1196, siteAntecipado: 246, totalMes: 20818 },
+      { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', credito: 14113, debito: 10296, pix: 2440, dinheiro: 2327, siteAntecipado: 339, totalMes: 29515 },
+      { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', credito: 8136, debito: 6431, pix: 975, dinheiro: 1903, siteAntecipado: 162.10, totalMes: 17607.10 },
+      { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', credito: 0, debito: 0, pix: 0, dinheiro: 0, siteAntecipado: 0, totalMes: 0, isFuturo: true }
+    ],
+    adiantamentosNaoDistribuidos: 2164.00,
+    totais: {
+      credito: 130856,
+      debito: 95863,
+      pix: 23624,
+      dinheiro: 24791,
+      siteAntecipado: 4834.20,
+      totalGeral: 279968.20
+    },
+    participacaoPct: {
+      credito: 46.74,
+      debito: 34.24,
+      pix: 8.44,
+      dinheiro: 8.85,
+      siteAntecipado: 1.73
+    },
+    observacoes: 'Crédito atinge 46,7% da receita. Inclui R$ 2.164,00 em adiantamentos a distribuir.'
+  },
+  '2025': {
+    ano: '2025',
+    meses: [
+      { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', credito: 2295, debito: 3238, pix: 573, dinheiro: 576, siteAntecipado: 1180.04, totalMes: 7862.04 },
+      { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', credito: 9884, debito: 8353, pix: 2305, dinheiro: 1888, siteAntecipado: 3688.35, totalMes: 26118.35 },
+      { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', credito: 11035, debito: 7867, pix: 1470, dinheiro: 2089, siteAntecipado: 3977.36, totalMes: 26438.36 },
+      { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', credito: 12138, debito: 9856, pix: 2622, dinheiro: 1809, siteAntecipado: 4467.81, totalMes: 30892.81 },
+      { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', credito: 9397, debito: 8526, pix: 2019, dinheiro: 1667, siteAntecipado: 4001.57, totalMes: 25610.57 },
+      { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', credito: 11929, debito: 10875, pix: 1401, dinheiro: 2047, siteAntecipado: 4438.06, totalMes: 30690.06 },
+      { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', credito: 10327, debito: 10754, pix: 1767, dinheiro: 1751, siteAntecipado: 4443.27, totalMes: 29042.27 },
+      { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', credito: 15469, debito: 8739, pix: 2702, dinheiro: 1765, siteAntecipado: 4955.90, totalMes: 33630.90 },
+      { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', credito: 12780, debito: 7421, pix: 1364, dinheiro: 1615, siteAntecipado: 4187.55, totalMes: 27367.55 },
+      { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', credito: 13097, debito: 7267, pix: 2465, dinheiro: 2502, siteAntecipado: 4470.28, totalMes: 29801.28 },
+      { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', credito: 15066, debito: 8826, pix: 1873, dinheiro: 2959, siteAntecipado: 4729.15, totalMes: 33453.15 },
+      { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', credito: 9276, debito: 6725, pix: 1639, dinheiro: 2588, siteAntecipado: 3698.11, totalMes: 23926.11 }
+    ],
+    totais: {
+      credito: 132692,
+      debito: 98447,
+      pix: 22200,
+      dinheiro: 23256,
+      siteAntecipado: 48237.45,
+      totalGeral: 324832.45
+    },
+    participacaoPct: {
+      credito: 40.85,
+      debito: 30.31,
+      pix: 6.83,
+      dinheiro: 7.16,
+      siteAntecipado: 14.85
+    },
+    observacoes: 'Consolidação das Vendas Antecipadas pelo novo sistema (R$ 48.237,45 = 14,85% da receita total).'
+  },
+  '2026': {
+    ano: '2026',
+    meses: [
+      { mesNumero: 1, mesNome: 'Janeiro', mesAbrev: 'Jan', credito: 13715, debito: 7753, pix: 2288, dinheiro: 4016, siteAntecipado: 5062.35, totalMes: 32834.35 },
+      { mesNumero: 2, mesNome: 'Fevereiro', mesAbrev: 'Fev', credito: 11814, debito: 7632, pix: 1271, dinheiro: 2156, siteAntecipado: 4520.15, totalMes: 27393.15 },
+      { mesNumero: 3, mesNome: 'Março', mesAbrev: 'Mar', credito: 16599, debito: 9103, pix: 1633, dinheiro: 3029, siteAntecipado: 5438.89, totalMes: 35802.89 },
+      { mesNumero: 4, mesNome: 'Abril', mesAbrev: 'Abr', credito: 19088, debito: 9993, pix: 2139, dinheiro: 2626, siteAntecipado: 5615.25, totalMes: 39461.25 },
+      { mesNumero: 5, mesNome: 'Maio', mesAbrev: 'Mai', credito: 14447, debito: 6420, pix: 2944, dinheiro: 1897, siteAntecipado: 3852.05, totalMes: 29560.05 },
+      { mesNumero: 6, mesNome: 'Junho', mesAbrev: 'Jun', credito: 14546, debito: 7040, pix: 1625, dinheiro: 2352, siteAntecipado: 4664.96, totalMes: 30227.96 },
+      { mesNumero: 7, mesNome: 'Julho', mesAbrev: 'Jul', credito: 10587, debito: 5443, pix: 1301, dinheiro: 1335, siteAntecipado: 3831.14, totalMes: 22497.14 },
+      { mesNumero: 8, mesNome: 'Agosto', mesAbrev: 'Ago', credito: 15488, debito: 7504, pix: 3765, dinheiro: 3153, siteAntecipado: 5321.56, totalMes: 35231.56 },
+      { mesNumero: 9, mesNome: 'Setembro', mesAbrev: 'Set', credito: 12047, debito: 7360, pix: 1449, dinheiro: 1430, siteAntecipado: 4051.52, totalMes: 26337.52 },
+      { mesNumero: 10, mesNome: 'Outubro', mesAbrev: 'Out', credito: 9536, debito: 7674, pix: 1993, dinheiro: 1009, siteAntecipado: 3553.81, totalMes: 23765.81 },
+      { mesNumero: 11, mesNome: 'Novembro', mesAbrev: 'Nov', credito: 0, debito: 0, pix: 0, dinheiro: 0, siteAntecipado: 5294.66, totalMes: 5294.66, isFuturo: true },
+      { mesNumero: 12, mesNome: 'Dezembro', mesAbrev: 'Dez', credito: 0, debito: 0, pix: 0, dinheiro: 0, siteAntecipado: 4009.48, totalMes: 4009.48, isFuturo: true }
+    ],
+    totais: {
+      credito: 137867,
+      debito: 75922,
+      pix: 20408,
+      dinheiro: 23003,
+      siteAntecipado: 55215.82,
+      totalGeral: 312415.82
+    },
+    participacaoPct: {
+      credito: 44.13,
+      debito: 24.30,
+      pix: 6.53,
+      dinheiro: 7.36,
+      siteAntecipado: 17.67
+    },
+    observacoes: 'Ano de 2026 com consolidação até Outubro realizada. Novembro e Dezembro incluem valores futuros informados.'
+  }
+};
+
+export const RESUMO_MEIOS_PAGAMENTO_5_ANOS = [
+  { ano: '2022', credito: 50540, debito: 54315, pix: 31074, dinheiro: 23738, siteAntecipado: 12530, total: 172197 },
+  { ano: '2023', credito: 96914, debito: 86795, pix: 23995, dinheiro: 29875, siteAntecipado: 7233, total: 244812 },
+  { ano: '2024', credito: 130856, debito: 95863, pix: 23624, dinheiro: 24791, siteAntecipado: 4834.20, total: 279968.20 },
+  { ano: '2025', credito: 132692, debito: 98447, pix: 22200, dinheiro: 23256, siteAntecipado: 48237.45, total: 324832.45 },
+  { ano: '2026', credito: 137867, debito: 75922, pix: 20408, dinheiro: 23003, siteAntecipado: 55215.82, total: 312415.82 }
+];
+
+export const RANKING_MEIOS_PAGAMENTO_5_ANOS = [
+  { posicao: 1, nome: 'Cartão de Crédito', total: 548869, percentual: 41.13, cor: '#00bdae', descricao: 'Meio mais utilizado pelos clientes em toda a série histórica.' },
+  { posicao: 2, nome: 'Cartão de Débito', total: 411342, percentual: 30.83, cor: '#3b82f6', descricao: 'Segundo meio mais utilizado, com uso estável no balcão.' },
+  { posicao: 3, nome: 'Site / Antecipado', total: 128050.47, percentual: 9.59, cor: '#a855f7', descricao: 'Vendas online e antecipadas com forte salto a partir de 2025.' },
+  { posicao: 4, nome: 'Dinheiro em Espécie', total: 124663, percentual: 9.34, cor: '#10b981', descricao: 'Pagamentos em cédulas físicas no caixa da portaria e bar.' },
+  { posicao: 5, nome: 'PIX / Transferência', total: 121301, percentual: 9.09, cor: '#ff4d00', descricao: 'Transferências instantâneas e pagamentos via QR Code PIX.' }
+];
+
+export function getChartDataMeiosPagamentoAnual() {
+  return RESUMO_MEIOS_PAGAMENTO_5_ANOS.map(r => ({
+    ano: r.ano,
+    'Crédito': r.credito,
+    'Débito': r.debito,
+    'PIX / Transf.': r.pix,
+    'Dinheiro': r.dinheiro,
+    'Site / Antecipado': Math.round(r.siteAntecipado),
+    total: Math.round(r.total)
+  }));
+}
+
+export function getChartDataMeiosPagamentoMesAMes(ano: '2022' | '2023' | '2024' | '2025' | '2026') {
+  const dados = HISTORICO_MEIOS_PAGAMENTO_POR_ANO[ano];
+  if (!dados) return [];
+  return dados.meses.map(m => ({
+    mes: m.mesAbrev,
+    'Crédito': m.credito,
+    'Débito': m.debito,
+    'PIX / Transf.': m.pix,
+    'Dinheiro': m.dinheiro,
+    'Site / Antecipado': m.siteAntecipado,
+    total: m.totalMes,
+    isFuturo: m.isFuturo
+  }));
+}

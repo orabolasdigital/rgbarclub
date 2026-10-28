@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { TabProps } from './types';
-import { FileCsv, ChartLineUp, ChartBar, Coins } from '@phosphor-icons/react';
+import { FileCsv, ChartLineUp, ChartBar, Coins, CreditCard, Table } from '@phosphor-icons/react';
 import { 
   ResponsiveContainer, 
   LineChart, 
@@ -14,8 +14,18 @@ import {
   Legend 
 } from 'recharts';
 import { parseDateAny } from '../../../../utils/dateUtils';
+import { 
+  HISTORICO_MEIOS_PAGAMENTO_POR_ANO, 
+  RESUMO_MEIOS_PAGAMENTO_5_ANOS, 
+  RANKING_MEIOS_PAGAMENTO_5_ANOS,
+  getChartDataMeiosPagamentoAnual,
+  getChartDataMeiosPagamentoMesAMes,
+  formatarBRL 
+} from '../../../../data/historicoFaturamento';
 
 export function FaturamentoTab({ data }: TabProps) {
+  const [viewMode, setViewMode] = useState<'faturamento_geral' | 'meios_pagamento'>('faturamento_geral');
+  const [anoMeios, setAnoMeios] = useState<'2026' | '2025' | '2024' | '2023' | '2022' | 'todos'>('todos');
   const [chartType, setChartType] = useState<'linhas' | 'barras'>('linhas');
 
   // 1. Dados mês a mês do histórico consolidado (2022, 2023, 2024 e 2026)
@@ -74,6 +84,25 @@ export function FaturamentoTab({ data }: TabProps) {
       .sort((a,b) => parseDateAny(b.periodo.split('/').reverse().join('-')).getTime() - parseDateAny(a.periodo.split('/').reverse().join('-')).getTime());
   }, [data.caixas, data.comandas]);
 
+    const handleExportMeiosCSV = () => {
+    let csv = "ANO;MES;CREDITO;DEBITO;PIX_TRANSF;DINHEIRO;SITE_ANTECIPADO;TOTAL\n";
+    const anos = ['2022', '2023', '2024', '2025', '2026'] as const;
+    anos.forEach(ano => {
+      const dataAno = HISTORICO_MEIOS_PAGAMENTO_POR_ANO[ano];
+      if (dataAno) {
+        dataAno.meses.forEach(m => {
+          csv += `${ano};${m.mesNome};${m.credito.toFixed(2)};${m.debito.toFixed(2)};${m.pix.toFixed(2)};${m.dinheiro.toFixed(2)};${m.siteAntecipado.toFixed(2)};${m.totalMes.toFixed(2)}\n`;
+        });
+      }
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'historico_meios_pagamento_2022_2026.csv';
+    a.click();
+  };
+
   const handleExportCSV = () => {
     let csv = "MES;2022 (R$);2023 (R$);2024 (R$);2026 (R$)\n";
     monthlyData.forEach(m => {
@@ -89,6 +118,25 @@ export function FaturamentoTab({ data }: TabProps) {
 
   return (
     <div className="flex flex-col gap-8 font-barlow animate-in fade-in">
+       {/* SELETOR DE MODO DE RELATÓRIO */}
+       <div className="flex bg-black p-1.5 rounded-xl border border-white/10 w-fit">
+          <button
+            onClick={() => setViewMode('faturamento_geral')}
+            className={`px-4 py-2 rounded-lg font-oswald text-xs uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
+              viewMode === 'faturamento_geral' ? 'bg-[#ff4d00] text-black font-bold' : 'text-gray-400 hover:text-white'
+            }`}
+          >
+             <ChartLineUp size={16} /> Faturamento & Curvas Anuais
+          </button>
+          <button
+            onClick={() => setViewMode('meios_pagamento')}
+            className={`px-4 py-2 rounded-lg font-oswald text-xs uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
+              viewMode === 'meios_pagamento' ? 'bg-[#ff4d00] text-black font-bold' : 'text-gray-400 hover:text-white'
+            }`}
+          >
+             <CreditCard size={16} /> Meios de Pagamento (2022–2026)
+          </button>
+       </div>
        {/* Controles do Gráfico */}
        <div className="bg-[#111] p-4 rounded border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
           <div className="flex items-center gap-3">

@@ -8,7 +8,10 @@ import {
   TICKETS_MEDIOS_5_ANOS, 
   METAS_MENSAIS_SAZONAIS, 
   TOP_5_EVENTOS_OFICIAIS,
-  ULTIMOS_12_MESES_HISTORICO
+  ULTIMOS_12_MESES_HISTORICO,
+  HISTORICO_MEIOS_PAGAMENTO_POR_ANO,
+  RESUMO_MEIOS_PAGAMENTO_5_ANOS,
+  RANKING_MEIOS_PAGAMENTO_5_ANOS
 } from '../../../../data/historicoFaturamento';
 import { HISTORICO_PRODUTOS_BAR } from '../../../../data/historicoProdutosBar';
 import { RelatoriosData } from './types';
@@ -219,7 +222,10 @@ export function useRelatoriosData() {
       ticketsMedios5Anos: TICKETS_MEDIOS_5_ANOS,
       metasMensaisSazonais: METAS_MENSAIS_SAZONAIS,
       top5EventosOficiais: TOP_5_EVENTOS_OFICIAIS,
-      historicoProdutosBar: HISTORICO_PRODUTOS_BAR
+      historicoProdutosBar: HISTORICO_PRODUTOS_BAR,
+      historicoMeiosPagamento: HISTORICO_MEIOS_PAGAMENTO_POR_ANO,
+      resumoMeiosPagamento5Anos: RESUMO_MEIOS_PAGAMENTO_5_ANOS,
+      rankingMeiosPagamento: RANKING_MEIOS_PAGAMENTO_5_ANOS
     };
   };
 

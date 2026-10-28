@@ -25,7 +25,9 @@ import {
   CalendarCheck,
   Globe,
   Tag,
-  Crown
+  Crown,
+  CreditCard,
+  QrCode
 } from '@phosphor-icons/react';
 import { 
   BarChart, 
@@ -67,7 +69,12 @@ import {
   getChartDataMesAMes,
   getChartDataCrescimentoAnual,
   getChartDataEntradasVsBar,
-  getChartDataMesAMesEntradasBar
+  getChartDataMesAMesEntradasBar,
+  HISTORICO_MEIOS_PAGAMENTO_POR_ANO,
+  RESUMO_MEIOS_PAGAMENTO_5_ANOS,
+  RANKING_MEIOS_PAGAMENTO_5_ANOS,
+  getChartDataMeiosPagamentoAnual,
+  getChartDataMeiosPagamentoMesAMes
 } from '../../../../data/historicoFaturamento';
 
 interface PDVHistoricoMetricasProps {
@@ -76,7 +83,7 @@ interface PDVHistoricoMetricasProps {
 
 export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasProps) {
   const isLight = theme === 'light';
-  const [subTab, setSubTab] = useState<'tabela' | 'dias_semana' | 'tipos_ingresso' | 'entradas_bar' | 'grafico_linhas' | 'grafico_anos'>('tabela');
+  const [subTab, setSubTab] = useState<'tabela' | 'dias_semana' | 'tipos_ingresso' | 'entradas_bar' | 'meios_pagamento' | 'grafico_linhas' | 'grafico_anos'>('tabela');
   const [isExpanded, setIsExpanded] = useState(true);
   const [anoSelecionadoMix, setAnoSelecionadoMix] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
   
@@ -87,6 +94,8 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
 
   // Estado para tipos de ingressos
   const [anoTiposIngresso, setAnoTiposIngresso] = useState<'2026' | '2025' | '2024' | '2023' | '2022'>('2026');
+  const [anoMeiosPagamento, setAnoMeiosPagamento] = useState<'2026' | '2025' | '2024' | '2023' | '2022' | 'todos'>('todos');
+  const [modoVisualizacaoMeios, setModoVisualizacaoMeios] = useState<'resumo' | 'mes_a_mes'>('resumo');
 
   const chartDataMeses = getChartDataMesAMes();
   const chartDataAnos = getChartDataCrescimentoAnual();
@@ -168,6 +177,16 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
               }`}
             >
               <Ticket size={14} weight="bold" /> Tipos de Ingresso
+            </button>
+                        <button
+              onClick={() => setSubTab('meios_pagamento')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-oswald uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                subTab === 'meios_pagamento'
+                  ? 'bg-[#ff4d00] text-white font-bold shadow-sm'
+                  : isLight ? 'text-slate-600 hover:text-black' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <CreditCard size={14} /> Meios de Pagamento
             </button>
             <button
               onClick={() => setSubTab('entradas_bar')}

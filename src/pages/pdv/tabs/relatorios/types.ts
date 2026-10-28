@@ -26,6 +26,9 @@ export interface RelatoriosData {
   metasMensaisSazonais?: any;
   top5EventosOficiais?: any[];
   historicoProdutosBar?: any[];
+  historicoMeiosPagamento?: any;
+  rankingMeiosPagamento?: any[];
+  resumoMeiosPagamento5Anos?: any[];
 }
 
 export interface TabProps {
