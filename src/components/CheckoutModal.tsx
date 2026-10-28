@@ -296,7 +296,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                   const eventDateFormatted = formatEventDate(itemData.eventDate);
 
                   if (!whatsappMsg.includes('Orientações') && !whatsappMsg.includes('portaria')) {
-                    whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                    whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e é válido exclusivamente na data do evento.';
                   }
 
                   const consumoCode = data.codigoConsumacao || (bonusEnabled ? `CONSUMA30-${data.id}` : null);

@@ -359,6 +359,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const [reservaInfo, setReservaInfo] = useState<{
     eventoNome?: string;
     compraId?: string;
+    dataCompra?: string;
     dateStr?: string;
     eventDate?: string;
     adiamentosCount?: number;
@@ -386,6 +387,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         setReservaInfo({
           eventoNome: evName,
           compraId: docSnap.id,
+          dataCompra: cData.dataCompra || cData.createdAt || cData.timestamp || cData.date || cData.dateStr || '',
           dateStr: cData.dateStr || cData.date || cData.eventDate,
           eventDate: cData.eventDate || cData.dateStr,
           adiamentosCount: Number(cData.adiamentosCount || 0)
@@ -393,6 +395,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       } else if (armario && (armario.eventoNome || armario.eventoId)) {
         setReservaInfo({
           eventoNome: armario.eventoNome || armario.eventoId || 'Reserva Antecipada',
+          dataCompra: armario.dataReserva || armario.createdAt || armario.dataCompra || armario.dateStr || '',
           adiamentosCount: 0
         });
       }
@@ -2164,44 +2167,35 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     )}
                 </div>
 
-                 {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E BOTÕES (+7 DIAS E DAR BAIXA) */}
-                 {armario && armario.status === 'reservado' && (
-                    <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg my-4">
-                       <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1 flex-wrap">
-                             <span className="bg-purple-500 text-black font-oswald text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">
-                                RESERVA DO SITE
-                             </span>
-                             {reservaInfo?.eventoNome && (
-                                <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
-                                   EVENTO: {reservaInfo.eventoNome}
-                                </span>
-                             )}
-                          </div>
-                          <p className="font-barlow text-gray-300 text-xs mt-1">
-                             {reservaInfo?.eventoNome ? (
-                                <>Ingresso comprado para: <strong className="text-white">{reservaInfo.eventoNome}</strong></>
-                             ) : (
-                                'Carregando detalhes do evento reservado...'
-                             )}
-                          </p>
-                       </div>
+                 {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E DATA DA COMPRA */}
+                  {armario && armario.status === 'reservado' && (
+                     <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg my-4">
+                        <div className="flex-1">
+                           <div className="flex items-center gap-2 mb-1 flex-wrap">
+                              <span className="bg-purple-600 text-white font-oswald text-[10px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm">
+                                 RESERVA DO SITE
+                              </span>
+                              {(() => {
+                                 const rawNome = reservaInfo?.eventoNome || armario?.eventoNome || 'Hot Men';
+                                 const semEvento = rawNome.replace(/^evento\s*:\s*/i, '').trim();
+                                 const formatado = semEvento.toLowerCase().startsWith('antecipado') 
+                                    ? semEvento 
+                                    : `ANTECIPADO: ${semEvento}`;
+                                 return (
+                                    <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
+                                       {formatado}
+                                    </span>
+                                 );
+                              })()}
+                           </div>
+                           <p className="font-barlow text-gray-300 text-xs mt-1">
+                              Ingresso comprado: <strong className="text-white">{formatarDataCompra(reservaInfo?.dataCompra || armario?.dataReserva || armario?.createdAt)}</strong>
+                           </p>
+                        </div>
+                     </div>
+                  )}
 
-                       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
-                          <button
-                             type="button"
-                             onClick={handleExtenderValidade}
-                             disabled={extendingValidity}
-                             className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-oswald uppercase text-xs tracking-wider px-3.5 py-2.5 rounded transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-purple-500/30 disabled:opacity-50 font-bold border border-purple-400/30"
-                             title="Adicionar mais 7 dias de validade a este ingresso/reserva"
-                          >
-                             <span>{extendingValidity ? 'RENOVANDO...' : '+7 DIAS DE VALIDADE'}</span>
-                          </button>
-                       </div>
-                    </div>
-                 )}
-
-                {/* Alerta de Voucher de Consumação - Apenas se ativo e válido */}
+                 {/* Alerta de Voucher de Consumação - Apenas se ativo e válido */}
                  {(() => {
                     if (!selectedClient?.codigoVoucher) return null;
                     const isExpired = checkIsVoucherExpired(selectedClient.validadeVoucher);

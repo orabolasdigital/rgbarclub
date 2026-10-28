@@ -272,7 +272,7 @@ export function Checkout() {
                   const eventDateFormatted = formatEventDate(itemData.eventDate);
 
                   if (!whatsappMsg.includes('Orientações') && !whatsappMsg.includes('portaria')) {
-                    whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                    whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e é válido exclusivamente na data do evento.';
                   }
 
                   const consumoCode = data.codigoConsumacao || (bonusEnabled ? `CONSUMA30-${data.id}` : null);
@@ -544,7 +544,7 @@ export function Checkout() {
                       onChange={(e) => setTermsAccepted(prev => ({ ...prev, noShow: e.target.checked }))}
                       className="mt-1 cursor-pointer accent-[#ff4d00] w-5 h-5 shrink-0"
                     />
-                    <span className="leading-snug">Estou ciente de que caso eu não compareça no dia do evento, a comanda/armário ficará reservada por 7 dias. Após esse prazo, o voucher será cancelado automaticamente sem direito a reembolso.</span>
+                    <span className="leading-snug">Estou ciente de que o ingresso é pessoal, intransferível e válido exclusivamente para a data do evento selecionado. Em caso de não comparecimento, o voucher será cancelado automaticamente sem direito a reembolso.</span>
                   </label>
                   <label className="flex gap-3.5 items-start cursor-pointer hover:bg-white/5 p-3 rounded-xl border border-white/5 transition-colors">
                     <input

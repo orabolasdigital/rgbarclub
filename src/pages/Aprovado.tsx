@@ -163,7 +163,7 @@ export function Aprovado() {
     whatsappMsg = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
     
     if (!whatsappMsg.includes('Orientações') && !whatsappMsg.includes('portaria')) {
-      whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+      whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e é válido exclusivamente na data do evento.';
     }
 
     whatsappMsg = whatsappMsg.replace(/{nome}/gi, order?.customerDetails ? `${order.customerDetails.firstName} ${order.customerDetails.lastName}` : 'Cliente')

@@ -2175,7 +2175,7 @@ export function ClientDashboard() {
                   // Tolerância de 7 dias após a data do evento se não tiver baixa no PDV
                   const toleranceEnd = new Date(evDate.getTime() + 7 * 24 * 60 * 60 * 1000);
                   if (now <= toleranceEnd) {
-                    statusLabel = now > evDate ? "Ativo (Tolerância 7 dias)" : "Ativo";
+                    statusLabel = now > evDate ? "Expirado" : "Ativo";
                     statusVariant = "success";
                     canValidateWhatsapp = true;
                   } else {
@@ -2220,7 +2220,7 @@ export function ClientDashboard() {
                 // Template oficial de mensagem de compra de ingresso
                 let rawTemplate = wppConfig?.msgIngresso || 'Oi Rick,\nFiz uma compra de ingresso antecipado pelo site, pode confirmar?\n\n- Nome: {nome}\n- Whatsapp: {whatsapp}\n- Email: {email}\n- Evento: {evento}\n- Data: {data}\n- Voucher: {codigo}';
                 if (!rawTemplate.includes('Orientações') && !rawTemplate.includes('portaria')) {
-                  rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e possui validade de 7 dias a partir da data do evento.';
+                  rawTemplate += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e é válido exclusivamente na data do evento.';
                 }
 
                 const formattedWhatsappMsg = rawTemplate

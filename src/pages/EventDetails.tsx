@@ -156,7 +156,7 @@ export function EventDetails() {
              restrictionsList: data.restrictionsList || 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.',
              ticketBlockTitle: data.ticketBlockTitle || 'Entrada Antecipada',
              ticketBlockText: data.ticketBlockText || 'Tipo de ingresso',
-             ticketRulesList: data.ticketRulesList || 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
+             ticketRulesList: data.ticketRulesList || 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido exclusivamente na data do evento\nUso pessoal e intransferível',
              ticketAuxText: data.ticketAuxText || ''
            });
         } else {
@@ -168,7 +168,7 @@ export function EventDetails() {
              restrictionsList: 'Apenas para homens que se relacionam com homens maiores de 18 anos.\nProibido o uso de celulares e câmeras nas dependências.\nAqui todos ficam de cuecas, pelados ou acessórios fetichistas. Camisetas e bermudas ficam no armário.',
              ticketBlockTitle: 'Entrada Antecipada',
              ticketBlockText: 'Tipo de ingresso',
-             ticketRulesList: 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido por até 7 dias após a data do evento\nUso pessoal e intransferível',
+             ticketRulesList: 'Compra antecipada com desconto\nIngresso não é reembolsável\nVálido exclusivamente na data do evento\nUso pessoal e intransferível',
              ticketAuxText: ''
            });
         }
