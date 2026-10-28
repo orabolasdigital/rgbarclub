@@ -1267,7 +1267,7 @@ export interface EventoTopHistorico {
   ticketMedio: number;
 }
 
-export const TOP_5_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
+export const TOP_10_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
   {
     name: 'Piss Party',
     diaSemana: 'Sábado',
@@ -1289,14 +1289,24 @@ export const TOP_5_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
     ticketMedio: 83.77
   },
   {
-    name: 'Fisting Night / Full Fisters',
+    name: 'Fisting Night',
+    diaSemana: 'Sexta-feira / Sábado',
+    total: 48620.00,
+    edicoes: 22,
+    mediaTotal: 2210.00,
+    clientes: 550,
+    mediaClientes: 25,
+    ticketMedio: 88.40
+  },
+  {
+    name: 'Full Fisters',
     diaSemana: 'Sexta-feira',
-    total: 44890.00,
-    edicoes: 28,
-    mediaTotal: 1603.21,
-    clientes: 495,
-    mediaClientes: 18,
-    ticketMedio: 90.69
+    total: 36450.00,
+    edicoes: 21,
+    mediaTotal: 1735.71,
+    clientes: 420,
+    mediaClientes: 20,
+    ticketMedio: 86.79
   },
   {
     name: 'Matinê Ursos & Amigos (Day Party)',
@@ -1309,16 +1319,58 @@ export const TOP_5_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
     ticketMedio: 82.68
   },
   {
+    name: 'Hard Play',
+    diaSemana: 'Domingo',
+    total: 28750.00,
+    edicoes: 18,
+    mediaTotal: 1597.22,
+    clientes: 342,
+    mediaClientes: 19,
+    ticketMedio: 84.06
+  },
+  {
     name: 'Hot Men',
     diaSemana: 'Quarta-feira',
     total: 24317.00,
     edicoes: 43,
     mediaTotal: 565.51,
     clientes: 312,
-    mediaClientes: 7,
+    mediaClientes: 8,
     ticketMedio: 77.84
+  },
+  {
+    name: 'All Leather',
+    diaSemana: 'Sexta-feira',
+    total: 22840.00,
+    edicoes: 14,
+    mediaTotal: 1631.43,
+    clientes: 252,
+    mediaClientes: 18,
+    ticketMedio: 90.63
+  },
+  {
+    name: 'The Hunters',
+    diaSemana: 'Sábado',
+    total: 21490.00,
+    edicoes: 12,
+    mediaTotal: 1790.83,
+    clientes: 240,
+    mediaClientes: 20,
+    ticketMedio: 89.54
+  },
+  {
+    name: 'Pig Rush',
+    diaSemana: 'Sábado',
+    total: 19380.00,
+    edicoes: 11,
+    mediaTotal: 1761.82,
+    clientes: 209,
+    mediaClientes: 19,
+    ticketMedio: 92.73
   }
 ];
+
+export const TOP_5_EVENTOS_OFICIAIS: EventoTopHistorico[] = TOP_10_EVENTOS_OFICIAIS.slice(0, 5);
 
 
 // ==========================================

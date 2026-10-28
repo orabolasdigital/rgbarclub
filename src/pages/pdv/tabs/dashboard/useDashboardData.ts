@@ -8,6 +8,7 @@ import {
   ULTIMOS_12_MESES_HISTORICO, 
   DIAS_SEMANA_FATURAMENTO_GRAFICO,
   TOP_5_EVENTOS_OFICIAIS,
+  TOP_10_EVENTOS_OFICIAIS,
   MEDIAS_NOITE_2026,
   METAS_DIARIAS_CRESCIMENTO_30,
   METAS_PROPORCIONAIS_TIPOS_2026,
@@ -171,7 +172,28 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let currentEntradasVIP = 0;
       let currentEntradasSite = 0;
 
-      const eventsStats: Record<string, any> = {};
+      const eventsStats: Record<string, {
+         name: string;
+         clientes: number;
+         entrada: number;
+         consumo: number;
+         total: number;
+         edicoesBase: number;
+         edicoes: Set<string>;
+      }> = {};
+
+      TOP_10_EVENTOS_OFICIAIS.forEach(ev => {
+         eventsStats[ev.name] = {
+            name: ev.name,
+            clientes: ev.clientes,
+            entrada: 0,
+            consumo: 0,
+            total: ev.total,
+            edicoesBase: ev.edicoes,
+            edicoes: new Set<string>()
+         };
+      });
+
       const rawHourlyCounts: Record<number, number> = {};
 
       const [crmSnap, allEventsSnap] = await Promise.all([
@@ -397,9 +419,21 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             histTotalClientes += 1;
 
             // Agregação de Eventos
-            const eventName = (c.eventoNome || 'Sem Evento').trim();
+            const rawEvName = (c.eventoNome || 'Sem Evento').trim();
+            let eventName = rawEvName;
+            const evLower = rawEvName.toLowerCase();
+            if (evLower.includes('full fister') || evLower.includes('full fisters')) eventName = 'Full Fisters';
+            else if (evLower.includes('fisting') || evLower.includes('fist night')) eventName = 'Fisting Night';
+            else if (evLower.includes('piss party')) eventName = 'Piss Party';
+            else if (evLower.includes('stank gear')) eventName = 'Stank Gear';
+            else if (evLower.includes('hot men')) eventName = 'Hot Men';
+            else if (evLower.includes('hard play')) eventName = 'Hard Play';
+            else if (evLower.includes('all leather')) eventName = 'All Leather';
+            else if (evLower.includes('the hunters')) eventName = 'The Hunters';
+            else if (evLower.includes('pig rush')) eventName = 'Pig Rush';
+            else if (evLower.includes('matinê') || evLower.includes('ursos') || evLower.includes('day party')) eventName = 'Matinê Ursos & Amigos (Day Party)';
             if (!eventsStats[eventName]) {
-               eventsStats[eventName] = { name: eventName, clientes: 0, entrada: 0, consumo: 0, total: 0, edicoes: new Set<string>() };
+               eventsStats[eventName] = { name: eventName, clientes: 0, entrada: 0, consumo: 0, total: 0, edicoesBase: 0, edicoes: new Set<string>() };
             }
             eventsStats[eventName].clientes += 1;
             eventsStats[eventName].entrada += entradaTotal;
@@ -597,7 +631,19 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
 
          const isAnderson = isAndersonProprietario(clienteNome, clienteEmail, clientePhone, clienteDoc);
 
-         const evName = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || 'Evento';
+         const rawCompraEv = c.nomeEvento || c.title || (Array.isArray(c.items) ? c.items[0]?.title : c.items?.title) || 'Evento';
+         let evName = rawCompraEv;
+         const compEvLower = String(rawCompraEv).toLowerCase();
+         if (compEvLower.includes('full fister') || compEvLower.includes('full fisters')) evName = 'Full Fisters';
+         else if (compEvLower.includes('fisting') || compEvLower.includes('fist night')) evName = 'Fisting Night';
+         else if (compEvLower.includes('piss party')) evName = 'Piss Party';
+         else if (compEvLower.includes('stank gear')) evName = 'Stank Gear';
+         else if (compEvLower.includes('hot men')) evName = 'Hot Men';
+         else if (compEvLower.includes('hard play')) evName = 'Hard Play';
+         else if (compEvLower.includes('all leather')) evName = 'All Leather';
+         else if (compEvLower.includes('the hunters')) evName = 'The Hunters';
+         else if (compEvLower.includes('pig rush')) evName = 'Pig Rush';
+         else if (compEvLower.includes('matinê') || compEvLower.includes('ursos') || compEvLower.includes('day party')) evName = 'Matinê Ursos & Amigos (Day Party)';
 
          if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso' && !isAnderson) {
             if (!clientesAgrupados[cKey]) {
@@ -880,39 +926,39 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       };
 
       // --- RANKINGS DE EVENTOS E TOP CLIENTES ---
-      // Top 5 Eventos Mais Lucrativos
-      Object.keys(eventsStats).forEach(name => {
-         if (name === 'Sem Evento') return;
-         if (!faturamentosEventos[name]) {
-            faturamentosEventos[name] = {
-               name,
-               total: eventsStats[name].total || 0,
-               clientes: eventsStats[name].clientes || 0,
-               edicoes: eventsStats[name].edicoes?.size || 1
-            };
-         }
-      });
-
-      let top5MaisCalculado = Object.values(faturamentosEventos)
+      // Top 10 Eventos Mais Lucrativos (Consolidado Histórico + Ações Recentes)
+      let top10MaisCalculado = Object.values(eventsStats)
          .filter(e => {
             const n = (e.name || '').toLowerCase().trim();
             return n && n !== 'evento' && n !== 'sem evento' && n !== 'default-8';
          })
-         .map(e => ({
+         .map(e => {
+            const totalEdicoes = (e.edicoesBase || 0) + (e.edicoes.size > 0 ? e.edicoes.size : 0);
+            const safeEdicoes = totalEdicoes > 0 ? totalEdicoes : 1;
+            return {
+               name: e.name,
+               total: e.total,
+               mediaTotal: Math.round(e.total / safeEdicoes),
+               clientes: e.clientes,
+               mediaClientes: Math.round(e.clientes / safeEdicoes),
+               edicoes: safeEdicoes
+            };
+         })
+         .sort((a, b) => b.total - a.total)
+         .slice(0, 10);
+
+      if (top10MaisCalculado.length < 10) {
+         top10MaisCalculado = TOP_10_EVENTOS_OFICIAIS.map(e => ({
             name: e.name,
             total: e.total,
-            mediaTotal: e.edicoes > 0 ? (e.total / e.edicoes) : e.total,
+            mediaTotal: e.mediaTotal,
             clientes: e.clientes,
-            mediaClientes: e.edicoes > 0 ? Math.round(e.clientes / e.edicoes) : e.clientes,
+            mediaClientes: e.mediaClientes,
             edicoes: e.edicoes
-         }))
-         .sort((a, b) => b.total - a.total)
-         .slice(0, 5);
-
-      if (top5MaisCalculado.length < 5) {
-         top5MaisCalculado = TOP_5_EVENTOS_OFICIAIS;
+         }));
       }
-      const top5Mais = top5MaisCalculado;
+      const top10Mais = top10MaisCalculado;
+      const top5Mais = top10Mais.slice(0, 5);
 
       // Top 10 Clientes com Maior Faturamento (Consolidado Histórico + Ações Recentes)
       let top10ClientesCalculado = Object.values(clientesAgrupados)
@@ -1057,6 +1103,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          },
          eventos: {
             top5Mais,
+            top10Mais,
             top5Clientes,
             top10Clientes,
             rawEventsRecords,

@@ -493,14 +493,29 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
     };
   }, [operacao?.fechamentosFull, operacao?.fechamentos, fechamentoSearch, fechamentoPage]);
 
-  // Cálculo dinâmico do Top 5 Eventos Mais Lucrativos conforme o período selecionado
-  const top5EventosFiltrados = React.useMemo(() => {
+  // Cálculo dinâmico do Top 10 Eventos Mais Lucrativos conforme o período selecionado
+  const top10EventosFiltrados = React.useMemo(() => {
     const rawEvents: any[] = eventos?.rawEventsRecords || [];
     const now = new Date();
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth();
     const curMonthStartStr = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
     const curMonthEndStr = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
+
+    // MODO GERAL: Reflete os Top 10 Eventos Consolidados Oficiais + Ações em tempo real
+    if (eventosPeriodMode === 'geral') {
+      const baseTop10 = (eventos?.top10Mais && eventos.top10Mais.length > 0)
+        ? eventos.top10Mais
+        : (eventos?.top5Mais && eventos.top5Mais.length > 0)
+          ? eventos.top5Mais
+          : TOP_10_EVENTOS_OFICIAIS;
+
+      return {
+        top10: baseTop10.slice(0, 10),
+        top5: baseTop10.slice(0, 5),
+        labelPeriodo: 'Todo o Período (Consolidado)'
+      };
+    }
 
     let list = rawEvents;
     let labelPeriodo = 'Todo o Período';
@@ -524,19 +539,23 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       }
     }
 
-    // Se o filtro for 'geral' e existirem os dados agregados prontos no backend, podemos mesclar ou recalcular
     const agregados: Record<string, { name: string; total: number; clientes: number; edicoes: Set<string> }> = {};
     list.forEach(item => {
       let name = (item.eventoNome || 'Sem Evento').trim();
       const nLower = name.toLowerCase();
       if (!name || nLower === 'evento' || nLower === 'sem evento' || nLower.startsWith('default-')) return;
       
-      // Padronizar nomes
-      if (nLower.includes('piss party')) name = 'Piss Party';
+      // Padronização rigorosamente SEPARADA para Fisting Night e Full Fisters
+      if (nLower.includes('full fister') || nLower.includes('full fisters')) name = 'Full Fisters';
+      else if (nLower.includes('fisting') || nLower.includes('fist night')) name = 'Fisting Night';
+      else if (nLower.includes('piss party')) name = 'Piss Party';
       else if (nLower.includes('stank gear')) name = 'Stank Gear';
       else if (nLower.includes('hot men')) name = 'Hot Men';
-      else if (nLower.includes('fisting') || nLower.includes('fisters')) name = 'Fisting Night / Full Fisters';
-      else if (nLower.includes('matinê') || nLower.includes('ursos') || nLower.includes('day party')) name = 'Matinê Ursos (Day Party)';
+      else if (nLower.includes('hard play')) name = 'Hard Play';
+      else if (nLower.includes('all leather')) name = 'All Leather';
+      else if (nLower.includes('the hunters')) name = 'The Hunters';
+      else if (nLower.includes('pig rush')) name = 'Pig Rush';
+      else if (nLower.includes('matinê') || nLower.includes('ursos') || nLower.includes('day party')) name = 'Matinê Ursos & Amigos (Day Party)';
 
       if (!agregados[name]) {
         agregados[name] = { name, total: 0, clientes: 0, edicoes: new Set() };
@@ -546,14 +565,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       if (item.data) agregados[name].edicoes.add(item.data);
     });
 
-    // Se for 'geral' e não há raw records mas há eventos.top5Mais predefinidos, fallback seguro
-    if (eventosPeriodMode === 'geral' && Object.keys(agregados).length === 0 && Array.isArray(eventos?.top5Mais) && eventos.top5Mais.length > 0) {
-      return {
-        top5: eventos.top5Mais,
-        labelPeriodo: 'Todo o Período'
-      };
-    }
-
     let sorted = Object.values(agregados)
       .filter(e => {
         const n = (e.name || '').toLowerCase().trim();
@@ -561,30 +572,27 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       })
       .map(e => {
         const edicoesCount = e.edicoes.size > 0 ? e.edicoes.size : 1;
+        const medCli = Math.max(1, Math.round(e.clientes / edicoesCount));
         return {
           name: e.name,
           total: e.total,
           mediaTotal: e.total / edicoesCount,
           clientes: e.clientes,
-          mediaClientes: Math.round(e.clientes / edicoesCount),
+          mediaClientes: medCli,
           edicoes: edicoesCount
         };
       })
       .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
-
-    if (sorted.length === 0 && Array.isArray(eventos?.top5Mais)) {
-      sorted = eventos.top5Mais.filter((e: any) => {
-        const n = (e.name || '').toLowerCase().trim();
-        return n && n !== 'evento' && n !== 'sem evento' && !n.startsWith('default-');
-      });
-    }
+      .slice(0, 10);
 
     return {
-      top5: sorted,
+      top10: sorted,
+      top5: sorted.slice(0, 5),
       labelPeriodo
     };
-  }, [eventos?.rawEventsRecords, eventos?.top5Mais, eventosPeriodMode, eventosDataInicio, eventosDataFim]);
+  }, [eventos?.rawEventsRecords, eventos?.top10Mais, eventos?.top5Mais, eventosPeriodMode, eventosDataInicio, eventosDataFim]);
+
+  const top5EventosFiltrados = top10EventosFiltrados;
 
   // Cálculo dinâmico do Top 10 Clientes com Maior Faturamento conforme o período selecionado
   const top10ClientesFiltrados = React.useMemo(() => {
@@ -2158,15 +2166,15 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
          
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
-            {/* BOX 1: EVENTOS MAIS LUCRATIVOS (TOP 5) */}
+            {/* BOX 1: EVENTOS MAIS LUCRATIVOS (TOP 10) */}
             <div className={boxCardClass}>
                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                   <div className="flex items-center gap-2 flex-wrap">
                      <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
-                        <Star size={18} className="text-[#ff4d00]" /> Top 5 Eventos Mais Lucrativos
+                        <Star size={18} className="text-[#ff4d00]" /> Top 10 Eventos Mais Lucrativos
                      </h4>
                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-green-500/10 text-green-400 border border-green-500/20"}`}>
-                        {top5EventosFiltrados.labelPeriodo}
+                        {top10EventosFiltrados.labelPeriodo}
                      </span>
                   </div>
 
@@ -2175,7 +2183,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      <button
                         type="button"
                         onClick={() => { setEventosPeriodMode('geral'); setShowEventosDatePicker(false); }}
-                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                            eventosPeriodMode === 'geral'
                               ? 'bg-[#ff4d00] text-black shadow'
                               : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
@@ -2186,7 +2194,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      <button
                         type="button"
                         onClick={() => { setEventosPeriodMode('mes'); setShowEventosDatePicker(false); }}
-                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                            eventosPeriodMode === 'mes'
                               ? 'bg-[#ff4d00] text-black shadow'
                               : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
@@ -2197,7 +2205,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      <button
                         type="button"
                         onClick={() => setShowEventosDatePicker(prev => !prev)}
-                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                            eventosPeriodMode === 'custom' || showEventosDatePicker
                               ? 'bg-[#ff4d00] text-black shadow'
                               : isLight ? 'bg-white text-slate-700 hover:text-white hover:bg-black border border-slate-300' : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
@@ -2213,7 +2221,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                {/* PAINEL DE DATAS PERSONALIZADAS DE EVENTOS */}
                {showEventosDatePicker && (
                   <div className={`w-full p-2.5 rounded flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1 text-xs border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/50 border-white/10"}`}>
-
                      <div className="flex items-center gap-1.5">
                         <label className={`font-barlow text-[11px] ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>De:</label>
                         <input
@@ -2240,7 +2247,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                               setShowEventosDatePicker(false);
                            }
                         }}
-                        className="bg-[#ff4d00] hover:bg-black text-black hover:text-white font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
+                        className="bg-[#ff4d00] hover:bg-black hover:text-white text-black font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors cursor-pointer"
                      >
                         Filtrar
                      </button>
@@ -2252,7 +2259,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                            setEventosPeriodMode('geral');
                            setShowEventosDatePicker(false);
                         }}
-                        className={`${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"} text-[11px] underline ml-auto`}
+                        className={`${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"} text-[11px] underline ml-auto cursor-pointer`}
                      >
                         Limpar
                      </button>
@@ -2269,9 +2276,8 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      </tr>
                   </thead>
                   <tbody>
-                     {top5EventosFiltrados.top5.map((e: any, i: number) => (
+                     {top10EventosFiltrados.top10.map((e: any, i: number) => (
                         <tr key={i} className={`border-b transition-colors ${isLight ? "border-slate-200 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
-
                            <td className="py-2 font-bold">
                               <span className="text-[#ff4d00] mr-1">{i + 1}.</span> {e.name}
                            </td>
@@ -2286,7 +2292,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                            </td>
                         </tr>
                      ))}
-                     {top5EventosFiltrados.top5.length === 0 && (
+                     {top10EventosFiltrados.top10.length === 0 && (
                         <tr><td colSpan={4} className={`py-4 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Nenhum evento registrado no período selecionado.</td></tr>
                      )}
                   </tbody>
