@@ -1125,22 +1125,39 @@ export function ClientDashboard() {
         promoNome: promo?.nome || 'Junte e Ganhe'
       };
       
-      // 1. Deduct points from users collection
+      const newPoints = Math.max(0, currentPoints - pontosResgate);
+      const displayName = `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim() || crmContact?.nome || (user ? user.email.split("@")[0] : "Cliente");
+      const clientEmail = (user?.email || profileData?.email || crmContact?.email || "").toLowerCase().trim();
+      const clientWhatsapp = profileData?.whatsapp || crmContact?.whatsapp || crmContact?.telefone || "";
+
+      // 1. Atualizar com segurança na coleção users usando setDoc merge (evita o erro 'No document to update')
       if (user) {
         const userRef = doc(db, "users", user.uid);
-        await updateDoc(userRef, {
-          points: Math.max(0, currentPoints - pontosResgate)
-        });
+        const currentProfileVouchers = (profileData as any).vouchers || [];
+        const updatedProfileVouchers = [voucherObj, ...currentProfileVouchers];
+
+        await setDoc(userRef, {
+          points: newPoints,
+          vouchers: updatedProfileVouchers,
+          email: clientEmail,
+          updatedAt: dateOfResgate
+        }, { merge: true });
+
+        setProfileData(prev => ({
+          ...prev,
+          points: newPoints,
+          vouchers: updatedProfileVouchers
+        } as any));
       }
       
       // 2. Add log entry to crm_contatos and update points
       let crmContactId = crmContact?.id;
       let finalCrmContact = crmContact;
       
-      if (!crmContactId && user?.email) {
+      if (!crmContactId && clientEmail) {
         const qCrm = query(
           collection(db, "crm_contatos"),
-          where("email", "==", user.email.toLowerCase().trim()),
+          where("email", "==", clientEmail),
           limit(1)
         );
         const snapCrm = await getDocs(qCrm);
@@ -1158,64 +1175,89 @@ export function ClientDashboard() {
         const currentHistorico = finalCrmContact.historico || [];
         const historicoEntry = {
           date: dateOfResgate,
-          description: `Resgatou o Voucher VIP ${voucherCode} para a festa "${selectedSat.title}" do dia ${selectedSat.formattedDate}.`,
+          description: `Resgatou e validou o Voucher VIP ${voucherCode} para a festa "${selectedSat.title}" do dia ${selectedSat.formattedDate}.`,
           canal: "Clientes"
         };
         const updatedHistorico = [historicoEntry, ...currentHistorico];
         
-        await updateDoc(contactRef, {
-          points: Math.max(0, currentPoints - pontosResgate),
+        await setDoc(contactRef, {
+          points: newPoints,
           vouchers: updatedVouchers,
           historico: updatedHistorico
-        });
+        }, { merge: true });
         
         setCrmContact((prev: any) => ({
           ...prev,
-          points: Math.max(0, currentPoints - pontosResgate),
+          points: newPoints,
           vouchers: updatedVouchers,
           historico: updatedHistorico
         }));
-        
-        console.log(`Voucher gravado no CRM com sucesso.`);
-      } else {
-        // Fallback para gravação direta no users profile
-        if (user) {
-          const userRef = doc(db, "users", user.uid);
-          const currentProfileVouchers = (profileData as any).vouchers || [];
-          const updatedProfileVouchers = [voucherObj, ...currentProfileVouchers];
-          
-          await updateDoc(userRef, {
-            points: Math.max(0, currentPoints - pontosResgate),
-            vouchers: updatedProfileVouchers
-          });
-          setProfileData(prev => ({
-            ...prev,
-            points: Math.max(0, currentPoints - pontosResgate),
-            vouchers: updatedProfileVouchers
-          } as any));
-        }
       }
-      
-      let baseMsg =
-        wppConfig?.msgResgateVip ||
-        "Oi Rick,\nResgatei o voucher VIP para sábado, pode me confirmar?\n\nNome: {nome}\nWhatsApp: {whatsapp}\nE-mail: {email}\nVoucher: {codigo}\n\nEvento: {evento}\nData: {data}";
 
-      const displayName = `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim() || (user ? user.email.split("@")[0] : "Cliente");
-      baseMsg = baseMsg
-        .replace(/{nome}/gi, displayName)
-        .replace(/{whatsapp}/gi, profileData.whatsapp || "")
-        .replace(/{email}/gi, user ? user.email : "")
-        .replace(/{codigo}/gi, voucherCode)
-        .replace(/{evento}/gi, selectedSat.title)
-        .replace(/{festa}/gi, selectedSat.title)
-        .replace(/{data}/gi, selectedSat.formattedDate);
+      // 3. Gravar na coleção "compras" como ingresso antecipado validado (reconhecido no Balcão PDV e Armários)
+      await setDoc(doc(db, "compras", voucherCode), {
+        orderId: voucherCode,
+        codigoIngresso: voucherCode,
+        voucherCode: voucherCode,
+        codigoSite: voucherCode,
+        clienteNome: displayName,
+        clienteEmail: clientEmail,
+        clienteDocumento: userCPF,
+        cpf: userCPF,
+        clienteTelefone: clientWhatsapp,
+        telefone: clientWhatsapp,
+        dataCompra: dateOfResgate,
+        dataEvento: selectedSat.date,
+        eventoNome: selectedSat.title,
+        evento: selectedSat.title,
+        status: "aprovado",
+        statusPagamento: "aprovado",
+        tipo: "vip",
+        tipoEntrada: "vip",
+        origem: "resgate_pontos_junte_ganhe",
+        valor: 0,
+        total: 0,
+        itens: [
+          {
+            nome: `Ingresso VIP (Voucher Junte e Ganhe) - ${selectedSat.title}`,
+            tipo: "vip",
+            valor: 0,
+            quantidade: 1,
+            codigo: voucherCode
+          }
+        ],
+        createdAt: dateOfResgate
+      }, { merge: true });
 
-      const msg = encodeURIComponent(baseMsg);
+      // Atualiza estado de pontos na tela
+      setPoints(newPoints);
+
+      // 4. Montar mensagem de WhatsApp oficial do ingresso para validação com o clube
+      const wppNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
+      const msgTexto = `🎟️ *RESGATE E VALIDAÇÃO DE VOUCHER VIP - RG BAR & CLUB*
+
+Olá, acabei de gerar e validar meu Voucher VIP pelo Junte e Ganhe (100 pontos) no site!
+
+📋 *DADOS DO BENEFICIÁRIO:*
+• *Nome:* ${displayName}
+• *WhatsApp:* ${clientWhatsapp || "Não informado"}
+• *E-mail:* ${clientEmail}
+• *CPF:* ${userCPF || "Cadastrado"}
+
+🎫 *DADOS DO INGRESSO VIP:*
+• *Código do Voucher:* ${voucherCode}
+• *Evento:* ${selectedSat.title}
+• *Data da Festa:* ${selectedSat.formattedDate}
+• *Status:* Validado e Registrado
+
+Por favor, confirmem meu voucher para o evento! Obrigado!`;
+
+      const msg = encodeURIComponent(msgTexto);
+
       alert(
-        `✅ Voucher VIP (${voucherCode}) resgatado com sucesso!\nOs 100 pontos foram debitados do seu saldo. Você será redirecionado para o WhatsApp do clube para confirmar o resgate.`
+        `✅ Voucher VIP (${voucherCode}) gerado e validado com sucesso!\nOs ${pontosResgate} pontos foram debitados do seu saldo e o ingresso já foi registrado como antecipado. Você será redirecionado para o WhatsApp do clube para validação.`
       );
       
-      const wppNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");
       window.open(`https://wa.me/${wppNum}?text=${msg}`, "_blank");
       
     } catch (err: any) {
@@ -1226,7 +1268,7 @@ export function ClientDashboard() {
     }
   };
 
-  const handleResgateVipSemanal = async () => {
+    const handleResgateVipSemanal = async () => {
     try {
       setSaving(true);
       const userCPF = String(profileData?.cpf || crmContact?.documento || crmContact?.cpf || "").replace(/\D/g, "");
@@ -2776,7 +2818,7 @@ export function ClientDashboard() {
                               </div>
                               
                               <Button onClick={() => handleResgateVip(promoJG)} variant="primary" fullWidth className="!bg-[#ff4d00] hover:!bg-[#cc3e00] !text-white" icon={<i className="ph-fill ph-whatsapp-logo"></i>}>
-                                Gerar e Resgatar Voucher
+                                Gerar e Validar o Voucher
                               </Button>
                             </div>
                           ) : (
