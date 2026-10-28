@@ -118,6 +118,89 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
     return `${dd}/${mm}/${yyyy}`;
   };
 
+  const handleOpenClientProfile = async (c: any) => {
+    setLoadingContact(true);
+    try {
+      const { collection, query, where, getDocs, limit, doc, getDoc } = await import('firebase/firestore');
+      let contactMatch: any = null;
+
+      // 1. Se tiver crmDocId
+      if (c.crmDocId) {
+        try {
+          const docSnap = await getDoc(doc(db, 'crm_contatos', c.crmDocId));
+          if (docSnap.exists()) {
+            contactMatch = { id: docSnap.id, ...docSnap.data() };
+          }
+        } catch (err) {
+          console.warn('Erro ao buscar crmDocId:', err);
+        }
+      }
+
+      // 2. Busca por email
+      const termEmail = (c.email || '').trim().toLowerCase();
+      if (!contactMatch && termEmail) {
+        const qEmail = query(collection(db, 'crm_contatos'), where('email', '==', termEmail), limit(1));
+        const sEmail = await getDocs(qEmail);
+        if (!sEmail.empty) contactMatch = { id: sEmail.docs[0].id, ...sEmail.docs[0].data() };
+      }
+
+      // 3. Busca por whatsapp
+      const termPhone = (c.whatsapp || '').replace(/\D/g, '');
+      if (!contactMatch && termPhone) {
+        const qPhone = query(collection(db, 'crm_contatos'), where('whatsapp', '==', termPhone), limit(1));
+        const sPhone = await getDocs(qPhone);
+        if (!sPhone.empty) contactMatch = { id: sPhone.docs[0].id, ...sPhone.docs[0].data() };
+      }
+
+      // 4. Busca por nome
+      const termName = (c.nome || '').trim();
+      if (!contactMatch && termName) {
+        const parts = termName.split(' ');
+        const firstName = parts[0];
+        const qName = query(collection(db, 'crm_contatos'), where('nome', '==', firstName), limit(50));
+        const sName = await getDocs(qName);
+        if (!sName.empty) {
+          const match = sName.docs.find(d => {
+            const dData = d.data();
+            const fullName = `${dData.nome || ''} ${dData.sobrenome || ''}`.trim().toLowerCase();
+            return fullName.includes(termName.toLowerCase()) || termName.toLowerCase().includes(fullName);
+          });
+          if (match) contactMatch = { id: match.id, ...match.data() };
+        }
+      }
+
+      const profileData = {
+        id: contactMatch?.id || c.crmDocId || 'temp_' + Date.now(),
+        posicao: c.posicao,
+        nome: contactMatch?.nome || c.nome,
+        sobrenome: contactMatch?.sobrenome || '',
+        email: contactMatch?.email || c.email || '',
+        whatsapp: contactMatch?.whatsapp || c.whatsapp || '',
+        documento: contactMatch?.documento || contactMatch?.cpf || '',
+        status: contactMatch?.status || 'VIP ATIVO',
+        valorTotalGasto: c.totalGasto || contactMatch?.valorTotalGasto || 0,
+        visitas: c.eventosCount || contactMatch?.visitas || 1,
+        ticketMedio: c.ticketMedio || (c.totalGasto / (c.eventosCount || 1)),
+        anos: c.anos || contactMatch?.anos || '2022 a 2026',
+        voucherConsumoCode: c.voucherConsumoCode || contactMatch?.voucherConsumoCode || '',
+        voucherEntradaCode: c.voucherEntradaCode || contactMatch?.voucherEntradaCode || '',
+        historico: contactMatch?.historico || [
+          {
+            date: new Date().toISOString(),
+            description: `Ranking Oficial: #${c.posicao || 'Top'} com ${c.eventosCount} visitas registradas e R$ ${Number(c.totalGasto).toFixed(2).replace('.', ',')} consumidos no clube.`,
+            canal: 'Consolidado Bar + Balcão'
+          }
+        ]
+      };
+
+      setSelectedContact(profileData);
+    } catch (e) {
+      console.error('Erro ao abrir perfil do cliente:', e);
+    } finally {
+      setLoadingContact(false);
+    }
+  };
+
   const handleOpenContactProfile = async (ing: any) => {
     setLoadingContact(true);
     try {
@@ -503,14 +586,30 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
     };
   }, [eventos?.rawEventsRecords, eventos?.top5Mais, eventosPeriodMode, eventosDataInicio, eventosDataFim]);
 
-  // Cálculo dinâmico do Top 5 Clientes com Maior Faturamento conforme o período selecionado
-  const top5ClientesFiltrados = React.useMemo(() => {
+  // Cálculo dinâmico do Top 10 Clientes com Maior Faturamento conforme o período selecionado
+  const top10ClientesFiltrados = React.useMemo(() => {
     const rawClients: any[] = eventos?.rawClientsRecords || [];
     const now = new Date();
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth();
     const curMonthStartStr = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
     const curMonthEndStr = new Date(currentYear, currentMonth + 1, 0).toISOString().split('T')[0];
+
+    // MODO GERAL: Reflete os Top 10 Clientes com Maior Faturamento (Consolidado Histórico + Ações Recentes)
+    if (clientesPeriodMode === 'geral') {
+      const baseTop10 = (eventos?.top10Clientes && eventos.top10Clientes.length > 0)
+        ? eventos.top10Clientes
+        : (eventos?.top5Clientes && eventos.top5Clientes.length > 0)
+          ? eventos.top5Clientes
+          : TOP_10_CLIENTES_OFICIAIS;
+
+      const filtered = baseTop10.filter((c: any) => !isAndersonProprietario(c.nome, c.email, c.whatsapp));
+      return {
+        top10: filtered.slice(0, 10).map((c: any, i: number) => ({ ...c, posicao: i + 1 })),
+        top5: filtered.slice(0, 5),
+        labelPeriodo: 'Consolidado Histórico + Atual (2022-2026)'
+      };
+    }
 
     let list = rawClients;
     let labelPeriodo = 'Todo o Período';
@@ -541,7 +640,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       const cEmail = (c.email || '').toLowerCase().trim();
       const cKey = cPhone || cEmail || cNome;
 
-      // Exclusão absoluta de Anderson Alberto Gomes (Proprietário)
       if (isAndersonProprietario(cNome, cEmail, cPhone)) return;
       if (!cKey || cKey.toLowerCase() === 'cliente avulso' || cKey.toLowerCase() === 'avulso') return;
 
@@ -560,15 +658,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       if (c.eventoNome) agregados[cKey].eventos.add(c.eventoNome);
     });
 
-    // Se for 'geral' e não há raw records mas há eventos.top5Clientes do backend (já filtrado de Anderson), usamos com filtro de garantia
-    if (clientesPeriodMode === 'geral' && Object.keys(agregados).length === 0 && Array.isArray(eventos?.top5Clientes)) {
-      const filteredBackend = eventos.top5Clientes.filter((c: any) => !isAndersonProprietario(c.nome, c.email, c.whatsapp));
-      return {
-        top5: filteredBackend.slice(0, 5),
-        labelPeriodo: 'Todo o Período'
-      };
-    }
-
     const sorted = Object.values(agregados)
       .map(c => {
         const freq = c.eventos.size > 0 ? c.eventos.size : (c.visitas > 0 ? c.visitas : 1);
@@ -582,13 +671,17 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
         };
       })
       .sort((a, b) => b.totalGasto - a.totalGasto)
-      .slice(0, 5);
+      .slice(0, 10)
+      .map((c, i) => ({ ...c, posicao: i + 1 }));
 
     return {
-      top5: sorted,
+      top10: sorted,
+      top5: sorted.slice(0, 5),
       labelPeriodo
     };
-  }, [eventos?.rawClientsRecords, eventos?.top5Clientes, clientesPeriodMode, clientesDataInicio, clientesDataFim]);
+  }, [eventos?.rawClientsRecords, eventos?.top10Clientes, eventos?.top5Clientes, clientesPeriodMode, clientesDataInicio, clientesDataFim]);
+
+  const top5ClientesFiltrados = top10ClientesFiltrados;
 
   const handleUpdateStock = async (idx: number) => {
      const p = localStock[idx];
@@ -2200,16 +2293,16 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                </table>
             </div>
             
-            {/* BOX 2: TOP 5 CLIENTES COM MAIOR FATURAMENTO (SEM ANDERSON - PROPRIETÁRIO) */}
+            {/* BOX 2: TOP 10 CLIENTES COM MAIOR FATURAMENTO */}
             <div className={boxCardClass}>
 
                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2 ${isLight ? "border-slate-200" : "border-white/5"}`}>
                   <div className="flex items-center gap-2 flex-wrap">
                      <h4 className={`font-barlow font-bold text-sm uppercase tracking-widest flex items-center gap-2 ${isLight ? "text-slate-900" : "text-gray-300"}`}>
-                        <Users size={18} className="text-[#ff4d00]" /> Top 5 Clientes (Maior Faturamento)
+                        <Users size={18} className="text-[#ff4d00]" /> Top 10 Clientes (Maior Faturamento)
                      </h4>
                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase shadow-sm ${isLight ? "bg-slate-700 text-white" : "bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/20"}`}>
-                        {top5ClientesFiltrados.labelPeriodo}
+                        {top10ClientesFiltrados.labelPeriodo}
                      </span>
                   </div>
 
@@ -2218,7 +2311,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      <button
                         type="button"
                         onClick={() => { setClientesPeriodMode('geral'); setShowClientesDatePicker(false); }}
-                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                            clientesPeriodMode === 'geral'
                               ? 'bg-[#ff4d00] text-black shadow'
                               : isLight
@@ -2231,7 +2324,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      <button
                         type="button"
                         onClick={() => { setClientesPeriodMode('mes'); setShowClientesDatePicker(false); }}
-                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                            clientesPeriodMode === 'mes'
                               ? 'bg-[#ff4d00] text-black shadow'
                               : isLight
@@ -2244,7 +2337,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      <button
                         type="button"
                         onClick={() => setShowClientesDatePicker(prev => !prev)}
-                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors ${
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-barlow font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                            clientesPeriodMode === 'custom' || showClientesDatePicker
                               ? 'bg-[#ff4d00] text-black shadow'
                               : isLight
@@ -2262,7 +2355,6 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                {/* PAINEL DE DATAS PERSONALIZADAS DE CLIENTES */}
                {showClientesDatePicker && (
                   <div className={`w-full p-2.5 rounded flex flex-wrap items-center gap-2 animate-in fade-in slide-in-from-top-1 text-xs border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/50 border-white/10"}`}>
-
                      <div className="flex items-center gap-1.5">
                         <label className={`font-barlow text-[11px] ${isLight ? "text-slate-700 font-semibold" : "text-gray-400"}`}>De:</label>
                         <input
@@ -2289,7 +2381,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                               setShowClientesDatePicker(false);
                            }
                         }}
-                        className="bg-[#ff4d00] hover:bg-black hover:text-white text-black font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors"
+                        className="bg-[#ff4d00] hover:bg-black hover:text-white text-black font-barlow font-bold text-[11px] uppercase px-2.5 py-0.5 rounded transition-colors cursor-pointer"
                      >
                         Filtrar
                      </button>
@@ -2301,7 +2393,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                            setClientesPeriodMode('geral');
                            setShowClientesDatePicker(false);
                         }}
-                        className={`text-[11px] underline ml-auto ${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"}`}
+                        className={`text-[11px] underline ml-auto cursor-pointer ${isLight ? "text-slate-600 hover:text-black font-medium" : "text-gray-400 hover:text-white"}`}
                      >
                         Limpar
                      </button>
@@ -2318,15 +2410,21 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                      </tr>
                   </thead>
                   <tbody>
-                     {top5ClientesFiltrados.top5?.map((c: any, i: number) => (
+                     {top10ClientesFiltrados.top10?.map((c: any, i: number) => (
                         <tr key={i} className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-900" : "border-white/5 hover:bg-white/[0.02] text-white"}`}>
-
                            <td className="py-2">
                               <span className="text-[#ff4d00] font-bold mr-1">{i + 1}.</span> 
-                              <span className={`font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>{c.nome}</span>
+                              <button
+                                 type="button"
+                                 onClick={() => handleOpenClientProfile(c)}
+                                 className={`font-semibold text-left transition-colors cursor-pointer hover:text-[#ff4d00] underline-offset-2 hover:underline ${isLight ? "text-slate-900" : "text-white"}`}
+                                 title="Clique para ver a ficha completa do cliente"
+                              >
+                                 {c.nome}
+                              </button>
                            </td>
                            <td className={`py-2 text-center font-oswald ${isLight ? "text-slate-700 font-semibold" : "text-gray-300"}`}>
-                              {c.eventosCount} evento(s)
+                              {c.eventosCount} visita(s)
                            </td>
                            <td className={`py-2 text-right font-oswald ${isLight ? "text-slate-700 font-semibold" : "text-gray-300"}`}>
                               R$ {Number(c.ticketMedio || 0).toFixed(2).replace('.', ',')}
@@ -2336,7 +2434,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                            </td>
                         </tr>
                      ))}
-                     {(!top5ClientesFiltrados.top5 || top5ClientesFiltrados.top5.length === 0) && (
+                     {(!top10ClientesFiltrados.top10 || top10ClientesFiltrados.top10.length === 0) && (
                         <tr><td colSpan={4} className={`py-4 text-center font-medium ${isLight ? "text-slate-600" : "text-gray-500"}`}>Nenhum cliente registrado no período selecionado.</td></tr>
                      )}
                   </tbody>
@@ -2409,15 +2507,62 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
 
             <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-6 custom-scrollbar">
                {/* Status & Gasto */}
-               <div className="flex gap-2 items-center shrink-0">
+               <div className="flex flex-wrap gap-2 items-center shrink-0">
+                 {selectedContact.posicao && (
+                   <span className="px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded font-bold bg-[#ff4d00] text-black shadow-sm">
+                     #{selectedContact.posicao} TOP FATURAMENTO
+                   </span>
+                 )}
                  <span className={`px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded font-bold flex items-center gap-1.5 shadow-sm ${isLight ? "bg-emerald-800 text-white" : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"}`}>
                    <span className={`w-2 h-2 rounded-full ${isLight ? "bg-emerald-300" : "bg-emerald-400"} animate-pulse`}></span>
-                   {selectedContact.status || 'ATIVO'}
+                   {selectedContact.status || 'VIP ATIVO'}
                  </span>
                  <span className={`px-2.5 py-1 text-xs font-oswald uppercase tracking-widest rounded font-bold shadow-sm ${isLight ? "bg-amber-800 text-white" : "bg-[#ff4d00]/20 text-[#ff4d00] border border-[#ff4d00]/30"}`}>
-                   Gasto Total: R$ {Number(selectedContact.valorTotalGasto || 0).toFixed(2).replace('.', ',')}
+                   Gasto Total: R$ {Number(selectedContact.valorTotalGasto || selectedContact.totalGasto || 0).toFixed(2).replace('.', ',')}
                  </span>
                 </div>
+
+                {/* Card de Métricas de Faturamento & Frequência Consolidada */}
+                <div className={`grid grid-cols-3 gap-2 p-3 rounded-xl border ${isLight ? "bg-slate-100 border-slate-300 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>
+                   <div className="text-center">
+                     <span className="block text-[10px] font-oswald uppercase text-gray-400">Total Gasto</span>
+                     <strong className="font-oswald text-sm text-[#ff4d00]">R$ {Number(selectedContact.valorTotalGasto || selectedContact.totalGasto || 0).toFixed(2).replace('.', ',')}</strong>
+                   </div>
+                   <div className="text-center border-x border-white/10">
+                     <span className="block text-[10px] font-oswald uppercase text-gray-400">Visitas Totais</span>
+                     <strong className="font-oswald text-sm">{selectedContact.visitas || selectedContact.eventosCount || 1}</strong>
+                   </div>
+                   <div className="text-center">
+                     <span className="block text-[10px] font-oswald uppercase text-gray-400">T.M. / Visita</span>
+                     <strong className="font-oswald text-sm text-emerald-400">R$ {Number(selectedContact.ticketMedio || ((selectedContact.valorTotalGasto || selectedContact.totalGasto || 0) / (selectedContact.visitas || selectedContact.eventosCount || 1))).toFixed(2).replace('.', ',')}</strong>
+                   </div>
+                   {selectedContact.anos && (
+                     <div className="col-span-3 pt-2 mt-1 border-t border-white/5 text-center text-[11px] text-gray-400">
+                       Frequência Registrada: <strong className="text-white font-mono">{selectedContact.anos} (5 Anos)</strong>
+                     </div>
+                   )}
+                </div>
+
+                {/* Card de Vouchers VIP (se houver) */}
+                {(selectedContact.voucherConsumoCode || selectedContact.voucherEntradaCode) && (
+                  <div className="p-3 rounded-xl bg-[#ff4d00]/10 border border-[#ff4d00]/30 flex flex-col gap-2">
+                     <span className="text-[11px] font-oswald uppercase font-bold text-[#ff4d00] tracking-wider">Benefícios VIP Atribuídos</span>
+                     <div className="grid grid-cols-2 gap-2 text-xs">
+                        {selectedContact.voucherConsumoCode && (
+                           <div className="bg-black/50 p-2 rounded border border-white/10">
+                              <span className="text-[10px] text-gray-400 block uppercase">Voucher Consumo R$ 30</span>
+                              <strong className="font-mono text-emerald-400">{selectedContact.voucherConsumoCode}</strong>
+                           </div>
+                        )}
+                        {selectedContact.voucherEntradaCode && (
+                           <div className="bg-black/50 p-2 rounded border border-white/10">
+                              <span className="text-[10px] text-gray-400 block uppercase">Entrada VIP Cortesia</span>
+                              <strong className="font-mono text-[#ff4d00]">{selectedContact.voucherEntradaCode}</strong>
+                           </div>
+                        )}
+                     </div>
+                  </div>
+                )}
 
                 {/* Grid de Informações Rápidas */}
                 <div className={`grid grid-cols-2 gap-4 p-4 rounded-xl border ${isLight ? "bg-slate-50 border-[#ff4d00]/50 text-slate-800" : "bg-white/5 border-white/10 text-white"}`}>

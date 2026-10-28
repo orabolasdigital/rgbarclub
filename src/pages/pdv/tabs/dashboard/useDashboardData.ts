@@ -15,7 +15,7 @@ import {
   getTicketsMediosMes
 } from '../../../../data/historicoFaturamento';
 import { redistribuirHorariosClientes } from '../../../../lib/radarMovementService';
-import { TOP_5_CLIENTES_OFICIAIS, TOP_30_CLIENTES_CONSOLIDADOS } from '../../../../data/historicoClientesConsolidado';
+import { TOP_5_CLIENTES_OFICIAIS, TOP_10_CLIENTES_OFICIAIS, TOP_30_CLIENTES_CONSOLIDADOS } from '../../../../data/historicoClientesConsolidado';
 
 const parseAnyDate = (dateVal: any): number => {
   if (!dateVal) return 0;
@@ -235,7 +235,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       let membrosMesAtual = 0;
       let faturamentoComandasPagasMes = 0;
 
-      // Ranking de clientes por faturamento
+      // Ranking de clientes por faturamento (Inicializado com a base consolidada histórica oficial 2022-2026)
       const clientesAgrupados: Record<string, {
         nome: string;
         whatsapp: string;
@@ -243,7 +243,56 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
         totalGasto: number;
         eventos: Set<string>;
         visitas: number;
+        anos?: string;
+        voucherConsumoCode?: string;
+        voucherEntradaCode?: string;
+        crmDocId?: string;
+        posicaoOriginal?: number;
       }> = {};
+
+      TOP_30_CLIENTES_CONSOLIDADOS.forEach((cli, idx) => {
+        const cleanNome = (cli.nome || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        const cleanPhone = (cli.whatsapp || '').replace(/\D/g, '');
+        const cleanEmail = (cli.email || '').toLowerCase().trim();
+        const key = cleanPhone || cleanEmail || cleanNome;
+        if (!key) return;
+
+        clientesAgrupados[key] = {
+          nome: cli.nome,
+          whatsapp: cli.whatsapp,
+          email: cli.email,
+          totalGasto: Number(cli.gastoTotal || 0),
+          eventos: new Set<string>(['Consolidado 2022-2026']),
+          visitas: Number(cli.visitas || 1),
+          anos: cli.anos,
+          voucherConsumoCode: cli.voucherConsumoCode,
+          voucherEntradaCode: cli.voucherEntradaCode,
+          crmDocId: cli.crmDocId,
+          posicaoOriginal: idx + 1
+        };
+      });
+
+      const findMatchingClientKey = (nome: string, phone: string, email: string) => {
+        const cleanNome = (nome || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        const cleanPhone = (phone || '').replace(/\D/g, '');
+        const cleanEmail = (email || '').toLowerCase().trim();
+
+        for (const [k, c] of Object.entries(clientesAgrupados)) {
+          const cPhone = (c.whatsapp || '').replace(/\D/g, '');
+          const cEmail = (c.email || '').toLowerCase().trim();
+          const cNome = (c.nome || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+          if (cleanPhone && cPhone && (cleanPhone === cPhone || cleanPhone.endsWith(cPhone) || cPhone.endsWith(cleanPhone))) return k;
+          if (cleanEmail && cEmail && cleanEmail === cEmail) return k;
+          if (cleanNome && cNome) {
+            if (cleanNome === cNome) return k;
+            const n1 = cleanNome.replace(/y/g, 'i');
+            const n2 = cNome.replace(/y/g, 'i');
+            if (n1 === n2) return k;
+          }
+        }
+        return cleanPhone || cleanEmail || cleanNome;
+      };
 
       // Records detalhados para filtro dinâmico de eventos e clientes por período
       type EventRecordItem = {
@@ -379,7 +428,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             const cPhone = (c.clienteWhatsapp || '').replace(/\D/g, '');
             const cEmail = (c.clienteEmail || '').toLowerCase().trim();
             const cDoc = (c.clienteCpf || c.clienteDocumento || '').replace(/\D/g, '');
-            const cKey = cPhone || cEmail || cNome;
+            const cKey = findMatchingClientKey(cNome, cPhone, cEmail);
 
             const isAnderson = isAndersonProprietario(cNome, cEmail, cPhone, cDoc);
 
@@ -544,7 +593,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          const clienteEmail = (c.clienteEmail || c.email || c.customerDetails?.email || '').toLowerCase().trim();
          const clienteDoc = (c.clienteDocumento || c.documento || c.cpf || c.customerDetails?.document || c.customerDetails?.cpf || '').replace(/\D/g, '');
          const valorIng = Number(c.valorTotal || c.price || c.valor || c.total || c.totalAmount || c.ingresso?.valor || 0);
-         const cKey = clientePhone || clienteEmail || clienteNome;
+         const cKey = findMatchingClientKey(clienteNome, clientePhone, clienteEmail);
 
          const isAnderson = isAndersonProprietario(clienteNome, clienteEmail, clientePhone, clienteDoc);
 
@@ -865,39 +914,33 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
       }
       const top5Mais = top5MaisCalculado;
 
-      // Top 5 Clientes com Maior Faturamento (substitui Menos Lucrativos)
-      let top5ClientesCalculado = Object.values(clientesAgrupados)
-         .map(c => {
-            const freq = c.eventos.size > 0 ? c.eventos.size : (c.visitas > 0 ? c.visitas : 1);
+      // Top 10 Clientes com Maior Faturamento (Consolidado Histórico + Ações Recentes)
+      let top10ClientesCalculado = Object.values(clientesAgrupados)
+         .map((c, idx) => {
+            const freq = c.visitas > 0 ? c.visitas : (c.eventos.size > 0 ? c.eventos.size : 1);
             return {
+               posicao: idx + 1,
                nome: c.nome,
                whatsapp: c.whatsapp,
                email: c.email,
                totalGasto: c.totalGasto,
                eventosCount: freq,
-               ticketMedio: c.totalGasto / freq
+               ticketMedio: c.totalGasto / freq,
+               anos: c.anos || '2022-2026',
+               voucherConsumoCode: c.voucherConsumoCode,
+               voucherEntradaCode: c.voucherEntradaCode,
+               crmDocId: c.crmDocId
             };
          })
          .sort((a, b) => b.totalGasto - a.totalGasto)
-         .slice(0, 5);
+         .slice(0, 10)
+         .map((c, i) => ({ ...c, posicao: i + 1 }));
 
-      if (rawClientsRecords.length < 10) {
-         TOP_30_CLIENTES_CONSOLIDADOS.forEach(cli => {
-            rawClientsRecords.push({
-               data: "2026-10-28",
-               clienteNome: cli.nome,
-               total: cli.gastoTotal,
-               eventosCount: cli.visitas,
-               whatsapp: cli.whatsapp,
-               email: cli.email
-            });
-         });
+      if (top10ClientesCalculado.length < 10) {
+         top10ClientesCalculado = TOP_10_CLIENTES_OFICIAIS;
       }
-
-      if (top5ClientesCalculado.length < 5) {
-         top5ClientesCalculado = TOP_5_CLIENTES_OFICIAIS;
-      }
-      const top5Clientes = top5ClientesCalculado;
+      const top10Clientes = top10ClientesCalculado;
+      const top5Clientes = top10Clientes.slice(0, 5);
 
       // Gráficos mantidos: Últimos 12 Meses & Dias de Faturamento Consolidados
       // Combina os dados históricos dos últimos 12 meses com os fechamentos de caixa mais recentes
@@ -1015,6 +1058,7 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          eventos: {
             top5Mais,
             top5Clientes,
+            top10Clientes,
             rawEventsRecords,
             rawClientsRecords,
             chartMeses,

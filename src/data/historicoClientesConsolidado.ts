@@ -374,11 +374,18 @@ export const TOP_30_CLIENTES_CONSOLIDADOS: ClienteConsolidado[] = [
   }
 ];
 
-export const TOP_5_CLIENTES_OFICIAIS = TOP_30_CLIENTES_CONSOLIDADOS.slice(0, 5).map(c => ({
+export const TOP_10_CLIENTES_OFICIAIS = TOP_30_CLIENTES_CONSOLIDADOS.slice(0, 10).map((c, idx) => ({
+  posicao: idx + 1,
   nome: c.nome,
   totalGasto: c.gastoTotal,
   eventosCount: c.visitas,
   ticketMedio: c.visitas > 0 ? (c.gastoTotal / c.visitas) : c.gastoTotal,
   whatsapp: c.whatsapp,
-  email: c.email
+  email: c.email,
+  anos: c.anos,
+  voucherConsumoCode: c.voucherConsumoCode,
+  voucherEntradaCode: c.voucherEntradaCode,
+  crmDocId: c.crmDocId
 }));
+
+export const TOP_5_CLIENTES_OFICIAIS = TOP_10_CLIENTES_OFICIAIS.slice(0, 5);
