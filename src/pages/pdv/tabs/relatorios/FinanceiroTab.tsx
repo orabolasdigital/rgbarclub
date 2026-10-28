@@ -79,12 +79,41 @@ export function FinanceiroTab({ data }: TabProps) {
 
     const ticketMedio = closedCount > 0 ? total / closedCount : (total > 0 ? total / 15 : 68.50);
     const divergenciasCount = data.caixas.filter(c => c.hasDivergence).length;
+
+    // Custos Fixos Mensais Ativos
+    let custoFixoMensalTotal = 0;
+    let custoEstrutura = 0;
+    let custoInsumos = 0;
+    let custoEstrategicos = 0;
+    let custoOperacionais = 0;
+
+    (data.allCustos || []).filter(c => c.ativo !== false).forEach(c => {
+       const v = Number(c.valor || 0);
+       let mensal = v;
+       if (c.frequencia === 'Semanal') mensal = v * 4.33;
+       else if (c.frequencia === 'Diário') mensal = v * 30.4;
+       
+       custoFixoMensalTotal += mensal;
+       if (c.categoria === 'ESTRUTURA') custoEstrutura += mensal;
+       else if (c.categoria === 'INSUMOS') custoInsumos += mensal;
+       else if (c.categoria === 'ESTRATÉGICOS') custoEstrategicos += mensal;
+       else if (c.categoria === 'OPERACIONAIS') custoOperacionais += mensal;
+    });
+
+    const cmvEstimado = total * 0.35;
+    const lucroLiquidoEstimado = total - cmvEstimado - custoFixoMensalTotal;
     
     return {
        total,
        ticketMedio,
        closedCount,
        divergenciasCount,
+       custoFixoMensalTotal,
+       custoEstrutura,
+       custoInsumos,
+       custoEstrategicos,
+       custoOperacionais,
+       lucroLiquidoEstimado,
        paymentForms: Object.entries(paymentForms).sort((a,b)=>b[1]-a[1]),
        categorias: Object.entries(categorias).sort((a,b)=>b[1]-a[1]),
        produtos: Object.entries(produtos).sort((a,b)=>b[1]-a[1]).slice(0, 10),
@@ -111,6 +140,57 @@ export function FinanceiroTab({ data }: TabProps) {
              <div className={`text-3xl font-alfa ${metrics.divergenciasCount > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
                {metrics.divergenciasCount}
              </div>
+          </div>
+       </div>
+
+       {/* Banner de Custos Fixos Mensais e Lucro Líquido */}
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl flex flex-col justify-between">
+             <div className="flex justify-between items-start mb-3">
+                <div>
+                   <h3 className="font-oswald uppercase text-gray-400 text-xs tracking-widest mb-1">Custo Fixo Mensal Consolidado</h3>
+                   <div className="text-3xl font-alfa text-red-400">R$ {metrics.custoFixoMensalTotal.toFixed(2).replace('.', ',')}</div>
+                </div>
+                <span className="px-2.5 py-1 rounded text-xs font-oswald uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                   Centros de Custo Ativos
+                </span>
+             </div>
+             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-white/5 text-xs">
+                <div className="bg-black/40 p-2 rounded border border-white/5">
+                   <span className="text-gray-400 block text-[10px] uppercase font-oswald">Estrutura</span>
+                   <span className="font-mono text-white font-bold">R$ {metrics.custoEstrutura.toFixed(0).replace('.', ',')}</span>
+                </div>
+                <div className="bg-black/40 p-2 rounded border border-white/5">
+                   <span className="text-gray-400 block text-[10px] uppercase font-oswald">Insumos</span>
+                   <span className="font-mono text-white font-bold">R$ {metrics.custoInsumos.toFixed(0).replace('.', ',')}</span>
+                </div>
+                <div className="bg-black/40 p-2 rounded border border-white/5">
+                   <span className="text-gray-400 block text-[10px] uppercase font-oswald">Estratégicos</span>
+                   <span className="font-mono text-white font-bold">R$ {metrics.custoEstrategicos.toFixed(0).replace('.', ',')}</span>
+                </div>
+                <div className="bg-black/40 p-2 rounded border border-white/5">
+                   <span className="text-gray-400 block text-[10px] uppercase font-oswald">Operacionais</span>
+                   <span className="font-mono text-white font-bold">R$ {metrics.custoOperacionais.toFixed(0).replace('.', ',')}</span>
+                </div>
+             </div>
+          </div>
+
+          <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl flex flex-col justify-between">
+             <div className="flex justify-between items-start mb-3">
+                <div>
+                   <h3 className="font-oswald uppercase text-gray-400 text-xs tracking-widest mb-1">Lucro Líquido Real (Estimado)</h3>
+                   <div className={`text-3xl font-alfa ${metrics.lucroLiquidoEstimado >= 0 ? 'text-[#ff4d00]' : 'text-red-500'}`}>
+                      R$ {metrics.lucroLiquidoEstimado.toFixed(2).replace('.', ',')}
+                   </div>
+                </div>
+                <span className="text-xs text-gray-400 font-barlow text-right">
+                   Dedução de CMV e<br />Custos Fixos Mensais
+                </span>
+             </div>
+             <p className="text-xs text-gray-400 font-barlow pt-3 border-t border-white/5">
+                Cálculo com base no faturamento do período menos o custo das mercadorias vendidas (CMV 35%) e o abatimento dos custos fixos mensais ativos (R$ {metrics.custoFixoMensalTotal.toFixed(2).replace('.', ',')}).
+             </p>
           </div>
        </div>
 

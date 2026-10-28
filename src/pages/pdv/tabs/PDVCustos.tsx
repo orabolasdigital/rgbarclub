@@ -91,6 +91,22 @@ export function PDVCustos({ theme = "light" }: any) {
     }
   };
 
+  const totalGeralMensal = custos
+    .filter((c) => c.ativo !== false)
+    .reduce((acc, curr) => {
+      const v = Number(curr.valor || 0);
+      if (curr.frequencia === "Semanal") return acc + v * 4.33;
+      if (curr.frequencia === "Diário") return acc + v * 30.4;
+      return acc + v;
+    }, 0);
+
+  const totalPorCategoria = CATEGORIAS.reduce((map, cat) => {
+    map[cat] = custos
+      .filter((c) => c.categoria === cat && c.ativo !== false)
+      .reduce((acc, curr) => acc + Number(curr.valor || 0), 0);
+    return map;
+  }, {} as Record<string, number>);
+
   if (loading && custos.length === 0)
     return (
       <div className={`p-4 font-barlow ${isLight ? "text-slate-600" : "text-gray-400"}`}>Carregando custos...</div>
@@ -99,18 +115,46 @@ export function PDVCustos({ theme = "light" }: any) {
   return (
     <div className="flex flex-col gap-8 font-barlow pb-10">
       <div className={`border p-6 rounded-lg shadow-sm transition-colors ${isLight ? "bg-white border-2 border-[#ff4d00]/40 text-slate-800 shadow-sm" : "bg-black border-white/10 text-white"}`}>
-        <h2 className={`font-oswald text-2xl uppercase tracking-widest mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>
-          Gestão de Custos
-        </h2>
-        <p className={`text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>
-          Configure seus centros de custo para que sejam contabilizados no DRE.
-        </p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-white/10">
+          <div>
+            <h2 className={`font-oswald text-2xl uppercase tracking-widest mb-1 ${isLight ? "text-slate-900" : "text-white"}`}>
+              Gestão de Custos Fixos
+            </h2>
+            <p className={`text-sm ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+              Centros de custo mensais ativos e contabilizados automaticamente no DRE e no cálculo do Lucro Líquido da aba Relatórios.
+            </p>
+          </div>
+          <div className="text-right flex flex-col items-start md:items-end">
+            <span className="text-xs uppercase font-oswald text-gray-400 tracking-wider">Total de Custos Mensais</span>
+            <span className="text-3xl font-alfa text-[#ff4d00]">
+              R$ {totalGeralMensal.toFixed(2).replace(".", ",")}
+            </span>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-400 font-medium">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Ativos e integrados ao DRE e Relatórios
+            </div>
+          </div>
+        </div>
+
+        {/* Resumo por Categoria */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+          {CATEGORIAS.map((cat) => (
+            <div key={cat} className={`p-3 rounded border ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#111] border-white/10"}`}>
+              <span className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 block mb-1">
+                {cat}
+              </span>
+              <span className="font-bold text-base text-white">
+                R$ {(totalPorCategoria[cat] || 0).toFixed(2).replace(".", ",")}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {CATEGORIAS.map((cat) => {
         const catCustos = custos.filter((c) => c.categoria === cat);
         const catTotal = catCustos.reduce(
-          (acc, curr) => acc + Number(curr.valor || 0),
+          (acc, curr) => acc + (curr.ativo !== false ? Number(curr.valor || 0) : 0),
           0,
         );
 
@@ -129,7 +173,7 @@ export function PDVCustos({ theme = "light" }: any) {
             </div>
 
             <div className="overflow-x-auto custom-scrollbar">
-              <table className={`w-full text-left whitespace-nowrap text-sm min-w-[800px] ${isLight ? "text-slate-800" : "text-gray-300"}`}>
+              <table className={`w-full text-left whitespace-nowrap text-sm min-w-[850px] ${isLight ? "text-slate-800" : "text-gray-300"}`}>
                 <thead className={`uppercase tracking-widest text-xs font-oswald border-b ${isLight ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-black/50 text-gray-500 border-white/10"}`}>
                   <tr>
                     <th className="p-3">Nome / Descrição</th>
@@ -138,6 +182,7 @@ export function PDVCustos({ theme = "light" }: any) {
                     <th className="p-3">Duração (Meses)</th>
                     <th className="p-3">Vencimento (Dia/Data)</th>
                     <th className="p-3">Observação / Favorecido</th>
+                    <th className="p-3 text-center">Status</th>
                     <th className="p-3 text-center">Ações</th>
                   </tr>
                 </thead>
@@ -164,17 +209,23 @@ export function PDVCustos({ theme = "light" }: any) {
                         // Dia do mês (ex: 05, 10, 15)
                         const dia = parseInt(c.vencimento, 10);
                         if (!isNaN(dia) && today.getDate() > dia) {
-                          // Dependendo do mês, já venceu
-                          // Simplificado: se hoje > dia de vencimento, venceu no mês atual.
                           isVencido = true;
                         }
                       }
                     }
 
+                    const isItemAtivo = c.ativo !== false;
+
                     return (
                       <tr
                         key={c.id}
-                        className={`border-b transition-colors ${isLight ? "border-slate-100 hover:bg-slate-50 text-slate-800" : "border-white/5 hover:bg-white/5 text-gray-300"}`}
+                        className={`border-b transition-colors ${
+                          !isItemAtivo
+                            ? "opacity-50 bg-black/40"
+                            : isLight
+                              ? "border-slate-100 hover:bg-slate-50 text-slate-800"
+                              : "border-white/5 hover:bg-white/5 text-gray-300"
+                        }`}
                       >
                         <td className="p-2">
                           <input
@@ -262,6 +313,20 @@ export function PDVCustos({ theme = "light" }: any) {
                             placeholder="Detalhes..."
                             className={`p-2 rounded w-full outline-none transition-colors border ${isLight ? "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white focus:border-[#ff4d00]" : "bg-black border-white/10 text-white focus:border-[#ff4d00]"}`}
                           />
+                        </td>
+                        <td className="p-2 text-center">
+                          <button
+                            onClick={() => handleUpdate(c.id, "ativo", !isItemAtivo)}
+                            title={isItemAtivo ? "Clique para inativar" : "Clique para ativar"}
+                            className={`px-2.5 py-1 rounded text-xs font-oswald uppercase tracking-wider flex items-center gap-1.5 mx-auto transition-colors ${
+                              isItemAtivo
+                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
+                                : "bg-gray-500/15 text-gray-400 border border-gray-500/30 hover:bg-gray-500/25"
+                            }`}
+                          >
+                            <span className={`w-2 h-2 rounded-full ${isItemAtivo ? "bg-emerald-400 animate-pulse" : "bg-gray-500"}`}></span>
+                            {isItemAtivo ? "ATIVO" : "INATIVO"}
+                          </button>
                         </td>
                         <td className="p-2 text-center">
                           <button

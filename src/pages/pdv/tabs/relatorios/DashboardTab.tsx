@@ -109,7 +109,11 @@ export function DashboardTab({ data, setTab }: TabProps) {
 
     // Custos fixos proporcionais ao período selecionado
     const daysInPeriod = Math.max(1, (data.end.getTime() - data.start.getTime()) / (1000 * 60 * 60 * 24));
-    const monthsFraction = Math.max(0.1, daysInPeriod / 30.4);
+    let monthsFraction = daysInPeriod / 30.4;
+    // Se o filtro selecionado for o mês atual ou período de 25 a 32 dias, consideramos a competência mensal integral (100%)
+    if (daysInPeriod >= 25 && daysInPeriod <= 32) {
+      monthsFraction = 1.0;
+    }
 
     let totalCustosFixos = 0;
     let custosEstrutura = 0;
@@ -117,7 +121,13 @@ export function DashboardTab({ data, setTab }: TabProps) {
     let custosEstrategicos = 0;
     let custosOperacionais = 0;
 
-    (data.allCustos || []).forEach(c => {
+    let custoMensalNominalTotal = 0;
+    let custoMensalNominalEstrutura = 0;
+    let custoMensalNominalInsumos = 0;
+    let custoMensalNominalEstrategicos = 0;
+    let custoMensalNominalOperacionais = 0;
+
+    (data.allCustos || []).filter(c => c.ativo !== false).forEach(c => {
        const v = Number(c.valor || 0);
        let mult = 0;
        if (c.frequencia === 'Mensal') {
@@ -135,6 +145,17 @@ export function DashboardTab({ data, setTab }: TabProps) {
        else if (c.categoria === 'ESTRATÉGICOS') custosEstrategicos += totalCusto;
        else if (c.categoria === 'OPERACIONAIS') custosOperacionais += totalCusto;
        totalCustosFixos += totalCusto;
+
+       // Cálculo nominal de 1 mês completo (competência mensal cheia)
+       let nominalMensal = v;
+       if (c.frequencia === 'Semanal') nominalMensal = v * 4.33;
+       else if (c.frequencia === 'Diário') nominalMensal = v * 30.4;
+       
+       custoMensalNominalTotal += nominalMensal;
+       if (c.categoria === 'ESTRUTURA') custoMensalNominalEstrutura += nominalMensal;
+       else if (c.categoria === 'INSUMOS') custoMensalNominalInsumos += nominalMensal;
+       else if (c.categoria === 'ESTRATÉGICOS') custoMensalNominalEstrategicos += nominalMensal;
+       else if (c.categoria === 'OPERACIONAIS') custoMensalNominalOperacionais += nominalMensal;
     });
 
     const lucroOperacional = Math.max(0, receitaTotal - custosBar);
@@ -213,6 +234,11 @@ export function DashboardTab({ data, setTab }: TabProps) {
       custosInsumos,
       custosEstrategicos,
       custosOperacionais,
+      custoMensalNominalTotal,
+      custoMensalNominalEstrutura,
+      custoMensalNominalInsumos,
+      custoMensalNominalEstrategicos,
+      custoMensalNominalOperacionais,
       lucroOperacional,
       lucroLiquido,
       margemLiquida,
@@ -233,25 +259,50 @@ export function DashboardTab({ data, setTab }: TabProps) {
 
   return (
     <div className="flex flex-col gap-6 font-barlow animate-in fade-in">
-       {/* Meta Mensal & Lucro */}
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-[#111] p-6 rounded border border-white/10 cursor-pointer hover:border-white/30 transition-colors shadow-xl" onClick={() => handleDrillDown('financeiro')}>
-             <div className="flex justify-between items-end mb-4">
-                 <div>
-                     <h3 className="font-barlow font-bold uppercase text-gray-400 text-xs tracking-widest mb-1">Meta Mensal (Receita)</h3>
-                     <div className="text-3xl font-alfa text-white">R$ {metrics.metaAtingida.toFixed(2).replace('.', ',')}</div>
-                     <div className="text-sm text-gray-400 mt-1">de R$ {metrics.metaConfig.toFixed(2).replace('.', ',')}</div>
-                 </div>
-                 <div className="text-right">
-                     <div className="text-2xl font-alfa text-[#ff4d00]">{metrics.percentualMeta.toFixed(1)}%</div>
-                     <div className="text-xs text-gray-500 uppercase tracking-widest mt-1">Atingido</div>
-                 </div>
-             </div>
-             <div className="w-full bg-white/10 rounded-full h-3 overflow-hidden">
-                 <div className="bg-[#ff4d00] h-3 rounded-full transition-all duration-1000 shadow-[0_0_10px_#ff4d00]" style={{ width: `${Math.max(metrics.percentualMeta, 2)}%` }}></div>
+       {/* Meta Mensal, Custos Fixos & Lucro */}
+       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl flex flex-col justify-between">
+             <div>
+                <div className="flex justify-between items-end mb-4">
+                    <div>
+                        <h3 className="font-barlow font-bold uppercase text-gray-400 text-xs tracking-widest mb-1">Meta Mensal (Receita)</h3>
+                        <div className="text-3xl font-alfa text-white">R$ {metrics.metaAtingida.toFixed(2).replace('.', ',')}</div>
+                        <div className="text-sm text-gray-400 mt-1">de R$ {metrics.metaConfig.toFixed(2).replace('.', ',')}</div>
+                    </div>
+                    <div className="text-right">
+                        <div className="text-2xl font-alfa text-[#ff4d00]">{metrics.percentualMeta.toFixed(1)}%</div>
+                        <div className="text-xs text-gray-500 uppercase tracking-widest mt-1">Atingido</div>
+                    </div>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-3 overflow-hidden">
+                    <div className="bg-[#ff4d00] h-3 rounded-full transition-all duration-1000 shadow-[0_0_10px_#ff4d00]" style={{ width: `${Math.max(metrics.percentualMeta, 2)}%` }}></div>
+                </div>
              </div>
           </div>
-          <div className="bg-[#111] p-6 rounded border border-white/10 cursor-pointer hover:border-white/30 transition-colors shadow-xl" onClick={() => handleDrillDown('financeiro')}>
+
+          {/* Card Custos Fixos Mensais Ativos */}
+          <div className="bg-[#111] p-6 rounded border border-white/10 shadow-xl flex flex-col justify-between">
+             <div>
+                <div className="flex justify-between items-start mb-2">
+                    <div>
+                        <h3 className="font-barlow font-bold uppercase text-gray-400 text-xs tracking-widest mb-1">Custo Fixo Mensal (Ativos)</h3>
+                        <div className="text-3xl font-alfa text-red-400">R$ {metrics.custoMensalNominalTotal.toFixed(2).replace('.', ',')}</div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-oswald uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Contabilizado DRE
+                    </span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-400 mt-3 pt-3 border-t border-white/5 font-barlow">
+                    <div className="flex justify-between"><span>Estrutura:</span><span className="text-white font-mono">R$ {metrics.custoMensalNominalEstrutura.toFixed(0).replace('.', ',')}</span></div>
+                    <div className="flex justify-between"><span>Insumos:</span><span className="text-white font-mono">R$ {metrics.custoMensalNominalInsumos.toFixed(0).replace('.', ',')}</span></div>
+                    <div className="flex justify-between"><span>Estratégicos:</span><span className="text-white font-mono">R$ {metrics.custoMensalNominalEstrategicos.toFixed(0).replace('.', ',')}</span></div>
+                    <div className="flex justify-between"><span>Operacionais:</span><span className="text-white font-mono">R$ {metrics.custoMensalNominalOperacionais.toFixed(0).replace('.', ',')}</span></div>
+                </div>
+             </div>
+          </div>
+
+          <div className="bg-[#111] p-6 rounded border border-white/10 cursor-pointer hover:border-white/30 transition-colors shadow-xl flex flex-col justify-between" onClick={() => handleDrillDown('financeiro')}>
              <div className="grid grid-cols-2 gap-4">
                  <div>
                      <h3 className="font-barlow font-bold uppercase text-gray-400 text-xs tracking-widest mb-1">Lucro Operacional</h3>
@@ -277,17 +328,20 @@ export function DashboardTab({ data, setTab }: TabProps) {
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">Receita Bruta Total</span><span className="text-[#ff4d00] font-bold">R$ {metrics.receitaTotal.toFixed(2).replace('.',',')}</span></div>
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">(-) Custos CMV (Produtos)</span><span className="text-red-400">R$ {metrics.custosBar.toFixed(2).replace('.',',')}</span></div>
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-400">(-) Despesas Pagas (Contas a Pagar)</span><span className="text-red-400">R$ {metrics.despesasTotais.toFixed(2).replace('.',',')}</span></div>
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-2 border-b border-white/5 bg-red-500/5 px-2 rounded">
                         <div className="flex flex-col">
-                            <span className="text-gray-400">(-) Despesas Fixas (Custos)</span>
-                            <span className="text-[10px] text-gray-500">
+                            <span className="text-gray-300 font-semibold flex items-center gap-1.5">
+                                (-) Despesas Fixas (Custos Mensais Ativos)
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="Ativo e contabilizado"></span>
+                            </span>
+                            <span className="text-[10px] text-gray-400 mt-0.5">
                                 Estrutura: R$ {metrics.custosEstrutura.toFixed(0).replace('.',',')} | Insumos: R$ {metrics.custosInsumos.toFixed(0).replace('.',',')} | Estratégicos: R$ {metrics.custosEstrategicos.toFixed(0).replace('.',',')} | Operacionais: R$ {metrics.custosOperacionais.toFixed(0).replace('.',',')}
                             </span>
                         </div>
-                        <span className="text-red-400 font-bold self-center">R$ {metrics.totalCustosFixos.toFixed(2).replace('.',',')}</span>
+                        <span className="text-red-400 font-bold self-center text-base">R$ {metrics.totalCustosFixos.toFixed(2).replace('.',',')}</span>
                     </div>
                    <div className="flex justify-between py-1 border-b border-white/5"><span className="text-gray-300 font-bold">Lucro Operacional</span><span className="text-white font-bold">R$ {metrics.lucroOperacional.toFixed(2).replace('.',',')}</span></div>
-                   <div className="flex justify-between py-2 bg-white/5 px-2 rounded mt-2"><span className="text-white font-bold uppercase">Lucro Líquido</span><span className="text-[#ff4d00] font-bold text-lg">R$ {metrics.lucroLiquido.toFixed(2).replace('.',',')}</span></div>
+                   <div className="flex justify-between py-2 bg-white/5 px-2 rounded mt-2"><span className="text-white font-bold uppercase">Lucro Líquido Real</span><span className="text-[#ff4d00] font-bold text-lg">R$ {metrics.lucroLiquido.toFixed(2).replace('.',',')}</span></div>
                </div>
            </div>
 
