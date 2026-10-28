@@ -324,7 +324,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
 
         // Herança da tributação diretamente da categoria / grupo de produtos
         const catTrib = tributacaoConfig[cat] || tributacaoConfig[cat.trim()] || {};
-        const isService = catTrib.tipo === 'servico' || ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+        const isService = catTrib.tipo === 'servico' || ['Serviços', 'Outros', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
         const impostoAlq = Number(
           catTrib.aliquota !== undefined && catTrib.aliquota !== null && catTrib.aliquota !== ''
             ? catTrib.aliquota
@@ -426,7 +426,7 @@ async function getReportData(relatorio: any, isFinalizing = false) {
      let catAliquota = 0;
 
      const catTrib = tributacaoConfig[cat] || tributacaoConfig[cat.trim()] || {};
-     const isService = catTrib.tipo === 'servico' || ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+     const isService = catTrib.tipo === 'servico' || ['Serviços', 'Outros', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
      const alqDefinida = Number(catTrib.aliquota !== undefined && catTrib.aliquota !== null && catTrib.aliquota !== '' ? catTrib.aliquota : (isService ? 6.0 : 4.0));
      const codDefinido = catTrib.cfop ? `${catTrib.cfop} / CSOSN ${catTrib.csosn || (isService ? '0400' : '0500')}` : (isService ? "5933 (ISS)" : "5405 (ICMS-ST)");
 

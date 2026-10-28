@@ -43,7 +43,7 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
       
       const predefinedCats = [
         "Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Sucos e Águas", 
-        "Energéticos", "Serviços", "Toys", "Combos", "Autorais", "Loja", "Locação", 
+        "Energéticos", "Serviços", "Outros", "Toys", "Combos", "Autorais", "Loja", "Locação", 
         "Barbearia", "Massagem"
       ];
       const combinedCats = Array.from(new Set([...allCats, ...dbCats, ...predefinedCats])).filter(c => c && c.trim() !== '');
@@ -52,7 +52,7 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
       const mergedTrib: Record<string, any> = {};
       let needsSave = false;
       for (const cat of combinedCats) {
-         const isServiceDefault = ['Serviços', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
+         const isServiceDefault = ['Serviços', 'Outros', 'Serviços adicionais', 'Locação', 'Barbearia', 'Massagem'].includes(cat);
          if (dbTrib[cat] && dbTrib[cat].ncm !== undefined) {
             mergedTrib[cat] = {
                ...dbTrib[cat],
