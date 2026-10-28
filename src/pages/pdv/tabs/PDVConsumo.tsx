@@ -727,18 +727,18 @@ export function PDVConsumo({
         setProducts(list);
         const originalCats = Array.from(new Set(list.map((x) => x.category))).filter(Boolean) as string[];
 
-        // User requested order:
+        // User requested order: Cerveja, Refrigerante, Drinks, Coquetéis, Sucos e Águas, Energéticos, Autorais, Combos, Serviços, Doses, Toys e Loja
         const orderedAllowedCats = [
            "Cerveja", "Cervejas", 
            "Refrigerante", "Refrigerantes", 
-           "Drinks", 
-           "Doses", "Dose", 
+           "Drinks", "Drink",
            "Coquetéis", "Coquetel", "Coqueteis", 
            "Sucos e Águas", "Suco e Água", "Sucos e Aguas", "Suco e Agua", "Sucos", "Suco", "Águas", "Água", "Agua", "Aguas", 
            "Energéticos", "Energético", "Energeticos", "Energetico", 
            "Autorais", "Autoral", 
            "Combos", "Combo", 
            "Serviços", "Serviço", "Servicos", "Servico", 
+           "Doses", "Dose", 
            "Toys", "Toy",
            "Loja"
          ];
@@ -1171,7 +1171,7 @@ export function PDVConsumo({
                           ? `${p.name} - ESTOQUE ACABANDO (${estAtual} UN)`
                           : `${p.name} - ABASTECIDO (${estAtual} UN)`
                   }
-                  className={`w-full min-h-[96px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${
+                  className={`w-full min-h-[102px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${
                     isEsgotado
                       ? "opacity-40 cursor-not-allowed border-2 border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
                       : isVermelho
@@ -1193,11 +1193,11 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Conteúdo: Imagem à esquerda (+10%) + Título, Embalagem e Preço com Tag de Estoque */}
+                  {/* Conteúdo: Imagem à esquerda (+10% aumentada, fundo transparente) + Título, Embalagem e Preço com Tag de Estoque */}
                   <div className="flex items-center gap-2.5 flex-1 min-h-0 w-full pr-3 py-0.5">
                     {p.image ? (
-                      <div className={`w-[50px] h-[50px] sm:w-[54px] sm:h-[54px] shrink-0 rounded-lg flex items-center justify-center p-0.5 border overflow-hidden ${
-                        isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"
+                      <div className={`w-[56px] h-[56px] sm:w-[60px] sm:h-[60px] shrink-0 rounded-lg flex items-center justify-center p-0.5 overflow-hidden ${
+                        isLight ? "bg-slate-50 border border-slate-200" : "bg-transparent border border-transparent"
                       }`}>
                         <img
                           src={p.image}
@@ -1210,10 +1210,10 @@ export function PDVConsumo({
                         />
                       </div>
                     ) : (
-                      <div className={`w-[50px] h-[50px] sm:w-[54px] sm:h-[54px] shrink-0 rounded-lg flex items-center justify-center border ${
-                        isLight ? "bg-slate-100 border-slate-200 text-slate-400" : "bg-white/5 border-white/10 text-gray-500"
+                      <div className={`w-[56px] h-[56px] sm:w-[60px] sm:h-[60px] shrink-0 rounded-lg flex items-center justify-center ${
+                        isLight ? "bg-slate-100 border border-slate-200 text-slate-400" : "bg-white/5 border border-white/10 text-gray-500"
                       }`}>
-                        <Package size={22} weight="duotone" />
+                        <Package size={26} weight="duotone" />
                       </div>
                     )}
 
