@@ -95,6 +95,7 @@ export function PDVConsumo({
   const [editProductPrice, setEditProductPrice] = useState("");
   const [editProductStock, setEditProductStock] = useState("");
   const [editProductMinStock, setEditProductMinStock] = useState("");
+  const [editProductImage, setEditProductImage] = useState("");
 
   const openEditProductModal = (product: any, e: React.MouseEvent) => {
      e.stopPropagation();
@@ -102,6 +103,7 @@ export function PDVConsumo({
      setEditProductPrice(String(product.price || 0));
      setEditProductStock(String(product.estoqueAtual !== undefined ? product.estoqueAtual : 0));
      setEditProductMinStock(String(product.estoqueMinimo !== undefined ? product.estoqueMinimo : 1));
+     setEditProductImage(product.image || product.imagem || "");
      setShowEditProductModal(product);
   };
 
@@ -126,11 +128,14 @@ export function PDVConsumo({
            updatedMinStock = Math.max(1, Math.min(2, updatedStock - 1));
         }
 
+        const updatedImage = editProductImage.trim();
         await updateDoc(ref, {
            nome: editProductName.trim(),
            venda: updatedPrice,
            estoqueAtual: updatedStock,
            estoqueMinimo: updatedMinStock,
+           image: updatedImage,
+           imagem: updatedImage,
            estoqueRevisadoEm: new Date().toISOString()
         });
         
@@ -143,6 +148,8 @@ export function PDVConsumo({
                  price: updatedPrice,
                  estoqueAtual: updatedStock,
                  estoqueMinimo: updatedMinStock,
+                 image: updatedImage,
+                 imagem: updatedImage,
                  estoqueRevisadoEm: new Date().toISOString()
               };
            }
@@ -1006,9 +1013,9 @@ export function PDVConsumo({
                   title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
                   className={`w-full min-h-[96px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${
                     isEsgotado
-                      ? "opacity-40 cursor-not-allowed border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
+                      ? "opacity-40 cursor-not-allowed border-2 border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
                       : isBaixoEstoque
-                        ? "border border-red-500 animate-pulse bg-red-500/10 cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.3)]"
+                        ? "border-2 border-red-600 bg-red-500/5 cursor-pointer shadow-[0_0_12px_rgba(239,68,68,0.25)]"
                         : isLight
                           ? "bg-white border-[#ff4d00]/50 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
                           : "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]"
@@ -1026,7 +1033,7 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Conteúdo: Imagem à esquerda + Título e Preço alinhados à esquerda */}
+                  {/* Conteúdo: Imagem à esquerda + Título (+10%) e Preço (-5%) alinhados à esquerda */}
                   <div className="flex items-center gap-2.5 flex-1 min-h-0 w-full pr-4 py-1">
                     {p.image ? (
                       <div className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-lg flex items-center justify-center p-0.5 border overflow-hidden ${
@@ -1053,35 +1060,35 @@ export function PDVConsumo({
                     <div className="flex flex-col items-start justify-center flex-1 min-w-0 text-left">
                       <h4
                         style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                        className={`font-black text-[12px] sm:text-[13px] uppercase leading-tight line-clamp-2 text-left tracking-tight ${
+                        className={`font-black text-[13.5px] sm:text-[14.5px] uppercase leading-tight line-clamp-2 text-left tracking-tight ${
                           isLight ? "text-black font-black" : "text-white font-black"
                         }`}
                       >
                         {p.name}
                       </h4>
 
-                      {/* Preço do produto em laranja alinhado à esquerda */}
+                      {/* Preço do produto em laranja (-5% de tamanho) alinhado à esquerda */}
                       <div
                         style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                        className="font-black text-[14px] sm:text-[15px] leading-tight mt-1 tracking-tight text-[#ff4d00] text-left"
+                        className="font-black text-[13.3px] sm:text-[14.2px] leading-tight mt-1 tracking-tight text-[#ff4d00] text-left"
                       >
                         R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                       </div>
                     </div>
                   </div>
 
-                  {/* Badges de Estoque no Rodapé do Card */}
-                  <div className="flex items-center justify-start gap-1 mt-1 shrink-0">
+                  {/* Badges de Estoque no Rodapé do Card (alinhado à direita e bem menor) */}
+                  <div className="flex items-center justify-end gap-1 mt-1 shrink-0 w-full">
                     {isEsgotado ? (
-                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-rose-800 text-white font-bold shadow-sm" : "text-red-500 font-bold bg-red-500/15 border-red-500/30"} px-2 py-0.5 rounded`}>
+                      <span className={`text-[8px] font-bold font-oswald uppercase tracking-wider ${isLight ? "bg-rose-800 text-white shadow-sm" : "text-red-400 font-bold bg-red-500/20 border border-red-500/40"} px-1.5 py-0.5 rounded`}>
                         ESGOTADO
                       </span>
                     ) : isUltimaPeca ? (
-                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-amber-700 text-white font-bold shadow-sm" : "text-amber-500 font-bold bg-amber-500/15 border-amber-500/30"} px-2 py-0.5 rounded`}>
+                      <span className={`text-[8px] font-bold font-oswald uppercase tracking-wider ${isLight ? "bg-amber-700 text-white shadow-sm" : "text-amber-400 font-bold bg-amber-500/20 border border-amber-500/40"} px-1.5 py-0.5 rounded`}>
                         ÚLTIMA PEÇA
                       </span>
                     ) : isBaixoEstoque ? (
-                      <span className={`text-[10px] font-oswald uppercase tracking-widest ${isLight ? "bg-rose-800 text-white font-bold shadow-sm" : "text-red-500 font-bold bg-red-500/20 border-red-500/40"} px-2 py-0.5 rounded`}>
+                      <span className={`text-[8px] font-bold font-oswald uppercase tracking-wider ${isLight ? "bg-red-600 text-white shadow-sm" : "text-red-400 font-bold bg-red-500/20 border border-red-500/40"} px-1.5 py-0.5 rounded`}>
                         BAIXO: {p.estoqueAtual} UN
                       </span>
                     ) : null}
@@ -1657,29 +1664,41 @@ export function PDVConsumo({
               <p className={`font-barlow text-sm mb-6 ${isLight ? "text-slate-500" : "text-gray-400"}`}>Altere as informações deste produto e atualize o estoque.</p>
               
               <form onSubmit={handleEditProductSubmit} className="space-y-4">
-                 <div>
-                    <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome *</label>
-                    <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
-                 </div>
-                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div>
-                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor Venda (R$) *</label>
-                       <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
-                    </div>
-                    <div>
-                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Atual</label>
-                       <input type="number" min="0" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
-                    </div>
-                    <div>
-                       <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Alerta Mínimo</label>
-                       <input type="number" min="0" value={editProductMinStock} onChange={e=>setEditProductMinStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
-                    </div>
-                 </div>
-                 <p className={`text-[11px] font-barlow leading-relaxed ${isLight ? "text-slate-500" : "text-gray-400"}`}>
-                   O item pulsa em vermelho quando atingir o alerta mínimo. Ao definir o estoque atual e clicar <strong>OK</strong>, ele é estabelecido e para de pulsar imediatamente.
-                 </p>
-                 
-                 <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome do Produto *</label>
+                     <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
+                  </div>
+
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL)</label>
+                     <div className="flex items-center gap-2">
+                        {editProductImage && (
+                           <div className="w-11 h-11 rounded-lg border border-white/20 overflow-hidden shrink-0 bg-white/5 flex items-center justify-center p-0.5">
+                              <img src={editProductImage} alt="Preview" className="w-full h-full object-contain" onError={(e)=>{ e.currentTarget.style.display='none'; }} />
+                           </div>
+                        )}
+                        <input 
+                           type="url" 
+                           value={editProductImage} 
+                           onChange={e=>setEditProductImage(e.target.value)} 
+                           placeholder="https://exemplo.com/imagem.png"
+                           className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                        />
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div>
+                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor de Venda (R$) *</label>
+                        <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />
+                     </div>
+                     <div>
+                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Atual</label>
+                        <input type="number" min="0" value={editProductStock} onChange={e=>setEditProductStock(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} />
+                     </div>
+                  </div>
+                  
+                  <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                     <button type="button" onClick={() => setShowEditProductModal(null)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>
                     <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-lg uppercase py-3 rounded transition-colors disabled:opacity-50 shadow-md flex items-center justify-center gap-2 cursor-pointer">
                        {loading ? 'Salvando...' : 'OK'}
