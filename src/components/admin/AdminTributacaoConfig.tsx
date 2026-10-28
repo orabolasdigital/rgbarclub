@@ -38,8 +38,8 @@ export function AdminTributacaoConfig({ onBack }: { onBack: () => void }) {
         dbTrib = docRefCheck.data().tributacao || {};
       }
       
-      const prodSnap = await getDocs(query(collection(db, 'products')));
-      const allCats = Array.from(new Set(prodSnap.docs.map(d => d.data().category).filter(Boolean))) as string[];
+      const prodSnap = await getDocs(query(collection(db, 'pdv_produtos')));
+      const allCats = Array.from(new Set(prodSnap.docs.map(d => d.data().categoria || d.data().category).filter(Boolean))) as string[];
       
       const predefinedCats = ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais", "Loja", "Locação", "Barbearia", "Massagem"];
       const combinedCats = Array.from(new Set([...allCats, ...dbCats, ...predefinedCats])).filter(c => c && c.trim() !== '');

@@ -180,7 +180,7 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
   const fetchContacts = async () => {
     setLoadingContacts(true);
     try {
-      const q = query(collection(db, 'crm-contacts'));
+      const q = query(collection(db, 'crm_contatos'));
       const querySnapshot = await getDocs(q);
       const fetched: any[] = [];
       querySnapshot.forEach((docSnap) => {
@@ -197,7 +197,7 @@ export function AdminLocationConfig({ onBack }: { onBack: () => void }) {
 
   const handleToggleConcluido = async (contactId: string, currentStatus: boolean) => {
     try {
-      const contactRef = doc(db, 'crm-contacts', contactId);
+      const contactRef = doc(db, 'crm_contatos', contactId);
       await updateDoc(contactRef, {
          concluido: !currentStatus
       });

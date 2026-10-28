@@ -2234,9 +2234,9 @@ const runVoucherStandardization = async (db: any) => {
       }
     }
 
-    console.log("[PADRONIZAÇÃO] Carregando 'pdv_comandas'...");
+    console.log("[PADRONIZAÇÃO] Carregando 'comandas'...");
     try {
-      const comandasSnap = await db.collection("pdv_comandas").get();
+      const comandasSnap = await db.collection("comandas").get();
       for (const doc of comandasSnap.docs) {
         const data = doc.data();
         const oldCode = data.codigoVoucherAplicado;

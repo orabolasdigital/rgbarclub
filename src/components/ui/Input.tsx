@@ -14,7 +14,7 @@ export function Input({ label, error, fullWidth = true, className = '', inputCla
     <div className={`flex flex-col gap-1.5 ${containerClass} ${className}`}>
       {label && <label className="font-oswald tracking-wider text-gray-300 text-xs uppercase font-medium">{label}</label>}
       <input 
-        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-[#ff4d00]'} px-3.5 py-3 min-h-[46px] rounded-lg text-white font-barlow text-base md:text-sm placeholder:text-gray-600 focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all ${inputClassName}`}
+        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-rg-orange'} px-3.5 py-3 min-h-[46px] rounded-lg text-white font-barlow text-base md:text-sm placeholder:text-gray-600 focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all ${inputClassName}`}
         {...props}
       />
       {error && <span className="font-barlow text-xs text-red-400 mt-0.5">{error}</span>}
@@ -36,7 +36,7 @@ export function Textarea({ label, error, fullWidth = true, className = '', input
     <div className={`flex flex-col gap-1.5 ${containerClass} ${className}`}>
       {label && <label className="font-oswald tracking-wider text-gray-300 text-xs uppercase font-medium">{label}</label>}
       <textarea 
-        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-[#ff4d00]'} px-3.5 py-3 rounded-lg text-white font-barlow text-base md:text-sm placeholder:text-gray-600 focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all min-h-[120px] ${inputClassName}`}
+        className={`bg-[#050505] border ${error ? 'border-red-500' : 'border-white/15 focus:border-rg-orange'} px-3.5 py-3 rounded-lg text-white font-barlow text-base md:text-sm placeholder:text-gray-600 focus:shadow-[0_0_12px_rgba(255,77,0,0.2)] outline-none transition-all min-h-[120px] ${inputClassName}`}
         {...props}
       />
       {error && <span className="font-barlow text-xs text-red-400 mt-0.5">{error}</span>}

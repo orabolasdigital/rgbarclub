@@ -84,10 +84,10 @@ const defaultPdvConfig = {
   ],
   sistema: {
     fechamentoAutomatico: false,
-    tempoLimiteComanda: 12 // horas
+    tempoLimiteComanda: 12
   },
   estimativas: {
-     tempoMedioConsumo: 45 // minutos
+     tempoMedioConsumo: 45
   },
   categorias: ["Cervejas", "Refrigerantes", "Drinks", "Doses", "Coquetéis", "Águas", "Energéticos", "Serviços", "Toys", "Combos", "Autorais"],
   tributacao: {
@@ -105,10 +105,10 @@ const defaultPdvConfig = {
 
 // 4. Configuração Padrão do Mercado Pago
 const defaultMercadoPagoConfig = {
-  publicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "APP_USR-c24fbe65-5685-40e5-bea2-6eaa5764aee4",
-  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || "APP_USR-2033980147017059-070514-358af2b29d0859a27fcdfd5437b5a5aa-3515597919",
-  clientId: process.env.MERCADOPAGO_CLIENT_ID || "2033980147017059",
-  clientSecret: process.env.MERCADOPAGO_CLIENT_SECRET || "exrimvAJhCyoboKfDYNYqzP7oempM7F3",
+  publicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "",
+  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || "",
+  clientId: process.env.MERCADOPAGO_CLIENT_ID || "",
+  clientSecret: process.env.MERCADOPAGO_CLIENT_SECRET || "",
   webhookSecret: process.env.MERCADOPAGO_WEBHOOK_SECRET || "",
   splitCollectorId: "",
   splitFeePercentage: "0",
@@ -126,7 +126,7 @@ const defaultMercadoPagoConfig = {
 
 // 5. Configurações gerais da loja
 const defaultStoreConfig = {
-  mpPublicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "APP_USR-c24fbe65-5685-40e5-bea2-6eaa5764aee4",
+  mpPublicKey: process.env.MERCADOPAGO_PUBLIC_KEY || "",
   projectName: process.env.PROJECT_NAME || "Novo Template Duplicado",
   logoUrl: "",
   theme: "dark",
@@ -179,7 +179,7 @@ const initialAdmin = {
 
 async function seedClient() {
   console.log("=========================================");
-  console.log(" INICIANDO SEED DE CLIENTE LIMPO ");
+  console.log(" INICIANDO SEED DE CLIENTE LIMPO (WHITE-LABEL) ");
   console.log("=========================================");
   console.log(`Firebase Project ID: ${firebaseConfig.projectId}`);
   console.log(`Database ID: ${firebaseConfig.firestoreDatabaseId || "(default)"}`);
@@ -216,21 +216,57 @@ async function seedClient() {
     console.log(`[-] Criando usuário suporte inicial: '${adminUsername}' com a senha fornecida...`);
     await setDoc(doc(db, 'admin_users', 'suporte'), initialAdmin);
 
-    // 8. Inicializar armários de exemplo adicionais
-    console.log("[-] Criando armários padrão na base de dados...");
-    for (let i = 1; i <= 20; i++) {
-      const armId = `armario_${i}`;
+    // 8. Inicializar pdv_caixa_atual como fechado
+    console.log("[-] Inicializando status de caixa fechado em admin_config/pdv_caixa_atual...");
+    await setDoc(doc(db, 'admin_config', 'pdv_caixa_atual'), {
+      aberto: false,
+      dataFechamento: new Date().toISOString(),
+      funcionarioFechamento: "Inicialização do Sistema"
+    });
+
+    // 9. Inicializar visibilidade padrão das páginas
+    console.log("[-] Inicializando visibilidade das páginas em system_settings/page_visibility...");
+    await setDoc(doc(db, 'system_settings', 'page_visibility'), {
+      home: true,
+      agenda: true,
+      cardapio: true,
+      combos: true,
+      promocoes: true,
+      loja: true,
+      guias: true,
+      sobre: true,
+      galeria: true,
+      regras: true,
+      politicas: true,
+      barbearia: true,
+      massagem: true,
+      locacao: true
+    });
+
+    // 10. Inicializar 100 armários oficiais com status 'livre'
+    console.log("[-] Criando 100 armários oficiais numerados (001 a 100) com status 'livre'...");
+    for (let i = 1; i <= 100; i++) {
+      const numStr = String(i).padStart(3, '0');
+      let cat = 'Armário';
+      if (i <= 10) cat = 'Fumante';
+      else if (i <= 70) cat = 'Armário';
+      else if (i <= 80) cat = 'Grande';
+      else cat = 'Extra';
+
+      const armId = `arm_${numStr}`;
       await setDoc(doc(db, 'pdv_armarios', armId), {
-        numero: i.toString(),
-        status: "disponivel",
+        id: armId,
+        numero: numStr,
+        status: "livre",
+        categoria: cat,
         clienteNome: "",
         clienteId: "",
-        desde: ""
+        createdAt: new Date().toISOString()
       });
     }
 
     console.log("=========================================");
-    console.log(" SEED DE TEMPLATE LIMPO CONCLUÍDO ");
+    console.log(" SEED DE TEMPLATE LIMPO CONCLUÍDO COM SUCESSO! ");
     console.log(`Usuário Admin: ${adminUsername}`);
     console.log(`Senha Admin: ${adminPasswordRaw}`);
     console.log("=========================================");
