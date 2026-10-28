@@ -586,6 +586,7 @@ export function PDVConsumo({
               comboItems: data.comboItems || undefined,
               estoqueAtual: Number(data.estoqueAtual) || 0,
               estoqueMinimo: Number(data.estoqueMinimo) || 0,
+              estoqueMaximo: Number(data.estoqueMaximo) || 0,
             });
           });
         }
@@ -1002,10 +1003,19 @@ export function PDVConsumo({
             });
 
             const renderProductCard = (p: any) => {
-              const isEsgotado = p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= 0;
-              const minEstoque = p.estoqueMinimo !== undefined ? Number(p.estoqueMinimo) : 1;
-              const isBaixoEstoque = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) <= minEstoque && minEstoque > 0;
-              const isUltimaPeca = !isEsgotado && p.estoqueAtual !== undefined && Number(p.estoqueAtual) === 1;
+              const estAtual = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 0;
+              const estMin = p.estoqueMinimo !== undefined ? Number(p.estoqueMinimo) : 1;
+              const estMax = p.estoqueMaximo !== undefined && Number(p.estoqueMaximo) > 0 ? Number(p.estoqueMaximo) : Math.max(estMin * 3, 10);
+
+              const isEsgotado = estAtual <= 0;
+              // Vermelho: estoque abaixo ou zerado (menor ou igual ao mínimo)
+              const isVermelho = isEsgotado || estAtual <= estMin;
+              // Amarelo: estoque acabando (acima do mínimo, mas abaixo de 60% da quantidade semanal abastecida)
+              const isAmarelo = !isVermelho && estAtual < Math.max(estMin + 2, estMax * 0.6);
+              // Verde: estoque abastecido com a quantidade semanal
+              const isVerde = !isVermelho && !isAmarelo;
+
+              const isBaixoEstoque = isVermelho && !isEsgotado;
 
               return (
                 <div
@@ -1017,11 +1027,19 @@ export function PDVConsumo({
                     }
                     handleAddItem(p);
                   }}
-                  title={isEsgotado ? `${p.name} - ESGOTADO` : isBaixoEstoque ? `${p.name} - BAIXO ESTOQUE (${p.estoqueAtual} UN)` : p.name}
+                  title={
+                    isEsgotado
+                      ? `${p.name} - ESGOTADO`
+                      : isVermelho
+                        ? `${p.name} - ESTOQUE BAIXO (${estAtual} UN)`
+                        : isAmarelo
+                          ? `${p.name} - ESTOQUE ACABANDO (${estAtual} UN)`
+                          : `${p.name} - ABASTECIDO (${estAtual} UN)`
+                  }
                   className={`w-full min-h-[96px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${
                     isEsgotado
                       ? "opacity-40 cursor-not-allowed border-2 border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
-                      : isBaixoEstoque
+                      : isVermelho
                         ? "border-2 border-red-600 bg-red-500/5 cursor-pointer shadow-[0_0_12px_rgba(239,68,68,0.25)]"
                         : isLight
                           ? "bg-white border-[#ff4d00]/50 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
@@ -1040,10 +1058,10 @@ export function PDVConsumo({
                     <PencilSimple size={13} />
                   </button>
 
-                  {/* Conteúdo: Imagem à esquerda + Título (+10%) e Preço (-5%) alinhados à esquerda */}
-                  <div className="flex items-center gap-2.5 flex-1 min-h-0 w-full pr-4 py-1">
+                  {/* Conteúdo: Imagem à esquerda (+10%) + Título, Embalagem e Preço com Tag de Estoque */}
+                  <div className="flex items-center gap-2.5 flex-1 min-h-0 w-full pr-3 py-0.5">
                     {p.image ? (
-                      <div className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-lg flex items-center justify-center p-0.5 border overflow-hidden ${
+                      <div className={`w-[50px] h-[50px] sm:w-[54px] sm:h-[54px] shrink-0 rounded-lg flex items-center justify-center p-0.5 border overflow-hidden ${
                         isLight ? "bg-slate-50 border-slate-200" : "bg-white/5 border-white/10"
                       }`}>
                         <img
@@ -1057,60 +1075,67 @@ export function PDVConsumo({
                         />
                       </div>
                     ) : (
-                      <div className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-lg flex items-center justify-center border ${
+                      <div className={`w-[50px] h-[50px] sm:w-[54px] sm:h-[54px] shrink-0 rounded-lg flex items-center justify-center border ${
                         isLight ? "bg-slate-100 border-slate-200 text-slate-400" : "bg-white/5 border-white/10 text-gray-500"
                       }`}>
-                        <Package size={20} weight="duotone" />
+                        <Package size={22} weight="duotone" />
                       </div>
                     )}
 
                     <div className="flex flex-col items-start justify-center flex-1 min-w-0 text-left">
+                      {/* Linha 1: Título do produto */}
                       <h4
                         style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                        className={`font-black text-[13.5px] sm:text-[14.5px] uppercase leading-tight line-clamp-2 text-left tracking-tight ${
+                        className={`font-black text-[13.5px] sm:text-[14.5px] uppercase leading-tight line-clamp-1 truncate text-left tracking-tight w-full ${
                           isLight ? "text-black font-black" : "text-white font-black"
                         }`}
+                        title={p.name}
                       >
                         {p.name}
                       </h4>
 
-                      {/* Segunda linha: especificação/embalagem do lado esquerdo e valor do lado direito, na mesma linha */}
-                      <div className="flex items-center justify-between w-full mt-1 gap-1">
-                        {p.embalagem ? (
-                          <span className={`text-[10.5px] sm:text-[11.5px] font-barlow font-bold uppercase truncate max-w-[100px] sm:max-w-[125px] ${
+                      {/* Linha 2: Especificação / Embalagem (fonte aumentada no tamanho do valor) */}
+                      {p.embalagem ? (
+                        <div
+                          className={`text-[13px] sm:text-[14px] font-barlow font-bold uppercase truncate max-w-full leading-tight mt-0.5 ${
                             isLight ? "text-slate-600" : "text-gray-300"
-                          }`} title={p.embalagem}>
-                            {p.embalagem}
-                          </span>
-                        ) : (
-                          <span />
-                        )}
+                          }`}
+                          title={p.embalagem}
+                        >
+                          {p.embalagem}
+                        </div>
+                      ) : (
+                        <div className="text-[13px] sm:text-[14px] font-barlow font-bold uppercase truncate max-w-full leading-tight mt-0.5 opacity-0">
+                          -
+                        </div>
+                      )}
 
+                      {/* Linha 3: Preço (tamanho reduzido para o tamanho da embalagem) + Bolinha de Status de Estoque */}
+                      <div className="flex items-center justify-between w-full mt-1 gap-1">
                         <div
                           style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
-                          className="font-black text-[13.3px] sm:text-[14.2px] leading-tight tracking-tight text-[#ff4d00] shrink-0 text-right"
+                          className="font-black text-[10.5px] sm:text-[11.5px] leading-tight tracking-tight text-[#ff4d00] shrink-0 text-left"
                         >
                           R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                         </div>
+
+                        {/* Indicador / Bolinha de Estoque: Verde (abastecido), Amarela (acabando), Vermelha pulsante (baixo/zerado) */}
+                        <div className="flex items-center gap-1.5 shrink-0" title={
+                          isVermelho ? `Estoque baixo: ${estAtual} un` : isAmarelo ? `Estoque acabando: ${estAtual} un` : `Estoque abastecido: ${estAtual} un`
+                        }>
+                          {isVermelho ? (
+                            <span className="relative flex h-2.5 w-2.5">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                            </span>
+                          ) : isAmarelo ? (
+                            <span className="inline-flex rounded-full h-2.5 w-2.5 bg-amber-400 shadow-sm" />
+                          ) : (
+                            <span className="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-sm" />
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-
-                  {/* Badges de Estoque no Rodapé do Card (alinhado à direita e bem menor) */}
-                  <div className="flex items-center justify-end gap-1 mt-1 shrink-0 w-full">
-                    {isEsgotado ? (
-                      <span className={`text-[8px] font-bold font-oswald uppercase tracking-wider ${isLight ? "bg-rose-800 text-white shadow-sm" : "text-red-400 font-bold bg-red-500/20 border border-red-500/40"} px-1.5 py-0.5 rounded`}>
-                        ESGOTADO
-                      </span>
-                    ) : isUltimaPeca ? (
-                      <span className={`text-[8px] font-bold font-oswald uppercase tracking-wider ${isLight ? "bg-amber-700 text-white shadow-sm" : "text-amber-400 font-bold bg-amber-500/20 border border-amber-500/40"} px-1.5 py-0.5 rounded`}>
-                        ÚLTIMA PEÇA
-                      </span>
-                    ) : isBaixoEstoque ? (
-                      <span className={`text-[8px] font-bold font-oswald uppercase tracking-wider ${isLight ? "bg-red-600 text-white shadow-sm" : "text-red-400 font-bold bg-red-500/20 border border-red-500/40"} px-1.5 py-0.5 rounded`}>
-                        BAIXO: {p.estoqueAtual} UN
-                      </span>
-                    ) : null}
                   </div>
                 </div>
               );
