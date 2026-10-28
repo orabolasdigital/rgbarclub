@@ -359,7 +359,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     <div>Ticket Médio: <strong className="text-white font-medium">R$ 77,84</strong></div>
                     <div className="text-[10px] text-gray-500 italic mt-0.5">Herda o público da antiga segunda-feira</div>
                     <div className="pt-1 mt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
-                      <span className="text-[#ff4d00] font-bold">🎯 Meta (+30%):</span>
+                      <span className="text-[#ff4d00] font-bold">🎯 Meta Fixa:</span>
                       <strong className="text-[#ff4d00] font-oswald">{formatarBRL(METAS_DIARIAS_CRESCIMENTO_30[3].metaFinanceira)} • {METAS_DIARIAS_CRESCIMENTO_30[3].metaClientes} clis</strong>
                     </div>
                   </div>
@@ -383,7 +383,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     <div>Ticket Médio: <strong className="text-white font-medium">R$ 83,77</strong></div>
                     <div className="text-[10px] text-emerald-400 font-medium mt-0.5">+212% de alta vs 2022</div>
                     <div className="pt-1 mt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
-                      <span className="text-amber-500 font-bold">🎯 Meta (+30%):</span>
+                      <span className="text-amber-500 font-bold">🎯 Meta Fixa:</span>
                       <strong className="text-amber-400 font-oswald">{formatarBRL(METAS_DIARIAS_CRESCIMENTO_30[4].metaFinanceira)} • {METAS_DIARIAS_CRESCIMENTO_30[4].metaClientes} clis</strong>
                     </div>
                   </div>
@@ -407,7 +407,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     <div>Ticket Médio: <strong className="text-white font-medium">R$ 89,57</strong></div>
                     <div className="text-[10px] text-gray-500 italic mt-0.5">Abertura do fim de semana</div>
                     <div className="pt-1 mt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
-                      <span className="text-purple-400 font-bold">🎯 Meta (+30%):</span>
+                      <span className="text-purple-400 font-bold">🎯 Meta Fixa:</span>
                       <strong className="text-purple-400 font-oswald">{formatarBRL(METAS_DIARIAS_CRESCIMENTO_30[5].metaFinanceira)} • {METAS_DIARIAS_CRESCIMENTO_30[5].metaClientes} clis</strong>
                     </div>
                   </div>
@@ -431,7 +431,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     <div>Ticket Médio: <strong className="text-emerald-400 font-bold">R$ 97,20</strong></div>
                     <div className="text-[10px] text-gray-300 font-bold mt-0.5">46,8% do faturamento da casa</div>
                     <div className="pt-1 mt-1 border-t border-white/10 flex items-center justify-between text-[10px]">
-                      <span className="text-emerald-400 font-bold">🎯 Meta (+30%):</span>
+                      <span className="text-emerald-400 font-bold">🎯 Meta Fixa:</span>
                       <strong className="text-emerald-400 font-oswald text-xs">{formatarBRL(METAS_DIARIAS_CRESCIMENTO_30[6].metaFinanceira)} • {METAS_DIARIAS_CRESCIMENTO_30[6].metaClientes} clis</strong>
                     </div>
                   </div>
@@ -455,7 +455,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     <div>Ticket Médio: <strong className="text-white font-medium">R$ 82,73</strong></div>
                     <div className="text-[10px] text-blue-400 font-medium mt-0.5">R$ 33,7k em 2026 (Nova Linha)</div>
                     <div className="pt-1 mt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
-                      <span className="text-blue-400 font-bold">🎯 Meta (+30%):</span>
+                      <span className="text-blue-400 font-bold">🎯 Meta Fixa:</span>
                       <strong className="text-blue-400 font-oswald">{formatarBRL(METAS_DIARIAS_CRESCIMENTO_30[0].metaFinanceira)} • {METAS_DIARIAS_CRESCIMENTO_30[0].metaClientes} clis</strong>
                     </div>
                   </div>

@@ -674,11 +674,11 @@ Ingressos Especiais</h3>
             const METAS_PADRAO_CONF: Record<string, any> = {
                '1': { metaFinanceira: 0, metaClientes: 0, novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Segunda
                '2': { metaFinanceira: 0, metaClientes: 0, novos: 0, cadastrados: 0, balcao: 0, promo: 0, vip: 0, site: 0 }, // Terça
-               '3': { metaFinanceira: 565.51, metaClientes: 9, novos: 2, cadastrados: 7, balcao: 5, promo: 2, vip: 1, site: 1 }, // Quarta (Hot Men)
-               '4': { metaFinanceira: 1191.73, metaClientes: 14, novos: 3, cadastrados: 11, balcao: 10, promo: 0, vip: 1, site: 3 }, // Quinta (Stank Gear)
-               '5': { metaFinanceira: 1497.84, metaClientes: 17, novos: 4, cadastrados: 13, balcao: 12, promo: 1, vip: 1, site: 3 }, // Sexta (Temáticas)
-               '6': { metaFinanceira: 3564.50, metaClientes: 37, novos: 8, cadastrados: 29, balcao: 23, promo: 1, vip: 2, site: 11 }, // Sábado (Mega Noites)
-               '0': { metaFinanceira: 1694.62, metaClientes: 20, novos: 4, cadastrados: 16, balcao: 14, promo: 1, vip: 1, site: 4 }  // Domingo (Matinê/Day)
+               '3': { metaFinanceira: 1167.60, metaClientes: 15, novos: 3, cadastrados: 12, balcao: 10, promo: 1, vip: 1, site: 3 }, // Quarta (Hot Men - 15 clis)
+               '4': { metaFinanceira: 1675.40, metaClientes: 20, novos: 4, cadastrados: 16, balcao: 14, promo: 1, vip: 1, site: 4 }, // Quinta (Stank Gear - 20 clis)
+               '5': { metaFinanceira: 2239.25, metaClientes: 25, novos: 5, cadastrados: 20, balcao: 18, promo: 1, vip: 1, site: 5 }, // Sexta (Temáticas - 25 clis)
+               '6': { metaFinanceira: 4374.00, metaClientes: 45, novos: 9, cadastrados: 36, balcao: 32, promo: 2, vip: 2, site: 9 }, // Sábado (Mega Noites - 45 clis)
+               '0': { metaFinanceira: 1240.95, metaClientes: 15, novos: 3, cadastrados: 12, balcao: 10, promo: 1, vip: 1, site: 3 }  // Domingo (Matinê/Day - 15 clis)
             };
 
             return (

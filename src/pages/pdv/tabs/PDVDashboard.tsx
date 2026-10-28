@@ -991,12 +991,12 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
             <div className="flex justify-between items-end">
                <div>
                   <h3 className="font-barlow font-bold text-xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2 mb-1">
-                     <Users size={24} /> {caixaAberto ? `Meta de Clientes: ${financeiro.diaSemanaNome || 'Hoje'} (+30% Crescimento)` : 'Meta de Clientes no Mês'}
+                     <Users size={24} /> {caixaAberto ? `Meta de Clientes: ${financeiro.diaSemanaNome || 'Hoje'}` : 'Meta de Clientes no Mês'}
                   </h3>
                   <p className="font-barlow text-sm text-gray-400">
                      {caixaAberto
                        ? (movimento.currentTotalClientes < movimento.metaClientes 
-                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje (média histórica: ~${movimento.publicoBaseDia || 0} pessoas + 30%).` 
+                         ? `Faltam ${Math.round(movimento.metaClientes - movimento.currentTotalClientes)} clientes para a meta de hoje (meta fixa: ${movimento.metaClientes} pessoas).` 
                          : `Meta de clientes de hoje atingida!`)
                        : (movimento.clientesMesAtual < 500 
                          ? `Faltam ${500 - movimento.clientesMesAtual} clientes para atingir a meta mensal de 500 clientes.` 

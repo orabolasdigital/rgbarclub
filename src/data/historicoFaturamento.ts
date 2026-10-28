@@ -740,9 +740,9 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
   diaKey: string;
   tema: string;
   faturamentoBase: number;
-  metaFinanceira: number; // +30%
+  metaFinanceira: number;
   publicoBase: number;
-  metaClientes: number;   // +30%
+  metaClientes: number;
   novos: number;
   membros: number;
   balcao: number;
@@ -756,15 +756,15 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     diaKey: 'quarta',
     tema: 'Hot Men',
     faturamentoBase: 565.51,
-    metaFinanceira: 735.00,
+    metaFinanceira: 1167.60,
     publicoBase: 7.3,
-    metaClientes: 9,
-    novos: 2,
-    membros: 7,
-    balcao: 5,
-    promo: 2,
+    metaClientes: 15,
+    novos: 3,
+    membros: 12,
+    balcao: 10,
+    promo: 1,
     vip: 1,
-    site: 1,
+    site: 3,
     ticketMedioEsperado: 77.84
   },
   4: {
@@ -772,56 +772,8 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     diaKey: 'quinta',
     tema: 'Stank Gear',
     faturamentoBase: 1191.73,
-    metaFinanceira: 1550.00,
+    metaFinanceira: 1675.40,
     publicoBase: 14.2,
-    metaClientes: 14,
-    novos: 3,
-    membros: 11,
-    balcao: 10,
-    promo: 0,
-    vip: 1,
-    site: 3,
-    ticketMedioEsperado: 83.77
-  },
-  5: {
-    diaNome: 'Sexta-feira (Temáticas)',
-    diaKey: 'sexta',
-    tema: 'Festas Temáticas Rotativas',
-    faturamentoBase: 1497.84,
-    metaFinanceira: 1950.00,
-    publicoBase: 16.7,
-    metaClientes: 17,
-    novos: 4,
-    membros: 13,
-    balcao: 12,
-    promo: 1,
-    vip: 1,
-    site: 3,
-    ticketMedioEsperado: 89.57
-  },
-  6: {
-    diaNome: 'Sábado (Mega Eventos)',
-    diaKey: 'sabado',
-    tema: 'Principais Eventos do Clube',
-    faturamentoBase: 3564.50,
-    metaFinanceira: 4635.00,
-    publicoBase: 36.7,
-    metaClientes: 37,
-    novos: 8,
-    membros: 29,
-    balcao: 23,
-    promo: 1,
-    vip: 2,
-    site: 11,
-    ticketMedioEsperado: 97.20
-  },
-  0: {
-    diaNome: 'Domingo (Matinê/Day)',
-    diaKey: 'domingo',
-    tema: 'Matinê / Day Party',
-    faturamentoBase: 1694.62,
-    metaFinanceira: 2200.00,
-    publicoBase: 20.4,
     metaClientes: 20,
     novos: 4,
     membros: 16,
@@ -829,6 +781,54 @@ export const METAS_DIARIAS_CRESCIMENTO_30: Record<number, {
     promo: 1,
     vip: 1,
     site: 4,
+    ticketMedioEsperado: 83.77
+  },
+  5: {
+    diaNome: 'Sexta-feira (Temáticas)',
+    diaKey: 'sexta',
+    tema: 'Festas Temáticas Rotativas',
+    faturamentoBase: 1497.84,
+    metaFinanceira: 2239.25,
+    publicoBase: 16.7,
+    metaClientes: 25,
+    novos: 5,
+    membros: 20,
+    balcao: 18,
+    promo: 1,
+    vip: 1,
+    site: 5,
+    ticketMedioEsperado: 89.57
+  },
+  6: {
+    diaNome: 'Sábado (Mega Eventos)',
+    diaKey: 'sabado',
+    tema: 'Principais Eventos do Clube',
+    faturamentoBase: 3564.50,
+    metaFinanceira: 4374.00,
+    publicoBase: 36.7,
+    metaClientes: 45,
+    novos: 9,
+    membros: 36,
+    balcao: 32,
+    promo: 2,
+    vip: 2,
+    site: 9,
+    ticketMedioEsperado: 97.20
+  },
+  0: {
+    diaNome: 'Domingo (Matinê/Day)',
+    diaKey: 'domingo',
+    tema: 'Matinê / Day Party',
+    faturamentoBase: 1694.62,
+    metaFinanceira: 1240.95,
+    publicoBase: 20.4,
+    metaClientes: 15,
+    novos: 3,
+    membros: 12,
+    balcao: 10,
+    promo: 1,
+    vip: 1,
+    site: 3,
     ticketMedioEsperado: 82.73
   }
 };
