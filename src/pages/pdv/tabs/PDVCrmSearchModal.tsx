@@ -41,6 +41,30 @@ const cleanClientName = (name: string | undefined | null): string => {
   return name.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF])/g, '').trim();
 };
 
+const formatarDataCompra = (val: any): string => {
+  if (!val) return 'Data não informada';
+  try {
+    let d: Date;
+    if (val?.toDate && typeof val.toDate === 'function') {
+      d = val.toDate();
+    } else if (typeof val === 'string' && val.includes('/')) {
+      return val;
+    } else {
+      d = new Date(val);
+    }
+    if (isNaN(d.getTime())) return String(val);
+    return d.toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return String(val);
+  }
+};
+
 export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: any) {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -868,6 +892,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanE = (cli.email || '').trim();
     const cleanC = (cli.cpf || cli.documento || '').replace(/\D/g, '');
     const hasContactInfo = (cleanW.length >= 8) || (cleanE.length >= 5 && cleanE.includes('@')) || (cleanC.length >= 8);
+
+    if (cli.isTop30 || cli.top30Ranking || cli.vipHalloween31Out || cli.ingressoVip31Out) {
+      setTipoIngresso('vip');
+      setSubTipoVip('convidado');
+    }
 
     if (hasContactInfo) {
       setView('ingresso');
@@ -2313,6 +2342,44 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                              </div>
                           ))}
                        </div>
+                    </div>
+                 )}
+
+                 {/* Benefício VIP - Top 30 Clientes Faturamento (Halloween 31/Outubro) */}
+                 {(selectedClient?.isTop30 || selectedClient?.top30Ranking || selectedClient?.vipHalloween31Out || selectedClient?.ingressoVip31Out) && (
+                    <div className="bg-gradient-to-r from-purple-950/80 via-[#1a0a2a] to-amber-950/40 border-2 border-amber-500/60 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 my-4 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+                       <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-full bg-amber-500/20 border border-amber-500/60 flex items-center justify-center text-amber-400 shrink-0 text-2xl shadow-inner">
+                             👑
+                          </div>
+                          <div>
+                             <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-oswald uppercase tracking-wider text-amber-300 font-black text-sm">
+                                   INGRESSO VIP DISPONÍVEL {selectedClient?.top30Ranking ? '(' + '#' + selectedClient.top30Ranking + ' TOP CLIENTE)' : '(TOP 30)'}
+                                </span>
+                                <span className="bg-amber-500 text-black text-[10px] font-oswald font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow">
+                                   HALLOWEEN 31/OUT
+                                </span>
+                             </div>
+                             <p className="font-barlow text-gray-300 text-xs mt-1">
+                                {selectedClient?.vipHalloween31Out?.descricao || 'Cliente VIP selecionado entre os maiores faturamentos. Entrada gratuita liberada.'}
+                             </p>
+                          </div>
+                       </div>
+                       <button
+                          type="button"
+                          onClick={() => {
+                             setTipoIngresso('vip');
+                             setSubTipoVip('convidado');
+                          }}
+                          className={`px-4 py-2.5 rounded-lg font-oswald uppercase text-xs font-black tracking-wider transition-all shrink-0 cursor-pointer ${
+                             tipoIngresso === 'vip'
+                                ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)] ring-2 ring-emerald-400'
+                                : 'bg-amber-500 hover:bg-amber-400 text-black shadow-md active:scale-95'
+                          }`}
+                       >
+                          {tipoIngresso === 'vip' ? '✓ VIP ATIVADO (R$ 0,00)' : 'UTILIZAR INGRESSO VIP'}
+                       </button>
                     </div>
                  )}
 
