@@ -8601,21 +8601,35 @@ async function syncLockerToOrderAndCompra(db: any, voucherCode: string, lockerNu
   }
 }
 
+const activeLockerReservations = new Set<string>();
+
 async function reserveLockerForApprovedTicket(
   db: any,
   customerDetails: { firstName: string; lastName: string; email: string; phone: string; document: string },
   voucherCode: string,
   eventDate?: string
 ) {
+  if (!voucherCode) return;
+  const cleanCode = voucherCode.trim();
+  if (activeLockerReservations.has(cleanCode)) {
+    console.log(`[LOCKER RESERVATION] Mutex ativo: já existe alocação concorrente em andamento para ${cleanCode}. Evitando duplicação.`);
+    return;
+  }
+  activeLockerReservations.add(cleanCode);
+
   try {
     const fullName = `${customerDetails.firstName} ${customerDetails.lastName}`.toUpperCase();
-    console.log(`[LOCKER RESERVATION] Buscando armário livre para reservar para: ${fullName}, voucher: ${voucherCode}...`);
+    console.log(`[LOCKER RESERVATION] Buscando armário livre para reservar para: ${fullName}, voucher: ${cleanCode}...`);
     
+    // 0. Verificar se a compra já possui armário alocado
+    const compSnap = await db.collection("compras").where("codigoIngresso", "==", cleanCode).limit(1).get();
     let finalEventDate = eventDate;
-    if (!finalEventDate) {
-      const compSnap = await db.collection("compras").where("codigoIngresso", "==", voucherCode).limit(1).get();
-      if (!compSnap.empty) {
-        finalEventDate = compSnap.docs[0].data().eventDate || null;
+    if (!compSnap.empty) {
+      const cData = compSnap.docs[0].data();
+      if (!finalEventDate) finalEventDate = cData.eventDate || null;
+      if (cData.armarioAlocado) {
+        console.log(`[LOCKER RESERVATION] Compra ${cleanCode} já tem armário alocado (#${cData.armarioAlocado}).`);
+        return;
       }
     }
 
@@ -8641,36 +8655,56 @@ async function reserveLockerForApprovedTicket(
     const cleanCpf = (customerDetails.document || '').replace(/\D/g, '');
     const cleanEmail = (customerDetails.email || '').toLowerCase().trim();
 
-    // 1. Verificar se já existe armário para este voucher
-    const existingRes = await db.collection("pdv_armarios").where("codigoSite", "==", voucherCode).limit(1).get();
+    // 1. Verificar se já existe armário para este voucher e limpar qualquer duplicado
+    const existingRes = await db.collection("pdv_armarios").where("codigoSite", "==", cleanCode).get();
     if (!existingRes.empty) {
       const lockerDoc = existingRes.docs[0];
       const lockerNum = lockerDoc.data().numero || lockerDoc.id;
-      console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este voucher: ${voucherCode}`);
-      await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+      console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este voucher: ${cleanCode}`);
+
+      // Se houver mais de um por erro anterior, libera os extras imediatamente
+      if (existingRes.docs.length > 1) {
+        for (let i = 1; i < existingRes.docs.length; i++) {
+          const extraDoc = existingRes.docs[i];
+          console.log(`[LOCKER RESERVATION] Liberando armário extra duplicado #${extraDoc.id}`);
+          await extraDoc.ref.update({
+            status: "livre",
+            clienteNome: "",
+            clienteEmail: "",
+            clienteWhatsapp: "",
+            clienteCpf: "",
+            codigoSite: "",
+            eventDate: null,
+            reservadoEm: null,
+            isAntecipado: false
+          });
+        }
+      }
+
+      await syncLockerToOrderAndCompra(db, cleanCode, lockerNum);
       return;
     }
 
     // 2. Verificar se já existe armário para este CPF (se informado)
-    if (cleanCpf) {
-      const existingCpf = await db.collection("pdv_armarios").where("clienteCpf", "==", customerDetails.document).limit(1).get();
+    if (cleanCpf && cleanCpf.length === 11) {
+      const existingCpf = await db.collection("pdv_armarios").where("clienteCpf", "==", customerDetails.document).get();
       if (!existingCpf.empty) {
         const lockerDoc = existingCpf.docs[0];
         const lockerNum = lockerDoc.data().numero || lockerDoc.id;
         console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este CPF: ${customerDetails.document}`);
-        await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+        await syncLockerToOrderAndCompra(db, cleanCode, lockerNum);
         return;
       }
     }
 
     // 3. Verificar se já existe armário para este email
     if (cleanEmail) {
-      const existingEmail = await db.collection("pdv_armarios").where("clienteEmail", "==", customerDetails.email).limit(1).get();
+      const existingEmail = await db.collection("pdv_armarios").where("clienteEmail", "==", customerDetails.email).get();
       if (!existingEmail.empty) {
         const lockerDoc = existingEmail.docs[0];
         const lockerNum = lockerDoc.data().numero || lockerDoc.id;
         console.log(`[LOCKER RESERVATION] Armário #${lockerNum} já reservado anteriormente para este e-mail: ${customerDetails.email}`);
-        await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+        await syncLockerToOrderAndCompra(db, cleanCode, lockerNum);
         return;
       }
     }
@@ -8691,17 +8725,22 @@ async function reserveLockerForApprovedTicket(
         clienteEmail: customerDetails.email,
         clienteWhatsapp: customerDetails.phone,
         clienteCpf: customerDetails.document,
-        codigoSite: voucherCode,
+        codigoSite: cleanCode,
         eventDate: finalEventDate || null,
-        reservadoEm: new Date().toISOString()
+        reservadoEm: new Date().toISOString(),
+        isAntecipado: true
       });
-      await syncLockerToOrderAndCompra(db, voucherCode, lockerNum);
+      await syncLockerToOrderAndCompra(db, cleanCode, lockerNum);
       console.log(`[LOCKER RESERVATION] Armário #${lockerNum} (30-70) reservado com sucesso para ${fullName}`);
     } else {
       console.log("[LOCKER RESERVATION] Nenhum armário livre na faixa 30-70 foi localizado para reservar.");
     }
   } catch (err: any) {
     console.error("[LOCKER RESERVATION] Erro ao reservar armário:", err);
+  } finally {
+    setTimeout(() => {
+      activeLockerReservations.delete(cleanCode);
+    }, 5000);
   }
 }
 

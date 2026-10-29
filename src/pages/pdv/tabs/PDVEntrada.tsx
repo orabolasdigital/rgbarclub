@@ -486,6 +486,47 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       }
     }
 
+        // 1.5 DEDUPLICAR AUTOMATICAMENTE RESERVAS DUPLICADAS (ANTI-DUPLICAÇÃO ESTRITA)
+    // Se dois armários tiverem o mesmo codigoSite, mantém apenas um e libera o duplicado
+    const reservedCodeMap = new Map<string, any[]>();
+    data.forEach((a: any) => {
+      if ((a.status === 'reservado' || a.isAntecipado) && a.codigoSite) {
+        const cleanCode = a.codigoSite.trim();
+        if (!reservedCodeMap.has(cleanCode)) {
+          reservedCodeMap.set(cleanCode, []);
+        }
+        reservedCodeMap.get(cleanCode)!.push(a);
+      }
+    });
+
+    for (const [code, lockerList] of reservedCodeMap.entries()) {
+      if (lockerList.length > 1) {
+        console.warn(`[ANTI-DUPLICAÇÃO] Detectado voucher duplicado ${code} em ${lockerList.length} armários!`);
+        // Manter o primeiro e liberar os outros
+        const keepLocker = lockerList[0];
+        for (let i = 1; i < lockerList.length; i++) {
+          const dupLocker = lockerList[i];
+          console.warn(`[ANTI-DUPLICAÇÃO] Liberando armário duplicado #${dupLocker.numero} (mantendo #${keepLocker.numero})`);
+          const freeData = {
+            status: 'livre',
+            clienteNome: '',
+            clienteEmail: '',
+            clienteWhatsapp: '',
+            clienteCpf: '',
+            codigoSite: '',
+            eventDate: null,
+            reservadoEm: null,
+            isAntecipado: false
+          };
+          updateDoc(doc(db, 'pdv_armarios', dupLocker.id), freeData).catch(err => console.error("Erro ao liberar duplicado:", err));
+          const idx = data.findIndex((x: any) => x.id === dupLocker.id);
+          if (idx !== -1) {
+            data[idx] = { ...data[idx], ...freeData };
+          }
+        }
+      }
+    }
+
     // 2. AUTO-ALLOCATE LOCKERS FOR TODAY'S COMPRAS (APPROVED OR PENDING)
     // Regra 1: Toda compra de ingresso antecipado pelo site deve aparecer como reservado, independente se o caixa estiver aberto ou fechado.
     // Regra 2: A reserva do armário deve ser correspondente à data do evento comprado e nunca à data da compra.
