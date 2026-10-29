@@ -1073,6 +1073,34 @@ export function PDVFechamento({
     setCheckedItems(newChecks);
 
     await updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+
+    // ESTORNO DE ESTOQUE: Se o item for removido antes de fechar a comanda, devolver a quantidade ao estoque
+    if (removedItem) {
+      try {
+        if (removedItem.isCombo && Array.isArray(removedItem.comboItems)) {
+          for (const ci of removedItem.comboItems) {
+            const qtyToReturn = (Number(ci.qtdTotal) || Number(ci.quantidade) || 1) * (Number(removedItem.qtd) || 1);
+            if (ci.produtoId) {
+              const pRef = doc(db, "pdv_produtos", ci.produtoId);
+              const pSnap = await getDoc(pRef);
+              if (pSnap.exists()) {
+                const curEst = Number(pSnap.data().estoqueAtual || 0);
+                await updateDoc(pRef, { estoqueAtual: curEst + qtyToReturn });
+              }
+            }
+          }
+        } else if (removedItem.produtoId) {
+          const pRef = doc(db, "pdv_produtos", removedItem.produtoId);
+          const pSnap = await getDoc(pRef);
+          if (pSnap.exists()) {
+            const curEst = Number(pSnap.data().estoqueAtual || 0);
+            await updateDoc(pRef, { estoqueAtual: curEst + (Number(removedItem.qtd) || 1) });
+          }
+        }
+      } catch (errStock) {
+        console.error("Erro ao estornar estoque no fechamento:", errStock);
+      }
+    }
   };
 
   const handleFinalizar = async () => {
@@ -1104,6 +1132,39 @@ export function PDVFechamento({
         0,
         cSubtotal + vEntrada - descSafe - creditoVoucher,
       );
+
+      // Se houver itens desmarcados na finalização (não consumidos/pagos), devolver ao estoque
+      if (Array.isArray(comanda.itens)) {
+        for (let idx = 0; idx < comanda.itens.length; idx++) {
+          if (!checkedItems[idx]) {
+            const uncheckedItem = comanda.itens[idx];
+            try {
+              if (uncheckedItem.isCombo && Array.isArray(uncheckedItem.comboItems)) {
+                for (const ci of uncheckedItem.comboItems) {
+                  const qtyToReturn = (Number(ci.qtdTotal) || Number(ci.quantidade) || 1) * (Number(uncheckedItem.qtd) || 1);
+                  if (ci.produtoId) {
+                    const pRef = doc(db, "pdv_produtos", ci.produtoId);
+                    const pSnap = await getDoc(pRef);
+                    if (pSnap.exists()) {
+                      const curEst = Number(pSnap.data().estoqueAtual || 0);
+                      await updateDoc(pRef, { estoqueAtual: curEst + qtyToReturn });
+                    }
+                  }
+                }
+              } else if (uncheckedItem.produtoId) {
+                const pRef = doc(db, "pdv_produtos", uncheckedItem.produtoId);
+                const pSnap = await getDoc(pRef);
+                if (pSnap.exists()) {
+                  const curEst = Number(pSnap.data().estoqueAtual || 0);
+                  await updateDoc(pRef, { estoqueAtual: curEst + (Number(uncheckedItem.qtd) || 1) });
+                }
+              }
+            } catch (eUnchecked) {
+              console.error("Erro ao estornar estoque de item desmarcado:", eUnchecked);
+            }
+          }
+        }
+      }
 
       const isDiv = formaPgto === "Dividido" || isDividido;
       const divisaoPayload = isDiv ? [

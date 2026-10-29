@@ -420,6 +420,96 @@ export function PDVConsumo({
            }
            return p;
         }));
+
+        // SINCRONIZAÇÃO IMEDIATA: SE O VALOR DO PRODUTO FOI ALTERADO, ATUALIZAR EM TODAS AS COMANDAS ABERTAS
+        try {
+           const normProdName = editProductName.trim().toLowerCase();
+           const prodId = showEditProductModal.id;
+           
+           // Buscar todas as comandas abertas ou reservadas
+           const qComandas = query(
+             collection(db, "comandas"),
+             where("status", "in", ["aberta", "reservado"])
+           );
+           const snapComandas = await getDocs(qComandas);
+           
+           for (const cDoc of snapComandas.docs) {
+             const cData = cDoc.data();
+             const cItens = cData.itens || [];
+             let comandaAlterada = false;
+             
+             const novosItens = cItens.map((item: any) => {
+               const itemMatch = item.produtoId === prodId || 
+                                 (item.nome && item.nome.trim().toLowerCase() === normProdName);
+               if (itemMatch) {
+                 comandaAlterada = true;
+                 return {
+                   ...item,
+                   preco: updatedPrice,
+                   nome: editProductName.trim(),
+                   embalagem: embTrimmed || item.embalagem
+                 };
+               }
+               // Se o item na comanda for um combo e este produto fizer parte do combo
+               if (item.isCombo && Array.isArray(item.comboItems)) {
+                 let subAlterado = false;
+                 const novosSubItens = item.comboItems.map((ci: any) => {
+                   const ciMatch = ci.produtoId === prodId || 
+                                   (ci.nome && ci.nome.trim().toLowerCase() === normProdName);
+                   if (ciMatch) {
+                     subAlterado = true;
+                     return {
+                       ...ci,
+                       preco: updatedPrice,
+                       nome: editProductName.trim(),
+                       embalagem: embTrimmed || ci.embalagem
+                     };
+                   }
+                   return ci;
+                 });
+                 if (subAlterado) {
+                   comandaAlterada = true;
+                   return {
+                     ...item,
+                     comboItems: novosSubItens
+                   };
+                 }
+               }
+               return item;
+             });
+             
+             if (comandaAlterada) {
+               await updateDoc(cDoc.ref, { 
+                 itens: novosItens,
+                 updatedAt: new Date().toISOString()
+               });
+             }
+           }
+
+           // Se a comanda atualmente ativa no balcão contiver o produto, atualizar state local imediatamente
+           if (comanda && Array.isArray(comanda.itens)) {
+             let activeAlterada = false;
+             const novosItensActive = comanda.itens.map((item: any) => {
+               const itemMatch = item.produtoId === prodId || 
+                                 (item.nome && item.nome.trim().toLowerCase() === normProdName);
+               if (itemMatch) {
+                 activeAlterada = true;
+                 return {
+                   ...item,
+                   preco: updatedPrice,
+                   nome: editProductName.trim(),
+                   embalagem: embTrimmed || item.embalagem
+                 };
+               }
+               return item;
+             });
+             if (activeAlterada) {
+               setComanda((prev: any) => prev ? { ...prev, itens: novosItensActive } : prev);
+             }
+           }
+        } catch (syncErr) {
+           console.error("Erro ao sincronizar preço nas comandas abertas:", syncErr);
+        }
         
         setShowEditProductModal(null);
      } catch (err) {
@@ -1805,13 +1895,17 @@ export function PDVConsumo({
                         {/* Indicador / Bolinha de Estoque: Cinza se Inativo, Vermelha pulsante se Baixo/Zerado, Amarela se Acabando, Verde se Abastecido */}
                         <div className="flex items-center gap-1.5 shrink-0" title={
                           isInactive 
-                            ? "Produto inativo" 
+                            ? `Produto inativo (${estAtual} un)` 
                             : isVermelho 
                               ? `Estoque baixo: ${estAtual} un` 
                               : isAmarelo 
                                 ? `Estoque acabando: ${estAtual} un` 
                                 : `Estoque abastecido: ${estAtual} un`
                         }>
+                          {/* Número correspondente do estoque em cinza discreto ao lado da bolinha */}
+                          <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 dark:text-gray-500 font-medium select-none">
+                            {estAtual}
+                          </span>
                           {isInactive ? (
                             <span className="inline-flex rounded-full h-2.5 w-2.5 bg-gray-400 dark:bg-gray-500 shadow-sm border border-gray-500/40" title="Item inativo" />
                           ) : isVermelho ? (
