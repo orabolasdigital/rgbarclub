@@ -74,9 +74,22 @@ export const EMBALAGENS_PADRAO = [
   "Dose 50ml",
   "Caixinha",
   "Garrafa",
+  "Combo",
   "Unidade",
 ];
 export const QUICK_EMBALAGENS = EMBALAGENS_PADRAO;
+
+export const calculateComboStock = (comboItems: any[], allProducts: any[]): number => {
+  if (!Array.isArray(comboItems) || comboItems.length === 0) return 0;
+  const limits = comboItems.map((ci: any) => {
+    const required = Number(ci.quantidade || ci.qtdTotal || 1);
+    if (required <= 0) return 0;
+    const sub = allProducts.find((p: any) => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+    if (!sub || sub.estoqueAtual === undefined) return 0;
+    return Math.floor(Math.max(0, Number(sub.estoqueAtual)) / required);
+  });
+  return limits.length > 0 ? Math.min(...limits) : 0;
+};
 
 
 const getCategoryIcon = (catName: string) => {
@@ -262,6 +275,8 @@ export function PDVConsumo({
   const [editProductImage, setEditProductImage] = useState("");
   const [editProductEmbalagem, setEditProductEmbalagem] = useState("");
   const [editProductGarrafas, setEditProductGarrafas] = useState("");
+  const [editComboItems, setEditComboItems] = useState<any[]>([]);
+  const [editComboSearch, setEditComboSearch] = useState("");
 
   const openEditProductModal = (product: any, e: React.MouseEvent) => {
      e.stopPropagation();
@@ -272,6 +287,17 @@ export function PDVConsumo({
      const stock = product.estoqueAtual !== undefined ? product.estoqueAtual : 0;
      setEditProductStock(String(stock));
      
+     const rawCombo = Array.isArray(product.comboItems) ? product.comboItems : [];
+     setEditComboItems(rawCombo.map((ci: any) => ({
+       produtoId: ci.produtoId,
+       nome: ci.nome,
+       embalagem: ci.embalagem || "",
+       preco: Number(ci.preco || ci.precoOriginal || 0),
+       quantidade: Number(ci.quantidade || ci.qtdTotal || 1),
+       image: ci.image || ci.imagem || ""
+     })));
+     setEditComboSearch("");
+
      const info = getFracionamentoInfo(emb);
      if (info.isFracionado) {
        const g = product.estoqueGarrafas !== undefined 
@@ -310,44 +336,72 @@ export function PDVConsumo({
 
         const updatedImage = editProductImage.trim();
         const embTrimmed = editProductEmbalagem.trim();
+        const isCombo = embTrimmed.toLowerCase().includes("combo") || showEditProductModal.category?.toLowerCase() === "combos";
         const info = getFracionamentoInfo(embTrimmed);
         const updatedGarrafas = info.isFracionado
            ? (Number(editProductGarrafas) || (updatedStock > 0 ? Number((updatedStock / info.fator).toFixed(2)) : 0))
            : updatedStock;
 
-        await updateDoc(ref, {
+        const docPayload: any = {
            nome: editProductName.trim(),
            venda: updatedPrice,
-           estoqueAtual: updatedStock,
-           estoqueGarrafas: updatedGarrafas,
-           fatorFracionamento: info.fator,
-           tipoFracionamento: info.tipo,
-           estoqueMinimo: updatedMinStock,
            image: updatedImage,
            imagem: updatedImage,
            embalagem: embTrimmed,
            especificacao: embTrimmed,
            estoqueRevisadoEm: new Date().toISOString()
-        });
+        };
+
+        if (isCombo) {
+           const cleanedComboItems = editComboItems.map((ci: any) => ({
+             produtoId: ci.produtoId,
+             nome: ci.nome,
+             embalagem: ci.embalagem || "",
+             preco: Number(ci.preco || 0),
+             quantidade: Number(ci.quantidade || 1),
+             image: ci.image || ""
+           }));
+           docPayload.isCombo = true;
+           docPayload.comboItems = cleanedComboItems;
+           const virtStock = calculateComboStock(cleanedComboItems, products);
+           docPayload.estoqueAtual = virtStock;
+           docPayload.estoque = virtStock;
+        } else {
+           docPayload.estoqueAtual = updatedStock;
+           docPayload.estoqueGarrafas = updatedGarrafas;
+           docPayload.fatorFracionamento = info.fator;
+           docPayload.tipoFracionamento = info.tipo;
+           docPayload.estoqueMinimo = updatedMinStock;
+        }
+
+        await updateDoc(ref, docPayload);
         
         // Update local state
         setProducts(products.map(p => {
            if (p.id === showEditProductModal.id) {
-              return {
+              const updatedP: any = {
                  ...p,
                  name: editProductName.trim(),
                  price: updatedPrice,
-                 estoqueAtual: updatedStock,
-                 estoqueGarrafas: updatedGarrafas,
-                 fatorFracionamento: info.fator,
-                 tipoFracionamento: info.tipo,
-                 estoqueMinimo: updatedMinStock,
                  image: updatedImage,
                  imagem: updatedImage,
                  embalagem: embTrimmed,
                  especificacao: embTrimmed,
                  estoqueRevisadoEm: new Date().toISOString()
               };
+              if (isCombo) {
+                 updatedP.isCombo = true;
+                 updatedP.comboItems = docPayload.comboItems;
+                 updatedP.estoqueAtual = docPayload.estoqueAtual;
+                 updatedP.estoque = docPayload.estoque;
+              } else {
+                 updatedP.estoqueAtual = updatedStock;
+                 updatedP.estoqueGarrafas = updatedGarrafas;
+                 updatedP.fatorFracionamento = info.fator;
+                 updatedP.tipoFracionamento = info.tipo;
+                 updatedP.estoqueMinimo = updatedMinStock;
+              }
+              return updatedP;
            }
            return p;
         }));
@@ -371,6 +425,8 @@ export function PDVConsumo({
   const [newProductGarrafas, setNewProductGarrafas] = useState("1");
   const [newProductMinStock, setNewProductMinStock] = useState("10");
   const [newProductMaxStock, setNewProductMaxStock] = useState("30");
+  const [newComboItems, setNewComboItems] = useState<any[]>([]);
+  const [newComboSearch, setNewComboSearch] = useState("");
   const [savingNewProduct, setSavingNewProduct] = useState(false);
 
   const openAddProductModal = (category: string) => {
@@ -382,7 +438,11 @@ export function PDVConsumo({
     let defaultStock = "10";
     let defaultGarrafas = "1";
     const catLower = (category || "").toLowerCase();
-    if (catLower.includes("dose")) {
+    if (catLower.includes("combo")) {
+      defaultEmb = "Combo";
+      defaultStock = "0";
+      defaultGarrafas = "";
+    } else if (catLower.includes("dose")) {
       defaultEmb = "Dose 50ml";
       defaultStock = "8"; // 1 garrafa = 8 doses
       defaultGarrafas = "1";
@@ -403,6 +463,8 @@ export function PDVConsumo({
     setNewProductGarrafas(defaultGarrafas);
     setNewProductMinStock("10"); // Padrao solicitado: minimo 10
     setNewProductMaxStock("30"); // Padrao solicitado: maximo 30
+    setNewComboItems([]);
+    setNewComboSearch("");
     setShowAddProductModal(true);
   };
 
@@ -434,6 +496,7 @@ export function PDVConsumo({
       const trimmedName = newProductName.trim();
       const trimmedEmb = newProductEmbalagem.trim();
       const trimmedImg = newProductImage.trim();
+      const isCombo = trimmedEmb.toLowerCase().includes("combo") || newProductCategory.toLowerCase() === "combos";
       const stockNum = Math.max(0, Number(newProductStock) || 0);
       const minStockNum = Number(newProductMinStock) >= 0 ? Number(newProductMinStock) : 10;
       const maxStockNum = Number(newProductMaxStock) > 0 ? Number(newProductMaxStock) : 30;
@@ -456,13 +519,6 @@ export function PDVConsumo({
         venda: priceNum,
         price: priceNum,
         preco: priceNum,
-        estoque: stockNum,
-        estoqueAtual: stockNum,
-        estoqueGarrafas: garrafasNum,
-        fatorFracionamento: addInfo.fator,
-        tipoFracionamento: addInfo.tipo,
-        estoqueMinimo: minStockNum,
-        estoqueMaximo: maxStockNum,
         categoria: newProductCategory,
         category: newProductCategory,
         tributacao: newProductCategory,
@@ -487,9 +543,35 @@ export function PDVConsumo({
         atualizadoEm: new Date().toISOString()
       };
 
+      if (isCombo) {
+        const cleanedComboItems = newComboItems.map((ci: any) => ({
+          produtoId: ci.produtoId,
+          nome: ci.nome,
+          embalagem: ci.embalagem || "",
+          preco: Number(ci.preco || 0),
+          quantidade: Number(ci.quantidade || 1),
+          image: ci.image || ""
+        }));
+        newDocData.isCombo = true;
+        newDocData.comboItems = cleanedComboItems;
+        const virtStock = calculateComboStock(cleanedComboItems, products);
+        newDocData.estoque = virtStock;
+        newDocData.estoqueAtual = virtStock;
+        newDocData.estoqueMinimo = 1;
+        newDocData.estoqueMaximo = 30;
+      } else {
+        newDocData.estoque = stockNum;
+        newDocData.estoqueAtual = stockNum;
+        newDocData.estoqueGarrafas = garrafasNum;
+        newDocData.fatorFracionamento = addInfo.fator;
+        newDocData.tipoFracionamento = addInfo.tipo;
+        newDocData.estoqueMinimo = minStockNum;
+        newDocData.estoqueMaximo = maxStockNum;
+      }
+
       await setDoc(doc(db, "pdv_produtos", prodId), newDocData);
 
-      const newProductFormatted = {
+      const newProductFormatted: any = {
         id: prodId,
         codigo: nextCode,
         name: trimmedName,
@@ -500,16 +582,22 @@ export function PDVConsumo({
         origin: "pdv_produtos",
         description: "",
         embalagem: trimmedEmb,
-        estoqueGarrafas: garrafasNum,
-        fatorFracionamento: addInfo.fator,
-        tipoFracionamento: addInfo.tipo,
         especificacao: trimmedEmb,
         image: trimmedImg,
         imagem: trimmedImg,
-        estoqueAtual: stockNum,
-        estoqueMinimo: minStockNum,
-        estoqueMaximo: maxStockNum
+        estoqueAtual: isCombo ? newDocData.estoqueAtual : stockNum,
+        estoqueMinimo: isCombo ? 1 : minStockNum,
+        estoqueMaximo: isCombo ? 30 : maxStockNum
       };
+
+      if (isCombo) {
+        newProductFormatted.isCombo = true;
+        newProductFormatted.comboItems = newDocData.comboItems;
+      } else {
+        newProductFormatted.estoqueGarrafas = garrafasNum;
+        newProductFormatted.fatorFracionamento = addInfo.fator;
+        newProductFormatted.tipoFracionamento = addInfo.tipo;
+      }
 
       const updatedList = [...products, newProductFormatted].sort((a, b) => compareProductsCustom(a, b));
       setProducts(updatedList);
@@ -1069,14 +1157,105 @@ export function PDVConsumo({
        return;
     }
 
-    // Validação de estoque para produtos com controle de estoque
+    const itemEmbalagem = product.embalagem || product.especificacao || "";
+    const isComboProd = product.isCombo || product.category?.toLowerCase() === "combos" || product.origin?.toLowerCase() === "combos" || itemEmbalagem.toLowerCase().includes("combo") || (product.comboItems && Array.isArray(product.comboItems) && product.comboItems.length > 0);
+
+    // CONTROLE DE ESTOQUE INTELIGENTE PARA COMBOS: DEDUZIR DOS ITENS INDIVIDUAIS
+    if (isComboProd && product.comboItems && Array.isArray(product.comboItems) && product.comboItems.length > 0) {
+      // 1. Validar se todos os itens componentes têm estoque suficiente
+      for (const ci of product.comboItems) {
+        const requiredQty = Number(ci.quantidade || ci.qtdTotal || 1);
+        const subProd = products.find(p => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+        const subStock = subProd && subProd.estoqueAtual !== undefined ? Number(subProd.estoqueAtual) : 0;
+        if (!subProd || subStock < requiredQty) {
+          alert(`Estoque insuficiente de "${ci.nome || subProd?.name || 'Item do Combo'}"!\nEstoque atual: ${subStock} un (necessário: ${requiredQty} un para montar o combo).`);
+          return;
+        }
+      }
+
+      // 2. Montar item para a comanda
+      let newItem: any = {
+        id: Math.random().toString(),
+        produtoId: product.id,
+        nome: product.name,
+        embalagem: itemEmbalagem || "Combo",
+        preco: product.price,
+        categoria: product.category?.toLowerCase() || "combos",
+        qtd: 1,
+        isCombo: true,
+        comboItems: product.comboItems.map((ci: any) => ({
+          produtoId: ci.produtoId,
+          nome: ci.nome,
+          embalagem: ci.embalagem || "",
+          preco: Number(ci.preco || 0),
+          qtdTotal: Number(ci.quantidade || ci.qtdTotal || 1),
+          qtdEntregue: 0,
+        })),
+      };
+
+      const novas = [...(comanda.itens || []), newItem];
+      const updated = { ...comanda, itens: novas };
+      setComanda(updated);
+      updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
+
+      // 3. Deduzir a quantidade de cada produto individual no estoque
+      const updatedProductsMap = new Map<string, any>();
+      for (const ci of product.comboItems) {
+        const requiredQty = Number(ci.quantidade || ci.qtdTotal || 1);
+        const subProd = products.find(p => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+        if (subProd) {
+          const currentEst = updatedProductsMap.has(subProd.id) ? updatedProductsMap.get(subProd.id).novoEstoque : (subProd.estoqueAtual || 0);
+          const novoEstoque = Math.max(0, currentEst - requiredQty);
+          const subInfo = getFracionamentoInfo(subProd.embalagem || subProd.especificacao || "");
+          const novoGarrafas = subInfo.isFracionado ? Number((novoEstoque / subInfo.fator).toFixed(2)) : novoEstoque;
+
+          updatedProductsMap.set(subProd.id, {
+            novoEstoque,
+            novoGarrafas,
+            isFracionado: subInfo.isFracionado,
+            origin: subProd.origin || "pdv_produtos"
+          });
+        }
+      }
+
+      // Atualizar localmente
+      setProducts(prev => prev.map(p => {
+        if (updatedProductsMap.has(p.id)) {
+          const up = updatedProductsMap.get(p.id);
+          return { ...p, estoqueAtual: up.novoEstoque, estoqueGarrafas: up.novoGarrafas };
+        }
+        return p;
+      }));
+
+      // Atualizar no Firestore
+      updatedProductsMap.forEach((val, pId) => {
+        const payload: any = { estoqueAtual: val.novoEstoque };
+        if (val.isFracionado) payload.estoqueGarrafas = val.novoGarrafas;
+        updateDoc(doc(db, val.origin, pId), payload).catch(() => {});
+        if (pId.startsWith("loja_")) {
+          updateDoc(doc(db, "loja", pId), payload).catch(() => {});
+        }
+      });
+
+      // LOG AUDITORIA: combo adicionado
+      registrarAuditoria('adicionar_item', {
+        armarioNumero: comanda.armarioNumero || 'N/A',
+        clienteNome: comanda.clienteNome || 'S/N',
+        comandaId: comanda.id,
+        produto: product.name,
+        qtd: 1,
+        valor: product.price,
+      }).catch(() => {});
+
+      return;
+    }
+
+    // Validação de estoque para produtos simples com controle de estoque
     if (product.estoqueAtual !== undefined && product.estoqueAtual <= 0) {
        alert("ERRO: Este produto está ESGOTADO!");
        return;
     }
 
-    // Simulando a adição offline para ser rápido (na prática atualizar no Firebase)
-    const itemEmbalagem = product.embalagem || product.especificacao || "";
     let newItem: any = {
       id: Math.random().toString(),
       produtoId: product.id,
@@ -1087,19 +1266,6 @@ export function PDVConsumo({
       qtd: 1,
     };
 
-    if (product.category?.toLowerCase() === "combos" || product.origin?.toLowerCase() === "combos" || (product.comboItems && Array.isArray(product.comboItems) && product.comboItems.length > 0)) {
-      newItem.isCombo = true;
-      const rawComboItems = Array.isArray(product.comboItems)
-        ? product.comboItems
-        : [];
-      newItem.comboItems = rawComboItems.map((ci: any) => ({
-        produtoId: ci.produtoId,
-        nome: ci.nome,
-        qtdTotal: ci.quantidade || ci.qtdTotal || 1,
-        qtdEntregue: 0,
-      }));
-    }
-
     const novas = [...(comanda.itens || []), newItem];
     const updated = { ...comanda, itens: novas };
     setComanda(updated);
@@ -1107,7 +1273,7 @@ export function PDVConsumo({
     // Update firebase comanda
     updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
 
-    // Atualizar estoque no banco e no estado local
+    // Atualizar estoque no banco e no estado local para produto individual
     if (product.estoqueAtual !== undefined && product.id) {
       const novoEstoque = Math.max(0, (product.estoqueAtual || 0) - 1);
       const stockInfo = getFracionamentoInfo(itemEmbalagem);
@@ -1168,16 +1334,57 @@ export function PDVConsumo({
     setComanda(updated);
     updateDoc(doc(db, "comandas", comanda.id), { itens: novas });
 
-    // Devolver estoque se o item tiver produtoId
-    if (removedItem?.produtoId) {
+    // ESTORNO INTELIGENTE DE ESTOQUE: SE COMBO, DEVOLVER AOS SUBITENS INDIVIDUAIS
+    if (removedItem?.isCombo && removedItem.comboItems && Array.isArray(removedItem.comboItems) && removedItem.comboItems.length > 0) {
+      const itemQtd = Number(removedItem.qtd) || 1;
+      const returnedMap = new Map<string, any>();
+      for (const ci of removedItem.comboItems) {
+        const qtyToReturn = (Number(ci.qtdTotal) || Number(ci.quantidade) || 1) * itemQtd;
+        const subProd = products.find(p => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+        if (subProd) {
+          const currentEst = returnedMap.has(subProd.id) ? returnedMap.get(subProd.id).estqDevolvido : (subProd.estoqueAtual || 0);
+          const estqDevolvido = currentEst + qtyToReturn;
+          const subInfo = getFracionamentoInfo(subProd.embalagem || subProd.especificacao || "");
+          const garrafasDevolvidas = subInfo.isFracionado ? Number((estqDevolvido / subInfo.fator).toFixed(2)) : estqDevolvido;
+          returnedMap.set(subProd.id, {
+            estqDevolvido,
+            garrafasDevolvidas,
+            isFracionado: subInfo.isFracionado,
+            origin: subProd.origin || "pdv_produtos"
+          });
+        }
+      }
+
+      setProducts(prev => prev.map(p => {
+        if (returnedMap.has(p.id)) {
+          const up = returnedMap.get(p.id);
+          return { ...p, estoqueAtual: up.estqDevolvido, estoqueGarrafas: up.garrafasDevolvidas };
+        }
+        return p;
+      }));
+
+      returnedMap.forEach((val, pId) => {
+        const payload: any = { estoqueAtual: val.estqDevolvido };
+        if (val.isFracionado) payload.estoqueGarrafas = val.garrafasDevolvidas;
+        updateDoc(doc(db, val.origin, pId), payload).catch(() => {});
+        if (pId.startsWith("loja_")) {
+          updateDoc(doc(db, "loja", pId), payload).catch(() => {});
+        }
+      });
+    } else if (removedItem?.produtoId) {
+      // Devolver estoque se o item for produto individual
       const foundProd = products.find(p => p.id === removedItem.produtoId);
       if (foundProd && foundProd.estoqueAtual !== undefined) {
         const estqDevolvido = (foundProd.estoqueAtual || 0) + (Number(removedItem.qtd) || 1);
-        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido } : p));
+        const subInfo = getFracionamentoInfo(foundProd.embalagem || foundProd.especificacao || "");
+        const garrafasDevolvidas = subInfo.isFracionado ? Number((estqDevolvido / subInfo.fator).toFixed(2)) : estqDevolvido;
+        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido, estoqueGarrafas: garrafasDevolvidas } : p));
         const targetCol = foundProd.origin || "pdv_produtos";
-        updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
+        const payloadStock: any = { estoqueAtual: estqDevolvido };
+        if (subInfo.isFracionado) payloadStock.estoqueGarrafas = garrafasDevolvidas;
+        updateDoc(doc(db, targetCol, foundProd.id), payloadStock).catch(() => {});
         if (foundProd.id.startsWith("loja_")) {
-          updateDoc(doc(db, "loja", foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
+          updateDoc(doc(db, "loja", foundProd.id), payloadStock).catch(() => {});
         }
       }
     }
@@ -1196,8 +1403,53 @@ export function PDVConsumo({
       return;
     }
 
-    // Se estiver aumentando, verificar estoque
-    if (delta > 0 && item.produtoId) {
+    // Se for combo
+    if (item.isCombo && item.comboItems && Array.isArray(item.comboItems) && item.comboItems.length > 0) {
+      if (delta > 0) {
+        // Verificar estoque dos subitens
+        for (const ci of item.comboItems) {
+          const req = (Number(ci.qtdTotal) || Number(ci.quantidade) || 1) * delta;
+          const subProd = products.find(p => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+          const subStock = subProd && subProd.estoqueAtual !== undefined ? Number(subProd.estoqueAtual) : 0;
+          if (!subProd || subStock < req) {
+            alert(`Estoque insuficiente de "${ci.nome || subProd?.name || 'Item do Combo'}" para adicionar mais unidades!`);
+            return;
+          }
+        }
+        // Deduzir dos subitens
+        for (const ci of item.comboItems) {
+          const req = (Number(ci.qtdTotal) || Number(ci.quantidade) || 1) * delta;
+          const subProd = products.find(p => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+          if (subProd) {
+            const novoEstoque = Math.max(0, (subProd.estoqueAtual || 0) - req);
+            const subInfo = getFracionamentoInfo(subProd.embalagem || subProd.especificacao || "");
+            const novoGarrafas = subInfo.isFracionado ? Number((novoEstoque / subInfo.fator).toFixed(2)) : novoEstoque;
+            setProducts(prev => prev.map(p => p.id === subProd.id ? { ...p, estoqueAtual: novoEstoque, estoqueGarrafas: novoGarrafas } : p));
+            const targetCol = subProd.origin || "pdv_produtos";
+            const payloadStock: any = { estoqueAtual: novoEstoque };
+            if (subInfo.isFracionado) payloadStock.estoqueGarrafas = novoGarrafas;
+            updateDoc(doc(db, targetCol, subProd.id), payloadStock).catch(() => {});
+          }
+        }
+      } else if (delta < 0) {
+        // Estornar para os subitens
+        const absDelta = Math.abs(delta);
+        for (const ci of item.comboItems) {
+          const toReturn = (Number(ci.qtdTotal) || Number(ci.quantidade) || 1) * absDelta;
+          const subProd = products.find(p => p.id === ci.produtoId || (ci.nome && (p.name || p.nome)?.toLowerCase() === ci.nome.toLowerCase()));
+          if (subProd) {
+            const estqDevolvido = (subProd.estoqueAtual || 0) + toReturn;
+            const subInfo = getFracionamentoInfo(subProd.embalagem || subProd.especificacao || "");
+            const garrafasDevolvidas = subInfo.isFracionado ? Number((estqDevolvido / subInfo.fator).toFixed(2)) : estqDevolvido;
+            setProducts(prev => prev.map(p => p.id === subProd.id ? { ...p, estoqueAtual: estqDevolvido, estoqueGarrafas: garrafasDevolvidas } : p));
+            const targetCol = subProd.origin || "pdv_produtos";
+            const payloadStock: any = { estoqueAtual: estqDevolvido };
+            if (subInfo.isFracionado) payloadStock.estoqueGarrafas = garrafasDevolvidas;
+            updateDoc(doc(db, targetCol, subProd.id), payloadStock).catch(() => {});
+          }
+        }
+      }
+    } else if (delta > 0 && item.produtoId) {
       const foundProd = products.find(p => p.id === item.produtoId);
       if (foundProd && foundProd.estoqueAtual !== undefined && foundProd.estoqueAtual <= 0) {
         alert("Não há mais unidades deste produto no estoque!");
@@ -1205,18 +1457,26 @@ export function PDVConsumo({
       }
       if (foundProd && foundProd.estoqueAtual !== undefined) {
         const novoEstoque = Math.max(0, (foundProd.estoqueAtual || 0) - 1);
-        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: novoEstoque } : p));
+        const subInfo = getFracionamentoInfo(foundProd.embalagem || foundProd.especificacao || "");
+        const novoGarrafas = subInfo.isFracionado ? Number((novoEstoque / subInfo.fator).toFixed(2)) : novoEstoque;
+        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: novoEstoque, estoqueGarrafas: novoGarrafas } : p));
         const targetCol = foundProd.origin || "pdv_produtos";
-        updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: novoEstoque }).catch(() => {});
+        const payloadStock: any = { estoqueAtual: novoEstoque };
+        if (subInfo.isFracionado) payloadStock.estoqueGarrafas = novoGarrafas;
+        updateDoc(doc(db, targetCol, foundProd.id), payloadStock).catch(() => {});
       }
     } else if (delta < 0 && item.produtoId) {
       // Devolver 1 unidade para o estoque
       const foundProd = products.find(p => p.id === item.produtoId);
       if (foundProd && foundProd.estoqueAtual !== undefined) {
         const estqDevolvido = (foundProd.estoqueAtual || 0) + 1;
-        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido } : p));
+        const subInfo = getFracionamentoInfo(foundProd.embalagem || foundProd.especificacao || "");
+        const garrafasDevolvidas = subInfo.isFracionado ? Number((estqDevolvido / subInfo.fator).toFixed(2)) : estqDevolvido;
+        setProducts(prev => prev.map(p => p.id === foundProd.id ? { ...p, estoqueAtual: estqDevolvido, estoqueGarrafas: garrafasDevolvidas } : p));
         const targetCol = foundProd.origin || "pdv_produtos";
-        updateDoc(doc(db, targetCol, foundProd.id), { estoqueAtual: estqDevolvido }).catch(() => {});
+        const payloadStock: any = { estoqueAtual: estqDevolvido };
+        if (subInfo.isFracionado) payloadStock.estoqueGarrafas = garrafasDevolvidas;
+        updateDoc(doc(db, targetCol, foundProd.id), payloadStock).catch(() => {});
       }
     }
 
@@ -1380,7 +1640,11 @@ export function PDVConsumo({
               .sort((a, b) => compareProductsCustom(a, b, selectedCategory !== "Todos" ? selectedCategory : undefined));
 
             const renderProductCard = (p: any) => {
-              const estAtual = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 0;
+              const isComboProd = p.isCombo || p.category?.toLowerCase() === 'combos' || (p.embalagem || '').toLowerCase().includes('combo') || (Array.isArray(p.comboItems) && p.comboItems.length > 0);
+              let estAtual = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 0;
+              if (isComboProd && Array.isArray(p.comboItems) && p.comboItems.length > 0) {
+                estAtual = calculateComboStock(p.comboItems, products);
+              }
               const estMin = p.estoqueMinimo !== undefined ? Number(p.estoqueMinimo) : 1;
               const estMax = p.estoqueMaximo !== undefined && Number(p.estoqueMaximo) > 0 ? Number(p.estoqueMaximo) : Math.max(estMin * 3, 10);
 
@@ -2157,7 +2421,7 @@ export function PDVConsumo({
 
       {showEditProductModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
-           <div className={`p-6 rounded-xl border w-full max-w-md shadow-2xl transition-colors ${
+           <div className={`p-6 rounded-xl border w-full ${editProductEmbalagem === 'Combo' ? 'max-w-xl' : 'max-w-md'} max-h-[92vh] overflow-y-auto custom-scrollbar shadow-2xl transition-all ${
              isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
            }`}>
               <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Editar Produto</h3>
@@ -2224,93 +2488,382 @@ export function PDVConsumo({
                      </div>
                   </div>
 
-                  <div>
-                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor de Venda (R$) *</label>
-                     <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"}`} required />
-                  </div>
-
-                  {/* CONTROLE DE ESTOQUE INTELIGENTE: Fracionado se Copo ou Dose, Direto se Lata/Pet/Long Neck */}
-                  {(() => {
-                     const editInfo = getFracionamentoInfo(editProductEmbalagem);
-                     if (editInfo.isFracionado) {
-                       return (
-                         <div className={`p-3.5 rounded-lg border ${
-                           isLight ? "bg-orange-50/70 border-orange-200" : "bg-[#ff4d00]/5 border-[#ff4d00]/25"
+                  {/* SE FOR COMBO: RENDERIZA O CONSTRUTOR DE COMBO COM BUSCA, SUBITENS E SOMA */}
+                  {editProductEmbalagem === 'Combo' ? (
+                     <div className={`p-4 rounded-xl border flex flex-col gap-3 ${
+                       isLight ? "bg-orange-50/60 border-orange-200" : "bg-[#ff4d00]/5 border-[#ff4d00]/25"
+                     }`}>
+                       <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                           <Package size={18} className="text-[#ff4d00]" weight="bold" />
+                           <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00]">
+                             Montagem do Combo &amp; Estoque Inteligente
+                           </span>
+                         </div>
+                         <span className={`text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase ${
+                           isLight ? "bg-white text-slate-700 border border-slate-200" : "bg-black/60 text-gray-300 border border-white/10"
                          }`}>
-                           <div className="flex items-center justify-between mb-2">
-                             <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00] flex items-center gap-1.5">
-                               <span>⚡</span> Fracionamento Inteligente: 1 Garrafa = {editInfo.fator} {editInfo.labelUnidade}
-                             </span>
-                             <span className={`text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase ${
-                               isLight ? "bg-white text-slate-700 border border-slate-200" : "bg-black/60 text-gray-300 border border-white/10"
-                             }`}>
-                               Bebida Principal
-                             </span>
+                           {editComboItems.length} {editComboItems.length === 1 ? "Item" : "Itens"}
+                         </span>
+                       </div>
+
+                       {/* Barra de Pesquisa de Produtos */}
+                       <div className="relative">
+                         <label className={`block font-oswald uppercase tracking-widest text-[11px] mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                           Pesquisar Produtos para o Combo
+                         </label>
+                         <div className="relative flex items-center">
+                           <MagnifyingGlass size={16} className="absolute left-3 text-gray-400 pointer-events-none" />
+                           <input 
+                             type="text" 
+                             value={editComboSearch} 
+                             onChange={e => setEditComboSearch(e.target.value)}
+                             placeholder="Digite o nome do produto (ex: Coca, Gin, Red Bull)..."
+                             className={`w-full p-2.5 pl-9 font-barlow text-sm rounded border outline-none focus:border-[#ff4d00] ${
+                               isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
+                             }`}
+                           />
+                           {editComboSearch && (
+                             <button 
+                               type="button" 
+                               onClick={() => setEditComboSearch("")}
+                               className="absolute right-2.5 text-xs text-gray-400 hover:text-gray-200 cursor-pointer"
+                             >
+                               Limpar
+                             </button>
+                           )}
+                         </div>
+
+                         {/* Dropdown de Resultados da Busca */}
+                         {editComboSearch.trim().length > 0 && (
+                           <div className={`absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border shadow-2xl z-30 flex flex-col ${
+                             isLight ? "bg-white border-slate-200 divide-y divide-slate-100" : "bg-[#181818] border-white/15 divide-y divide-white/5"
+                           }`}>
+                             {(() => {
+                               const searchTokens = editComboSearch.toLowerCase().split(/\s+/).filter(Boolean);
+                               const results = products.filter(p => {
+                                 if (showEditProductModal && p.id === showEditProductModal.id) return false;
+                                 if (p.isCombo || (p.embalagem || "").toLowerCase().includes("combo") || p.category?.toLowerCase() === "combos") return false;
+                                 const targetStr = `${p.name || p.nome || ""} ${p.codigo || ""} ${p.embalagem || ""} ${p.category || ""}`.toLowerCase();
+                                 return searchTokens.every(tok => targetStr.includes(tok));
+                               }).slice(0, 8);
+
+                               if (results.length === 0) {
+                                 return (
+                                   <div className="p-3 text-center text-xs text-gray-400 font-barlow">
+                                     Nenhum produto individual encontrado para "{editComboSearch}".
+                                   </div>
+                                 );
+                               }
+
+                               return results.map(p => {
+                                 const emb = p.embalagem || p.especificacao || "";
+                                 const currentStock = p.estoqueAtual !== undefined ? p.estoqueAtual : 0;
+                                 return (
+                                   <div key={p.id} className={`p-2.5 flex items-center justify-between gap-2 transition-colors ${
+                                     isLight ? "hover:bg-slate-50" : "hover:bg-white/5"
+                                   }`}>
+                                     <div className="flex items-center gap-2 min-w-0">
+                                       {p.image || p.imagem ? (
+                                         <img src={p.image || p.imagem} alt={p.name} className="w-8 h-8 object-contain shrink-0 rounded bg-white/5 p-0.5" onError={e=>e.currentTarget.style.display='none'} />
+                                       ) : (
+                                         <div className="w-8 h-8 rounded bg-gray-500/10 flex items-center justify-center text-xs text-gray-400 shrink-0">📦</div>
+                                       )}
+                                       <div className="min-w-0">
+                                         <div className="font-barlow font-bold text-xs uppercase truncate" title={p.name || p.nome}>
+                                           {p.name || p.nome}
+                                         </div>
+                                         <div className="text-[11px] text-gray-400 flex items-center gap-1.5 flex-wrap">
+                                           {emb && <span className="text-[#ff4d00] font-semibold">{emb}</span>}
+                                           <span>• R$ {Number(p.price || p.venda || 0).toFixed(2).replace('.', ',')}</span>
+                                           <span>• Estoque: {currentStock} un</span>
+                                         </div>
+                                       </div>
+                                     </div>
+                                     <button
+                                       type="button"
+                                       onClick={() => {
+                                         setEditComboItems(prev => {
+                                           const exist = prev.find(ci => ci.produtoId === p.id);
+                                           if (exist) {
+                                             return prev.map(ci => ci.produtoId === p.id ? { ...ci, quantidade: ci.quantidade + 1 } : ci);
+                                           }
+                                           return [...prev, {
+                                             produtoId: p.id,
+                                             nome: p.name || p.nome,
+                                             embalagem: emb,
+                                             preco: Number(p.price || p.venda || 0),
+                                             quantidade: 1,
+                                             image: p.image || p.imagem || ""
+                                           }];
+                                         });
+                                         setEditComboSearch("");
+                                       }}
+                                       className="shrink-0 px-2.5 py-1 rounded bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald text-xs uppercase font-bold tracking-wider cursor-pointer transition-colors flex items-center gap-1"
+                                     >
+                                       <Plus size={12} weight="bold" /> Adicionar
+                                     </button>
+                                   </div>
+                                 );
+                               });
+                             })()}
                            </div>
-                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                             <div>
-                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title="Garrafas (Bebida Principal) *">
-                                 Garrafas (Principal) *
-                               </label>
-                               <input 
-                                 type="number" 
-                                 step="0.5" 
-                                 min="0" 
-                                 value={editProductGarrafas} 
-                                 onChange={e => {
-                                   const val = e.target.value;
-                                   setEditProductGarrafas(val);
-                                   const g = Number(val) || 0;
-                                   setEditProductStock(String(Math.round(g * editInfo.fator)));
-                                 }} 
-                                 placeholder="Ex: 1, 2, 5..."
-                                 className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold ${
-                                   isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
-                                 }`} 
-                               />
+                         )}
+                       </div>
+
+                       {/* Lista de Itens do Combo */}
+                       <div className={`rounded-lg border overflow-hidden flex flex-col ${
+                         isLight ? "bg-white border-slate-200" : "bg-black/60 border-white/10"
+                       }`}>
+                         {editComboItems.length === 0 ? (
+                           <div className="p-4 text-center text-xs text-gray-400 font-barlow flex flex-col items-center gap-1">
+                             <Package size={24} className="opacity-40 text-gray-400 mb-0.5" />
+                             <span>Nenhum item adicionado a este combo ainda.</span>
+                             <span className="text-[11px] text-gray-500">Use o campo de busca acima para pesquisar e adicionar produtos.</span>
+                           </div>
+                         ) : (
+                           <div className="divide-y divide-white/5 max-h-52 overflow-y-auto custom-scrollbar">
+                             {editComboItems.map((ci, idx) => {
+                               const itemProd = products.find(p => p.id === ci.produtoId);
+                               const currentStock = itemProd && itemProd.estoqueAtual !== undefined ? itemProd.estoqueAtual : undefined;
+                               const subTotal = (Number(ci.preco) || 0) * (Number(ci.quantidade) || 1);
+
+                               return (
+                                 <div key={ci.produtoId || idx} className={`p-2.5 flex items-center justify-between gap-2 text-xs font-barlow ${
+                                   isLight ? "hover:bg-slate-50" : "hover:bg-white/[0.02]"
+                                 }`}>
+                                   <div className="flex items-center gap-2 min-w-0 flex-1">
+                                     {ci.image ? (
+                                       <img src={ci.image} alt={ci.nome} className="w-7 h-7 object-contain shrink-0 rounded bg-white/5 p-0.5" onError={e=>e.currentTarget.style.display='none'} />
+                                     ) : (
+                                       <div className="w-7 h-7 rounded bg-gray-500/10 flex items-center justify-center text-xs text-gray-400 shrink-0">🍹</div>
+                                     )}
+                                     <div className="min-w-0 flex-1">
+                                       <div className="font-bold uppercase truncate" title={ci.nome}>
+                                         {ci.nome}
+                                       </div>
+                                       <div className="text-[11px] text-gray-400 flex items-center gap-1.5 flex-wrap">
+                                         {ci.embalagem && <span className="text-[#ff4d00] font-semibold">{ci.embalagem}</span>}
+                                         <span>Unit: R$ {Number(ci.preco || 0).toFixed(2).replace('.', ',')}</span>
+                                         {currentStock !== undefined && (
+                                           <span className={currentStock <= 0 ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
+                                             • Est: {currentStock} un
+                                           </span>
+                                         )}
+                                       </div>
+                                     </div>
+                                   </div>
+
+                                   {/* Controles de Quantidade e Subtotal */}
+                                   <div className="flex items-center gap-2.5 shrink-0">
+                                     <div className={`flex items-center rounded border overflow-hidden ${
+                                       isLight ? "bg-slate-100 border-slate-300" : "bg-black border-white/20"
+                                     }`}>
+                                       <button
+                                         type="button"
+                                         onClick={() => {
+                                           if (ci.quantidade <= 1) {
+                                             setEditComboItems(prev => prev.filter(item => item.produtoId !== ci.produtoId));
+                                           } else {
+                                             setEditComboItems(prev => prev.map(item => item.produtoId === ci.produtoId ? { ...item, quantidade: item.quantidade - 1 } : item));
+                                           }
+                                         }}
+                                         className="px-2 py-1 hover:bg-[#ff4d00] hover:text-white transition-colors cursor-pointer"
+                                         title="Diminuir quantidade"
+                                       >
+                                         <Minus size={12} weight="bold" />
+                                       </button>
+                                       <span className="w-6 text-center font-bold font-mono text-xs">
+                                         {ci.quantidade}
+                                       </span>
+                                       <button
+                                         type="button"
+                                         onClick={() => {
+                                           setEditComboItems(prev => prev.map(item => item.produtoId === ci.produtoId ? { ...item, quantidade: item.quantidade + 1 } : item));
+                                         }}
+                                         className="px-2 py-1 hover:bg-[#ff4d00] hover:text-white transition-colors cursor-pointer"
+                                         title="Aumentar quantidade"
+                                       >
+                                         <Plus size={12} weight="bold" />
+                                       </button>
+                                     </div>
+
+                                     <span className="font-bold text-xs text-[#ff4d00] font-mono min-w-[65px] text-right">
+                                       R$ {subTotal.toFixed(2).replace('.', ',')}
+                                     </span>
+
+                                     <button
+                                       type="button"
+                                       onClick={() => setEditComboItems(prev => prev.filter(item => item.produtoId !== ci.produtoId))}
+                                       className="text-gray-400 hover:text-red-500 p-1 transition-colors cursor-pointer"
+                                       title="Remover item do combo"
+                                     >
+                                       <Trash size={15} weight="bold" />
+                                     </button>
+                                   </div>
+                                 </div>
+                               );
+                             })}
+                           </div>
+                         )}
+                       </div>
+
+                       {/* Boxes Lado a Lado: Somatória dos Itens e Valor Final do Combo */}
+                       {(() => {
+                         const somaItens = editComboItems.reduce((acc, ci) => acc + (Number(ci.preco || 0) * Number(ci.quantidade || 1)), 0);
+                         const totalQtd = editComboItems.reduce((acc, ci) => acc + Number(ci.quantidade || 1), 0);
+
+                         return (
+                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                             {/* Caixa 1: Somatória dos Itens */}
+                             <div className={`p-3 rounded-lg border flex flex-col justify-between ${
+                               isLight ? "bg-white border-slate-200" : "bg-black/60 border-white/15"
+                             }`}>
+                               <div className="flex items-center justify-between mb-1">
+                                 <label className={`block font-oswald uppercase tracking-wider text-[11px] font-bold ${
+                                   isLight ? "text-slate-600" : "text-gray-400"
+                                 }`}>
+                                   Somatória dos Itens
+                                 </label>
+                                 <span className="text-[10px] text-gray-400 font-mono">
+                                   {totalQtd} un
+                                 </span>
+                               </div>
+                               <div className="flex items-baseline justify-between">
+                                 <span className={`text-xl font-black font-oswald ${isLight ? "text-slate-800" : "text-gray-200"}`}>
+                                   R$ {somaItens.toFixed(2).replace('.', ',')}
+                                 </span>
+                                 <button
+                                   type="button"
+                                   onClick={() => setEditProductPrice(String(somaItens.toFixed(2)))}
+                                   className="text-[10px] text-[#ff4d00] hover:underline font-bold uppercase tracking-wider cursor-pointer"
+                                   title="Copiar valor da soma para o valor de venda"
+                                 >
+                                   Sugerir Soma
+                                 </button>
+                               </div>
                              </div>
+
+                             {/* Caixa 2: Definir Valor Final do Combo */}
+                             <div className={`p-3 rounded-lg border flex flex-col justify-between ${
+                               isLight ? "bg-white border-[#ff4d00]/30 ring-1 ring-[#ff4d00]/20" : "bg-black/60 border-[#ff4d00]/40 ring-1 ring-[#ff4d00]/20"
+                             }`}>
+                               <label className="block font-oswald uppercase tracking-wider text-[11px] font-bold text-[#ff4d00] mb-1">
+                                 Valor Final do Combo (R$) *
+                               </label>
+                               <div className="flex items-center gap-1.5">
+                                 <span className="font-bold text-sm text-[#ff4d00] font-mono">R$</span>
+                                 <input 
+                                   type="text" 
+                                   value={editProductPrice} 
+                                   onChange={e => setEditProductPrice(e.target.value)} 
+                                   placeholder="0,00"
+                                   className={`w-full p-1.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-base font-black text-[#ff4d00] ${
+                                     isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"
+                                   }`} 
+                                   required 
+                                 />
+                               </div>
+                             </div>
+                           </div>
+                         );
+                       })()}
+
+                       <p className={`text-[11px] font-barlow ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                         ⚡ O estoque deste combo é calculado dinamicamente com base nos itens individuais acima. Ao vender o combo na comanda, a quantidade de cada produto será deduzida automaticamente do estoque individual.
+                       </p>
+                     </div>
+                  ) : (
+                     <>
+                        <div>
+                           <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor de Venda (R$) *</label>
+                           <input type="text" value={editProductPrice} onChange={e=>setEditProductPrice(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"}`} required />
+                        </div>
+
+                        {/* CONTROLE DE ESTOQUE INTELIGENTE: Fracionado se Copo ou Dose, Direto se Lata/Pet/Long Neck */}
+                        {(() => {
+                           const editInfo = getFracionamentoInfo(editProductEmbalagem);
+                           if (editInfo.isFracionado) {
+                             return (
+                               <div className={`p-3.5 rounded-lg border ${
+                                 isLight ? "bg-orange-50/70 border-orange-200" : "bg-[#ff4d00]/5 border-[#ff4d00]/25"
+                               }`}>
+                                 <div className="flex items-center justify-between mb-2">
+                                   <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00] flex items-center gap-1.5">
+                                     <span>⚡</span> Fracionamento Inteligente: 1 Garrafa = {editInfo.fator} {editInfo.labelUnidade}
+                                   </span>
+                                   <span className={`text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase ${
+                                     isLight ? "bg-white text-slate-700 border border-slate-200" : "bg-black/60 text-gray-300 border border-white/10"
+                                   }`}>
+                                     Bebida Principal
+                                   </span>
+                                 </div>
+                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                   <div>
+                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title="Garrafas (Bebida Principal) *">
+                                       Garrafas (Principal) *
+                                     </label>
+                                     <input 
+                                       type="number" 
+                                       step="0.5" 
+                                       min="0" 
+                                       value={editProductGarrafas} 
+                                       onChange={e => {
+                                         const val = e.target.value;
+                                         setEditProductGarrafas(val);
+                                         const g = Number(val) || 0;
+                                         setEditProductStock(String(Math.round(g * editInfo.fator)));
+                                       }} 
+                                       placeholder="Ex: 1, 2, 5..."
+                                       className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold ${
+                                         isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
+                                       }`} 
+                                     />
+                                   </div>
+                                   <div>
+                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${editInfo.labelUnidade}) *`}>
+                                       Rendimento ({editInfo.labelUnidade}) *
+                                     </label>
+                                     <input 
+                                       type="number" 
+                                       min="0" 
+                                       value={editProductStock} 
+                                       onChange={e => {
+                                         const val = e.target.value;
+                                         setEditProductStock(val);
+                                         const s = Number(val) || 0;
+                                         setEditProductGarrafas(s > 0 ? String(Number((s / editInfo.fator).toFixed(1))) : "0");
+                                       }} 
+                                       className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${
+                                         isLight ? "bg-white border-slate-300" : "bg-black border-white/20"
+                                       }`} 
+                                     />
+                                   </div>
+                                 </div>
+                                 <p className={`text-[11px] font-barlow mt-2 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                                   💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {editInfo.labelUnidade.toLowerCase()} são calculados automaticamente.
+                                 </p>
+                               </div>
+                             );
+                           }
+
+                           return (
                              <div>
-                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${editInfo.labelUnidade}) *`}>
-                                 Rendimento ({editInfo.labelUnidade}) *
+                               <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                 Estoque Atual (Unidades)
                                </label>
                                <input 
                                  type="number" 
                                  min="0" 
                                  value={editProductStock} 
-                                 onChange={e => {
-                                   const val = e.target.value;
-                                   setEditProductStock(val);
-                                   const s = Number(val) || 0;
-                                   setEditProductGarrafas(s > 0 ? String(Number((s / editInfo.fator).toFixed(1))) : "0");
-                                 }} 
-                                 className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${
-                                   isLight ? "bg-white border-slate-300" : "bg-black border-white/20"
-                                 }`} 
+                                 onChange={e => setEditProductStock(e.target.value)} 
+                                 className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
                                />
                              </div>
-                           </div>
-                           <p className={`text-[11px] font-barlow mt-2 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
-                             💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {editInfo.labelUnidade.toLowerCase()} são calculados automaticamente.
-                           </p>
-                         </div>
-                       );
-                     }
-
-                     return (
-                       <div>
-                         <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>
-                           Estoque Atual (Unidades)
-                         </label>
-                         <input 
-                           type="number" 
-                           min="0" 
-                           value={editProductStock} 
-                           onChange={e => setEditProductStock(e.target.value)} 
-                           className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
-                         />
-                       </div>
-                     );
-                  })()}
+                           );
+                        })()}
+                     </>
+                  )}
                   
                   <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                     <button type="button" onClick={() => setShowEditProductModal(null)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>
@@ -2326,7 +2879,7 @@ export function PDVConsumo({
       {/* MODAL ADICIONAR ITEM POR CATEGORIA */}
       {showAddProductModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
-           <div className={`p-6 rounded-xl border w-full max-w-lg shadow-2xl transition-colors max-h-[90vh] overflow-y-auto ${
+           <div className={`p-6 rounded-xl border w-full ${newProductEmbalagem === 'Combo' ? 'max-w-xl' : 'max-w-lg'} shadow-2xl transition-all max-h-[92vh] overflow-y-auto custom-scrollbar ${
              isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
            }`}>
               <div className="flex items-center justify-between mb-2">
@@ -2366,7 +2919,7 @@ export function PDVConsumo({
                        type="text" 
                        value={newProductName} 
                        onChange={e=>setNewProductName(e.target.value)} 
-                       placeholder="Ex: HEINEKEN, COCA-COLA, SMIRNOFF ICE..." 
+                       placeholder="Ex: COMBO VODKA + ENERGÉTICO, HEINEKEN..." 
                        className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
                        required 
                        autoFocus
@@ -2429,126 +2982,414 @@ export function PDVConsumo({
                      </div>
                   </div>
 
-                  <div>
-                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor de Venda (R$) *</label>
-                     <input 
-                       type="text" 
-                       value={newProductPrice} 
-                       onChange={e=>setNewProductPrice(e.target.value)} 
-                       placeholder="0,00"
-                       className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"}`} 
-                       required 
-                     />
-                  </div>
-
-                  {/* CONTROLE DE ESTOQUE INTELIGENTE: Fracionado se Copo ou Dose, Direto se Lata/Pet/Long Neck */}
-                  {(() => {
-                     const addInfo = getFracionamentoInfo(newProductEmbalagem);
-                     if (addInfo.isFracionado) {
-                       return (
-                         <div className={`p-3.5 rounded-lg border ${
-                           isLight ? "bg-orange-50/70 border-orange-200" : "bg-[#ff4d00]/5 border-[#ff4d00]/25"
+                  {/* SE FOR COMBO: RENDERIZA O CONSTRUTOR DE COMBO COM BUSCA, SUBITENS E SOMA */}
+                  {newProductEmbalagem === 'Combo' ? (
+                     <div className={`p-4 rounded-xl border flex flex-col gap-3 ${
+                       isLight ? "bg-orange-50/60 border-orange-200" : "bg-[#ff4d00]/5 border-[#ff4d00]/25"
+                     }`}>
+                       <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                           <Package size={18} className="text-[#ff4d00]" weight="bold" />
+                           <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00]">
+                             Montagem do Combo &amp; Estoque Inteligente
+                           </span>
+                         </div>
+                         <span className={`text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase ${
+                           isLight ? "bg-white text-slate-700 border border-slate-200" : "bg-black/60 text-gray-300 border border-white/10"
                          }`}>
-                           <div className="flex items-center justify-between mb-2">
-                             <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00] flex items-center gap-1.5">
-                               <span>⚡</span> Fracionamento Inteligente: 1 Garrafa = {addInfo.fator} {addInfo.labelUnidade}
-                             </span>
-                             <span className={`text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase ${
-                               isLight ? "bg-white text-slate-700 border border-slate-200" : "bg-black/60 text-gray-300 border border-white/10"
-                              }`}>
-                               Bebida Principal
-                             </span>
+                           {newComboItems.length} {newComboItems.length === 1 ? "Item" : "Itens"}
+                         </span>
+                       </div>
+
+                       {/* Barra de Pesquisa de Produtos */}
+                       <div className="relative">
+                         <label className={`block font-oswald uppercase tracking-widest text-[11px] mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                           Pesquisar Produtos para o Combo
+                         </label>
+                         <div className="relative flex items-center">
+                           <MagnifyingGlass size={16} className="absolute left-3 text-gray-400 pointer-events-none" />
+                           <input 
+                             type="text" 
+                             value={newComboSearch} 
+                             onChange={e => setNewComboSearch(e.target.value)}
+                             placeholder="Digite o nome do produto (ex: Coca, Gin, Red Bull)..."
+                             className={`w-full p-2.5 pl-9 font-barlow text-sm rounded border outline-none focus:border-[#ff4d00] ${
+                               isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
+                             }`}
+                           />
+                           {newComboSearch && (
+                             <button 
+                               type="button" 
+                               onClick={() => setNewComboSearch("")}
+                               className="absolute right-2.5 text-xs text-gray-400 hover:text-gray-200 cursor-pointer"
+                             >
+                               Limpar
+                             </button>
+                           )}
+                         </div>
+
+                         {/* Dropdown de Resultados da Busca */}
+                         {newComboSearch.trim().length > 0 && (
+                           <div className={`absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border shadow-2xl z-30 flex flex-col ${
+                             isLight ? "bg-white border-slate-200 divide-y divide-slate-100" : "bg-[#181818] border-white/15 divide-y divide-white/5"
+                           }`}>
+                             {(() => {
+                               const searchTokens = newComboSearch.toLowerCase().split(/\s+/).filter(Boolean);
+                               const results = products.filter(p => {
+                                 if (p.isCombo || (p.embalagem || "").toLowerCase().includes("combo") || p.category?.toLowerCase() === "combos") return false;
+                                 const targetStr = `${p.name || p.nome || ""} ${p.codigo || ""} ${p.embalagem || ""} ${p.category || ""}`.toLowerCase();
+                                 return searchTokens.every(tok => targetStr.includes(tok));
+                               }).slice(0, 8);
+
+                               if (results.length === 0) {
+                                 return (
+                                   <div className="p-3 text-center text-xs text-gray-400 font-barlow">
+                                     Nenhum produto individual encontrado para "{newComboSearch}".
+                                   </div>
+                                 );
+                               }
+
+                               return results.map(p => {
+                                 const emb = p.embalagem || p.especificacao || "";
+                                 const currentStock = p.estoqueAtual !== undefined ? p.estoqueAtual : 0;
+                                 return (
+                                   <div key={p.id} className={`p-2.5 flex items-center justify-between gap-2 transition-colors ${
+                                     isLight ? "hover:bg-slate-50" : "hover:bg-white/5"
+                                   }`}>
+                                     <div className="flex items-center gap-2 min-w-0">
+                                       {p.image || p.imagem ? (
+                                         <img src={p.image || p.imagem} alt={p.name} className="w-8 h-8 object-contain shrink-0 rounded bg-white/5 p-0.5" onError={e=>e.currentTarget.style.display='none'} />
+                                       ) : (
+                                         <div className="w-8 h-8 rounded bg-gray-500/10 flex items-center justify-center text-xs text-gray-400 shrink-0">📦</div>
+                                       )}
+                                       <div className="min-w-0">
+                                         <div className="font-barlow font-bold text-xs uppercase truncate" title={p.name || p.nome}>
+                                           {p.name || p.nome}
+                                         </div>
+                                         <div className="text-[11px] text-gray-400 flex items-center gap-1.5 flex-wrap">
+                                           {emb && <span className="text-[#ff4d00] font-semibold">{emb}</span>}
+                                           <span>• R$ {Number(p.price || p.venda || 0).toFixed(2).replace('.', ',')}</span>
+                                           <span>• Estoque: {currentStock} un</span>
+                                         </div>
+                                       </div>
+                                     </div>
+                                     <button
+                                       type="button"
+                                       onClick={() => {
+                                         setNewComboItems(prev => {
+                                           const exist = prev.find(ci => ci.produtoId === p.id);
+                                           if (exist) {
+                                             return prev.map(ci => ci.produtoId === p.id ? { ...ci, quantidade: ci.quantidade + 1 } : ci);
+                                           }
+                                           return [...prev, {
+                                             produtoId: p.id,
+                                             nome: p.name || p.nome,
+                                             embalagem: emb,
+                                             preco: Number(p.price || p.venda || 0),
+                                             quantidade: 1,
+                                             image: p.image || p.imagem || ""
+                                           }];
+                                         });
+                                         setNewComboSearch("");
+                                       }}
+                                       className="shrink-0 px-2.5 py-1 rounded bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald text-xs uppercase font-bold tracking-wider cursor-pointer transition-colors flex items-center gap-1"
+                                     >
+                                       <Plus size={12} weight="bold" /> Adicionar
+                                     </button>
+                                   </div>
+                                 );
+                               });
+                             })()}
                            </div>
-                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                             <div>
-                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title="Garrafas (Bebida Principal) *">
-                                 Garrafas (Principal) *
-                               </label>
-                               <input 
-                                 type="number" 
-                                 step="0.5" 
-                                 min="0" 
-                                 value={newProductGarrafas} 
-                                 onChange={e => {
-                                   const val = e.target.value;
-                                   setNewProductGarrafas(val);
-                                   const g = Number(val) || 0;
-                                   setNewProductStock(String(Math.round(g * addInfo.fator)));
-                                 }} 
-                                 placeholder="Ex: 1, 2, 5..."
-                                 className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold ${
-                                   isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
-                                 }`} 
-                               />
+                         )}
+                       </div>
+
+                       {/* Lista de Itens do Combo */}
+                       <div className={`rounded-lg border overflow-hidden flex flex-col ${
+                         isLight ? "bg-white border-slate-200" : "bg-black/60 border-white/10"
+                       }`}>
+                         {newComboItems.length === 0 ? (
+                           <div className="p-4 text-center text-xs text-gray-400 font-barlow flex flex-col items-center gap-1">
+                             <Package size={24} className="opacity-40 text-gray-400 mb-0.5" />
+                             <span>Nenhum item adicionado a este combo ainda.</span>
+                             <span className="text-[11px] text-gray-500">Use o campo de busca acima para pesquisar e adicionar produtos.</span>
+                           </div>
+                         ) : (
+                           <div className="divide-y divide-white/5 max-h-52 overflow-y-auto custom-scrollbar">
+                             {newComboItems.map((ci, idx) => {
+                               const itemProd = products.find(p => p.id === ci.produtoId);
+                               const currentStock = itemProd && itemProd.estoqueAtual !== undefined ? itemProd.estoqueAtual : undefined;
+                               const subTotal = (Number(ci.preco) || 0) * (Number(ci.quantidade) || 1);
+
+                               return (
+                                 <div key={ci.produtoId || idx} className={`p-2.5 flex items-center justify-between gap-2 text-xs font-barlow ${
+                                   isLight ? "hover:bg-slate-50" : "hover:bg-white/[0.02]"
+                                 }`}>
+                                   <div className="flex items-center gap-2 min-w-0 flex-1">
+                                     {ci.image ? (
+                                       <img src={ci.image} alt={ci.nome} className="w-7 h-7 object-contain shrink-0 rounded bg-white/5 p-0.5" onError={e=>e.currentTarget.style.display='none'} />
+                                     ) : (
+                                       <div className="w-7 h-7 rounded bg-gray-500/10 flex items-center justify-center text-xs text-gray-400 shrink-0">🍹</div>
+                                     )}
+                                     <div className="min-w-0 flex-1">
+                                       <div className="font-bold uppercase truncate" title={ci.nome}>
+                                         {ci.nome}
+                                       </div>
+                                       <div className="text-[11px] text-gray-400 flex items-center gap-1.5 flex-wrap">
+                                         {ci.embalagem && <span className="text-[#ff4d00] font-semibold">{ci.embalagem}</span>}
+                                         <span>Unit: R$ {Number(ci.preco || 0).toFixed(2).replace('.', ',')}</span>
+                                         {currentStock !== undefined && (
+                                           <span className={currentStock <= 0 ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
+                                             • Est: {currentStock} un
+                                           </span>
+                                         )}
+                                       </div>
+                                     </div>
+                                   </div>
+
+                                   {/* Controles de Quantidade e Subtotal */}
+                                   <div className="flex items-center gap-2.5 shrink-0">
+                                     <div className={`flex items-center rounded border overflow-hidden ${
+                                       isLight ? "bg-slate-100 border-slate-300" : "bg-black border-white/20"
+                                     }`}>
+                                       <button
+                                         type="button"
+                                         onClick={() => {
+                                           if (ci.quantidade <= 1) {
+                                             setNewComboItems(prev => prev.filter(item => item.produtoId !== ci.produtoId));
+                                           } else {
+                                             setNewComboItems(prev => prev.map(item => item.produtoId === ci.produtoId ? { ...item, quantidade: item.quantidade - 1 } : item));
+                                           }
+                                         }}
+                                         className="px-2 py-1 hover:bg-[#ff4d00] hover:text-white transition-colors cursor-pointer"
+                                         title="Diminuir quantidade"
+                                       >
+                                         <Minus size={12} weight="bold" />
+                                       </button>
+                                       <span className="w-6 text-center font-bold font-mono text-xs">
+                                         {ci.quantidade}
+                                       </span>
+                                       <button
+                                         type="button"
+                                         onClick={() => {
+                                           setNewComboItems(prev => prev.map(item => item.produtoId === ci.produtoId ? { ...item, quantidade: item.quantidade + 1 } : item));
+                                         }}
+                                         className="px-2 py-1 hover:bg-[#ff4d00] hover:text-white transition-colors cursor-pointer"
+                                         title="Aumentar quantidade"
+                                       >
+                                         <Plus size={12} weight="bold" />
+                                       </button>
+                                     </div>
+
+                                     <span className="font-bold text-xs text-[#ff4d00] font-mono min-w-[65px] text-right">
+                                       R$ {subTotal.toFixed(2).replace('.', ',')}
+                                     </span>
+
+                                     <button
+                                       type="button"
+                                       onClick={() => setNewComboItems(prev => prev.filter(item => item.produtoId !== ci.produtoId))}
+                                       className="text-gray-400 hover:text-red-500 p-1 transition-colors cursor-pointer"
+                                       title="Remover item do combo"
+                                     >
+                                       <Trash size={15} weight="bold" />
+                                     </button>
+                                   </div>
+                                 </div>
+                               );
+                             })}
+                           </div>
+                         )}
+                       </div>
+
+                       {/* Boxes Lado a Lado: Somatória dos Itens e Valor Final do Combo */}
+                       {(() => {
+                         const somaItens = newComboItems.reduce((acc, ci) => acc + (Number(ci.preco || 0) * Number(ci.quantidade || 1)), 0);
+                         const totalQtd = newComboItems.reduce((acc, ci) => acc + Number(ci.quantidade || 1), 0);
+
+                         return (
+                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                             {/* Caixa 1: Somatória dos Itens */}
+                             <div className={`p-3 rounded-lg border flex flex-col justify-between ${
+                               isLight ? "bg-white border-slate-200" : "bg-black/60 border-white/15"
+                             }`}>
+                               <div className="flex items-center justify-between mb-1">
+                                 <label className={`block font-oswald uppercase tracking-wider text-[11px] font-bold ${
+                                   isLight ? "text-slate-600" : "text-gray-400"
+                                 }`}>
+                                   Somatória dos Itens
+                                 </label>
+                                 <span className="text-[10px] text-gray-400 font-mono">
+                                   {totalQtd} un
+                                 </span>
+                               </div>
+                               <div className="flex items-baseline justify-between">
+                                 <span className={`text-xl font-black font-oswald ${isLight ? "text-slate-800" : "text-gray-200"}`}>
+                                   R$ {somaItens.toFixed(2).replace('.', ',')}
+                                 </span>
+                                 <button
+                                   type="button"
+                                   onClick={() => setNewProductPrice(String(somaItens.toFixed(2)))}
+                                   className="text-[10px] text-[#ff4d00] hover:underline font-bold uppercase tracking-wider cursor-pointer"
+                                   title="Copiar valor da soma para o valor de venda"
+                                 >
+                                   Sugerir Soma
+                                 </button>
+                               </div>
                              </div>
+
+                             {/* Caixa 2: Definir Valor Final do Combo */}
+                             <div className={`p-3 rounded-lg border flex flex-col justify-between ${
+                               isLight ? "bg-white border-[#ff4d00]/30 ring-1 ring-[#ff4d00]/20" : "bg-black/60 border-[#ff4d00]/40 ring-1 ring-[#ff4d00]/20"
+                             }`}>
+                               <label className="block font-oswald uppercase tracking-wider text-[11px] font-bold text-[#ff4d00] mb-1">
+                                 Valor Final do Combo (R$) *
+                               </label>
+                               <div className="flex items-center gap-1.5">
+                                 <span className="font-bold text-sm text-[#ff4d00] font-mono">R$</span>
+                                 <input 
+                                   type="text" 
+                                   value={newProductPrice} 
+                                   onChange={e => setNewProductPrice(e.target.value)} 
+                                   placeholder="0,00"
+                                   className={`w-full p-1.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-base font-black text-[#ff4d00] ${
+                                     isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"
+                                   }`} 
+                                   required 
+                                 />
+                               </div>
+                             </div>
+                           </div>
+                         );
+                       })()}
+
+                       <p className={`text-[11px] font-barlow ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                         ⚡ O estoque deste combo é calculado dinamicamente com base nos itens individuais acima. Ao vender o combo na comanda, a quantidade de cada produto será deduzida automaticamente do estoque individual.
+                       </p>
+                     </div>
+                  ) : (
+                     <>
+                        <div>
+                           <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor de Venda (R$) *</label>
+                           <input 
+                             type="text" 
+                             value={newProductPrice} 
+                             onChange={e=>setNewProductPrice(e.target.value)} 
+                             placeholder="0,00"
+                             className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"}`} 
+                             required 
+                           />
+                        </div>
+
+                        {/* CONTROLE DE ESTOQUE INTELIGENTE: Fracionado se Copo ou Dose, Direto se Lata/Pet/Long Neck */}
+                        {(() => {
+                           const addInfo = getFracionamentoInfo(newProductEmbalagem);
+                           if (addInfo.isFracionado) {
+                             return (
+                               <div className={`p-3.5 rounded-lg border ${
+                                 isLight ? "bg-orange-50/70 border-orange-200" : "bg-[#ff4d00]/5 border-[#ff4d00]/25"
+                               }`}>
+                                 <div className="flex items-center justify-between mb-2">
+                                   <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00] flex items-center gap-1.5">
+                                     <span>⚡</span> Fracionamento Inteligente: 1 Garrafa = {addInfo.fator} {addInfo.labelUnidade}
+                                   </span>
+                                   <span className={`text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase ${
+                                     isLight ? "bg-white text-slate-700 border border-slate-200" : "bg-black/60 text-gray-300 border border-white/10"
+                                    }`}>
+                                     Bebida Principal
+                                   </span>
+                                 </div>
+                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                   <div>
+                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title="Garrafas (Bebida Principal) *">
+                                       Garrafas (Principal) *
+                                     </label>
+                                     <input 
+                                       type="number" 
+                                       step="0.5" 
+                                       min="0" 
+                                       value={newProductGarrafas} 
+                                       onChange={e => {
+                                         const val = e.target.value;
+                                         setNewProductGarrafas(val);
+                                         const g = Number(val) || 0;
+                                         setNewProductStock(String(Math.round(g * addInfo.fator)));
+                                       }} 
+                                       placeholder="Ex: 1, 2, 5..."
+                                       className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold ${
+                                         isLight ? "bg-white border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
+                                       }`} 
+                                     />
+                                   </div>
+                                   <div>
+                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${addInfo.labelUnidade}) *`}>
+                                       Rendimento ({addInfo.labelUnidade}) *
+                                     </label>
+                                     <input 
+                                       type="number" 
+                                       min="0" 
+                                       value={newProductStock} 
+                                       onChange={e => {
+                                         const val = e.target.value;
+                                         setNewProductStock(val);
+                                         const s = Number(val) || 0;
+                                         setNewProductGarrafas(s > 0 ? String(Number((s / addInfo.fator).toFixed(1))) : "0");
+                                       }} 
+                                       className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${
+                                         isLight ? "bg-white border-slate-300" : "bg-black border-white/20"
+                                       }`} 
+                                     />
+                                   </div>
+                                 </div>
+                                 <p className={`text-[11px] font-barlow mt-2 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                                   💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {addInfo.labelUnidade.toLowerCase()} são calculados automaticamente.
+                                 </p>
+                               </div>
+                             );
+                           }
+
+                           return (
                              <div>
-                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${addInfo.labelUnidade}) *`}>
-                                 Rendimento ({addInfo.labelUnidade}) *
+                               <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                                 Estoque Inicial (Unidades)
                                </label>
                                <input 
                                  type="number" 
                                  min="0" 
                                  value={newProductStock} 
-                                 onChange={e => {
-                                   const val = e.target.value;
-                                   setNewProductStock(val);
-                                   const s = Number(val) || 0;
-                                   setNewProductGarrafas(s > 0 ? String(Number((s / addInfo.fator).toFixed(1))) : "0");
-                                 }} 
-                                 className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${
-                                   isLight ? "bg-white border-slate-300" : "bg-black border-white/20"
-                                 }`} 
+                                 onChange={e => setNewProductStock(e.target.value)} 
+                                 className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
                                />
                              </div>
+                           );
+                        })()}
+
+                        {/* Estoque Mínimo e Máximo (Padrão: 10 e 30) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                           <div>
+                              <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Mínimo (Padrão 10)</label>
+                              <input 
+                                type="number" 
+                                min="0" 
+                                value={newProductMinStock} 
+                                onChange={e=>setNewProductMinStock(e.target.value)} 
+                                className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                                required
+                              />
                            </div>
-                           <p className={`text-[11px] font-barlow mt-2 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
-                             💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {addInfo.labelUnidade.toLowerCase()} são calculados automaticamente.
-                           </p>
-                         </div>
-                       );
-                     }
-
-                     return (
-                       <div>
-                         <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>
-                           Estoque Inicial (Unidades)
-                         </label>
-                         <input 
-                           type="number" 
-                           min="0" 
-                           value={newProductStock} 
-                           onChange={e => setNewProductStock(e.target.value)} 
-                           className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
-                         />
-                       </div>
-                     );
-                  })()}
-
-                  {/* Estoque Mínimo e Máximo (Padrão: 10 e 30) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                     <div>
-                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Mínimo (Padrão 10)</label>
-                        <input 
-                          type="number" 
-                          min="0" 
-                          value={newProductMinStock} 
-                          onChange={e=>setNewProductMinStock(e.target.value)} 
-                          className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
-                          required
-                        />
-                     </div>
-                     <div>
-                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Máximo (Padrão 30)</label>
-                        <input 
-                          type="number" 
-                          min="0" 
-                          value={newProductMaxStock} 
-                          onChange={e=>setNewProductMaxStock(e.target.value)} 
-                          className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
-                          required
-                        />
-                     </div>
-                  </div>
+                           <div>
+                              <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Máximo (Padrão 30)</label>
+                              <input 
+                                type="number" 
+                                min="0" 
+                                value={newProductMaxStock} 
+                                onChange={e=>setNewProductMaxStock(e.target.value)} 
+                                className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                                required
+                              />
+                           </div>
+                        </div>
+                     </>
+                  )}
 
                   {/* Informação de Tributação Herdada */}
                   <div className={`p-3 rounded-lg border text-xs font-barlow flex items-center justify-between ${
