@@ -4,7 +4,7 @@ import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addD
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName, formatCPF } from '../../../lib/validations';
-import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, isAndersonProprietario } from '../../../utils/crm';
+import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, isAndersonProprietario, isStaffOrBlockedAdminContact } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -870,8 +870,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, [searchTerm, view]);
 
   const handleSelectClient = async (cli: any) => {
-    if (isAndersonProprietario(cli.name, cli.email, cli.whatsapp || cli.telefone || cli.phone, cli.cpf || cli.documento)) {
-      alert("AÇÃO NÃO PERMITIDA: Não é possível abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, selecione outro contato ou realize o cadastro de um novo usuário.");
+    if (isStaffOrBlockedAdminContact(cli.name, cli.email, cli.whatsapp || cli.telefone || cli.phone, cli.cpf || cli.documento)) {
+      alert("AÇÃO BLOQUEADA: Este contato pertence à lista de bloqueio do sistema (proprietário, barman ou dados administrativos da equipe). Não é permitido cadastrar cliente ou abrir comanda para contatos administrativos.");
       return;
     }
 
@@ -908,8 +908,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const handleCreateClient = async (e: any) => {
     e.preventDefault();
 
-    if (isAndersonProprietario(`${nome} ${sobrenome}`.trim(), email, whatsapp, cpf)) {
-      alert("AÇÃO NÃO PERMITIDA: Não é possível cadastrar ou abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, cadastre um novo usuário ou escolha outro contato.");
+    if (isStaffOrBlockedAdminContact(`${nome} ${sobrenome}`.trim(), email, whatsapp, cpf)) {
+      alert("AÇÃO BLOQUEADA: Este contato pertence à lista de bloqueio do sistema (proprietário, barman ou dados administrativos da equipe). Não é permitido cadastrar cliente ou abrir comanda para contatos administrativos.");
       return;
     }
     
@@ -1046,8 +1046,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   const handleConfirmClient = async (e: any) => {
     e.preventDefault();
 
-    if (isAndersonProprietario(`${nome} ${sobrenome}`.trim(), email, whatsapp, cpf)) {
-      alert("AÇÃO NÃO PERMITIDA: Não é possível associar ou abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do estabelecimento. Por favor, escolha outro contato ou cadastre um novo usuário.");
+    if (isStaffOrBlockedAdminContact(`${nome} ${sobrenome}`.trim(), email, whatsapp, cpf)) {
+      alert("AÇÃO BLOQUEADA: Este contato pertence à lista de bloqueio do sistema (proprietário, barman ou dados administrativos da equipe). Não é permitido cadastrar cliente ou abrir comanda para contatos administrativos.");
       return;
     }
     
@@ -1390,8 +1390,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   };
 
   const openLockerForClient = async (clienteId: string, clienteNome: string, clienteWhatsapp: string = '', clienteEmail: string = '', clienteCpf: string = '') => {
-    if (isAndersonProprietario(clienteNome, clienteEmail, clienteWhatsapp, clienteCpf)) {
-      alert("AÇÃO NÃO PERMITIDA: Não é possível abrir comanda para Anderson Alberto Gomes porque ele é o proprietário do clube. Por favor, selecione outro cliente ou cadastre um novo usuário.");
+    if (isStaffOrBlockedAdminContact(clienteNome, clienteEmail, clienteWhatsapp, clienteCpf)) {
+      alert("AÇÃO BLOQUEADA: Este contato pertence à lista de bloqueio do sistema (proprietário, barman ou dados administrativos da equipe). Não é permitido cadastrar cliente ou abrir comanda para contatos administrativos.");
       return;
     }
 
@@ -1883,47 +1883,59 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           {view === 'new' && (
             <form onSubmit={handleCreateClient} className="space-y-4">
                 {duplicateClientMatch && (
-                   <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col gap-3 shadow-xl animate-fadeIn">
+                   <div className={`p-4 rounded-lg flex flex-col gap-3 shadow-xl animate-fadeIn border-2 ${
+                     duplicateClientMatch.field === 'nome' 
+                       ? 'bg-amber-500/15 border-amber-500/60' 
+                       : 'bg-red-500/15 border-red-500/60'
+                   }`}>
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                          <div>
                             <div className="flex items-center gap-2 mb-1">
-                               <span className="bg-amber-500 text-black font-oswald text-xs uppercase font-bold px-2 py-0.5 rounded tracking-wider">
-                                  CLIENTE JÁ CADASTRADO
+                               <span className={`font-oswald text-xs uppercase font-bold px-2 py-0.5 rounded tracking-wider ${
+                                 duplicateClientMatch.field === 'nome' 
+                                   ? 'bg-amber-500 text-black' 
+                                   : 'bg-red-500 text-white'
+                               }`}>
+                                  {duplicateClientMatch.field === 'nome' ? 'HOMÔNIMO DETECTADO' : 'DUPLICIDADE BLOQUEADA'}
                                </span>
                             </div>
                             <p className="font-barlow text-gray-200 text-sm">
-                               Já existe cadastro com este <strong>{duplicateClientMatch.fieldLabel}</strong> em nome de <strong className="text-amber-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>.
+                               {duplicateClientMatch.field === 'nome' ? (
+                                 <>Já existe um cliente cadastrado com este Nome e Sobrenome: <strong className="text-amber-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>.</>
+                               ) : (
+                                 <>O <strong>{duplicateClientMatch.fieldLabel}</strong> ({duplicateClientMatch.conflictingValue}) já pertence a <strong className="text-red-400">{cleanClientName(duplicateClientMatch.client.name)}</strong>. WhatsApp, E-mail e CPF são únicos e não podem ser duplicados.</>
+                               )}
                             </p>
                          </div>
                       </div>
 
-                      <div className="flex flex-col gap-2 pt-2 border-t border-amber-500/20 w-full">
+                      <div className="flex flex-col gap-2 pt-2 border-t border-white/10 w-full">
                          <button
                             type="button"
                             onClick={() => {
                                const cli = duplicateClientMatch.client;
                                setDuplicateClientMatch(null);
+                               setConflictModalMatch(null);
                                handleSelectClient(cli);
                             }}
                             className="w-full bg-white/10 hover:bg-white/20 active:bg-white/5 text-gray-200 font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
                          >
-                            <span>Usar este cadastro</span>
+                            <span>Usar cadastro existente ({cleanClientName(duplicateClientMatch.client.name)})</span>
                          </button>
 
-                         <button
-                            type="button"
-                            disabled={transferringField}
-                            onClick={() => handleTransferDuplicateField(duplicateClientMatch)}
-                            className="w-full bg-[#ff4d00] hover:bg-[#e04500] active:scale-[0.99] text-black font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-center"
-                         >
-                            <ArrowsLeftRight size={16} weight="bold" />
-                            <span>
-                               {transferringField 
-                                 ? "Transferindo..." 
-                                 : "Transferir para este cadastro"
-                               }
-                            </span>
-                         </button>
+                         {duplicateClientMatch.field === 'nome' && (
+                           <button
+                              type="button"
+                              onClick={async () => {
+                                 setDuplicateClientMatch(null);
+                                 setConflictModalMatch(null);
+                                 await executeCreateClient();
+                              }}
+                              className="w-full bg-amber-500 hover:bg-amber-600 text-black font-oswald font-bold uppercase text-xs tracking-wider py-2.5 px-3 rounded transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer text-center"
+                           >
+                              <span>Confirmar que é outra pessoa (Homônimo) e cadastrar</span>
+                           </button>
+                         )}
                       </div>
                    </div>
                 )}
@@ -2645,19 +2657,31 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       {/* MODAL DE CONFLITO / DADO DUPLICADO */}
       {conflictModalMatch && (
         <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-[#141414] border-2 border-amber-500/70 rounded-2xl w-full max-w-lg shadow-[0_0_35px_rgba(245,158,11,0.25)] p-6 flex flex-col gap-4 text-white">
+          <div className={`bg-[#141414] border-2 rounded-2xl w-full max-w-lg p-6 flex flex-col gap-4 text-white ${
+            conflictModalMatch.field === 'nome'
+              ? 'border-amber-500/70 shadow-[0_0_35px_rgba(245,158,11,0.25)]'
+              : 'border-red-500/70 shadow-[0_0_35px_rgba(239,68,68,0.25)]'
+          }`}>
             <div className="flex items-start gap-3.5 pb-3 border-b border-white/10">
-              <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400 shrink-0">
+              <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${
+                conflictModalMatch.field === 'nome'
+                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
+                  : 'bg-red-500/20 border-red-500/50 text-red-400'
+              }`}>
                 <Warning size={28} weight="bold" />
               </div>
               <div className="flex-1">
-                <span className="text-[11px] font-oswald uppercase tracking-widest bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-bold border border-amber-500/30">
-                  {conflictModalMatch.field === 'nome' ? 'CLIENTE COM O MESMO NOME' : 'DADO JÁ CADASTRADO'}
+                <span className={`text-[11px] font-oswald uppercase tracking-widest px-2 py-0.5 rounded font-bold border ${
+                  conflictModalMatch.field === 'nome'
+                    ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                    : 'bg-red-500/20 text-red-400 border-red-500/30'
+                }`}>
+                  {conflictModalMatch.field === 'nome' ? 'HOMÔNIMO DETECTADO' : 'DUPLICIDADE BLOQUEADA'}
                 </span>
                 <h3 className="font-oswald font-bold text-xl uppercase tracking-wider text-white mt-1">
                   {conflictModalMatch.field === 'nome' 
                     ? 'Já existe cliente com este nome e sobrenome'
-                    : `${conflictModalMatch.fieldLabel} já está em outro cadastro`}
+                    : `${conflictModalMatch.fieldLabel} já cadastrado no sistema`}
                 </h3>
               </div>
             </div>
@@ -2670,13 +2694,13 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   </p>
                 ) : (
                   <p>
-                    O {conflictModalMatch.fieldLabel} <strong className="text-amber-400">{conflictModalMatch.conflictingValue}</strong> já está cadastrado para:
+                    O <strong>{conflictModalMatch.fieldLabel}</strong> <strong className="text-red-400">{conflictModalMatch.conflictingValue}</strong> já está cadastrado para outro cliente:
                   </p>
                 )}
               </div>
               <div className="bg-white/5 rounded-lg p-3 border border-white/10 flex flex-col gap-1 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-400">Cliente existente:</span>
+                  <span className="text-gray-400">Cliente cadastrado:</span>
                   <strong className="text-white font-oswald text-sm uppercase">{cleanClientName(conflictModalMatch.client.name)}</strong>
                 </div>
                 {(conflictModalMatch.client.whatsapp || conflictModalMatch.client.telefone || conflictModalMatch.client.phone) && (
@@ -2700,8 +2724,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
               </div>
               <p className="text-gray-400 text-xs italic mt-1">
                 {conflictModalMatch.field === 'nome'
-                  ? 'Você pode ir para o cadastro existente ou prosseguir criando um novo cliente com este mesmo nome.'
-                  : `Deseja ir para o cadastro de "${cleanClientName(conflictModalMatch.client.name)}" ou cadastrar um novo cliente com este ${conflictModalMatch.fieldLabel}? (Ao cadastrar o novo, o ${conflictModalMatch.fieldLabel} será removido do cadastro anterior automaticamente).`}
+                  ? 'Se for a mesma pessoa, utilize o cadastro existente. Se for uma pessoa diferente (com WhatsApp, E-mail e CPF próprios), confirme abaixo para prosseguir com o novo cadastro.'
+                  : 'WhatsApp, E-mail e CPF são dados cadastrais únicos e NÃO podem ser duplicados entre pessoas distintas.'}
               </p>
             </div>
 
@@ -2714,46 +2738,33 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   setDuplicateClientMatch(null);
                   handleSelectClient(targetClient);
                 }}
-                className="w-full bg-white/10 hover:bg-white/20 active:bg-white/5 text-white font-oswald font-bold uppercase text-sm tracking-wider py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-white/20"
+                className="w-full bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-sm tracking-wider py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg"
               >
-                <UserCheck size={18} weight="bold" className="text-emerald-400" />
-                <span>Ir para este cadastro ({cleanClientName(conflictModalMatch.client.name)})</span>
+                <UserCheck size={18} weight="bold" />
+                <span>Abrir comanda de {cleanClientName(conflictModalMatch.client.name)}</span>
               </button>
 
-              <button
-                type="button"
-                disabled={transferringField}
-                onClick={async () => {
-                  if (conflictModalMatch.field === 'nome') {
+              {conflictModalMatch.field === 'nome' && (
+                <button
+                  type="button"
+                  onClick={async () => {
                     // Mesmos nomes podem existir (homônimos). Apenas cria o novo cliente.
                     setConflictModalMatch(null);
                     setDuplicateClientMatch(null);
                     await executeCreateClient();
-                  } else {
-                    // Transfere o dado (remove do anterior) e cria o novo cliente
-                    await handleTransferAndCreateNewClient(conflictModalMatch);
-                  }
-                }}
-                className="w-full bg-[#ff4d00] hover:bg-[#e04500] text-black font-oswald font-bold uppercase text-sm tracking-wider py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
-              >
-                <ArrowsLeftRight size={18} weight="bold" />
-                <span>
-                  {transferringField
-                    ? "Atualizando e cadastrando..."
-                    : (conflictModalMatch.field === 'nome'
-                        ? "Cadastrar novo cliente com este mesmo nome"
-                        : `Cadastrar novo com este ${conflictModalMatch.fieldLabel} (remover do anterior)`)
-                  }
-                </span>
-              </button>
+                  }}
+                  className="w-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-oswald font-bold uppercase text-sm tracking-wider py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Confirmar que é outra pessoa (Homônimo) e cadastrar</span>
+                </button>
+              )}
 
               <button
                 type="button"
-                disabled={transferringField}
                 onClick={() => setConflictModalMatch(null)}
-                className="w-full bg-transparent hover:bg-white/5 text-gray-400 hover:text-white font-oswald uppercase text-xs tracking-wider py-2 transition-colors text-center"
+                className="w-full bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white font-oswald uppercase text-xs tracking-wider py-2.5 rounded-xl transition-colors text-center"
               >
-                Voltar e corrigir dados
+                Voltar e corrigir {conflictModalMatch.field === 'nome' ? 'dados' : conflictModalMatch.fieldLabel}
               </button>
             </div>
           </div>

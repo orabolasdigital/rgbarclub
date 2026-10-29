@@ -338,46 +338,32 @@ export const findContactDuplicate = async (contact: Partial<CRMContact>): Promis
   return null;
 };
 
-export function isAndersonCredential(email?: string, phone?: string): boolean {
-  if (email && email.trim().toLowerCase() === 'andergomes.sp@gmail.com') {
-    return true;
+export function isStaffOrBlockedAdminContact(nome?: string, email?: string, phone?: string, cpfOrDoc?: string): boolean {
+  if (nome && isBlockedName(nome)) return true;
+  if (email && isBlockedEmail(email)) return true;
+  if (phone && isBlockedPhone(phone)) return true;
+  if (cpfOrDoc && isBlockedCPF(cpfOrDoc)) return true;
+
+  if (nome) {
+    const norm = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    if (norm.includes('anderson') && norm.includes('gomes')) return true;
+    if (norm.includes('marcelo') && norm.includes('dogao')) return true;
+    if (norm.includes('rogerio') && norm.includes('filgueiras')) return true;
+  }
+  if (email) {
+    const eNorm = email.trim().toLowerCase();
+    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub')) return true;
   }
   if (phone) {
     const digits = phone.replace(/\D/g, '');
-    if (digits.includes('11983353793') || digits.includes('983353793')) {
+    if (digits.length >= 8 && (digits.includes('11983353793') || digits.includes('13992000505') || digits.includes('19996806912') || digits.includes('983353793') || digits.includes('992000505'))) {
       return true;
     }
   }
   return false;
 }
 
-export function isAndersonProprietario(nome?: string, email?: string, phone?: string, cpfOrDoc?: string): boolean {
-  if (nome) {
-    const norm = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-    if (norm.includes('anderson') && norm.includes('gomes')) {
-      return true;
-    }
-    if (norm === 'anderson' || norm.startsWith('anderson alberto')) {
-      return true;
-    }
-  }
-  if (isAndersonCredential(email, phone)) {
-    return true;
-  }
-  if (email) {
-    const eNorm = email.trim().toLowerCase();
-    if (eNorm.includes('andergomes') || eNorm === 'andergomes.sp@gmail.com') {
-      return true;
-    }
-  }
-  if (phone) {
-    const digits = phone.replace(/\D/g, '');
-    if (digits.includes('11983353793') || digits.includes('983353793')) {
-      return true;
-    }
-  }
-  return false;
-}
+export const isAndersonProprietario = isStaffOrBlockedAdminContact;
 
 export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCanal: string, historyDesc: string, addValue: number = 0) => {
     try {

@@ -154,9 +154,14 @@ export const VALID_BRAZILIAN_DDDS = new Set([
 ]);
 
 export const BLOCKED_EMAILS = [
+  'andergomessp@gmail.com',
   'andergomes.sp@gmail.com',
   'andergomes.sp@gmail',
+  'andersogmesx@gmail.com',
   'andergomesx@gmail.com',
+  'rgbarclub@gmail.com',
+  'rgbarclub33@gmail.com',
+  'rgbarclubleathers@gmail.com',
   'rgbarclubleather@gmail.com',
   // Contatos e e-mails bloqueados para cadastro e acesso:
   'aaa@yahoo.com',
@@ -261,7 +266,8 @@ export function isBlockedEmail(email: string): boolean {
   if (!email) return false;
   const clean = email.toLowerCase().trim();
   if (BLOCKED_EMAILS.includes(clean)) return true;
-  if (clean.startsWith('andergomes.sp@') || clean.startsWith('andergomesx@')) return true;
+  if (clean.startsWith('andergomessp@') || clean.startsWith('andergomes.sp@') || clean.startsWith('andersogmesx@') || clean.startsWith('andergomesx@')) return true;
+  if (clean.startsWith('rgbarclub') && clean.includes('@')) return true;
   if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto')) return true;
   return false;
 }
@@ -270,6 +276,9 @@ export const BLOCKED_PHONES = [
   '11983353793',
   '5511983353793',
   '983353793',
+  '13992000505',
+  '5513992000505',
+  '992000505',
   '19996806912',
   '5519996806912',
   '996806912'
@@ -278,8 +287,8 @@ export const BLOCKED_PHONES = [
 export function isBlockedPhone(phone: string): boolean {
   if (!phone) return false;
   const digits = phone.replace(/\D/g, '');
-  if (BLOCKED_PHONES.some(p => digits.includes(p) || digits === p)) return true;
-  if (digits.includes('19996806912') || digits.includes('996806912')) return true;
+  if (digits.length < 8) return false;
+  if (BLOCKED_PHONES.some(p => digits === p || digits.endsWith(p) || p.endsWith(digits))) return true;
   return false;
 }
 
@@ -295,9 +304,23 @@ export function isBlockedCPF(cpf: string): boolean {
   return false;
 }
 
+export const BLOCKED_NAMES = [
+  'anderson alberto gomes',
+  'anderson gomes',
+  'marcelo dogao',
+  'marcelo dogão',
+  'rogerio augusto filgueiras',
+  'rogerio filgueiras'
+];
+
 export function isBlockedName(name: string): boolean {
   if (!name) return false;
   const clean = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (clean.length < 3) return false;
+  if (BLOCKED_NAMES.some(bn => clean === bn)) return true;
+  if (clean.includes('anderson') && clean.includes('alberto') && clean.includes('gomes')) return true;
+  if (clean.includes('anderson') && clean.includes('gomes') && (clean.length < 25)) return true;
+  if (clean.includes('marcelo') && (clean.includes('dogao') || clean.includes('dogão'))) return true;
   if (clean.includes('rogerio') && clean.includes('filgueiras')) return true;
   return false;
 }
@@ -461,7 +484,8 @@ export function formatCPF(cpf: string): string {
 }
 
 export function formatEmail(email: string): string {
-  return email.trim().toLowerCase();
+  if (!email) return '';
+  return email.trim().toLowerCase().replace(/[^a-z0-9._%+-@]/g, '');
 }
 
 export function validateEmail(email: string): { isValid: boolean; message: string; formatted: string } {
