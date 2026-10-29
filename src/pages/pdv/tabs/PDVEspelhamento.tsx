@@ -326,7 +326,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
 
                             <div className="flex items-center gap-3">
                                <div className="w-4 h-4 rounded-sm border bg-[#ff4d00] border-[#ff4d00] text-black flex items-center justify-center"><CheckCircle weight="bold" size={10} /></div>
-                               <span className={`font-bold ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{item.qtd} <span className={`font-normal ml-2 ${!isEspelho && isLight ? "text-slate-600" : "text-gray-300"}`}>{item.nome}</span></span>
+                               <span className={`font-bold ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{item.qtd} <span className={`font-normal ml-2 ${!isEspelho && isLight ? "text-slate-600" : "text-gray-300"}`}>{item.nome}{item.embalagem || item.especificacao ? ` ${item.embalagem || item.especificacao}` : ''}</span></span>
                             </div>
                             <div className="text-right flex gap-6 w-32 justify-end font-oswald">
                                <span className="text-gray-400">{Number(item.preco || 0).toFixed(2).replace('.', ',')}</span>
@@ -477,7 +477,7 @@ export function PDVEspelhamento({ activeComandaId, caixaAberto, checkoutState, e
                                   </div>
                                )}
                                <div>
-                                  <p className={`font-bold text-lg ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{item.qtd}x <span className={`font-normal ml-2 ${!isEspelho && isLight ? "text-slate-600" : "text-gray-300"}`}>{item.nome}</span></p>
+                                  <p className={`font-bold text-lg ${!isEspelho && isLight ? "text-slate-900" : "text-white"}`}>{item.qtd}x <span className={`font-normal ml-2 ${!isEspelho && isLight ? "text-slate-600" : "text-gray-300"}`}>{item.nome}{item.embalagem || item.especificacao ? ` ${item.embalagem || item.especificacao}` : ''}</span></p>
                                   <p className="text-gray-500 text-sm pt-1">R$ {Number(item.preco || 0).toFixed(2).replace('.', ',')} / un</p>
                                </div>
                             </div>

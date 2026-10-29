@@ -3,6 +3,21 @@ import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, Uplo
 import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { getMetricasEstoqueSazonal, MESES_NOMES } from '../../../data/historicoProdutosBar';
+// Fracionamento Inteligente de Estoque:
+// - Lata, Caixinha, Pet, Long Neck, Garrafa, Unidade: 1:1, sem fracionamento.
+// - Copo: Fracionamento por 4 (1 garrafa = 4 copos).
+// - Dose: Fracionamento por 8 (1 garrafa = 8 doses).
+const getFracionamentoInfo = (embalagem: string = "") => {
+  const embLower = (embalagem || "").toLowerCase().trim();
+  if (embLower.includes("dose")) {
+    return { isFracionado: true, tipo: "dose", fator: 8, labelUnidade: "Doses", labelSingular: "Dose" };
+  }
+  if (embLower.includes("copo")) {
+    return { isFracionado: true, tipo: "copo", fator: 4, labelUnidade: "Copos", labelSingular: "Copo" };
+  }
+  return { isFracionado: false, tipo: "unidade", fator: 1, labelUnidade: "Unidades", labelSingular: "Unidade" };
+};
+
 
 const GRUPOS_MAP: Record<string, string> = {
   'cervejas': '/cardápio',
@@ -1509,6 +1524,83 @@ export const PDVProdutosConsolidado = forwardRef(({
                 </div>
 
                 <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-oswald text-gray-400 uppercase">Embalagem (Especificação)</label>
+                    <span className="text-[10px] font-barlow text-gray-500">Ex: Lata, Copo, Dose...</span>
+                  </div>
+                  <input 
+                    type="text" 
+                    value={editingItem.embalagem || editingItem.especificacao || ''} 
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const inf = getFracionamentoInfo(val);
+                      const curStock = Number(editingItem.estoqueAtual) || 0;
+                      let extra = {};
+                      if (inf.isFracionado) {
+                        const curG = Number(editingItem.estoqueGarrafas) || (curStock > 0 ? Number((curStock / inf.fator).toFixed(1)) : 1);
+                        extra.estoqueGarrafas = curG;
+                        extra.estoqueAtual = Math.round(curG * inf.fator);
+                        extra.fatorFracionamento = inf.fator;
+                        extra.tipoFracionamento = inf.tipo;
+                      }
+                      setEditingItem((prev) => ({ ...prev, embalagem: val, especificacao: val, ...extra }));
+                      handleChangeRow(editingItem.id, 'embalagem', val);
+                      handleChangeRow(editingItem.id, 'especificacao', val);
+                      if (inf.isFracionado) {
+                        handleChangeRow(editingItem.id, 'estoqueGarrafas', extra.estoqueGarrafas);
+                        handleChangeRow(editingItem.id, 'estoqueAtual', extra.estoqueAtual);
+                        handleChangeRow(editingItem.id, 'fatorFracionamento', extra.fatorFracionamento);
+                        handleChangeRow(editingItem.id, 'tipoFracionamento', extra.tipoFracionamento);
+                      }
+                      setIsSaved(false);
+                    }} 
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs" 
+                    placeholder="Ex: Lata 350ml, Copo 300ml, Dose 50ml, Long Neck 330ml..."
+                  />
+                  {/* Chips rápidos de Embalagem */}
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {['Lata 350ml', 'Long Neck 330ml', 'Pet 500ml', 'Caixinha', 'Copo 300ml', 'Dose 50ml'].map(embOpt => {
+                      const isSel = (editingItem.embalagem || editingItem.especificacao || '').toLowerCase() === embOpt.toLowerCase();
+                      return (
+                        <button
+                          key={embOpt}
+                          type="button"
+                          onClick={() => {
+                            const inf = getFracionamentoInfo(embOpt);
+                            const curStock = Number(editingItem.estoqueAtual) || 0;
+                            let extra = {};
+                            if (inf.isFracionado) {
+                              const curG = Number(editingItem.estoqueGarrafas) || (curStock > 0 ? Number((curStock / inf.fator).toFixed(1)) : 1);
+                              extra.estoqueGarrafas = curG;
+                              extra.estoqueAtual = Math.round(curG * inf.fator);
+                              extra.fatorFracionamento = inf.fator;
+                              extra.tipoFracionamento = inf.tipo;
+                            }
+                            setEditingItem((prev) => ({ ...prev, embalagem: embOpt, especificacao: embOpt, ...extra }));
+                            handleChangeRow(editingItem.id, 'embalagem', embOpt);
+                            handleChangeRow(editingItem.id, 'especificacao', embOpt);
+                            if (inf.isFracionado) {
+                              handleChangeRow(editingItem.id, 'estoqueGarrafas', extra.estoqueGarrafas);
+                              handleChangeRow(editingItem.id, 'estoqueAtual', extra.estoqueAtual);
+                              handleChangeRow(editingItem.id, 'fatorFracionamento', extra.fatorFracionamento);
+                              handleChangeRow(editingItem.id, 'tipoFracionamento', extra.tipoFracionamento);
+                            }
+                            setIsSaved(false);
+                          }}
+                          className={`px-2 py-0.5 text-[11px] font-barlow font-bold rounded border transition-all cursor-pointer ${
+                            isSel 
+                              ? 'bg-[#ff4d00] text-black border-[#ff4d00]' 
+                              : 'bg-white/5 hover:bg-white/10 text-gray-400 border-white/10'
+                          }`}
+                        >
+                          {embOpt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
                   <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">Descrição</label>
                   <textarea 
                     rows={2}
@@ -1704,6 +1796,76 @@ export const PDVProdutosConsolidado = forwardRef(({
                   <p className="text-[10px] text-gray-500 mt-1">URL unificada para o site e o Balcão PDV.</p>
                 </div>
 
+                {(() => {
+                  const inf = getFracionamentoInfo(editingItem.embalagem || editingItem.especificacao);
+                  if (inf.isFracionado) {
+                    const garrafasVal = editingItem.estoqueGarrafas !== undefined 
+                      ? editingItem.estoqueGarrafas 
+                      : (editingItem.estoqueAtual ? Number((editingItem.estoqueAtual / inf.fator).toFixed(1)) : 0);
+                    return (
+                      <div className="bg-[#ff4d00]/5 border border-[#ff4d00]/25 rounded-lg p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-oswald text-xs uppercase tracking-wider font-bold text-[#ff4d00] flex items-center gap-1.5">
+                            <span>⚡</span> Fracionamento Inteligente: 1 Garrafa = {inf.fator} {inf.labelUnidade}
+                          </span>
+                          <span className="text-[10px] font-barlow px-2 py-0.5 rounded font-bold uppercase bg-black/60 text-gray-300 border border-white/10">
+                            Bebida Principal
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">
+                              Garrafas (Bebida Principal) *
+                            </label>
+                            <input 
+                              type="number" 
+                              step="0.5" 
+                              min="0" 
+                              value={garrafasVal} 
+                              onChange={(e) => {
+                                const g = Number(e.target.value) || 0;
+                                const totalFrac = Math.round(g * inf.fator);
+                                setEditingItem((prev: any) => ({ ...prev, estoqueGarrafas: g, estoqueAtual: totalFrac, fatorFracionamento: inf.fator, tipoFracionamento: inf.tipo }));
+                                handleChangeRow(editingItem.id, 'estoqueGarrafas', g);
+                                handleChangeRow(editingItem.id, 'estoqueAtual', totalFrac);
+                                handleChangeRow(editingItem.id, 'fatorFracionamento', inf.fator);
+                                handleChangeRow(editingItem.id, 'tipoFracionamento', inf.tipo);
+                                setIsSaved(false);
+                              }} 
+                              className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">
+                              Rendimento ({inf.labelUnidade}) *
+                            </label>
+                            <input 
+                              type="number" 
+                              min="0" 
+                              value={editingItem.estoqueAtual ?? 0} 
+                              onChange={(e) => {
+                                const val = Number(e.target.value) || 0;
+                                const g = val > 0 ? Number((val / inf.fator).toFixed(1)) : 0;
+                                setEditingItem((prev: any) => ({ ...prev, estoqueAtual: val, estoqueGarrafas: g, fatorFracionamento: inf.fator, tipoFracionamento: inf.tipo }));
+                                handleChangeRow(editingItem.id, 'estoqueAtual', val);
+                                handleChangeRow(editingItem.id, 'estoqueGarrafas', g);
+                                handleChangeRow(editingItem.id, 'fatorFracionamento', inf.fator);
+                                handleChangeRow(editingItem.id, 'tipoFracionamento', inf.tipo);
+                                setIsSaved(false);
+                              }} 
+                              className="w-full bg-[#111] border border-white/10 px-3 py-2 text-[#ff4d00] font-bold font-mono focus:border-[#ff4d00] outline-none rounded" 
+                            />
+                          </div>
+                        </div>
+                        <p className="text-[10px] text-gray-400 mt-2 font-barlow">
+                          💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {inf.labelUnidade.toLowerCase()} são calculados automaticamente.
+                        </p>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+
                 <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">Estoque Atual</label>
@@ -1712,8 +1874,11 @@ export const PDVProdutosConsolidado = forwardRef(({
                       value={editingItem.estoqueAtual ?? 0} 
                       onChange={(e) => {
                         const val = Number(e.target.value);
-                        setEditingItem((prev: any) => ({ ...prev, estoqueAtual: val }));
+                        const inf = getFracionamentoInfo(editingItem.embalagem || editingItem.especificacao);
+                        const g = inf.isFracionado ? (val > 0 ? Number((val / inf.fator).toFixed(1)) : 0) : val;
+                        setEditingItem((prev: any) => ({ ...prev, estoqueAtual: val, ...(inf.isFracionado ? { estoqueGarrafas: g } : {}) }));
                         handleChangeRow(editingItem.id, 'estoqueAtual', val);
+                        if (inf.isFracionado) handleChangeRow(editingItem.id, 'estoqueGarrafas', g);
                         setIsSaved(false);
                       }} 
                       className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-mono focus:border-[#ff4d00] outline-none rounded" 

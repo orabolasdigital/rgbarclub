@@ -2182,7 +2182,7 @@ export function PDVFechamento({
                     <td
                       className={`py-3 text-xs sm:text-sm ${!checkedItems[idx] && "text-gray-600 line-through"}`}
                     >
-                      {item.nome}
+                      {item.nome}{item.embalagem || item.especificacao ? ` ${item.embalagem || item.especificacao}` : ''}
                     </td>
                     <td
                       className={`py-3 text-right hidden sm:table-cell ${!checkedItems[idx] && "text-gray-600 line-through"}`}
