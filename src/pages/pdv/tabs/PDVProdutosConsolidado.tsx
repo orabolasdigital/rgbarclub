@@ -1524,80 +1524,74 @@ export const PDVProdutosConsolidado = forwardRef(({
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-oswald text-gray-400 uppercase">Embalagem (Especificação)</label>
-                    <span className="text-[10px] font-barlow text-gray-500">Ex: Lata, Copo, Dose...</span>
-                  </div>
-                  <input 
-                    type="text" 
+                  <label className="block text-xs font-oswald text-gray-400 uppercase mb-1">
+                    Embalagem (Especificação) *
+                  </label>
+                  <select 
                     value={editingItem.embalagem || editingItem.especificacao || ''} 
                     onChange={(e) => {
                       const val = e.target.value;
                       const inf = getFracionamentoInfo(val);
                       const curStock = Number(editingItem.estoqueAtual) || 0;
-                      let extra = {};
+                      let extra: any = {};
                       if (inf.isFracionado) {
                         const curG = Number(editingItem.estoqueGarrafas) || (curStock > 0 ? Number((curStock / inf.fator).toFixed(1)) : 1);
                         extra.estoqueGarrafas = curG;
                         extra.estoqueAtual = Math.round(curG * inf.fator);
                         extra.fatorFracionamento = inf.fator;
                         extra.tipoFracionamento = inf.tipo;
+                      } else {
+                        extra.estoqueGarrafas = curStock;
+                        extra.fatorFracionamento = 1;
+                        extra.tipoFracionamento = 'unidade';
                       }
-                      setEditingItem((prev) => ({ ...prev, embalagem: val, especificacao: val, ...extra }));
+                      setEditingItem((prev: any) => ({ ...prev, embalagem: val, especificacao: val, ...extra }));
                       handleChangeRow(editingItem.id, 'embalagem', val);
                       handleChangeRow(editingItem.id, 'especificacao', val);
-                      if (inf.isFracionado) {
-                        handleChangeRow(editingItem.id, 'estoqueGarrafas', extra.estoqueGarrafas);
-                        handleChangeRow(editingItem.id, 'estoqueAtual', extra.estoqueAtual);
-                        handleChangeRow(editingItem.id, 'fatorFracionamento', extra.fatorFracionamento);
-                        handleChangeRow(editingItem.id, 'tipoFracionamento', extra.tipoFracionamento);
-                      }
+                      handleChangeRow(editingItem.id, 'estoqueGarrafas', extra.estoqueGarrafas);
+                      handleChangeRow(editingItem.id, 'estoqueAtual', extra.estoqueAtual !== undefined ? extra.estoqueAtual : curStock);
+                      handleChangeRow(editingItem.id, 'fatorFracionamento', extra.fatorFracionamento);
+                      handleChangeRow(editingItem.id, 'tipoFracionamento', extra.tipoFracionamento);
                       setIsSaved(false);
                     }} 
-                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs" 
-                    placeholder="Ex: Lata 350ml, Copo 300ml, Dose 50ml, Long Neck 330ml..."
-                  />
-                  {/* Chips rápidos de Embalagem */}
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {['Lata 350ml', 'Long Neck 330ml', 'Pet 500ml', 'Caixinha', 'Copo 300ml', 'Dose 50ml'].map(embOpt => {
-                      const isSel = (editingItem.embalagem || editingItem.especificacao || '').toLowerCase() === embOpt.toLowerCase();
-                      return (
-                        <button
-                          key={embOpt}
-                          type="button"
-                          onClick={() => {
-                            const inf = getFracionamentoInfo(embOpt);
-                            const curStock = Number(editingItem.estoqueAtual) || 0;
-                            let extra = {};
-                            if (inf.isFracionado) {
-                              const curG = Number(editingItem.estoqueGarrafas) || (curStock > 0 ? Number((curStock / inf.fator).toFixed(1)) : 1);
-                              extra.estoqueGarrafas = curG;
-                              extra.estoqueAtual = Math.round(curG * inf.fator);
-                              extra.fatorFracionamento = inf.fator;
-                              extra.tipoFracionamento = inf.tipo;
-                            }
-                            setEditingItem((prev) => ({ ...prev, embalagem: embOpt, especificacao: embOpt, ...extra }));
-                            handleChangeRow(editingItem.id, 'embalagem', embOpt);
-                            handleChangeRow(editingItem.id, 'especificacao', embOpt);
-                            if (inf.isFracionado) {
-                              handleChangeRow(editingItem.id, 'estoqueGarrafas', extra.estoqueGarrafas);
-                              handleChangeRow(editingItem.id, 'estoqueAtual', extra.estoqueAtual);
-                              handleChangeRow(editingItem.id, 'fatorFracionamento', extra.fatorFracionamento);
-                              handleChangeRow(editingItem.id, 'tipoFracionamento', extra.tipoFracionamento);
-                            }
-                            setIsSaved(false);
-                          }}
-                          className={`px-2 py-0.5 text-[11px] font-barlow font-bold rounded border transition-all cursor-pointer ${
-                            isSel 
-                              ? 'bg-[#ff4d00] text-black border-[#ff4d00]' 
-                              : 'bg-white/5 hover:bg-white/10 text-gray-400 border-white/10'
-                          }`}
-                        >
-                          {embOpt}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    className="w-full bg-[#111] border border-white/10 px-3 py-2 text-white font-barlow focus:border-[#ff4d00] outline-none rounded text-xs cursor-pointer font-bold"
+                  >
+                    <option value="" disabled>Selecione a Embalagem...</option>
+                    {[
+                      'Lata 350ml',
+                      'Lata 355ml',
+                      'Lata 362ml',
+                      'Long Neck 330ml',
+                      'Long Neck 275ml',
+                      'Pet 500ml',
+                      'Pet 275ml',
+                      'Copo 300ml',
+                      'Dose 50ml',
+                      'Caixinha',
+                      'Garrafa',
+                      'Unidade'
+                    ].map(opt => (
+                      <option key={opt} value={opt} className="bg-black text-white">{opt}</option>
+                    ))}
+                    {(editingItem.embalagem || editingItem.especificacao) && ![
+                      'Lata 350ml',
+                      'Lata 355ml',
+                      'Lata 362ml',
+                      'Long Neck 330ml',
+                      'Long Neck 275ml',
+                      'Pet 500ml',
+                      'Pet 275ml',
+                      'Copo 300ml',
+                      'Dose 50ml',
+                      'Caixinha',
+                      'Garrafa',
+                      'Unidade'
+                    ].includes(editingItem.embalagem || editingItem.especificacao) && (
+                      <option value={editingItem.embalagem || editingItem.especificacao} className="bg-black text-white">
+                        {editingItem.embalagem || editingItem.especificacao}
+                      </option>
+                    )}
+                  </select>
                 </div>
 
                 <div>

@@ -62,14 +62,21 @@ export const getFracionamentoInfo = (embalagem: string = "") => {
   return { isFracionado: false, tipo: "unidade", fator: 1, labelUnidade: "Unidades", labelSingular: "Unidade" };
 };
 
-export const QUICK_EMBALAGENS = [
+export const EMBALAGENS_PADRAO = [
   "Lata 350ml",
+  "Lata 355ml",
+  "Lata 362ml",
   "Long Neck 330ml",
+  "Long Neck 275ml",
   "Pet 500ml",
-  "Caixinha",
+  "Pet 275ml",
   "Copo 300ml",
   "Dose 50ml",
+  "Caixinha",
+  "Garrafa",
+  "Unidade",
 ];
+export const QUICK_EMBALAGENS = EMBALAGENS_PADRAO;
 
 
 const getCategoryIcon = (catName: string) => {
@@ -824,6 +831,17 @@ export function PDVConsumo({
   };
 
   const [products, setProducts] = useState<any[]>([]);
+
+  const availableEmbalagens = useMemo(() => {
+    const list = [...EMBALAGENS_PADRAO];
+    products.forEach(p => {
+      const emb = (p.embalagem || p.especificacao || "").trim();
+      if (emb && !list.includes(emb)) {
+        list.push(emb);
+      }
+    });
+    return list;
+  }, [products]);
   const [categories, setCategories] = useState<string[]>(["Todos"]);
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [productSearch, setProductSearch] = useState("");
@@ -1536,23 +1554,32 @@ export function PDVConsumo({
                           ({sortedCatsProducts.length} itens)
                         </span>
                       </div>
-
-                      {/* Botao Adicionar Item na Categoria */}
-                      <button
-                        onClick={() => openAddProductModal(catName)}
-                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-oswald uppercase tracking-wider font-bold transition-all cursor-pointer shadow-sm active:scale-95 border ${
-                          isLight
-                            ? "bg-orange-50 border-orange-200 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
-                            : "bg-[#ff4d00]/10 border-[#ff4d00]/30 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
-                        }`}
-                        title={`Adicionar novo item em ${catName}`}
-                      >
-                        <Plus size={13} weight="bold" />
-                        <span>Adicionar Item</span>
-                      </button>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
                       {sortedCatsProducts.map(renderProductCard)}
+
+                      {/* Box Quadrado Adicionar Item Após o Último Produto */}
+                      <button
+                        type="button"
+                        onClick={() => openAddProductModal(catName)}
+                        className={`w-full min-h-[102px] h-full p-2.5 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all group cursor-pointer select-none active:scale-[0.98] ${
+                          isLight
+                            ? "border-orange-300 hover:border-[#ff4d00] bg-orange-50/40 hover:bg-orange-50/90 text-orange-600 hover:text-[#ff4d00] hover:shadow-sm"
+                            : "border-white/15 hover:border-[#ff4d00] bg-white/[0.02] hover:bg-[#ff4d00]/10 text-gray-400 hover:text-[#ff4d00]"
+                        }`}
+                        title={`Adicionar novo item em ${catName}`}
+                      >
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                          isLight
+                            ? "bg-white group-hover:bg-[#ff4d00] text-[#ff4d00] group-hover:text-white shadow-sm border border-orange-200 group-hover:border-[#ff4d00]"
+                            : "bg-white/5 group-hover:bg-[#ff4d00] text-gray-300 group-hover:text-black border border-white/10 group-hover:border-[#ff4d00]"
+                        }`}>
+                          <Plus size={20} weight="bold" />
+                        </div>
+                        <span className="font-oswald text-xs uppercase tracking-wider font-bold text-center">
+                          Adicionar Item
+                        </span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -1576,23 +1603,32 @@ export function PDVConsumo({
                       ({filtered.length} itens)
                     </span>
                   </div>
-
-                  {/* Botao Adicionar Item na Categoria Filtrada */}
-                  <button
-                    onClick={() => openAddProductModal(selectedCategory)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-oswald uppercase tracking-wider font-bold transition-all cursor-pointer shadow-sm active:scale-95 border ${
-                      isLight
-                        ? "bg-orange-50 border-orange-200 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
-                        : "bg-[#ff4d00]/10 border-[#ff4d00]/30 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
-                    }`}
-                    title={`Adicionar novo item em ${selectedCategory}`}
-                  >
-                    <Plus size={13} weight="bold" />
-                    <span>Adicionar Item</span>
-                  </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
                   {filtered.map(renderProductCard)}
+
+                  {/* Box Quadrado Adicionar Item Após o Último Produto */}
+                  <button
+                    type="button"
+                    onClick={() => openAddProductModal(selectedCategory)}
+                    className={`w-full min-h-[102px] h-full p-2.5 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all group cursor-pointer select-none active:scale-[0.98] ${
+                      isLight
+                        ? "border-orange-300 hover:border-[#ff4d00] bg-orange-50/40 hover:bg-orange-50/90 text-orange-600 hover:text-[#ff4d00] hover:shadow-sm"
+                        : "border-white/15 hover:border-[#ff4d00] bg-white/[0.02] hover:bg-[#ff4d00]/10 text-gray-400 hover:text-[#ff4d00]"
+                    }`}
+                    title={`Adicionar novo item em ${selectedCategory}`}
+                  >
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                      isLight
+                        ? "bg-white group-hover:bg-[#ff4d00] text-[#ff4d00] group-hover:text-white shadow-sm border border-orange-200 group-hover:border-[#ff4d00]"
+                        : "bg-white/5 group-hover:bg-[#ff4d00] text-gray-300 group-hover:text-black border border-white/10 group-hover:border-[#ff4d00]"
+                    }`}>
+                      <Plus size={20} weight="bold" />
+                    </div>
+                    <span className="font-oswald text-xs uppercase tracking-wider font-bold text-center">
+                      Adicionar Item
+                    </span>
+                  </button>
                 </div>
               </div>
             );
@@ -2134,16 +2170,10 @@ export function PDVConsumo({
                   </div>
 
                   <div>
-                     <div className="flex items-center justify-between mb-1">
-                       <label className={`block font-oswald uppercase tracking-widest text-xs ${isLight ? "text-slate-600" : "text-gray-400"}`}>
-                         Embalagem (Especificação)
-                       </label>
-                       <span className="text-[11px] font-barlow text-gray-400">
-                         Selecione ou digite
-                       </span>
-                     </div>
-                     <input 
-                       type="text" 
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                       Embalagem (Especificação) *
+                     </label>
+                     <select 
                        value={editProductEmbalagem} 
                        onChange={e => {
                          const val = e.target.value;
@@ -2153,48 +2183,31 @@ export function PDVConsumo({
                            const curGarrafas = Number(editProductGarrafas) || (Number(editProductStock) > 0 ? Number((Number(editProductStock) / inf.fator).toFixed(1)) : 1);
                            setEditProductGarrafas(String(curGarrafas));
                            setEditProductStock(String(Math.round(curGarrafas * inf.fator)));
+                         } else {
+                           setEditProductGarrafas("");
                          }
                        }} 
-                       placeholder="Ex: Lata 350ml, Long Neck 330ml, Dose 50ml, Copo 300ml..." 
-                       className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
-                     />
-                     
-                     {/* Chips de Embalagem Rápida */}
-                     <div className="flex flex-wrap gap-1.5 mt-2">
-                       {QUICK_EMBALAGENS.map((embOption) => {
-                         const isSelected = editProductEmbalagem.toLowerCase() === embOption.toLowerCase();
-                         return (
-                           <button
-                             key={embOption}
-                             type="button"
-                             onClick={() => {
-                               setEditProductEmbalagem(embOption);
-                               const inf = getFracionamentoInfo(embOption);
-                               if (inf.isFracionado) {
-                                 const curGarrafas = Number(editProductGarrafas) || (Number(editProductStock) > 0 ? Number((Number(editProductStock) / inf.fator).toFixed(1)) : 1);
-                                 setEditProductGarrafas(String(curGarrafas));
-                                 setEditProductStock(String(Math.round(curGarrafas * inf.fator)));
-                               } else {
-                                 setEditProductGarrafas("");
-                               }
-                             }}
-                             className={`px-2.5 py-1 text-xs font-barlow font-bold rounded-md border transition-all cursor-pointer ${
-                               isSelected
-                                 ? "bg-[#ff4d00] text-black border-[#ff4d00] shadow-sm"
-                                 : isLight
-                                 ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
-                                 : "bg-white/5 hover:bg-white/10 text-gray-300 border-white/10"
-                             }`}
-                           >
-                             {embOption}
-                           </button>
-                         );
-                       })}
-                     </div>
+                       className={`w-full p-3 font-barlow font-bold focus:border-[#ff4d00] outline-none rounded border text-sm cursor-pointer ${
+                         isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
+                       }`}
+                       required
+                     >
+                       <option value="" disabled>Selecione a Embalagem...</option>
+                       {availableEmbalagens.map((embOption) => (
+                         <option key={embOption} value={embOption} className={isLight ? "text-slate-900 bg-white" : "text-white bg-black"}>
+                           {embOption}
+                         </option>
+                       ))}
+                       {editProductEmbalagem && !availableEmbalagens.includes(editProductEmbalagem) && (
+                         <option value={editProductEmbalagem} className={isLight ? "text-slate-900 bg-white" : "text-white bg-black"}>
+                           {editProductEmbalagem}
+                         </option>
+                       )}
+                     </select>
                   </div>
 
                   <div>
-                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL)</label>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL ou caminho)</label>
                      <div className="flex items-center gap-2">
                         {editProductImage && (
                            <div className="w-11 h-11 rounded-lg border border-white/20 overflow-hidden shrink-0 bg-white/5 flex items-center justify-center p-0.5">
@@ -2202,10 +2215,10 @@ export function PDVConsumo({
                            </div>
                         )}
                         <input 
-                           type="url" 
+                           type="text" 
                            value={editProductImage} 
                            onChange={e=>setEditProductImage(e.target.value)} 
-                           placeholder="https://exemplo.com/imagem.png"
+                           placeholder="https://exemplo.com/imagem.png ou /products/..."
                            className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
                         />
                      </div>
@@ -2361,16 +2374,10 @@ export function PDVConsumo({
                   </div>
 
                   <div>
-                     <div className="flex items-center justify-between mb-1">
-                       <label className={`block font-oswald uppercase tracking-widest text-xs ${isLight ? "text-slate-600" : "text-gray-400"}`}>
-                         Embalagem (Especificação)
-                       </label>
-                       <span className="text-[11px] font-barlow text-gray-400">
-                         Selecione ou digite
-                       </span>
-                     </div>
-                     <input 
-                       type="text" 
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                       Embalagem (Especificação) *
+                     </label>
+                     <select 
                        value={newProductEmbalagem} 
                        onChange={e => {
                          const val = e.target.value;
@@ -2380,49 +2387,32 @@ export function PDVConsumo({
                            const curG = Number(newProductGarrafas) || 1;
                            setNewProductGarrafas(String(curG));
                            setNewProductStock(String(Math.round(curG * inf.fator)));
+                         } else {
+                           setNewProductGarrafas("");
+                           setNewProductStock("10");
                          }
                        }} 
-                       placeholder="Ex: Lata 350ml, Long Neck 330ml, Dose 50ml, Copo 300ml..." 
-                       className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
-                     />
-
-                     {/* Chips de Embalagem Rápida */}
-                     <div className="flex flex-wrap gap-1.5 mt-2">
-                       {QUICK_EMBALAGENS.map((embOption) => {
-                         const isSelected = newProductEmbalagem.toLowerCase() === embOption.toLowerCase();
-                         return (
-                           <button
-                             key={embOption}
-                             type="button"
-                             onClick={() => {
-                               setNewProductEmbalagem(embOption);
-                               const inf = getFracionamentoInfo(embOption);
-                               if (inf.isFracionado) {
-                                 const curG = Number(newProductGarrafas) || 1;
-                                 setNewProductGarrafas(String(curG));
-                                 setNewProductStock(String(Math.round(curG * inf.fator)));
-                               } else {
-                                 setNewProductGarrafas("");
-                                 setNewProductStock("10");
-                               }
-                             }}
-                             className={`px-2.5 py-1 text-xs font-barlow font-bold rounded-md border transition-all cursor-pointer ${
-                               isSelected
-                                 ? "bg-[#ff4d00] text-black border-[#ff4d00] shadow-sm"
-                                 : isLight
-                                 ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
-                                 : "bg-white/5 hover:bg-white/10 text-gray-300 border-white/10"
-                             }`}
-                           >
-                             {embOption}
-                           </button>
-                         );
-                       })}
-                     </div>
+                       className={`w-full p-3 font-barlow font-bold focus:border-[#ff4d00] outline-none rounded border text-sm cursor-pointer ${
+                         isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"
+                       }`}
+                       required
+                     >
+                       <option value="" disabled>Selecione a Embalagem...</option>
+                       {availableEmbalagens.map((embOption) => (
+                         <option key={embOption} value={embOption} className={isLight ? "text-slate-900 bg-white" : "text-white bg-black"}>
+                           {embOption}
+                         </option>
+                       ))}
+                       {newProductEmbalagem && !availableEmbalagens.includes(newProductEmbalagem) && (
+                         <option value={newProductEmbalagem} className={isLight ? "text-slate-900 bg-white" : "text-white bg-black"}>
+                           {newProductEmbalagem}
+                         </option>
+                       )}
+                     </select>
                   </div>
 
                   <div>
-                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL)</label>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL ou caminho)</label>
                      <div className="flex items-center gap-2">
                         {newProductImage && (
                            <div className="w-11 h-11 rounded-lg border border-white/20 overflow-hidden shrink-0 bg-white/5 flex items-center justify-center p-0.5">
@@ -2430,7 +2420,7 @@ export function PDVConsumo({
                            </div>
                         )}
                         <input 
-                           type="url" 
+                           type="text" 
                            value={newProductImage} 
                            onChange={e=>setNewProductImage(e.target.value)} 
                            placeholder="https://exemplo.com/imagem.png ou /products/..." 
