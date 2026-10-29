@@ -1808,8 +1808,8 @@ export const PDVProdutosConsolidado = forwardRef(({
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">
-                              Garrafas (Bebida Principal) *
+                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1 whitespace-nowrap truncate" title="Garrafas (Bebida Principal) *">
+                              Garrafas (Principal) *
                             </label>
                             <input 
                               type="number" 
@@ -1830,7 +1830,7 @@ export const PDVProdutosConsolidado = forwardRef(({
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1">
+                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1 whitespace-nowrap truncate" title={`Rendimento (${inf.labelUnidade}) *`}>
                               Rendimento ({inf.labelUnidade}) *
                             </label>
                             <input 

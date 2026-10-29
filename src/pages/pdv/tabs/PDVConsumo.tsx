@@ -2249,8 +2249,8 @@ export function PDVConsumo({
                            </div>
                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                              <div>
-                               <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
-                                 Garrafas (Bebida Principal) *
+                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title="Garrafas (Bebida Principal) *">
+                                 Garrafas (Principal) *
                                </label>
                                <input 
                                  type="number" 
@@ -2270,7 +2270,7 @@ export function PDVConsumo({
                                />
                              </div>
                              <div>
-                               <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${editInfo.labelUnidade}) *`}>
                                  Rendimento ({editInfo.labelUnidade}) *
                                </label>
                                <input 
@@ -2461,8 +2461,8 @@ export function PDVConsumo({
                            </div>
                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                              <div>
-                               <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
-                                 Garrafas (Bebida Principal) *
+                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title="Garrafas (Bebida Principal) *">
+                                 Garrafas (Principal) *
                                </label>
                                <input 
                                  type="number" 
@@ -2482,7 +2482,7 @@ export function PDVConsumo({
                                />
                              </div>
                              <div>
-                               <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                               <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${addInfo.labelUnidade}) *`}>
                                  Rendimento ({addInfo.labelUnidade}) *
                                </label>
                                <input 
