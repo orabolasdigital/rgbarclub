@@ -8,6 +8,7 @@ import {
   Receipt,
   Clock,
   Check,
+  X,
   CaretDown,
   CaretUp,
   MonitorPlay,
@@ -72,7 +73,7 @@ export const EMBALAGENS_PADRAO = [
   "Pet 275ml",
   "Copo 300ml",
   "Dose 50ml",
-  "Caixinha",
+  "Caixinha 200ml",
   "Garrafa",
   "Combo",
   "Unidade",
@@ -275,6 +276,7 @@ export function PDVConsumo({
   const [editProductImage, setEditProductImage] = useState("");
   const [editProductEmbalagem, setEditProductEmbalagem] = useState("");
   const [editProductGarrafas, setEditProductGarrafas] = useState("");
+  const [editProductAtivo, setEditProductAtivo] = useState(true);
   const [editComboItems, setEditComboItems] = useState<any[]>([]);
   const [editComboSearch, setEditComboSearch] = useState("");
 
@@ -284,6 +286,7 @@ export function PDVConsumo({
      setEditProductPrice(String(product.price || 0));
      const emb = product.embalagem || product.especificacao || "";
      setEditProductEmbalagem(emb);
+     setEditProductAtivo(product.ativo !== false && product.status !== 'inativo' && !product.oculto && !product.hideFromPDV);
      const stock = product.estoqueAtual !== undefined ? product.estoqueAtual : 0;
      setEditProductStock(String(stock));
      
@@ -349,6 +352,12 @@ export function PDVConsumo({
            imagem: updatedImage,
            embalagem: embTrimmed,
            especificacao: embTrimmed,
+           ativo: editProductAtivo,
+           status: editProductAtivo ? "ativo" : "inativo",
+           oculto: !editProductAtivo,
+           hideFromPDV: !editProductAtivo,
+           hideFromSite: !editProductAtivo,
+           showOnSite: editProductAtivo,
            estoqueRevisadoEm: new Date().toISOString()
         };
 
@@ -387,6 +396,12 @@ export function PDVConsumo({
                  imagem: updatedImage,
                  embalagem: embTrimmed,
                  especificacao: embTrimmed,
+                 ativo: editProductAtivo,
+                 status: editProductAtivo ? "ativo" : "inativo",
+                 oculto: !editProductAtivo,
+                 hideFromPDV: !editProductAtivo,
+                 hideFromSite: !editProductAtivo,
+                 showOnSite: editProductAtivo,
                  estoqueRevisadoEm: new Date().toISOString()
               };
               if (isCombo) {
@@ -923,7 +938,13 @@ export function PDVConsumo({
   const availableEmbalagens = useMemo(() => {
     const list = [...EMBALAGENS_PADRAO];
     products.forEach(p => {
-      const emb = (p.embalagem || p.especificacao || "").trim();
+      let emb = (p.embalagem || p.especificacao || "").trim();
+      if (emb.toLowerCase().includes("porção") || emb.toLowerCase().includes("porcao")) {
+        emb = "Unidade";
+      }
+      if (emb.toLowerCase() === "caixinha") {
+        emb = "Caixinha 200ml";
+      }
       if (emb && !list.includes(emb)) {
         list.push(emb);
       }
@@ -1023,9 +1044,7 @@ export function PDVConsumo({
         if (!sPdv.empty) {
           sPdv.docs.forEach((d) => {
             const data = d.data();
-            if (data.hideFromPDV === true || data.ativo === false || data.oculto === true || data.status === 'inativo') {
-              return; 
-            }
+            const isInactive = data.ativo === false || data.status === 'inativo' || data.oculto === true || data.hideFromPDV === true;
             list.push({
               id: d.id,
               name: data.nome || data.name,
@@ -1033,12 +1052,14 @@ export function PDVConsumo({
               category: data.categoria || data.category || "Geral",
               origin: data.sourceCollection || "pdv_produtos",
               description: data.descricao || data.description || "",
-              embalagem: data.embalagem || data.especificacao || "",
+              embalagem: (data.embalagem || data.especificacao || "").replace(/Porção|Porcao/gi, "Unidade").replace(/^Caixinha$/i, "Caixinha 200ml"),
               image: data.imagem || data.image || data.imagemPDV || "",
               comboItems: data.comboItems || undefined,
               estoqueAtual: Number(data.estoqueAtual) || 0,
               estoqueMinimo: Number(data.estoqueMinimo) || 0,
               estoqueMaximo: Number(data.estoqueMaximo) || 0,
+              ativo: !isInactive,
+              status: isInactive ? 'inativo' : 'ativo',
             });
           });
         }
@@ -1134,6 +1155,10 @@ export function PDVConsumo({
 
   // Funções mocadas para adicionar item
   const handleAddItem = async (product: any) => {
+    if (product.ativo === false || product.status === 'inativo') {
+       alert("Este produto está inativo. Ative-o na edição do produto para poder lançá-lo na comanda.");
+       return;
+    }
     if (!caixaAberto) {
        alert("Você precisa abrir o caixa antes de adicionar um produto.");
        return;
@@ -1648,6 +1673,8 @@ export function PDVConsumo({
               const estMin = p.estoqueMinimo !== undefined ? Number(p.estoqueMinimo) : 1;
               const estMax = p.estoqueMaximo !== undefined && Number(p.estoqueMaximo) > 0 ? Number(p.estoqueMaximo) : Math.max(estMin * 3, 10);
 
+              const isInactive = p.ativo === false || p.status === 'inativo' || p.oculto === true;
+
               const isEsgotado = estAtual <= 0;
               // Vermelho: estoque abaixo ou zerado (menor ou igual ao mínimo)
               const isVermelho = isEsgotado || estAtual <= estMin;
@@ -1658,10 +1685,29 @@ export function PDVConsumo({
 
               const isBaixoEstoque = isVermelho && !isEsgotado;
 
+              let cardStyle = "";
+              if (isInactive) {
+                cardStyle = isLight 
+                  ? "bg-slate-100/90 border-slate-300 text-slate-400 grayscale opacity-60 hover:opacity-85 hover:border-slate-400 cursor-pointer"
+                  : "bg-[#141414] border-white/10 text-gray-400 grayscale opacity-55 hover:opacity-75 hover:border-white/20 cursor-pointer";
+              } else if (isEsgotado) {
+                cardStyle = "border-2 border-red-500 bg-red-500/10 opacity-60 cursor-not-allowed shadow-[0_0_10px_rgba(239,68,68,0.2)]";
+              } else if (isVermelho) {
+                cardStyle = "border-2 border-red-500 bg-red-500/10 opacity-75 cursor-pointer shadow-[0_0_12px_rgba(239,68,68,0.25)] hover:opacity-90 active:scale-[0.98]";
+              } else if (isLight) {
+                cardStyle = "bg-white border-[#ff4d00]/50 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]";
+              } else {
+                cardStyle = "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]";
+              }
+
               return (
                 <div
                   key={p.id}
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (isInactive) {
+                      openEditProductModal(p, e);
+                      return;
+                    }
                     if (isEsgotado) {
                       alert("Produto esgotado no estoque.");
                       return;
@@ -1669,34 +1715,30 @@ export function PDVConsumo({
                     handleAddItem(p);
                   }}
                   title={
-                    isEsgotado
-                      ? `${p.name} - ESGOTADO`
-                      : isVermelho
-                        ? `${p.name} - ESTOQUE BAIXO (${estAtual} UN)`
-                        : isAmarelo
-                          ? `${p.name} - ESTOQUE ACABANDO (${estAtual} UN)`
-                          : `${p.name} - ABASTECIDO (${estAtual} UN)`
+                    isInactive
+                      ? `${p.name} - INATIVO (Clique para editar e ativar)`
+                      : isEsgotado
+                        ? `${p.name} - ESGOTADO`
+                        : isVermelho
+                          ? `${p.name} - ESTOQUE BAIXO (${estAtual} UN)`
+                          : isAmarelo
+                            ? `${p.name} - ESTOQUE ACABANDO (${estAtual} UN)`
+                            : `${p.name} - ABASTECIDO (${estAtual} UN)`
                   }
-                  className={`w-full min-h-[102px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${
-                    isEsgotado
-                      ? "opacity-40 cursor-not-allowed border-2 border-dashed border-red-500/40 bg-slate-100 dark:bg-white/5"
-                      : isVermelho
-                        ? "border-2 border-red-600 bg-red-500/5 cursor-pointer shadow-[0_0_12px_rgba(239,68,68,0.25)]"
-                        : isLight
-                          ? "bg-white border-[#ff4d00]/50 hover:border-[#ff4d00] hover:shadow-md cursor-pointer active:scale-[0.98]"
-                          : "bg-[#0d0d0d] border-white/10 hover:border-[#ff4d00] hover:bg-white/5 cursor-pointer active:scale-[0.98]"
-                  }`}
+                  className={`w-full min-h-[102px] h-auto p-2.5 rounded-xl border flex flex-col justify-between text-left transition-all group relative overflow-hidden select-none ${cardStyle}`}
                   style={{ fontFamily: "Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif" }}
                 >
                   {/* Botão de Edição Rápida */}
                   <button
                     onClick={(e) => openEditProductModal(p, e)}
-                    className={`absolute top-1 right-1 w-6 h-6 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 ${
-                      isLight ? "bg-slate-200 text-slate-700 hover:bg-black hover:text-white" : "bg-black/70 text-gray-400 hover:text-white"
+                    className={`absolute top-1 right-1 w-6 h-6 rounded flex items-center justify-center transition-opacity z-20 ${
+                      isInactive 
+                        ? "opacity-90 group-hover:opacity-100 " + (isLight ? "bg-slate-300 text-slate-800" : "bg-white/20 text-white")
+                        : "opacity-0 group-hover:opacity-100 " + (isLight ? "bg-slate-200 text-slate-700 hover:bg-black hover:text-white" : "bg-black/70 text-gray-400 hover:text-white")
                     }`}
-                    title="Editar Produto"
+                    title={isInactive ? "Editar e Ativar Produto" : "Editar Produto"}
                   >
-                    <PencilSimple size={13} />
+                    <PencilSimple size={13} weight="bold" />
                   </button>
 
                   {/* Conteúdo: Imagem à esquerda (+10% aumentada, fundo transparente) + Título, Embalagem e Preço com Tag de Estoque */}
@@ -1760,11 +1802,19 @@ export function PDVConsumo({
                           R$ {(Number(p.price) || 0).toFixed(2).replace(".", ",")}
                         </div>
 
-                        {/* Indicador / Bolinha de Estoque: Verde (abastecido), Amarela (acabando), Vermelha pulsante (baixo/zerado) */}
+                        {/* Indicador / Bolinha de Estoque: Cinza se Inativo, Vermelha pulsante se Baixo/Zerado, Amarela se Acabando, Verde se Abastecido */}
                         <div className="flex items-center gap-1.5 shrink-0" title={
-                          isVermelho ? `Estoque baixo: ${estAtual} un` : isAmarelo ? `Estoque acabando: ${estAtual} un` : `Estoque abastecido: ${estAtual} un`
+                          isInactive 
+                            ? "Produto inativo" 
+                            : isVermelho 
+                              ? `Estoque baixo: ${estAtual} un` 
+                              : isAmarelo 
+                                ? `Estoque acabando: ${estAtual} un` 
+                                : `Estoque abastecido: ${estAtual} un`
                         }>
-                          {isVermelho ? (
+                          {isInactive ? (
+                            <span className="inline-flex rounded-full h-2.5 w-2.5 bg-gray-400 dark:bg-gray-500 shadow-sm border border-gray-500/40" title="Item inativo" />
+                          ) : isVermelho ? (
                             <span className="relative flex h-2.5 w-2.5">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
@@ -2428,6 +2478,48 @@ export function PDVConsumo({
               <p className={`font-barlow text-sm mb-6 ${isLight ? "text-slate-500" : "text-gray-400"}`}>Altere as informações deste produto e atualize o estoque.</p>
               
               <form onSubmit={handleEditProductSubmit} className="space-y-4">
+                  {/* Status do Produto no Balcão: Ativo / Inativo */}
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1.5 ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                       Status do Produto no Balcão PDV
+                     </label>
+                     <div className="grid grid-cols-2 gap-2">
+                       <button
+                         type="button"
+                         onClick={() => setEditProductAtivo(true)}
+                         className={`py-2 px-3 rounded-lg border font-oswald text-xs uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                           editProductAtivo
+                             ? "bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 ring-2 ring-emerald-500/30"
+                             : isLight
+                               ? "bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-600"
+                               : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
+                         }`}
+                       >
+                         <Check size={14} weight="bold" />
+                         Ativo
+                       </button>
+                       <button
+                         type="button"
+                         onClick={() => setEditProductAtivo(false)}
+                         className={`py-2 px-3 rounded-lg border font-oswald text-xs uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                           !editProductAtivo
+                             ? "bg-red-500/15 border-red-500 text-red-600 dark:text-red-400 ring-2 ring-red-500/30"
+                             : isLight
+                               ? "bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-600"
+                               : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
+                         }`}
+                       >
+                         <X size={14} weight="bold" />
+                         Inativo
+                       </button>
+                     </div>
+                     {!editProductAtivo && (
+                       <p className="text-[11px] font-barlow text-gray-400 mt-1">
+                         Item inativo: será exibido acinzentado no balcão e não poderá ser vendido na comanda até ser reativado.
+                       </p>
+                     )}
+                  </div>
+
                   <div>
                      <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome do Produto *</label>
                      <input type="text" value={editProductName} onChange={e=>setEditProductName(e.target.value)} className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} required />

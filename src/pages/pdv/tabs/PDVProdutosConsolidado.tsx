@@ -1567,8 +1567,9 @@ export const PDVProdutosConsolidado = forwardRef(({
                       'Pet 275ml',
                       'Copo 300ml',
                       'Dose 50ml',
-                      'Caixinha',
+                      'Caixinha 200ml',
                       'Garrafa',
+                      'Combo',
                       'Unidade'
                     ].map(opt => (
                       <option key={opt} value={opt} className="bg-black text-white">{opt}</option>
@@ -1583,8 +1584,9 @@ export const PDVProdutosConsolidado = forwardRef(({
                       'Pet 275ml',
                       'Copo 300ml',
                       'Dose 50ml',
-                      'Caixinha',
+                      'Caixinha 200ml',
                       'Garrafa',
+                      'Combo',
                       'Unidade'
                     ].includes(editingItem.embalagem || editingItem.especificacao) && (
                       <option value={editingItem.embalagem || editingItem.especificacao} className="bg-black text-white">
