@@ -32,6 +32,7 @@ import { CupSoda } from "lucide-react";
 import {
   doc,
   getDoc,
+  setDoc,
   collection,
   query,
   where,
@@ -301,6 +302,134 @@ export function PDVConsumo({
      } finally {
         setLoading(false);
      }
+  };
+
+  const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [newProductCategory, setNewProductCategory] = useState("");
+  const [newProductName, setNewProductName] = useState("");
+  const [newProductEmbalagem, setNewProductEmbalagem] = useState("");
+  const [newProductImage, setNewProductImage] = useState("");
+  const [newProductPrice, setNewProductPrice] = useState("");
+  const [newProductStock, setNewProductStock] = useState("0");
+  const [newProductMinStock, setNewProductMinStock] = useState("10");
+  const [newProductMaxStock, setNewProductMaxStock] = useState("30");
+  const [savingNewProduct, setSavingNewProduct] = useState(false);
+
+  const openAddProductModal = (category: string) => {
+    setNewProductCategory(category);
+    setNewProductName("");
+    setNewProductEmbalagem("");
+    setNewProductImage("");
+    setNewProductPrice("");
+    setNewProductStock("0");
+    setNewProductMinStock("10"); // Padrao solicitado: minimo 10
+    setNewProductMaxStock("30"); // Padrao solicitado: maximo 30
+    setShowAddProductModal(true);
+  };
+
+  const handleAddProductSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newProductName.trim()) {
+      alert("Por favor, informe o nome do produto.");
+      return;
+    }
+    const priceNum = Number(newProductPrice.replace(',', '.')) || 0;
+    if (priceNum <= 0) {
+      alert("Por favor, informe um valor de venda válido.");
+      return;
+    }
+
+    try {
+      setSavingNewProduct(true);
+      
+      const nums = products.map(p => parseInt(p.codigo || '0', 10)).filter(n => !isNaN(n) && n > 0);
+      const nextCode = nums.length > 0 ? String(Math.max(...nums) + 1) : "1001";
+      const prodId = `prod_pdv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+      // Heranca automatica de tributacao da categoria
+      const matchedKey = Object.keys(tributacaoConfig || {}).find(
+        k => k.toLowerCase() === newProductCategory.toLowerCase()
+      );
+      const catTrib = matchedKey ? tributacaoConfig[matchedKey] : null;
+
+      const trimmedName = newProductName.trim();
+      const trimmedEmb = newProductEmbalagem.trim();
+      const trimmedImg = newProductImage.trim();
+      const stockNum = Math.max(0, Number(newProductStock) || 0);
+      const minStockNum = Number(newProductMinStock) >= 0 ? Number(newProductMinStock) : 10;
+      const maxStockNum = Number(newProductMaxStock) > 0 ? Number(newProductMaxStock) : 30;
+
+      const newDocData: any = {
+        id: prodId,
+        codigo: nextCode,
+        nome: trimmedName,
+        name: trimmedName,
+        embalagem: trimmedEmb,
+        especificacao: trimmedEmb,
+        imagem: trimmedImg,
+        image: trimmedImg,
+        imagemPDV: trimmedImg,
+        venda: priceNum,
+        price: priceNum,
+        preco: priceNum,
+        estoque: stockNum,
+        estoqueAtual: stockNum,
+        estoqueMinimo: minStockNum,
+        estoqueMaximo: maxStockNum,
+        categoria: newProductCategory,
+        category: newProductCategory,
+        tributacao: newProductCategory,
+        ncm: catTrib?.ncm || "",
+        cfop: catTrib?.cfop || "5405",
+        aliquota: catTrib?.aliquota !== undefined ? Number(catTrib.aliquota) : 4,
+        cstIcms: catTrib?.cstIcms || "060",
+        csosn: catTrib?.csosn || "0500",
+        cest: catTrib?.cest || "",
+        cstPis: catTrib?.cstPis || "04",
+        cstCofins: catTrib?.cstCofins || "04",
+        cstIpi: catTrib?.cstIpi || "99",
+        tipo: catTrib?.tipo || "produto",
+        grupo: "/cardápio, PDV",
+        ativo: true,
+        status: "ativo",
+        showOnSite: true,
+        hideFromSite: false,
+        hideFromPDV: false,
+        exibirNoCardapio: true,
+        criadoEm: new Date().toISOString(),
+        atualizadoEm: new Date().toISOString()
+      };
+
+      await setDoc(doc(db, "pdv_produtos", prodId), newDocData);
+
+      const newProductFormatted = {
+        id: prodId,
+        codigo: nextCode,
+        name: trimmedName,
+        nome: trimmedName,
+        price: priceNum,
+        category: newProductCategory,
+        categoria: newProductCategory,
+        origin: "pdv_produtos",
+        description: "",
+        embalagem: trimmedEmb,
+        especificacao: trimmedEmb,
+        image: trimmedImg,
+        imagem: trimmedImg,
+        estoqueAtual: stockNum,
+        estoqueMinimo: minStockNum,
+        estoqueMaximo: maxStockNum
+      };
+
+      const updatedList = [...products, newProductFormatted].sort((a, b) => compareProductsCustom(a, b));
+      setProducts(updatedList);
+      setShowAddProductModal(false);
+    } catch (err) {
+      console.error("Erro ao cadastrar novo produto no PDV:", err);
+      alert("Erro ao cadastrar o produto. Tente novamente.");
+    } finally {
+      setSavingNewProduct(false);
+    }
   };
 
   const handleEditClientSubmit = async (e: any) => {
@@ -616,6 +745,7 @@ export function PDVConsumo({
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [productSearch, setProductSearch] = useState("");
   const [categoryColorsMap, setCategoryColorsMap] = useState<Record<string, string>>({});
+  const [tributacaoConfig, setTributacaoConfig] = useState<Record<string, any>>({});
 
   // Sincronização em tempo real das comandas abertas
   useEffect(() => {
@@ -697,6 +827,7 @@ export function PDVConsumo({
                  categoryColors[cat.toUpperCase()] = trib[cat].cor;
               }
            });
+           setTributacaoConfig(trib);
         }
         setCategoryColorsMap(categoryColors);
 
@@ -1298,18 +1429,34 @@ export function PDVConsumo({
                 const CatIcon = getCategoryIcon(catName);
                 return (
                   <div key={catName} className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 border-b pb-1 border-[#ff4d00]/30">
-                      <CatIcon size={18} weight="bold" className="text-[#ff4d00]" />
-                      <h3 className={`font-oswald text-sm md:text-base font-bold uppercase tracking-wider ${
-                        isLight ? "text-slate-900" : "text-white"
-                      }`}>
-                        {catName}
-                      </h3>
-                      <span className={`text-xs font-mono font-normal ml-auto ${
-                        isLight ? "text-slate-600 font-semibold" : "text-gray-400"
-                      }`}>
-                        ({sortedCatsProducts.length} itens)
-                      </span>
+                    <div className="flex items-center justify-between border-b pb-1.5 border-[#ff4d00]/30 mb-1">
+                      <div className="flex items-center gap-2">
+                        <CatIcon size={18} weight="bold" className="text-[#ff4d00]" />
+                        <h3 className={`font-oswald text-sm md:text-base font-bold uppercase tracking-wider ${
+                          isLight ? "text-slate-900" : "text-white"
+                        }`}>
+                          {catName}
+                        </h3>
+                        <span className={`text-xs font-mono font-normal ${
+                          isLight ? "text-slate-600 font-semibold" : "text-gray-400"
+                        }`}>
+                          ({sortedCatsProducts.length} itens)
+                        </span>
+                      </div>
+
+                      {/* Botao Adicionar Item na Categoria */}
+                      <button
+                        onClick={() => openAddProductModal(catName)}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-oswald uppercase tracking-wider font-bold transition-all cursor-pointer shadow-sm active:scale-95 border ${
+                          isLight
+                            ? "bg-orange-50 border-orange-200 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
+                            : "bg-[#ff4d00]/10 border-[#ff4d00]/30 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
+                        }`}
+                        title={`Adicionar novo item em ${catName}`}
+                      >
+                        <Plus size={13} weight="bold" />
+                        <span>Adicionar Item</span>
+                      </button>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
                       {sortedCatsProducts.map(renderProductCard)}
@@ -1319,9 +1466,41 @@ export function PDVConsumo({
               });
             }
 
+            const CatIcon = getCategoryIcon(selectedCategory);
             return (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
-                {filtered.map(renderProductCard)}
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between border-b pb-1.5 border-[#ff4d00]/30 mb-1">
+                  <div className="flex items-center gap-2">
+                    <CatIcon size={18} weight="bold" className="text-[#ff4d00]" />
+                    <h3 className={`font-oswald text-sm md:text-base font-bold uppercase tracking-wider ${
+                      isLight ? "text-slate-900" : "text-white"
+                    }`}>
+                      {selectedCategory}
+                    </h3>
+                    <span className={`text-xs font-mono font-normal ${
+                      isLight ? "text-slate-600 font-semibold" : "text-gray-400"
+                    }`}>
+                      ({filtered.length} itens)
+                    </span>
+                  </div>
+
+                  {/* Botao Adicionar Item na Categoria Filtrada */}
+                  <button
+                    onClick={() => openAddProductModal(selectedCategory)}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-oswald uppercase tracking-wider font-bold transition-all cursor-pointer shadow-sm active:scale-95 border ${
+                      isLight
+                        ? "bg-orange-50 border-orange-200 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
+                        : "bg-[#ff4d00]/10 border-[#ff4d00]/30 text-[#ff4d00] hover:bg-[#ff4d00] hover:text-white hover:border-[#ff4d00]"
+                    }`}
+                    title={`Adicionar novo item em ${selectedCategory}`}
+                  >
+                    <Plus size={13} weight="bold" />
+                    <span>Adicionar Item</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
+                  {filtered.map(renderProductCard)}
+                </div>
               </div>
             );
           })()}
@@ -1887,6 +2066,172 @@ export function PDVConsumo({
                     <button type="button" onClick={() => setShowEditProductModal(null)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>
                     <button type="submit" disabled={loading} className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-lg uppercase py-3 rounded transition-colors disabled:opacity-50 shadow-md flex items-center justify-center gap-2 cursor-pointer">
                        {loading ? 'Salvando...' : 'OK'}
+                    </button>
+                 </div>
+              </form>
+           </div>
+        </div>
+      )}
+
+      {/* MODAL ADICIONAR ITEM POR CATEGORIA */}
+      {showAddProductModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
+           <div className={`p-6 rounded-xl border w-full max-w-lg shadow-2xl transition-colors max-h-[90vh] overflow-y-auto ${
+             isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
+           }`}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-[#ff4d00]/10 flex items-center justify-center text-[#ff4d00]">
+                    <Plus size={18} weight="bold" />
+                  </div>
+                  <div>
+                    <h3 className={`font-oswald font-bold text-xl uppercase ${isLight ? "text-slate-900" : "text-white"}`}>
+                      Novo Produto
+                    </h3>
+                    <p className="font-barlow text-xs text-[#ff4d00] font-bold uppercase tracking-wider">
+                      Categoria: {newProductCategory}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddProductModal(false)}
+                  className={`text-gray-400 hover:text-white p-1 rounded transition-colors cursor-pointer text-lg font-bold ${
+                    isLight ? "hover:text-black" : "hover:text-white"
+                  }`}
+                  title="Fechar"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <p className={`font-barlow text-xs mb-5 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                Preencha as informações do produto. A tributação será herdada automaticamente da categoria e o item ficará visível no cardápio e em todo o sistema.
+              </p>
+              
+              <form onSubmit={handleAddProductSubmit} className="space-y-4">
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Nome do Produto *</label>
+                     <input 
+                       type="text" 
+                       value={newProductName} 
+                       onChange={e=>setNewProductName(e.target.value)} 
+                       placeholder="Ex: HEINEKEN, COCA-COLA, SMIRNOFF ICE..." 
+                       className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                       required 
+                       autoFocus
+                     />
+                  </div>
+
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Embalagem (Especificação)</label>
+                     <input 
+                       type="text" 
+                       value={newProductEmbalagem} 
+                       onChange={e=>setNewProductEmbalagem(e.target.value)} 
+                       placeholder="Ex: Lata 350ml, Long Neck 330ml, Dose 50ml, Pet 500ml..." 
+                       className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                     />
+                  </div>
+
+                  <div>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL)</label>
+                     <div className="flex items-center gap-2">
+                        {newProductImage && (
+                           <div className="w-11 h-11 rounded-lg border border-white/20 overflow-hidden shrink-0 bg-white/5 flex items-center justify-center p-0.5">
+                              <img src={newProductImage} alt="Preview" className="w-full h-full object-contain" onError={(e)=>{ e.currentTarget.style.display='none'; }} />
+                           </div>
+                        )}
+                        <input 
+                           type="url" 
+                           value={newProductImage} 
+                           onChange={e=>setNewProductImage(e.target.value)} 
+                           placeholder="https://exemplo.com/imagem.png ou /products/..."
+                           className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                        />
+                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                     <div>
+                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Valor de Venda (R$) *</label>
+                        <input 
+                          type="text" 
+                          value={newProductPrice} 
+                          onChange={e=>setNewProductPrice(e.target.value)} 
+                          placeholder="0,00"
+                          className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${isLight ? "bg-slate-50 border-slate-300" : "bg-black border-white/20"}`} 
+                          required 
+                        />
+                     </div>
+                     <div>
+                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Inicial</label>
+                        <input 
+                          type="number" 
+                          min="0" 
+                          value={newProductStock} 
+                          onChange={e=>setNewProductStock(e.target.value)} 
+                          className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                        />
+                     </div>
+                  </div>
+
+                  {/* Estoque Mínimo e Máximo (Padrão: 10 e 30) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                     <div>
+                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Mínimo (Padrão 10)</label>
+                        <input 
+                          type="number" 
+                          min="0" 
+                          value={newProductMinStock} 
+                          onChange={e=>setNewProductMinStock(e.target.value)} 
+                          className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                          required
+                        />
+                     </div>
+                     <div>
+                        <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 whitespace-nowrap ${isLight ? "text-slate-600" : "text-gray-400"}`}>Estoque Máximo (Padrão 30)</label>
+                        <input 
+                          type="number" 
+                          min="0" 
+                          value={newProductMaxStock} 
+                          onChange={e=>setNewProductMaxStock(e.target.value)} 
+                          className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
+                          required
+                        />
+                     </div>
+                  </div>
+
+                  {/* Informação de Tributação Herdada */}
+                  <div className={`p-3 rounded-lg border text-xs font-barlow flex items-center justify-between ${
+                    isLight ? "bg-orange-50/50 border-orange-200 text-slate-700" : "bg-white/5 border-white/10 text-gray-300"
+                  }`}>
+                    <div>
+                      <span className="font-bold text-[#ff4d00] block uppercase tracking-wider font-oswald">Tributação Herdada</span>
+                      <span>Categoria {newProductCategory}</span>
+                    </div>
+                    <span className="text-emerald-500 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded text-[11px] uppercase tracking-wider">
+                      Automático
+                    </span>
+                  </div>
+                  
+                  <div className={`flex gap-3 pt-3 border-t mt-5 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+                    <button 
+                      type="button" 
+                      onClick={() => setShowAddProductModal(false)} 
+                      className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors text-xs font-bold cursor-pointer ${
+                        isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"
+                      }`}
+                    >
+                      Cancelar
+                    </button>
+                    <button 
+                      type="submit" 
+                      disabled={savingNewProduct} 
+                      className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-sm uppercase py-3 rounded transition-all disabled:opacity-50 shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                    >
+                       <Plus size={16} weight="bold" />
+                       {savingNewProduct ? 'Salvando...' : 'Cadastrar Produto'}
                     </button>
                  </div>
               </form>
