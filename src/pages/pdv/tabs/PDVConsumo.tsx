@@ -131,19 +131,30 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
   // Budweiser Long Neck, Heineken Long Neck, Heineken Zero Long Neck
   if (cat.includes('CERVEJA')) {
     if (!isLongNeck) {
+      // Latas em ordem alfabetica preferencial
       if (rawName.includes('BUDWEISER') && !rawName.includes('ZERO')) return 101;
       if (rawName.includes('BUDWEISER') && rawName.includes('ZERO')) return 102;
       if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO')) return 103;
       if (rawName.includes('ORIGINAL')) return 104;
-      if (rawName.includes('SKOL')) return 105;
+      if (rawName.includes('SKOL') && (rawName.includes('PURO') || rawName.includes('MALTE'))) return 105;
+      if (rawName.includes('SKOL') && !rawName.includes('PURO')) return 105.5;
       if (rawName.includes('STELLA') && !rawName.includes('GOLD')) return 106;
       if (rawName.includes('STELLA') && rawName.includes('GOLD')) return 107;
-      if (rawName.includes('BRAHMA')) return 108;
+      if (rawName.includes('BRAHMA') && (rawName.includes('PURO') || rawName.includes('MALTE'))) return 108;
+      if (rawName.includes('BRAHMA') && !rawName.includes('PURO')) return 108.5;
+      if (rawName.includes('BOHEMIA')) return 109;
+      if (rawName.includes('CARACU')) return 110;
+      if (rawName.includes('EISENBAHN')) return 111;
+      if (rawName.includes('ITAIPAVA')) return 112;
       return 150;
     } else {
+      // Long Necks em ordem alfabetica
       if (rawName.includes('BUDWEISER')) return 201;
-      if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO')) return 202;
-      if (rawName.includes('HEINEKEN') && rawName.includes('ZERO')) return 203;
+      if (rawName.includes('CORONA')) return 202;
+      if (rawName.includes('EISENBAHN')) return 203;
+      if (rawName.includes('HEINEKEN') && !rawName.includes('ZERO')) return 204;
+      if (rawName.includes('HEINEKEN') && rawName.includes('ZERO')) return 205;
+      if (rawName.includes('STELLA')) return 206;
       return 250;
     }
   }
@@ -234,6 +245,15 @@ function getProductCustomSortIndex(product: any, categoryContext?: string): numb
 }
 
 function compareProductsCustom(a: any, b: any, categoryContext?: string): number {
+  const isInactiveA = a.ativo === false || a.status === 'inativo' || a.oculto === true || a.hideFromPDV === true;
+  const isInactiveB = b.ativo === false || b.status === 'inativo' || b.oculto === true || b.hideFromPDV === true;
+
+  // Regra fundamental: Produtos inativos vao sempre para o final da fila da categoria
+  if (isInactiveA !== isInactiveB) {
+    return isInactiveA ? 1 : -1;
+  }
+
+  // Dentro do mesmo grupo (ativos ou inativos), respeita a ordem de embalagem e ordem alfabetica da categoria
   const catA = categoryContext || a.category || a.categoria;
   const catB = categoryContext || b.category || b.categoria;
   const oA = getProductCustomSortIndex(a, catA);
