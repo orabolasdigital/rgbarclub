@@ -1362,7 +1362,7 @@ export function PDVConsumo({
         return p;
       }));
 
-      // Atualizar no Firestore
+      // Atualizar no Firestore os subitens
       updatedProductsMap.forEach((val, pId) => {
         const payload: any = { estoqueAtual: val.novoEstoque };
         if (val.isFracionado) payload.estoqueGarrafas = val.novoGarrafas;
@@ -1371,6 +1371,12 @@ export function PDVConsumo({
           updateDoc(doc(db, "loja", pId), payload).catch(() => {});
         }
       });
+
+      // Deduzir tambem o contador semanal do combo (de 5 ate zerar)
+      const curComboStock = product.estoqueAtual !== undefined ? Number(product.estoqueAtual) : 5;
+      const novoEstoqueCombo = Math.max(0, curComboStock - 1);
+      updateDoc(doc(db, "pdv_produtos", product.id), { estoqueAtual: novoEstoqueCombo, estoque: novoEstoqueCombo }).catch(() => {});
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, estoqueAtual: novoEstoqueCombo } : p));
 
       // LOG AUDITORIA: combo adicionado
       registrarAuditoria('adicionar_item', {
@@ -1506,6 +1512,15 @@ export function PDVConsumo({
           updateDoc(doc(db, "loja", pId), payload).catch(() => {});
         }
       });
+
+      // Estornar tambem o contador semanal do combo
+      if (removedItem.produtoId) {
+        const comboProd = products.find(p => p.id === removedItem.produtoId);
+        const curComboStock = comboProd?.estoqueAtual !== undefined ? Number(comboProd.estoqueAtual) : 4;
+        const estqComboDevolvido = curComboStock + (Number(removedItem.qtd) || 1);
+        updateDoc(doc(db, "pdv_produtos", removedItem.produtoId), { estoqueAtual: estqComboDevolvido, estoque: estqComboDevolvido }).catch(() => {});
+        setProducts(prev => prev.map(p => p.id === removedItem.produtoId ? { ...p, estoqueAtual: estqComboDevolvido } : p));
+      }
     } else if (removedItem?.produtoId) {
       // Devolver estoque se o item for produto individual
       const foundProd = products.find(p => p.id === removedItem.produtoId);
@@ -1777,11 +1792,30 @@ export function PDVConsumo({
             const renderProductCard = (p: any) => {
               const isComboProd = p.isCombo || p.category?.toLowerCase() === 'combos' || (p.embalagem || '').toLowerCase().includes('combo') || (Array.isArray(p.comboItems) && p.comboItems.length > 0);
               let estAtual = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 0;
-              if (isComboProd && Array.isArray(p.comboItems) && p.comboItems.length > 0) {
-                estAtual = calculateComboStock(p.comboItems, products);
+              if (isComboProd) {
+                // Combos: limite semanal de 5 combos, deduzindo ate zerar, limitado pelo estoque dos componentes
+                const virtStock = Array.isArray(p.comboItems) && p.comboItems.length > 0 ? calculateComboStock(p.comboItems, products) : 5;
+                const comboSemanal = p.estoqueAtual !== undefined ? Number(p.estoqueAtual) : 5;
+                estAtual = Math.min(comboSemanal, virtStock);
               }
               const estMin = p.estoqueMinimo !== undefined ? Number(p.estoqueMinimo) : 1;
               const estMax = p.estoqueMaximo !== undefined && Number(p.estoqueMaximo) > 0 ? Number(p.estoqueMaximo) : Math.max(estMin * 3, 10);
+
+              // Formato de exibição do estoque:
+              // Para Doses e Copos: formato Garrafas/Doses (ex: 1/8 para dose, 1/4 para copo)
+              // Conforme for saindo, zera as doses da garrafa e depois as garrafas (0/0)
+              const embInfo = getFracionamentoInfo(p.embalagem || p.especificacao || "");
+              let stockDisplay = String(estAtual);
+              if (embInfo.isFracionado) {
+                const fator = embInfo.fator; // 8 para dose, 4 para copo
+                if (estAtual <= 0) {
+                  stockDisplay = "0/0";
+                } else {
+                  const garrafas = Math.ceil(estAtual / fator);
+                  const dosesNaGarrafa = estAtual % fator === 0 ? fator : (estAtual % fator);
+                  stockDisplay = `${garrafas}/${dosesNaGarrafa}`;
+                }
+              }
 
               const isInactive = p.ativo === false || p.status === 'inativo' || p.oculto === true;
 
@@ -1922,9 +1956,9 @@ export function PDVConsumo({
                                 ? `Estoque acabando: ${estAtual} un` 
                                 : `Estoque abastecido: ${estAtual} un`
                         }>
-                          {/* Número correspondente do estoque em cinza discreto ao lado da bolinha */}
-                          <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 dark:text-gray-500 font-medium select-none">
-                            {estAtual}
+                          {/* Número correspondente do estoque em cinza discreto ao lado da bolinha (1/8 ou 1/4 para doses/copos, número para unidades/combos) */}
+                          <span className="text-[10px] sm:text-[11px] font-mono text-gray-400 dark:text-gray-500 font-medium select-none" title={embInfo.isFracionado ? `${stockDisplay} (${estAtual} ${embInfo.labelUnidade.toLowerCase()} disponíveis)` : `${estAtual} disponíveis`}>
+                            {stockDisplay}
                           </span>
                           {isInactive ? (
                             <span className="inline-flex rounded-full h-2.5 w-2.5 bg-gray-400 dark:bg-gray-500 shadow-sm border border-gray-500/40" title="Item inativo" />
