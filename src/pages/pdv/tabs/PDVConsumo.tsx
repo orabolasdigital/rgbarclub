@@ -2821,27 +2821,22 @@ export function PDVConsumo({
                                      />
                                    </div>
                                    <div>
-                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${editInfo.labelUnidade}) *`}>
-                                       Rendimento ({editInfo.labelUnidade}) *
+                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento Fixo (${editInfo.labelUnidade})`}>
+                                       Rendimento ({editInfo.labelUnidade}) [Fixo]
                                      </label>
                                      <input 
                                        type="number" 
-                                       min="0" 
-                                       value={editProductStock} 
-                                       onChange={e => {
-                                         const val = e.target.value;
-                                         setEditProductStock(val);
-                                         const s = Number(val) || 0;
-                                         setEditProductGarrafas(s > 0 ? String(Number((s / editInfo.fator).toFixed(1))) : "0");
-                                       }} 
-                                       className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${
-                                         isLight ? "bg-white border-slate-300" : "bg-black border-white/20"
+                                       readOnly 
+                                       tabIndex={-1}
+                                       value={Math.round((Number(editProductGarrafas) || 0) * editInfo.fator)} 
+                                       className={`w-full p-2.5 font-barlow outline-none rounded border text-sm font-bold text-[#ff4d00] cursor-not-allowed select-none ${
+                                         isLight ? "bg-slate-100 border-slate-300" : "bg-black/50 border-white/10"
                                        }`} 
                                      />
                                    </div>
                                  </div>
                                  <p className={`text-[11px] font-barlow mt-2 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
-                                   💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {editInfo.labelUnidade.toLowerCase()} são calculados automaticamente.
+                                   💡 O rendimento em {editInfo.labelUnidade.toLowerCase()} é um campo fixo calculado automaticamente pela multiplicação da garrafa principal (1 garrafa = {editInfo.fator} {editInfo.labelUnidade.toLowerCase()}).
                                  </p>
                                </div>
                              );
@@ -3321,27 +3316,22 @@ export function PDVConsumo({
                                      />
                                    </div>
                                    <div>
-                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento (${addInfo.labelUnidade}) *`}>
-                                       Rendimento ({addInfo.labelUnidade}) *
+                                     <label className={`block font-oswald uppercase tracking-wider text-xs mb-1 whitespace-nowrap truncate ${isLight ? "text-slate-600" : "text-gray-400"}`} title={`Rendimento Fixo (${addInfo.labelUnidade})`}>
+                                       Rendimento ({addInfo.labelUnidade}) [Fixo]
                                      </label>
                                      <input 
                                        type="number" 
-                                       min="0" 
-                                       value={newProductStock} 
-                                       onChange={e => {
-                                         const val = e.target.value;
-                                         setNewProductStock(val);
-                                         const s = Number(val) || 0;
-                                         setNewProductGarrafas(s > 0 ? String(Number((s / addInfo.fator).toFixed(1))) : "0");
-                                       }} 
-                                       className={`w-full p-2.5 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm font-bold text-[#ff4d00] ${
-                                         isLight ? "bg-white border-slate-300" : "bg-black border-white/20"
+                                       readOnly 
+                                       tabIndex={-1}
+                                       value={Math.round((Number(newProductGarrafas) || 0) * addInfo.fator)} 
+                                       className={`w-full p-2.5 font-barlow outline-none rounded border text-sm font-bold text-[#ff4d00] cursor-not-allowed select-none ${
+                                         isLight ? "bg-slate-100 border-slate-300" : "bg-black/50 border-white/10"
                                        }`} 
                                      />
                                    </div>
                                  </div>
                                  <p className={`text-[11px] font-barlow mt-2 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
-                                   💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {addInfo.labelUnidade.toLowerCase()} são calculados automaticamente.
+                                   💡 O rendimento em {addInfo.labelUnidade.toLowerCase()} é um campo fixo calculado automaticamente pela multiplicação da garrafa principal (1 garrafa = {addInfo.fator} {addInfo.labelUnidade.toLowerCase()}).
                                  </p>
                                </div>
                              );

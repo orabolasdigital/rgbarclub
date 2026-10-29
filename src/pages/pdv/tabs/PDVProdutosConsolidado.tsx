@@ -1830,29 +1830,20 @@ export const PDVProdutosConsolidado = forwardRef(({
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1 whitespace-nowrap truncate" title={`Rendimento (${inf.labelUnidade}) *`}>
-                              Rendimento ({inf.labelUnidade}) *
+                            <label className="block text-[10px] font-oswald text-gray-400 uppercase mb-1 whitespace-nowrap truncate" title={`Rendimento Fixo (${inf.labelUnidade})`}>
+                              Rendimento ({inf.labelUnidade}) [Fixo]
                             </label>
                             <input 
                               type="number" 
-                              min="0" 
-                              value={editingItem.estoqueAtual ?? 0} 
-                              onChange={(e) => {
-                                const val = Number(e.target.value) || 0;
-                                const g = val > 0 ? Number((val / inf.fator).toFixed(1)) : 0;
-                                setEditingItem((prev: any) => ({ ...prev, estoqueAtual: val, estoqueGarrafas: g, fatorFracionamento: inf.fator, tipoFracionamento: inf.tipo }));
-                                handleChangeRow(editingItem.id, 'estoqueAtual', val);
-                                handleChangeRow(editingItem.id, 'estoqueGarrafas', g);
-                                handleChangeRow(editingItem.id, 'fatorFracionamento', inf.fator);
-                                handleChangeRow(editingItem.id, 'tipoFracionamento', inf.tipo);
-                                setIsSaved(false);
-                              }} 
-                              className="w-full bg-[#111] border border-white/10 px-3 py-2 text-[#ff4d00] font-bold font-mono focus:border-[#ff4d00] outline-none rounded" 
+                              readOnly
+                              tabIndex={-1}
+                              value={Math.round((Number(garrafasVal) || 0) * inf.fator)} 
+                              className="w-full bg-[#111]/70 border border-white/10 px-3 py-2 text-[#ff4d00] font-bold font-mono outline-none rounded cursor-not-allowed select-none opacity-80" 
                             />
                           </div>
                         </div>
                         <p className="text-[10px] text-gray-400 mt-2 font-barlow">
-                          💡 Cada produto possui sua própria garrafa para cálculo isolado. Ao alterar garrafas, os {inf.labelUnidade.toLowerCase()} são calculados automaticamente.
+                          💡 O rendimento em {inf.labelUnidade.toLowerCase()} é um campo fixo calculado automaticamente pela multiplicação da garrafa principal (1 garrafa = {inf.fator} {inf.labelUnidade.toLowerCase()}).
                         </p>
                       </div>
                     );
