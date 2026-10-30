@@ -8719,6 +8719,10 @@ async function reserveLockerForApprovedTicket(
     if (candidates.length > 0) {
       const lockerDoc = candidates[0];
       const lockerNum = lockerDoc.data().numero || lockerDoc.id;
+      const vConsuma = Number(compSnap.docs[0]?.data()?.voucherConsumacao || compSnap.docs[0]?.data()?.creditoVoucher || (compSnap.docs[0]?.data()?.primeiroCadastro ? 30 : 0) || 0);
+      const codConsuma = compSnap.docs[0]?.data()?.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${cleanCode}` : '');
+      const isPrimeiro = !!compSnap.docs[0]?.data()?.primeiroCadastro;
+
       await lockerDoc.ref.update({
         status: "reservado",
         clienteNome: fullName,
@@ -8728,7 +8732,11 @@ async function reserveLockerForApprovedTicket(
         codigoSite: cleanCode,
         eventDate: finalEventDate || null,
         reservadoEm: new Date().toISOString(),
-        isAntecipado: true
+        isAntecipado: true,
+        voucherConsumacao: vConsuma,
+        creditoVoucher: vConsuma,
+        codigoConsumacao: codConsuma,
+        primeiroCadastro: isPrimeiro
       });
       await syncLockerToOrderAndCompra(db, cleanCode, lockerNum);
       console.log(`[LOCKER RESERVATION] Armário #${lockerNum} (30-70) reservado com sucesso para ${fullName}`);

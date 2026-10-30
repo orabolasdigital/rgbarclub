@@ -387,6 +387,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     dateStr?: string;
     eventDate?: string;
     adiamentosCount?: number;
+    voucherConsumacao?: number;
+    codigoConsumacao?: string;
+    primeiroCadastro?: boolean;
+    voucherConsumacaoUsado?: boolean;
   } | null>(null);
   const [extendingValidity, setExtendingValidity] = useState(false);
   const [cancelingReserva, setCancelingReserva] = useState(false);
@@ -408,13 +412,19 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       if (docSnap) {
         const cData = docSnap.data();
         const evName = cData.ingresso?.eventoNome || cData.eventoNome || cData.eventoId || cData.items?.title || (armario ? armario.eventoNome : '') || 'Reserva Antecipada';
+        const vConsuma = Number(cData.voucherConsumacao || cData.creditoVoucher || (cData.primeiroCadastro ? 30 : 0) || 0);
+        const codConsuma = cData.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${code.trim()}` : '');
         setReservaInfo({
           eventoNome: evName,
           compraId: docSnap.id,
           dataCompra: cData.dataCompra || cData.createdAt || cData.timestamp || cData.date || cData.dateStr || '',
           dateStr: cData.dateStr || cData.date || cData.eventDate,
           eventDate: cData.eventDate || cData.dateStr,
-          adiamentosCount: Number(cData.adiamentosCount || 0)
+          adiamentosCount: Number(cData.adiamentosCount || 0),
+          voucherConsumacao: vConsuma,
+          codigoConsumacao: codConsuma,
+          primeiroCadastro: !!cData.primeiroCadastro,
+          voucherConsumacaoUsado: !!cData.voucherConsumacaoUsado
         });
       } else if (armario && (armario.eventoNome || armario.eventoId)) {
         setReservaInfo({
@@ -1605,6 +1615,26 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     // Estrelinha na tag quando o cliente tiver mais de 15 visitas em 90 dias
     const hasStarVisitsVal = (clientVisits90Days >= 15);
 
+    // Identificar Voucher de Consumação do Site Antecipado (Cliente Novo)
+    const hasConsumoVoucherFromSite = (
+       (tipoIngresso === 'site' || !!codigoSite) && (
+          (reservaInfo?.voucherConsumacao && Number(reservaInfo.voucherConsumacao) > 0 && !reservaInfo?.voucherConsumacaoUsado) ||
+          (reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado) ||
+          (armario?.voucherConsumacao && Number(armario.voucherConsumacao) > 0) ||
+          (armario?.primeiroCadastro)
+       )
+    );
+
+    const siteConsumoValor = hasConsumoVoucherFromSite 
+       ? (Number(reservaInfo?.voucherConsumacao) || Number(armario?.voucherConsumacao) || 30) 
+       : 0;
+    const siteConsumoCodigo = hasConsumoVoucherFromSite
+       ? (reservaInfo?.codigoConsumacao || armario?.codigoConsumacao || `CONSUMA30-${codigoSite || targetArmarioNumero}`)
+       : null;
+
+    const finalCreditoVoucher = voucherValidado ? 30 : siteConsumoValor;
+    const finalCodigoVoucherAplicado = voucherValidado ? inputCodigoVoucher : siteConsumoCodigo;
+
     const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
     batch.set(comandaRef, {
@@ -1625,8 +1655,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        horaEntrada: new Date().toISOString(),
        itens: initialItens,
        creditoPromocional,
-       creditoVoucher: voucherValidado ? 30 : 0,
-       codigoVoucherAplicado: voucherValidado ? inputCodigoVoucher : null,
+       creditoVoucher: finalCreditoVoucher,
+       voucherConsumacao: finalCreditoVoucher,
+       codigoVoucherAplicado: finalCodigoVoucherAplicado,
        isLocacao: isLocacao,
        isParticipanteExtra: isParticipanteExtra,
        locacaoNome: isLocacao ? (eventoCaixa?.title || 'Locação') : '',
@@ -1652,6 +1683,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        tipoIngresso: isLocacao ? 'Locação' : tipoIngresso,
        subTipoIngresso: tipoIngresso === 'vip' ? subTipoVip : (tipoIngresso === 'promo' ? subTipoPromo : null),
        codigoSite: tipoIngresso === 'site' ? codigoSite : null,
+       creditoVoucher: finalCreditoVoucher,
+       voucherConsumacao: finalCreditoVoucher,
+       codigoConsumacao: finalCodigoVoucherAplicado,
        isNovoCliente: isNovoClienteVal,
        temEstrelaVisitas: hasStarVisitsVal,
        visitas90Dias: clientVisits90Days,
@@ -1713,7 +1747,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           const qComp = query(collection(db, 'compras'), where('codigoIngresso', '==', codigoSite.trim()));
           const snapComp = await getDocs(qComp);
           snapComp.forEach(cd => {
-             batch.update(cd.ref, { armarioAlocado: targetArmarioNumero });
+             const compUpdates: any = { 
+               armarioAlocado: targetArmarioNumero,
+               comandaId: comandaRef.id
+             };
+             if (hasConsumoVoucherFromSite) {
+               compUpdates.voucherConsumacaoUsado = true;
+               compUpdates.dataUsoVoucherConsumacao = new Date().toISOString();
+             }
+             batch.update(cd.ref, compUpdates);
           });
        } catch (eCompUp) {
           console.error("Erro ao sincronizar armarioAlocado na compra:", eCompUp);
@@ -2210,29 +2252,56 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
                  {/* BLOCO DA RESERVA: TAG COM NOME DO EVENTO E DATA DA COMPRA */}
                   {armario && armario.status === 'reservado' && (
-                     <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg my-4">
-                        <div className="flex-1">
-                           <div className="flex items-center gap-2 mb-1 flex-wrap">
-                              <span className="bg-purple-600 text-white font-oswald text-[10px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm">
-                                 RESERVA DO SITE
-                              </span>
-                              {(() => {
-                                 const rawNome = reservaInfo?.eventoNome || armario?.eventoNome || 'Hot Men';
-                                 const semEvento = rawNome.replace(/^evento\s*:\s*/i, '').trim();
-                                 const formatado = semEvento.toLowerCase().startsWith('antecipado') 
-                                    ? semEvento 
-                                    : `ANTECIPADO: ${semEvento}`;
-                                 return (
-                                    <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
-                                       {formatado}
-                                    </span>
-                                 );
-                              })()}
+                     <div className="flex flex-col gap-2 my-4">
+                        <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
+                           <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                 <span className="bg-purple-600 text-white font-oswald text-[10px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm">
+                                    RESERVA DO SITE
+                                 </span>
+                                 {(() => {
+                                    const rawNome = reservaInfo?.eventoNome || armario?.eventoNome || 'Hot Men';
+                                    const semEvento = rawNome.replace(/^evento\s*:\s*/i, '').trim();
+                                    const formatado = semEvento.toLowerCase().startsWith('antecipado') 
+                                       ? semEvento 
+                                       : `ANTECIPADO: ${semEvento}`;
+                                    return (
+                                       <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
+                                          {formatado}
+                                       </span>
+                                    );
+                                 })()}
+                              </div>
+                              <p className="font-barlow text-gray-300 text-xs mt-1">
+                                 Ingresso comprado: <strong className="text-white">{formatarDataCompra(reservaInfo?.dataCompra || armario?.dataReserva || armario?.createdAt)}</strong>
+                              </p>
                            </div>
-                           <p className="font-barlow text-gray-300 text-xs mt-1">
-                              Ingresso comprado: <strong className="text-white">{formatarDataCompra(reservaInfo?.dataCompra || armario?.dataReserva || armario?.createdAt)}</strong>
-                           </p>
                         </div>
+
+                        {/* Banner de Voucher de Consumação do Antecipado (Cliente Novo) */}
+                        {((Number(reservaInfo?.voucherConsumacao || 0) > 0 || reservaInfo?.primeiroCadastro || Number(armario?.voucherConsumacao || 0) > 0) && !reservaInfo?.voucherConsumacaoUsado) && (
+                           <div className="bg-emerald-500/15 border-2 border-emerald-500/60 p-3.5 rounded-lg flex items-center justify-between gap-3 shadow-lg animate-fadeIn">
+                              <div className="flex items-center gap-3">
+                                 <span className="text-2xl shrink-0">🎁</span>
+                                 <div>
+                                    <div className="flex items-center gap-2">
+                                       <span className="bg-emerald-500 text-black font-oswald text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">
+                                          CLIENTE NOVO
+                                       </span>
+                                       <span className="text-emerald-400 font-oswald uppercase font-bold text-xs tracking-wider">
+                                          VOUCHER R$ 30,00 DE CONSUMAÇÃO INCLUSO!
+                                       </span>
+                                    </div>
+                                    <p className="font-barlow text-gray-300 text-xs mt-0.5">
+                                       Entrará automaticamente como crédito de <strong>R$ 30,00</strong> nesta comanda.
+                                    </p>
+                                 </div>
+                              </div>
+                              <span className="bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[10px] font-oswald uppercase px-2.5 py-1 rounded font-bold shrink-0">
+                                 AUTO-INCLUSO
+                              </span>
+                           </div>
+                        )}
                      </div>
                   )}
 

@@ -1003,6 +1003,42 @@ export function PDVConsumo({
           } else {
              setClientVoucher(null);
           }
+
+          // AUTO-RECUPERAÇÃO: se for ingresso do site antecipado de cliente novo e o creditoVoucher não tiver entrado
+          if (comanda && Number(comanda.creditoVoucher || 0) <= 0 && comanda.ingresso?.codigoSite) {
+            try {
+              const { collection: colFb, query: qFb, where: whFb, getDocs: getDFb, updateDoc: upDFb, doc: docFb } = await import("firebase/firestore");
+              const { db: firestoreDb } = await import("../../../lib/firebase");
+              const qCompra = qFb(colFb(firestoreDb, 'compras'), whFb('codigoIngresso', '==', comanda.ingresso.codigoSite.trim()));
+              const sCompra = await getDFb(qCompra);
+              if (!sCompra.empty) {
+                const cDoc = sCompra.docs[0];
+                const cd = cDoc.data();
+                if (cd.voucherConsumacao > 0 || cd.creditoVoucher > 0 || cd.primeiroCadastro) {
+                  const valVoucher = Number(cd.voucherConsumacao || cd.creditoVoucher || 30);
+                  const codVoucher = cd.codigoConsumacao || `CONSUMA30-${comanda.ingresso.codigoSite.trim()}`;
+                  console.log(`[PDVConsumo] Auto-aplicando voucher de consumação R$ ${valVoucher} para comanda ${comanda.id}`);
+                  await upDFb(docFb(firestoreDb, 'comandas', comanda.id), {
+                    creditoVoucher: valVoucher,
+                    voucherConsumacao: valVoucher,
+                    codigoVoucherAplicado: codVoucher
+                  });
+                  await upDFb(cDoc.ref, {
+                    voucherConsumacaoUsado: true,
+                    comandaId: comanda.id
+                  });
+                  setComanda((prev: any) => prev ? ({
+                    ...prev,
+                    creditoVoucher: valVoucher,
+                    voucherConsumacao: valVoucher,
+                    codigoVoucherAplicado: codVoucher
+                  }) : prev);
+                }
+              }
+            } catch (errAutoVoucher) {
+              console.error("Erro na auto-aplicacao do voucher do site:", errAutoVoucher);
+            }
+          }
         } catch (e) {
           console.error("Erro ao buscar pontos ou voucher do cliente:", e);
         } finally {
@@ -2245,6 +2281,30 @@ export function PDVConsumo({
                 )}
               </div>
             </div>
+
+            {/* Banner de Voucher Consumação Ativo na Comanda */}
+            {Number(comanda?.creditoVoucher || 0) > 0 && (
+              <div className={`mt-2 flex items-center justify-between p-2 rounded border text-xs ${
+                isLight 
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-900 shadow-sm" 
+                  : "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+              }`}>
+                <div className="flex items-center gap-2 truncate">
+                  <span className="text-base shrink-0">🎟️</span>
+                  <div className="flex flex-col truncate">
+                    <span className="font-oswald uppercase font-bold text-xs tracking-wider text-emerald-400 truncate">
+                      Voucher Consumação: R$ {Number(comanda.creditoVoucher).toFixed(2).replace('.', ',')}
+                    </span>
+                    <span className={`font-barlow text-[10px] truncate ${isLight ? "text-emerald-700" : "text-emerald-300/80"}`}>
+                      {comanda.codigoVoucherAplicado ? `Código: ${comanda.codigoVoucherAplicado}` : 'Benefício Cliente Novo'} • Descontado no consumo
+                    </span>
+                  </div>
+                </div>
+                <span className="bg-emerald-500 text-black font-oswald font-black text-[10px] uppercase px-2 py-0.5 rounded shadow shrink-0">
+                  ATIVO
+                </span>
+              </div>
+            )}
 
             {/* Mini-banners opcionais se houver Voucher ou Promoção */}
             {clientVoucher && (

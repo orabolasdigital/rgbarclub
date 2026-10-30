@@ -599,6 +599,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               const armAlocado = armariosDisponiveis.shift();
               if (armAlocado) {
                 console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
+                const vConsuma = Number(c.voucherConsumacao || c.creditoVoucher || (c.primeiroCadastro ? 30 : 0) || 0);
+                const codConsuma = c.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${voucherCode}` : '');
+                const isPrimeiro = !!c.primeiroCadastro;
+
                 const updateObj = {
                   status: 'reservado',
                   clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
@@ -609,7 +613,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   eventDate: evDateStr || activeDate,
                   eventoNome: c.nomeEvento || c.items?.title || c.ingresso?.eventoNome || 'Ingresso Antecipado',
                   reservadoEm: new Date().toISOString(),
-                  isAntecipado: true
+                  isAntecipado: true,
+                  voucherConsumacao: vConsuma,
+                  creditoVoucher: vConsuma,
+                  codigoConsumacao: codConsuma,
+                  primeiroCadastro: isPrimeiro
                 };
                 const batch = writeBatch(db);
                 batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
@@ -1189,8 +1197,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             : 'bg-amber-600 text-white font-black' 
         };
       }
+      const hasConsumo = Number(arm.voucherConsumacao || arm.creditoVoucher || 0) > 0 || arm.primeiroCadastro;
       return { 
-        label: 'ANTECIPADO', 
+        label: hasConsumo ? 'ANTECIPADO • $30' : 'ANTECIPADO', 
         bgClass: isLight 
           ? 'bg-purple-800 text-white font-bold shadow-sm' 
           : 'bg-purple-600 text-white font-black' 
