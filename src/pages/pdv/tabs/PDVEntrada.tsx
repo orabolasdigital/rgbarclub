@@ -443,7 +443,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const freeArmarios30Plus = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 51 && 
+        parseInt(a.numero) >= 41 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
 
@@ -541,7 +541,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const armariosDisponiveis = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 51 && 
+        parseInt(a.numero) >= 41 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
 
@@ -1219,8 +1219,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
       if (isMelhorClienteVip) {
         return { 
-          label: 'MEMBRO OURO', 
-          bgClass: 'bg-amber-400 text-black font-black shadow-md border border-amber-300'
+          label: 'MELHOR CLIENTE', 
+          bgClass: isLight 
+            ? 'bg-purple-900 text-amber-300 font-bold shadow-sm border border-amber-400/50' 
+            : 'bg-purple-950 text-amber-300 font-black shadow-md border border-amber-400/50' 
         };
       }
 
@@ -1641,7 +1643,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                    ) : arm.status === 'reservado' && !caixaAberto ? (
                       <div className="flex flex-col items-center justify-center w-full px-1">
                         <span className="text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight text-white">
-                          {arm.clienteNome ? arm.clienteNome.trim().split(' ')[0] : 'RESERVADO'}
+                          {arm.clienteNome ? ((arm.isTop30Vip || arm.subTipoVip === 'melhor_cliente' || (arm.codigoSite && String(arm.codigoSite).startsWith('VIPENTRADA-'))) ? `⭐ ${arm.clienteNome.trim().split(' ')[0]}` : arm.clienteNome.trim().split(' ')[0]) : 'RESERVADO'}
                         </span>
                         {arm.eventoNome && (
                           <span className={`text-[9px] font-barlow uppercase tracking-tight truncate max-w-full text-center leading-none mt-0.5 ${isLight ? "text-purple-800 font-medium" : "text-purple-300"}`} title={arm.eventoNome}>
