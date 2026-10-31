@@ -1019,25 +1019,41 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                     continue;
                   }
 
-                  if (!c.armarioAlocado) {
-                    if (armariosDisponiveis.length === 0) break;
-                    const armAlocado = armariosDisponiveis.shift();
-                    if (armAlocado) {
-                        const newArmData = {
-                           status: 'reservado',
-                           clienteNome: c.nome || c.customerName || c.clienteNome || 'Comprador Online',
-                           clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
-                           clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                           clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
-                           codigoSite: voucherCode,
-                           eventDate: dataEdicaoEvento,
-                           reservadoEm: new Date().toISOString()
-                        };
-                        await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), newArmData);
-                        await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
-                        todosArmarios.push({ id: armAlocado.id, ...newArmData, numero: armAlocado.numero });
-                        alocadosCount++;
+                  let armAlocado: any = null;
+                  if (c.armarioAlocado) {
+                    const preferredLocker = armariosDisponiveis.find((a: any) => a.numero === c.armarioAlocado);
+                    if (preferredLocker) {
+                      armAlocado = preferredLocker;
+                      const pIdx = armariosDisponiveis.indexOf(preferredLocker);
+                      if (pIdx !== -1) armariosDisponiveis.splice(pIdx, 1);
                     }
+                  }
+                  if (!armAlocado && armariosDisponiveis.length > 0) {
+                    armAlocado = armariosDisponiveis.shift();
+                  }
+
+                  if (armAlocado) {
+                      const vConsuma = Number(c.voucherConsumacao || c.creditoVoucher || (c.primeiroCadastro ? 30 : 0) || 0);
+                      const codConsuma = c.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${voucherCode}` : '');
+                      const newArmData = {
+                         status: 'reservado',
+                         clienteNome: c.nome || c.customerName || c.clienteNome || 'Comprador Online',
+                         clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                         clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                         clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                         codigoSite: voucherCode,
+                         eventDate: dataEdicaoEvento,
+                         reservadoEm: new Date().toISOString(),
+                         isAntecipado: true,
+                         voucherConsumacao: vConsuma,
+                         creditoVoucher: vConsuma,
+                         codigoConsumacao: codConsuma,
+                         primeiroCadastro: !!c.primeiroCadastro
+                      };
+                      await updateDoc(doc(db, 'pdv_armarios', armAlocado.id), newArmData);
+                      await updateDoc(compDoc.ref, { armarioAlocado: armAlocado.numero });
+                      todosArmarios.push({ id: armAlocado.id, ...newArmData, numero: armAlocado.numero });
+                      alocadosCount++;
                   }
                }
             }

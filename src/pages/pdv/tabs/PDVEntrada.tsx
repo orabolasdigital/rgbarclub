@@ -595,40 +595,49 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               continue;
             }
 
-            if (!c.armarioAlocado) {
-              if (armariosDisponiveis.length === 0) break;
-              const armAlocado = armariosDisponiveis.shift();
-              if (armAlocado) {
-                console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
-                const vConsuma = Number(c.voucherConsumacao || c.creditoVoucher || (c.primeiroCadastro ? 30 : 0) || 0);
-                const codConsuma = c.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${voucherCode}` : '');
-                const isPrimeiro = !!c.primeiroCadastro;
+            let armAlocado: any = null;
+            if (c.armarioAlocado) {
+              const preferredLocker = armariosDisponiveis.find((a: any) => a.numero === c.armarioAlocado);
+              if (preferredLocker) {
+                armAlocado = preferredLocker;
+                const pIdx = armariosDisponiveis.indexOf(preferredLocker);
+                if (pIdx !== -1) armariosDisponiveis.splice(pIdx, 1);
+              }
+            }
+            if (!armAlocado && armariosDisponiveis.length > 0) {
+              armAlocado = armariosDisponiveis.shift();
+            }
 
-                const updateObj = {
-                  status: 'reservado',
-                  clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
-                  clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
-                  clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
-                  clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
-                  codigoSite: voucherCode,
-                  eventDate: evDateStr || activeDate,
-                  eventoNome: c.nomeEvento || c.items?.title || c.ingresso?.eventoNome || 'Ingresso Antecipado',
-                  reservadoEm: new Date().toISOString(),
-                  isAntecipado: true,
-                  voucherConsumacao: vConsuma,
-                  creditoVoucher: vConsuma,
-                  codigoConsumacao: codConsuma,
-                  primeiroCadastro: isPrimeiro
-                };
-                const batch = writeBatch(db);
-                batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
-                batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
-                await batch.commit();
+            if (armAlocado) {
+              console.log(`[AUTO ALLOCATION] Automatically reserving locker #${armAlocado.numero} for ${c.clienteNome || c.nome || 'Comprador Online'} (${c.codigoIngresso})`);
+              const vConsuma = Number(c.voucherConsumacao || c.creditoVoucher || (c.primeiroCadastro ? 30 : 0) || 0);
+              const codConsuma = c.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${voucherCode}` : '');
+              const isPrimeiro = !!c.primeiroCadastro;
 
-                const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
-                if (localIdx !== -1) {
-                  data[localIdx] = { ...data[localIdx], ...updateObj };
-                }
+              const updateObj = {
+                status: 'reservado',
+                clienteNome: c.clienteNome || c.nome || c.customerName || 'Comprador Online',
+                clienteEmail: c.email || c.customerEmail || c.clienteEmail || '',
+                clienteWhatsapp: c.whatsapp || c.celular || c.customerCel || '',
+                clienteCpf: c.clienteCpf || c.customerDetails?.document || '',
+                codigoSite: voucherCode,
+                eventDate: evDateStr || activeDate,
+                eventoNome: c.nomeEvento || c.items?.title || c.ingresso?.eventoNome || 'Ingresso Antecipado',
+                reservadoEm: new Date().toISOString(),
+                isAntecipado: true,
+                voucherConsumacao: vConsuma,
+                creditoVoucher: vConsuma,
+                codigoConsumacao: codConsuma,
+                primeiroCadastro: isPrimeiro
+              };
+              const batch = writeBatch(db);
+              batch.update(doc(db, 'pdv_armarios', armAlocado.id), updateObj);
+              batch.update(compDoc.ref, { armarioAlocado: armAlocado.numero });
+              await batch.commit();
+
+              const localIdx = data.findIndex((a: any) => a.id === armAlocado.id);
+              if (localIdx !== -1) {
+                data[localIdx] = { ...data[localIdx], ...updateObj };
               }
             }
           }
