@@ -2371,31 +2371,45 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  })()}
 
                  {/* Vouchers VIP (Promoções) */}
-                 {selectedClient?.vouchers && selectedClient.vouchers.filter((v:any) => v.status === 'ativo' || v.status === 'Ativo').length > 0 && (
+                 {selectedClient?.vouchers && selectedClient.vouchers.filter((v:any) => ['ativo', 'disponivel', 'disponível', 'valido', 'válido'].includes(String(v.status || '').toLowerCase().trim())).length > 0 && (
                     <div className="bg-purple-500/10 border border-purple-500/30 p-4 rounded-lg flex flex-col gap-2 my-4">
                        <h4 className="font-oswald uppercase tracking-widest text-purple-400 font-bold text-xs flex items-center gap-2">
                           <i className="ph-fill ph-ticket"></i> Vouchers VIP Disponíveis
                        </h4>
                        <div className="space-y-3 mt-2">
-                          {selectedClient.vouchers.filter((v:any) => v.status === 'ativo' || v.status === 'Ativo').map((voucher: any, index: number) => (
+                          {selectedClient.vouchers.filter((v:any) => ['ativo', 'disponivel', 'disponível', 'valido', 'válido'].includes(String(v.status || '').toLowerCase().trim())).map((voucher: any, index: number) => (
                              <div key={index} className="bg-black/50 border border-white/10 p-3 rounded text-sm">
                                 <div className="flex justify-between items-start mb-2">
                                    <div>
                                       <strong className="font-oswald text-purple-300 uppercase tracking-widest block">{voucher.promoNome || 'Voucher VIP'}</strong>
-                                      <span className="font-barlow text-gray-400 text-xs">Para: {voucher.eventTitle || voucher.diasValidos?.join(', ')}</span>
+                                      <span className="font-barlow text-gray-400 text-xs">Para: {voucher.eventTitle || voucher.diasValidos?.join(', ') || 'Semanal'}</span>
                                    </div>
-                                   <span className="font-mono text-purple-400 font-bold">{voucher.code}</span>
+                                   <span className="font-mono text-purple-400 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/30">{voucher.code}</span>
                                 </div>
                                 
                                 {!voucherValidado ? (
-                                   <div className="mt-2 pt-2 border-t border-dashed border-white/10 flex gap-2">
+                                   <div className="mt-2 pt-2 border-t border-dashed border-white/10 flex flex-wrap gap-2">
                                       <input
                                          type="text"
-                                         placeholder="Código do cliente"
+                                         placeholder="Código do voucher"
                                          value={inputCodigoVoucher}
                                          onChange={e => { setInputCodigoVoucher(e.target.value); setVoucherError(''); }}
-                                         className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-purple-500 outline-none"
+                                         className="bg-black border border-white/20 p-2 text-white font-mono uppercase text-xs rounded flex-1 focus:border-purple-500 outline-none min-w-[140px]"
                                       />
+                                      <button
+                                         type="button"
+                                         onClick={() => {
+                                            const cleanCode = voucher.code.toUpperCase().trim();
+                                            setInputCodigoVoucher(cleanCode);
+                                            setVoucherValidado(true);
+                                            setVoucherError('');
+                                            setTipoIngresso('vip');
+                                            setSubTipoVip('convidado');
+                                         }}
+                                         className="bg-purple-600 hover:bg-purple-500 text-white px-3 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transition-colors font-bold shadow-md"
+                                      >
+                                         ⚡ Aplicar VIP Direto
+                                      </button>
                                       <button
                                          type="button"
                                          onClick={() => {
@@ -2404,14 +2418,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                                setVoucherValidado(true);
                                                setVoucherError('');
                                                setTipoIngresso('vip');
-                                               setSubTipoVip('convidado'); // Ou algo que indique VIP resgatado
+                                               setSubTipoVip('convidado');
                                             } else {
                                                setVoucherError('Código incorreto!');
                                             }
                                          }}
-                                         className="bg-purple-500 hover:bg-purple-400 text-white px-4 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transition-colors font-bold"
+                                         className="bg-white/10 hover:bg-white/20 text-white px-3 py-2 font-oswald uppercase tracking-widest text-[10px] rounded transition-colors font-bold"
                                       >
-                                         Validar VIP
+                                         Validar
                                       </button>
                                    </div>
                                 ) : (
