@@ -4,7 +4,7 @@ import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addD
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName, formatCPF } from '../../../lib/validations';
-import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, isAndersonProprietario, isStaffOrBlockedAdminContact } from '../../../utils/crm';
+import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, isAndersonProprietario, isStaffOrBlockedAdminContact, isVipVitalicio } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -707,6 +707,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
   }, [selectedClient?.id]);
 
   const getValorIngresso = () => {
+    if (isVipVitalicio(selectedClient) || isVipVitalicio({ nome, sobrenome, email, whatsapp, cpf })) {
+       return 0;
+    }
     if (eventoCaixa?.isLocacao || tipoIngresso === 'locacao') {
        const capBase = Number(eventoCaixa?.capacidadeBase || eventoCaixa?.locacaoData?.capacidadeBase || 6);
        const valExtra = Number(eventoCaixa?.valorPessoaExtra || eventoCaixa?.locacaoData?.valorPessoaExtra || 150);
@@ -903,7 +906,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const cleanC = (cli.cpf || cli.documento || '').replace(/\D/g, '');
     const hasContactInfo = (cleanW.length >= 8) || (cleanE.length >= 5 && cleanE.includes('@')) || (cleanC.length >= 8);
 
-    if (cli.isTop30 || cli.top30Ranking || cli.vipHalloween31Out || cli.ingressoVip31Out) {
+    if (isVipVitalicio(cli)) {
+      setTipoIngresso('vip');
+      setSubTipoVip('vitalicio');
+    } else if (cli.isTop30 || cli.top30Ranking || cli.vipHalloween31Out || cli.ingressoVip31Out) {
       setTipoIngresso('vip');
       setSubTipoVip('convidado');
     }
@@ -1050,6 +1056,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     setFormErrors({});
     setDuplicateClientMatch(null);
     setConflictModalMatch(null);
+    if (isVipVitalicio({ nome: formattedNome, sobrenome: formattedSobrenome, email: formattedEmail, whatsapp: formattedPhone, cpf: formattedCpf })) {
+      setTipoIngresso('vip');
+      setSubTipoVip('vitalicio');
+    }
     setView('ingresso');
   };
 
@@ -1201,6 +1211,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       setFormErrors({});
       setDuplicateClientMatch(null);
       setConflictModalMatch(null);
+      if (isVipVitalicio({ nome: formattedNome, sobrenome: formattedSobrenome, email: formattedEmail, whatsapp: formattedPhone, cpf: formattedCpf, ...selectedClient })) {
+        setTipoIngresso('vip');
+        setSubTipoVip('vitalicio');
+      }
       setView('ingresso');
     } catch (err) {
       console.error("Erro ao atualizar dados:", err);
@@ -1300,27 +1314,30 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
             }
         }
 
-        try {
-          const ag = new Date();
-          const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
-          const qCom = query(collection(db, 'comandas'), where('clienteId', '==', selectedClient?.id || 'temp'));
-          const cSnap = await getDocs(qCom);
-          
-          const vipsThisMonth = cSnap.docs.filter(d => {
-             const data = d.data();
-             const isVip = data.ingresso?.tipo === 'vip';
-             if (!isVip) return false;
-             
-             const he = new Date(data.horaEntrada).getTime();
-             return he >= startOfMonth;
-          }).length;
-          
-          if (vipsThisMonth >= 6) {
-             alert(`ATENÇÃO: Este cliente já utilizou ${vipsThisMonth} VIPs neste mês! O limite é de 6 VIPs mensais. A entrada VIP foi bloqueada.`);
-             return;
+        const isVitalicioCheck = isVipVitalicio(selectedClient) || isVipVitalicio({ nome, sobrenome, email, whatsapp, cpf });
+        if (!isVitalicioCheck) {
+          try {
+            const ag = new Date();
+            const startOfMonth = new Date(ag.getFullYear(), ag.getMonth(), 1).getTime();
+            const qCom = query(collection(db, 'comandas'), where('clienteId', '==', selectedClient?.id || 'temp'));
+            const cSnap = await getDocs(qCom);
+            
+            const vipsThisMonth = cSnap.docs.filter(d => {
+               const data = d.data();
+               const isVip = data.ingresso?.tipo === 'vip';
+               if (!isVip) return false;
+               
+               const he = new Date(data.horaEntrada).getTime();
+               return he >= startOfMonth;
+            }).length;
+            
+            if (vipsThisMonth >= 6) {
+               alert(`ATENÇÃO: Este cliente já utilizou ${vipsThisMonth} VIPs neste mês! O limite é de 6 VIPs mensais. A entrada VIP foi bloqueada.`);
+               return;
+            }
+          } catch (e) {
+            console.error('Erro ao verificar limite de VIPs: ', e);
           }
-        } catch (e) {
-          console.error('Erro ao verificar limite de VIPs: ', e);
         }
 
         if (subTipoVip === 'aniversariante') {
@@ -1405,7 +1422,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
-    const valorEntrada = getValorIngresso();
+    const isVitalicio = isVipVitalicio(selectedClient) || isVipVitalicio({ nome: clienteNome, email: clienteEmail, whatsapp: clienteWhatsapp, cpf: clienteCpf });
+    const valorEntrada = isVitalicio ? 0 : getValorIngresso();
+    const finalTipoIngresso = isVitalicio ? 'vip' : (isLocacao ? 'Locação' : tipoIngresso);
+    const finalSubTipoVip = isVitalicio ? 'VIP VITALÍCIO' : (tipoIngresso === 'vip' ? (subTipoVip === 'vitalicio' ? 'VIP VITALÍCIO' : subTipoVip) : (tipoIngresso === 'promo' ? subTipoPromo : null));
     
     let targetArmarioId = armario.id;
     let targetArmarioNumero = armario.numero;
@@ -1646,10 +1666,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        armarioId: targetArmarioId,
        armarioNumero: targetArmarioNumero,
        ingresso: {
-          tipo: isLocacao ? 'Locação' : tipoIngresso,
-          subTipo: isLocacao ? (isParticipanteExtra ? 'Participante Extra (+ R$ 150)' : `Cota Inclusa (${openLocacaoCount + 1}/${capBase})`) : (tipoIngresso === 'vip' ? subTipoVip : tipoIngresso === 'promo' ? subTipoPromo : null),
-          valor: valorEntrada,
-          codigoSite: tipoIngresso === 'site' ? codigoSite : null
+          tipo: finalTipoIngresso,
+          subTipo: isLocacao ? (isParticipanteExtra ? 'Participante Extra (+ R$ 150)' : `Cota Inclusa (${openLocacaoCount + 1}/${capBase})`) : finalSubTipoVip,
+          valor: isVitalicio ? 0 : valorEntrada,
+          codigoSite: (tipoIngresso === 'site' && !isVitalicio) ? codigoSite : null
        },
        status: 'aberta',
        horaEntrada: new Date().toISOString(),
@@ -1667,9 +1687,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        visitas90Dias: clientVisits90Days,
        totalVisitas: clientVisitsCount || 0,
        isAniversariante: isAniversarianteVal,
-       isVipCortesia: isVipVal,
-       isAntecipado: isAntecipadoVal,
-       isPromo: isPromoVal
+       isVipCortesia: isVitalicio || isVipVal,
+       isVipVitalicio: isVitalicio,
+       isAntecipado: !isVitalicio && isAntecipadoVal,
+       isPromo: !isVitalicio && isPromoVal
     });
 
     batch.update(doc(db, 'pdv_armarios', targetArmarioId), {
@@ -1680,9 +1701,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        clienteCpf: clienteCpf || '',
        comandaAtualId: comandaRef.id,
        horaEntrada: new Date().toISOString(),
-       tipoIngresso: isLocacao ? 'Locação' : tipoIngresso,
-       subTipoIngresso: tipoIngresso === 'vip' ? subTipoVip : (tipoIngresso === 'promo' ? subTipoPromo : null),
-       codigoSite: tipoIngresso === 'site' ? codigoSite : null,
+       tipoIngresso: finalTipoIngresso,
+       subTipoIngresso: isLocacao ? (isParticipanteExtra ? 'Participante Extra' : 'Cota Inclusa') : finalSubTipoVip,
+       codigoSite: (tipoIngresso === 'site' && !isVitalicio) ? codigoSite : null,
        creditoVoucher: finalCreditoVoucher,
        voucherConsumacao: finalCreditoVoucher,
        codigoConsumacao: finalCodigoVoucherAplicado,
@@ -1691,9 +1712,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        visitas90Dias: clientVisits90Days,
        totalVisitas: clientVisitsCount || 0,
        isAniversariante: isAniversarianteVal,
-       isVipCortesia: isVipVal,
-       isAntecipado: isAntecipadoVal,
-       isPromo: isPromoVal
+       isVipCortesia: isVitalicio || isVipVal,
+       isVipVitalicio: isVitalicio,
+       isAntecipado: !isVitalicio && isAntecipadoVal,
+       isPromo: !isVitalicio && isPromoVal
     });
 
     // Se o armario selecionado automaticamente for diferente do armario clicado originally,
@@ -2440,7 +2462,34 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     </div>
                  )}
 
-                 {/* Benefício VIP - Top 30 Clientes Faturamento (Halloween 31/Outubro) */}
+                 {/* Benefício VIP Vitalício */}
+                  {(isVipVitalicio(selectedClient) || isVipVitalicio({ nome, sobrenome, email, whatsapp, cpf })) && (
+                     <div className="bg-gradient-to-r from-amber-950/80 via-[#2a1a08] to-amber-900/40 border-2 border-amber-500/80 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 my-4 shadow-[0_0_25px_rgba(245,158,11,0.3)]">
+                        <div className="flex items-center gap-3">
+                           <div className="w-12 h-12 rounded-full bg-amber-500/20 border-2 border-amber-500/80 flex items-center justify-center text-amber-400 shrink-0 text-2xl shadow-inner">
+                              👑
+                           </div>
+                           <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                 <span className="font-oswald uppercase tracking-wider text-amber-300 font-black text-sm">
+                                    CLIENTE VIP VITALÍCIO
+                                 </span>
+                                 <span className="bg-amber-500 text-black text-[10px] font-oswald font-black px-2 py-0.5 rounded uppercase tracking-wider shadow">
+                                    ISENÇÃO TOTAL
+                                 </span>
+                              </div>
+                              <p className="font-barlow text-gray-200 text-xs mt-1">
+                                 Entrada 100% gratuita (R$ 0,00) em todas as comandas e eventos.
+                              </p>
+                           </div>
+                        </div>
+                        <div className="px-4 py-2 rounded-lg bg-amber-500 text-black font-oswald uppercase text-xs font-black tracking-wider shadow-lg shrink-0">
+                           ✓ ENTRADA R$ 0,00
+                        </div>
+                     </div>
+                  )}
+
+                  {/* Benefício VIP - Top 30 Clientes Faturamento (Halloween 31/Outubro) */}
                  {(selectedClient?.isTop30 || selectedClient?.top30Ranking || selectedClient?.vipHalloween31Out || selectedClient?.ingressoVip31Out) && (
                     <div className="bg-gradient-to-r from-purple-950/80 via-[#1a0a2a] to-amber-950/40 border-2 border-amber-500/60 p-4 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 my-4 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
                        <div className="flex items-center gap-3">

@@ -895,6 +895,21 @@ export function PDVConsumo({
     const tipoIng = (cmd.ingresso?.tipo || cmd.tipoIngresso || '').toLowerCase();
     const subTipoIng = (cmd.ingresso?.subTipo || cmd.subTipoIngresso || '').toLowerCase();
 
+    // 0. VIP VITALÍCIO
+    const isVitalicio = !!(
+      cmd.isVipVitalicio ||
+      subTipoIng.includes('vitalicio') ||
+      isVipVitalicio(cmd)
+    );
+    if (isVitalicio) {
+      return { 
+        label: 'VIP VITALÍCIO', 
+        bgClass: isLight 
+          ? 'bg-amber-600 text-white font-bold shadow-sm' 
+          : 'bg-amber-400 text-black font-black' 
+      };
+    }
+
     // 1. VIP / Cortesia / Niver
     const isAniv = !!(cmd.isAniversariante || subTipoIng.includes('aniver') || tipoIng.includes('aniver'));
     if (isAniv) {
@@ -1002,6 +1017,34 @@ export function PDVConsumo({
              setClientVoucher(crmDoc);
           } else {
              setClientVoucher(null);
+          }
+
+          // AUTO-ENFORCEMENT: se for VIP Vitalício e a entrada não estiver zerada
+          if (comanda && isVipVitalicio(comanda) && (Number(comanda.ingresso?.valor || 0) > 0 || comanda.ingresso?.tipo !== 'vip')) {
+            try {
+              const { doc: docFb, updateDoc: upDFb } = await import("firebase/firestore");
+              const { db: firestoreDb } = await import("../../../lib/firebase");
+              await upDFb(docFb(firestoreDb, 'comandas', comanda.id), {
+                'ingresso.valor': 0,
+                'ingresso.tipo': 'vip',
+                'ingresso.subTipo': 'VIP VITALÍCIO',
+                isVipVitalicio: true,
+                isVipCortesia: true
+              });
+              setComanda((prev: any) => prev ? ({
+                ...prev,
+                ingresso: {
+                  ...(prev.ingresso || {}),
+                  valor: 0,
+                  tipo: 'vip',
+                  subTipo: 'VIP VITALÍCIO'
+                },
+                isVipVitalicio: true,
+                isVipCortesia: true
+              }) : prev);
+            } catch (errVit) {
+              console.error("Erro ao auto-zerar entrada de VIP Vitalício:", errVit);
+            }
           }
 
           // AUTO-RECUPERAÇÃO: se for ingresso do site antecipado de cliente novo e o creditoVoucher não tiver entrado
@@ -2260,7 +2303,9 @@ export function PDVConsumo({
                 <span className={`font-oswald uppercase tracking-wider font-bold ${
                   isLight ? "text-slate-800" : "text-white"
                 }`}>
-                  {comanda?.ingresso?.tipo === "vip"
+                  {(comanda?.isVipVitalicio || isVipVitalicio(comanda) || comanda?.ingresso?.subTipo === 'VIP VITALÍCIO')
+                    ? "VIP VITALÍCIO"
+                    : comanda?.ingresso?.tipo === "vip"
                     ? `VIP ${comanda.ingresso.subTipo || "Convidado"}`
                     : comanda?.ingresso?.tipo === "promo"
                       ? `Promoção ${comanda.ingresso.subTipo?.toUpperCase() === 'INTERATIVO' ? 'DESAFIO' : (comanda.ingresso.subTipo || "DESAFIO")}`
@@ -2273,6 +2318,10 @@ export function PDVConsumo({
                 {comanda?.ingresso?.tipo === "site" ? (
                   <span className={isLight ? "text-slate-500" : "text-gray-400"}>
                     Pago online (R$ {(comanda?.ingresso?.valor || 0).toFixed(2).replace(".", ",")})
+                  </span>
+                ) : (comanda?.isVipVitalicio || isVipVitalicio(comanda) || comanda?.ingresso?.subTipo === 'VIP VITALÍCIO') ? (
+                  <span className="text-emerald-400 font-bold">
+                    R$ 0,00 (ISENÇÃO)
                   </span>
                 ) : (
                   <span className="text-[#ff4d00]">

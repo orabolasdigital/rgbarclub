@@ -4,6 +4,7 @@ import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writ
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
 import { registrarAuditoria } from '../utils/auditoria';
+import { isVipVitalicio } from '../../../utils/crm';
 
 export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caixaAberto, theme = "light" }: any) {
   const isLight = theme === "light";
@@ -1208,6 +1209,23 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     const tipoIng = (comanda?.ingresso?.tipo || comanda?.tipoIngresso || arm.tipoIngresso || '').toLowerCase();
     const subTipoIng = (comanda?.ingresso?.subTipo || comanda?.subTipoIngresso || arm.subTipoIngresso || '').toLowerCase();
+
+    // 2.5 TAG VIP VITALÍCIO
+    const isVitalicio = !!(
+      arm.isVipVitalicio ||
+      comanda?.isVipVitalicio ||
+      subTipoIng.includes('vitalicio') ||
+      isVipVitalicio(arm) ||
+      isVipVitalicio(comanda)
+    );
+    if (isVitalicio) {
+      return { 
+        label: 'VIP VITALÍCIO', 
+        bgClass: isLight 
+          ? 'bg-amber-600 text-white font-bold shadow-sm' 
+          : 'bg-amber-400 text-black font-black' 
+      };
+    }
 
     // 3. TAG vip (cortesia, niver)
     const isAniv = !!(

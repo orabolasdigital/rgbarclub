@@ -365,6 +365,25 @@ export function isStaffOrBlockedAdminContact(nome?: string, email?: string, phon
 
 export const isAndersonProprietario = isStaffOrBlockedAdminContact;
 
+export function isVipVitalicio(clientOrData?: any): boolean {
+  if (!clientOrData) return false;
+  const n = `${clientOrData.nome || clientOrData.name || ''} ${clientOrData.sobrenome || ''}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const e = (clientOrData.email || clientOrData.clienteEmail || '').trim().toLowerCase();
+  const p = (clientOrData.whatsapp || clientOrData.clienteWhatsapp || clientOrData.telefone || clientOrData.phone || '').replace(/\D/g, '');
+  const c = (clientOrData.cpf || clientOrData.clienteCpf || clientOrData.documento || '').replace(/\D/g, '');
+
+  if (clientOrData.vipVitalicio === true || clientOrData.isVitalicio === true || clientOrData.tipoVip === 'vitalicio') return true;
+  if (Array.isArray(clientOrData.tags) && clientOrData.tags.some((t: string) => t.toUpperCase().includes('VITALÍCIO') || t.toUpperCase().includes('VITALICIO'))) return true;
+
+  // Checagem do cliente Cristiano Garcia
+  if (e === 'ocristianogarcia@gmail.com' || e === 'ocristianogarciax@gmail.com') return true;
+  if (p.includes('980295452') || p.includes('11980295452')) return true;
+  if (c === '23017607828') return true;
+  if (n.includes('cristiano') && n.includes('garcia')) return true;
+
+  return false;
+}
+
 export const addOrUpdateCRMContact = async (data: Partial<CRMContact>, originCanal: string, historyDesc: string, addValue: number = 0) => {
     try {
         // Strip Anderson's staff credentials if passed

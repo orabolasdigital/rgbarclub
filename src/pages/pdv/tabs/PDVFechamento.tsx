@@ -32,6 +32,7 @@ import {
   onSnapshot,
 } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
+import { isVipVitalicio } from '../../../utils/crm';
 
 import { generateFechamentoPDF, generateFechamentoHTML } from "../../../lib/fechamentoExport";
 import { formatPhone, validatePhone } from "../../../utils/formValidation";
@@ -435,7 +436,8 @@ export function PDVFechamento({
       for (const cDoc of snapComandasAbertas.docs) {
         try {
           const cData = cDoc.data() as any;
-          const vEntrada = Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
+          const isVitalicioDoc = !!(cData?.isVipVitalicio || isVipVitalicio(cData) || cData?.ingresso?.subTipo === 'VIP VITALÍCIO');
+          const vEntrada = isVitalicioDoc ? 0 : Number(cData?.ingresso?.tipo === 'site' ? 0 : cData?.ingresso?.valor || 0) || 0;
           const cSubtotal = Number(cData?.itens?.reduce((acc: number, it: any) => acc + (Number(it.preco || 0) * Number(it.qtd || 1)), 0)) || 0;
           const descSafe = Number(cData?.desconto || 0);
           const creditoVoucher = Number(cData?.creditoVoucher || 0);
@@ -1112,7 +1114,8 @@ export function PDVFechamento({
 
     setLoading(true);
     try {
-      const vEntrada =
+      const isVitalicioCmd = !!(comanda?.isVipVitalicio || isVipVitalicio(comanda) || comanda?.ingresso?.subTipo === 'VIP VITALÍCIO');
+      const vEntrada = isVitalicioCmd ? 0 :
         Number(
           comanda?.ingresso?.tipo === "site"
             ? 0
