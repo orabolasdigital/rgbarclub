@@ -443,8 +443,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const freeArmarios30Plus = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 30 && 
-        parseInt(a.numero) <= 70
+        parseInt(a.numero) >= 51 && 
+        parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
 
       for (const oldArm of misplaced) {
@@ -541,8 +541,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const armariosDisponiveis = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 30 && 
-        parseInt(a.numero) <= 70
+        parseInt(a.numero) >= 51 && 
+        parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
 
       if (armariosDisponiveis.length > 0) {
@@ -1219,10 +1219,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
       if (isMelhorClienteVip) {
         return { 
-          label: '⭐ VIP MELHOR CLIENTE', 
-          bgClass: isLight 
-            ? 'bg-purple-900 text-amber-300 font-bold shadow-sm border border-amber-400/50' 
-            : 'bg-purple-950 text-amber-300 font-black shadow-md border border-amber-400/50' 
+          label: 'MEMBRO OURO', 
+          bgClass: 'bg-amber-400 text-black font-black shadow-md border border-amber-300'
         };
       }
 
@@ -1238,7 +1236,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const tipoIng = (comanda?.ingresso?.tipo || comanda?.tipoIngresso || arm.tipoIngresso || '').toLowerCase();
     const subTipoIng = (comanda?.ingresso?.subTipo || comanda?.subTipoIngresso || arm.subTipoIngresso || '').toLowerCase();
 
-    // 2.5 TAG VIP VITALÍCIO
+    // 2.5 TAG PARCEIRO (Cristiano Garcia)
     const isVitalicio = !!(
       arm.isVipVitalicio ||
       comanda?.isVipVitalicio ||
@@ -1248,7 +1246,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     );
     if (isVitalicio) {
       return { 
-        label: 'VIP VITALÍCIO', 
+        label: 'PARCEIRO', 
         bgClass: isLight 
           ? 'bg-amber-600 text-white font-bold shadow-sm' 
           : 'bg-amber-400 text-black font-black' 

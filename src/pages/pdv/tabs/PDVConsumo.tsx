@@ -903,7 +903,7 @@ export function PDVConsumo({
     );
     if (isVitalicio) {
       return { 
-        label: 'VIP VITALÍCIO', 
+        label: 'PARCEIRO', 
         bgClass: isLight 
           ? 'bg-amber-600 text-white font-bold shadow-sm' 
           : 'bg-amber-400 text-black font-black' 
@@ -2304,7 +2304,7 @@ export function PDVConsumo({
                   isLight ? "text-slate-800" : "text-white"
                 }`}>
                   {(comanda?.isVipVitalicio || isVipVitalicio(comanda) || comanda?.ingresso?.subTipo === 'VIP VITALÍCIO')
-                    ? "VIP VITALÍCIO"
+                    ? "PARCEIRO"
                     : comanda?.ingresso?.tipo === "vip"
                     ? `VIP ${comanda.ingresso.subTipo || "Convidado"}`
                     : comanda?.ingresso?.tipo === "promo"

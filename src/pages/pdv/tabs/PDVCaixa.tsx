@@ -950,7 +950,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
             const qsArm = await getDocs(collection(db, 'pdv_armarios'));
             const todosArmarios = qsArm.docs.map(d => ({id: d.id, ...d.data() as any}));
             const armariosDisponiveis = todosArmarios
-              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 30 && parseInt(a.numero) <= 70)
+              .filter(a => a.categoria === 'Armário' && a.status === 'livre' && parseInt(a.numero) >= 51 && parseInt(a.numero) <= 100)
               .sort((a, b) => parseInt(a.numero) - parseInt(b.numero));
 
             const qCompras = query(collection(db, 'compras'));

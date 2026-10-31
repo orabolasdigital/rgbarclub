@@ -1484,11 +1484,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const valorEntrada = isVitalicio ? 0 : getValorIngresso();
     const finalTipoIngresso = isVitalicio ? 'vip' : (isLocacao ? 'Locação' : tipoIngresso);
     const finalSubTipoVip = isVitalicio 
-      ? 'VIP VITALÍCIO' 
+      ? 'PARCEIRO' 
       : (tipoIngresso === 'vip' 
           ? (subTipoVip === 'vitalicio' 
               ? 'VIP VITALÍCIO' 
-              : (subTipoVip === 'melhor_cliente' ? 'Entrada VIP - Melhor Cliente' : subTipoVip)) 
+              : ((subTipoVip === 'melhor_cliente' || subTipoVip === 'membro_ouro') ? 'Entrada VIP - Membro Ouro' : subTipoVip)) 
           : (tipoIngresso === 'promo' ? subTipoPromo : null));
     
     let targetArmarioId = armario.id;
@@ -2357,7 +2357,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                        return (
                                           <>
                                              <span className="bg-purple-600 text-amber-300 border border-amber-400/50 font-oswald text-[11px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm flex items-center gap-1">
-                                                ★ Entrada VIP - Melhor Cliente
+                                                ★ Entrada VIP - Membro Ouro
                                              </span>
                                              <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
                                                 31/10 • Festa de Sábado (Pig Rush)
@@ -2561,7 +2561,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                            <div>
                               <div className="flex items-center gap-2 flex-wrap">
                                  <span className="font-oswald uppercase tracking-wider text-amber-300 font-black text-sm">
-                                    CLIENTE VIP VITALÍCIO
+                                    PARCEIRO
                                  </span>
                                  <span className="bg-amber-500 text-black text-[10px] font-oswald font-black px-2 py-0.5 rounded uppercase tracking-wider shadow">
                                     ISENÇÃO TOTAL
