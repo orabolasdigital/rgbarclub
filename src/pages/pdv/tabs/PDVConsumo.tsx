@@ -47,7 +47,7 @@ import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail, formatPhone, formatName } from '../../../lib/validations';
-import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate } from '../../../utils/crm';
+import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate, isVipVitalicio } from '../../../utils/crm';
 // Controle Inteligente de Fracionamento de Estoque por Embalagem:
 // - Lata, Caixinha, Pet, Long Neck, Garrafa, Unidade: Venda 1:1, sem fracionamento.
 // - Copo: Fracionamento por 4 (1 garrafa = 4 copos).
