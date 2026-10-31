@@ -158,6 +158,50 @@ export function areEmailsEquivalent(e1?: string, e2?: string): boolean {
   return e1.trim().toLowerCase() === e2.trim().toLowerCase();
 }
 
+// Name equivalence comparison (handles accents, punctuation, extra spaces, and variations like Jr/Filho)
+export function areNamesEquivalent(nameA?: string, nameB?: string): boolean {
+  if (!nameA || !nameB) return false;
+  const clean = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+
+  const sA = clean(nameA);
+  const sB = clean(nameB);
+  if (!sA || !sB) return false;
+  if (sA === sB) return true;
+
+  const wordsA = sA.split(' ').filter(w => w.length > 1);
+  const wordsB = sB.split(' ').filter(w => w.length > 1);
+
+  if (wordsA.length >= 2 && wordsB.length >= 2) {
+    const firstA = wordsA[0];
+    const firstB = wordsB[0];
+    const lastA = wordsA[wordsA.length - 1];
+    const lastB = wordsB[wordsB.length - 1];
+
+    if (firstA === firstB) {
+      if (lastA === lastB) return true;
+      const suffixes = new Set(['filho', 'junior', 'jr', 'neto', 'sobrinho']);
+      const effectiveLastA = suffixes.has(lastA) && wordsA.length > 2 ? wordsA[wordsA.length - 2] : lastA;
+      const effectiveLastB = suffixes.has(lastB) && wordsB.length > 2 ? wordsB[wordsB.length - 2] : lastB;
+      if (effectiveLastA === effectiveLastB) return true;
+    }
+
+    const shorter = wordsA.length <= wordsB.length ? wordsA : wordsB;
+    const longer = wordsA.length > wordsB.length ? wordsA : wordsB;
+    const allIncluded = shorter.every(w => longer.includes(w));
+    if (allIncluded) return true;
+  }
+
+  return false;
+}
+
+
 export interface DuplicateCheckResult {
   hasDuplicate: boolean;
   field?: 'whatsapp' | 'email' | 'documento';

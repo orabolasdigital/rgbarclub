@@ -4,7 +4,7 @@ import { collection, query, where, getDocs, getDoc, setDoc, doc, updateDoc, addD
 import { db } from '../../../lib/firebase';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validateSobrenome, validatePhone, formatPhone, validateEmail, validateCPF, formatName, formatCPF } from '../../../lib/validations';
-import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, isAndersonProprietario, isStaffOrBlockedAdminContact, isVipVitalicio } from '../../../utils/crm';
+import { arePhonesEquivalent, areCpfsEquivalent, areEmailsEquivalent, areNamesEquivalent, isAndersonProprietario, isStaffOrBlockedAdminContact, isVipVitalicio } from '../../../utils/crm';
 
 const checkIsVoucherExpired = (validityStr: string | undefined): boolean => {
   if (!validityStr || validityStr.trim() === '') return false;
@@ -886,6 +886,48 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     if (isStaffOrBlockedAdminContact(cli.name, cli.email, cli.whatsapp || cli.telefone || cli.phone, cli.cpf || cli.documento)) {
       alert("AÇÃO BLOQUEADA: Este contato pertence à lista de bloqueio do sistema (proprietário, barman ou dados administrativos da equipe). Não é permitido cadastrar cliente ou abrir comanda para contatos administrativos.");
       return;
+    }
+
+    // REGRA ESTRITA: Validar se o cliente já possui alguma comanda em aberto
+    try {
+      const openComandasQuery = query(
+        collection(db, 'comandas'),
+        where('status', '==', 'aberta')
+      );
+      const openComandasSnap = await getDocs(openComandasQuery);
+      const targetName = (cli.name || `${cli.nome || ''} ${cli.sobrenome || ''}`).trim();
+      const targetCpf = (cli.cpf || cli.documento || '').replace(/\D/g, '');
+      const targetPhone = (cli.whatsapp || cli.telefone || cli.phone || '').replace(/\D/g, '');
+      const targetEmail = (cli.email || '').trim().toLowerCase();
+
+      for (const d of openComandasSnap.docs) {
+        const c = d.data();
+        const armNum = c.armarioNumero;
+        const cNome = c.clienteNome || 'Cliente';
+
+        if (cli.id && c.clienteId && c.clienteId === cli.id) {
+          alert(`ERRO: O cliente "${cNome}" já possui a comanda aberta nº ${c.numeroComanda || d.id} no armário ${armNum}. Não é permitido abrir uma segunda comanda para o mesmo cliente enquanto a anterior estiver em aberto!`);
+          return;
+        }
+        if (targetName && c.clienteNome && areNamesEquivalent(targetName, c.clienteNome)) {
+          alert(`ERRO: Já existe uma comanda aberta (Ativa) no armário ${armNum} para o cliente "${cNome}". Não é permitido abrir uma segunda comanda com o mesmo nome enquanto a anterior estiver em aberto!`);
+          return;
+        }
+        if (targetCpf && (c.clienteCpf || c.clienteDocumento) && areCpfsEquivalent(targetCpf, c.clienteCpf || c.clienteDocumento)) {
+          alert(`ERRO: Já existe uma comanda aberta no armário ${armNum} para "${cNome}" com este mesmo CPF!`);
+          return;
+        }
+        if (targetPhone && c.clienteWhatsapp && arePhonesEquivalent(targetPhone, c.clienteWhatsapp)) {
+          alert(`ERRO: Já existe uma comanda aberta no armário ${armNum} para "${cNome}" com este mesmo WhatsApp!`);
+          return;
+        }
+        if (targetEmail && c.clienteEmail && areEmailsEquivalent(targetEmail, c.clienteEmail)) {
+          alert(`ERRO: Já existe uma comanda aberta no armário ${armNum} para "${cNome}" com este mesmo E-mail!`);
+          return;
+        }
+      }
+    } catch (errCheckOpen) {
+      console.error("Erro ao validar comanda aberta ao selecionar cliente:", errCheckOpen);
     }
 
     const parts = (cli.name || '').split(' ');

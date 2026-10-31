@@ -1614,7 +1614,7 @@ export function PDVFechamento({
                           {c.clienteNome || "S/N"}
                         </p>
                         <span className="font-oswald text-[10px] text-green-600 uppercase tracking-wider mt-auto">
-                          Pago: R$ {cSubtotal.toFixed(2).replace(".", ",")}
+                          Pago: R$ {Number(c.totalPago !== undefined ? c.totalPago : (c.totalFinal !== undefined ? c.totalFinal : cSubtotal)).toFixed(2).replace(".", ",")}
                         </span>
                       </div>
                     );
