@@ -1,3 +1,8 @@
+import {
+  calculateTop10MembroOuro90Days,
+  executeMembroOuroMonthlyRule,
+  getLastSaturdayOfMonth
+} from "./src/services/membroOuroService";
 /**
  * FLUXO DE PAGAMENTO ESTÁVEL E WEBHOOK OTIMIZADO — NÃO ALTERAR SEM AUTORIZAÇÃO
  */
@@ -5175,6 +5180,51 @@ app.get("/api/admin/automations/sabado-campaign-status", async (req, res) => {
   }
 });
 
+// Endpoints da Regra Mensal Membro Ouro (Top 10 Faturamento 90 Dias)
+app.get("/api/admin/membro-ouro/preview", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const result = await executeMembroOuroMonthlyRule(db, queueEmail, { dryRun: true });
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/membro-ouro/executar", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const result = await executeMembroOuroMonthlyRule(db, queueEmail, { dryRun: false });
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/admin/membro-ouro/status", async (req, res) => {
+  try {
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
+    const docRun = await db.collection("system_settings").doc(`membro_ouro_${monthKey}`).get();
+    const lastSat = getLastSaturdayOfMonth(year, month);
+    return res.json({
+      monthKey,
+      lastSaturdayDate: lastSat.toISOString().split("T")[0],
+      lastSaturdayDateBR: lastSat.toLocaleDateString("pt-BR"),
+      hasRunThisMonth: docRun.exists,
+      lastRunData: docRun.exists ? docRun.data() : null
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 app.post("/api/admin/automations/trigger-sabado-campaign", async (req, res) => {
   try {
     const admin = await getFirebaseAdmin();
@@ -7597,6 +7647,30 @@ function startEmailQueueWorker(db: any) {
       console.error("[CRON INTERNAL WORKER] Erro na checagem de sábado:", e.message);
     }
   }, 60000);
+
+  // Verificação em background para Regra Mensal Membro Ouro (Top 10 faturamento 90 dias)
+  setInterval(async () => {
+    try {
+      const now = new Date();
+      const spDate = new Date(now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const year = spDate.getFullYear();
+      const month = spDate.getMonth();
+      const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
+      const lastSat = getLastSaturdayOfMonth(year, month);
+      
+      const diffDays = Math.ceil((lastSat.getTime() - spDate.getTime()) / (1000 * 60 * 60 * 24));
+      // Se estamos na semana do último sábado do mês (entre 5 dias antes e o próprio sábado)
+      if (diffDays >= 0 && diffDays <= 5) {
+        const docRun = await db.collection("system_settings").doc(`membro_ouro_${monthKey}`).get();
+        if (!docRun.exists) {
+          console.log(`[MEMBRO OURO CRON] Semana do último sábado detectada (${monthKey})! Executando seleção e disparo para Top 10 clientes...`);
+          await executeMembroOuroMonthlyRule(db, queueEmail, { targetDate: spDate });
+        }
+      }
+    } catch (e: any) {
+      console.error("[MEMBRO OURO CRON] Erro na verificação mensal:", e.message);
+    }
+  }, 10 * 60000);
 }
 
 async function processEmailQueue(db: any) {
