@@ -1480,6 +1480,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
+    const isLocacao = !!(eventoCaixa?.isLocacao || tipoIngresso === 'locacao');
     const isVitalicio = isVipVitalicio(selectedClient) || isVipVitalicio({ nome: clienteNome, email: clienteEmail, whatsapp: clienteWhatsapp, cpf: clienteCpf });
     const valorEntrada = isVitalicio ? 0 : getValorIngresso();
     const finalTipoIngresso = isVitalicio ? 'vip' : (isLocacao ? 'Locação' : tipoIngresso);
@@ -1682,7 +1683,6 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       }
     }
 
-    const isLocacao = !!(eventoCaixa?.isLocacao || tipoIngresso === 'locacao');
     const capBase = Number(eventoCaixa?.capacidadeBase || eventoCaixa?.locacaoData?.capacidadeBase || 6);
     const isParticipanteExtra = isLocacao && (openLocacaoCount >= capBase);
 
