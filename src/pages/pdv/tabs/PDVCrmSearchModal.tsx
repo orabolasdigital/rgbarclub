@@ -2354,13 +2354,19 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                     );
 
                                     if (isMelhorClienteVip) {
+                                       const dataFmt = armario?.eventDate 
+                                          ? (armario.eventDate.includes('-') ? armario.eventDate.split('-').slice(1).reverse().join('/') : armario.eventDate) 
+                                          : '31/10';
+                                       const festaFmt = armario?.eventoNome 
+                                          ? armario.eventoNome.replace(/^(Antecipado:\s*|Ingresso:\s*)/i, '').replace(/\(Entrada VIP Cortesia\)/i, '').trim()
+                                          : 'Festa de Sábado (Pig Rush)';
                                        return (
                                           <>
                                              <span className="bg-purple-600 text-amber-300 border border-amber-400/50 font-oswald text-[11px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm flex items-center gap-1">
-                                                ★ Entrada VIP - Membro Ouro
+                                                ★ Entrada VIP
                                              </span>
                                              <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
-                                                31/10 • Festa de Sábado (Pig Rush)
+                                                {dataFmt} • {festaFmt || 'Festa de Sábado (Pig Rush)'}
                                              </span>
                                           </>
                                        );
@@ -2383,9 +2389,32 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                                     );
                                  })()}
                               </div>
-                              <p className="font-barlow text-gray-300 text-xs mt-1">
-                                 Ingresso comprado: <strong className="text-white">{formatarDataCompra(reservaInfo?.dataCompra || armario?.dataReserva || armario?.createdAt)}</strong>
-                              </p>
+                              {(() => {
+                                 const isMelhorClienteVip = !!(
+                                    armario?.isTop30Vip ||
+                                    armario?.subTipoVip === 'melhor_cliente' ||
+                                    armario?.subTipoIngresso === 'melhor_cliente' ||
+                                    (armario?.codigoSite && String(armario?.codigoSite).startsWith('VIPENTRADA-')) ||
+                                    (armario?.eventoNome && String(armario?.eventoNome).includes('Entrada VIP Cortesia')) ||
+                                    selectedClient?.isTop30 ||
+                                    selectedClient?.top30Ranking
+                                 );
+
+                                 if (isMelhorClienteVip) {
+                                    return (
+                                       <p className="font-barlow text-amber-300 text-xs mt-1 font-semibold flex items-center gap-1.5">
+                                          <span>⭐</span>
+                                          <span>Cliente que mais consumiu nos últimos 90 dias</span>
+                                       </p>
+                                    );
+                                 }
+
+                                 return (
+                                    <p className="font-barlow text-gray-300 text-xs mt-1">
+                                       Ingresso comprado: <strong className="text-white">{formatarDataCompra(reservaInfo?.dataCompra || armario?.dataReserva || armario?.createdAt)}</strong>
+                                    </p>
+                                 );
+                              })()}
                            </div>
                         </div>
 
