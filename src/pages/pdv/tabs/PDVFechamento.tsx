@@ -27,6 +27,7 @@ import {
   where,
   getDocs,
   updateDoc,
+  deleteDoc,
   setDoc,
   writeBatch,
   onSnapshot,
@@ -486,10 +487,20 @@ export function PDVFechamento({
       }
 
       // 2. Liberar armários do turno (NUNCA liberar armários com reservas de eventos futuros)
+      // REGRA: Armários extras além de 100 (> 100) são excluídos definitivamente no fechamento do caixa!
       const snapTodosArmarios = await getDocs(collection(db, "pdv_armarios"));
       for (const aDoc of snapTodosArmarios.docs) {
         try {
           const aData = aDoc.data();
+          const numInt = parseInt(aData.numero || aDoc.id);
+
+          // Se for armário extra adicionado além do limite de 100 (> 100), excluir definitivamente
+          if (!isNaN(numInt) && numInt > 100) {
+            console.log(`[FECHAMENTO PDV] Excluindo armário extra #${numInt} além de 100.`);
+            await deleteDoc(aDoc.ref);
+            continue;
+          }
+
           if (aData.status !== "livre") {
             if (aData.status === "reservado" && isFutureLockerReservation(aData.eventDate)) {
               console.log(`[FECHAMENTO PDV] Preservando armário #${aData.numero} reservado para evento futuro (${aData.eventDate}).`);
